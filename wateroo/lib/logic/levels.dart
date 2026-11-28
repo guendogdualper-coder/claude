@@ -1,4 +1,4 @@
-/// XP and levels: every sip moves you forward, a full glass gives a bonus.
+/// XP and levels: every drink moves you forward, a full glass gives a bonus.
 library;
 
 /// XP for logging a drink: 1 XP per 25 ml (250 ml = 10 XP).
@@ -11,7 +11,7 @@ const List<String> levelTitles = [
   'Tiny Drop', // 1
   'Little Splash', // 2
   'First Wave', // 3
-  'Steady Sipper', // 4
+  'Steady Stream', // 4
   'Hydro Pro', // 5
   'Glass Master', // 6
   'River Runner', // 7

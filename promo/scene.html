@@ -307,7 +307,7 @@ function notification(t) {
   appIcon(86, y + 50, 120);
   text('WATEROO', 236, y + 80, '600 30px Inter', C.subtle);
   text('now', 994, y + 80, '500 30px Inter', C.subtle, 'right');
-  text('Seda, time for a sip!', 236, y + 132, '600 44px Inter', C.navy);
+  text('Seda, time to drink water!', 236, y + 132, '600 44px Inter', C.navy);
   text('Your glass is waiting.', 236, y + 182, '400 38px Inter', C.muted);
 }
 
@@ -334,7 +334,7 @@ function sceneRoom(t) {
     drawGlass(hand[0] + gx * Math.cos(a) - gy * Math.sin(a), hand[1] + gx * Math.sin(a) + gy * Math.cos(a), a, level, s, { wave });
     holdHand(hand, a);
   }
-  // "refreshed" sparkles after the last sip
+  // "refreshed" sparkles after the last gulp
   const fresh = seg(t, 5.0, 5.3) * (1 - seg(t, 5.9, 6.2));
   if (fresh > 0) sparkles([[330, 660, 22], [640, 640, 26], [610, 560, 16]], fresh, 8);
   ctx.restore();
@@ -348,7 +348,7 @@ function scenePhone(t) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const cap = smooth(seg(t, 5.7, 6.0));
   ctx.globalAlpha = cap;
-  text('Every sip fills', 540, 190 - 20 * (1 - cap), '700 84px SpaceGrotesk', C.navy, 'center');
+  text('Every drink fills', 540, 190 - 20 * (1 - cap), '700 84px SpaceGrotesk', C.navy, 'center');
   text('your glass.', 540, 285 - 20 * (1 - cap), '700 84px SpaceGrotesk', C.bright, 'center');
   ctx.globalAlpha = 1;
   // phone

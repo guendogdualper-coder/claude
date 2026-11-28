@@ -45,7 +45,7 @@ void main() {
       expect(levelFor(200 + 300).level, 3); // L2 needs 300
       final l = levelFor(200 + 300 + 400 + 320);
       expect(l.level, 4);
-      expect(l.title, 'Steady Sipper');
+      expect(l.title, 'Steady Stream');
       expect(l.xpIntoLevel, 320);
       expect(l.xpForNext, 500);
       expect(l.xpRemaining, 180);

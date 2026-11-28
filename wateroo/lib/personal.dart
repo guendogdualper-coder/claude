@@ -11,7 +11,7 @@ const String friendName = 'Seda';
 const List<String> loveNotes = [
   'You did it, Seda! Glass full, heart full. I’m proud of you.',
   'Hydrated and beautiful – you nailed both today.',
-  'Every sip is a tiny reminder that someone is thinking of you.',
+  'Every glass is a tiny reminder that someone is thinking of you.',
   'Glass full! That earns you one big hug. Collect it in person.',
   'Your skin says thank you. And so do I.',
   'Three cheers for Seda – with water, of course.',
