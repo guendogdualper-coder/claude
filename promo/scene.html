@@ -199,15 +199,19 @@ function arms(t) {
   // left arm resting on the table
   limb([[330, 990], [262, 1170], [330, 1352]], 'rest', 1);
   // right arm: rest → grab glass → drink → put down
-  const hand = keys(t, [[0, [610, 1366]], [2.25, [610, 1366]], [2.7, [690, 1312]], [2.85, [690, 1312]],
-    [3.4, [566, 876]], [4.85, [566, 876]], [5.25, [690, 1312]], [5.4, [690, 1312]], [5.8, [610, 1366]], [10, [610, 1366]]]);
-  const elbow = keys(t, [[0, [720, 1180]], [2.25, [720, 1180]], [2.7, [770, 1160]], [3.4, [738, 1080]],
-    [4.85, [738, 1080]], [5.25, [770, 1160]], [5.8, [720, 1180]], [10, [720, 1180]]]);
+  // Glass stands at x 560; the hand rests to its right, grips its outer side,
+  // lifts it straight up and brings it to the mouth with the elbow raised.
+  const hand = keys(t, [[0, [690, 1370]], [2.25, [690, 1370]], [2.7, [604, 1309]], [2.85, [604, 1309]],
+    [3.15, [600, 1080]], [3.45, [610, 790]], [4.85, [610, 790]], [5.05, [600, 1080]], [5.25, [604, 1309]],
+    [5.4, [604, 1309]], [5.8, [690, 1370]], [10, [690, 1370]]]);
+  const elbow = keys(t, [[0, [748, 1163]], [2.25, [748, 1163]], [2.7, [755, 1157]], [2.85, [755, 1157]],
+    [3.15, [770, 1110]], [3.45, [790, 950]], [4.85, [790, 950]], [5.05, [770, 1110]], [5.25, [755, 1157]],
+    [5.4, [755, 1157]], [5.8, [748, 1163]], [10, [748, 1163]]]);
   return { hand, elbow };
 }
 // An arm: sleeve from shoulder to just before the wrist, then the wrist and hand.
 // mode 'rest' draws an open hand (back of the hand, fingers forward);
-// mode 'hold' draws only the palm – the fingers come after the glass (holdFingers).
+// mode 'hold' draws no hand here – holdHand() draws it after the glass.
 // thumbSide: +1 / -1, which side of the hand the thumb is on.
 function limb(pts, mode = 'rest', thumbSide = 1) {
   const [sh, el, hd] = pts;
@@ -227,7 +231,7 @@ function limb(pts, mode = 'rest', thumbSide = 1) {
   ctx.save(); ctx.translate(...hd); ctx.rotate(Math.atan2(uy, ux) - Math.PI / 2);
   ctx.fillStyle = C.skin;
   if (mode === 'hold') {
-    ctx.beginPath(); ctx.ellipse(0, 6, 30, 34, 0, 0, 7); ctx.fill();
+    // drawn by holdHand() after the glass
   } else {
     // thumb
     ctx.save(); ctx.translate(thumbSide * 25, 10); ctx.rotate(thumbSide * -0.28);
@@ -241,17 +245,17 @@ function limb(pts, mode = 'rest', thumbSide = 1) {
   }
   ctx.restore();
 }
-// Four fingers wrapped around the front of the glass, tilted with it.
-function holdFingers(hd, angle) {
+// A hand gripping the glass from its outer side: back of the hand outside the
+// glass, thumb across the front. Rotates with the glass.
+function holdHand(hd, angle) {
   ctx.save(); ctx.translate(...hd); ctx.rotate(angle);
-  // thumb on top, towards the rim
-  ctx.fillStyle = C.skin;
-  ctx.save(); ctx.translate(14, -40); ctx.rotate(-0.35); ctx.beginPath(); ctx.ellipse(0, 0, 21, 10, 0, 0, 7); ctx.fill(); ctx.restore();
-  for (let i = 0; i < 4; i++) {
-    const y = -22 + i * 17, w = 58 - Math.abs(i - 1.2) * 7;
-    rr(-10, y - 9, w, 18, 9); ctx.fillStyle = C.skin; ctx.fill();
-    ctx.strokeStyle = C.skinShade; ctx.lineWidth = 2.5; ctx.stroke();
-  }
+  ctx.fillStyle = C.skin; ctx.strokeStyle = C.skinShade; ctx.lineWidth = 2.5;
+  // back of the hand, just outside the glass edge
+  ctx.beginPath(); ctx.ellipse(16, 4, 25, 36, 0, 0, 7); ctx.fill();
+  // knuckles of the fingers curling round the back of the glass
+  for (const y of [-20, -4, 12, 26]) { ctx.beginPath(); ctx.arc(-2, y, 9, 0.6 * Math.PI, 1.4 * Math.PI); ctx.fill(); ctx.stroke(); }
+  // thumb across the front of the glass
+  rr(-40, -34, 60, 17, 8.5); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
@@ -273,7 +277,7 @@ function table() {
 function phoneOnTable(t) {
   const buzz = (t > 0.6 && t < 1.05) ? Math.sin(t * 90) * 6 : 0;
   const on = seg(t, 0.62, 0.75) * (1 - seg(t, 4.0, 4.4));
-  ctx.save(); ctx.translate(860 + buzz, 1395); ctx.rotate(-0.06);
+  ctx.save(); ctx.translate(900 + buzz, 1395); ctx.rotate(-0.06);
   ctx.fillStyle = 'rgba(14,42,71,0.15)'; rr(-118, -52, 240, 122, 26); ctx.fill();
   ctx.fillStyle = '#16202B'; rr(-122, -62, 244, 118, 26); ctx.fill();
   ctx.fillStyle = on > 0 ? `rgba(220,239,250,${0.15 + 0.85 * on})` : '#0B141D'; rr(-108, -50, 216, 94, 16); ctx.fill();
@@ -288,7 +292,7 @@ function phoneOnTable(t) {
   ctx.restore();
   if (t > 0.6 && t < 1.2) { // buzz lines
     const k = seg(t, 0.6, 1.2); ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = C.bright; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(860, 1390, 150 + 40 * k, s > 0 ? -0.5 : Math.PI - 0.5, s > 0 ? 0.3 : Math.PI + 0.3); ctx.stroke(); }
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(900, 1390, 150 + 40 * k, s > 0 ? -0.5 : Math.PI - 0.5, s > 0 ? 0.3 : Math.PI + 0.3); ctx.stroke(); }
     ctx.restore(); }
 }
 
@@ -321,14 +325,14 @@ function sceneRoom(t) {
   const s = 2.9, gh = 62 * s;
   const wave = t * 4;
   phoneOnTable(t);
-  if (!held) drawGlass(730, 1390, 0, level, s, { wave });
+  if (!held) drawGlass(560, 1390, 0, level, s, { wave });
   limb([[620, 990], elbow, hand], held ? 'hold' : 'rest', -1);
   if (held) {
-    // The hand grips the glass on its left side, a bit below the middle:
-    // glass origin (bottom center) = hand + R(a) · (40, 0.45 · height).
-    const a = tilt, gx = 40, gy = 0.45 * gh;
+    // The hand grips the glass on its outer (right) side, a bit below the middle:
+    // glass origin (bottom center) = hand + R(a) · (-44, 0.45 · height).
+    const a = tilt, gx = -44, gy = 0.45 * gh;
     drawGlass(hand[0] + gx * Math.cos(a) - gy * Math.sin(a), hand[1] + gx * Math.sin(a) + gy * Math.cos(a), a, level, s, { wave });
-    holdFingers(hand, a);
+    holdHand(hand, a);
   }
   // "refreshed" sparkles after the last sip
   const fresh = seg(t, 5.0, 5.3) * (1 - seg(t, 5.9, 6.2));
@@ -442,7 +446,7 @@ window.render = function (t) {
   if (t < 5.45) { sceneRoom(t); }
   else if (t < 5.9) { // circle wipe from the phone on the table
     sceneRoom(t); const r = easeOut(seg(t, 5.45, 5.9)) * 2300;
-    ctx.save(); ctx.beginPath(); ctx.arc(540 + (860 - 540) * 1.16, 1240 + (1395 - 1180) * 1.16, r, 0, 7); ctx.clip(); scenePhone(t); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.arc(540 + (900 - 540) * 1.16, 1240 + (1395 - 1180) * 1.16, r, 0, 7); ctx.clip(); scenePhone(t); ctx.restore();
   } else if (t < 8.2) { scenePhone(t); }
   else if (t < 8.5) { scenePhone(t); ctx.globalAlpha = smooth(seg(t, 8.2, 8.5)); sceneEnd(t); ctx.globalAlpha = 1; }
   else { sceneEnd(t); }
