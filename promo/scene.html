@@ -197,7 +197,7 @@ function person(t) {
 
 function arms(t) {
   // left arm resting on the table
-  limb([[330, 990], [262, 1170], [330, 1352]]);
+  limb([[330, 990], [262, 1170], [330, 1352]], 'rest', 1);
   // right arm: rest → grab glass → drink → put down
   const hand = keys(t, [[0, [610, 1366]], [2.25, [610, 1366]], [2.7, [690, 1312]], [2.85, [690, 1312]],
     [3.4, [566, 876]], [4.85, [566, 876]], [5.25, [690, 1312]], [5.4, [690, 1312]], [5.8, [610, 1366]], [10, [610, 1366]]]);
@@ -205,13 +205,54 @@ function arms(t) {
     [4.85, [738, 1080]], [5.25, [770, 1160]], [5.8, [720, 1180]], [10, [720, 1180]]]);
   return { hand, elbow };
 }
-function limb(pts) {
+// An arm: sleeve from shoulder to just before the wrist, then the wrist and hand.
+// mode 'rest' draws an open hand (back of the hand, fingers forward);
+// mode 'hold' draws only the palm – the fingers come after the glass (holdFingers).
+// thumbSide: +1 / -1, which side of the hand the thumb is on.
+function limb(pts, mode = 'rest', thumbSide = 1) {
+  const [sh, el, hd] = pts;
+  const dx = hd[0] - el[0], dy = hd[1] - el[1], len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  const cuff = [hd[0] - ux * 46, hd[1] - uy * 46];
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // wrist
+  ctx.strokeStyle = C.skin; ctx.lineWidth = 34;
+  ctx.beginPath(); ctx.moveTo(...cuff); ctx.lineTo(hd[0] - ux * 10, hd[1] - uy * 10); ctx.stroke();
+  // sleeve
   ctx.strokeStyle = C.sweaterShade; ctx.lineWidth = 64;
-  ctx.beginPath(); ctx.moveTo(...pts[0]); ctx.lineTo(...pts[1]); ctx.lineTo(...pts[2]); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(...sh); ctx.lineTo(...el); ctx.lineTo(...cuff); ctx.stroke();
   ctx.strokeStyle = C.sweater; ctx.lineWidth = 54;
-  ctx.beginPath(); ctx.moveTo(...pts[0]); ctx.lineTo(...pts[1]); ctx.lineTo(...pts[2]); ctx.stroke();
-  ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(pts[2][0], pts[2][1], 30, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(...sh); ctx.lineTo(...el); ctx.lineTo(...cuff); ctx.stroke();
+  // hand, in a frame where +y points along the forearm
+  ctx.save(); ctx.translate(...hd); ctx.rotate(Math.atan2(uy, ux) - Math.PI / 2);
+  ctx.fillStyle = C.skin;
+  if (mode === 'hold') {
+    ctx.beginPath(); ctx.ellipse(0, 6, 30, 34, 0, 0, 7); ctx.fill();
+  } else {
+    // thumb
+    ctx.save(); ctx.translate(thumbSide * 25, 10); ctx.rotate(thumbSide * -0.28);
+    ctx.beginPath(); ctx.ellipse(0, 6, 11, 22, 0, 0, 7); ctx.fill(); ctx.restore();
+    // back of the hand + fingers
+    ctx.beginPath(); ctx.ellipse(0, 4, 29, 26, 0, 0, 7); ctx.fill();
+    rr(-26, 8, 52, 50, 17); ctx.fill();
+    ctx.strokeStyle = C.skinShade; ctx.lineWidth = 3;
+    for (const x of [-13, 0, 13]) { ctx.beginPath(); ctx.moveTo(x, 32); ctx.lineTo(x, 56); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(0, 6, 18, 6, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  }
+  ctx.restore();
+}
+// Four fingers wrapped around the front of the glass, tilted with it.
+function holdFingers(hd, angle) {
+  ctx.save(); ctx.translate(...hd); ctx.rotate(angle);
+  // thumb on top, towards the rim
+  ctx.fillStyle = C.skin;
+  ctx.save(); ctx.translate(14, -40); ctx.rotate(-0.35); ctx.beginPath(); ctx.ellipse(0, 0, 21, 10, 0, 0, 7); ctx.fill(); ctx.restore();
+  for (let i = 0; i < 4; i++) {
+    const y = -22 + i * 17, w = 58 - Math.abs(i - 1.2) * 7;
+    rr(-10, y - 9, w, 18, 9); ctx.fillStyle = C.skin; ctx.fill();
+    ctx.strokeStyle = C.skinShade; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function table() {
@@ -281,15 +322,13 @@ function sceneRoom(t) {
   const wave = t * 4;
   phoneOnTable(t);
   if (!held) drawGlass(730, 1390, 0, level, s, { wave });
-  limb([[620, 990], elbow, hand]);
+  limb([[620, 990], elbow, hand], held ? 'hold' : 'rest', -1);
   if (held) {
     // The hand grips the glass on its left side, a bit below the middle:
     // glass origin (bottom center) = hand + R(a) · (40, 0.45 · height).
     const a = tilt, gx = 40, gy = 0.45 * gh;
     drawGlass(hand[0] + gx * Math.cos(a) - gy * Math.sin(a), hand[1] + gx * Math.sin(a) + gy * Math.cos(a), a, level, s, { wave });
-    // fingers in front of the glass
-    ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(hand[0], hand[1], 30, 0, 7); ctx.fill();
-    ctx.fillStyle = C.skinShade; ctx.beginPath(); ctx.ellipse(hand[0] + 20, hand[1] + 4, 12, 22, 0.3, 0, 7); ctx.fill();
+    holdFingers(hand, a);
   }
   // "refreshed" sparkles after the last sip
   const fresh = seg(t, 5.0, 5.3) * (1 - seg(t, 5.9, 6.2));
