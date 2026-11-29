@@ -5869,4 +5869,16 @@
 "Entzünde {0} Lagerfeuer": "Разведи {0} костров",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "активно автоматически, принимать не нужно",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Питомец",
+"Erfahrung von Monstern": "Опыт с монстров",
+"Seelensplitter von Monstern": "Осколки душ с монстров",
+"Lauftempo außerhalb des Kampfes": "Скорость бега вне боя",
+"Abwehr gegen Monster": "Защита от монстров",
+"Nächste Stufe": "Следующий уровень",
+"Höchstwert": "Максимум",
+"keines gerufen": "никого не позвали",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Опыт за победу над монстрами – примерно одно очко за монстра твоего уровня",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Действует, только пока питомец с тобой – только против монстров, никогда против игроков.",
+"Charakterfenster → Sammlung → Haustiere": "Окно персонажа → Коллекция → Питомцы",
 };

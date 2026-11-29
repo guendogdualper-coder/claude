@@ -6278,4 +6278,17 @@
 "Entzünde {0} Lagerfeuer": "Enciende {0} fogatas",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "activo automáticamente, no hace falta aceptarlo",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Mascota",
+"Erfahrung von Monstern": "Experiencia de monstruos",
+"Seelensplitter von Monstern": "Fragmentos de alma de monstruos",
+"Lauftempo außerhalb des Kampfes": "Vel. de movimiento fuera de combate",
+"Abwehr gegen Monster": "Defensa contra monstruos",
+"Nächste Stufe": "Siguiente nivel",
+"Höchstwert": "Máximo",
+"{0} / {1} EP": "{0} / {1} EXP",
+"keines gerufen": "ninguna llamada",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Experiencia al derrotar monstruos: aprox. un punto por monstruo de tu nivel",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Solo funciona mientras la mascota está llamada: solo contra monstruos, nunca contra jugadores.",
+"Charakterfenster → Sammlung → Haustiere": "Ventana de personaje → Colección → Mascotas",
 };

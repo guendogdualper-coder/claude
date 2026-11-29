@@ -6277,4 +6277,17 @@
 "Entzünde {0} Lagerfeuer": "{0} kamp ateşi yak",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "otomatik olarak etkin, kabul etmen gerekmez",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Evcil Hayvan",
+"Erfahrung von Monstern": "Canavarlardan tecrübe",
+"Seelensplitter von Monstern": "Canavarlardan Ruh Kırığı",
+"Lauftempo außerhalb des Kampfes": "Savaş dışında hareket hızı",
+"Abwehr gegen Monster": "Canavarlara karşı savunma",
+"Nächste Stufe": "Sonraki seviye",
+"Höchstwert": "Azami değer",
+"{0} / {1} EP": "{0} / {1} TP",
+"keines gerufen": "çağrılmadı",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Canavar yendiğinde tecrübe – kendi seviyendeki canavar başına yaklaşık bir puan",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Yalnızca evcil hayvan çağrılıyken etkilidir – sadece canavarlara karşı, oyunculara asla.",
+"Charakterfenster → Sammlung → Haustiere": "Karakter penceresi → Koleksiyon → Evcil Hayvanlar",
 };

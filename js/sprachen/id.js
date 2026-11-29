@@ -5868,4 +5868,16 @@
 "Entzünde {0} Lagerfeuer": "Nyalakan {0} api unggun",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "aktif otomatis, tidak perlu diterima",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Hewan Peliharaan",
+"Erfahrung von Monstern": "EXP dari monster",
+"Seelensplitter von Monstern": "Pecahan Jiwa dari monster",
+"Lauftempo außerhalb des Kampfes": "Kecepatan Gerak di luar pertempuran",
+"Abwehr gegen Monster": "Pertahanan vs monster",
+"Nächste Stufe": "Level berikutnya",
+"Höchstwert": "Maksimum",
+"keines gerufen": "belum ada yang dipanggil",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "EXP saat kamu mengalahkan monster – sekitar satu poin per monster selevelmu",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Hanya berlaku selama hewan dipanggil – hanya melawan monster, tidak pernah melawan pemain.",
+"Charakterfenster → Sammlung → Haustiere": "Jendela karakter → Koleksi → Hewan Peliharaan",
 };

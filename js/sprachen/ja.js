@@ -5869,4 +5869,16 @@
 "Entzünde {0} Lagerfeuer": "焚き火を{0}回おこす",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "自動で有効、受注は不要",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "ペット",
+"Erfahrung von Monstern": "モンスターの経験値",
+"Seelensplitter von Monstern": "モンスターの魂の欠片",
+"Lauftempo außerhalb des Kampfes": "非戦闘時の移動速度",
+"Abwehr gegen Monster": "対モンスター防御",
+"Nächste Stufe": "次のレベル",
+"Höchstwert": "最大値",
+"keines gerufen": "呼んでいない",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "モンスターを倒すと経験値 – 同じレベルのモンスター一体につき約一ポイント",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "ペットを呼んでいる間だけ有効 – モンスターにのみ効き、プレイヤーには効かない。",
+"Charakterfenster → Sammlung → Haustiere": "キャラクター画面 → コレクション → ペット",
 };

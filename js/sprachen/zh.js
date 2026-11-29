@@ -5869,4 +5869,16 @@
 "Entzünde {0} Lagerfeuer": "点燃 {0} 堆篝火",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "自动生效，无需接取",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "宠物",
+"Erfahrung von Monstern": "怪物经验",
+"Seelensplitter von Monstern": "怪物灵魂碎片",
+"Lauftempo außerhalb des Kampfes": "非战斗移动速度",
+"Abwehr gegen Monster": "对怪物防御",
+"Nächste Stufe": "下一级",
+"Höchstwert": "最大值",
+"keines gerufen": "未召唤",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "击败怪物获得经验——每只同等级怪物约一点",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "仅在召唤宠物时生效——只对怪物，绝不对玩家。",
+"Charakterfenster → Sammlung → Haustiere": "角色窗口 → 收藏 → 宠物",
 };

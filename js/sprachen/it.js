@@ -6275,4 +6275,17 @@
 "Entzünde {0} Lagerfeuer": "Accendi {0} fuochi",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "attivo automaticamente, non serve accettarlo",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Animale",
+"Erfahrung von Monstern": "Esperienza dai mostri",
+"Seelensplitter von Monstern": "Frammenti d'anima dai mostri",
+"Lauftempo außerhalb des Kampfes": "Velocità di movimento fuori combattimento",
+"Abwehr gegen Monster": "Difesa contro i mostri",
+"Nächste Stufe": "Livello successivo",
+"Höchstwert": "Massimo",
+"{0} / {1} EP": "{0} / {1} PE",
+"keines gerufen": "nessuno chiamato",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Esperienza quando sconfiggi mostri – circa un punto per mostro del tuo livello",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Funziona solo finché l'animale è chiamato – solo contro i mostri, mai contro i giocatori.",
+"Charakterfenster → Sammlung → Haustiere": "Finestra personaggio → Collezione → Animali",
 };

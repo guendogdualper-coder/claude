@@ -6281,4 +6281,17 @@
 "Entzünde {0} Lagerfeuer": "Allume {0} feux de camp",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "actif automatiquement, pas besoin de l'accepter",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Familier",
+"Erfahrung von Monstern": "Expérience des monstres",
+"Seelensplitter von Monstern": "Éclats d'âme des monstres",
+"Lauftempo außerhalb des Kampfes": "Vitesse de course hors combat",
+"Abwehr gegen Monster": "Défense contre les monstres",
+"Nächste Stufe": "Niveau suivant",
+"Höchstwert": "Maximum",
+"{0} / {1} EP": "{0} / {1} XP",
+"keines gerufen": "aucun appelé",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Expérience quand tu bats des monstres – environ un point par monstre de ton niveau",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Ne fonctionne que si le familier est appelé – seulement contre les monstres, jamais contre les joueurs.",
+"Charakterfenster → Sammlung → Haustiere": "Fenêtre du personnage → Collection → Familiers",
 };

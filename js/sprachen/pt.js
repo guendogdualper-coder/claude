@@ -6282,4 +6282,17 @@
 "Entzünde {0} Lagerfeuer": "Acenda {0} fogueiras",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "ativo automaticamente, não precisa aceitar",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Mascote",
+"Erfahrung von Monstern": "Experiência de monstros",
+"Seelensplitter von Monstern": "Fragmentos de alma de monstros",
+"Lauftempo außerhalb des Kampfes": "Velocidade de movimento fora de combate",
+"Abwehr gegen Monster": "Defesa contra monstros",
+"Nächste Stufe": "Próximo nível",
+"Höchstwert": "Máximo",
+"{0} / {1} EP": "{0} / {1} XP",
+"keines gerufen": "nenhum chamado",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Experiência ao derrotar monstros – cerca de um ponto por monstro do seu nível",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Só funciona enquanto o mascote estiver chamado – só contra monstros, nunca contra jogadores.",
+"Charakterfenster → Sammlung → Haustiere": "Janela do personagem → Coleção → Mascotes",
 };

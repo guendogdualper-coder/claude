@@ -6280,4 +6280,17 @@
 "Entzünde {0} Lagerfeuer": "Rozpal {0} ognisk",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "aktywne automatycznie, nie trzeba przyjmować",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Zwierzak",
+"Erfahrung von Monstern": "Doświadczenie z potworów",
+"Seelensplitter von Monstern": "Odłamki dusz z potworów",
+"Lauftempo außerhalb des Kampfes": "Szybkość ruchu poza walką",
+"Abwehr gegen Monster": "Obrona przed potworami",
+"Nächste Stufe": "Następny poziom",
+"Höchstwert": "Maksimum",
+"{0} / {1} EP": "{0} / {1} PD",
+"keines gerufen": "żaden nie przywołany",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Doświadczenie za pokonane potwory – ok. jeden punkt za potwora twojego poziomu",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Działa tylko, gdy zwierzak jest przywołany – tylko przeciw potworom, nigdy przeciw graczom.",
+"Charakterfenster → Sammlung → Haustiere": "Okno postaci → Kolekcja → Zwierzaki",
 };

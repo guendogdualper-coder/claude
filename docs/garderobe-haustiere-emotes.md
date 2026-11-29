@@ -6,9 +6,10 @@ Drei Sammel- und Gemeinschaftsfunktionen, jede in einer eigenen Datei und nur ü
 | Datei | Inhalt |
 |---|---|
 | `js/garderobe.js` | Garderobe (Aussehen sammeln und übertragen) und die Seite „Sammlung“ im Charakterfenster |
-| `js/haustiere.js` | zehn Haustiere: Fundorte, Folgen, 2D-Bilder, 3D-Modelle, Sammlungsseite |
+| `js/haustiere.js` | zehn Haustiere: Fundorte, Folgen, 2D-Bilder, 3D-Modelle, Sammlungsseite; seit 15.89 Stufen und Boni (Abschnitt 6) |
 | `js/emotes.js` | sechs Emotes: Chat-Befehle, Emote-Menü am Chat, 2D-Bilder, 3D-Haltungen |
 | `neue-texte-sammeln.json` | neue sichtbare Texte für die Wörterbücher (kurze Texte in 14 Sprachen, lange nur Englisch) |
+| `neue-texte-haustiere.json` | neue Texte von 15.89 (Haustier-Stufen und Boni), gleiches Format |
 
 Ladefolge: direkt nach `js/arena-bots.js` (also nach Erfolgen und Ereignissen, vor `js/spiel.js`).
 
@@ -87,8 +88,10 @@ das Aussehen, die Kacheln die echten Teile.
 
 ## 2. Haustiere
 
-Kleine Begleiter ohne Kampfwerte. Eigene Entwürfe, je ein 2D-Bild (Seitenansicht, 1–4 Bewegungsbilder, im Spiel 1,3-fach)
-und ein 3D-Modell (gemeinsames Skelett mit 11 Knochen, Modellteile mit Zeichentrick-Schattierung und Umriss).
+Kleine Begleiter, die einem folgen. Seit 15.89 hat jedes Tier einen eigenen Bonus (nur gegen Monster, nie im PvP) und
+steigt bis Stufe 20 auf – siehe Abschnitt 6. Eigene Entwürfe, je ein 2D-Bild (Seitenansicht, bis zu 6 Bewegungsbilder,
+im Spiel 1,3-fach, im Pixel-Stil 1,55-fach) und ein 3D-Modell (gemeinsames Skelett mit 11 Knochen, Modellteile mit
+Zeichentrick-Schattierung und Umriss).
 
 | Tier | Bewegung | Fundort |
 |---|---|---|
@@ -117,12 +120,15 @@ Versteckt, wenn die Figur tot, unsichtbar, hoch auf dem Drachen oder in einer an
 gezeichnet – auch in der schrägen Pixelsicht; Bilder über `getSprite` (im Pixel-Stil hart gerastert). 3D: im selben
 Durchgang wie die Spielerfiguren (`syncPlayer3`), Modelle über `model3`/`actorFor` (gemeinsame Geometrie, Pool); kein
 echter Schatten, nur der weiche Bodenschatten. Gebaut in 2,5-facher Größe und klein gezeigt (dünnerer Umriss), in 3D
-1,5-mal so groß wie die 2D-Maße. Von Mitspielern zeigt das Spiel die 8 nächsten Tiere, bei Grafik „Niedrig“ die 3 nächsten.
+1,7-mal so groß wie die Maße der Bauanleitung (bis 15.88 1,5-mal). Von Mitspielern zeigt das Spiel die 8 nächsten Tiere,
+bei Grafik „Niedrig“ die 3 nächsten.
 
-**Netz.** `netPlayerState` sendet `pe` (Kennung des gerufenen Tiers). Beim Empfang zählt nur eine Kennung aus der eigenen
-Liste (Objekt ohne Prototyp, `hasOwnProperty`).
+**Netz.** `netPlayerState` sendet `pe` (Kennung des gerufenen Tiers) und seit 15.89 `pl` (Stufe des Tiers, Zahl). Beim
+Empfang zählt nur eine Kennung aus der eigenen Liste (Objekt ohne Prototyp, `hasOwnProperty`), die Stufe nur als
+endliche Zahl, gerundet und auf 1–20 geklemmt (sonst ohne Stufe).
 
-**Spielstand.** `p.haustiere = { own: { id: Zeitpunkt }, aktiv: id | '', neu: [ids] }`.
+**Spielstand.** `p.haustiere = { own: { id: Zeitpunkt }, aktiv: id | '', neu: [ids], ep: { id: Erfahrung } }` (`ep` seit
+15.89).
 
 ## 3. Emotes
 
@@ -160,8 +166,8 @@ sie beim Empfänger neu. Beim Empfang gilt nur `[ganze Zahl 0–5, ganze Zahl]`,
 
 ## 4. Für die Netz-Säuberung (15.83)
 
-Wer `netApplyState` bzw. den Zustand zentral säubert: Die neuen Felder sind `pe` (Text), `em` (zwei Zahlen) und
-`eq[Platz].optik` (Text). Meine Wrapper lesen sie vor dem Original und prüfen sie selbst streng; damit sie ankommen,
+Wer `netApplyState` bzw. den Zustand zentral säubert: Die neuen Felder sind `pe` (Text), `pl` (Zahl, seit 15.89),
+`em` (zwei Zahlen) und `eq[Platz].optik` (Text). Meine Wrapper lesen sie vor dem Original und prüfen sie selbst streng; damit sie ankommen,
 dürfen sie nur nicht schon vor `netApplyState` (an der Aufrufstelle) entfernt werden. Beim Betrachten (`ir`) kommt
 `optik` an den Teilen mit; wird es dort weggesäubert, zeigt nur die Puppe das Original.
 
@@ -174,3 +180,140 @@ Winterfest, Erfolge), Rufen/Wegschicken, Emotes über Menü, Formular und `netCh
 aus dem eigenen Zustand (Aussehen, Tier, Geste sichtbar) und mit Fremdwerten (`constructor`, `__proto__`, unbekanntes
 Set, falsche Waffenart, falsche Emote-Nummer – alles verworfen), Spielstand (Felder drin, Hilfsfelder nicht),
 Ratgeber-Einträge, Gegenstandskarte. Keine `pageerror`.
+
+## 6. Haustier-Stufen und Boni (15.89)
+
+Wunsch des Spielers: Tiere besser animiert (der Igel stand „halb im Boden“, Beine und Füße waren nicht zu sehen), ein
+eigener Buff je Tier („stark gegen Monster 5–10 %, je nachdem, wie stark das Haustier ist“) und Stufen, mit denen der
+Buff wächst. Alles in `js/haustiere.js`; dazu eine Zeile in `js/drei-kern.js` (Namensschilder der Tiere in 3D, Kommentar
+„seit 15.89“) und die neuen Texte in `neue-texte-haustiere.json`.
+
+### Bonus je Tier
+
+Jedes Tier hat genau einen Bonus. Er wirkt nur, solange das Tier gerufen ist (immer nur eines), nur gegen Monster und nie
+im PvP. Stärke nach Seltenheit: leicht zu bekommen (Erfolge am Anfang) bis 5 %, mittel (Winterfest, 7 Tage Serie) bis
+7 %, selten (Bossbeute, 14 Tage Serie, Sammel-Erfolg) bis 10 %. Andere Boni entsprechend: Höchstwert etwa eine voll
+gewürfelte Bonuszeile eines Gegenstands (Lebensregeneration 0,6 %, Lauftempo 5 %), Erfahrung wie Gilde und Gerichte (5 %).
+Kein Tier gibt Mana oder Leben.
+
+| Tier | Seltenheit | Bonus | Stufe 1 | Stufe 10 | Stufe 20 |
+|---|---|---|---|---|---|
+| Igelchen | leicht (Erfolg Stufe 10) | Stark gegen Monster | +1 % | +2,9 % | +5 % |
+| Eulenküken | leicht (1.000 Monster) | Erfahrung von Monstern | +1 % | +2,9 % | +5 % |
+| Laternenkäfer | leicht (50 Seelensteine) | Seelensplitter von Monstern | +2 % | +5,8 % | +10 % |
+| Mondmotte | mittel (7 Tage Serie) | Stark gegen Monster | +1,4 % | +4,1 % | +7 % |
+| Schneehase | mittel (Winterfest) | Lauftempo außerhalb des Kampfes | +1 % | +2,9 % | +5 % |
+| Fuchsjunges | selten (Dungeon-Bosse) | Gold von Monstern | +2 % | +5,8 % | +10 % |
+| Pilzling | selten (14 Tage Serie) | Lebensregeneration | +0,12 % | +0,35 % | +0,6 % |
+| Wolkenschaf | selten (5 Haustiere) | Abwehr gegen Monster | +1,6 % | +4,6 % | +8 % |
+| Glutsalamander | selten (Endbosse) | Stark gegen Monster | +2 % | +5,8 % | +10 % |
+| Kristallgeist | selten (Weltbosse) | Stark gegen Monster | +2 % | +5,8 % | +10 % |
+
+Wert auf Stufe L: `Höchstwert × (0,2 + 0,8 × (L − 1) / 19)` – Stufe 1 ein Fünftel, dann gleichmäßig. Gerundet auf 0,1 %
+(Lebensregeneration auf 0,01 %); gezeigt wird genau der Wert, mit dem gerechnet wird (`hstBonusAuf`).
+
+**Wirkwege** (vorhandene Rechnungen, keine neuen Formeln):
+
+| Bonus | Weg | Warum nicht im PvP |
+|---|---|---|
+| Stark gegen Monster | `playerStats().monsterDmg` (Hülle um `playerStats`) | nur `hitMonster` rechnet damit; Treffer auf Spieler gehen über `pvpOutgoing` (dort zählt nur „Stark gegen Menschen“) |
+| Erfahrung von Monstern | `gainXp` innerhalb von `rewardKill`, mal (1 + Bonus) | nur im Kill-Rahmen eines Monsters |
+| Seelensplitter von Monstern | `giveSplinters` innerhalb von `rewardKill`, zufällig gerundet wie Sammler und Amethyst | nur im Kill-Rahmen (Monster und Seelensteine) |
+| Gold von Monstern | `playerStats().goldFind` (`monsterGold`) | gilt nur für Gold von Monstern und Seelensteinen |
+| Lauftempo außerhalb des Kampfes | Fußtempo in `playerStats` (`footMul`, `speed`), Obergrenze `FOOT_SPEED_CAP` wie Schuhe | erst 5 s nach dem letzten Kampf, ohne verfolgendes Monster, nie im PvP |
+| Lebensregeneration | `playerStats().regen` (`REGEN_RULES` wie Ausrüstung und Gerichte) | ruht im PvP (siehe unten) |
+| Abwehr gegen Monster | wie die Abwehr je Angriffsart: `attackResist` bekommt den Wert nur während `damagePlayer` für einen Monstertreffer (gleiche Untergrenze: zusammen höchstens 60 % weniger) | `damagePlayer` ruft `attackResist` bei Spielertreffern nicht auf; `pvpIncoming` rechnet ohne den Bonus |
+
+**PvP-Sperre** (`hstImPvp`): Solange ein Duell oder die Turnierarena läuft (`pvpActive`) oder in den letzten 15 s ein
+Treffer von oder gegen einen Spieler fiel (Hüllen um `pvpReceiveHit` und `pvpOutgoing` – deckt auch den offenen Kampf der
+Seiten ab), gibt `playerStats` keinen Bonus des Tiers, `hstWert` liefert 0. Die Werte-Zeile zeigt dann „(PvP)“.
+`playerStats` läuft jedes Bild neu (`update` in `spiel.js`) – Rufen, Wegschicken, Stufen und PvP wirken sofort.
+
+### Stufen und Erfahrung
+
+Stufe 1–20 je Tier, gespeichert als gesammelte Erfahrung in `p.haustiere.ep` (Spielstand-Feld `haustiere` in
+`SAVE_FIELDS`). Alte Spielstände haben kein `ep`, ihre Tiere beginnen auf Stufe 1. Beim Laden geprüft (`hstState`): nur
+eigene Tiere, endliche Zahlen über 0, höchstens die Erfahrung für Stufe 20.
+
+**Erfahrung je Kill** (nur für das gerufene Tier): Erfahrung des Monsters wie bei der eigenen Figur (`m.xp × xpFactor`),
+geteilt durch die eines gewöhnlichen Monsters der eigenen Stufe (`monsterStats(Stufe).xp`). Ein Monster der eigenen Stufe
+gibt also etwa 1 Punkt, ein Seelenstein 6, zähe Monster und Bosse bis 8, viel schwächere fast nichts (Stufe 40 gegen
+Stufe 20: 0,02). Höchstens 50 Punkte je Kill. Das Tier bekommt nur etwas, wenn die Figur aus dem Kill selbst Erfahrung
+bekam (beim Stadt-Angriff zählen Kills nur durch Wachen nicht). Auf Stufe 80 geht es genauso weiter (die eigene
+Erfahrung fließt dort in die Seelenstufen). Der Kill-Rahmen ist eine Hülle um `rewardKill`, die erst nach dem Laden
+aller Dateien gelegt wird (`DOMContentLoaded`) – so liegen auch die Sonderbelohnungen von Riss, Stadt-Angriff, Turm und
+Prüfungsarena darin.
+
+**Kurve:** Erfahrung von Stufe L nach L+1 = `18 × L^1,6`, auf 5 gerundet.
+
+| Stufe | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| dafür | 20 | 55 | 105 | 165 | 235 | 315 | 405 | 500 | 605 | 715 | 835 | 960 | 1.090 | 1.230 | 1.370 | 1.520 | 1.675 | 1.835 | 2.000 |
+| zusammen | 20 | 75 | 180 | 345 | 580 | 895 | 1.300 | 1.800 | 2.405 | 3.120 | 3.955 | 4.915 | 6.005 | 7.235 | 8.605 | 10.125 | 11.800 | 13.635 | 15.635 |
+
+Bei etwa 500 Monstern der eigenen Stufe je Spielstunde: Stufe 2 nach wenigen Minuten, Stufe 5 nach rund 40 Minuten,
+Stufe 10 nach etwa 5 Stunden, Stufe 20 nach gut 30 Stunden – mit 1–2 Stunden am Tag einige Spielwochen. Jedes Tier
+steigt für sich auf.
+
+**Stufenaufstieg:** Banner „Igelchen · Stufe 7“ mit dem neuen Bonus (läuft gerade ein anderes Banner, 3 s später),
+Meldung im System-Chat „Haustier · Igelchen · Stufe 7 · Stark gegen Monster +2,3 %“, Ton, Freudensprung des Tiers mit
+ein paar hellen Funken (keine Ringe, Runen oder Sterne). Mitspieler sehen den Sprung auch (ihre Stufe `pl` steigt).
+
+### Anzeige
+
+- **Sammlung → Haustiere:** je Tier Stufe („Stufe 7 / 20“), Erfahrungsbalken („40 / 405 EP“, auf Stufe 20
+  „Höchststufe“), Bonus jetzt, auf der nächsten Stufe und Höchstwert; fehlende Tiere zeigen ihren Bonus mit Höchstwert
+  („Gold von Monstern bis +10 %“). Kopfzeile mit gerufenem Tier, Stufe und Bonus.
+- **Charakterfenster → Werte → Boni:** erste Zeile „Haustier · Igelchen (Stufe 7)“ mit dem Bonus, ohne Tier „keines
+  gerufen“. „Stark gegen Monster“ und „Mehr Gold“ zeigen die Summe der Ausrüstung gegen ihre Obergrenze und das Tier
+  extra („20 % / 20 % + 2,3 % Haustier“) – sonst stünde dort bei voller Ausrüstung z. B. „24 % / 20 %“.
+- **Welt:** kleines Schild „Igelchen (Stufe 7)“ am Tier (2D unter den Füßen wie die Namen der Stadtbewohner, 3D über dem
+  Tier, Höhe mit Flug und Boden), nur mit „Namen anzeigen“. Für Mitspieler aus ihrem Zustand (`pl`), der Name aus der
+  eigenen Liste.
+- **Betrachten:** Zeile „Haustier: Igelchen (Stufe 7)“ unter Stufe und Klasse (aus dem geprüften Zustand des Mitspielers).
+- **Ratgeber:** „Wie bekomme ich ein Haustier?“ und „Sehen andere Spieler mein Haustier?“ angepasst, neu „Welchen Bonus
+  gibt mein Haustier?“ und „Wie steigt mein Haustier eine Stufe auf?“.
+
+### Boden und Bewegung (alle zehn Tiere, 2D und 3D, auch die Tiere der Mitspieler)
+
+- **3D-Boden:** Die Wiese ist im 3D-Bodennetz leicht gewellt (bis ±0,035 Einheiten, `drei-kern.js`), Figuren stehen aber
+  auf der Höhe 0. Bei den kleinen Tieren (Pfoten kaum 0,03 hoch) versanken Füße und Beine darum oft ganz im Boden. Die
+  Tiere stehen jetzt auf der echten Bodenhöhe (`hstBoden3`, dieselbe Rechnung wie das Bodennetz). Der weiche
+  Bodenschatten lag 0,012 über der Höhe 0 und damit meist unter der Wiese – jetzt 0,024 über dem Boden unter dem Tier,
+  bei Fliegern und Schwebern kleiner, aber immer sichtbar.
+- **Igelchen:** 2D und 3D höher auf eigenen Beinchen mit dunklen Pfoten (vorher verdeckte der Bauch die Füße), helle
+  Bauchkante unter dem Stachelkleid; Schnuppern mit gehobener Nase.
+- **Eulenküken:** Körper eine Fußhöhe höher, Beinchen und Zehen vor dem Bauch (2D vorher dahinter versteckt); im Sprung
+  angezogen.
+- **Pilzling:** auf zwei Beinchen mit Schuhen (vorher stand der Stiel am Boden), watschelt zur Seite des Standbeins,
+  Ärmchen schwingen.
+- **Glutsalamander:** etwas höher auf den gespreizten Beinen mit Füßen, schlängelt beim Laufen (Körper, Schwanz und Kopf
+  gegeneinander).
+- **Fuchsjunges:** Pfote hebt sich beim Vorschwingen, Schwanz wedelt, beim Schnuppern Schwanz hoch.
+- **Läufer allgemein:** Schrittfolge nach dem Tempo (höchstens 4,2 Doppelschritte je Sekunde, die Pfoten rutschen kaum),
+  diagonale Beinpaare, die Pfote hebt sich beim Vorschwingen, der Körper wippt und die Beine gehen gegenläufig mit
+  (Pfoten bleiben am Boden). In Ruhe: Umsehen, Schnuppern, Ohrenzucken, Atmen (2D nur im feinen Stil).
+- **Hüpfer (Eulenküken, Schneehase):** Der Sprungbogen läuft immer zu Ende und landet genau auf dem Boden (vorher hing
+  ein Hüpfer beim Anhalten in der Luft bzw. sprang auf den Boden zurück), Sprungtakt nach dem Tempo.
+- **Flieger und Schweber:** wie bisher in der Luft (2D 15 bzw. 8 Einheiten, 3D 0,42 bzw. 0,24), mit sichtbarem Schatten
+  darunter; größere Schatten für Laternenkäfer und Mondmotte.
+- **2D-Bilder:** schon beim Backen vergrößert (vorher wurde das fertige Pixelbild um 1,3 gestreckt – im Pixel-Stil
+  verschwammen Beine und Augen), im Pixel-Stil 1,55-fach, Schatten dort kräftiger.
+- **3D-Größe:** 1,7- statt 1,5-mal die Maße der Bauanleitung – im Verhältnis zur Figur so groß wie in 2D, Beine und
+  Pfoten sind bei normalem Kameraabstand besser zu sehen.
+- **„Rufen“-Knopf** auf der Sammlungsseite wieder golden (`.mini-btn` aus `style.css` überschrieb den Grund von
+  `.btn-primary`: dunkle Schrift auf dunklem Knopf).
+
+### Tests (15.89)
+
+Playwright (Chromium, SwiftShader, eigener Server auf Port 91xx, Service Worker per Route aus, äußere Ziele blockiert):
+Nahaufnahmen aller zehn Tiere in 3D (Seite und schräg von oben, Stand und zwei Laufbilder) und in 2D (fein und Pixel),
+vorher und nachher; Bodenschatten über einem Flieger; Schaden gegen ein Monster ohne Tier, Igelchen Stufe 1 und 20,
+Mondmotte und Kristallgeist Stufe 20 (Verhältnis 1,010 / 1,047 / 1,067 / 1,098 bei ganzzahligem Schaden); roher
+PvP-Schaden mit und ohne Tier gleich, nach einem PvP-Treffer kein Bonus, eingehender Spielertreffer gleich; Abwehr
+(1.000 → 920 bzw. 984), Gold (1.000 → 1.100), Regeneration (+0,006), Lauftempo (+5 %, im Kampf nicht); Erfahrung mit
+Eulenküken (×1,05), Tier-Erfahrung je Kill (gleiche Stufe 1, viel schwächer 0,02, auf Stufe 80 weiter 1, Seelenstein 6,
+Deckel 50); Stufenaufstieg mit Banner und Meldung; Seelensplitter im Kill-Rahmen (+10 %), außerhalb unverändert; Netz
+(`pe`/`pl` durch `netCleanState`, fremde Werte 99 → 20, −3 → 1, Text → keine Stufe, `constructor`/`__proto__`
+verworfen); Sammlungsseite, Werte-Zeile, Ratgeber; Speichern und Laden (Stufe 12 bleibt, alter Stand → Stufe 1).
+Keine `pageerror`.

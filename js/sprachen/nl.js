@@ -6271,4 +6271,17 @@
 "Entzünde {0} Lagerfeuer": "Steek {0} kampvuren aan",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "automatisch actief, accepteren is niet nodig",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Huisdier",
+"Erfahrung von Monstern": "Ervaring van monsters",
+"Seelensplitter von Monstern": "Zielensplinters van monsters",
+"Lauftempo außerhalb des Kampfes": "Loopsnelheid buiten gevecht",
+"Abwehr gegen Monster": "Verdediging tegen monsters",
+"Nächste Stufe": "Volgend level",
+"Höchstwert": "Maximum",
+"{0} / {1} EP": "{0} / {1} XP",
+"keines gerufen": "geen geroepen",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Ervaring als je monsters verslaat – ongeveer één punt per monster van jouw level",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Werkt alleen zolang het huisdier geroepen is – alleen tegen monsters, nooit tegen spelers.",
+"Charakterfenster → Sammlung → Haustiere": "Personagevenster → Collectie → Huisdieren",
 };

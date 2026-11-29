@@ -3533,6 +3533,8 @@ function drawOverlay3(ctx) {
     // Diener der Mitspieler (seit 8.5): nur der Name
     if (pl.allies) for (const al of pl.allies) if (inView(al.x, al.y)) list.push(al);
   }
+  // seit 15.89: Haustiere mit Name und Stufe (haustiere.js)
+  if (typeof hstLabelListe === 'function') hstLabelListe(list, inView);
   list.sort(byY);
   // Schulterblick: Namen ferner Monster weglassen (sonst stapeln sie sich am Horizont übereinander)
   const far2 = v3Shoulder() && game.player ? (13 * TILE * (V3.zoomMul || 1)) ** 2 : 0;

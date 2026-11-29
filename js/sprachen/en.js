@@ -7874,4 +7874,18 @@
 "Entzünde {0} Lagerfeuer": "Light {0} campfires",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "active automatically, no need to accept",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Pet",
+"Erfahrung von Monstern": "Experience from monsters",
+"Seelensplitter von Monstern": "Soul Shards from monsters",
+"Lauftempo außerhalb des Kampfes": "Move Speed out of combat",
+"Abwehr gegen Monster": "Defense against monsters",
+"Nächste Stufe": "Next level",
+"Höchstwert": "Maximum",
+"{0} / {1} EP": "{0} / {1} XP",
+"keines gerufen": "none summoned",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Experience when you defeat monsters – about one point per monster of your level",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Only works while the pet is summoned – only against monsters, never against players.",
+"Charakterfenster → Sammlung → Haustiere": "Character window → Collection → Pets",
+"Das gerufene Tier gibt dir seinen Bonus – nur gegen Monster, nie gegen Spieler. Es sammelt Erfahrung, wenn du Monster besiegst, auch auf der höchsten Stufe. Immer nur ein Tier.": "Your summoned pet gives you its bonus – only against monsters, never against players. It gains experience when you defeat monsters, even at the highest level. Only one pet at a time.",
 };

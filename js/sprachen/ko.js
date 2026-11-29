@@ -5869,4 +5869,16 @@
 "Entzünde {0} Lagerfeuer": "모닥불 {0}번 피우기",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "자동 활성, 수락할 필요 없음",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "펫",
+"Erfahrung von Monstern": "몬스터 경험치",
+"Seelensplitter von Monstern": "몬스터 영혼 조각",
+"Lauftempo außerhalb des Kampfes": "비전투 시 이동 속도",
+"Abwehr gegen Monster": "몬스터 상대 방어",
+"Nächste Stufe": "다음 레벨",
+"Höchstwert": "최대치",
+"keines gerufen": "부른 펫 없음",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "몬스터를 처치하면 경험치 – 내 레벨 몬스터 한 마리당 약 한 포인트",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "펫을 부른 동안에만 적용 – 몬스터에게만, 플레이어에게는 적용되지 않음.",
+"Charakterfenster → Sammlung → Haustiere": "캐릭터 창 → 컬렉션 → 펫",
 };

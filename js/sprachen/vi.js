@@ -5868,4 +5868,16 @@
 "Entzünde {0} Lagerfeuer": "Nhóm {0} lửa trại",
 // Verfolgen von Tages- und Wochenaufträgen (15.86)
 "automatisch aktiv, kein Annehmen nötig": "tự động kích hoạt, không cần nhận",
+// seit 15.89: Haustier-Stufen und Boni
+"Haustier": "Thú cưng",
+"Erfahrung von Monstern": "Kinh nghiệm từ quái",
+"Seelensplitter von Monstern": "Mảnh Linh Hồn từ quái",
+"Lauftempo außerhalb des Kampfes": "Tốc độ di chuyển ngoài trận",
+"Abwehr gegen Monster": "Phòng thủ chống quái vật",
+"Nächste Stufe": "Cấp tiếp theo",
+"Höchstwert": "Tối đa",
+"keines gerufen": "chưa gọi",
+"Erfahrung, wenn du Monster besiegst – etwa ein Punkt je Monster deiner Stufe": "Kinh nghiệm khi hạ quái – khoảng một điểm cho mỗi quái cùng cấp",
+"Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.": "Chỉ có tác dụng khi thú cưng được gọi – chỉ với quái, không bao giờ với người chơi.",
+"Charakterfenster → Sammlung → Haustiere": "Cửa sổ nhân vật → Bộ sưu tập → Thú cưng",
 };
