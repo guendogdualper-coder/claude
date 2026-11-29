@@ -554,6 +554,15 @@ const RATGEBER_WISSEN = [
       'ab Stufe 20 (zweite Karte) kommen Switcher, Seltene Verstärkung und Sternensteine richtig, je höher der Stein, desto öfter.',
     k: 'boni bonus verstaerkung switcher sternenstein sternen-switcher seltene verstaerkung wuerfeln'
   },
+  // seit 15.88
+  {
+    c: 'ausruestung', q: 'Welche Werte hat der Bonus Leben? Gibt es noch Mana als Bonus?',
+    a: 'Der Bonus <b>Max. Leben</b> hat je Gegenstandsstufe drei glatte Stufen: auf Stufe 70 und 80 <b>250, 500 oder 1000</b>, ' +
+      'auf Stufe 60 200/400/800, auf 45 150/300/600, auf 30 125/250/500 und darunter entsprechend weniger. Größere Werte sind auf ' +
+      'höheren Gegenständen häufiger. <b>Mana</b> gibt es nicht mehr als Bonus: Vorhandene Mana-Boni wurden zu Leben, auf Waffen ' +
+      'zu einem anderen passenden Bonus. Krumme Leben-Werte alter Teile (etwa 315) sind auf die passende Stufe gerückt.',
+    k: 'leben bonus max leben hp stufen 250 500 1000 mana bonus krumme werte'
+  },
   // seit 15.80
   {
     c: 'ausruestung', q: 'Was bewirkt Zaubergeschwindigkeit?',

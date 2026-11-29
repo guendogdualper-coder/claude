@@ -550,12 +550,13 @@ function sellValue(item) {
 // --- Boni ---------------------------------------------------------------------------------
 
 // Leben (seit 14.21): eine der festen Stufen; je höher die Gegenstandsstufe, desto öfter die großen Werte
-const LIFE_STEP_WEIGHTS = (tier) => [Math.max(1, 6 - tier * 0.55), 3, 1.4 + tier * 0.22, 0.35 + tier * 0.14];
+// (seit 15.88 drei Stufen: die beiden unteren Gewichte der alten Treppe zählen für die untere)
+const LIFE_STEP_WEIGHTS = (tier) => [Math.max(1, 6 - tier * 0.55) + 3, 1.4 + tier * 0.22, 0.35 + tier * 0.14];
 function bonusValue(def, tier) {
   if (def.steps) {
     const w = LIFE_STEP_WEIGHTS(tier || 0);
     let r = Math.random() * w.reduce((a, x) => a + x, 0);
-    const st = hpSteps(tier); // seit 15.37 je Gegenstandsstufe (Ewig: 200/350/500/1000)
+    const st = hpSteps(tier); // je Gegenstandsstufe (seit 15.88 Ewig: 250/500/1000)
     for (let k = 0; k < st.length; k++) { r -= w[k]; if (r <= 0) return st[k]; }
     return st[st.length - 1];
   }
@@ -575,8 +576,10 @@ const NO_MANA_CLASSES = ['krieger', 'ninja'];
 function itemWearerClass(item, classId) {
   return item && item.cls && CLASS_BONUS_ATTRS[item.cls] ? item.cls : classId || (typeof game !== 'undefined' && game.player ? game.player.classId : null);
 }
-function noManaFor(item, classId) {
-  return NO_MANA_CLASSES.includes(itemWearerClass(item, classId));
+// seit 15.88 für alle Klassen: Mana ist kein Bonus mehr (auf Wunsch). So würfelt keine Klasse mehr Mana, und
+// vorhandene Mana-Boni werden beim Laden zu Leben (fitItemAttrs, fixLifeBonus)
+function noManaFor() {
+  return true;
 }
 function bonusAttrsFor(item, classId) {
   const cls = item.cls && CLASS_BONUS_ATTRS[item.cls] ? item.cls : classId || (game.player ? game.player.classId : 'krieger');
@@ -608,9 +611,27 @@ function fitItemAttrs(item, classId) {
 
 // seit 14.21: Leben-Boni auf feste Stufen (200/350/500/1000, kleinere Werte rücken auf 200); auf Waffe und Köcher
 // gibt es kein Leben mehr – dort wird der Bonus durch einen anderen passenden ersetzt (die Anzahl bleibt gleich)
+// seit 15.88: drei glatte Stufen (hpSteps). Werte der alten Treppe (20/35/50/100 %) rücken so: 20 % → unten,
+// 35 % und 50 % → Mitte, 100 % → oben. Andere Werte nach ihrem Anteil am Höchstwert (bis ¼ unten, bis ½ Mitte).
 function snapLife(v, tier) {
-  const steps = hpSteps(tier);
-  return steps.find((s) => s >= v) || steps[steps.length - 1]; // aufrunden, höchstens die größte Stufe
+  const st = hpSteps(tier);
+  if (st.includes(v)) return v;
+  const oi = hpStepsAlt(tier).indexOf(v);
+  if (oi >= 0) return st[[0, 1, 1, 2][oi]];
+  const f = v / st[st.length - 1];
+  return f <= 0.25 ? st[0] : f <= 0.5 ? st[1] : st[2];
+}
+// Mana-Boni (seit 15.88 abgeschafft) werden zu Leben: wie seit 14.15 bei Krieger und Ninja doppelter Wert, zu einem
+// vorhandenen Leben-Bonus addiert; die Stufe setzt danach fixLifeBonus (auf Waffen ein anderer passender Bonus)
+function manaZuLeben(item) {
+  if (!item || !Array.isArray(item.bonuses)) return;
+  for (const b of item.bonuses) {
+    if (!b || b.t !== 'mp') continue;
+    const v = Math.round((+b.v || 0) * 2);
+    const hp = item.bonuses.find((x) => x && x !== b && x.t === 'hp');
+    if (hp) { hp.v = Math.min(BONUS_TYPES.hp.max || Infinity, hp.v + v); b.t = null; } else { b.t = 'hp'; b.v = Math.min(BONUS_TYPES.hp.max || Infinity, Math.max(1, v)); }
+  }
+  item.bonuses = item.bonuses.filter((b) => b && b.t);
 }
 // Alte Teile auf die Boni je Gegenstandsstufe umrechnen (seit 15.37, Regeln bei BONUS_VER in daten/gegenstaende.js):
 // jeder Bonus behält sein Würfelglück (gleicher Anteil seiner Spanne), Leben wechselt auf dieselbe Stufe der neuen
@@ -622,9 +643,10 @@ function bonusUmstellen(item) {
     const d = pool[b && b.t];
     if (!d || typeof b.v !== 'number') return;
     if (d.steps) {
+      // Teile von vor 15.37: Leben auf der alten Ewig-Treppe 200/350/500/1000 → Anteil am Höchstwert der Stufe
       const st = hpSteps(t);
-      const i = d.steps.indexOf(b.v);
-      b.v = i >= 0 ? st[i] : snapLife((b.v * st[st.length - 1]) / d.steps[d.steps.length - 1], t);
+      const i = [200, 350, 500, 1000].indexOf(b.v);
+      b.v = i >= 0 ? st[[0, 1, 1, 2][i]] : snapLife((b.v * st[st.length - 1]) / 1000, t);
       return;
     }
     const v = (b.v * bonusTierMul(d, t)) / bonusTierMul(d, t, true);
@@ -638,6 +660,7 @@ function bonusUmstellen(item) {
 function fixLifeBonus(item) {
   bonusUmstellen(item);
   if (!item || !item.bonuses || isBook(item)) return;
+  manaZuLeben(item); // seit 15.88 (auch Teile aus Lager, Handel, Post und Auktionshaus)
   const noLife = !BONUS_TYPES.hp.slots.includes(item.slot);
   for (const b of item.bonuses) {
     if (b.t !== 'hp') continue;

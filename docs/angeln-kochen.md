@@ -169,12 +169,12 @@ Zutaten, Verkaufen.
 |---|---|---|---|
 | Fischspieß | 1 | 1 Fisch | Lebensregeneration +0,2 % |
 | Kräuterfisch | 8 | 1 Fisch, 1 Kräuterbund | Lebensregeneration +0,3 %, Erfahrung +3 % |
-| Fischsuppe | 18 | 2 Fische, Meersalz, Kräuterbund | Mana +6 %, Lebensregeneration +0,2 % |
+| Fischsuppe | 18 | 2 Fische, Meersalz, Kräuterbund | Leben +2 %, Lebensregeneration +0,3 % (bis 15.87: Mana +6 %) |
 | Räucherfisch im Fladenbrot | 28 | 1 Moorfisch, Fladenbrot | Leben +3 %, Verteidigung +3 % |
 | Wildfischtopf | 38 | 1 Fisch, Wildfleisch, Kräuterbund | Leben +4 %, Lebensregeneration +0,3 % |
-| Frostminzfilet | 45 | 1 Eisfisch, Frostminze | Mana +8 %, Erfahrung +3 % |
+| Frostminzfilet | 45 | 1 Eisfisch, Frostminze | Verteidigung +4 %, Erfahrung +3 % (bis 15.87: Mana +8 %) |
 | Glutpfeffer-Aal | 55 | 1 Lavafisch, Glutpfeffer | Verteidigung +5 %, Lebensregeneration +0,3 % |
-| Meeresplatte | 65 | 2 Meeresfische, Butter, Meersalz | Erfahrung +4 %, Mana +6 % |
+| Meeresplatte | 65 | 2 Meeresfische, Butter, Meersalz | Erfahrung +4 %, Leben +3 % (bis 15.87: Mana +6 %) |
 | Festmahl des Anglers | 78 | 1 seltener Fisch, Wildfleisch, Butter, Fladenbrot | Erfahrung +5 %, Lebensregeneration +0,4 %, Verteidigung +3 % |
 
 - „Fisch“ = jeder Fisch bis Selten; der Topf nimmt zuerst die häufigsten und billigsten. Epische und legendäre Fische

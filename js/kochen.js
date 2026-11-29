@@ -10,7 +10,7 @@
 // - Kochstufe 1–100 steigt mit jedem Gericht; bessere Rezepte erst ab einer Kochstufe.
 // - Gerichte liegen im Vorrat (verkaufbar, per Post und Auktionshaus handelbar wie die Fische). Essen gibt für
 //   KOCH.dauer Sekunden Spielzeit eine Wirkung – immer nur EINE Mahlzeit, eine neue ersetzt die alte. Werte bewusst
-//   klein: Lebensregeneration bis +0,4 %, Erfahrung +3–5 %, Mana bis +8 %, Leben bis +4 %, Verteidigung bis +5 %.
+//   klein: Lebensregeneration bis +0,4 %, Erfahrung +3–5 %, Leben bis +4 %, Verteidigung bis +5 %.
 // Spielstand: p.koch = { xp, n: gekocht, rez: { id: Anzahl }, feuer: entzündete Lagerfeuer, mahl: Gericht, mahlT: Sekunden }
 
 const KOCH = { dauer: 1800, feuer: 180, stufeK: 0.35, zutatChance: 0.05 };
@@ -41,12 +41,12 @@ const KOCH_GRUPPE = {
 const KOCH_REZEPTE = [
   { id: 'fischspiess', name: 'Fischspieß', stufe: 1, zut: [['fisch', 'alle', 1]], w: { regen: 0.002 }, form: 'spiess', c: ['#b8783a', '#e8c890'] },
   { id: 'kraeuterfisch', name: 'Kräuterfisch', stufe: 8, zut: [['fisch', 'alle', 1], ['zutat', 'kraeuter', 1]], w: { regen: 0.003, xp: 0.03 }, form: 'teller', c: ['#d8a060', '#6ab04a'] },
-  { id: 'fischsuppe', name: 'Fischsuppe', stufe: 18, zut: [['fisch', 'alle', 2], ['zutat', 'meersalz', 1], ['zutat', 'kraeuter', 1]], w: { mp: 0.06, regen: 0.002 }, form: 'schale', c: ['#e8d0a0', '#d88a3a'] },
+  { id: 'fischsuppe', name: 'Fischsuppe', stufe: 18, zut: [['fisch', 'alle', 2], ['zutat', 'meersalz', 1], ['zutat', 'kraeuter', 1]], w: { hp: 0.02, regen: 0.003 }, form: 'schale', c: ['#e8d0a0', '#d88a3a'] },
   { id: 'raeucherbrot', name: 'Räucherfisch im Fladenbrot', stufe: 28, zut: [['fisch', 'moor', 1], ['zutat', 'fladenbrot', 1]], w: { hp: 0.03, def: 0.03 }, form: 'brotfisch', c: ['#a8703a', '#e8c880'] },
   { id: 'wildfischtopf', name: 'Wildfischtopf', stufe: 38, zut: [['fisch', 'alle', 1], ['zutat', 'wildfleisch', 1], ['zutat', 'kraeuter', 1]], w: { hp: 0.04, regen: 0.003 }, form: 'topf', c: ['#8a3a22', '#c87a3a'] },
-  { id: 'frostminzfilet', name: 'Frostminzfilet', stufe: 45, zut: [['fisch', 'eis', 1], ['zutat', 'frostminze', 1]], w: { mp: 0.08, xp: 0.03 }, form: 'teller', c: ['#f0e8e0', '#7ad8c8'] },
+  { id: 'frostminzfilet', name: 'Frostminzfilet', stufe: 45, zut: [['fisch', 'eis', 1], ['zutat', 'frostminze', 1]], w: { def: 0.04, xp: 0.03 }, form: 'teller', c: ['#f0e8e0', '#7ad8c8'] },
   { id: 'glutpfefferaal', name: 'Glutpfeffer-Aal', stufe: 55, zut: [['fisch', 'lava', 1], ['zutat', 'glutpfeffer', 1]], w: { def: 0.05, regen: 0.003 }, form: 'spiess', c: ['#5a2a1a', '#ff6a2a'] },
-  { id: 'meeresplatte', name: 'Meeresplatte', stufe: 65, zut: [['fisch', 'meer', 2], ['zutat', 'butter', 1], ['zutat', 'meersalz', 1]], w: { xp: 0.04, mp: 0.06 }, form: 'platte', c: ['#e8b890', '#f0e070'] },
+  { id: 'meeresplatte', name: 'Meeresplatte', stufe: 65, zut: [['fisch', 'meer', 2], ['zutat', 'butter', 1], ['zutat', 'meersalz', 1]], w: { xp: 0.04, hp: 0.03 }, form: 'platte', c: ['#e8b890', '#f0e070'] },
   { id: 'festmahl', name: 'Festmahl des Anglers', stufe: 78, zut: [['fisch', 'selten', 1], ['zutat', 'wildfleisch', 1], ['zutat', 'butter', 1], ['zutat', 'fladenbrot', 1]], w: { xp: 0.05, regen: 0.004, def: 0.03 }, form: 'platte', c: ['#c87a3a', '#ffd34d'] }
 ];
 const KOCH_BY_ID = {};
@@ -58,7 +58,6 @@ for (const R of KOCH_REZEPTE) {
 const KOCH_WIRKUNG = [
   ['regen', 'Lebensregeneration', 1],
   ['xp', 'Erfahrung', 0],
-  ['mp', 'Mana', 0],
   ['hp', 'Leben', 0],
   ['def', 'Verteidigung', 0]
 ];
@@ -218,7 +217,6 @@ if (typeof playerStats === 'function') {
     if (W && s) {
       if (W.regen) s.regen += W.regen;
       if (W.hp) { const add = Math.round(s.maxHp * W.hp); s.maxHp += add; s.bonusHp = (s.bonusHp || 0) + add; }
-      if (W.mp) s.maxMp += Math.round(s.maxMp * W.mp);
       if (W.def) s.def += Math.round(s.def * W.def);
     }
     return s;

@@ -46,7 +46,7 @@ const E80 = {
 // c Stoff/Leder, m Metall, a Leuchtfarbe; focus: Bonus-Schwerpunkt ('main' = Hauptwert der Klasse); motif: Formen in 3D
 const E80_FAM = {
   splitter: { prefix: 'Splitter', name: 'Splitter', from: 'Seelensteine im Kristallabgrund', c: '#2e3866', m: '#cfe0ff', a: '#8fe8ff', focus: ['crit', 'critDmg', 'dodge', 'atkSpeed', 'atk'], motif: 'shards' },
-  prismen: { prefix: 'Prismen', name: 'Prismen', from: 'Seelensteine im Kristallabgrund', c: '#46286a', m: '#e8d8ff', a: '#d08cff', focus: ['main', 'mp', 'resMagic', 'critDmg'], motif: 'prism' },
+  prismen: { prefix: 'Prismen', name: 'Prismen', from: 'Seelensteine im Kristallabgrund', c: '#46286a', m: '#e8d8ff', a: '#d08cff', focus: ['main', 'hp', 'resMagic', 'critDmg'], motif: 'prism' },
   irrlicht: { prefix: 'Irrlicht', name: 'Irrlicht', from: 'Seelensteine im Seelenhain', c: '#24403c', m: '#b8d8d0', a: '#d8ffe8', focus: ['dodge', 'speed', 'resMagic', 'regen', 'crit'], motif: 'wisp' },
   ranken: { prefix: 'Ranken', name: 'Ranken', from: 'Seelensteine im Seelenhain', c: '#2e4a24', m: '#8a6a44', a: '#9fe36a', focus: ['hp', 'regen', 'hpSteal', 'poison', 'vit'], motif: 'vines' },
   gischt: { prefix: 'Gischt', name: 'Gischt', from: 'Seelensteine an der Nebelküste', c: '#1e5a66', m: '#e8f6f4', a: '#9ff0ff', focus: ['atkSpeed', 'resRanged', 'dodge', 'speed', 'regen'], motif: 'spray' },

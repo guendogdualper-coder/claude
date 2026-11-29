@@ -448,8 +448,10 @@ const ALL_SLOTS = ['waffe', 'ruestung', 'helm', 'schultern', 'umhang', 'schild',
 const BONUS_TYPES = {
   // seit 14.6 25–120 je Stufe statt 20–90, höchstens 500 je Bonuszeile (max) – vorher endete es bei rund 370
   // seit 14.21: Leben nur auf Rüstungsteilen (nicht auf Waffe und Köcher) und in festen Stufen 200 / 350 / 500 / 1000
-  hp: { name: 'Max. Leben', fmt: 'flat', range: [200, 1000], max: 1000, steps: [200, 350, 500, 1000], slots: ALL_SLOTS.filter((s) => s !== 'waffe' && s !== 'koecher') },
-  mp: { name: 'Max. Mana', fmt: 'flat', range: [15, 60], slots: ['waffe', 'ruestung', 'helm', 'umhang', 'guertel'] },
+  hp: { name: 'Max. Leben', fmt: 'flat', range: [250, 1000], max: 1000, steps: [250, 500, 1000], slots: ALL_SLOTS.filter((s) => s !== 'waffe' && s !== 'koecher') },
+  // Mana (seit 15.88 auf Wunsch kein Bonus mehr: wird nicht mehr gewürfelt, vorhandene werden zu Leben, fixLifeBonus).
+  // Der Eintrag bleibt, damit alte Teile, Angebote und Briefe bis zur Umstellung lesbar sind.
+  mp: { name: 'Max. Mana', fmt: 'flat', range: [15, 60], slots: [], aus: true },
   atk: { name: 'Angriffswert', fmt: 'flat', range: [3, 14], slots: ['waffe', 'helm', 'schultern', 'guertel', 'koecher'] },
   def: { name: 'Verteidigung', fmt: 'flat', range: [2, 10], slots: ['ruestung', 'helm', 'schultern', 'umhang', 'schild', 'schuhe', 'guertel'] },
   str: { name: 'Stärke', fmt: 'flat', range: [1, 4], tierScale: 0.15, slots: ALL_SLOTS },
@@ -499,10 +501,19 @@ const BONUS_TYPES = {
 // Alte Teile werden einmal umgerechnet (bonusUmstellen in ausruestung.js, Kennung item.bv = BONUS_VER): jeder Bonus
 // behält sein Würfelglück, nur die Spanne ist die neue.
 const BONUS_VER = 2;
+// Leben seit 15.88: drei glatte Stufen je Gegenstandsstufe – ein Viertel, die Hälfte und der volle Wert (Ewig 250 / 500 /
+// 1000, wie gewünscht; Stufe 70 hat dieselben). Bis 15.87 vier Stufen mit 20/35/50/100 % von HP_STEP_MAX, daher krumme
+// Werte wie 315 auf Stufe 70; die alte Treppe braucht snapLife (ausruestung.js) noch zum Umstellen vorhandener Teile.
+const HP_STEPS_TIER = [[15, 30, 60], [25, 50, 100], [40, 80, 160], [60, 125, 250], [100, 200, 400], [125, 250, 500], [150, 300, 600], [200, 400, 800], [250, 500, 1000], [250, 500, 1000]];
 const HP_STEP_MAX = [60, 100, 160, 250, 350, 500, 650, 800, 900, 1000];
 const HP_STEP_SHARE = [0.2, 0.35, 0.5, 1];
+const hpTierIdx = (tier) => Math.max(0, Math.min(HP_STEPS_TIER.length - 1, tier | 0));
 function hpSteps(tier) {
-  const m = HP_STEP_MAX[Math.max(0, Math.min(HP_STEP_MAX.length - 1, tier | 0))];
+  return HP_STEPS_TIER[hpTierIdx(tier)];
+}
+// die alte Treppe (bis 15.87) einer Gegenstandsstufe
+function hpStepsAlt(tier) {
+  const m = HP_STEP_MAX[hpTierIdx(tier)];
   return HP_STEP_SHARE.map((s) => Math.round((m * s) / 5) * 5);
 }
 function bonusTierMul(def, tier, old) {
