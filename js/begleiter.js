@@ -34,12 +34,14 @@
 const BEG = {
   minLevel: 10,             // ab dieser Stufe (die ersten Dungeons)
   hp: 0.8,                  // Leben im Verhältnis zu einer gleich ausgerüsteten Figur derselben Stufe
-  dmg: 0.95,                // Schaden: Formel der Figur × dmg; mit der KI ≈ 80 % der Figur (Messung in docs/begleiter.md)
+  // Schaden: Formel der Figur × dmg. Seit 15.87 auf Wunsch etwas schwächer: 0,8 statt 0,95, mit der KI also etwa
+  // 67 % statt 80 % der Figur (Messung in docs/begleiter.md). Dazu zählen sie wie 0,6 statt 0,7 Spieler (weight)
+  dmg: 0.8,
   // je Weg (Klasse:Weg) zusätzlich, wo der Begleiter gegen die Spieler-KI des Balance-Simulators im Mittel dreier
   // Messungen (Stufe 60 und 70 mit +7 und Boni, Stufe 80 mit +9 und mehr Boni; Boss-Puppe, 40 s) klar über oder unter
   // 0,8 lag: 70 % des Abstands ausgeglichen (die Werte streuen je Lauf stark, docs/begleiter.md). Fehlt ein Weg, gilt 1
   weg: { 'ninja:1': 1.03, 'nekromant:1': 0.9, 'magier:0': 1.1, 'magier:1': 0.95, 'magier:2': 0.97, 'magier:3': 0.91 },
-  weight: 0.7,              // zählt bei Inhalten, die mit der Spielerzahl wachsen, wie 0,7 Spieler
+  weight: 0.6,              // zählt bei Inhalten, die mit der Spielerzahl wachsen, wie 0,6 Spieler (bis 15.86: 0,7)
   turmMax: 4,               // höchstens so viele Begleiter im Turm der Verdammten
   keep: 300,                // so lange (s) darf man den Inhalt verlassen (Tod, kurz hinaus), dann gehen sie
   wantFor: 90,              // so lange (s) gilt ein vorbereitetes Anheuern (Knopf am Eingang, Gruppenfinder)
@@ -2478,11 +2480,11 @@ function begCharHtml(p) {
     `<tr><td>${name}</td><td><b>${begFmt(begRent(p.level, k))} Gold</b></td><td><small>${begFmt(begRent(p.level, k) * n)} Gold</small></td></tr>`).join('') +
     `</tbody></table><p class="hint-text">Nach Stufe gestaffelt. Gehst du kurz hinaus oder fällst du, warten sie ${Math.round(BEG.keep / 60)} Minuten auf dich – ohne neue Miete.</p></section>`;
   h += '<section class="beg-box"><h3>So kämpfen sie</h3><ul class="beg-rules">' +
-    '<li>Etwa 80 % so stark wie eine Figur deiner Stufe mit deiner Ausrüstung.</li>' +
+    '<li>Etwa 70 % so stark wie eine Figur deiner Stufe mit deiner Ausrüstung.</li>' +
     '<li>Der Tank hält die Monster, der Heiler heilt, Schaden greift dein Ziel an.</li>' +
     '<li>Sie laufen aus roten Warnflächen und in Lichtkreise.</li>' +
     '<li>Wer fällt, steht nach dem Kampf wieder auf.</li>' +
-    '<li>Wo Gegner mit der Spielerzahl wachsen, zählt ein Begleiter wie 0,7 Spieler.</li>' +
+    '<li>Wo Gegner mit der Spielerzahl wachsen, zählt ein Begleiter wie 0,6 Spieler.</li>' +
     '<li>Nur allein: Kommt ein echter Mitspieler dazu, gehen sie.</li></ul>' +
     `<p class="hint-text"><span>Angeheuert:</span> <b>${st.mal}</b> · <span>Miete bisher:</span> <b>${begFmt(st.gold)} Gold</b></p></section></div>`;
   return h;
@@ -2569,7 +2571,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       a: 'Ja – mit <b>Begleitern</b>. Das sind KI-Mitstreiter, die deine Gruppe auffüllen: am Eingang „Mit Begleitern betreten“, ' +
         'drinnen am Steinkreis des Ausgangs „Mit Begleitern auffüllen“, am Turm „Mit Begleitern beginnen“ oder im Gruppenfinder (J) „Mit Begleitern los“. ' +
         'Rollen wählst du selbst oder automatisch passend zu deiner Rolle: Der Tank hält die Monster, der Heiler heilt, Schaden greift dein Ziel an. ' +
-        'Sie sind etwa 80 % so stark wie eine Figur deiner Stufe mit deiner Ausrüstung und laufen aus roten Warnflächen.',
+        'Sie sind etwa 70 % so stark wie eine Figur deiner Stufe mit deiner Ausrüstung und laufen aus roten Warnflächen.',
       k: 'begleiter allein solo ki bot bots mitstreiter gruppe auffuellen dungeon instanz turm hoellenthron endboss raid tank heiler schaden alleine spielen'
     },
     {

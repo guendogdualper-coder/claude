@@ -13,7 +13,9 @@ füllen die Gruppe auf.“ Code: `js/begleiter.js` (eine Datei, alles über Wrap
 - Aufgefüllt wird bis zur **Gruppengröße** des Inhalts: 4 Begleiter (Dungeon, Endboss, Instanz, Turm), 6 im Höllenthron.
 - Rollen **Tank, Heiler, Schaden**: automatisch passend zur eigenen Rolle (die Rolle aus dem Gruppenfinder, Vorschlag
   nach Weg) oder selbst gewählt (Zähler je Rolle; fehlende Plätze werden Schaden).
-- **Stärke** etwa 80 % einer gleich ausgerüsteten Figur derselben Stufe (Leben × 0,8, Schaden gemessen ≈ 0,8).
+- **Stärke** etwa 70 % einer gleich ausgerüsteten Figur derselben Stufe (Leben × 0,8, Schaden gemessen ≈ 0,67). Seit
+  15.87 auf Wunsch etwas schwächer: `BEG.dmg` 0,8 statt 0,95 (vorher ≈ 80 %), und ein Begleiter zählt bei Inhalten,
+  die mit der Spielerzahl wachsen, wie 0,6 statt 0,7 Spieler.
 - **Miete in Gold je Betreten**, nach Stufe gestaffelt. Begleiter bekommen **keine Beute** und keine Erfahrung.
 - Sichtbar in der **Gruppenanzeige** mit Leben und Rollen-Zeichen. Wer fällt, **steht nach dem Kampf wieder auf**.
 - Wo Inhalte mit der Spielerzahl wachsen, zählt ein Begleiter wie **0,7 Spieler**.
