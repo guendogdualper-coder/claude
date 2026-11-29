@@ -6,10 +6,11 @@ Drei Sammel- und Gemeinschaftsfunktionen, jede in einer eigenen Datei und nur ü
 | Datei | Inhalt |
 |---|---|
 | `js/garderobe.js` | Garderobe (Aussehen sammeln und übertragen) und die Seite „Sammlung“ im Charakterfenster |
-| `js/haustiere.js` | zehn Haustiere: Fundorte, Folgen, 2D-Bilder, 3D-Modelle, Sammlungsseite; seit 15.89 Stufen und Boni (Abschnitt 6) |
+| `js/haustiere.js` | Haustiere: Fundorte, Folgen, 2D-Bilder, 3D-Modelle, Sammlungsseite; seit 15.89 Stufen und Boni (Abschnitt 6); seit 15.90 17 Tiere – Igelchen zum Start, neun Farm-Tiere, sieben Mini-Bosse (Abschnitt 7) |
 | `js/emotes.js` | sechs Emotes: Chat-Befehle, Emote-Menü am Chat, 2D-Bilder, 3D-Haltungen |
 | `neue-texte-sammeln.json` | neue sichtbare Texte für die Wörterbücher (kurze Texte in 14 Sprachen, lange nur Englisch) |
 | `neue-texte-haustiere.json` | neue Texte von 15.89 (Haustier-Stufen und Boni), gleiches Format |
+| `neue-texte-haustiere2.json` | neue Texte von 15.90 (Fundorte, Mini-Bosse, neue Boni), gleiches Format |
 
 Ladefolge: direkt nach `js/arena-bots.js` (also nach Erfolgen und Ereignissen, vor `js/spiel.js`).
 
@@ -88,28 +89,29 @@ das Aussehen, die Kacheln die echten Teile.
 
 ## 2. Haustiere
 
-Kleine Begleiter, die einem folgen. Seit 15.89 hat jedes Tier einen eigenen Bonus (nur gegen Monster, nie im PvP) und
-steigt bis Stufe 20 auf – siehe Abschnitt 6. Eigene Entwürfe, je ein 2D-Bild (Seitenansicht, bis zu 6 Bewegungsbilder,
-im Spiel 1,3-fach, im Pixel-Stil 1,55-fach) und ein 3D-Modell (gemeinsames Skelett mit 11 Knochen, Modellteile mit
-Zeichentrick-Schattierung und Umriss).
+Kleine Begleiter, die einem folgen. Seit 15.89 hat jedes Tier einen eigenen Bonus und steigt bis Stufe 20 auf – siehe
+Abschnitt 6. Seit 15.90 hat jede Figur zuerst nur das Igelchen; alle anderen Tiere sind seltene Beute beim Farmen, dazu
+sieben Mini-Bosse – siehe Abschnitt 7 (dort auch die neuen Werte). Eigene Entwürfe, je ein 2D-Bild (Seitenansicht, bis
+zu 6 Bewegungsbilder, im Spiel 1,3-fach, im Pixel-Stil 1,55-fach) und ein 3D-Modell (gemeinsames Skelett mit 11 Knochen,
+Modellteile mit Zeichentrick-Schattierung und Umriss); die Mini-Bosse nehmen Bild und Modell ihres Bosses.
 
-| Tier | Bewegung | Fundort |
+| Tier | Bewegung | Fundort seit 15.90 (bis 15.89) |
 |---|---|---|
-| Igelchen | läuft | Erfolg „Erste Schritte“ (Stufe 10) |
-| Eulenküken | hüpft, Flügelchen | Erfolg „Jäger“ (1.000 Monster) |
-| Laternenkäfer | fliegt, leuchtender Hinterleib | Erfolg „Steinbrecher“ (50 Seelensteine) |
-| Fuchsjunges | läuft | Dungeon-Bosse, 2 % |
-| Glutsalamander | läuft, glühende Flecken | Endbosse, 5 % |
-| Kristallgeist | schwebt, kreisende Splitter | Weltbosse, 8 % |
-| Schneehase | hüpft | Winterfest: 150 Schneeflocken gesammelt (`p.ev.flTot`) |
-| Mondmotte | fliegt | Tagesbelohnung: 7 Tage in Folge |
-| Pilzling | watschelt | Tagesbelohnung: 14 Tage in Folge |
-| Wolkenschaf | schwebt | Erfolg „Tierfreund“ (5 Haustiere) |
+| Igelchen | läuft | von Anfang an (Erfolg „Erste Schritte“) |
+| Eulenküken | hüpft, Flügelchen | Monster bei Nacht (Erfolg „Jäger“) |
+| Laternenkäfer | fliegt, leuchtender Hinterleib | Monster in Dungeons (Erfolg „Steinbrecher“) |
+| Fuchsjunges | läuft | Sonnenwiesen, Dunkelwald, Dämmerwiesen (Dungeon-Bosse, 2 %) |
+| Glutsalamander | läuft, glühende Flecken | Feuerberg, Titanenkamm, Aschewald (Endbosse, 5 %) |
+| Kristallgeist | schwebt, kreisende Splitter | Seelensteine (Weltbosse, 8 %) |
+| Schneehase | hüpft | Frostgipfel, Nachtfrost (Winterfest) |
+| Mondmotte | fliegt | Seelenhain, Nebelküste (7 Tage Serie) |
+| Pilzling | watschelt | Totenmoor, Schwarzmoor, Nagadschungel (14 Tage Serie) |
+| Wolkenschaf | schwebt | Himmelsterrassen, Donnerklamm (Erfolg „Tierfreund“) |
+| sieben Mini-Bosse | wie ihr Boss | nur genau dieser Boss (neu in 15.90) |
 
-Bosse zählen nur, wenn sie höchstens 10 Stufen unter der eigenen Figur sind (wie die Schneeflocken). Je Kill höchstens
-ein Tier, nur Arten, die man noch nicht hat. Erfolge und Winterfest werden alle 3 s nachgesehen, die Serie beim Abholen
-der Tagesbelohnung (`claimDaily`). Neue Erfolge: Tierfreund (5 Tiere, 15 Punkte), Tierflüsterer (alle 10, 40 Punkte,
-Titel „Tierflüsterer“). Das erste Tier wird gleich gerufen.
+Die Vergaben über Erfolge, Tagesserie, Winterfest und Boss-Zufall (bis 15.89) gibt es nicht mehr. Die Erfolge
+Tierfreund (5 Tiere, 15 Punkte) und Tierflüsterer (alle Tiere, seit 15.90 also 17, 40 Punkte, Titel „Tierflüsterer“)
+zählen nur noch. Ein gefundenes Tier wird nicht von selbst gerufen; es bekommt die Marke „Neu“.
 
 **Folgen.** Jede Figur (eigene und Mitspieler) hat höchstens ein Tier, das jedes Gerät selbst bewegt (`hstTick`, jedes
 Bild über `netUpdate`): beim Laufen schräg hinter der Figur, in Ruhe schnuppert es alle 2,5–6 s an einer anderen Stelle
@@ -127,8 +129,8 @@ bei Grafik „Niedrig“ die 3 nächsten.
 Empfang zählt nur eine Kennung aus der eigenen Liste (Objekt ohne Prototyp, `hasOwnProperty`), die Stufe nur als
 endliche Zahl, gerundet und auf 1–20 geklemmt (sonst ohne Stufe).
 
-**Spielstand.** `p.haustiere = { own: { id: Zeitpunkt }, aktiv: id | '', neu: [ids], ep: { id: Erfahrung } }` (`ep` seit
-15.89).
+**Spielstand.** `p.haustiere = { own: { id: Zeitpunkt }, aktiv: id | '', neu: [ids], ep: { id: Erfahrung }, gl: { id:
+Glückszähler }, rs: 1 }` (`ep` seit 15.89, `gl` und `rs` seit 15.90).
 
 ## 3. Emotes
 
@@ -175,8 +177,8 @@ dürfen sie nur nicht schon vor `netApplyState` (an der Aufrufstelle) entfernt w
 
 Playwright (Chromium, SwiftShader), Charakter `newCharacter(…, 'krieger', 0)`, Stufe 80, in 2D (Pixel und fein) und 3D:
 Sammeln über `addToBag` und Ausrüstung, Übertragen mit Preis, gesperrte Aussehen (Weg/Stufe), Vorschau, Kauf und
-Original über die Seite, Haustiere aus allen Fundorten (Serie 7, Bosse mit erzwungenem Zufall, zu niedriger Boss,
-Winterfest, Erfolge), Rufen/Wegschicken, Emotes über Menü, Formular und `netChat`, Abbruch beim Laufen, Mitspieler
+Original über die Seite, Haustiere aus allen Fundorten (Stand 15.83: Serie 7, Bosse mit erzwungenem Zufall, zu niedriger
+Boss, Winterfest, Erfolge – die Tests von 15.90 stehen in Abschnitt 7), Rufen/Wegschicken, Emotes über Menü, Formular und `netChat`, Abbruch beim Laufen, Mitspieler
 aus dem eigenen Zustand (Aussehen, Tier, Geste sichtbar) und mit Fremdwerten (`constructor`, `__proto__`, unbekanntes
 Set, falsche Waffenart, falsche Emote-Nummer – alles verworfen), Spielstand (Felder drin, Hilfsfelder nicht),
 Ratgeber-Einträge, Gegenstandskarte. Keine `pageerror`.
@@ -189,6 +191,9 @@ Buff wächst. Alles in `js/haustiere.js`; dazu eine Zeile in `js/drei-kern.js` (
 „seit 15.89“) und die neuen Texte in `neue-texte-haustiere.json`.
 
 ### Bonus je Tier
+
+> Stand 15.89. Seit 15.90 gelten neue Fundorte und Werte, dazu Mini-Bosse und zwei Spieler-Boni – siehe Abschnitt 7.
+> Formel, Wirkwege, PvP-Sperre, Stufen und Erfahrung unten gelten weiter.
 
 Jedes Tier hat genau einen Bonus. Er wirkt nur, solange das Tier gerufen ist (immer nur eines), nur gegen Monster und nie
 im PvP. Stärke nach Seltenheit: leicht zu bekommen (Erfolge am Anfang) bis 5 %, mittel (Winterfest, 7 Tage Serie) bis
@@ -317,3 +322,134 @@ Deckel 50); Stufenaufstieg mit Banner und Meldung; Seelensplitter im Kill-Rahmen
 (`pe`/`pl` durch `netCleanState`, fremde Werte 99 → 20, −3 → 1, Text → keine Stufe, `constructor`/`__proto__`
 verworfen); Sammlungsseite, Werte-Zeile, Ratgeber; Speichern und Laden (Stufe 12 bleibt, alter Stand → Stufe 1).
 Keine `pageerror`.
+
+## 7. Neustart mit dem Igelchen, Tiere als Beute, Mini-Bosse (15.90)
+
+Wünsche: „Setz mal alle zurück, nur ein Igelchen“, Tiere als Belohnung von Bossen, Dungeons und beim Farmen, das Igelchen
+behält „Stark gegen Monster“, die anderen bekommen PvE-/PvP-Wirkungen (z. B. „stark gegen Seelensteine“), Boss-Tiere sind
+Mini-Ausgaben ihres Bosses, und die Stufe der Tiere soll man sehen. Alles in `js/haustiere.js`; dazu eine Zeile in
+`js/drei-figuren.js` (kein Leuchtkreis unter den Mini-Bossen, Kommentar „seit 15.90“) und die neuen Texte in
+`neue-texte-haustiere2.json`.
+
+### Einmaliger Umbau
+
+Je Figur genau einmal (`hstUmbau`, Marke `p.haustiere.rs = 1`, beim ersten `hstState` nach dem Laden): danach gehört der
+Figur nur das Igelchen (es kommt dazu, wenn es fehlte), `neu` ist leer, Erfahrung bleibt nur beim Igelchen, Glückszähler
+leer. Gerufen ist das Igelchen – außer die Figur hatte bewusst keines gerufen (`aktiv: ''` bei vorhandenen Tieren), dann
+bleibt es dabei. Neue Figuren haben das Igelchen gerufen. Alle alten Vergaben (Erfolge, Tagesserie, Winterfest,
+Boss-Zufall, die 3-s-Prüfung) sind entfernt, sonst käme nach dem Umbau alles gleich wieder. Gefundene Tiere werden nicht
+mehr von selbst gerufen.
+
+### Fundorte, Chancen und Glückszähler
+
+Ein **Versuch** ist ein besiegtes Monster, für das die Figur Erfahrung bekommt (derselbe Kill-Rahmen wie die
+Tier-Erfahrung, `rewardKill`). Jeder würfelt selbst, je Versuch für jedes passende Tier, das er noch nicht hat:
+
+| Tier | Fundort (Versuch) | Chance | sicher nach | im Schnitt |
+|---|---|---|---|---|
+| Fuchsjunges | Monster in Sonnenwiesen, Dunkelwald, Dämmerwiesen | 1 : 1.500 (0,067 %) | 3.750 | ≈ 1.380 Monster |
+| Schneehase | Frostgipfel, Nachtfrost | 1 : 1.500 | 3.750 | ≈ 1.380 Monster |
+| Pilzling | Totenmoor, Schwarzmoor, Nagadschungel | 1 : 1.500 | 3.750 | ≈ 1.380 Monster |
+| Glutsalamander | Feuerberg, Titanenkamm, Aschewald | 1 : 1.500 | 3.750 | ≈ 1.380 Monster |
+| Mondmotte | Seelenhain, Nebelküste | 1 : 1.500 | 3.750 | ≈ 1.380 Monster |
+| Wolkenschaf | Himmelsterrassen, Donnerklamm | 1 : 1.500 | 3.750 | ≈ 1.380 Monster |
+| Eulenküken | Monster bei Nacht (`isNight` oder Nachtwesen), nicht in Dungeons | 1 : 1.200 (0,083 %) | 3.000 | ≈ 1.100 Monster |
+| Laternenkäfer | Monster in Dungeons | 1 : 1.200 | 3.000 | ≈ 1.100 Monster |
+| Kristallgeist | Seelensteine | 1 : 70 (1,4 %) | 175 | ≈ 64 Steine |
+| Mini-Ignar | Weltendrache Ignar | 1 : 16 (6,3 %) je Sieg | 40 | ≈ 15 Siege |
+| Mini-Tarkon | Donnertitan Tarkon | 1 : 16 | 40 | ≈ 15 Siege |
+| Mini-Morrak | Lichkönig Morrak | 1 : 16 | 40 | ≈ 15 Siege |
+| Mini-Varnhal | Weltboss Kristallkoloss Varnhal | 1 : 12 (8,3 %) | 30 | ≈ 11 Siege |
+| Mini-Aurun | Weltboss Seelenschemen Aurun | 1 : 12 | 30 | ≈ 11 Siege |
+| Mini-Morvath | Weltboss Riffkönig Morvath | 1 : 12 | 30 | ≈ 11 Siege |
+| Mini-Helyra | Weltboss Sonnenkoloss Helyra | 1 : 12 | 30 | ≈ 11 Siege |
+
+Ziel: Farm-Tiere bei gezieltem Farmen im Schnitt 2–4 Stunden (gerechnet mit rund 500 Monstern bzw. 25 Seelensteinen je
+Stunde: ≈ 2,2–2,8 h), Boss-Tiere im Schnitt 10–25 Siege; sicher spätestens beim 2,5-Fachen von 1/Chance. Die Mini-Bosse
+kommen aus Karten, die beide Seiten erreichen (drei Endbosse und die vier Weltbosse).
+
+- **Glückszähler** `p.haustiere.gl[id]`: zählt die Versuche ohne Fund; erreicht er `sicher`, kommt das Tier sicher. Ein
+  Monster mehr als 10 Stufen unter der eigenen Figur zählt nur ¼ Versuch (Chance und Zähler), damit hohe Figuren in
+  niedrigen Gebieten nicht in Minuten fertig sind; Bosse zählen immer voll. Gespeichert wie `ep`: beim Laden nur Tiere mit
+  Fundort, die man noch nicht hat, endliche Zahlen über 0, höchstens `sicher`, auf 2 Stellen gerundet.
+- **Fund** (`hstGeben`): Banner „Neues Haustier!“, Ton, Meldung im Protokoll, Marke „Neu“ (roter Punkt am Reiter
+  „Sammlung“), Zähler gelöscht, Spiel gespeichert.
+- **Gebiet** über `zoneAt(m.x, m.y)` (bzw. `m.zone`), Dungeon über `zone.dungeon`, Nacht über `isNight()`/`nightMob(m)`.
+
+### Boni (Stufe 1 ein Fünftel, Stufe 20 der Höchstwert, Formel wie in Abschnitt 6)
+
+| Tier | Bonus | Stufe 1 | Stufe 10 | Stufe 20 |
+|---|---|---|---|---|
+| Igelchen | Stark gegen Monster | +1 % | +2,9 % | +5 % |
+| Fuchsjunges | Gold von Monstern | +1 % | +2,9 % | +5 % |
+| Schneehase | Lauftempo außerhalb des Kampfes | +1 % | +2,9 % | +5 % |
+| Pilzling | Lebensregeneration | +0,1 % | +0,29 % | +0,5 % |
+| Eulenküken | Erfahrung von Monstern | +1,2 % | +3,5 % | +6 % |
+| Glutsalamander | Abwehr gegen Monster | +1,2 % | +3,5 % | +6 % |
+| Laternenkäfer | Seelensplitter von Monstern | +1,6 % | +4,6 % | +8 % |
+| Kristallgeist | Stark gegen Seelensteine | +1,6 % | +4,6 % | +8 % |
+| Mondmotte | Erfahrung von Monstern | +1,6 % | +4,6 % | +8 % |
+| Wolkenschaf | Abwehr gegen Monster | +1,6 % | +4,6 % | +8 % |
+| Mini-Ignar | Stark gegen Monster | +2 % | +5,8 % | +10 % |
+| Mini-Varnhal | Stark gegen Seelensteine | +2 % | +5,8 % | +10 % |
+| Mini-Helyra | Stark gegen Bosse | +2 % | +5,8 % | +10 % |
+| Mini-Aurun | Stark gegen Bosse | +1,6 % | +4,6 % | +8 % |
+| Mini-Morvath | Abwehr gegen Monster | +1,8 % | +5,2 % | +9 % |
+| Mini-Morrak | Stark gegen Spieler | +1 % | +2,9 % | +5 % |
+| Mini-Tarkon | Abwehr gegen Spieler | +1 % | +2,9 % | +5 % |
+
+Kein Tier gibt Mana oder Leben. Neue Wirkwege:
+
+| Bonus | Weg |
+|---|---|
+| Stark gegen Seelensteine / Bosse | Hülle um `kindDmgBonus` (wie „Stark gegen …“ der Ausrüstung): nur für die eigenen Werte (`game.stats`), nur gegen `m.isStone` bzw. Bosse und Endbosse (`type.boss`/`type.raid`, keine Seelenkristalle); ruht im PvP wie alle PvE-Boni (`hstImPvp`) |
+| Stark gegen Spieler | Hülle um `pvpOutgoing`: roher Schaden an Spielern × (1 + Bonus), wie die Seelenstufen |
+| Abwehr gegen Spieler | Hülle um `pvpIncoming` (nur für die eigenen Werte): eingehender roher Spielertreffer × (1 − Bonus), vor Rüstung und Deckeln |
+
+Die beiden **Spieler-Boni** wirken nur im offenen Kampf der Seiten: läuft ein Duell oder die Turnierarena (`pvpActive`,
+`hstPvpWert`), sind sie 0. Die PvE-Boni ruhen weiter in jedem PvP (Abschnitt 6). Die Sammlung schreibt dazu „(nur im
+offenen Kampf der Seiten)“.
+
+### Mini-Bosse
+
+- **3D** (`hstMini3`): das echte Modell des Bosses über `monsterBuild` mit eigenem Modellschlüssel `hstmini:<typ>`
+  (nichts mit dem Boss geteilt), verkleinert auf 0,56–0,74 Einheiten (`mini.h3`). Bewegt wie der Boss selbst: Endbosse
+  mit eigenem Modell über `bossAnim3`, die anderen über `animateCreature`, mit einer Stellvertreter-Figur ohne Ziel
+  (Atmen, Laufen, Umsehen; Geister schweben) – keine Angriffe, keine Dauereffekte (`BS_LIVE3` wird gelöscht), kein
+  Boss-Schein, kein echter Schatten. Steht auf `hstBoden3` (Bodenhöhe wie bei den anderen Tieren), weicher Bodenschatten
+  darunter. Der Leuchtkreis, den starke Monster am Boden tragen (`monsterFlair3`), fehlt: `b.ohneKreis` (eine Zeile in
+  `drei-figuren.js`).
+- **2D** (`hstMiniSprite`): das 2D-Bild des Bosses (`MONSTER_ART`), auf 20–25 Einheiten verkleinert (im Spiel 1,3-fach,
+  im Pixel-Stil 1,55-fach), Laufbilder 0–3 beim Gehen; Geister schweben, die anderen wippen im Stehen leicht (höchstens
+  gut einen Bildpunkt); Schatten wie bei den anderen Tieren.
+- Netz: `pe` mit der Kennung des Mini-Bosses (aus der eigenen Liste), `pl` wie bisher.
+
+### Stufe sichtbar
+
+- **Welt:** an jedem Tier (eigene und die der Mitspieler) eine kleine runde goldene Plakette mit der Stufe – immer, nicht
+  mehr nur mit „Namen anzeigen“; der Name steht mit „Namen anzeigen“ daneben. 2D unter den Füßen, 3D über dem Tier.
+  Mitspieler ohne `pl` (ältere Versionen): nur der Name. Stufe der Mitspieler geklemmt 1–20, Name aus der eigenen Liste.
+- **Sammlung → Haustiere:** jedes Bild rund wie das Porträt oben links (auf das Tier zugeschnitten, `hstZuschnitt`), bei
+  eigenen Tieren die Stufe als runde Plakette unten rechts. Fehlende Tiere: dunkler Umriss, Bonus „bis …“, Fundort,
+  Chance je Versuch und Glück („Glück 1.234 / 3.750“). Eigene Gruppe „Mini-Bosse“.
+- **Ratgeber:** „Wie bekomme ich ein Haustier?“, „Sehen andere Spieler mein Haustier?“ und „Welchen Bonus gibt mein
+  Haustier?“ neu geschrieben.
+
+### Tests (15.90)
+
+Playwright (Chromium, SwiftShader, eigener Server auf Port 91xx, Service Worker per Route aus, äußere Ziele blockiert),
+2D (Pixel) und 3D:
+
+- alter Spielstand mit acht Tieren, Erfahrung, gerufenem Fuchsjungen, erledigten Erfolgen, Winterfest und Serie → nur das
+  Igelchen (Erfahrung 900 bleibt, Stufe 7), gerufen, `neu` leer; nach 4,5 s Spiel, Speichern und Laden weiter nur das
+  Igelchen; bewusst keines gerufen → bleibt leer; neue Figur → Igelchen gerufen;
+- Funde: echter Kill in den Sonnenwiesen zählt 1, zu schwaches Monster 0,25; Zähler 3.749 → nächster Kill bringt das
+  Fuchsjunge (Banner, Marke „Neu“, Zähler weg); erzwungener Zufall am Seelenstein → Kristallgeist; Weltboss/Endboss
+  zählen nur für ihren Mini-Boss, fremder Boss nicht; erzwungener Fund Mini-Ignar; Prüfung fremder Zähler (zu hoch →
+  `sicher`, eigenes Tier, negativ, Text, `constructor` verworfen);
+- Mini-Bosse in 3D: Modellhöhe wie `mini.h3`, Füße auf der Bodenhöhe (Geist schwebt 0,12–0,2), Schatten 0,024 darüber,
+  Knochen bewegen sich im Stehen und beim Laufen, kein Leuchtkreis; in 2D Laufbilder wechseln, Geist schwebt;
+- Spieler-Boni Stufe 20: offener Kampf roher Schaden 82 → 86 (Mini-Morrak), eingehend 19 → 18 (Mini-Tarkon); im Duell
+  und in der Turnierarena unverändert; Stark gegen Seelensteine bzw. Bosse +10 % nur gegen Steine bzw. Bosse;
+- Netz: `pe`/`pl` durch `netCleanState`, fremde Stufe 33 → 20, unbekannte Kennung verworfen; Speichern und Laden der
+  Glückszähler; Sammlungsseite (17 Karten, 7 Mini-Bosse, Plaketten nur an eigenen Tieren), Werte-Zeile. Keine `pageerror`.

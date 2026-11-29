@@ -3756,8 +3756,8 @@ function monsterFlair3(b, res, id, def) {
     else for (const sx of [-1, 1]) A(horn3(0.06, 0.012, 4), '#f4ecd8', { bone: 1, p: [sx * 0.04, 0.46, 0.66], r: [Math.PI, 0, 0], shine: 0.5 });
     if (th.acc !== 'sand') themeAcc3(A, th, [[3, [Math.sin(2.7) * 0.08, 0.245, 0.42 - 3 * 0.16], 0.8], [5, [Math.sin(4.5) * 0.08, 0.235, 0.42 - 5 * 0.16], 0.7]]);
   }
-  // Leuchtkreis am Boden unter starken Monstern
-  if (elite) A(torus3(0.42, 0.018, Math.PI * 2, 4, 28), th.glow, { bone: 0, p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], mat: 'aura' });
+  // Leuchtkreis am Boden unter starken Monstern (seit 15.90 nicht bei den Mini-Bossen der Haustiere: b.ohneKreis)
+  if (elite && !b.ohneKreis) A(torus3(0.42, 0.018, Math.PI * 2, 4, 28), th.glow, { bone: 0, p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], mat: 'aura' });
   // Endbosse: Krone aus Hörnern, schwebende Runensteine, doppelter Runenring
   if (t.raid) {
     const col = t.boss.color;

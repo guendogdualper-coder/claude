@@ -1,21 +1,20 @@
 'use strict';
 // Haustiere (seit 15.83, docs/garderobe-haustiere-emotes.md): kleine Begleiter, die einem folgen.
-// Zehn eigene Entwürfe, jeder mit eigener Bewegung (laufen, hüpfen, flattern, schweben) in 2D und 3D. Mitspieler sehen
-// das gerufene Tier und seine Stufe (Netzfelder pe, pl); jedes Gerät lässt die Tiere der anderen selbst hinter ihrer
-// Figur herlaufen.
+// Eigene Entwürfe mit eigener Bewegung (laufen, hüpfen, flattern, schweben) in 2D und 3D; seit 15.90 dazu Mini-Bosse:
+// verkleinerte Bosse mit dem echten Bild und Modell des Bosses. Mitspieler sehen das gerufene Tier und seine Stufe
+// (Netzfelder pe, pl); jedes Gerät lässt die Tiere der anderen selbst hinter ihrer Figur herlaufen.
 // Seit 15.89: Stufen 1–20 und ein eigener Bonus je Tier (HAUSTIERE: bonus, max). Er wirkt nur, solange das Tier gerufen
-// ist, nur gegen Monster und nie im PvP. Erfahrung bekommt das gerufene Tier, wenn man Monster besiegt (auch auf Stufe 80).
-// Fundorte: selten von Dungeon-Bossen, Endbossen und Weltbossen, aus Erfolgen, vom Winterfest (Schneeflocken) und aus
-// der Tagesbelohnungs-Serie. Sammlung mit Rufen und Wegschicken: Charakterfenster → Sammlung → Haustiere.
+// ist. Erfahrung bekommt das gerufene Tier, wenn man Monster besiegt (auch auf Stufe 80).
+// Seit 15.90: Jede Figur beginnt mit dem Igelchen (einmaliger Umbau, h.rs). Alle anderen Tiere sind seltene Beute:
+// Monster bestimmter Gebiete, bei Nacht oder in Dungeons, Seelensteine und für jeden Mini-Boss genau sein Boss –
+// mit Glückszähler (spätestens nach fund.sicher Versuchen sicher). Sammlung mit Rufen und Wegschicken:
+// Charakterfenster → Sammlung → Haustiere.
 // Spielstand: p.haustiere = { own: { id: Zeitpunkt }, aktiv: id oder '', neu: [ids, noch nicht angesehen],
-// ep: { id: gesammelte Erfahrung } (seit 15.89) }.
+// ep: { id: gesammelte Erfahrung } (seit 15.89), gl: { id: Versuche ohne Fund }, rs: Stand des Umbaus (seit 15.90) }.
 
 const HST = {
-  boss: 0.02, // Dungeon-Bosse (höchstens 10 Stufen unter dir)
-  raid: 0.05, // Endbosse
-  welt: 0.08, // Weltbosse
-  abstand: 10, // Bosse höchstens so viele Stufen unter der eigenen
-  winter: 150, // so viele Schneeflocken beim Winterfest gesammelt
+  // seit 15.90: Versuche an Monstern, die mehr als so viele Stufen unter dir sind, zählen nur zu diesem Anteil
+  fern: 10, fernAnteil: 0.25,
   // Folgen: Platz schräg hinter der Figur, Tempo, ab welcher Entfernung das Tier nachspringt
   hinten: 22, seite: 17, tempo: 430, sprung: 560,
   andere: 8, andereNiedrig: 3, // so viele Tiere von Mitspielern höchstens im Bild (Grafik „Niedrig“ weniger)
@@ -33,6 +32,8 @@ const HST = {
   ruhe: 5, // Lauftempo des Schneehasen erst so viele Sekunden nach dem letzten Kampf
   pvpRuhe: 15 // nach einem Treffer von oder gegen Spieler (auch im offenen Kampf der Seiten) so lange keine Boni
 };
+// seit 15.90: Stand des einmaligen Umbaus (alle Tiere zurück, nur das Igelchen bleibt)
+const HST_RS = 1;
 if (typeof SAVE_FIELDS !== 'undefined' && !SAVE_FIELDS.includes('haustiere')) SAVE_FIELDS.push('haustiere');
 
 // --- 2D: die Tiere als kleine Bilder (Seitenansicht nach rechts, Füße bei 0,0) ---------------------------------------
@@ -521,28 +522,42 @@ const HST_BAU3 = {
 };
 
 // --- Die Tiere ---------------------------------------------------------------------------------------------------
-// art: 'lauf' (Beine), 'hops' (springt), 'flug' (flattert, Flügel), 'schweb' (schwebt); licht: Leuchten in 2D
-// Fundort: erf (Erfolg), boss ('boss' Dungeon-Bosse, 'raid' Endbosse, 'welt' Weltbosse), winter, serie (Tage am Stück)
-// seit 15.89 – bonus: Art des Bonus (HST_BONI), max: Wert auf Stufe 20 nach Seltenheit (leicht zu bekommen 5 %,
-// mittel 7 %, selten 10 % – andere Boni entsprechend); schritt: Weg in Pixeln je Doppelschritt (Läufer)
+// art: 'lauf' (Beine), 'hops' (springt), 'flug' (flattert, Flügel), 'schweb' (schwebt), seit 15.90 'mini' (Mini-Boss:
+// Bild und Modell des Bosses mini.typ, in 2D mini.h2 Einheiten und in 3D mini.h3 hoch); licht: Leuchten in 2D
+// bonus: Art des Bonus (HST_BONI), max: Wert auf Stufe 20; schritt: Weg in Pixeln je Doppelschritt (Läufer)
+// seit 15.90 – start: gehört jeder Figur von Anfang an (nur das Igelchen); fund: woher das Tier kommt (vorher Erfolge,
+// Tagesserie, Winterfest und Bosse):
+//   art 'gebiet' (Monster der Gebiete zonen), 'nacht' (Monster bei Nacht, überall außer in Dungeons), 'dungeon' (Monster
+//   in Dungeons), 'stein' (Seelensteine), 'boss' (genau dieser Boss, typ); chance je Versuch, sicher: spätestens nach so
+//   vielen Versuchen ohne Fund (Glückszähler p.haustiere.gl). Farm-Tiere im Schnitt 2–4 Stunden gezieltes Farmen
+//   (rund 500 Monster oder 25 Seelensteine je Stunde), Mini-Bosse im Schnitt 11 bzw. 15 Siege, sicher beim 2,5-Fachen.
 const HAUSTIERE = [
-  { id: 'igelchen', name: 'Igelchen', art: 'lauf', text: 'Rollt sich bei Gefahr zur Kugel – und beim Schlafen auch.', erf: 'stufe10', quelle: 'Erfolg „Erste Schritte“ (Stufe 10)', schatten: 7, bonus: 'monster', max: 0.05, schritt: 22 },
-  { id: 'eulenkueken', name: 'Eulenküken', art: 'hops', text: 'Große Augen, kleiner Mut. Sieht nachts mehr als du.', erf: 'kills1', quelle: 'Erfolg „Jäger“ (1.000 Monster)', schatten: 6, bonus: 'ep', max: 0.05 },
-  { id: 'laternenkaefer', name: 'Laternenkäfer', art: 'flug', text: 'Trägt sein eigenes Licht – praktisch in jeder Höhle.', erf: 'steine1', quelle: 'Erfolg „Steinbrecher“ (50 Seelensteine)', schatten: 5.5, licht: ['#ffc24a', -3.6, -4, 9], bonus: 'splitter', max: 0.1 },
-  { id: 'fuchsjunges', name: 'Fuchsjunges', art: 'lauf', text: 'Neugierig, flink und immer hungrig.', boss: 'boss', quelle: 'Selten von Dungeon-Bossen', schatten: 9, bonus: 'gold', max: 0.1, schritt: 34 },
-  { id: 'glutsalamander', name: 'Glutsalamander', art: 'lauf', text: 'Wärmt im Winter die Hände und im Sommer die Laune.', boss: 'raid', quelle: 'Selten von Endbossen', schatten: 10, licht: ['#ff7a2a', 0, -4.8, 8], bonus: 'monster', max: 0.1, schritt: 30 },
-  { id: 'kristallgeist', name: 'Kristallgeist', art: 'schweb', text: 'Ein Splitter aus der Tiefe, der lächeln gelernt hat.', boss: 'welt', quelle: 'Selten von Weltbossen', schatten: 6, licht: ['#7fe8ff', 0, -9, 11], bonus: 'monster', max: 0.1 },
-  { id: 'schneehase', name: 'Schneehase', art: 'hops', text: 'Im Schnee fast unsichtbar – bis er niest.', winter: true, quelle: 'Winterfest: 150 Schneeflocken sammeln', schatten: 7, bonus: 'tempo', max: 0.05 },
-  { id: 'mondmotte', name: 'Mondmotte', art: 'flug', text: 'Fliegt nachts um jede Laterne – und um dich.', serie: 7, quelle: 'Tagesbelohnung: 7 Tage in Folge', schatten: 6, bonus: 'monster', max: 0.07 },
-  { id: 'pilzling', name: 'Pilzling', art: 'lauf', text: 'Wächst nur, wenn ihn niemand ansieht.', serie: 14, quelle: 'Tagesbelohnung: 14 Tage in Folge', schatten: 7, bonus: 'regen', max: 0.006, schritt: 20 },
-  { id: 'wolkenschaf', name: 'Wolkenschaf', art: 'schweb', text: 'Weich wie eine Wolke und genauso schwer zu fangen.', erf: 'tierfreund', quelle: 'Erfolg „Tierfreund“ (5 Haustiere)', schatten: 7, bonus: 'abwehr', max: 0.08 }
+  { id: 'igelchen', name: 'Igelchen', art: 'lauf', text: 'Rollt sich bei Gefahr zur Kugel – und beim Schlafen auch.', start: true, schatten: 7, bonus: 'monster', max: 0.05, schritt: 22 },
+  { id: 'fuchsjunges', name: 'Fuchsjunges', art: 'lauf', text: 'Neugierig, flink und immer hungrig.', fund: { art: 'gebiet', zonen: ['wiesen', 'wald', 'daemmerwiesen'], chance: 1 / 1500, sicher: 3750 }, schatten: 9, bonus: 'gold', max: 0.05, schritt: 34 },
+  { id: 'eulenkueken', name: 'Eulenküken', art: 'hops', text: 'Große Augen, kleiner Mut. Sieht nachts mehr als du.', fund: { art: 'nacht', chance: 1 / 1200, sicher: 3000 }, schatten: 6, bonus: 'ep', max: 0.06 },
+  { id: 'laternenkaefer', name: 'Laternenkäfer', art: 'flug', text: 'Trägt sein eigenes Licht – praktisch in jeder Höhle.', fund: { art: 'dungeon', chance: 1 / 1200, sicher: 3000 }, schatten: 5.5, licht: ['#ffc24a', -3.6, -4, 9], bonus: 'splitter', max: 0.08 },
+  { id: 'kristallgeist', name: 'Kristallgeist', art: 'schweb', text: 'Ein Splitter aus der Tiefe, der lächeln gelernt hat.', fund: { art: 'stein', chance: 1 / 70, sicher: 175 }, schatten: 6, licht: ['#7fe8ff', 0, -9, 11], bonus: 'stein', max: 0.08 },
+  { id: 'schneehase', name: 'Schneehase', art: 'hops', text: 'Im Schnee fast unsichtbar – bis er niest.', fund: { art: 'gebiet', zonen: ['frost', 'nachtfrost'], chance: 1 / 1500, sicher: 3750 }, schatten: 7, bonus: 'tempo', max: 0.05 },
+  { id: 'pilzling', name: 'Pilzling', art: 'lauf', text: 'Wächst nur, wenn ihn niemand ansieht.', fund: { art: 'gebiet', zonen: ['moor', 'schwarzmoor', 'nagadschungel'], chance: 1 / 1500, sicher: 3750 }, schatten: 7, bonus: 'regen', max: 0.005, schritt: 20 },
+  { id: 'glutsalamander', name: 'Glutsalamander', art: 'lauf', text: 'Wärmt im Winter die Hände und im Sommer die Laune.', fund: { art: 'gebiet', zonen: ['vulkan', 'titanenkamm', 'aschewald'], chance: 1 / 1500, sicher: 3750 }, schatten: 10, licht: ['#ff7a2a', 0, -4.8, 8], bonus: 'abwehr', max: 0.06, schritt: 30 },
+  { id: 'mondmotte', name: 'Mondmotte', art: 'flug', text: 'Fliegt nachts um jede Laterne – und um dich.', fund: { art: 'gebiet', zonen: ['seelenhain', 'nebelkueste'], chance: 1 / 1500, sicher: 3750 }, schatten: 6, bonus: 'ep', max: 0.08 },
+  { id: 'wolkenschaf', name: 'Wolkenschaf', art: 'schweb', text: 'Weich wie eine Wolke und genauso schwer zu fangen.', fund: { art: 'gebiet', zonen: ['himmelsterrassen', 'donnerklamm'], chance: 1 / 1500, sicher: 3750 }, schatten: 7, bonus: 'abwehr', max: 0.08 },
+  // Mini-Bosse (seit 15.90): Endbosse der Karten mit eigenem 3D-Modell (Feuerberg, Titanenkamm, Totenmoor) und die vier
+  // Weltbosse – alle auf Karten, die beide Seiten erreichen
+  { id: 'mini_ignar', name: 'Mini-Ignar', art: 'mini', mini: { typ: 'ignar', h2: 25, h3: 0.74 }, text: 'Ein Weltendrache im Taschenformat. Speit bisher nur warme Luft.', fund: { art: 'boss', typ: 'ignar', chance: 1 / 16, sicher: 40 }, schatten: 11, bonus: 'monster', max: 0.1, schritt: 30 },
+  { id: 'mini_tarkon', name: 'Mini-Tarkon', art: 'mini', mini: { typ: 'tarkon', h2: 25, h3: 0.72 }, text: 'Grollt leise wie ein fernes Gewitter, wenn man ihn ärgert.', fund: { art: 'boss', typ: 'tarkon', chance: 1 / 16, sicher: 40 }, schatten: 10, bonus: 'pvpDef', max: 0.05, schritt: 28 },
+  { id: 'mini_morrak', name: 'Mini-Morrak', art: 'mini', mini: { typ: 'morrak', h2: 25, h3: 0.72 }, text: 'Ein Lichkönig ohne Reich, aber mit sehr großer Krone.', fund: { art: 'boss', typ: 'morrak', chance: 1 / 16, sicher: 40 }, schatten: 9, bonus: 'pvpDmg', max: 0.05, schritt: 28 },
+  { id: 'mini_varnhal', name: 'Mini-Varnhal', art: 'mini', mini: { typ: 'wb_kristall', h2: 24, h3: 0.7 }, text: 'Klirrt bei jedem Schritt wie ein Sack voller Kristalle.', fund: { art: 'boss', typ: 'wb_kristall', chance: 1 / 12, sicher: 30 }, schatten: 10, bonus: 'stein', max: 0.1, schritt: 28 },
+  { id: 'mini_aurun', name: 'Mini-Aurun', art: 'mini', mini: { typ: 'wb_hain', h2: 22, h3: 0.62 }, text: 'Ein kleiner Seelenschemen, der im Dunkeln sanft schimmert.', fund: { art: 'boss', typ: 'wb_hain', chance: 1 / 12, sicher: 30 }, schatten: 8, bonus: 'boss', max: 0.08, schritt: 28 },
+  { id: 'mini_morvath', name: 'Mini-Morvath', art: 'mini', mini: { typ: 'wb_riff', h2: 20, h3: 0.56 }, text: 'Kneift nur, wenn man ihn auf den Rücken dreht.', fund: { art: 'boss', typ: 'wb_riff', chance: 1 / 12, sicher: 30 }, schatten: 11, bonus: 'abwehr', max: 0.09, schritt: 26 },
+  { id: 'mini_helyra', name: 'Mini-Helyra', art: 'mini', mini: { typ: 'wb_sonne', h2: 24, h3: 0.7 }, text: 'Strahlt wie die Mittagssonne – auch um Mitternacht.', fund: { art: 'boss', typ: 'wb_sonne', chance: 1 / 12, sicher: 30 }, schatten: 10, bonus: 'boss', max: 0.1, schritt: 28 }
 ];
 // ohne Prototyp: Kennungen von Mitspielern wie „constructor“ finden hier nichts
 const HST_BY_ID = Object.assign(Object.create(null), Object.fromEntries(HAUSTIERE.map((d) => [d.id, d])));
 const hstGueltig = (id) => typeof id === 'string' && id.length < 32 && Object.prototype.hasOwnProperty.call(HST_BY_ID, id);
 
 // --- Boni (seit 15.89) -----------------------------------------------------------------------------------------------
-// Jede Art nutzt einen Weg, den es im Spiel schon gibt (Wirkung nur gegen Monster, im PvP nie):
+// Jede Art nutzt einen Weg, den es im Spiel schon gibt. PvE-Boni wirken nur gegen Monster und ruhen im PvP:
 //   monster   „Stark gegen Monster“: zählt zu playerStats().monsterDmg (nur hitMonster rechnet damit, pvpOutgoing nicht)
 //   ep        Erfahrung aus Kills: gainXp innerhalb von rewardKill (hstKillTiefe), wie Gericht und Gilde
 //   splitter  Seelensplitter aus Kills: giveSplinters innerhalb von rewardKill, zufällig gerundet wie Sammler/Amethyst
@@ -550,6 +565,11 @@ const hstGueltig = (id) => typeof id === 'string' && id.length < 32 && Object.pr
 //   tempo     Lauftempo zu Fuß, nur außerhalb des Kampfes (Obergrenze FOOT_SPEED_CAP wie Schuhe und Boni)
 //   regen     Lebensregeneration: playerStats().regen (REGEN_RULES wie Ausrüstung und Gerichte)
 //   abwehr    Abwehr gegen Monster: wie die Abwehr je Angriffsart (attackResist), nur bei Treffern von Monstern
+//   stein     (seit 15.90) Stark gegen Seelensteine: wie „Stark gegen …“ je Monsterart (kindDmgBonus in hitMonster)
+//   boss      (seit 15.90) Stark gegen Bosse (Dungeon-, End-, Instanz- und Weltbosse): ebenso über kindDmgBonus
+// Spieler-Boni (seit 15.90) wirken nur im offenen Kampf der Seiten, nie im Duell und in der Turnierarena (pvpActive):
+//   pvpDmg    Stark gegen Spieler: roher Schaden an Spieler mal (1 + Bonus), wie die Seelenstufen (pvpOutgoing)
+//   pvpDef    Abwehr gegen Spieler: eingehender Spielertreffer mal (1 − Bonus) vor der Abrechnung (pvpIncoming)
 // step: so genau wird gerundet (gezeigt und gerechnet), nk: Nachkommastellen in Prozent
 const HST_BONI = {
   monster: { name: 'Stark gegen Monster', step: 0.001, nk: 1 },
@@ -558,7 +578,11 @@ const HST_BONI = {
   gold: { name: 'Gold von Monstern', step: 0.001, nk: 1 },
   tempo: { name: 'Lauftempo außerhalb des Kampfes', step: 0.001, nk: 1 },
   regen: { name: 'Lebensregeneration', step: 0.0001, nk: 2 },
-  abwehr: { name: 'Abwehr gegen Monster', step: 0.001, nk: 1 }
+  abwehr: { name: 'Abwehr gegen Monster', step: 0.001, nk: 1 },
+  stein: { name: 'Stark gegen Seelensteine', step: 0.001, nk: 1 },
+  boss: { name: 'Stark gegen Bosse', step: 0.001, nk: 1 },
+  pvpDmg: { name: 'Stark gegen Spieler', step: 0.001, nk: 1, pvp: true },
+  pvpDef: { name: 'Abwehr gegen Spieler', step: 0.001, nk: 1, pvp: true }
 };
 // Erfahrung für Stufe L → L+1 und gesamte Erfahrung bis Stufe L (HST_EP_SUMME[L − 1])
 const hstEpFuer = (L) => (L >= HST.maxStufe ? 0 : Math.round((HST.epA * Math.pow(L, HST.epE)) / 5) * 5);
@@ -602,6 +626,14 @@ function hstImPvp() {
   if (hstPvpBis - game.time > HST.pvpRuhe) hstPvpBis = 0; // neuer Spielstart (Spielzeit läuft wieder ab 0)
   return game.time < hstPvpBis;
 }
+// Spieler-Boni (seit 15.90): nur im offenen Kampf der Seiten – läuft ein Duell oder die Turnierarena (pvpActive),
+// wirken sie nicht, damit beides fair bleibt
+function hstPvpWert(art) {
+  const p = typeof game !== 'undefined' ? game.player : null;
+  const id = hstAktivId(p);
+  if (!id || HST_BY_ID[id].bonus !== art || (typeof pvpActive === 'function' && pvpActive())) return 0;
+  return hstBonusAuf(HST_BY_ID[id], hstStufe(p, id));
+}
 // außerhalb des Kampfes: so lange kein Treffer, und kein Monster ist hinter einem her (wie die Ruhe der Regeneration)
 function hstAusserKampf(p) {
   const lc = p.lastCombat;
@@ -609,12 +641,31 @@ function hstAusserKampf(p) {
 }
 
 // --- Spielstand --------------------------------------------------------------------------------------------------
+// Einmaliger Umbau (seit 15.90, Wunsch: „Setz mal alle zurück, nur ein Igelchen“): danach gehört jeder Figur nur das
+// Igelchen, seine Erfahrung bleibt; alle anderen Tiere, ihre Erfahrung und die „neu“-Marken sind weg. Gerufen ist das
+// Igelchen – außer die Figur hatte Tiere und bewusst keines gerufen. Neue Figuren beginnen mit gerufenem Igelchen.
+function hstUmbau(h) {
+  const own = h.own && typeof h.own === 'object' && !Array.isArray(h.own) ? h.own : {};
+  const hatte = Object.keys(own).some(hstGueltig);
+  const keins = hatte && h.aktiv === '';
+  const zeit = Number.isFinite(+own.igelchen) && +own.igelchen > 0 ? +own.igelchen : Date.now();
+  const ep = h.ep && typeof h.ep === 'object' ? +h.ep.igelchen : 0;
+  h.own = { igelchen: zeit };
+  h.neu = [];
+  h.ep = Number.isFinite(ep) && ep > 0 ? { igelchen: ep } : {};
+  h.gl = {};
+  h.aktiv = keins ? '' : 'igelchen';
+  h.rs = HST_RS;
+}
 function hstState(p) {
   p = p || game.player;
   if (!p.haustiere || typeof p.haustiere !== 'object') p.haustiere = {};
   const h = p.haustiere;
+  if (h.rs !== HST_RS) hstUmbau(h);
   if (!h.own || typeof h.own !== 'object' || Array.isArray(h.own)) h.own = {};
   for (const id of Object.keys(h.own)) if (!hstGueltig(id)) delete h.own[id];
+  // das Igelchen gehört immer dazu (seit 15.90)
+  for (const D of HAUSTIERE) if (D.start && !h.own[D.id]) h.own[D.id] = Date.now();
   if (!Array.isArray(h.neu)) h.neu = [];
   h.neu = h.neu.filter((id, i, a) => hstGueltig(id) && h.own[id] && a.indexOf(id) === i);
   if (typeof h.aktiv !== 'string' || (h.aktiv && !(hstGueltig(h.aktiv) && h.own[h.aktiv]))) h.aktiv = '';
@@ -625,23 +676,41 @@ function hstState(p) {
     if (!hstGueltig(id) || !h.own[id] || !Number.isFinite(v) || v <= 0) delete h.ep[id];
     else h.ep[id] = Math.min(HST_EP_MAX, Math.round(v * 100) / 100);
   }
+  // seit 15.90: Glückszähler je Tier (Versuche ohne Fund), nur für Tiere mit Fundort, die man noch nicht hat
+  if (!h.gl || typeof h.gl !== 'object' || Array.isArray(h.gl)) h.gl = {};
+  for (const id of Object.keys(h.gl)) {
+    const v = +h.gl[id];
+    const F = hstGueltig(id) ? HST_BY_ID[id].fund : null;
+    if (!F || h.own[id] || !Number.isFinite(v) || v <= 0) delete h.gl[id];
+    else h.gl[id] = Math.min(F.sicher, Math.round(v * 100) / 100);
+  }
   return h;
 }
-const hstHat = (p, id) => hstGueltig(id) && !!(p && p.haustiere && p.haustiere.own && Object.prototype.hasOwnProperty.call(p.haustiere.own, id));
+// Umbau gleich beim ersten Blick auf die eigene Figur (die Abfragen unten laufen jedes Bild – nur ein Vergleich)
+const hstFrisch = (p) => {
+  if (p && typeof game !== 'undefined' && p === game.player && (!p.haustiere || p.haustiere.rs !== HST_RS)) hstState(p);
+};
+const hstHat = (p, id) => {
+  hstFrisch(p);
+  return hstGueltig(id) && !!(p && p.haustiere && p.haustiere.own && Object.prototype.hasOwnProperty.call(p.haustiere.own, id));
+};
 const hstZahl = (p) => (p && p.haustiere && p.haustiere.own ? Object.keys(p.haustiere.own).filter(hstGueltig).length : 0);
 const hstAktivId = (p) => {
+  hstFrisch(p);
   const id = p && p.haustiere && p.haustiere.aktiv;
   return hstGueltig(id) && hstHat(p, id) ? id : '';
 };
-// Ein Tier geben (einmal je Art); beim ersten Tier wird es gleich gerufen
+// Ein Tier geben (einmal je Art, seit 15.90 als Fund mit Banner, Ton, Meldung und „neu“-Marke); ist keines gerufen,
+// wird es gleich gerufen
 function hstGeben(id) {
   const p = game.player;
   const D = HST_BY_ID[id];
   if (!p || !D || hstHat(p, id)) return false;
   const h = hstState(p);
   h.own[id] = Date.now();
+  delete h.gl[id];
   h.neu.push(id);
-  if (!hstAktivId(p)) h.aktiv = id;
+  // seit 15.90 nicht mehr von selbst gerufen: jede Figur hat schon das Igelchen, und wer bewusst keines dabeihat, bleibt so
   ui.banner('Neues Haustier!', D.name);
   ui.log(`Neues Haustier · ${D.name} · Charakterfenster → Sammlung`, 'level');
   try { if (typeof sfx !== 'undefined' && sfx.success) sfx.success(); } catch (err) { /* ohne Ton */ }
@@ -719,52 +788,52 @@ function hstAufstieg(p, id, st) {
   saveGame();
 }
 
-// --- Fundorte ----------------------------------------------------------------------------------------------------
-function hstBeute(art, m) {
+// --- Fundorte (seit 15.90) -------------------------------------------------------------------------------------------
+// Jeder Spieler würfelt selbst, wenn er ein Monster besiegt (Kill-Rahmen unten, nur wenn die Figur aus dem Kill selbst
+// Erfahrung bekam). Ein Versuch zählt für jedes passende Tier, das man noch nicht hat – an Monstern, die mehr als
+// HST.fern Stufen unter einem sind, nur zu HST.fernAnteil (Bosse immer voll). Der Glückszähler wächst mit jedem Versuch;
+// erreicht er fund.sicher, kommt das Tier sicher. Vorher (bis 15.89) gab es Tiere aus Erfolgen, der Tagesserie, dem
+// Winterfest und zufällig von Bossen – diese Vergaben sind weg, sonst käme nach dem Umbau alles gleich wieder.
+function hstFundZone(m) {
+  if (typeof zoneAt !== 'function' || typeof game === 'undefined' || !game.world) return null;
+  const x = m.homeX != null ? m.homeX : m.x;
+  const y = m.homeY != null ? m.homeY : m.y;
+  return Number.isFinite(x) && Number.isFinite(y) ? zoneAt(x, y) : null;
+}
+function hstVersuch(D, m, p) {
+  const F = D.fund;
+  if (!F || !m || !p || (m.type && m.type.crystal)) return 0;
+  if (F.art === 'boss') return m.typeId === F.typ ? 1 : 0;
+  if (F.art === 'stein') {
+    if (!m.isStone) return 0;
+  } else {
+    if (m.isStone) return 0;
+    const z = hstFundZone(m);
+    if (!z) return 0;
+    if (F.art === 'nacht') {
+      const nacht = (typeof isNight === 'function' && isNight()) || (typeof nightMob === 'function' && nightMob(m));
+      if (z.dungeon || !nacht) return 0;
+    } else if (F.art === 'dungeon') {
+      if (!z.dungeon) return 0;
+    } else if (!F.zonen || !F.zonen.includes(z.id)) return 0;
+  }
+  return (m.level | 0) + HST.fern < p.level ? HST.fernAnteil : 1;
+}
+function hstFund(m) {
   const p = game.player;
-  if (!p || !m || (m.level | 0) + HST.abstand < p.level) return;
-  const chance = art === 'boss' ? HST.boss : art === 'raid' ? HST.raid : HST.welt;
-  const frei = HAUSTIERE.filter((d) => d.boss === art && !hstHat(p, d.id));
-  if (frei.length && Math.random() < chance) hstGeben(frei[Math.floor(Math.random() * frei.length)].id);
+  if (!p || !m) return;
+  for (const D of HAUSTIERE) {
+    if (!D.fund || hstHat(p, D.id)) continue;
+    const w = hstVersuch(D, m, p);
+    if (!(w > 0)) continue;
+    const h = hstState(p);
+    const F = D.fund;
+    const g = Math.min(F.sicher, (+h.gl[D.id] || 0) + w);
+    if (g >= F.sicher || Math.random() < F.chance * w) hstGeben(D.id);
+    else h.gl[D.id] = Math.round(g * 100) / 100;
+  }
 }
-const _hstBossLoot = bossLoot;
-// eslint-disable-next-line no-global-assign
-bossLoot = function (m) {
-  const r = _hstBossLoot(m);
-  try { hstBeute('boss', m); } catch (err) { /* nie die Beute aufhalten */ }
-  return r;
-};
-const _hstRaidLoot = raidLoot;
-// eslint-disable-next-line no-global-assign
-raidLoot = function (m) {
-  const r = _hstRaidLoot(m);
-  try { hstBeute('raid', m); } catch (err) { /* nie die Beute aufhalten */ }
-  return r;
-};
-if (typeof weltbossLoot === 'function') {
-  const _hstWelt = weltbossLoot;
-  // eslint-disable-next-line no-global-assign
-  weltbossLoot = function (m) {
-    const r = _hstWelt(m);
-    try { hstBeute('welt', m); } catch (err) { /* nie die Beute aufhalten */ }
-    return r;
-  };
-}
-// Tagesbelohnung: Serie aus Tagen am Stück
-if (typeof claimDaily === 'function') {
-  const _hstDaily = claimDaily;
-  // eslint-disable-next-line no-global-assign
-  claimDaily = function (mult) {
-    const r = _hstDaily(mult);
-    try {
-      const p = game.player;
-      const serie = r && p && p.daily ? p.daily.streak | 0 : 0;
-      for (const d of HAUSTIERE) if (d.serie && serie >= d.serie) hstGeben(d.id);
-    } catch (err) { /* die Belohnung bleibt */ }
-    return r;
-  };
-}
-// Erfolge (auch „Tierfreund“) und Winterfest: alle 3 s nachsehen
+// Erfolge fürs Sammeln (zählen nur; seit 15.90 gibt „Tierfreund“ kein Tier mehr)
 if (typeof ERFOLGE !== 'undefined' && typeof ERFOLG_BY_ID !== 'undefined') {
   for (const E of [
     { id: 'tierfreund', kat: 'Sammlung', name: 'Tierfreund', text: 'Sammle {n} Haustiere', need: 5, val: hstZahl, pts: 15 },
@@ -775,17 +844,6 @@ if (typeof ERFOLGE !== 'undefined' && typeof ERFOLG_BY_ID !== 'undefined') {
     ERFOLG_BY_ID[E.id] = E;
   }
 }
-function hstTakt() {
-  const p = typeof game !== 'undefined' ? game.player : null;
-  if (!p || !game.running) return;
-  const done = (p.erf && p.erf.done) || {};
-  for (const d of HAUSTIERE) {
-    if (hstHat(p, d.id)) continue;
-    if (d.erf && done[d.erf]) hstGeben(d.id);
-    else if (d.winter && ((p.ev && p.ev.flTot) | 0) >= HST.winter) hstGeben(d.id);
-  }
-}
-setInterval(() => { try { hstTakt(); } catch (err) { /* nächster Takt */ } }, 3000);
 
 // --- Wirkung der Boni (seit 15.89) -------------------------------------------------------------------------------------
 // Werte der eigenen Figur: monster, gold, regen, tempo; dazu hstId/hstWert/hstArt für Anzeige und Abwehr.
@@ -846,8 +904,10 @@ function hstRewardHuelle() {
       return inner.apply(this, arguments);
     } finally {
       hstKillTiefe = Math.max(0, hstKillTiefe - 1);
-      if (!hstKillTiefe && pts > 0 && hstKillEp) {
-        try { hstEpGeben(pts); } catch (err) { /* ein Tier darf die Beute nie aufhalten */ }
+      if (!hstKillTiefe && hstKillEp) {
+        try { if (pts > 0) hstEpGeben(pts); } catch (err) { /* ein Tier darf die Beute nie aufhalten */ }
+        // seit 15.90: Haustiere als seltene Beute (Fundorte oben)
+        try { hstFund(m); } catch (err) { /* ebenso */ }
       }
     }
   };
@@ -907,7 +967,21 @@ if (typeof damagePlayer === 'function' && typeof attackResist === 'function') {
     return r;
   };
 }
-// Treffer von und gegen Spieler merken (Duell, Turnierarena, offener Kampf der Seiten)
+// Stark gegen Seelensteine und gegen Bosse (seit 15.90): wie „Stark gegen …“ je Monsterart – kindDmgBonus zählt in
+// hitMonster zu „Stark gegen Monster“ dazu (Begleiter rechnen mit eigenen Werten, nicht mit game.stats)
+const hstBossArt = (m) => !!(m && m.type && !m.isStone && !m.type.crystal && (m.type.boss || m.type.raid));
+if (typeof kindDmgBonus === 'function') {
+  const _hstKind = kindDmgBonus;
+  // eslint-disable-next-line no-global-assign
+  kindDmgBonus = function (s, m) {
+    const r = _hstKind.apply(this, arguments);
+    if (!s || !m || typeof game === 'undefined' || s !== game.stats || s.hstPvp || !(s.hstWert > 0)) return r;
+    if ((s.hstArt === 'stein' && m.isStone) || (s.hstArt === 'boss' && hstBossArt(m))) return r + s.hstWert;
+    return r;
+  };
+}
+// Treffer von und gegen Spieler merken (Duell, Turnierarena, offener Kampf der Seiten); seit 15.90 dazu die Spieler-Boni
+// der Mini-Bosse – nur im offenen Kampf (hstPvpWert), wie die Seelenstufen über den rohen bzw. eingehenden Schaden
 if (typeof pvpReceiveHit === 'function') {
   const _hstPvpIn = pvpReceiveHit;
   // eslint-disable-next-line no-global-assign
@@ -921,7 +995,19 @@ if (typeof pvpOutgoing === 'function') {
   // eslint-disable-next-line no-global-assign
   pvpOutgoing = function () {
     hstPvpMerken();
-    return _hstPvpOut.apply(this, arguments);
+    const d = _hstPvpOut.apply(this, arguments);
+    const v = hstPvpWert('pvpDmg');
+    if (v > 0 && d && d.a > 0) d.a = Math.round(d.a * (1 + v));
+    return d;
+  };
+}
+if (typeof pvpIncoming === 'function') {
+  const _hstPvpInc = pvpIncoming;
+  // eslint-disable-next-line no-global-assign
+  pvpIncoming = function (level, s, d, win, now) {
+    const v = s && typeof game !== 'undefined' && s === game.stats ? hstPvpWert('pvpDef') : 0;
+    if (v > 0 && d && d.a > 0) d = Object.assign({}, d, { a: d.a * (1 - v) });
+    return _hstPvpInc.call(this, level, s, d, win, now);
   };
 }
 
@@ -1013,7 +1099,7 @@ function hstBewegen(f, dt) {
 // auf dem Boden (vorher stand ein Hüpfer beim Anhalten mitten in der Luft still bzw. sprang auf den Boden zurück)
 function hstGangTakt(f, dt) {
   const D = f.def;
-  if (D.art === 'lauf') {
+  if (D.art === 'lauf' || D.art === 'mini') {
     if (f.moving) f.gang = (f.gang + dt * Math.min(HST.gangMax, f.v / (D.schritt || 24))) % 1000;
   } else if (D.art === 'hops') {
     if (f.moving || f.hop > 0) {
@@ -1078,6 +1164,23 @@ const hstSprite = (D, frame, k) => getSprite('hst2:' + D.id + ':' + frame + ':' 
   ctx.scale(k, k);
   HST_ART2D[D.id](ctx, frame);
 });
+// Mini-Bosse (seit 15.90): das echte 2D-Bild des Bosses (MONSTER_ART, Laufbilder 0–3), verkleinert auf mini.h2
+// Einheiten; Geister schweben wie der Boss
+const hstMiniArt = (D) => (D.mini && typeof MONSTER_ART !== 'undefined' ? MONSTER_ART[D.mini.typ] : null);
+const hstMiniGeist = (D) => !!(D.mini && typeof MONSTER_TYPES !== 'undefined' && MONSTER_TYPES[D.mini.typ] && MONSTER_TYPES[D.mini.typ].shape === 'ghost');
+function hstMiniBounds(D, k) {
+  const H = D.mini.h2 * k;
+  return { x: -Math.ceil(H * 1.6 + 6), y: -Math.ceil(H * 1.45 + 6), w: Math.ceil(H * 3.2 + 12), h: Math.ceil(H * 1.45 + 12) };
+}
+function hstMiniSprite(D, frame, k) {
+  const art = hstMiniArt(D);
+  if (!art) return null;
+  const s = (D.mini.h2 / (art.h || 30)) * k;
+  return getSprite('hst2m:' + D.id + ':' + frame + ':' + k, hstMiniBounds(D, k), (ctx) => {
+    ctx.scale(s, s);
+    art.draw(ctx, frame);
+  });
+}
 // Höhe über dem Boden (Bild-Einheiten vor der Vergrößerung) und Bild
 function hstLage2d(f) {
   const D = f.def;
@@ -1088,6 +1191,11 @@ function hstLage2d(f) {
   if (D.art === 'hops') {
     const h = Math.sin((f.hop || 0) * Math.PI) + fr;
     return { lift: h * 6.5, frame: h > 0.25 ? 1 : 0 };
+  }
+  // Mini-Bosse: Geister schweben, die anderen wippen im Stehen leicht (höchstens gut einen Bildpunkt)
+  if (D.art === 'mini') {
+    const wipp = f.moving ? 0 : (1 + Math.sin(t * 2.2)) * 0.6;
+    return { lift: (hstMiniGeist(D) ? 5 + Math.sin(t * 2.5) * 2 : wipp) + fr * 7, frame: f.moving ? Math.floor((f.gang || 0) * 4) % 4 : 0 };
   }
   return { lift: fr * 7, frame: f.moving ? Math.floor((f.gang || 0) * 4) % 4 : hstSchnuppern(f) ? 5 : 4 };
 }
@@ -1100,7 +1208,7 @@ function hstZeichne2d(ctx, f) {
   // weicher Schatten am Boden: unter Läufern kräftig, unter Fliegern und Schwebern etwas kleiner und blasser, aber immer
   // deutlich (seit 15.89 größer und mit Mindestmaß – im Pixel-Stil war er vorher kaum zu sehen)
   const sh = (D.schatten || 6) * k;
-  const flieg = D.art === 'flug' || D.art === 'schweb';
+  const flieg = D.art === 'flug' || D.art === 'schweb' || hstMiniGeist(D);
   const sk = flieg ? Math.max(0.72, 1 - L.lift / 60) : 1 - Math.min(0.3, L.lift / 25);
   softShadow(ctx, f.x, fy, Math.max(5, sh * sk), Math.max(2.2, sh * 0.42 * sk), (flieg ? 0.34 : 0.42) * (pix ? 1.3 : 1));
   const own = f.owner === game.player;
@@ -1110,7 +1218,8 @@ function hstZeichne2d(ctx, f) {
   const breathe = pix || f.moving || L.lift > 0.2 || flieg ? 1 : 1 + Math.sin(f.t * 3) * 0.025;
   ctx.translate(f.x, fy - L.lift * k);
   if (breathe !== 1) ctx.scale(1, breathe);
-  blitSprite(ctx, hstSprite(D, L.frame, k), 0, 0, f.dirX < 0);
+  const sp = D.art === 'mini' ? hstMiniSprite(D, L.frame, k) : hstSprite(D, L.frame, k);
+  if (sp) blitSprite(ctx, sp, 0, 0, f.dirX < 0);
   ctx.restore();
   if (D.licht) {
     const [col, lx, ly, r] = D.licht;
@@ -1152,22 +1261,72 @@ if (typeof drawSceneEntity === 'function') {
 }
 
 // --- Name und Stufe am Tier (seit 15.89) --------------------------------------------------------------------------
-// Klein und hell unter dem Tier (2D, wie die Namen der Stadtbewohner) bzw. über ihm (3D); nur mit „Namen anzeigen“.
-// Mitspieler: Stufe aus ihrem Zustand (pl, geklemmt), Name aus der eigenen Liste.
+// Klein unter dem Tier (2D, wie die Namen der Stadtbewohner) bzw. über ihm (3D). Seit 15.90 steht die Stufe immer als
+// kleine runde Plakette wie am Porträt daneben (vorher nur mit „Namen anzeigen“); der Name kommt mit „Namen anzeigen“
+// dazu. Mitspieler: Stufe aus ihrem Zustand (pl, geklemmt), Name aus der eigenen Liste.
 function hstStufeVon(f) {
   return f.owner === game.player ? hstStufe(game.player, f.id) : f.owner.petLv | 0;
 }
+// Bezugspunkt (0,0): unten in der Mitte; Plakette links, Name rechts daneben
+function hstSchildBild(st, name) {
+  return labelBild('hstlv|' + st + '|' + (name || ''), (m) => {
+    const fn = labelFont('600', 7);
+    const fl = labelFont('700', st >= 10 ? 5.6 : 6.4);
+    m.font = fn;
+    const nw = name ? m.measureText(name).width : 0;
+    const r = 5;
+    const gap = name ? 3 : 0;
+    const w = r * 2 + gap + nw;
+    const cx = -w / 2 + r;
+    return {
+      x0: -w / 2 - 2.5, y0: -r * 2 - 2.5, x1: w / 2 + 2.5, y1: 2.5,
+      paint: (g) => {
+        g.beginPath();
+        g.arc(cx, -r, r, 0, Math.PI * 2);
+        const gr = g.createRadialGradient(cx - 1.6, -r - 1.8, 0.4, cx, -r, r);
+        gr.addColorStop(0, '#fff3c4');
+        gr.addColorStop(1, '#c8962e');
+        g.fillStyle = gr;
+        g.fill();
+        g.lineWidth = 1.2;
+        g.strokeStyle = 'rgba(42,26,8,0.92)';
+        g.stroke();
+        g.font = fl;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#2a1a08';
+        g.fillText(String(st), cx, -r + 0.4);
+        if (name) {
+          g.font = fn;
+          g.textAlign = 'left';
+          g.textBaseline = 'alphabetic';
+          g.lineWidth = 3;
+          g.strokeStyle = 'rgba(10,8,6,0.8)';
+          g.strokeText(name, cx + r + gap, -r + 2.5);
+          g.fillStyle = '#d6efc4';
+          g.fillText(name, cx + r + gap, -r + 2.5);
+        }
+      }
+    };
+  });
+}
 function hstNamensschild(ctx, f) {
-  if (typeof opts !== 'undefined' && opts.names === false) return;
-  if (!f.seen || !hstSichtbar(f) || typeof heldText !== 'function' || typeof ovImg !== 'function') return;
+  if (!f.seen || !hstSichtbar(f) || typeof labelBild !== 'function' || typeof ovImg !== 'function') return;
   const D = f.def;
-  const st = hstStufeVon(f);
-  const roh = st ? `${D.name} (Stufe ${st})` : D.name;
-  const text = typeof trName === 'function' ? trName(roh) : roh;
-  const lab = heldText(f, '__hlb', '600', 7, text, '#d6efc4', 3, 'rgba(10,8,6,0.8)');
+  const st = Math.max(1, hstStufeVon(f) || 0);
+  const mitName = !(typeof opts !== 'undefined' && opts.names === false);
+  const name = mitName ? (typeof trName === 'function' ? trName(D.name) : D.name) : '';
+  // ältere Mitspieler senden keine Stufe: dann nur der Name (oder nichts)
+  if (f.owner !== game.player && !(f.owner.petLv > 0)) {
+    if (!mitName || typeof heldText !== 'function') return;
+    const lab0 = heldText(f, '__hlb', '600', 7, name, '#d6efc4', 3, 'rgba(10,8,6,0.8)');
+    ovImg(ctx, lab0, f.x, typeof V3 !== 'undefined' && V3.on ? feetY(f) - figureHeight(f) - 4 : feetY(f) + 13, 0.85);
+    return;
+  }
+  const lab = hstSchildBild(st, name);
   const v3 = typeof V3 !== 'undefined' && V3.on;
-  const y = v3 ? feetY(f) - figureHeight(f) - 4 : feetY(f) + 13;
-  ovImg(ctx, lab, f.x, y, f.owner === game.player && game.stats && game.stats.invisible ? 0.4 : 0.85);
+  const y = v3 ? feetY(f) - figureHeight(f) - 2 : feetY(f) + 16;
+  ovImg(ctx, lab, f.x, y, f.owner === game.player && game.stats && game.stats.invisible ? 0.4 : 0.88);
 }
 if (typeof drawLabel === 'function') {
   const _hstLabel = drawLabel;
@@ -1215,8 +1374,58 @@ function hstBoden3(wx, wy) {
   if (h <= 0.2 && h > -0.05) h += Math.sin(vx * 1.3 + vy * 0.7) * Math.cos(vy * 1.1) * 0.035;
   return Math.max(-0.3, Math.min(0.3, h));
 }
+// Mini-Bosse (seit 15.90): das echte 3D-Modell des Bosses (eigener Modellschlüssel, nicht mit dem Boss geteilt – kein
+// Schein, keine Zustände des Bosses), verkleinert auf mini.h3 Einheiten. Bewegt wie der Boss selbst (bossAnim3 bei
+// Endbossen mit eigenem Modell, sonst animateCreature) mit einer Stellvertreter-Figur ohne Ziel: Laufen, Atmen, Umsehen –
+// kein Brüllen, keine Angriffe, keine Dauereffekte (BS_LIVE3). Danach auf die Bodenhöhe gesetzt, Schatten darunter.
+// Ohne den Leuchtkreis am Boden, den starke Monster sonst tragen (b.ohneKreis, monsterFlair3 in drei-figuren.js).
+function hstMini3(f, dt) {
+  const D = f.def;
+  const typ = D.mini.typ;
+  if (typeof MONSTER_TYPES === 'undefined' || !MONSTER_TYPES[typ] || typeof monsterBuild !== 'function') return;
+  const a = actorFor(entityKey(f), 'hstmini:' + typ, (b) => {
+    b.ohneKreis = true;
+    return monsterBuild(b, typ, 0);
+  });
+  if (!a) return;
+  if (!a.hstInit) {
+    a.hstInit = true;
+    if (a.meshes.lit) a.meshes.lit.castShadow = false;
+    if (a.meshes.shadow) a.meshes.shadow.visible = false;
+  }
+  const e = f.__me || (f.__me = { id: 7, typeId: typ, type: MONSTER_TYPES[typ], r: 4, hp: 1, maxHp: 1, target: null, facing: 1, moving: false });
+  e.x = f.x;
+  e.y = f.y;
+  e.moving = f.moving;
+  e.facing = f.dirX;
+  const m = a.model;
+  if (m.boss3 && typeof bossAnim3 === 'function') {
+    bossAnim3(a, e, dt);
+    if (typeof BS_LIVE3 !== 'undefined') BS_LIVE3.delete(a);
+  } else if (typeof animateCreature === 'function') animateCreature(a, e, dt, f.moving, 0, 0, 0);
+  // Größe: Weltmaß der Bauanleitung (model.height) auf mini.h3
+  const gs = D.mini.h3 / Math.max(0.05, m.height || 1);
+  const k = gs / (m.scale || 1);
+  a.group.scale.setScalar(gs);
+  const boden = hstBoden3(f.x, feetY(f));
+  // Höhe aus der Bewegung (Geister schweben) mit verkleinern, nie unter den Boden
+  const geist = hstMiniGeist(D);
+  const schweb = Math.max(geist ? 0.16 + Math.sin(f.t * 2.5) * 0.04 : 0, (a.group.position.y || 0) * k) + hstFreude(f) * 0.12;
+  a.group.position.y = boden + schweb;
+  const own = f.owner === game.player;
+  setActorAlpha(a, own && game.stats && game.stats.invisible ? 0.35 : 1);
+  if (a.aura) a.aura.visible = false;
+  if (a.blob) {
+    a.blob.visible = true;
+    a.blob.position.y = (0.024 - schweb) / gs;
+    // Halbmesser etwa die halbe Höhe des Tiers (das Bodenschatten-Maß der Bossmodelle ist für ihre volle Größe gedacht)
+    a.blob.scale.setScalar(((D.mini.h3 * 0.55) / gs) * Math.max(0.62, 1 - schweb * 1.4));
+  }
+  a.lift = schweb + boden;
+}
 function hstSync3(f, dt) {
   const D = f.def;
+  if (D.art === 'mini') return hstMini3(f, dt);
   const a = actorFor(entityKey(f), 'pet:' + D.id, (b) => {
     const r = HST_BAU3[D.id](b);
     r.scale = HST.gross3 / HST.K3;
@@ -1407,23 +1616,58 @@ const HST_BILD = new Map();
 function hstBildUrl(D, dunkel) {
   const k = D.id + (dunkel ? ':d' : '');
   if (HST_BILD.has(k)) return HST_BILD.get(k);
-  // Läufer im Stehen (Bild 4), alle anderen im ersten Bild
-  const sp = bakeSprite(HST_BOUNDS, (ctx) => HST_ART2D[D.id](ctx, D.art === 'lauf' ? 4 : 0), 4, true);
-  let url;
+  // Läufer im Stehen (Bild 4), alle anderen im ersten Bild; Mini-Bosse mit dem Bild ihres Bosses (seit 15.90)
+  const art = D.art === 'mini' ? hstMiniArt(D) : null;
+  const sp = art
+    ? bakeSprite(hstMiniBounds(D, 1), (ctx) => { const s = D.mini.h2 / (art.h || 30); ctx.scale(s, s); art.draw(ctx, 0); }, 3, true)
+    : bakeSprite(HST_BOUNDS, (ctx) => HST_ART2D[D.id](ctx, D.art === 'lauf' ? 4 : 0), 4, true);
+  // seit 15.90 rund wie das Porträt: auf den sichtbaren Teil zugeschnitten, quadratisch, das Tier in der Mitte
+  const c = hstZuschnitt(sp.img);
   if (dunkel) {
-    const c = newCanvas(sp.img.width, sp.img.height);
     const x = c.getContext('2d', CPU_CANVAS);
-    x.drawImage(sp.img, 0, 0);
     x.globalCompositeOperation = 'source-in';
     x.fillStyle = '#6a5e50';
     x.fillRect(0, 0, c.width, c.height);
-    url = c.toDataURL();
-  } else url = sp.img.toDataURL();
+  }
+  const url = c.toDataURL();
   HST_BILD.set(k, url);
   return url;
 }
-// Bonus eines Tiers als Zeile: „Stark gegen Monster +2,7 %“ (Name und Zahl getrennt, damit beides übersetzt wird)
-const hstBonusHtml = (D, v) => `<span>${HST_BONI[D.bonus].name}</span> <b>${hstWertText(D, v)}</b>`;
+// Quadratischer Ausschnitt um alles Sichtbare (Deckkraft über 10 %), mit etwas Rand für das runde Bild
+function hstZuschnitt(img) {
+  const w = img.width;
+  const h = img.height;
+  const t = newCanvas(w, h);
+  const tx = t.getContext('2d', CPU_CANVAS);
+  tx.drawImage(img, 0, 0);
+  let x0 = w;
+  let y0 = h;
+  let x1 = -1;
+  let y1 = -1;
+  try {
+    const d = tx.getImageData(0, 0, w, h).data;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] <= 26) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  } catch (err) { /* ohne Zuschnitt */ }
+  if (x1 < x0) return t;
+  const bw = x1 - x0 + 1;
+  const bh = y1 - y0 + 1;
+  const S = Math.ceil(Math.max(bw, bh) * 1.16);
+  const c = newCanvas(S, S);
+  c.getContext('2d', CPU_CANVAS).drawImage(t, x0, y0, bw, bh, Math.round((S - bw) / 2), Math.round((S - bh) / 2), bw, bh);
+  return c;
+}
+// Bonus eines Tiers als Zeile: „Stark gegen Monster +2,7 %“ (Name und Zahl getrennt, damit beides übersetzt wird);
+// Spieler-Boni mit dem Hinweis, wo sie wirken
+const hstBonusHtml = (D, v) => `<span>${HST_BONI[D.bonus].name}</span> <b>${hstWertText(D, v)}</b>` +
+  (HST_BONI[D.bonus].pvp ? ' <small class="hst-pvpnur">(<span>nur im offenen Kampf der Seiten</span>)</small>' : '');
 function hstKarteStufe(p, D) {
   const ep = hstEpVon(p, D.id);
   const st = hstStufeAus(ep);
@@ -1443,30 +1687,60 @@ function hstKarteStufe(p, D) {
   }
   return s;
 }
+// Fundort als Textstücke (je eines übersetzt): Gebiete, „Monster bei Nacht“, „Monster in Dungeons“, „Seelensteine“
+// oder der Name des Bosses
+function hstOrt(D) {
+  const F = D.fund;
+  if (!F) return ['Von Anfang an dabei'];
+  if (F.art === 'boss') return [typeof MONSTER_TYPES !== 'undefined' && MONSTER_TYPES[F.typ] ? MONSTER_TYPES[F.typ].name : F.typ];
+  if (F.art === 'stein') return ['Seelensteine'];
+  if (F.art === 'nacht') return ['Monster bei Nacht'];
+  if (F.art === 'dungeon') return ['Monster in Dungeons'];
+  return F.zonen.map((id) => {
+    const z = typeof ZONES !== 'undefined' ? ZONES.find((x) => x.id === id) : null;
+    return z ? z.name : id;
+  });
+}
+const hstJe = (F) => (F.art === 'boss' ? 'je Sieg' : F.art === 'stein' ? 'je Seelenstein' : 'je Monster');
+const hstChance = (c) => (c * 100).toLocaleString('de-DE', { maximumFractionDigits: c < 0.001 ? 3 : c < 0.01 ? 2 : 1 }) + ' %';
+function hstKarte(p, h, D, aktiv, neu) {
+  const hat = !!h.own[D.id];
+  const F = D.fund;
+  // Bild mit runder Stufen-Plakette wie am Porträt (seit 15.90)
+  let s = `<div class="hst-karte${hat ? '' : ' fehlt'}${D.id === aktiv ? ' aktiv' : ''}${D.art === 'mini' ? ' mini' : ''}">` +
+    `<span class="hst-bild"><span class="hst-rund"><img src="${hstBildUrl(D, !hat)}" alt=""></span>${hat ? `<i class="hst-lv">${hstStufe(p, D.id)}</i>` : ''}</span>` +
+    `<b>${D.name}</b>${neu.has(D.id) ? '<i class="hst-neu">Neu</i>' : ''}`;
+  s += hat ? hstKarteStufe(p, D) : `<span class="hst-bonus"><span>${HST_BONI[D.bonus].name}</span> <span>bis</span> <b>${hstWertText(D, D.max)}</b></span>`;
+  if (hat) s += `<small>${D.text}</small>`;
+  s += `<small class="hst-quelle"><span>Fundort:</span> ${hstOrt(D).map((t) => `<span>${t}</span>`).join(' · ')}</small>`;
+  if (!hat && F) {
+    const g = Math.floor(+h.gl[D.id] || 0);
+    s += `<small class="hst-glueck"><span>Chance</span> <b>${hstChance(F.chance)}</b> <span>${hstJe(F)}</span> · ` +
+      `<span>Glück</span> <b>${g.toLocaleString('de-DE')} / ${F.sicher.toLocaleString('de-DE')}</b></small>`;
+  }
+  if (hat) s += D.id === aktiv ? '<button type="button" class="mini-btn" data-hstweg>Wegschicken</button>' : `<button type="button" class="mini-btn btn-primary" data-hstruf="${D.id}">Rufen</button>`;
+  return s + '</div>';
+}
 function hstHtml(p) {
   hstCss();
   const h = hstState(p);
   const aktiv = hstAktivId(p);
   const neu = new Set(h.neu);
   const n = hstZahl(p);
-  const pvp = aktiv && hstImPvp();
+  const pvp = aktiv && hstImPvp() && !HST_BONI[HST_BY_ID[aktiv].bonus].pvp;
   let s = `<div class="hst"><p class="hst-kopf"><span>Haustiere</span> <b>${n} / ${HAUSTIERE.length}</b>`;
   if (aktiv) {
     const D = HST_BY_ID[aktiv];
     s += ` · <span>Bei dir:</span> <b>${D.name}</b> <span>Stufe ${hstStufe(p, aktiv)}</span> · ${hstBonusHtml(D, hstBonusAuf(D, hstStufe(p, aktiv)))}` +
       (pvp ? ' <small class="hst-pvp">(PvP)</small>' : '') + ' <button type="button" class="mini-btn" data-hstweg>Wegschicken</button>';
   }
-  s += '</p><p class="hst-hint">Das gerufene Tier gibt dir seinen Bonus – nur gegen Monster, nie gegen Spieler. Es sammelt Erfahrung, wenn du Monster besiegst, auch auf der höchsten Stufe. Immer nur ein Tier.</p><div class="hst-grid">';
-  for (const D of HAUSTIERE) {
-    const hat = !!h.own[D.id];
-    s += `<div class="hst-karte${hat ? '' : ' fehlt'}${D.id === aktiv ? ' aktiv' : ''}"><img src="${hstBildUrl(D, !hat)}" alt="">` +
-      `<b>${hat ? D.name : '???'}</b>${neu.has(D.id) ? '<i class="hst-neu">Neu</i>' : ''}` +
-      (hat ? hstKarteStufe(p, D) : `<span class="hst-bonus"><span>${HST_BONI[D.bonus].name}</span> <span>bis</span> <b>${hstWertText(D, D.max)}</b></span>`) +
-      (hat ? `<small>${D.text}</small>` : '') + `<small class="hst-quelle"><span>Fundort:</span> <span>${D.quelle}</span></small>` +
-      (hat ? (D.id === aktiv ? '<button type="button" class="mini-btn" data-hstweg>Wegschicken</button>' : `<button type="button" class="mini-btn btn-primary" data-hstruf="${D.id}">Rufen</button>`) : '') + '</div>';
+  s += '</p><p class="hst-hint">Das gerufene Tier gibt dir seinen Bonus, immer nur ein Tier. Weitere Tiere findest du selten beim Farmen: in bestimmten Gebieten, bei Nacht, in Dungeons, an Seelensteinen – und Mini-Bosse nur bei ihrem Boss. Der Glückszähler macht den Fund irgendwann sicher.</p>';
+  for (const [titel, mini] of [['Haustiere', false], ['Mini-Bosse', true]]) {
+    if (mini) s += `<h4 class="hst-gruppe">${titel}</h4>`;
+    s += '<div class="hst-grid">' + HAUSTIERE.filter((D) => (D.art === 'mini') === mini).map((D) => hstKarte(p, h, D, aktiv, neu)).join('') + '</div>';
   }
   h.neu = [];
-  return s + '</div></div>';
+  return s + '</div>';
 }
 function hstBind(root) {
   root.querySelectorAll('[data-hstruf]').forEach((b) => b.addEventListener('click', () => { if (hstRufen(b.dataset.hstruf)) ui.renderCharPanel(); }));
@@ -1496,7 +1770,18 @@ function hstCss() {
     '.hst-bonus{font-size:11.5px;color:#d6efc4}.hst-karte .hst-bonus b{font-size:12px;color:#9fe08f}' +
     '.hst-karte .hst-mehr{font-size:10.5px;opacity:.85}.hst-karte .hst-mehr b{font-size:10.5px;color:#cfe8b8}.hst-pvp{color:#ff9a8a}' +
     // „Rufen“: .mini-btn (später in style.css) überschrieb den goldenen Grund von .btn-primary – dunkle Schrift auf dunklem Knopf
-    '.hst-karte .mini-btn.btn-primary{background:linear-gradient(#d2ae66,#a9833d);color:#1b130a;border-color:#e5c582}';
+    '.hst-karte .mini-btn.btn-primary{background:linear-gradient(#d2ae66,#a9833d);color:#1b130a;border-color:#e5c582}' +
+    // seit 15.90: rundes Bild mit Stufen-Plakette unten rechts (wie das Porträt oben links), Fund und Glück, Gruppe der
+    // Mini-Bosse
+    '.hst-bild{position:relative;display:block;width:76px;height:76px;margin:1px 0 3px}' +
+    '.hst-rund{display:block;width:100%;height:100%;box-sizing:border-box;border-radius:50%;overflow:hidden;border:2px solid #c9a35a;' +
+    'background:radial-gradient(circle at 50% 40%,rgba(255,236,190,.14),rgba(0,0,0,.4) 72%);box-shadow:0 0 0 1px #120c08,inset 0 0 8px rgba(0,0,0,.6)}' +
+    '.hst-karte .hst-rund img{display:block;width:100%;height:100%;object-fit:contain}.hst-karte.fehlt .hst-rund{border-color:#5a4c3a}' +
+    '.hst-lv{position:absolute;right:-5px;bottom:-4px;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;' +
+    'display:grid;place-items:center;font:800 11.5px/1 var(--font-body,system-ui),sans-serif;font-style:normal;color:#1b130a;' +
+    'background:linear-gradient(#f2d48a,#b8913f);border:1px solid #3a2608;box-shadow:0 1px 3px rgba(0,0,0,.55)}' +
+    '.hst-glueck{color:#d8c8f0}.hst-karte .hst-glueck b{font-size:11px;color:#e8dcff}.hst-pvpnur{font-size:10px;opacity:.8}' +
+    '.hst-gruppe{margin:12px 0 6px;font-size:13px;color:#ffd96a}.hst-karte.mini{border-color:rgba(255,200,110,.25)}';
   document.head.appendChild(st);
 }
 
@@ -1518,9 +1803,12 @@ function hstWerteZeile() {
   row.className = 'hst-werte';
   if (id) {
     const D = HST_BY_ID[id];
-    row.title = 'Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.';
+    // seit 15.90: die Spieler-Boni der Mini-Bosse wirken umgekehrt nur gegen Spieler (offener Kampf der Seiten)
+    row.title = HST_BONI[D.bonus].pvp
+      ? 'Wirkt nur, solange das Tier gerufen ist – nur im offenen Kampf der Seiten, nicht im Duell und nicht in der Turnierarena.'
+      : 'Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.';
     row.innerHTML = `<dt><span>Haustier</span> · <span>${D.name} (Stufe ${hstStufe(p, id)})</span></dt>` +
-      `<dd>${hstBonusHtml(D, s.hstWert || 0)}${s.hstPvp ? ' <small class="cap">(PvP)</small>' : ''}</dd>`;
+      `<dd>${hstBonusHtml(D, s.hstWert || 0)}${s.hstPvp && !HST_BONI[D.bonus].pvp ? ' <small class="cap">(PvP)</small>' : ''}</dd>`;
     const z = HST_WERTE_ZEILE[D.bonus];
     if (z && !s.hstPvp && s.hstWert > 0) {
       for (const dt of boni.querySelectorAll('dt')) {
@@ -1552,29 +1840,34 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push(
     {
       c: 'sinn', q: 'Wie bekomme ich ein Haustier?',
-      a: 'Haustiere sind kleine Begleiter, die dir folgen. Es gibt zehn: aus Erfolgen (z. B. „Erste Schritte“ auf Stufe 10 das Igelchen), ' +
-        'selten von Dungeon-Bossen, Endbossen und Weltbossen (nur, wenn sie höchstens 10 Stufen unter dir sind), vom Winterfest (150 Schneeflocken) ' +
-        'und aus der Tagesbelohnung (7 und 14 Tage in Folge). Rufen und wegschicken kannst du sie im Charakterfenster unter <b>Sammlung</b> → Haustiere. ' +
-        'Jedes Tier hat einen eigenen Bonus und steigt bis Stufe 20 auf.',
-      k: 'haustier haustiere begleiter tier pet pets fuchs eule igel kaefer salamander kristallgeist schneehase motte pilzling schaf rufen wegschicken sammlung'
+      a: 'Jede Figur hat das <b>Igelchen</b> von Anfang an. Alle anderen Tiere sind seltene Beute, wenn du Monster besiegst – jeder würfelt selbst: ' +
+        'Fuchsjunges in Sonnenwiesen, Dunkelwald und Dämmerwiesen, Eulenküken von Monstern bei Nacht, Laternenkäfer in Dungeons, Kristallgeist an ' +
+        'Seelensteinen, Schneehase in Frostgipfel und Nachtfrost, Pilzling in Totenmoor, Schwarzmoor und Nagadschungel, Glutsalamander am Feuerberg, ' +
+        'im Titanenkamm und im Aschewald, Mondmotte im Seelenhain und an der Nebelküste, Wolkenschaf auf den Himmelsterrassen und in der Donnerklamm. ' +
+        'Dazu sieben <b>Mini-Bosse</b> – kleine Ausgaben großer Bosse, nur von genau diesem Boss: Weltendrache Ignar, Donnertitan Tarkon, Lichkönig ' +
+        'Morrak und die vier Weltbosse. Gezielt gefarmt dauert ein Tier im Schnitt 2–4 Stunden, ein Mini-Boss etwa 11–15 Siege. Ein Glückszähler macht ' +
+        'den Fund spätestens nach dem 2,5-Fachen sicher. Fundort, Chance und Glück stehen im Charakterfenster unter <b>Sammlung</b> → Haustiere.',
+      k: 'haustier haustiere begleiter tier pet pets fuchs eule igel kaefer salamander kristallgeist schneehase motte pilzling schaf mini boss beute farmen glueck fundort sammlung'
     },
     {
       c: 'sinn', q: 'Sehen andere Spieler mein Haustier?',
-      a: 'Ja – dein gerufenes Tier läuft auch bei deinen Mitspielern hinter dir her (2D und 3D), mit Namen und Stufe, wenn „Namen anzeigen“ an ist. ' +
-        'Beim Betrachten steht es unter deiner Stufe. Es versteckt sich, wenn du unsichtbar bist oder hoch auf dem Drachen fliegst. ' +
-        'Bei der Grafik „Niedrig“ zeigt das Spiel nur die Tiere der nächsten Mitspieler.',
-      k: 'haustier sichtbar mitspieler andere sehen tier zeigen grafik niedrig name stufe betrachten'
+      a: 'Ja – dein gerufenes Tier läuft auch bei deinen Mitspielern hinter dir her (2D und 3D). Seine Stufe steht immer als kleine runde Plakette ' +
+        'daneben, der Name dazu, wenn „Namen anzeigen“ an ist. Beim Betrachten steht es unter deiner Stufe. Es versteckt sich, wenn du unsichtbar ' +
+        'bist oder hoch auf dem Drachen fliegst. Bei der Grafik „Niedrig“ zeigt das Spiel nur die Tiere der nächsten Mitspieler.',
+      k: 'haustier sichtbar mitspieler andere sehen tier zeigen grafik niedrig name stufe plakette betrachten'
     },
     {
       c: 'kampf', q: 'Welchen Bonus gibt mein Haustier?',
-      a: 'Jedes Haustier hat einen eigenen Bonus. Er wirkt nur, solange das Tier gerufen ist (immer nur eines), nur gegen Monster und nie im ' +
-        'PvP – im Duell, in der Turnierarena und im offenen Kampf der Seiten ruht er. Auf Stufe 1 gibt es ein Fünftel des Höchstwerts, bis Stufe 20 ' +
-        'wächst er gleichmäßig: <b>Igelchen</b> Stark gegen Monster bis 5 %, <b>Eulenküken</b> Erfahrung von Monstern bis 5 %, ' +
-        '<b>Laternenkäfer</b> Seelensplitter von Monstern und Seelensteinen bis 10 %, <b>Mondmotte</b> Stark gegen Monster bis 7 %, ' +
-        '<b>Schneehase</b> Lauftempo außerhalb des Kampfes bis 5 %, <b>Fuchsjunges</b> Gold von Monstern bis 10 %, <b>Pilzling</b> ' +
-        'Lebensregeneration bis 0,6 %, <b>Wolkenschaf</b> Abwehr gegen Monster bis 8 %, <b>Glutsalamander</b> und <b>Kristallgeist</b> ' +
-        'Stark gegen Monster bis 10 %. Je seltener das Tier, desto stärker der Bonus. Deinen Wert siehst du im Charakterfenster unter Werte.',
-      k: 'haustier bonus buff stark gegen monster schaden erfahrung gold splitter lauftempo regeneration abwehr pvp igel eule kaefer motte hase fuchs pilzling schaf salamander kristallgeist'
+      a: 'Jedes Tier hat einen eigenen Bonus. Er wirkt nur, solange das Tier gerufen ist (immer nur eines); auf Stufe 1 ein Fünftel des Höchstwerts, ' +
+        'bis Stufe 20 gleichmäßig mehr. <b>Igelchen</b> Stark gegen Monster bis 5 %, <b>Fuchsjunges</b> Gold von Monstern bis 5 %, <b>Eulenküken</b> ' +
+        'Erfahrung von Monstern bis 6 %, <b>Laternenkäfer</b> Seelensplitter bis 8 %, <b>Kristallgeist</b> Stark gegen Seelensteine bis 8 %, ' +
+        '<b>Schneehase</b> Lauftempo außerhalb des Kampfes bis 5 %, <b>Pilzling</b> Lebensregeneration bis 0,5 %, <b>Glutsalamander</b> Abwehr gegen ' +
+        'Monster bis 6 %, <b>Mondmotte</b> Erfahrung bis 8 %, <b>Wolkenschaf</b> Abwehr gegen Monster bis 8 %. Mini-Bosse: <b>Mini-Ignar</b> Stark gegen ' +
+        'Monster bis 10 %, <b>Mini-Varnhal</b> Stark gegen Seelensteine bis 10 %, <b>Mini-Helyra</b> Stark gegen Bosse bis 10 %, <b>Mini-Aurun</b> Stark ' +
+        'gegen Bosse bis 8 %, <b>Mini-Morvath</b> Abwehr gegen Monster bis 9 %, <b>Mini-Morrak</b> Stark gegen Spieler bis 5 % und <b>Mini-Tarkon</b> ' +
+        'Abwehr gegen Spieler bis 5 %. Die Monster-Boni ruhen im PvP; die beiden Spieler-Boni wirken nur im offenen Kampf der Seiten, nie im Duell und ' +
+        'nicht in der Turnierarena. Deinen Wert siehst du im Charakterfenster unter Werte.',
+      k: 'haustier bonus buff stark gegen monster bosse seelensteine spieler schaden erfahrung gold splitter lauftempo regeneration abwehr pvp mini'
     },
     {
       c: 'kampf', q: 'Wie steigt mein Haustier eine Stufe auf?',
