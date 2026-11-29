@@ -5905,4 +5905,13 @@
 "Mini-Helyra": "Мини-Хелира",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "Окно персонажа → Питомцы",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Tank: geht vor und hält die Monster": "Танк: идёт первым и держит монстров",
+"Heiler: heilt aus der hinteren Reihe": "Лекарь: лечит из заднего ряда",
+"Schaden: kämpft im Nahkampf": "Урон: сражается в ближнем бою",
+"Schaden: kämpft auf Abstand": "Урон: сражается на расстоянии",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "Танк идёт первым и держит монстров, лекарь лечит из заднего ряда.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "Они сами нападают на ближайших монстров, а потом возвращаются в строй.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "Бойцы дальнего боя держат дистанцию, бойцы ближнего боя подходят вплотную.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "Значок над головой показывает роль: щит, крест, меч, лук или искра.",
 };

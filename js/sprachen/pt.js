@@ -6319,4 +6319,14 @@
 "Mini-Helyra": "Mini Helyra",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "Janela do personagem → Mascotes",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Nahkampf": "Corpo a corpo",
+"Tank: geht vor und hält die Monster": "Tanque: vai à frente e segura os monstros",
+"Heiler: heilt aus der hinteren Reihe": "Curandeiro: cura da retaguarda",
+"Schaden: kämpft im Nahkampf": "Dano: luta corpo a corpo",
+"Schaden: kämpft auf Abstand": "Dano: luta à distância",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "O tanque vai à frente e segura os monstros; o curandeiro cura da retaguarda.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "Atacam sozinhos os monstros próximos e depois voltam à formação.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "Quem luta à distância mantém distância; quem luta corpo a corpo chega bem perto.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "O símbolo sobre a cabeça mostra o papel: escudo, cruz, espada, arco ou faísca.",
 };

@@ -5904,4 +5904,13 @@
 "Mini-Helyra": "Helyra Mini",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "Cửa sổ nhân vật → Thú cưng",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Tank: geht vor und hält die Monster": "Đỡ đòn: đi trước và giữ quái vật",
+"Heiler: heilt aus der hinteren Reihe": "Hồi máu: hồi máu từ hàng sau",
+"Schaden: kämpft im Nahkampf": "Sát thương: đánh cận chiến",
+"Schaden: kämpft auf Abstand": "Sát thương: đánh từ xa",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "Đỡ đòn đi trước và giữ quái vật, hồi máu chữa trị từ hàng sau.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "Họ tự tấn công quái vật ở gần rồi quay về đội hình.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "Người đánh xa giữ khoảng cách, người cận chiến lao sát vào.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "Biểu tượng trên đầu cho biết vai trò: khiên, dấu cộng, kiếm, cung hoặc tia lửa.",
 };

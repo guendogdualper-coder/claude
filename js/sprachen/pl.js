@@ -6317,4 +6317,14 @@
 "Mini-Helyra": "Mini-Helyra",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "Okno postaci → Zwierzaki",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Nahkampf": "Walka wręcz",
+"Tank: geht vor und hält die Monster": "Tank: idzie pierwszy i trzyma potwory",
+"Heiler: heilt aus der hinteren Reihe": "Uzdrowiciel: leczy z tylnego szeregu",
+"Schaden: kämpft im Nahkampf": "Obrażenia: walczy wręcz",
+"Schaden: kämpft auf Abstand": "Obrażenia: walczy z dystansu",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "Tank idzie pierwszy i trzyma potwory, uzdrowiciel leczy z tylnego szeregu.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "Same atakują pobliskie potwory, a potem wracają do szyku.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "Walczący z dystansu trzymają odstęp, walczący wręcz podchodzą blisko.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "Znak nad głową pokazuje rolę: tarcza, krzyż, miecz, łuk lub iskra.",
 };

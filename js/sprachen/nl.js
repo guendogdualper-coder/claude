@@ -6308,4 +6308,14 @@
 "Mini-Helyra": "Mini-Helyra",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "Personagevenster → Huisdieren",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Nahkampf": "Melee",
+"Tank: geht vor und hält die Monster": "Tank: gaat voorop en houdt de monsters vast",
+"Heiler: heilt aus der hinteren Reihe": "Genezer: geneest vanuit de achterhoede",
+"Schaden: kämpft im Nahkampf": "Schade: vecht van dichtbij",
+"Schaden: kämpft auf Abstand": "Schade: vecht op afstand",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "De tank gaat voorop en houdt de monsters vast, de genezer geneest vanuit de achterhoede.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "Ze vallen monsters in de buurt uit zichzelf aan en keren daarna terug naar hun formatie.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "Afstandsvechters houden afstand, melee-vechters gaan er vlak op af.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "Het teken boven het hoofd toont de rol: schild, kruis, zwaard, boog of vonk.",
 };

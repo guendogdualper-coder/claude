@@ -2,7 +2,7 @@
 
 Wunsch: „Es sind noch wenige Spieler online. Gruppeninhalte sollen deshalb auch allein spielbar sein: KI-Begleiter
 füllen die Gruppe auf.“ Code: `js/begleiter.js` (eine Datei, alles über Wrapper), Texte für die Übersetzung:
-`neue-texte-begleiter.json`.
+`neue-texte-begleiter.json` (seit 15.92 dazu `neue-texte-begleiter2.json`).
 
 ## Kurzfassung
 
@@ -13,12 +13,119 @@ füllen die Gruppe auf.“ Code: `js/begleiter.js` (eine Datei, alles über Wrap
 - Aufgefüllt wird bis zur **Gruppengröße** des Inhalts: 4 Begleiter (Dungeon, Endboss, Instanz, Turm), 6 im Höllenthron.
 - Rollen **Tank, Heiler, Schaden**: automatisch passend zur eigenen Rolle (die Rolle aus dem Gruppenfinder, Vorschlag
   nach Weg) oder selbst gewählt (Zähler je Rolle; fehlende Plätze werden Schaden).
-- **Stärke** etwa 70 % einer gleich ausgerüsteten Figur derselben Stufe (Leben × 0,8, Schaden gemessen ≈ 0,67). Seit
-  15.87 auf Wunsch etwas schwächer: `BEG.dmg` 0,8 statt 0,95 (vorher ≈ 80 %), und ein Begleiter zählt bei Inhalten,
-  die mit der Spielerzahl wachsen, wie 0,6 statt 0,7 Spieler.
+- **Stärke** seit 15.92 etwa 55 % einer gleich ausgerüsteten Figur derselben Stufe: Leben × 0,65 (Tank × 0,65 × 0,78
+  ≈ 0,51), Schaden gemessen ≈ 0,52, Heilung × 0,65, 2 Tränke je Kampf (vorher Leben × 0,8, Schaden ≈ 0,69, Heilung
+  × 0,8, 3 Tränke). Seit 15.87 zählt ein Begleiter bei Inhalten, die mit der Spielerzahl wachsen, wie 0,6 Spieler.
+- **Seit 15.92 selbstständig und mit klaren Rollen:** lockere Aufstellung um die Figur statt Gänsemarsch (Tank vorn,
+  Nahkämpfer seitlich, Fernkämpfer und Heiler hinten, Totzone), Angriff aus eigenem Antrieb auf Monster nahe der Gruppe
+  (der Tank zuerst), Fernkämpfer auf Abstand, Heiler hinten mit sichtbarem Heilstrahl, Rollen-Zeichen über dem Kopf.
+  Ausführlich unter [Seit 15.92](#seit-1592-schwächer-selbstständig-rollen).
 - **Miete in Gold je Betreten**, nach Stufe gestaffelt. Begleiter bekommen **keine Beute** und keine Erfahrung.
 - Sichtbar in der **Gruppenanzeige** mit Leben und Rollen-Zeichen. Wer fällt, **steht nach dem Kampf wieder auf**.
-- Wo Inhalte mit der Spielerzahl wachsen, zählt ein Begleiter wie **0,7 Spieler**.
+- Wo Inhalte mit der Spielerzahl wachsen, zählt ein Begleiter wie **0,6 Spieler** (bis 15.86: 0,7).
+
+## Seit 15.92: schwächer, selbstständig, Rollen
+
+Wunsch: „Die KI-Begleiter sind immer noch viel zu stark; der Tank soll weniger Leben haben. Sie laufen einem ständig nur
+hinterher – sie sollen selbstständig funktionieren, zusammen bleiben, aber auch von allein angreifen. Fernkämpfer auf
+Abstand, Nahkämpfer nah ran. Man soll die Rollen erkennen, besonders den Heiler.“
+
+### Werte
+
+| Wert | 15.91 | 15.92 |
+|---|---:|---:|
+| Schaden `BEG.dmg` | 0,8 | **0,62** (dazu Drache neu × 1,2 in `BEG.weg`, siehe Messung) |
+| Leben `BEG.hp` | 0,8 | **0,65** |
+| Tank zusätzlich `BEG.roleHp.tank` | – | **0,78** (zusammen 0,65 × 0,78 ≈ **0,51**) |
+| Heilkraft `BEG.heal.mul` | 0,8 | **0,65** |
+| Tränke je Kampf `BEG.potions` | 3 | **2** |
+| Gewicht bei der Skalierung `BEG.weight` | 0,6 | 0,6 (unverändert) |
+
+Beispiel Stufe 70, Ausrüstung +7: Tank 4.238 → **2.686** Leben (eine Leib-Krieger-Figur hat 5.297), Heiler 3.863 →
+3.139 (Heil-Schamane: 4.829). Einen Rollen-Faktor fürs Leben gab es vorher nicht (alle × `BEG.hp`); `begMake` rechnet
+ihn jetzt nach `abotMake` ein.
+
+### Messung (wie unten: Balance-Simulator, Stufe 70, +7, Boss-Puppe 40 s, 2 Würfe je Weg)
+
+| Weg | 15.91 | **15.92** | Abstand zum Ziel 15.91 → 15.92 (px) |
+|---|---:|---:|---:|
+| Krieger · Klinge | 0,63 | **0,51** | 32 → 30 |
+| Ninja · Dolch | 0,74 | **0,53** | 30 → 31 |
+| Ninja · Falke | 0,71 | **0,49** | 196 → 306 |
+| Schamane · Drache | 0,70 | **0,51** | 102 → 210 |
+| Nekromant · Knochen | 0,69 | **0,56** | 102 → 204 |
+| Magier · Feuer | 0,72 | **0,52** | 106 → 217 |
+| Magier · Frost | 0,68 | **0,49** | 106 → 217 |
+| Magier · Blitz | 0,68 | **0,52** | 106 → 217 |
+| Magier · Erde | 0,70 | **0,53** | 106 → 217 |
+| **Schnitt** | **0,69** | **0,52** | |
+
+- Der Drache verlor auf Abstand seinen Wirbel (wirkt nur um ihn selbst): ohne Ausgleich 0,40, deshalb `BEG.weg`
+  `schamane:0` = 1,2. Die übrigen Weg-Faktoren bleiben; je Lauf streuen die Werte um etwa ±0,05.
+- **Gruppenkampf im Dungeon** (Drachenhort, Magier · Feuer Stufe 64 mit der Spieler-KI des Simulators, dazu Tank,
+  Heiler, Ninja · Dolch, Magier · Blitz; 4 unsterbliche Monster Stufe 65 greifen an, 30 s, 6 Würfe): Schaden je Begleiter
+  im Verhältnis zur Figur **0,22 → 0,16**, Anteil aller Begleiter am Gesamtschaden 0,46 → 0,40; geringstes Leben des
+  Tanks 73–89 % → 47–79 %, niemand fällt.
+- Mit vollem Leben gegen eine Gruppe aus 4 Monstern (Stufe 65–66), die die stillstehende Figur angreift: 15.91 in
+  5,4–6,5 s erledigt (Tank min. 85–94 %), 15.92 in 7,4–15,2 s (Tank min. 34–81 %), in beiden ohne Gefallene. Greifen die
+  Begleiter allein an (Figur kämpft nicht mit), fiel in 1 von 6 Läufen ein Teil der Gruppe.
+
+### Wie die KI jetzt entscheidet
+
+- **Welche Monster:** wie bisher alle „heißen“ (greifen die Figur, einen Begleiter oder einen eigenen Diener an, von einem
+  Begleiter getroffen, Ziel der kämpfenden Figur), dazu neu jedes Monster bis **300 px um die Gruppe** (`BEG.ai.aggroR`:
+  um die Figur und um jeden Begleiter, der höchstens 170 px von ihr steht – `homeR`, damit sie nicht Gruppe für Gruppe
+  weiterziehen) mit **freier Sicht** (je Monster alle 0,5 s geprüft). Nicht dabei: Bosse (den Bosskampf beginnt man
+  selbst), Seelensteine (nur, wenn die Figur sie angreift), Unsichtbare und Kristalle. Leine wie bisher `fightR` = 560 px
+  um die Figur; liegt die Figur, ziehen sie nichts Neues.
+- **Tank zuerst:** Er nimmt Monster, die jemand anderen angreifen, dann solche, die nur nah stehen, zuletzt die, die er
+  schon hält (Abstand + 0 / + 160 / + 320, bisheriges Ziel − 140, Bosse − 60) und läuft 1,1-mal so schnell hin.
+  **Schaden und Heiler** greifen ein nur nahes Monster erst an, wenn es heiß ist (der Tank hat zugeschlagen) oder nach
+  2,5 s (`tankWait`; ohne Tank nach 0,6 s). Ihr Ziel bleibt: Ziel der Figur, sonst das des Tanks, sonst das bisherige,
+  sonst das nächste.
+- **Tank vorn:** in Nahkampfreichweite; hält er das Monster, stellt er sich auf die Seite, die der hinteren Reihe (Figur,
+  Heiler, Fernkämpfer) abgewandt ist – das Monster schaut dann von der Gruppe weg. Er dreht, wenn er weniger als 70° von
+  dieser Seite entfernt steht (cos < 0,34), um das Ziel herum (nicht hindurch), bis cos > 0,9; nicht bei Steinen und
+  Kristallen und nicht, wenn das Ziel weiter als 400 px von der Figur steht.
+- **Nahkämpfer** (Krieger · Klinge, Ninja · Dolch, Nekromant mit Sense) gehen in die Reichweite ihres Grundangriffs.
+- **Fernkämpfer** (Ninja · Falke, Schamane · Drache, Nekromant · Knochen mit Stab, alle Magier) halten **60–80 % ihrer
+  Reichweite** Abstand (Reichweite = Grundangriff, Bogen höchstens 520 wie seine Fertigkeiten): weiter als 80 % oder ohne
+  Sicht gehen sie heran bis 70 %, auf einen Platz auf der Seite der hinteren Reihe (je Begleiter etwas versetzt); näher
+  als 51 % weichen sie zurück bis 70 %. Kommt ihnen ein Monster näher als max(95 px, 33 % der Reichweite), weichen sie aus
+  (weg vom Monster, etwas zur Gruppe hin). Fertigkeiten nur, was vom Platz aus reicht; keine Sprünge zum Ziel; Wirbel und
+  Stiche nur, wenn ein Monster schon so nah ist; den Fluchtschritt, sobald eins zu nah ist.
+- **Heiler:** Heilen geht vor (Gruppenheilung, Heilwelle, Fertigkeit „Heilung“ wie bisher, × 0,65). Er steht **etwa
+  215 px hinter dem Tank** (von der Front aus gesehen, höchstens 330 px von der Figur, Totzone 60 px) und weicht zu nahen
+  Monstern aus. Hat er nichts zu heilen, greift er nur schwach aus der Ferne an (Grundangriff, keine Schadensfertigkeiten)
+  und läuft dem Ziel nicht hinterher. **Sichtbar:** ein weicher grüner Lichtstrahl von seinen Händen zum Geheilten
+  (Effekt `begheal`: 2D drei Bahnen und ein sanfter Schein am Ziel, 3D leuchtende Stäbe und ein weicher Lichtfleck – keine
+  Ringe, Runen oder Sterne) und eine grüne Zahl, seit 15.92 auch an Begleitern (Grafik „niedrig“: nur an der Figur). Die
+  Gruppenheilung zeigt Strahlen zu allen Geheilten statt aufsteigender Ringe.
+- **Aufstellung statt Gänsemarsch:** Ohne Ziel hat jeder einen Platz um die Figur, gedreht nach ihrer Laufrichtung (neu
+  erst nach 48 px Weg, nicht bei jedem Schritt oder Schlag): **Tank vorn** (74 px), **Nahkämpfer links und rechts**
+  (64 px), **Fernkämpfer hinten links und rechts** (118–134 px, ± 37°), **Heiler hinten in der Mitte** (160 px). Plätze in
+  Mauern oder ohne Sicht zur Figur rücken heran. **Totzone:** Sie laufen erst los, wenn ihr Platz mehr als 64 px weg ist,
+  und gehen dann bis auf 14 px heran (solange die Figur läuft, folgen sie durchgehend); angekommen schauen sie in die
+  Blickrichtung. Nach dem Kampf kehren sie so in die Aufstellung zurück.
+- **Leine:** Wer mehr als 520 px von der Figur steht, wird nach 6 s wie bisher neben sie gesetzt – seit 15.92 zählt die
+  Zeit nicht, solange er ein Monster im Kampf vor sich hat; über 900 px immer.
+- Unverändert: Ausweichen aus Warnflächen (`begAvoid`, `begEscape`), Wiederaufstehen nach 5 s Ruhe, Tränke unter 40 %,
+  aller Schaden der Begleiter als Bedrohung beim Tank.
+
+### Rollen erkennen
+
+- **Zeichen über dem Kopf** (2D und 3D, über dem Schild mit Name und „KI-Begleiter · Rolle“): **Schild** in Blau (Tank),
+  **grünes Kreuz** (Heiler), **Schwert** (Schaden im Nahkampf), **Bogen** (Schaden auf Abstand mit Bogen) bzw. **Funke**
+  (Schaden auf Abstand als Zauberer) – schlicht, selbst gezeichnet, in den Rollenfarben des Gruppenfinders, etwa 15 px.
+  Gezeichnet über eine Hülle um `drawLabel` mit `ovImg`/`labelBild` (in 3D sammelt `drawOverlay3` die Schilder mit
+  denselben Helfern).
+- **Liste** (Charakterfenster, Ausgang): die Zeile beginnt mit der Rolle („Tank“, „Heiler“, „Schaden · Nahkampf“,
+  „Schaden · Fernkampf“), beim Darüberfahren steht ein kurzer Hinweis („Tank: geht vor und hält die Monster“ …); in der
+  Gruppenanzeige trägt das Rollen-Zeichen denselben Zusatz.
+- **Mitspieler** sehen die Begleiter weiterhin nicht: Sie gehen als Diener-Plätze ab `BEG.slot0` = 60 mit der Rolle
+  (`t`/`h`/`s`) in `al` ans Netz, andere Geräte zeichnen diese Plätze nicht (`collectScene`, `syncAlly3`, kein Name).
+  Ohne Figur gibt es dort auch kein Zeichen; das Netzformat bleibt unverändert.
+- Neue Texte für die Übersetzung: `neue-texte-begleiter2.json` (10 Texte, 14 Sprachen).
 
 ## Anheuern
 
@@ -81,16 +188,18 @@ Gebaut mit der Bot-Technik der Turnierarena (`abotMake` in `js/arena-bots.js`):
 
 ## Stärke
 
-- **Leben:** `playerStats` des erzeugten Charakters × `BEG.hp` = 0,8.
+- **Leben:** `playerStats` des erzeugten Charakters × `BEG.hp` = 0,65 (bis 15.91: 0,8), der Tank zusätzlich ×
+  `BEG.roleHp.tank` = 0,78.
 - **Schaden:** dieselbe Rechnung wie `hitMonster` für die eigene Figur (Stufenabstand, Stark gegen Monster und Arten,
   Weg, Grundangriff × `BASIC_MUL`, Krit, kritischer Schaden, Waffenspanne, Fertigkeiten × `dmgScale` × Fertigkeits-
   schaden, stapelnde Blutung des Aderlass, Gift aus der Ausrüstung, Lebensraub), mit den Werten des Begleiters ×
   `BEG.dmg` × `BEG.weg[Klasse:Weg]`. Die KI hat keine Ulti, keine Diener und Pausen wie ein Mensch (`ABOT.gcd`,
   `ABOT.cdSlack`); `BEG.dmg` = 0,95 gleicht das so aus, dass im Schnitt etwa 80 % herauskommen, `BEG.weg` dämpft die
-  größten Abweichungen einzelner Wege.
-- **Tank** trägt Schwert und Schild (mehr Leben, Abwehr und Blocken als mit Zweihänder), **Heiler** heilt mit 80 %.
+  größten Abweichungen einzelner Wege. Seit 15.87 `BEG.dmg` 0,8 (≈ 0,69), seit 15.92 0,62 (≈ 0,52, siehe oben).
+- **Tank** trägt Schwert und Schild (mehr Leben, Abwehr und Blocken als mit Zweihänder), **Heiler** heilt mit 65 %
+  (bis 15.91: 80 %).
 
-### Messung
+### Messung (bis 15.86, mit `BEG.dmg` 0,95; die von 15.92 steht oben)
 
 Mit der Spieler-KI des Balance-Simulators (`tools/balance-sim.js`, `pageLib`: Rotation mit Ulti, Buffs vorher, Klassen-
 segen, Ausrüstung je Stufe mit Boni): erst kämpft die Figur 40 s gegen eine Boss-Puppe ihrer Stufe, dann ein Begleiter
@@ -119,30 +228,34 @@ Begleiter steht im Startraum eines Dungeons). Verhältnis Schaden je Sekunde Beg
 - Nachmessen: im Browser `pageLib()` aus `tools/balance-sim.js` laden, `SIM.single(kl, weg, L, { plus, prof, T: 40 })`
   für die Figur; dann `SIM.make(…)`, die Figur auf `game.world.dungeons[k].start` eines Dungeons stellen,
   `begHire(begContentOf(k), [{ role: 'schaden', cls: kl, path: weg }], { free: true })`, `SIM.ai.mode = 'none'`,
-  `SIM.dummies(L, 1, true)`, `SIM.track = { total: 0, bySrc: {} }`, `SIM.run(40)` → `SIM.track.total / 40`.
+  `SIM.dummies(L, 1, true)`, `SIM.track = { total: 0, bySrc: {} }`, `SIM.run(40)` → `SIM.track.total / 40`. Wichtig:
+  vor `begHire` `beg.who = game.player` setzen – sonst entlässt der erste Takt die Begleiter (neue Figur aus `SIM.make`).
 
 ## KI
 
-Je Bild (`begBotTick`), Entscheidungen alle 0,2–0,4 s (`begThink`):
+Je Bild (`begBotTick`), Entscheidungen alle 0,2–0,4 s (`begThink`). Seit 15.92 mit Aufstellung, Angriff aus eigenem
+Antrieb und Rollen im Kampf – die Regeln stehen oben unter [Seit 15.92](#seit-1592-schwächer-selbstständig-rollen);
+hier der Rest:
 
 - **Kampf** heißt: Monster bis 560 px um die eigene Figur, die die Figur, einen Begleiter oder einen eigenen Diener
   angreifen, die ein Begleiter gerade getroffen hat oder die das Ziel der Figur sind, während sie kämpft
-  (Seelensteine nur, wenn die Figur sie angreift). Begleiter ziehen so nie selbst neue Gruppen, Flächen treffen nur
-  Monster im Kampf.
+  (Seelensteine nur, wenn die Figur sie angreift). Seit 15.92 dazu Monster bis 300 px um die Gruppe (ohne Bosse); Flächen
+  treffen nur Monster im Kampf.
 - **Tank:** nimmt zuerst Monster, die jemand anderen angreifen (die nächsten zuerst, sein bisheriges bevorzugt, Bosse
   etwas lieber). Aller Schaden der Begleiter zählt als Bedrohung für ihn (Diener-Bedrohung × 6, Bosse × 3) – die
   Monster wechseln nach wenigen Zehntelsekunden zu ihm. Buff „Starker Körper“, Betäubungen.
 - **Heiler:** Gruppenheilung (alle 11 s, wenn mindestens zwei unter 70 % sind: 14 % des Höchstlebens), Heilwelle (alle
-  2,4 s auf den Schwächsten unter 85 %: 9 %), dazu die Fertigkeit „Heilung“ bei unter 55 % – alles × 0,8 × Heilkraft.
-  Sonst kämpft er mit (Lichtsturz, Grundangriff).
+  2,4 s auf den Schwächsten unter 85 %: 9 %), dazu die Fertigkeit „Heilung“ bei unter 55 % – alles × 0,65 × Heilkraft
+  (bis 15.91: 0,8). Sonst greift er seit 15.92 nur mit dem Grundangriff aus der Ferne an (vorher auch Lichtsturz).
 - **Schaden:** Ziel der eigenen Figur, sonst das des Tanks, sonst das nächste Monster der Figur. Steht ein
   Kristallschild (Endboss), zerschlagen sie zuerst die Kristalle.
 - **Fertigkeiten** aus den Plänen der Bots (`abotPlan`: um sich, Einzelziel, Sprung, Fluchtschritt, Geschoss, Fläche,
   Strahl, Wirken, Buff, Heilung), Bild wie bei einem Mitspieler (`remoteSkillFx`), Abklingzeiten mit Pause wie ein Mensch.
-- **Tränke:** 3 je Kampf (größte Größe der Stufe) unter 40 % Leben; außerhalb des Kampfes nach 4 s Ruhe 2 % Leben je
-  Sekunde und die Tränke wieder voll.
-- **Folgen:** jeder hält seinen Platz hinter der Figur (Richtung der letzten Bewegung), schneller, wenn er zurückliegt.
-  Mehr als 520 px weg für 6 s oder mehr als 900 px: sie stehen wieder neben der Figur (Lichtsäule).
+- **Tränke:** 2 je Kampf (bis 15.91: 3; größte Größe der Stufe) unter 40 % Leben; außerhalb des Kampfes nach 4 s Ruhe
+  2 % Leben je Sekunde und die Tränke wieder voll.
+- **Folgen:** seit 15.92 in lockerer Aufstellung mit Totzone (oben); bis 15.91 hielt jeder einen Platz dicht hinter der
+  Figur und trippelte ab 14 px nach. Mehr als 520 px weg für 6 s (ohne Monster vor sich) oder mehr als 900 px: sie stehen
+  wieder neben der Figur (Lichtsäule).
 - **Wege:** `navMove` der Monster (gerade bei freier Sicht, sonst A* um Mauern, seitliches Ausweichen beim Festhängen)
   auf einem eigenen Körper; Fernkampf und Zauber nur mit freier Sicht (`navSight`).
 - **Ausweichen** (`begAvoid`, vor allem anderen): Warnflächen werden beim Ankündigen gemerkt (Reaktion 0,15–0,45 s).
@@ -214,13 +327,18 @@ Begleiter auch dann Ziele sind:
 
 - 2D: Figuren über `collectScene` (wie Mitspieler, `drawPlayer`), Name und Balken über `drawLabel` (Farbe über
   `pvpLabelInfo`). 3D: Figuren über `V3.extra` (`syncPlayer3`, geteilte Modelle wie bei Mitspielern), Schilder während
-  `drawOverlay3`. Die Bots der Turnierarena haben Vorrang (`abot.run`).
+  `drawOverlay3`. Die Bots der Turnierarena haben Vorrang (`abot.run`). Seit 15.92 darüber das Rollen-Zeichen (Hülle um
+  `drawLabel`, ein fertiges Bild je Art und Maßstab über `labelBild`) und der Heilstrahl `begheal` (2D über
+  `EXTRA_EFFECTS`, 3D über `FX3_DRAW`/`FX3_TYPES`; für das Pixelbild mit `x`/`y` am unteren Ende, weil es Effekte nur im
+  Streifen um `e.y` malt).
 - Gruppenanzeige: Begleiter stehen unter der eigenen Gruppe (`partyExtraNames`, `partyMember`), mit Leben, Rollen-Zeichen
   und Aufblitzen bei Schaden; Antippen öffnet die Seite „Begleiter“. Beim Anheuern und Entlassen wird sie sofort neu
   aufgebaut (`partyHud(true)`, sonst bestimmt sie die Mitstreiter nur alle 0,5 s Spielzeit).
 - Leistung: keine neuen Modelle oder Texturen; je Bild eine Liste der Monster im Kampf (einmal für alle), Wegsuche mit
   dem Budget der Monster (eine Suche je Bild dazu), sichere Plätze höchstens viermal je Sekunde je Begleiter. Grafik
-  „niedrig“: höchstens ein Fertigkeitsbild der Begleiter je 0,25 s, weniger Funken, keine Zahlen über ihren Köpfen.
+  „niedrig“: höchstens ein Fertigkeitsbild der Begleiter je 0,25 s, weniger Funken, keine Zahlen über ihren Köpfen
+  (Heilzahlen nur an der eigenen Figur). Seit 15.92: freie Sicht zu Monstern nahe der Gruppe je Monster höchstens alle
+  0,5 s, Plätze der Aufstellung je Begleiter höchstens alle 0,2 s (bis zu vier Sicht-Prüfungen), keine neuen Modelle.
 
 ## Spielstand
 
@@ -234,10 +352,12 @@ Begleiter auch dann Ziele sind:
 `bskLand`, `endgamePlayersNear`, `endgameShareShow`, `endgameShareResolve`, `updateBoss`, `netPlayerState`,
 `netClientDamage`, `netOnClientData`, `netRemoteAllies`, `allyCrumble`, `syncAlly3`, `turmFighters`,
 `turmPickTarget`, `turmStartLevel`, `turmTune`, `turmToHost`, `turmSocial`, `turmWindowOpen`, `htChecks`,
-`collectScene`, `drawOverlay3`, `v3Monsters`, `pvpLabelInfo`, `partyExtraNames`, `partyMember`, `partyHudBuild`,
+`collectScene`, `drawOverlay3`, `v3Monsters`, `pvpLabelInfo`, `drawLabel` (seit 15.92: Rollen-Zeichen),
+`partyExtraNames`, `partyMember`, `partyHudBuild`,
 `gfRender`, `ui.renderDungeon`, `healParty` (Heilung der Figur für die Gruppe heilt Begleiter mit), `dmeterHost`
 (Schaden über Zeit der Begleiter in ihre Zeile), beim Bau kurz `abotWeapon` (Tank mit Schwert und Schild). Dazu
-`CHAR_TABS_EXTRA` (Seite „Begleiter“), `RATGEBER_WISSEN` (drei Einträge), `GROUP_ACTIVITIES`/`GF_CATS` (Turm).
+`CHAR_TABS_EXTRA` (Seite „Begleiter“), `RATGEBER_WISSEN` (drei Einträge), `GROUP_ACTIVITIES`/`GF_CATS` (Turm), seit
+15.92 der Effekt `begheal` in `EXTRA_EFFECTS` (2D) und `FX3_DRAW`/`FX3_TYPES` (3D).
 Nicht geändert: `js/netz.js`, `js/interaktion.js`, `js/gemeinschaft.js`, `js/netz-signal.js` und alle anderen
 Dateien außer dem Eintrag in `index.html` und `sw.js`.
 
@@ -266,9 +386,30 @@ vorgespult; in allen Läufen **keine `pageerror`** (2D und 3D):
    Rollen-Zeichen); danach entlassen (Gruppenanzeige sofort leer) und das Fenster am Eingang einer Instanz mit dem
    Abschnitt „Begleiter“ (Miete Stufe 64: 3.610 je Begleiter, 14.440 für vier).
 
+**15.92** (Playwright, Chromium, eigener Server, `sw.js` gesperrt; vorher = Datei von 15.91 ausgeliefert; Spielzeit mit
+`update(1/30)` vorgespult; in allen Läufen **keine `pageerror`**, 2D und 3D):
+
+6. **Echter Dungeon, Figur steht still** (Drachenhort, Magier Stufe 64, +7, geschützt, greift nicht an; Begleiter starten
+   mit 60 % Leben): Monstergruppe 250–400 px vor der Figur. 15.91: 26 s lang kein Treffer, alle vier stehen 45–75 px
+   hinter der Figur. 15.92 (2D / 3D): erster Treffer **Tank 1,1 / 1,3 s**, dann Nahkampf 1,6 / 1,8 s, Fernkampf 2,2 /
+   2,0 s, Heiler 2,6 / 2,3 s; Gruppe erledigt (2 Monster in 4,9 s bzw. 4 in 14,6 s), niemand fällt. Im Kampf: Tank im
+   Mittel 73 / 85 px am Ziel (74 / 77 % der Zeit in Nahkampfreichweite, hält es 81 / 74 %, cos zur abgewandten Seite
+   0,44 / 0,63), Nahkampf 31 / 53 px (98 / 92 % in Reichweite), Fernkampf 250 / 213 px (74 / 94 % der Zeit bei 55–85 %
+   der Reichweite 310 / 290), Heiler 230 / 220 px vom Ziel, 242 / 233 px vom Tank, **185 px hinter dem Tank**; 7 / 10
+   Heilstrahlen und 7 / 11 grüne Zahlen an Begleitern (15.91: 0).
+7. **Aufstellung danach** (Monster ringsum entfernt, bis alle stehen): Tank 49–73 px vorn, Nahkämpfer 57 px seitlich,
+   Fernkämpfer 86–89 px und Heiler 108–119 px hinten. **Totzone:** Figur 30 px versetzt → 0 von 4 laufen los (15.91: 3–4
+   von 4); 240 px gegangen → alle 4 folgen; danach nach 3 s niemand mehr in Bewegung.
+8. **Stärke:** siehe Messung unter „Seit 15.92“ oben (Schnitt 0,69 → 0,52; Tank-Leben 0,80 → 0,51 einer Leib-Krieger-Figur), Gruppenkampf (je Begleiter zur Figur
+   0,22 → 0,16) und volles Leben (15.91 5,4–6,5 s, 15.92 7,4–15,2 s für eine Gruppe aus 4).
+9. **Fenster:** Seite „Begleiter“ mit Rollen-Zeilen („Schaden · Fernkampf · Magier · Weg des Frosts · Stufe 64“) und
+   Hinweisen, neue Regeln („Etwa 55 % …“), Gruppenanzeige mit „Schaden · Nahkampf“ am Zeichen, Rollen-Zeichen als Bild
+   18 × 18 (Schild, Kreuz, Schwert, Bogen, Funke). `node --check js/begleiter.js`, `neue-texte-begleiter2.json` gültig.
+
 ## Grenzen dieser Fassung
 
-- Nur allein; andere Spieler sehen die Begleiter nicht.
+- Nur allein; andere Spieler sehen die Begleiter nicht (also auch ihre Rollen-Zeichen nicht).
+- Bosse greifen sie nicht von selbst an (den Bosskampf beginnt man selbst); Monster hinter Mauern auch nicht.
 - Keine Ulti, keine Diener, keine Flüche (wie die Bots der Turnierarena); Zustände wie Einfrieren durch Bosse treffen
   sie nicht.
 - Nach dem Neuladen sind die Begleiter weg (drinnen am Ausgang neu auffüllen, kostet erneut).

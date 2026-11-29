@@ -5905,4 +5905,13 @@
 "Mini-Helyra": "미니 헬리라",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "캐릭터 창 → 펫",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Tank: geht vor und hält die Monster": "탱커: 앞장서서 몬스터를 붙잡는다",
+"Heiler: heilt aus der hinteren Reihe": "힐러: 뒤쪽에서 치유한다",
+"Schaden: kämpft im Nahkampf": "피해: 근접에서 싸운다",
+"Schaden: kämpft auf Abstand": "피해: 거리를 두고 싸운다",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "탱커가 앞장서서 몬스터를 붙잡고, 힐러는 뒤쪽에서 치유한다.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "가까운 몬스터를 스스로 공격하고, 그 후 대형으로 돌아온다.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "원거리 전투원은 거리를 두고, 근접 전투원은 바짝 다가간다.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "머리 위 표시가 역할을 보여 준다: 방패, 십자, 검, 활 또는 불꽃.",
 };

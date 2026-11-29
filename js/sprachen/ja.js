@@ -5905,4 +5905,13 @@
 "Mini-Helyra": "ミニ・ヘリュラ",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "キャラクター画面 → ペット",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Tank: geht vor und hält die Monster": "タンク：先頭に立ってモンスターを引きつける",
+"Heiler: heilt aus der hinteren Reihe": "ヒーラー：後列から回復する",
+"Schaden: kämpft im Nahkampf": "ダメージ：近接で戦う",
+"Schaden: kämpft auf Abstand": "ダメージ：距離を取って戦う",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "タンクが先頭に立ってモンスターを引きつけ、ヒーラーは後列から回復する。",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "近くのモンスターには自分から攻撃し、その後は隊列に戻る。",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "遠距離職は距離を取り、近接職はすぐそばまで近づく。",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "頭上のマークが役割を示す：盾、十字、剣、弓、火花。",
 };

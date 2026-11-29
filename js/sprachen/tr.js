@@ -6314,4 +6314,14 @@
 "Mini-Helyra": "Mini Helyra",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "Karakter penceresi → Evcil Hayvanlar",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Nahkampf": "Yakın dövüş",
+"Tank: geht vor und hält die Monster": "Tank: önden gider ve canavarları tutar",
+"Heiler: heilt aus der hinteren Reihe": "Şifacı: arka sıradan iyileştirir",
+"Schaden: kämpft im Nahkampf": "Hasar: yakın dövüşte savaşır",
+"Schaden: kämpft auf Abstand": "Hasar: mesafeden savaşır",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "Tank önden gider ve canavarları tutar, şifacı arka sıradan iyileştirir.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "Yakındaki canavarlara kendiliğinden saldırır, sonra düzenlerine geri dönerler.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "Uzak dövüşçüler mesafeyi korur, yakın dövüşçüler iyice yaklaşır.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "Başın üstündeki işaret rolü gösterir: kalkan, artı işareti, kılıç, yay veya kıvılcım.",
 };

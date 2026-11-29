@@ -5904,4 +5904,13 @@
 "Mini-Helyra": "Mini Helyra",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "Jendela karakter → Hewan Peliharaan",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Tank: geht vor und hält die Monster": "Tank: maju duluan dan menahan monster",
+"Heiler: heilt aus der hinteren Reihe": "Penyembuh: menyembuhkan dari barisan belakang",
+"Schaden: kämpft im Nahkampf": "Damage: bertarung jarak dekat",
+"Schaden: kämpft auf Abstand": "Damage: bertarung dari jarak jauh",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "Tank maju duluan dan menahan monster, penyembuh menyembuhkan dari barisan belakang.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "Mereka menyerang monster di dekatnya dengan sendirinya, lalu kembali ke formasi.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "Petarung jarak jauh menjaga jarak, petarung jarak dekat maju sampai dekat.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "Simbol di atas kepala menunjukkan peran: perisai, tanda plus, pedang, busur, atau percikan.",
 };

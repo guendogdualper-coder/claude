@@ -7920,4 +7920,15 @@
 "Das gerufene Tier gibt dir seinen Bonus, immer nur ein Tier. Weitere Tiere findest du selten beim Farmen: in bestimmten Gebieten, bei Nacht, in Dungeons, an Seelensteinen – und Mini-Bosse nur bei ihrem Boss. Der Glückszähler macht den Fund irgendwann sicher.": "Your summoned pet gives you its bonus – only one pet at a time. You rarely find more pets while farming: in certain areas, at night, in dungeons, at Soulstones – and mini bosses only from their own boss. The luck counter eventually guarantees the find.",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "Character window → Pets",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Nahkampf": "Melee",
+"Fernkampf": "Ranged",
+"Tank: geht vor und hält die Monster": "Tank: goes first and holds the monsters",
+"Heiler: heilt aus der hinteren Reihe": "Healer: heals from the back row",
+"Schaden: kämpft im Nahkampf": "Damage: fights in melee",
+"Schaden: kämpft auf Abstand": "Damage: fights at range",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "The tank goes first and holds the monsters, the healer heals from the back row.",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "They attack nearby monsters on their own and then return to their formation.",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "Ranged fighters keep their distance, melee fighters move right in.",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "The symbol above the head shows the role: shield, cross, sword, bow or spark.",
 };

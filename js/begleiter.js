@@ -15,12 +15,17 @@
 //   Beute und keine Erfahrung, sie stehen nicht in der Gruppe (game.party) – Beute und Sperren bleiben wie allein.
 // - Aussehen und Werte aus der Bot-Technik der Turnierarena (arena-bots.js, abotMake): Spielerfiguren mit Namen, die
 //   Ausrüstung der eigenen Figur nachgebaut (für ihre Klasse), Statuspunkte, Klassensegen, Seelenstufen, Fertigkeiten
-//   mit der Stufe der eigenen. Stärke: Leben × BEG.hp, Schaden nach der Formel der Figur (hitMonster) × BEG.dmg – mit
-//   der KI (keine Ulti, keine Diener, Pausen wie ein Mensch) etwa 80 % einer gleich ausgerüsteten Figur (gemessen).
-// - KI (begThink/begAct): folgen; Ziel des Spielers mit angreifen, sonst das des Tanks; der Tank sammelt Monster ein,
-//   die andere angreifen (aller Schaden der Begleiter zählt für die Bedrohung beim Tank); der Heiler heilt (Fertigkeit,
-//   Heilwelle, Gruppenheilung); Schaden kämpft mit Grundangriff und Fertigkeiten; Tränke; raus aus Warnflächen bzw.
-//   hinein in Lichtkreise und geteilte Schläge; Wege um Mauern herum mit der Wegfindung der Monster (navMove).
+//   mit der Stufe der eigenen. Stärke: Leben × BEG.hp (Tank × BEG.roleHp.tank), Schaden nach der Formel der Figur
+//   (hitMonster) × BEG.dmg – mit der KI (keine Ulti, keine Diener, Pausen wie ein Mensch) seit 15.92 etwa 52 % einer
+//   gleich ausgerüsteten Figur (gemessen, vorher etwa 69 %).
+// - KI (begThink/begAct): seit 15.92 selbstständig in lockerer Aufstellung (Tank vorn, Nahkämpfer seitlich, Fernkämpfer
+//   und Heiler hinten, Totzone statt Nachtrippeln); sie greifen Monster nahe der Gruppe von selbst an (der Tank zuerst)
+//   und solche, die jemanden aus der Gruppe angreifen; Ziel des Spielers mit angreifen, sonst das des Tanks. Der Tank
+//   sammelt Monster ein und dreht sie von der Gruppe weg (aller Schaden der Begleiter zählt für die Bedrohung beim
+//   Tank); Nahkämpfer gehen ganz heran, Fernkämpfer halten 60–80 % ihrer Reichweite Abstand und weichen zurück; der
+//   Heiler steht hinter der Gruppe und heilt sichtbar (Fertigkeit, Heilwelle, Gruppenheilung: grüner Lichtstrahl und
+//   grüne Zahl); Tränke; raus aus Warnflächen bzw. hinein in Lichtkreise und geteilte Schläge; Wege um Mauern herum mit
+//   der Wegfindung der Monster (navMove).
 // - Monster sehen die Begleiter wie Diener (Stellvertreter b.mx mit ally): Bedrohung, Zielwahl, Turm-Ziele und
 //   Instanz-Angriffe laufen über den vorhandenen Code. Im Kanal führt der Host die Monster: Dort stehen die Begleiter
 //   als Diener-Plätze ab BEG.slot0 in der Netzliste al; Treffer der Monster kommen als 'ahit' zurück.
@@ -28,19 +33,27 @@
 //   Splitterschlag, Stampfer), Lachen und liegende Flächen. Gefallene stehen nach dem Kampf wieder auf.
 // - Skalierung: Wo Inhalte mit der Spielerzahl wachsen (Turm, Kristalle und Lichtkreise der Endbosse), zählt ein
 //   Begleiter wie BEG.weight Spieler.
-// - Anzeige: Gruppenanzeige mit Leben (partyExtraNames), Name und Balken über dem Kopf in Gruppenfarbe, 2D über
-//   collectScene, 3D über V3.extra. Andere Spieler sehen die Begleiter nicht (in der ersten Fassung nur allein).
+// - Anzeige: Gruppenanzeige mit Leben (partyExtraNames), Name und Balken über dem Kopf in Gruppenfarbe, seit 15.92 mit
+//   Rollen-Zeichen darüber (Schild, grünes Kreuz, Schwert, Bogen bzw. Funke), 2D über collectScene, 3D über V3.extra.
+//   Andere Spieler sehen die Begleiter nicht (in der ersten Fassung nur allein).
 
 const BEG = {
   minLevel: 10,             // ab dieser Stufe (die ersten Dungeons)
-  hp: 0.8,                  // Leben im Verhältnis zu einer gleich ausgerüsteten Figur derselben Stufe
+  // Leben im Verhältnis zu einer gleich ausgerüsteten Figur derselben Stufe; seit 15.92: 0,65 statt 0,8 (Wunsch:
+  // „immer noch viel zu stark“)
+  hp: 0.65,
+  // seit 15.92: Leben je Rolle zusätzlich (der Tank trägt Schild und Weg des Leibes: 0,65 × 0,78 ≈ 0,51 statt 0,8)
+  roleHp: { tank: 0.78 },
   // Schaden: Formel der Figur × dmg. Seit 15.87 auf Wunsch etwas schwächer: 0,8 statt 0,95, mit der KI also etwa
-  // 67 % statt 80 % der Figur (Messung in docs/begleiter.md). Dazu zählen sie wie 0,6 statt 0,7 Spieler (weight)
-  dmg: 0.8,
+  // 67 % statt 80 % der Figur (Messung in docs/begleiter.md). Dazu zählen sie wie 0,6 statt 0,7 Spieler (weight).
+  // Seit 15.92: 0,62 statt 0,8 – mit der neuen KI (Fernkämpfer auf Abstand) gemessen 0,52 statt 0,69 der Figur
+  dmg: 0.62,
   // je Weg (Klasse:Weg) zusätzlich, wo der Begleiter gegen die Spieler-KI des Balance-Simulators im Mittel dreier
   // Messungen (Stufe 60 und 70 mit +7 und Boni, Stufe 80 mit +9 und mehr Boni; Boss-Puppe, 40 s) klar über oder unter
-  // 0,8 lag: 70 % des Abstands ausgeglichen (die Werte streuen je Lauf stark, docs/begleiter.md). Fehlt ein Weg, gilt 1
-  weg: { 'ninja:1': 1.03, 'nekromant:1': 0.9, 'magier:0': 1.1, 'magier:1': 0.95, 'magier:2': 0.97, 'magier:3': 0.91 },
+  // 0,8 lag: 70 % des Abstands ausgeglichen (die Werte streuen je Lauf stark, docs/begleiter.md). Fehlt ein Weg, gilt 1.
+  // Seit 15.92 (Fernkämpfer auf Abstand, Messung Stufe 70): Drache 1,2 neu (sein Wirbel wirkt nur um ihn selbst und
+  // kommt auf Abstand kaum noch: 0,40 statt Schnitt 0,51); die übrigen wie bisher
+  weg: { 'ninja:1': 1.03, 'schamane:0': 1.2, 'nekromant:1': 0.9, 'magier:0': 1.1, 'magier:1': 0.95, 'magier:2': 0.97, 'magier:3': 0.91 },
   weight: 0.6,              // zählt bei Inhalten, die mit der Spielerzahl wachsen, wie 0,6 Spieler (bis 15.86: 0,7)
   turmMax: 4,               // höchstens so viele Begleiter im Turm der Verdammten
   keep: 300,                // so lange (s) darf man den Inhalt verlassen (Tod, kurz hinaus), dann gehen sie
@@ -49,7 +62,7 @@ const BEG = {
   reviveAfter: 5,           // so lange (s) ohne Kampf, dann stehen Gefallene wieder auf (halbes Leben)
   fightR: 560,              // Monster bis so weit von der eigenen Figur zählen zum Kampf
   slot0: 60,                // Plätze der Begleiter in der Diener-Liste ans Netz (eigene Diener haben die Plätze 0–9)
-  potions: 3,               // Lebenstränke je Kampf (größte Größe der Stufe) …
+  potions: 2,               // Lebenstränke je Kampf (größte Größe der Stufe; seit 15.92: 2 statt 3) …
   potAt: 0.4,               // … unter diesem Anteil Leben
   calmAfter: 4,             // so lange (s) ohne Kampf, dann …
   calmRegen: 0.02,          // … je Sekunde dieser Anteil Leben
@@ -57,9 +70,28 @@ const BEG = {
   rent: { a: 12, b: 0.4, kind: { dungeon: 0.8, raid: 2, inst: 1.5, thron: 2.5, turm: 3 } },
   // Heiler: Heilwelle (alle every s auf den Schwächsten unter below, pct des Höchstlebens), Gruppenheilung (alle
   // groupEvery s, wenn mindestens groupMin unter groupBelow sind), alles × mul (Stärke) × Heilkraft des Heilers
-  heal: { every: 2.4, pct: 0.09, below: 0.85, groupEvery: 11, groupPct: 0.14, groupBelow: 0.7, groupMin: 2, range: 420, mul: 0.8 },
+  // (seit 15.92: mul 0,65 statt 0,8)
+  heal: { every: 2.4, pct: 0.09, below: 0.85, groupEvery: 11, groupPct: 0.14, groupBelow: 0.7, groupMin: 2, range: 420, mul: 0.65 },
   react: [0.15, 0.45],      // Reaktionszeit (s) auf neue Warnflächen
-  fxGap: 0.25               // Grafik „niedrig“: höchstens ein Fertigkeitsbild der Begleiter je so viele Sekunden
+  fxGap: 0.25,              // Grafik „niedrig“: höchstens ein Fertigkeitsbild der Begleiter je so viele Sekunden
+  // seit 15.92: selbstständig in lockerer Aufstellung (Wunsch: „sie laufen einem ständig nur hinterher“)
+  ai: {
+    aggroR: 300,            // Monster bis so weit um die Gruppe greifen sie von selbst an (Bosse nicht: die beginnt man selbst)
+    homeR: 170,             // zur Gruppe zählen dafür die Figur und die Begleiter bis so weit von ihr (ihre Aufstellung;
+                            // sonst zögen sie Monster für Monster immer weiter weg; die Leine bleibt fightR um die Figur)
+    tankWait: 2.5,          // so lange (s) lassen Schaden und Heiler dem Tank den Vortritt an einem neuen Monster …
+    soloWait: 0.6,          // … ohne Tank so lange
+    dead: 64,               // Totzone der Aufstellung: erst loslaufen, wenn der eigene Platz so weit weggerückt ist …
+    arrive: 14,             // … und dann bis auf so viel heran
+    slotEvery: 0.2,         // Platz in der Aufstellung höchstens so oft neu (s)
+    turnStep: 48,           // die Aufstellung dreht sich mit der Laufrichtung der Figur, sobald sie so weit gegangen ist
+    hold: [0.6, 0.7, 0.8],  // Fernkämpfer: Abstand zum Ziel als Anteil ihrer Reichweite (näher als 0,6 zurück, weiter als 0,8 heran, Ziel 0,7)
+    reachCap: 520,          // als Reichweite zählt höchstens so viel (Bogen: so weit wie seine Fertigkeiten)
+    close: 0.55,            // kommt ein Monster näher als dieser Anteil des kleinsten Abstands (mindestens 95), weichen sie zurück
+    healBehind: 215,        // Heiler: so weit hinter dem Tank (von den Monstern aus gesehen, Richtwert 180–250)
+    healNear: 330,          // … aber höchstens so weit von der Figur (Heilreichweite 420)
+    tankTurn: 0.34          // Tank: dreht das Ziel von der Gruppe weg, wenn er weniger als cos 70° auf der abgewandten Seite steht
+  }
 };
 const BEG_ROLES = ['tank', 'heiler', 'schaden'];
 const BEG_ROLE_NAME = { tank: 'Tank', heiler: 'Heiler', schaden: 'Schaden' };
@@ -68,13 +100,25 @@ const BEG_ROLE_NAME = { tank: 'Tank', heiler: 'Heiler', schaden: 'Schaden' };
 const BEG_PATH_ROLE = { leib: 'tank', heilung: 'heiler' };
 const BEG_NO_DPS = ['leib', 'heilung', 'seelen'];
 const BEG_LABEL = { color: '#7dffb0', bar: '#3ee05a', tier: null };
+// seit 15.92: Art im Kampf (KI, Zeichen über dem Kopf, Liste): Tank, Heiler, Schaden im Nahkampf oder auf Abstand –
+// Fernkampf sind alle mit Fernkampf-Grundangriff: Falke (Bogen), Schamane des Drachen, Nekromant der Knochen (Stab),
+// alle Magier; Nahkampf: Krieger der Klinge, Ninja des Dolchs (und ein Knochen-Nekromant mit Sense)
+const begKindOf = (b) => (b.role === 'tank' ? 'tank' : b.role === 'heiler' ? 'heiler' : b.melee ? 'nah' : 'fern');
+const begKindLine = (b) => {
+  const k = begKindOf(b);
+  return k === 'nah' ? 'Schaden · Nahkampf' : k === 'fern' ? 'Schaden · Fernkampf' : BEG_ROLE_NAME[b.role];
+};
+const BEG_KIND_TIP = { tank: 'Tank: geht vor und hält die Monster', heiler: 'Heiler: heilt aus der hinteren Reihe', nah: 'Schaden: kämpft im Nahkampf', fern: 'Schaden: kämpft auf Abstand' };
 
 // Laufzustand: list = Begleiter (Bot-Objekte aus abotMake, erweitert), hire = laufende Miete { key, kind, C, roles,
 // at, outSince, cost }, want = vorbereitetes Anheuern { key, roles, at }, zones = Warnflächen für das Ausweichen
 const beg = {
   list: [], hire: null, want: null, who: null, on: false, gen: 1, seq: 1, figs3: [], ov: false, zones: [],
   eng: [], engSet: new Set(), engT: -1, cAt: -1, cNow: null, realSince: null, fightAt: -99, fxAt: -99,
-  countMode: false
+  countMode: false,
+  // seit 15.92: heiße Monster (greifen an, getroffen, Ziel der Figur), Punkte der Gruppe (x, y je Punkt), Mitte der
+  // hinteren Reihe (gx, gy), Blickrichtung der Aufstellung (fa: { who, x, y, a })
+  hotSet: new Set(), grp: new Array(16).fill(0), gx: 0, gy: 0, fa: null
 };
 if (typeof SAVE_FIELDS !== 'undefined' && !SAVE_FIELDS.includes('begleiter')) SAVE_FIELDS.push('begleiter');
 
@@ -215,12 +259,26 @@ function begMake(spec, idx, ctx) {
   b.role = spec.role;
   b.idx = idx;
   b.slot = BEG.slot0 + idx;
-  b.k = BEG.hp;
+  // seit 15.92: Leben je Rolle (Tank × BEG.roleHp.tank); abotMake rechnete schon mit BEG.hp
+  b.k = BEG.hp * ((BEG.roleHp && BEG.roleHp[spec.role]) || 1);
+  if (b.k !== BEG.hp) {
+    abotStats(b);
+    b.hp = b.maxHp;
+  }
+  // Reichweite für den Abstand der Fernkämpfer und Heiler (Bogen höchstens so weit wie seine Fertigkeiten)
+  b.reach = Math.max(120, Math.min(BEG.ai.reachCap, (b.basic && b.basic.range) || 300));
+  b.kind = begKindOf(b);
+  // Fernkämpfer stehen je Begleiter etwas versetzt (Winkel um das Ziel), damit sie nicht in einer Linie stehen
+  b.fan = (idx % 2 ? -1 : 1) * (0.2 + 0.18 * Math.floor(idx / 2));
   const f = b.fig;
   Object.assign(f, { name: b.name, peerId: b.pid, beg: true, begB: b, guild: begRoleLine(spec.role), rk: 0, abot: false });
   b.mx = { beg: true, ally: true, begB: b, id: 3e6 + n, slot: b.slot, x: 0, y: 0, r: 11, hp: 1, maxHp: 1, def: 0, level: b.level, classId: b.cls, path: b.path, dead: false, name: b.name };
   b.nb = { x: 0, y: 0, r: 11, facing: 1, nav: null };
   Object.assign(b, { potions: BEG.potions, potAt: 0, hurtAt: -99, fieldAt: 0, hazAt: 0, esc: null, escAt: -9, losAt: -9, los: true, stuckT: 0, farSince: null, healAt: game.time + begRand(0.5, 1.5), groupAt: game.time + begRand(3, 6), reactAt: 0, deadAt: 0, protectUntil: 0 });
+  // seit 15.92: Platz in der Aufstellung (sx/sy, neu alle BEG.ai.slotEvery s), unterwegs dorthin (fmove), Fernkampf
+  // nähert sich gerade (closing) bzw. weicht zurück (backing), Tank dreht das Ziel (turning), Heiler läuft zu seinem
+  // Platz (hmove)
+  Object.assign(b, { sx: 0, sy: 0, slotAt: -9, fmove: false, closing: false, backing: false, turning: false, hmove: false });
   b.px = null;
   return b;
 }
@@ -381,6 +439,8 @@ function begPlace(b, fx) {
   b.nb.nav = null;
   b.esc = null;
   b.farSince = null;
+  b.slotAt = -9;
+  b.fmove = b.closing = b.backing = b.turning = b.hmove = false;
   if (fx) vfxPillar(f, '#9fd0ff', 0.8);
 }
 
@@ -445,9 +505,10 @@ function begRun(dt) {
     else if (NAV.left < 1) { NAV.left = 1; NAV.ms = Math.min(NAV.ms, NAV_FRAME_MS * 0.5); }
   }
   begZonesPrune(now);
-  if (begEngaged().length) beg.fightAt = now;
   beg.tank = null;
   for (const b of beg.list) if (b.role === 'tank' && !b.dead) { beg.tank = b; break; }
+  begGroupTick();
+  if (begEngaged().length) beg.fightAt = now;
   for (const b of beg.list) begBotTick(b, dt);
   begSeparate();
   begFieldsTick();
@@ -487,18 +548,49 @@ function begLastFight() {
   return Math.max(beg.fightAt, (p && p.lastCombat) || -99, (p && p.hurtAt) || -99);
 }
 
+// seit 15.92: Mitte der hinteren Reihe (Figur, Heiler, Fernkämpfer – von ihr aus dreht der Tank die Monster weg, an ihr
+// richten sich Fernkämpfer und Heiler aus) und Blickrichtung der Aufstellung: die Richtung, in die die Figur zuletzt
+// ein Stück (BEG.ai.turnStep) gegangen ist – so dreht sie sich nicht bei jedem Schritt oder Schlag mit
+function begGroupTick() {
+  const p = game.player;
+  let x = 0;
+  let y = 0;
+  let n = 0;
+  if (!p.dead) { x += p.x; y += p.y; n++; }
+  for (const b of beg.list) if (!b.dead && (b.kind === 'fern' || b.kind === 'heiler')) { x += b.fig.x; y += b.fig.y; n++; }
+  beg.gx = n ? x / n : p.x;
+  beg.gy = n ? y / n : p.y;
+  const A = beg.fa;
+  if (!A || A.who !== p) {
+    beg.fa = { who: p, x: p.x, y: p.y, a: Math.atan2(p.facing ? p.facing.y : 1, p.facing ? p.facing.x : 0) };
+    return;
+  }
+  const l = hyp(p.x - A.x, p.y - A.y);
+  if (l > 400) { A.x = p.x; A.y = p.y; } // Sprung (Teleport, Wiederkehr): Richtung bleibt
+  else if (l >= BEG.ai.turnStep) {
+    A.a = Math.atan2(p.y - A.y, p.x - A.x);
+    A.x = p.x;
+    A.y = p.y;
+  }
+}
+
 // --- Kampf: welche Monster zählen -------------------------------------------------------------------------------------
 // Monster im Kampf mit der Gruppe (einmal je Bild): greifen die eigene Figur oder einen Begleiter an, wurden von einem
 // Begleiter getroffen oder sind das Ziel der eigenen Figur, während sie kämpft – nur bis BEG.fightR um die Figur.
 // Seelensteine nur, wenn die Figur sie angreift. Im Kanal führt der Host die Monster (ohne Ziel und Zustand): dort
-// zählen eigene Treffer und Monster, die nah bei der Gruppe ausholen.
+// zählen eigene Treffer und Monster, die nah bei der Gruppe ausholen. Diese stehen in beg.hotSet („heiß“).
+// Seit 15.92 dazu Monster bis BEG.ai.aggroR um die Gruppe (die Figur und die Begleiter in ihrer Nähe, BEG.ai.homeR)
+// mit freier Sicht: die greifen sie von selbst an, auch wenn die Figur still steht (der Tank zuerst, begReady). Nicht
+// dabei: Seelensteine, Unsichtbare und Bosse (den Bosskampf beginnt man selbst). m.begNearAt: seit wann es so nah ist
 function begEngaged() {
   if (beg.engT === game.time) return beg.eng;
   beg.engT = game.time;
   const out = beg.eng;
   const set = beg.engSet;
+  const hot = beg.hotSet;
   out.length = 0;
   set.clear();
+  hot.clear();
   const p = game.player;
   if (!p || !beg.on) return out;
   const now = game.time;
@@ -506,6 +598,21 @@ function begEngaged() {
   const R = BEG.fightR;
   const pt = game.target;
   const fighting = now - (p.lastCombat || -99) < 5;
+  // Punkte der Gruppe für den Angriff aus eigenem Antrieb (nur solange die Figur lebt)
+  const G = beg.grp;
+  let gn = 0;
+  if (!p.dead) {
+    G[0] = p.x;
+    G[1] = p.y;
+    gn = 1;
+    for (const b of beg.list) {
+      if (b.dead || hyp(b.fig.x - p.x, b.fig.y - p.y) > BEG.ai.homeR) continue;
+      G[gn * 2] = b.fig.x;
+      G[gn * 2 + 1] = b.fig.y;
+      gn++;
+    }
+  }
+  const aR = BEG.ai.aggroR;
   for (const m of monstersNear(p.x, p.y, R)) {
     if (m.dead || m.duelProxy || m.pvp || Math.abs(m.x - p.x) > R || Math.abs(m.y - p.y) > R || hyp(m.x - p.x, m.y - p.y) > R) continue;
     let e;
@@ -519,9 +626,37 @@ function begEngaged() {
     if (e) {
       out.push(m);
       set.add(m);
+      hot.add(m);
+      continue;
     }
+    if (!gn || m.isStone || m.hidden || (m.type && (m.type.boss || m.type.crystal))) continue;
+    let gi = -1;
+    let gd = aR + (m.r || 0);
+    for (let i = 0; i < gn; i++) {
+      const d = hyp(m.x - G[i * 2], m.y - G[i * 2 + 1]);
+      if (d < gd) { gd = d; gi = i; }
+    }
+    if (gi < 0) continue;
+    // freie Sicht vom nächsten Punkt der Gruppe (keine Monster hinter Mauern), je Monster höchstens alle 0,5 s geprüft
+    if (!(now < m.begSeeUntil) || now + 1 < m.begSeeUntil) {
+      m.begSeeUntil = now + 0.5;
+      m.begSee = navSight(G[gi * 2], G[gi * 2 + 1], m.x, m.y, 4);
+    }
+    if (!m.begSee) continue;
+    if (!(now - (m.begNearT || -99) < 0.5) || now < m.begNearT) m.begNearAt = now;
+    m.begNearT = now;
+    out.push(m);
+    set.add(m);
   }
   return out;
+}
+// seit 15.92: Darf ein Begleiter (Schaden, Heiler) dieses Monster schon angreifen? Heiße ja; eines, das nur nah bei der
+// Gruppe steht, erst wenn der Tank es angegangen ist (dann ist es heiß) oder nach BEG.ai.tankWait s – ohne Tank nach
+// BEG.ai.soloWait s
+function begReady(m) {
+  if (beg.hotSet.has(m)) return true;
+  const w = beg.tank ? BEG.ai.tankWait : BEG.ai.soloWait;
+  return game.time - (m.begNearAt != null ? m.begNearAt : game.time) >= w;
 }
 // Mitspieler-Modus: holt das Monster gerade nah bei der Figur oder einem Begleiter aus? (gemerkt für 4 s)
 function begNearSwing(m, now) {
@@ -588,10 +723,11 @@ function begBotTick(b, dt) {
   for (const e of b.sk) if (e.cd > 0) e.cd -= dt;
   if (b.atkCd > 0) b.atkCd -= dt;
   if (g) return;
-  // weit weg (Teleport, Rückkehr, festgefahren): neben die eigene Figur
+  // weit weg (Teleport, Rückkehr, festgefahren): neben die eigene Figur. Seit 15.92 zählt die Zeit nicht, solange er
+  // ein Monster im Kampf vor sich hat (der Tank steht beim Wegdrehen auch einmal weiter weg)
   const p = game.player;
   const dp = hyp(f.x - p.x, f.y - p.y);
-  if (dp > 520) {
+  if (dp > 520 && (dp > 900 || !(b.tgt && !b.tgt.dead && beg.engSet.has(b.tgt)))) {
     if (b.farSince == null) b.farSince = now;
     if (dp > 900 || now - b.farSince > 6) {
       begPlace(b, true);
@@ -622,9 +758,10 @@ function begThink(b) {
     b.los = navSight(b.fig.x, b.fig.y, b.tgt.x, b.tgt.y, 4);
   }
 }
-// Ziel: der Tank nimmt Monster, die andere angreifen (die nächsten zuerst, sein bisheriges bevorzugt); Schaden und
-// Heiler schlagen auf das Ziel der eigenen Figur, sonst auf das des Tanks, sonst auf das nächste Monster der Figur.
-// Steht ein Kristallschild, brechen ihn die Schadensbegleiter.
+// Ziel: der Tank nimmt Monster, die andere angreifen (die nächsten zuerst, sein bisheriges bevorzugt), seit 15.92 auch
+// solche, die nur nah bei der Gruppe stehen (nach denen, die jemanden angreifen) – er geht zuerst hin. Schaden und
+// Heiler schlagen auf das Ziel der eigenen Figur, sonst auf das des Tanks, sonst auf das nächste Monster der Figur; ein
+// Monster, das nur nah steht, erst nach dem Tank (begReady). Steht ein Kristallschild, brechen ihn die Schadensbegleiter.
 function begPickTarget(b) {
   const list = begEngaged();
   const f = b.fig;
@@ -640,30 +777,37 @@ function begPickTarget(b) {
     let bs = Infinity;
     for (const m of list) {
       if (m.isStone || (m.type && m.type.crystal)) continue;
-      const sc = hyp(m.x - f.x, m.y - f.y) + (begLoose(m, b) ? 0 : 320) + (m === cur ? -140 : 0) + (m.type && m.type.boss ? -60 : 0);
+      const sc = hyp(m.x - f.x, m.y - f.y) + (beg.hotSet.has(m) ? (begLoose(m, b) ? 0 : 320) : 160) + (m === cur ? -140 : 0) + (m.type && m.type.boss ? -60 : 0);
       if (sc < bs) { bs = sc; best = m; }
     }
     return best || cur || list[0];
   }
+  const ok = (m) => !!m && !m.dead && beg.engSet.has(m) && begReady(m);
   const pt = game.target;
-  if (pt && !pt.dead && beg.engSet.has(pt)) return pt;
+  if (ok(pt)) return pt;
   const tank = beg.tank;
-  if (tank && tank.tgt && !tank.tgt.dead && beg.engSet.has(tank.tgt)) return tank.tgt;
-  if (cur) return cur;
+  if (tank && ok(tank.tgt)) return tank.tgt;
+  if (ok(cur)) return cur;
   let best = null;
   let bd = Infinity;
   for (const m of list) {
+    if (!begReady(m)) continue;
     const d = hyp(m.x - p.x, m.y - p.y);
     if (d < bd) { bd = d; best = m; }
   }
   return best;
 }
 // nächste Fertigkeit: Buffs im Kampf, Heilung bei wenig Leben, Sprünge auf Abstand, Fluchtschritt bei Nähe (Fernkampf),
-// sonst die stärkste bereite (mit etwas Zufall); Flächen lieber, wenn mehrere Monster beisammen stehen
+// sonst die stärkste bereite (mit etwas Zufall); Flächen lieber, wenn mehrere Monster beisammen stehen.
+// Seit 15.92 je Rolle: Fernkämpfer nehmen nur, was von ihrem Platz aus reicht (keine Sprünge zum Ziel, Wirbel und
+// Stiche nur, wenn ein Monster schon so nah ist), der Fluchtschritt kommt, sobald eins zu nah ist; der Heiler wirkt nur
+// Buffs und Heilung (angreifen tut er schwach mit dem Grundangriff)
 function begPickSkill(b, t) {
   const now = game.time;
   const f = b.fig;
   const d = t ? hyp(t.x - f.x, t.y - f.y) : Infinity;
+  const far = b.kind === 'fern';
+  const near = far ? begNearFoe(b, begCloseR(b)) : null;
   let best = null;
   let bs = 0;
   for (const e of b.sk) {
@@ -674,9 +818,10 @@ function begPickSkill(b, t) {
     else if (P.a === 'h') {
       const low = begLowAlly(b, BEG.heal.range);
       sc = low && low.fr < 0.55 ? 92 : 0;
-    } else if (!t) sc = 0;
-    else if (P.a === 'f') sc = d < 100 && !b.melee ? 70 : 0;
-    else if (P.a === 'g') sc = d > 130 && d <= P.reach ? 75 : d <= 90 ? 25 + e.pow * 3 : 0;
+    } else if (!t || b.kind === 'heiler') sc = 0;
+    else if (P.a === 'f') sc = far && near ? 120 : 0;
+    else if (P.a === 'g') sc = far ? 0 : d > 130 && d <= P.reach ? 75 : d <= 90 ? 25 + e.pow * 3 : 0;
+    else if (far && (P.a === 'm' ? !begFoesIn(f.x, f.y, P.reach, null).length : P.a === 's' ? d > P.reach + (t.r || 0) : d > P.reach + (t.r || 0) * 0.5)) sc = 0;
     else {
       sc = 30 + (P.a === 'w' ? e.pow / (1 + P.cast) : P.a === 'c' ? e.pow / P.dur : e.pow) * 6 + Math.random() * 12;
       if ((P.a === 'z' || P.a === 'm') && begFoesIn(P.a === 'm' ? f.x : t.x, P.a === 'm' ? f.y : t.y, P.r || P.reach || 100, null).length > 1) sc += 15;
@@ -692,6 +837,8 @@ function begInReach(b, e, t) {
   if (P.a === 's') return d <= P.reach + t.r + 10;
   return d <= P.reach + (t.r || 0) * 0.5;
 }
+// Handeln je Bild. Seit 15.92 je Rolle: Tank vorn am Ziel (begTankMove), Nahkämpfer ganz heran, Fernkämpfer auf
+// Abstand (begFarMove), Heiler hinter der Gruppe (begHealerMove); ohne Ziel zurück in die Aufstellung (begFollow)
 function begAct(b, dt) {
   const now = game.time;
   const f = b.fig;
@@ -699,21 +846,23 @@ function begAct(b, dt) {
   const t = b.tgt;
   if (!t || t.dead) {
     b.tgt = null;
+    b.closing = b.backing = b.turning = b.hmove = false;
     begFollow(b, dt);
     return;
   }
+  b.fmove = false;
   const d = hyp(t.x - f.x, t.y - f.y);
   const e = b.want && b.want.cd <= 0 ? b.want : null;
   const self = e && (e.plan.a === 'b' || e.plan.a === 'h');
   const sight = b.melee || b.los;
-  let want = b.melee ? b.basic.range + t.r - 6 : b.keep;
-  if (e && !self) {
-    const ws = e.plan.a === 'm' || e.plan.a === 's' ? e.plan.reach * 0.85 + t.r * 0.5 : Math.min(e.plan.reach * 0.85, Math.max(want, 90));
-    // Nahkämpfer bleiben in Reichweite ihres Grundangriffs
-    want = b.melee ? Math.min(want, ws) : ws;
-  }
-  if (d > want || !sight) begGo(b, t.x, t.y, dt, 1);
-  else if (!b.melee && d < Math.min(110, b.keep * 0.45)) begAway(b, t, dt, 0.9);
+  if (b.kind === 'heiler') begHealerMove(b, t, dt);
+  else if (b.melee) {
+    // Nahkampf: in die Reichweite des Grundangriffs (für Wirbel und Stiche nah genug für sie)
+    let want = b.basic.range + t.r - 6;
+    if (e && !self && (e.plan.a === 'm' || e.plan.a === 's')) want = Math.min(want, e.plan.reach * 0.85 + t.r * 0.5);
+    if (b.role === 'tank') begTankMove(b, t, d, want, dt);
+    else if (d > want) begGo(b, t.x, t.y, dt, 1);
+  } else begFarMove(b, t, d, sight, dt);
   if (!sight) return;
   if (e && now >= b.gcdUntil && (self || begInReach(b, e, t))) {
     begCast(b, e, t);
@@ -721,20 +870,233 @@ function begAct(b, dt) {
   }
   if (b.atkCd <= 0 && d - t.r <= b.basic.range + (b.melee ? 6 : 0)) begBasic(b, t);
 }
-// folgen: jeder hält seinen Platz hinter der eigenen Figur (Richtung der letzten Bewegung), schneller, wenn er zurückliegt
+// seit 15.92: so nah darf ein Monster einem Fernkämpfer oder Heiler kommen, dann weicht er zurück
+const begCloseR = (b) => Math.max(95, b.reach * BEG.ai.hold[0] * BEG.ai.close);
+// nächstes Monster im Kampf bis r um den Begleiter (Abstand bis zum Körperrand) oder null
+function begNearFoe(b, r) {
+  const f = b.fig;
+  let best = null;
+  let bd = r;
+  for (const m of beg.eng) {
+    if (m.dead || m.isStone) continue;
+    const d = hyp(m.x - f.x, m.y - f.y) - (m.r || 0);
+    if (d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
+// zurückweichen: weg vom Monster, dabei etwas zur hinteren Reihe (bzw. zur Figur, wenn man schon weit weg ist) – nicht
+// in neue Monster und nicht von der Leine
+function begBackOff(b, m, dt) {
+  const f = b.fig;
+  const p = game.player;
+  let ax = f.x - m.x;
+  let ay = f.y - m.y;
+  const al = hyp(ax, ay) || 1;
+  ax /= al;
+  ay /= al;
+  const far = p.dead || hyp(f.x - p.x, f.y - p.y) > 300;
+  const gx = (far && !p.dead ? p.x : beg.gx) - f.x;
+  const gy = (far && !p.dead ? p.y : beg.gy) - f.y;
+  const gl = hyp(gx, gy);
+  if (gl > 30) {
+    ax += (gx / gl) * 0.45;
+    ay += (gy / gl) * 0.45;
+  }
+  const l = hyp(ax, ay) || 1;
+  begGo(b, f.x + (ax / l) * 90, f.y + (ay / l) * 90, dt, 1.05);
+}
+// Richtung vom Punkt (x, y) zur hinteren Reihe (zu kurz: zum Begleiter selbst), in V
+const BEG_V = { x: 0, y: 1 };
+function begBackDir(b, x, y) {
+  let ux = beg.gx - x;
+  let uy = beg.gy - y;
+  let l = hyp(ux, uy);
+  if (l < 40) {
+    ux = b.fig.x - x;
+    uy = b.fig.y - y;
+    l = hyp(ux, uy);
+  }
+  if (l < 1) { ux = 0; uy = 1; l = 1; }
+  BEG_V.x = ux / l;
+  BEG_V.y = uy / l;
+  return BEG_V;
+}
+// seit 15.92: Tank – zuerst hin (etwas schneller als die anderen), dann steht er so, dass das Monster von der Gruppe
+// wegschaut: auf der Seite des Ziels, die der hinteren Reihe abgewandt ist (um das Ziel herum, nicht hindurch). Erst,
+// wenn er das Monster hält (allein/Host), nicht bei Seelensteinen und Kristallen und nicht nahe der Leine.
+function begTankMove(b, t, d, want, dt) {
+  const f = b.fig;
+  if (d > want + 40) {
+    b.turning = false;
+    begGo(b, t.x, t.y, dt, 1.1);
+    return;
+  }
+  const p = game.player;
+  const held = net.mode === 'client' || t.target === b.mx;
+  if (held && !t.isStone && !(t.type && t.type.crystal) && hyp(t.x - p.x, t.y - p.y) < BEG.fightR - 160 && hyp(t.x - beg.gx, t.y - beg.gy) > 40) {
+    // u: von der hinteren Reihe zum Ziel – dorthin soll der Tank, dann schaut das Monster von ihr weg
+    const u = begBackDir(b, t.x, t.y);
+    const ux = -u.x;
+    const uy = -u.y;
+    const dd = Math.max(1, d);
+    const vx = (f.x - t.x) / dd;
+    const vy = (f.y - t.y) / dd;
+    const c = ux * vx + uy * vy;
+    if (!b.turning && c < BEG.ai.tankTurn) b.turning = true;
+    else if (b.turning && c > 0.9) b.turning = false;
+    if (b.turning) {
+      const r = Math.max(30, want);
+      let gx = t.x + ux * r;
+      let gy = t.y + uy * r;
+      // steht er noch auf der Seite der Gruppe: erst seitlich am Ziel vorbei
+      if (c < 0.2) {
+        const s = vx * -uy + vy * ux >= 0 ? 1 : -1;
+        gx = t.x - uy * s * (r + 12) + ux * r * 0.3;
+        gy = t.y + ux * s * (r + 12) + uy * r * 0.3;
+      }
+      if (canStand(gx, gy, 9, false)) {
+        begGo(b, gx, gy, dt, 1);
+        return;
+      }
+      b.turning = false;
+    }
+  } else b.turning = false;
+  if (d > want) begGo(b, t.x, t.y, dt, 1);
+}
+// seit 15.92: Fernkampf – Abstand halten (BEG.ai.hold: 60–80 % der Reichweite). Kommt ein Monster zu nah, zurück;
+// steht das Ziel zu weit weg oder ohne Sicht, heran auf einen Platz auf der Seite der hinteren Reihe (je Begleiter etwas
+// versetzt, b.fan), bis 70 %
+function begFarMove(b, t, d, sight, dt) {
+  const H = BEG.ai.hold;
+  const R = b.reach;
+  const m = begNearFoe(b, begCloseR(b));
+  if (m) {
+    b.closing = false;
+    begBackOff(b, m, dt);
+    return;
+  }
+  // dem Ziel zu nah: zurück bis zur Mitte des Bandes (nicht nur bis an seinen Rand)
+  if (!b.backing && d < R * H[0] * 0.85) b.backing = true;
+  else if (b.backing && d >= R * H[1]) b.backing = false;
+  if (b.backing) {
+    b.closing = false;
+    begBackOff(b, t, dt);
+    return;
+  }
+  if (!b.closing && (d > R * H[2] || !sight)) b.closing = true;
+  if (!b.closing) return;
+  if (d <= R * H[1] && sight) {
+    b.closing = false;
+    return;
+  }
+  const u = begBackDir(b, t.x, t.y);
+  const c = Math.cos(b.fan || 0);
+  const s = Math.sin(b.fan || 0);
+  const rx = u.x * c - u.y * s;
+  const ry = u.x * s + u.y * c;
+  const k = R * H[1];
+  let gx = t.x + rx * k;
+  let gy = t.y + ry * k;
+  // Platz in der Mauer, oder dort angekommen und noch ohne Sicht: geradewegs (mit Wegsuche) aufs Ziel zu
+  if (!canStand(gx, gy, 9, false) || (!sight && hyp(gx - b.fig.x, gy - b.fig.y) < 24)) {
+    gx = t.x;
+    gy = t.y;
+  }
+  begGo(b, gx, gy, dt, 1);
+}
+// seit 15.92: Heiler – hinter der Gruppe: von der Front (Ziel des Tanks, sonst das eigene) aus gesehen etwa
+// BEG.ai.healBehind hinter dem Tank (ohne Tank im Kampf: hinter der Front), höchstens BEG.ai.healNear von der Figur
+// (Heilreichweite); Totzone wie in der Aufstellung; kommt ein Monster zu nah, zurück
+function begHealerMove(b, t, dt) {
+  const f = b.fig;
+  const p = game.player;
+  const A = BEG.ai;
+  const m = begNearFoe(b, begCloseR(b));
+  if (m) {
+    b.hmove = false;
+    begBackOff(b, m, dt);
+    return;
+  }
+  const tank = beg.tank;
+  const front = tank && tank.tgt && !tank.tgt.dead && beg.engSet.has(tank.tgt);
+  const F = front ? tank.tgt : t;
+  const u = begBackDir(b, F.x, F.y);
+  // vom Tank aus nach hinten (steht er auf der abgewandten Seite des Ziels, kommen so nicht noch 60 px dazu)
+  const ax = front ? tank.fig.x : F.x;
+  const ay = front ? tank.fig.y : F.y;
+  const r0 = front ? A.healBehind : A.healBehind + 40;
+  let gx = F.x;
+  let gy = F.y;
+  for (const k of [1, 0.8, 0.6, 0.4]) {
+    gx = ax + u.x * r0 * k;
+    gy = ay + u.y * r0 * k;
+    if (!p.dead) {
+      const dp = hyp(gx - p.x, gy - p.y);
+      if (dp > A.healNear) {
+        gx = p.x + ((gx - p.x) / dp) * A.healNear;
+        gy = p.y + ((gy - p.y) / dp) * A.healNear;
+      }
+    }
+    if (canStand(gx, gy, 9, false)) break;
+  }
+  const d = hyp(gx - f.x, gy - f.y);
+  if (!b.hmove && d > 60) b.hmove = true;
+  else if (b.hmove && d < 16) b.hmove = false;
+  if (b.hmove) begGo(b, gx, gy, dt, 1.1);
+}
+// seit 15.92: Platz in der Aufstellung um die Figur (Blickrichtung beg.fa.a): Tank vorn, Nahkämpfer links und rechts,
+// Fernkämpfer hinten links und rechts, Heiler hinten in der Mitte. Plätze in Mauern oder ohne Sicht zur Figur rücken
+// zu ihr heran. Neu höchstens alle BEG.ai.slotEvery s (b.sx, b.sy)
+function begSlot(b) {
+  const now = game.time;
+  if (now - b.slotAt < BEG.ai.slotEvery && now >= b.slotAt) return;
+  b.slotAt = now;
+  const p = game.player;
+  const a0 = beg.fa ? beg.fa.a : 0;
+  let k = 0;
+  let n = 0;
+  for (const x of beg.list) {
+    if (x.kind !== b.kind) continue;
+    if (x === b) k = n;
+    n++;
+  }
+  let a;
+  let r;
+  if (b.kind === 'tank') { a = a0 + (n > 1 ? (k - (n - 1) / 2) * 0.6 : 0); r = 74; }
+  else if (b.kind === 'nah') { a = a0 + (k % 2 ? -1.75 : 1.75); r = 64 + Math.floor(k / 2) * 24; }
+  else if (b.kind === 'fern') { a = a0 + Math.PI + (n > 1 ? (k / (n - 1) - 0.5) * 1.3 : 0); r = 118 + (k % 2) * 16; }
+  else { a = a0 + Math.PI + (n > 1 ? (k - (n - 1) / 2) * 0.5 : 0); r = 160; }
+  for (const s of [1, 0.7, 0.45, 0.25]) {
+    const x = p.x + Math.cos(a) * r * s;
+    const y = p.y + Math.sin(a) * r * s * 0.8;
+    if (canStand(x, y, 9, false) && navSight(p.x, p.y, x, y, 4)) {
+      b.sx = x;
+      b.sy = y;
+      return;
+    }
+  }
+  b.sx = p.x;
+  b.sy = p.y;
+}
+// folgen (seit 15.92 in lockerer Aufstellung statt dicht hinter der Figur): jeder hat seinen Platz (begSlot) und läuft
+// erst los, wenn der deutlich weggerückt ist (Totzone BEG.ai.dead) – kein Nachtrippeln bei jedem Schritt; schneller,
+// wenn er zurückliegt. Angekommen schaut er in die Blickrichtung der Aufstellung
 function begFollow(b, dt) {
   const p = game.player;
   const f = b.fig;
-  if (p.moving && p.facing) beg.anchor = Math.atan2(p.facing.y, p.facing.x);
-  const n = Math.max(1, beg.list.length);
-  const a = (beg.anchor || 0) + Math.PI + (b.idx - (n - 1) / 2) * 0.62;
-  const r = 44 + (b.idx % 2) * 20;
-  const gx = p.x + Math.cos(a) * r;
-  const gy = p.y + Math.sin(a) * r * 0.8;
-  const d = hyp(gx - f.x, gy - f.y);
-  if (d < 14) return;
+  begSlot(b);
+  const d = hyp(b.sx - f.x, b.sy - f.y);
+  if (!b.fmove) {
+    if (d < BEG.ai.dead) return;
+    b.fmove = true;
+  }
+  if (d < BEG.ai.arrive && !p.moving) {
+    b.fmove = false;
+    if (beg.fa && !(b.faceUntil > game.time)) f.facing = { x: Math.cos(beg.fa.a), y: Math.sin(beg.fa.a) };
+    return;
+  }
   const dp = hyp(p.x - f.x, p.y - f.y);
-  begGo(b, gx, gy, dt, dp > 260 ? 1.7 : dp > 140 ? 1.3 : d > 40 ? 1.05 : 0.75);
+  begGo(b, b.sx, b.sy, dt, dp > 260 ? 1.7 : d > 140 ? 1.35 : d > 40 ? 1.1 : 0.9);
 }
 // Laufen mit der Wegfindung der Monster (navMove: gerade bei freier Sicht, sonst A* um Mauern herum, Ausweichen beim
 // Festhängen) auf einem eigenen Körper (nb), damit die Figur ihre Blickrichtung behält
@@ -920,6 +1282,7 @@ function begCast(b, e, t) {
       if (low) {
         begHealUnit(low, low.max * (sk.amount || 0.3) * levelCurve(e.lvl, 0.03, 0.015, BUFF_JUMP) * (b.st.healPower || 1) * BEG.heal.mul);
         vfxPillar(low.e, '#9be59b', 1);
+        if (low.e !== f) begHealFx(b, low.e, 0.7);
       }
       if (sk.effects) {
         b.buffs = b.buffs.filter((x) => x.id !== e.base.id);
@@ -1227,11 +1590,16 @@ function begHealBot(b, amount) {
   if (!b || b.dead || !(amount > 0)) return;
   b.hp = Math.min(b.maxHp, b.hp + amount);
 }
-// Heilung einer Einheit aus begLowAlly: Begleiter still, die eigene Figur mit grüner Zahl
+// Heilung einer Einheit aus begLowAlly: die eigene Figur mit grüner Zahl, seit 15.92 auch Begleiter (Grafik „niedrig“:
+// dort ohne Zahl)
 function begHealUnit(u, amount) {
   if (!u || !(amount > 0)) return;
   if (u.b) {
-    begHealBot(u.b, amount);
+    const x = u.b;
+    if (x.dead) return;
+    const a = Math.round(Math.min(Math.max(0, x.maxHp - x.hp), amount));
+    begHealBot(x, amount);
+    if (a > 0 && !begLowGfx()) addText(x.fig.x + begRand(-6, 6), x.fig.y - 44, '+' + a, 'heal');
     return;
   }
   const p = game.player;
@@ -1240,6 +1608,14 @@ function begHealUnit(u, amount) {
   if (a <= 0) return;
   p.hp += a;
   addText(p.x + begRand(-6, 6), p.y - 44, '+' + a, 'heal');
+}
+// seit 15.92: sichtbare Heilung – ein weicher grüner Lichtstrahl vom Heiler zum Ziel und ein sanfter Schein dort, in
+// 2D und 3D (Effekt 'begheal', unten), dazu die grüne Zahl (begHealUnit). Keine Ringe, Runen oder Sterne
+function begHealFx(b, tgt, dur) {
+  const f = b.fig;
+  if (!tgt || tgt === f) return;
+  // x/y nur für das 2D-Pixelbild (es malt Effekte im Streifen um e.y, pixel2d.js): der untere der beiden Punkte
+  addEffect({ type: 'begheal', follow: f, follow2: tgt, x: tgt.y > f.y ? tgt.x : f.x, y: Math.max(f.y, tgt.y) + 10, dur: dur || 0.6, color: '#7fe89a' });
 }
 // Heiler: Heilwelle auf den Schwächsten (unter BEG.heal.below), Gruppenheilung, wenn mehrere angeschlagen sind;
 // dabei nah genug bei der Gruppe und mit etwas Abstand zu den Monstern. true = dieses Bild nichts anderes
@@ -1258,15 +1634,16 @@ function begHealerAct(b, dt) {
       b.groupAt = now + H.groupEvery;
       b.healAt = Math.max(b.healAt, now + 0.8);
       startSwing(f, 'pose', 0.7);
-      vfxPowerUp(f, '#9be59b');
+      // seit 15.92: grüne Lichtstrahlen zu allen Geheilten und grüne Zahlen statt aufsteigender Ringe
+      particles(f.x, feetY(f) - 12, { count: begLowGfx() ? 6 : 14, color: ['#9be59b', '#e0ffd0'], angle: -Math.PI / 2, spread: 0.8, speed: [30, 90], life: [0.5, 0.9], size: [1.5, 3], drag: 1.5 });
       if (p && !p.dead && hyp(p.x - f.x, p.y - f.y) <= H.range) {
         begHealUnit({ b: null }, game.stats.maxHp * H.groupPct * k);
-        vfxPillar(p, '#9be59b', 0.7);
+        begHealFx(b, p, 0.7);
       }
       for (const x of beg.list) {
         if (x.dead || hyp(x.fig.x - f.x, x.fig.y - f.y) > H.range) continue;
-        begHealBot(x, x.maxHp * H.groupPct * k);
-        if (!begLowGfx()) vfxPillar(x.fig, '#9be59b', 0.7);
+        begHealUnit({ b: x }, x.maxHp * H.groupPct * k);
+        if (x !== b) begHealFx(b, x.fig, 0.7);
       }
       return true;
     }
@@ -1287,7 +1664,7 @@ function begHealerAct(b, dt) {
   const tgt = low.e;
   const amount = low.max * H.pct * k;
   const unit = { b: low.b };
-  addEffect({ type: 'beam', x: f.x, y: f.y - 14, follow2: tgt, dur: 0.35, color: '#9be59b' });
+  begHealFx(b, tgt, 0.6);
   const gen = beg.gen;
   later(0.25, () => {
     if (!begLive(b, gen)) return;
@@ -2091,6 +2468,138 @@ if (typeof pvpLabelInfo === 'function') {
     return _begLabel(e);
   };
 }
+// seit 15.92: Rollen-Zeichen über dem Kopf, über dem Schild mit Name und „KI-Begleiter · Rolle“: Schild (Tank), grünes
+// Kreuz (Heiler), Schwert (Schaden im Nahkampf), Bogen bzw. Funke (Schaden auf Abstand: Bogenschütze bzw. Zauberer).
+// Schlicht und selbst gezeichnet, in den Rollenfarben des Gruppenfinders (GF_ROLES); Pfade im Maß 24 × 24. In 2D und
+// 3D über drawLabel (drawOverlay3 sammelt die Schilder mit denselben Helfern ovImg/labelBild). Andere Spieler sehen die
+// Begleiter nicht (ihre Diener-Plätze ab BEG.slot0 werden dort weder als Figur noch mit Schild gezeichnet) – also auch
+// kein Zeichen. s: Striche [Pfad, Breite, Farbe], p: Fläche in Farbe c
+const BEG_MARK = {
+  tank: { c: '#6fb0ff', p: 'M12 2.6l7.6 2.7v5.8c0 5-3.4 8.6-7.6 10.3-4.2-1.7-7.6-5.3-7.6-10.3V5.3z', s: [['M12 6.5v10.5M8.2 9.6h7.6', 1.7, '#e6f0ff']] },
+  heiler: { c: '#74e08e', p: 'M9.4 3.2h5.2v6.2h6.2v5.2h-6.2v6.2H9.4v-6.2H3.2V9.4h6.2z', s: [] },
+  nah: { c: '#ff7f5f', p: 'M14.6 3.2h6.2v6.2L11 19.2l-6.2-6.2z', s: [['M4.2 14.4l5.4 5.4M3 21l3.2-3.2', 2.2, '#ffd2bf']] },
+  bogen: { c: '#ffe6d8', p: 'M20.4 12l-4.2-3.4v6.8z', s: [['M7 3.4c7.6 2.6 9.6 14.6 0 17.2', 2.6, '#ff7f5f'], ['M7 3.4v17.2', 1, '#ffe6d8'], ['M3.2 12h13.4', 1.6, '#ffe6d8']] },
+  funke: { c: '#ff7f5f', p: 'M13.6 2.4L5.2 13.6h5.6l-1.6 8 8.8-11.6h-5.6z', s: [] }
+};
+function begMarkBild(kind) {
+  const M = BEG_MARK[kind] || BEG_MARK.nah;
+  return labelBild('begmk|' + kind, () => ({
+    x0: -9, y0: -17, x1: 9, y1: 1,
+    paint: (g) => {
+      const P = M.P || (M.P = { p: M.p ? new Path2D(M.p) : null, s: M.s.map(([d, w, c]) => [new Path2D(d), w, c]) });
+      g.save();
+      g.translate(-7.5, -15.5);
+      g.scale(15 / 24, 15 / 24);
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.strokeStyle = 'rgba(10,8,6,0.9)';
+      if (P.p) { g.lineWidth = 3.6; g.stroke(P.p); }
+      for (const [q, w] of P.s) { g.lineWidth = w + 2.6; g.stroke(q); }
+      if (P.p) { g.fillStyle = M.c; g.fill(P.p); }
+      for (const [q, w, c] of P.s) { g.lineWidth = w; g.strokeStyle = c; g.stroke(q); }
+      g.restore();
+    }
+  }));
+}
+// Art des Zeichens: Fernkampf mit Bogen = Bogen, sonst Funke
+const begMarkKind = (b) => (b.kind === 'fern' ? (b.wkind === 'bow' ? 'bogen' : 'funke') : b.kind || begKindOf(b));
+function begMark(ctx, e) {
+  const b = e.begB;
+  // dieselbe Höhe wie das Schild in drawLabel (zeichnen.js), darüber mit 1 px Luft
+  const y = feetY(e) - (e.classId === 'magier' ? 68 : 60) * (V3.on ? 1 : lookSize(e.look));
+  const c = e.__plb;
+  ovImg(ctx, begMarkBild(begMarkKind(b)), e.x, y + (c && c.lab ? c.lab.y0 : -30) - 1);
+}
+if (typeof drawLabel === 'function' && typeof ovImg === 'function' && typeof labelBild === 'function') {
+  const _begDrawLabel = drawLabel;
+  // eslint-disable-next-line no-global-assign
+  drawLabel = function (ctx, e) {
+    const r = _begDrawLabel(ctx, e);
+    if (e && e.beg && e.begB && !e.dead && beg.on && !(e.blinkHide > game.time)) {
+      try { begMark(ctx, e); } catch (err) { /* ohne Zeichen weiter */ }
+    }
+    return r;
+  };
+}
+// seit 15.92: Heilstrahl 'begheal' (begHealFx) – 2D: weicher grüner Bogen von den Händen des Heilers zur Brust des Ziels
+// (breiter Schein, heller Kern) und ein sanfter Schein am Ziel; e.follow = Heiler, e.follow2 = Ziel
+if (typeof EXTRA_EFFECTS !== 'undefined') {
+  EXTRA_EFFECTS.begheal = (ctx, e, k, x, y) => {
+    const t = e.follow2;
+    if (!t) return;
+    const a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85;
+    const x0 = x;
+    const y0 = y - 26;
+    const x1 = t.x;
+    const y1 = feetY(t) - 24;
+    const mx = (x0 + x1) / 2;
+    const my = (y0 + y1) / 2 - Math.min(36, hyp(x1 - x0, y1 - y0) * 0.12);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(mx, my, x1, y1);
+    // drei Bahnen: weiter grüner Schein, grüne Mitte, heller Kern (auch im Pixelbild mit seiner groben Auflösung grün)
+    ctx.globalAlpha = 0.5 * a;
+    ctx.strokeStyle = '#5fe07a';
+    ctx.lineWidth = 16;
+    ctx.stroke();
+    ctx.globalAlpha = 0.8 * a;
+    ctx.strokeStyle = e.color;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = '#e6ffe8';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    const r = 24 + 8 * Math.sin(k * Math.PI);
+    const gr = ctx.createRadialGradient(x1, y1, 0, x1, y1, r);
+    gr.addColorStop(0, 'rgba(210,255,214,0.8)');
+    gr.addColorStop(1, 'rgba(120,230,150,0)');
+    ctx.globalAlpha = a;
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(x1, y1, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+}
+// 3D: derselbe Strahl als Kette leuchtender Stäbe (heller Kern, grüner Schein) mit sanftem Bogen, am Ziel ein weicher
+// Lichtfleck (Bild 'disc')
+if (typeof FX3_DRAW !== 'undefined' && typeof FX3_TYPES !== 'undefined' && typeof THREE !== 'undefined') {
+  FX3_TYPES.add('begheal');
+  const _bhA = new THREE.Vector3();
+  const _bhB = new THREE.Vector3();
+  const _bhP = new THREE.Vector3();
+  const _bhN = new THREE.Vector3();
+  FX3_DRAW.begheal = function (h, e, k) {
+    const s = e.follow;
+    const t = e.follow2;
+    if (!s || !t) return;
+    const a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85;
+    _bhA.set(s.x * U3, 0.95, feetY(s) * U3);
+    _bhB.set(t.x * U3, 0.9, feetY(t) * U3);
+    _bhP.copy(_bhA);
+    for (let i = 1; i <= 6; i++) {
+      const q = i / 6;
+      _bhN.lerpVectors(_bhA, _bhB, q);
+      _bhN.y += Math.sin(Math.PI * q) * 0.35;
+      const glow = fx3Take(h, 'seg');
+      fx3Segment(glow, _bhP, _bhN, 0.17);
+      fx3Color(glow, '#5fe07a', a * 0.5);
+      const mid = fx3Take(h, 'seg');
+      fx3Segment(mid, _bhP, _bhN, 0.08);
+      fx3Color(mid, e.color, a * 0.8);
+      const core = fx3Take(h, 'seg');
+      fx3Segment(core, _bhP, _bhN, 0.035);
+      fx3Color(core, '#e6ffe8', a * 0.95);
+      _bhP.copy(_bhN);
+    }
+    if (typeof fx3MageSprite === 'function') {
+      const sz = 1.2 + 0.35 * Math.sin(k * Math.PI);
+      fx3MageSprite(h, 'sprite', 'disc', _bhB.x, _bhB.y, _bhB.z, sz, sz, '#b8ffc4', a * 0.65);
+    }
+  };
+}
 // Gruppenanzeige: Begleiter stehen unter der eigenen Gruppe (wie die Mitstreiter im Turm), mit Leben und Rollen-Zeichen
 if (typeof partyExtraNames === 'function') {
   const _begExtraNames = partyExtraNames;
@@ -2121,7 +2630,8 @@ if (typeof partyHudBuild === 'function') {
       r.el.classList.add('pm-beg');
       const line = r.el.querySelector('.pm-line');
       if (line && !line.querySelector('.pm-role') && typeof gfRoleIcon === 'function') {
-        line.insertAdjacentHTML('afterbegin', `<span class="pm-role" title="${escapeHtml(BEG_ROLE_NAME[b.role] || '')}">${gfRoleIcon(b.role, 'inline')}</span>`);
+        // seit 15.92 mit der Art im Kampf („Schaden · Fernkampf“)
+        line.insertAdjacentHTML('afterbegin', `<span class="pm-role" title="${escapeHtml(begKindLine(b))}">${gfRoleIcon(b.role, 'inline')}</span>`);
       }
     }
   };
@@ -2220,14 +2730,15 @@ function begBoxHtml(C, mode) {
   h += o.html + `<div class="beg-acts"><button type="button" class="btn btn-primary" data-beggo ${o.ok ? '' : 'disabled'}>${label}</button></div></div>`;
   return h;
 }
-// Liste der laufenden Begleiter (Charakterfenster, Ausgang)
+// Liste der laufenden Begleiter (Charakterfenster, Ausgang); seit 15.92 mit der Rolle (Schaden mit Nah- oder Fernkampf)
+// in der Zeile und als Hinweis beim Darüberfahren
 function begListHtml() {
   if (!beg.list.length) return '';
   return '<div class="beg-list">' + beg.list.map((b) => {
     const fr = b.dead ? 0 : Math.max(0, Math.min(1, b.hp / Math.max(1, b.maxHp)));
     const pa = classPath(b.cls, b.path);
-    return `<div class="beg-row${b.dead ? ' dead' : ''}">${begIcon(b.role)}<span class="beg-name"><b class="no-tr">${escapeHtml(b.name)}</b>` +
-      `<small>${escapeHtml(CLASSES[b.cls].name)} · ${escapeHtml(pa ? pa.name : '')} · Stufe ${b.level | 0}</small></span>` +
+    return `<div class="beg-row${b.dead ? ' dead' : ''}" title="${escapeHtml(BEG_KIND_TIP[begKindOf(b)])}">${begIcon(b.role)}<span class="beg-name"><b class="no-tr">${escapeHtml(b.name)}</b>` +
+      `<small><span class="beg-kind">${escapeHtml(begKindLine(b))}</span> · ${escapeHtml(CLASSES[b.cls].name)} · ${escapeHtml(pa ? pa.name : '')} · Stufe ${b.level | 0}</small></span>` +
       `<span class="beg-hp"><i style="transform:scaleX(${fr.toFixed(3)})"></i></span>${b.dead ? '<small class="beg-dead">gefallen</small>' : ''}</div>`;
   }).join('') + '</div>';
 }
@@ -2480,8 +2991,11 @@ function begCharHtml(p) {
     `<tr><td>${name}</td><td><b>${begFmt(begRent(p.level, k))} Gold</b></td><td><small>${begFmt(begRent(p.level, k) * n)} Gold</small></td></tr>`).join('') +
     `</tbody></table><p class="hint-text">Nach Stufe gestaffelt. Gehst du kurz hinaus oder fällst du, warten sie ${Math.round(BEG.keep / 60)} Minuten auf dich – ohne neue Miete.</p></section>`;
   h += '<section class="beg-box"><h3>So kämpfen sie</h3><ul class="beg-rules">' +
-    '<li>Etwa 70 % so stark wie eine Figur deiner Stufe mit deiner Ausrüstung.</li>' +
-    '<li>Der Tank hält die Monster, der Heiler heilt, Schaden greift dein Ziel an.</li>' +
+    '<li>Etwa 55 % so stark wie eine Figur deiner Stufe mit deiner Ausrüstung.</li>' +
+    '<li>Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.</li>' +
+    '<li>Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.</li>' +
+    '<li>Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.</li>' +
+    '<li>Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.</li>' +
     '<li>Sie laufen aus roten Warnflächen und in Lichtkreise.</li>' +
     '<li>Wer fällt, steht nach dem Kampf wieder auf.</li>' +
     '<li>Wo Gegner mit der Spielerzahl wachsen, zählt ein Begleiter wie 0,6 Spieler.</li>' +
@@ -2549,6 +3063,7 @@ function begCss() {
     '.beg-acts .btn:disabled{opacity:.45;filter:grayscale(.7)}' +
     '.beg-list{display:flex;flex-direction:column;gap:4px}.beg-row{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;background:rgba(0,0,0,.2)}' +
     '.beg-row.dead{opacity:.55}.beg-name{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.15}.beg-name small{color:var(--muted,#b8ab90);font-size:11.5px}' +
+    '.beg-kind{color:#cfe8ff;font-weight:700}' +
     '.beg-hp{position:relative;width:70px;height:6px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}.beg-hp i{position:absolute;inset:0;background:#3ee05a;transform-origin:left}' +
     '.beg-dead{color:#ff9a7a}.beg-page{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}.beg-page .beg-box{margin:0}' +
     '.beg-rent{width:100%;border-collapse:collapse;font-size:13px}.beg-rent td{padding:2px 4px}.beg-rent td b{color:#ffd96a}' +
@@ -2570,9 +3085,11 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       c: 'dungeons', p: 4, q: 'Kann ich Dungeons, Instanzen und den Turm allein spielen?',
       a: 'Ja – mit <b>Begleitern</b>. Das sind KI-Mitstreiter, die deine Gruppe auffüllen: am Eingang „Mit Begleitern betreten“, ' +
         'drinnen am Steinkreis des Ausgangs „Mit Begleitern auffüllen“, am Turm „Mit Begleitern beginnen“ oder im Gruppenfinder (J) „Mit Begleitern los“. ' +
-        'Rollen wählst du selbst oder automatisch passend zu deiner Rolle: Der Tank hält die Monster, der Heiler heilt, Schaden greift dein Ziel an. ' +
-        'Sie sind etwa 70 % so stark wie eine Figur deiner Stufe mit deiner Ausrüstung und laufen aus roten Warnflächen.',
-      k: 'begleiter allein solo ki bot bots mitstreiter gruppe auffuellen dungeon instanz turm hoellenthron endboss raid tank heiler schaden alleine spielen'
+        'Rollen wählst du selbst oder automatisch passend zu deiner Rolle: Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe ' +
+        '(grüner Lichtstrahl, grüne Zahl), Schaden greift mit an – Fernkämpfer auf Abstand, Nahkämpfer ganz nah. Sie greifen nahe Monster von selbst an, ' +
+        'auch wenn du still stehst, und kehren danach in ihre lockere Aufstellung um dich zurück. Das Zeichen über dem Kopf zeigt die Rolle ' +
+        '(Schild, Kreuz, Schwert, Bogen oder Funke). Sie sind etwa 55 % so stark wie eine Figur deiner Stufe mit deiner Ausrüstung und laufen aus roten Warnflächen.',
+      k: 'begleiter allein solo ki bot bots mitstreiter gruppe auffuellen dungeon instanz turm hoellenthron endboss raid tank heiler schaden alleine spielen aufstellung abstand fernkampf nahkampf zeichen symbol rolle'
     },
     {
       c: 'dungeons', p: 2, q: 'Was kosten Begleiter und was bekommen sie?',

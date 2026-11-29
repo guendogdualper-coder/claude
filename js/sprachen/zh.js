@@ -5905,4 +5905,13 @@
 "Mini-Helyra": "迷你赫丽拉",
 // seit 15.91: eigener Reiter Haustiere
 "Charakterfenster → Haustiere": "角色窗口 → 宠物",
+// seit 15.92: Begleiter (Rollen, Aufstellung)
+"Tank: geht vor und hält die Monster": "坦克：冲在前面，拉住怪物",
+"Heiler: heilt aus der hinteren Reihe": "治疗：在后排治疗",
+"Schaden: kämpft im Nahkampf": "伤害：近战作战",
+"Schaden: kämpft auf Abstand": "伤害：保持距离作战",
+"Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe.": "坦克冲在前面拉住怪物，治疗在后排治疗。",
+"Sie greifen nahe Monster von selbst an und kehren danach in ihre Aufstellung zurück.": "他们会主动攻击附近的怪物，之后回到队形中。",
+"Fernkämpfer halten Abstand, Nahkämpfer gehen ganz heran.": "远程保持距离，近战贴身作战。",
+"Das Zeichen über dem Kopf zeigt die Rolle: Schild, Kreuz, Schwert, Bogen oder Funke.": "头顶的标志表示职责：盾牌、十字、剑、弓或火花。",
 };
