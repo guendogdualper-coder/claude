@@ -403,9 +403,9 @@ if (typeof ERFOLGE !== 'undefined' && typeof ERFOLG_BY_ID !== 'undefined') {
 }
 
 // --- Seite „Sammlung“ im Charakterfenster ----------------------------------------------------------------------------
-// Unterseiten: Garderobe (hier), Haustiere (haustiere.js), Emotes (emotes.js) – je { id, label, html, bind, dot, haupt }
-// dot: Zahl am Unterreiter; haupt: zählt auch am Reiter „Sammlung“ (neue Haustiere ja, neue Aussehen nicht – die kommen
-// mit fast jeder Beute)
+// Unterseiten: Garderobe (hier), Emotes (emotes.js) – je { id, label, html, bind, dot, haupt }; die Haustiere haben seit
+// 15.91 einen eigenen Reiter (haustiere.js). dot: Zahl am Unterreiter; haupt: zählt auch am Reiter „Sammlung“ (neue
+// Aussehen nicht – die kommen mit fast jeder Beute)
 const SAMMLUNG_SEITEN = [];
 const SAMMLUNG = { seite: 'garderobe' };
 function sammlungHtml(p) {

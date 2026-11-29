@@ -8,7 +8,7 @@
 // Seit 15.90: Jede Figur beginnt mit dem Igelchen (einmaliger Umbau, h.rs). Alle anderen Tiere sind seltene Beute:
 // Monster bestimmter Gebiete, bei Nacht oder in Dungeons, Seelensteine und für jeden Mini-Boss genau sein Boss –
 // mit Glückszähler (spätestens nach fund.sicher Versuchen sicher). Sammlung mit Rufen und Wegschicken:
-// Charakterfenster → Sammlung → Haustiere.
+// Charakterfenster → Haustiere (seit 15.91 eigener Reiter, vorher Unterseite der Sammlung).
 // Spielstand: p.haustiere = { own: { id: Zeitpunkt }, aktiv: id oder '', neu: [ids, noch nicht angesehen],
 // ep: { id: gesammelte Erfahrung } (seit 15.89), gl: { id: Versuche ohne Fund }, rs: Stand des Umbaus (seit 15.90) }.
 
@@ -712,7 +712,7 @@ function hstGeben(id) {
   h.neu.push(id);
   // seit 15.90 nicht mehr von selbst gerufen: jede Figur hat schon das Igelchen, und wer bewusst keines dabeihat, bleibt so
   ui.banner('Neues Haustier!', D.name);
-  ui.log(`Neues Haustier · ${D.name} · Charakterfenster → Sammlung`, 'level');
+  ui.log(`Neues Haustier · ${D.name} · Charakterfenster → Haustiere`, 'level');
   try { if (typeof sfx !== 'undefined' && sfx.success) sfx.success(); } catch (err) { /* ohne Ton */ }
   saveGame();
   return true;
@@ -1707,7 +1707,7 @@ function hstKarte(p, h, D, aktiv, neu) {
   const hat = !!h.own[D.id];
   const F = D.fund;
   // Bild mit runder Stufen-Plakette wie am Porträt (seit 15.90)
-  let s = `<div class="hst-karte${hat ? '' : ' fehlt'}${D.id === aktiv ? ' aktiv' : ''}${D.art === 'mini' ? ' mini' : ''}">` +
+  let s = `<div class="hst-karte${hat ? '' : ' fehlt'}${D.id === aktiv ? ' aktiv' : ''}${D.art === 'mini' ? ' mini' : ''}${D.id === HST_UI.sicht ? ' wahl' : ''}" data-hstwahl="${D.id}">` +
     `<span class="hst-bild"><span class="hst-rund"><img src="${hstBildUrl(D, !hat)}" alt=""></span>${hat ? `<i class="hst-lv">${hstStufe(p, D.id)}</i>` : ''}</span>` +
     `<b>${D.name}</b>${neu.has(D.id) ? '<i class="hst-neu">Neu</i>' : ''}`;
   s += hat ? hstKarteStufe(p, D) : `<span class="hst-bonus"><span>${HST_BONI[D.bonus].name}</span> <span>bis</span> <b>${hstWertText(D, D.max)}</b></span>`;
@@ -1720,6 +1720,31 @@ function hstKarte(p, h, D, aktiv, neu) {
   }
   if (hat) s += D.id === aktiv ? '<button type="button" class="mini-btn" data-hstweg>Wegschicken</button>' : `<button type="button" class="mini-btn btn-primary" data-hstruf="${D.id}">Rufen</button>`;
   return s + '</div>';
+}
+// seit 15.91: Steckbrief oben im Reiter „Haustiere“ – das angeklickte Tier, sonst das gerufene, sonst das Igelchen: großes
+// Bild mit Stufe, Beschreibung, Erfahrung, Bonus jetzt / nächste Stufe / Höchstwert, wo er wirkt, Fundort und Glück
+const HST_UI = { wahl: '', sicht: '' };
+function hstSteckbrief(p, h, aktiv) {
+  const id = hstGueltig(HST_UI.wahl) ? HST_UI.wahl : aktiv || 'igelchen';
+  const D = HST_BY_ID[id];
+  HST_UI.sicht = D ? id : '';
+  if (!D) return '';
+  const hat = !!h.own[id];
+  const F = D.fund;
+  const B = HST_BONI[D.bonus];
+  let s = `<div class="hst-steck${hat ? '' : ' fehlt'}${id === aktiv ? ' aktiv' : ''}">` +
+    `<span class="hst-bild"><span class="hst-rund"><img src="${hstBildUrl(D, !hat)}" alt=""></span>${hat ? `<i class="hst-lv">${hstStufe(p, id)}</i>` : ''}</span>` +
+    `<div class="hst-steck-info"><b class="hst-steck-name">${D.name}</b><small>${D.text}</small>`;
+  s += hat ? hstKarteStufe(p, D) : `<span class="hst-bonus"><span>${B.name}</span> <span>bis</span> <b>${hstWertText(D, D.max)}</b></span>`;
+  s += `<small class="hst-wirkt">${B.pvp ? 'Wirkt nur, solange das Tier gerufen ist – nur im offenen Kampf der Seiten, nicht im Duell und nicht in der Turnierarena.' : 'Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.'}</small>`;
+  s += `<small class="hst-quelle"><span>Fundort:</span> ${hstOrt(D).map((t) => `<span>${t}</span>`).join(' · ')}</small>`;
+  if (!hat && F) {
+    const g = Math.floor(+h.gl[D.id] || 0);
+    s += `<small class="hst-glueck"><span>Chance</span> <b>${hstChance(F.chance)}</b> <span>${hstJe(F)}</span> · ` +
+      `<span>Glück</span> <b>${g.toLocaleString('de-DE')} / ${F.sicher.toLocaleString('de-DE')}</b></small>`;
+  }
+  if (hat) s += id === aktiv ? '<button type="button" class="mini-btn" data-hstweg>Wegschicken</button>' : `<button type="button" class="mini-btn btn-primary" data-hstruf="${id}">Rufen</button>`;
+  return s + '</div></div>';
 }
 function hstHtml(p) {
   hstCss();
@@ -1735,6 +1760,7 @@ function hstHtml(p) {
       (pvp ? ' <small class="hst-pvp">(PvP)</small>' : '') + ' <button type="button" class="mini-btn" data-hstweg>Wegschicken</button>';
   }
   s += '</p><p class="hst-hint">Das gerufene Tier gibt dir seinen Bonus, immer nur ein Tier. Weitere Tiere findest du selten beim Farmen: in bestimmten Gebieten, bei Nacht, in Dungeons, an Seelensteinen – und Mini-Bosse nur bei ihrem Boss. Der Glückszähler macht den Fund irgendwann sicher.</p>';
+  s += hstSteckbrief(p, h, aktiv);
   for (const [titel, mini] of [['Haustiere', false], ['Mini-Bosse', true]]) {
     if (mini) s += `<h4 class="hst-gruppe">${titel}</h4>`;
     s += '<div class="hst-grid">' + HAUSTIERE.filter((D) => (D.art === 'mini') === mini).map((D) => hstKarte(p, h, D, aktiv, neu)).join('') + '</div>';
@@ -1745,9 +1771,22 @@ function hstHtml(p) {
 function hstBind(root) {
   root.querySelectorAll('[data-hstruf]').forEach((b) => b.addEventListener('click', () => { if (hstRufen(b.dataset.hstruf)) ui.renderCharPanel(); }));
   root.querySelectorAll('[data-hstweg]').forEach((b) => b.addEventListener('click', () => { if (hstWegschicken()) ui.renderCharPanel(); }));
+  // seit 15.91: Karte anklicken zeigt ihren Steckbrief oben (und rückt ihn ins Bild)
+  root.querySelectorAll('[data-hstwahl]').forEach((c) => c.addEventListener('click', (ev) => {
+    if (ev.target.closest('button')) return;
+    HST_UI.wahl = c.dataset.hstwahl;
+    ui.renderCharPanel();
+    const sb = document.querySelector('#charBody .hst-steck');
+    if (sb && sb.scrollIntoView) sb.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }));
 }
-if (typeof SAMMLUNG_SEITEN !== 'undefined') {
-  SAMMLUNG_SEITEN.push({ id: 'haustiere', label: 'Haustiere', html: hstHtml, bind: hstBind, haupt: true, dot: (p) => (p.haustiere && Array.isArray(p.haustiere.neu) ? p.haustiere.neu.length : 0) });
+// seit 15.91: eigener Reiter „Haustiere“ im Charakterfenster direkt nach „Begleiter“ (vorher Unterseite der Sammlung –
+// zu lange Wege); die Zahl am Reiter zeigt neu gefundene Tiere
+if (typeof CHAR_TABS_EXTRA !== 'undefined') {
+  const tab = { id: 'haustiere', label: 'Haustiere', show: () => true, html: hstHtml, bind: hstBind, dot: (p) => (p && p.haustiere && Array.isArray(p.haustiere.neu) ? p.haustiere.neu.length : 0) };
+  const i = CHAR_TABS_EXTRA.findIndex((t) => t.id === 'sammlung');
+  if (i >= 0) CHAR_TABS_EXTRA.splice(i, 0, tab);
+  else CHAR_TABS_EXTRA.push(tab);
 }
 function hstCss() {
   if (document.getElementById('hstCss')) return;
@@ -1781,7 +1820,18 @@ function hstCss() {
     'display:grid;place-items:center;font:800 11.5px/1 var(--font-body,system-ui),sans-serif;font-style:normal;color:#1b130a;' +
     'background:linear-gradient(#f2d48a,#b8913f);border:1px solid #3a2608;box-shadow:0 1px 3px rgba(0,0,0,.55)}' +
     '.hst-glueck{color:#d8c8f0}.hst-karte .hst-glueck b{font-size:11px;color:#e8dcff}.hst-pvpnur{font-size:10px;opacity:.8}' +
-    '.hst-gruppe{margin:12px 0 6px;font-size:13px;color:#ffd96a}.hst-karte.mini{border-color:rgba(255,200,110,.25)}';
+    '.hst-gruppe{margin:12px 0 6px;font-size:13px;color:#ffd96a}.hst-karte.mini{border-color:rgba(255,200,110,.25)}' +
+    // seit 15.91: Steckbrief oben, Karten anklickbar
+    '.hst-steck{display:flex;gap:14px;align-items:flex-start;padding:10px 12px;margin:0 0 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(201,163,90,.45)}' +
+    '.hst-steck.aktiv{border-color:rgba(159,224,143,.7)}.hst-steck .hst-bild{width:112px;height:112px;flex:none}' +
+    '.hst-steck .hst-rund img{display:block;width:100%;height:100%;object-fit:contain}.hst-steck.fehlt .hst-rund{border-color:#5a4c3a}.hst-steck.fehlt img{opacity:.75}' +
+    '.hst-steck .hst-lv{min-width:28px;height:28px;font-size:14px;border-radius:14px}' +
+    '.hst-steck-info{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1}.hst-steck-name{font-size:16px;color:#ffe9b0}' +
+    '.hst-steck small{font-size:12px;opacity:.85}.hst-steck .hst-bar{max-width:260px}.hst-steck .hst-bonus{font-size:13px}.hst-steck .hst-bonus b{color:#9fe08f}' +
+    '.hst-steck .hst-mehr b{color:#cfe8b8}.hst-steck .hst-glueck b{color:#e8dcff}.hst-wirkt{color:#bfd8ff}.hst-steck .mini-btn{margin-top:4px}' +
+    '.hst-steck .mini-btn.btn-primary{background:linear-gradient(#d2ae66,#a9833d);color:#1b130a;border-color:#e5c582}' +
+    '.hst-karte{cursor:pointer}.hst-karte.wahl{outline:2px solid rgba(255,217,106,.8);outline-offset:-1px}' +
+    '@media (max-width:520px){.hst-steck .hst-bild{width:84px;height:84px}.hst-steck{gap:10px}}';
   document.head.appendChild(st);
 }
 
@@ -1821,7 +1871,7 @@ function hstWerteZeile() {
       }
     }
   } else {
-    row.title = 'Charakterfenster → Sammlung → Haustiere';
+    row.title = 'Charakterfenster → Haustiere';
     row.innerHTML = '<dt><span>Haustier</span></dt><dd><small class="cap">keines gerufen</small></dd>';
   }
   boni.insertBefore(row, boni.firstChild);
@@ -1846,7 +1896,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
         'im Titanenkamm und im Aschewald, Mondmotte im Seelenhain und an der Nebelküste, Wolkenschaf auf den Himmelsterrassen und in der Donnerklamm. ' +
         'Dazu sieben <b>Mini-Bosse</b> – kleine Ausgaben großer Bosse, nur von genau diesem Boss: Weltendrache Ignar, Donnertitan Tarkon, Lichkönig ' +
         'Morrak und die vier Weltbosse. Gezielt gefarmt dauert ein Tier im Schnitt 2–4 Stunden, ein Mini-Boss etwa 11–15 Siege. Ein Glückszähler macht ' +
-        'den Fund spätestens nach dem 2,5-Fachen sicher. Fundort, Chance und Glück stehen im Charakterfenster unter <b>Sammlung</b> → Haustiere.',
+        'den Fund spätestens nach dem 2,5-Fachen sicher. Fundort, Chance und Glück stehen im Charakterfenster im Reiter <b>Haustiere</b>.',
       k: 'haustier haustiere begleiter tier pet pets fuchs eule igel kaefer salamander kristallgeist schneehase motte pilzling schaf mini boss beute farmen glueck fundort sammlung'
     },
     {
@@ -1875,7 +1925,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
         'Bosse mehr (höchstens 50 je Kill), für viel schwächere Monster fast nichts – wie bei deiner eigenen Erfahrung. Das geht auch auf ' +
         'Stufe 80 weiter. Die ersten Stufen kommen schnell (Stufe 2 nach 20 Punkten, Stufe 5 nach 345), Stufe 20 braucht zusammen ' +
         '15.635 Punkte – einige Spielwochen. Jedes Tier steigt für sich auf. Stufe, Erfahrungsbalken und den Bonus jetzt, auf der nächsten ' +
-        'Stufe und auf Stufe 20 zeigt das Charakterfenster unter <b>Sammlung</b> → Haustiere.',
+        'Stufe und auf Stufe 20 zeigt das Charakterfenster im Reiter <b>Haustiere</b>.',
       k: 'haustier stufe aufsteigen leveln level erfahrung ep tier stufe 20 schnell'
     }
   );

@@ -5903,4 +5903,6 @@
 "Mini-Aurun": "ミニ・アウルン",
 "Mini-Morvath": "ミニ・モルヴァス",
 "Mini-Helyra": "ミニ・ヘリュラ",
+// seit 15.91: eigener Reiter Haustiere
+"Charakterfenster → Haustiere": "キャラクター画面 → ペット",
 };

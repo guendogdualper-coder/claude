@@ -5903,4 +5903,6 @@
 "Mini-Aurun": "Мини-Аурун",
 "Mini-Morvath": "Мини-Морват",
 "Mini-Helyra": "Мини-Хелира",
+// seit 15.91: eigener Reiter Haustiere
+"Charakterfenster → Haustiere": "Окно персонажа → Питомцы",
 };

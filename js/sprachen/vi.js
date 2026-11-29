@@ -5902,4 +5902,6 @@
 "Mini-Aurun": "Aurun Mini",
 "Mini-Morvath": "Morvath Mini",
 "Mini-Helyra": "Helyra Mini",
+// seit 15.91: eigener Reiter Haustiere
+"Charakterfenster → Haustiere": "Cửa sổ nhân vật → Thú cưng",
 };

@@ -7918,4 +7918,6 @@
 "Kneift nur, wenn man ihn auf den Rücken dreht.": "Only pinches when you flip him onto his back.",
 "Strahlt wie die Mittagssonne – auch um Mitternacht.": "Shines like the midday sun – even at midnight.",
 "Das gerufene Tier gibt dir seinen Bonus, immer nur ein Tier. Weitere Tiere findest du selten beim Farmen: in bestimmten Gebieten, bei Nacht, in Dungeons, an Seelensteinen – und Mini-Bosse nur bei ihrem Boss. Der Glückszähler macht den Fund irgendwann sicher.": "Your summoned pet gives you its bonus – only one pet at a time. You rarely find more pets while farming: in certain areas, at night, in dungeons, at Soulstones – and mini bosses only from their own boss. The luck counter eventually guarantees the find.",
+// seit 15.91: eigener Reiter Haustiere
+"Charakterfenster → Haustiere": "Character window → Pets",
 };

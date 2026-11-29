@@ -14,7 +14,7 @@ Drei Sammel- und Gemeinschaftsfunktionen, jede in einer eigenen Datei und nur ü
 
 Ladefolge: direkt nach `js/arena-bots.js` (also nach Erfolgen und Ereignissen, vor `js/spiel.js`).
 
-Bedienung: **Charakterfenster → Reiter „Sammlung“** mit drei Unterseiten (Garderobe, Haustiere, Emotes). Eine Schneiderin
+Bedienung: **Charakterfenster → Reiter „Sammlung“** mit den Unterseiten Garderobe und Emotes; die Haustiere haben seit 15.91 einen **eigenen Reiter „Haustiere“** direkt nach „Begleiter“ (Abschnitt 8). Eine Schneiderin
 in den Städten gibt es bewusst nicht: Die Garderobe soll überall gehen (auch unterwegs und ohne Kanal), und eine neue
 Figur hätte in allen Städten beider Seiten in 2D und 3D aufgestellt werden müssen. Der Reiter „Sammlung“ trägt einen
 roten Punkt für neue Haustiere; neue Aussehen zählen nur am Unterreiter „Garderobe“ (sie kommen mit fast jeder Beute).
@@ -453,3 +453,14 @@ Playwright (Chromium, SwiftShader, eigener Server auf Port 91xx, Service Worker 
   und in der Turnierarena unverändert; Stark gegen Seelensteine bzw. Bosse +10 % nur gegen Steine bzw. Bosse;
 - Netz: `pe`/`pl` durch `netCleanState`, fremde Stufe 33 → 20, unbekannte Kennung verworfen; Speichern und Laden der
   Glückszähler; Sammlungsseite (17 Karten, 7 Mini-Bosse, Plaketten nur an eigenen Tieren), Werte-Zeile. Keine `pageerror`.
+
+## 8. Eigener Reiter „Haustiere“ (15.91)
+
+- **Wo:** Charakterfenster → Reiter **„Haustiere“**, direkt nach „Begleiter“ (vorher Sammlung → Haustiere; zu lange
+  Wege). Die Zahl am Reiter zeigt neu gefundene Tiere. Die Sammlung hat nur noch Garderobe und Emotes.
+- **Steckbrief oben:** das angeklickte Tier, sonst das gerufene, sonst das Igelchen – großes rundes Bild mit
+  Stufen-Plakette, Beschreibung, Stufe und Erfahrungsbalken, Bonus jetzt / nächste Stufe / Höchstwert, wo der Bonus wirkt
+  (gegen Monster bzw. nur im offenen Kampf der Seiten), Fundort, bei fehlenden Tieren Chance und Glück, „Rufen“ oder
+  „Wegschicken“. Darunter alle Karten wie bisher; ein Klick auf eine Karte zeigt ihren Steckbrief (`HST_UI.wahl`).
+- **Leben:** Haustiere kämpfen nicht und haben deshalb kein Leben; der Steckbrief zeigt Stufe und Erfahrung.
+- Meldung, Werte-Zeile und Ratgeber verweisen auf „Charakterfenster → Haustiere“.

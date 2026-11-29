@@ -6315,4 +6315,6 @@
 "Mini-Aurun": "Mini-Aurun",
 "Mini-Morvath": "Mini-Morvath",
 "Mini-Helyra": "Mini-Helyra",
+// seit 15.91: eigener Reiter Haustiere
+"Charakterfenster → Haustiere": "Okno postaci → Zwierzaki",
 };
