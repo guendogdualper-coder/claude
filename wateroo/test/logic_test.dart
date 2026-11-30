@@ -10,24 +10,9 @@ void main() {
     test('day keys round-trip and step back across months and years', () {
       expect(dayKey(DateTime(2026, 3, 5, 23, 59)), '2026-03-05');
       expect(previousDayKey('2026-03-01'), '2026-02-28');
+      expect(previousDayKey('2024-03-01'), '2024-02-29'); // leap year
       expect(previousDayKey('2026-01-01'), '2025-12-31');
       expect(dayKey(parseDayKey('2026-11-24')), '2026-11-24');
-    });
-
-    test('formats amounts', () {
-      expect(formatMl(0), '0');
-      expect(formatMl(250), '250');
-      expect(formatMl(1250), '1,250');
-      expect(formatMl(12500), '12,500');
-      expect(formatLiters(2000), '2');
-      expect(formatLiters(2500), '2.5');
-      expect(formatLiters(1250), '1.25');
-    });
-
-    test('labels', () {
-      final t = DateTime(2026, 11, 24); // a Tuesday
-      expect(longDateLabel(t), 'Tuesday, Nov 24');
-      expect(weekdayInitial(t), 'T');
     });
   });
 
@@ -40,22 +25,16 @@ void main() {
 
     test('level thresholds', () {
       expect(levelFor(0).level, 1);
+      expect(levelFor(-5).level, 1);
       expect(levelFor(199).level, 1);
       expect(levelFor(200).level, 2); // L1 needs 200
       expect(levelFor(200 + 300).level, 3); // L2 needs 300
       final l = levelFor(200 + 300 + 400 + 320);
       expect(l.level, 4);
-      expect(l.title, 'Steady Stream');
       expect(l.xpIntoLevel, 320);
       expect(l.xpForNext, 500);
       expect(l.xpRemaining, 180);
-      expect(l.nextTitle, 'Hydro Pro');
-    });
-
-    test('titles stop at the legend', () {
-      expect(titleForLevel(1), 'Tiny Drop');
-      expect(titleForLevel(9), 'Wateroo Legend');
-      expect(titleForLevel(42), 'Wateroo Legend');
+      expect(l.progress, closeTo(0.64, 1e-9));
     });
   });
 
@@ -113,6 +92,16 @@ void main() {
         {'first_glass', 'glass_full', 'streak_3', 'streak_7'},
       );
     });
+
+    test('every earnable badge is listed', () {
+      final all = earnedBadges(
+        hasDrunk: true,
+        drinkTime: DateTime(2026, 1, 1, 7),
+        goalDayCount: 30,
+        streak: 30,
+      );
+      expect(all, badgeIds.toSet());
+    });
   });
 
   group('reminders', () {
@@ -129,7 +118,6 @@ void main() {
         intervalMinutes: 45,
       );
       expect(s.everyMinutes, 45);
-      // 08:00, 08:45, ... last one not after 22:00
       expect(s.minutesOfDay().last <= 22 * 60, isTrue);
       expect(s.perDay, 19);
     });
@@ -154,6 +142,16 @@ void main() {
       expect(capped.length, 60);
     });
 
+    test('works across the end of a month', () {
+      const s = ReminderSettings();
+      final list = upcomingReminders(
+        DateTime(2026, 11, 30, 23),
+        s,
+        goalReachedToday: false,
+      );
+      expect(list.first, DateTime(2026, 12, 1, 8));
+    });
+
     test('pause when full skips the rest of today only', () {
       const s = ReminderSettings();
       final now = DateTime(2026, 11, 24, 12);
@@ -174,9 +172,10 @@ void main() {
         upcomingReminders(DateTime(2026), s, goalReachedToday: false),
         isEmpty,
       );
+      expect(nextReminder(DateTime(2026), s, goalReachedToday: false), isNull);
     });
 
-    test('settings survive JSON', () {
+    test('settings survive JSON, unknown values fall back to defaults', () {
       const s = ReminderSettings(
         enabled: false,
         mode: ReminderMode.custom,
@@ -185,8 +184,11 @@ void main() {
         toHour: 21,
         pauseWhenFull: false,
       );
-      final back = ReminderSettings.fromJson(s.toJson());
-      expect(back.toJson(), s.toJson());
+      expect(ReminderSettings.fromJson(s.toJson()).toJson(), s.toJson());
+      expect(
+        ReminderSettings.fromJson({'mode': 'weird'}).toJson(),
+        const ReminderSettings().toJson(),
+      );
     });
   });
 }

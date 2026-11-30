@@ -1,25 +1,19 @@
 # Wateroo 💧
 
 *Your thirsty little buddy.* Eine Trink-Erinnerungs-App für iPhone und Android,
-gebaut mit Flutter.
+gebaut mit Flutter. Veröffentlichen: siehe [`../store/RELEASE.md`](../store/RELEASE.md).
 
-- **Glas, das sich füllt:** Jeder Drink (+150 / +250 / +500 ml) füllt das Glas
-  bis zum Tagesziel. „Undo" nimmt den letzten Drink zurück.
-- **Erinnerungen:** jede Stunde oder alle 15–120 Minuten, nur in den aktiven
-  Stunden (z. B. 8–22 Uhr). Optional Pause, sobald das Glas voll ist.
-- **Erfolgserlebnis:** XP für jeden Schluck, +50 XP für das volle Glas, Level
-  von „Tiny Drop" bis „Wateroo Legend", Tagesserien und 6 Abzeichen.
-- **Onboarding** in 4 Schritten: Willkommen, Tagesziel, Erinnerungen, Fertig.
-
-## Für Seda
-
-Diese Wateroo-Version ist persönlich für Seda gemacht: Begrüßung mit ihrem
-Namen, persönliche Erinnerungen und 10 Liebesbotschaften. An jedem Tag, an dem
-ihr Glas voll wird, schaltet sich die nächste frei. Gesammelt stehen sie unter
-Rewards → „Notes for Seda".
-
-Name und Texte stehen alle in **`lib/personal.dart`** und lassen sich dort
-ändern.
+- **Glas, das sich füllt:** +150 / +250 / +500 ml bis zum Tagesziel, mit
+  „Letztes rückgängig“.
+- **Erinnerungen:** stündlich oder alle 15–120 Minuten, nur in den aktiven
+  Stunden, optional Pause, wenn das Glas voll ist.
+- **Erfolgserlebnis:** XP, 9 Level, Tagesserien, 6 Abzeichen und jeden vollen Tag
+  eine neue Botschaft (10 Stück).
+- **Onboarding:** Name (optional), Tagesziel, Erinnerungen.
+- **Einstellungen:** Name, Ziel, Datenschutz, Impressum, alle Daten löschen.
+- **Sprachen:** Englisch, Deutsch, Spanisch, Französisch, Italienisch,
+  Portugiesisch, Türkisch – automatisch nach Handy-Sprache.
+- **Datenschutz:** kein Konto, kein Server, keine Analyse. Alles bleibt auf dem Gerät.
 
 ## Starten
 
@@ -28,45 +22,62 @@ Voraussetzung: [Flutter](https://docs.flutter.dev/get-started/install) 3.50 oder
 ```bash
 cd wateroo
 flutter pub get
-flutter run            # auf angeschlossenem Handy oder Emulator
-flutter test           # alle Tests
+flutter run                                   # öffentliche Version
+flutter run --dart-define=SEDA_EDITION=true   # Seda-Version
+flutter test                                  # alle Tests
 ```
 
-Für das iPhone brauchst du einen Mac mit Xcode, für Android das Android SDK
-(z. B. über Android Studio).
+## Zwei Varianten aus einem Code
+
+| | Öffentliche Version (Store) | Seda-Version |
+|---|---|---|
+| Name | fragt im Onboarding | „Seda“ vorausgefüllt |
+| Botschaften | allgemeine, motivierende (übersetzt) | Liebesbotschaften aus `lib/personal.dart` |
+| „Made with ♥ for Seda“ | in den Einstellungen | im Onboarding und in den Einstellungen |
+
+Umschalten mit `--dart-define=SEDA_EDITION=true` (siehe `lib/config.dart`).
 
 ## Aufbau
 
-| Ordner | Inhalt |
+| Ordner / Datei | Inhalt |
 |---|---|
 | `lib/logic/` | Reine Logik ohne UI: Level, Serien, Abzeichen, Erinnerungszeiten |
-| `lib/state/app_state.dart` | App-Zustand und Speicherung auf dem Gerät |
-| `lib/services/notification_service.dart` | Plant die Erinnerungen als lokale Benachrichtigungen |
-| `lib/personal.dart` | Name und Liebesbotschaften für Seda |
-| `lib/ui/` | Theme, das animierte Glas und die Screens |
-| `test/` | Tests für Logik, Zustand und den kompletten Ablauf |
+| `lib/state/app_state.dart` | App-Zustand, Speicherung auf dem Gerät |
+| `lib/services/notification_service.dart` | Plant die Erinnerungen (in der Handy-Sprache) |
+| `lib/l10n/app_*.arb` | Alle Texte, eine Datei pro Sprache |
+| `lib/ui/` | Theme, das animierte Glas, Texte/Formate (`texts.dart`) und die Screens |
+| `lib/config.dart` | Version, Homepage-Links, Seda-Schalter |
+| `lib/personal.dart` | Sedas Name und Liebesbotschaften |
+| `assets/branding/` | App-Icon, Android-Icon-Ebenen, Startbildschirm |
+| `test/` | Logik, Zustand, kompletter Ablauf und alle Sprachen auf kleinem Handy |
+
+## Texte ändern oder eine Sprache hinzufügen
+
+1. Text in `lib/l10n/app_en.arb` ändern (Vorlage) und in den anderen `app_*.arb`.
+2. Neue Sprache: `app_xx.arb` anlegen, `flutter gen-l10n` ausführen und `xx` in
+   `ios/Runner/Info.plist` unter `CFBundleLocalizations` ergänzen.
+3. `flutter test` prüft automatisch, dass in jeder Sprache nichts abgeschnitten wird.
+
+## Icons und Startbildschirm neu erzeugen
+
+```bash
+node ../promo/render_icons.js assets/branding     # Grafiken (braucht Playwright)
+dart run flutter_launcher_icons
+dart run flutter_native_splash:create
+```
 
 ## Wie die Erinnerungen funktionieren
 
-Wateroo plant die Benachrichtigungen für heute und die nächsten zwei Tage
-(höchstens 60, weil iOS nicht mehr gleichzeitig erlaubt). Bei jedem Öffnen der
-App wird neu geplant. Wer die App drei Tage lang nicht öffnet, bekommt danach
-keine Erinnerungen mehr, bis er sie wieder öffnet.
-
-Alle Daten bleiben auf dem Gerät. Es gibt kein Konto und keinen Server.
-
-## Noch offen
-
-- Homescreen-Widgets (brauchen nativen Code: WidgetKit für iOS, App Widget für Android)
-- Echtes App-Icon und Startbildschirm im Wateroo-Design
-- Bundle-ID `com.wateroo.wateroo` vor der Veröffentlichung auf die eigene ändern
+Wateroo plant lokale Benachrichtigungen für heute und die nächsten zwei Tage
+(höchstens 60, so viele erlaubt iOS gleichzeitig) und plant bei jedem Öffnen neu –
+aber nur, wenn sich Einstellungen, Tag oder Zielstatus geändert haben.
+Wer die App drei Tage nicht öffnet, bekommt danach keine Erinnerungen mehr.
 
 ## Web-Version
 
-`flutter build web --wasm` baut die schnelle WebAssembly-Version (skwasm).
-Browser ohne WebAssembly-GC bekommen automatisch die JavaScript-Version.
+`flutter build web --wasm` baut die schnelle WebAssembly-Version (skwasm);
+ältere Browser bekommen automatisch die JavaScript-Version. Im Browser gibt es
+keine Benachrichtigungen.
 
-Schriften: Inter und Space Grotesk, beide unter der SIL Open Font License
-(`assets/fonts/OFL-*.txt`). Für schnelleres Zeichnen sind nur die genutzten
-Stärken als feste Varianten eingebunden (erzeugt mit fontTools
-`varLib.instancer`).
+Schriften: Inter und Space Grotesk, SIL Open Font License (`assets/fonts/OFL-*.txt`),
+als feste Stärken eingebunden (fontTools `varLib.instancer`).

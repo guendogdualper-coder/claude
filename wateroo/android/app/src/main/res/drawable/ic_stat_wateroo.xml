@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon for reminders: the Wateroo glass, half full. Must be white on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- glass outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="8"
+        android:strokeLineJoin="round"
+        android:pathData="M26,14 L74,14 L66,86 Q65.5,91 60.5,91 L39.5,91 Q34.5,91 34,86 Z" />
+    <!-- water -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30.5,52 Q40,46 50,52 T69.5,52 L66,86 Q65.5,91 60.5,91 L39.5,91 Q34.5,91 34,86 Z" />
+</vector>

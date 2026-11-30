@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -8,7 +9,6 @@ import '../logic/dates.dart';
 import '../logic/levels.dart';
 import '../logic/reminders.dart';
 import '../logic/streaks.dart';
-import '../personal.dart';
 
 /// Something that turns reminder settings into scheduled notifications.
 abstract class ReminderScheduler {
@@ -16,7 +16,10 @@ abstract class ReminderScheduler {
     ReminderSettings settings, {
     required bool goalReachedToday,
     required DateTime now,
+    required String name,
   });
+
+  Future<void> cancelAll();
 }
 
 /// What happened when a drink was logged – used for the celebrations.
@@ -38,8 +41,11 @@ class DrinkResult {
   /// The new level if this drink caused a level-up, otherwise null.
   final int? levelUpTo;
 
-  /// The love note this drink unlocked (index into [loveNotes]), if any.
+  /// The daily note this drink unlocked (0-based), if any.
   final int? noteIndex;
+
+  bool get worthCelebrating =>
+      goalJustReached || levelUpTo != null || newBadges.isNotEmpty;
 }
 
 class _UndoEntry {
@@ -51,9 +57,15 @@ class _UndoEntry {
 }
 
 class AppState extends ChangeNotifier {
-  AppState({required this._prefs, this._scheduler, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now {
+  AppState({
+    required this._prefs,
+    this._scheduler,
+    DateTime Function()? clock,
+    String defaultName = '',
+  }) : _clock = clock ?? DateTime.now,
+       _name = defaultName {
     _load();
+    _shownDay = todayKey;
   }
 
   static const _storageKey = 'wateroo_state_v1';
@@ -63,6 +75,7 @@ class AppState extends ChangeNotifier {
   final DateTime Function() _clock;
 
   bool _onboarded = false;
+  String _name;
   int _goalMl = 2000;
   ReminderSettings _reminders = const ReminderSettings();
   final Map<String, int> _dayTotals = {};
@@ -70,6 +83,7 @@ class AppState extends ChangeNotifier {
   int _totalXp = 0;
   final Map<String, String> _badges = {}; // badge id -> day key
   _UndoEntry? _lastDrink;
+  late String _shownDay;
 
   // ---- Read access -------------------------------------------------------
 
@@ -77,11 +91,11 @@ class AppState extends ChangeNotifier {
   String get todayKey => dayKey(now);
 
   bool get onboarded => _onboarded;
+  String get name => _name;
   int get goalMl => _goalMl;
   ReminderSettings get reminders => _reminders;
 
   int get todayMl => _dayTotals[todayKey] ?? 0;
-  int mlOn(String day) => _dayTotals[day] ?? 0;
   double get todayProgress => _goalMl == 0 ? 0 : todayMl / _goalMl;
   bool get goalReachedToday => _goalDays.contains(todayKey);
   bool goalReachedOn(String day) => _goalDays.contains(day);
@@ -94,11 +108,15 @@ class AppState extends ChangeNotifier {
 
   Map<String, String> get unlockedBadges => Map.unmodifiable(_badges);
 
-  /// Love notes unlocked so far: one per day the glass was filled.
+  /// Daily notes unlocked so far: one per day the glass was filled.
   int get notesUnlocked =>
-      _goalDays.length < loveNotes.length ? _goalDays.length : loveNotes.length;
+      _goalDays.length < noteCount ? _goalDays.length : noteCount;
 
   bool get canUndo => _lastDrink != null && _lastDrink!.day == todayKey;
+
+  /// The last drink of today (for the confirmation under the buttons).
+  int? get lastDrinkMl => canUndo ? _lastDrink!.ml : null;
+  int? get lastDrinkXp => canUndo ? _lastDrink!.xp : null;
 
   DateTime? get nextReminderTime =>
       nextReminder(now, _reminders, goalReachedToday: goalReachedToday);
@@ -106,18 +124,29 @@ class AppState extends ChangeNotifier {
   // ---- Actions -----------------------------------------------------------
 
   Future<void> completeOnboarding({
+    required String name,
     required int goalMl,
     required ReminderSettings reminders,
   }) async {
     _onboarded = true;
-    _goalMl = goalMl;
+    _name = name.trim();
+    _goalMl = goalMl.clamp(500, 5000);
     _reminders = reminders;
     await _commit();
   }
 
-  Future<void> setGoal(int ml) async {
-    _goalMl = ml.clamp(500, 5000);
+  Future<void> setName(String name) async {
+    _name = name.trim();
     await _commit();
+  }
+
+  /// Changes the daily goal. Lowering it below what was drunk today fills
+  /// the glass right away (with bonus, badges and note), like a drink would.
+  Future<DrinkResult?> setGoal(int ml) async {
+    _goalMl = ml.clamp(500, 5000);
+    final result = _checkGoal(now, drankMl: 0, drinkXp: 0);
+    await _commit();
+    return result.goalJustReached ? result : null;
   }
 
   Future<void> setReminders(ReminderSettings settings) async {
@@ -128,13 +157,24 @@ class AppState extends ChangeNotifier {
   Future<DrinkResult> addDrink(int ml) async {
     final t = now;
     final day = dayKey(t);
-    final levelBefore = level.level;
-
     _dayTotals[day] = (_dayTotals[day] ?? 0) + ml;
-    var xp = xpForDrink(ml);
+    final result = _checkGoal(t, drankMl: ml, drinkXp: xpForDrink(ml));
+    _lastDrink = _UndoEntry(day, ml, result.xpGained, result.goalJustReached);
+    await _commit();
+    return result;
+  }
 
+  /// Applies XP, the goal bonus and new badges for the day of [t].
+  DrinkResult _checkGoal(
+    DateTime t, {
+    required int drankMl,
+    required int drinkXp,
+  }) {
+    final day = dayKey(t);
+    final levelBefore = level.level;
+    var xp = drinkXp;
     var goalJustReached = false;
-    if (!_goalDays.contains(day) && _dayTotals[day]! >= _goalMl) {
+    if (!_goalDays.contains(day) && (_dayTotals[day] ?? 0) >= _goalMl) {
       _goalDays.add(day);
       xp += goalBonusXp;
       goalJustReached = true;
@@ -142,30 +182,28 @@ class AppState extends ChangeNotifier {
     _totalXp += xp;
 
     final earned = earnedBadges(
-      hasDrunk: true,
+      hasDrunk: drankMl > 0 || (_dayTotals[day] ?? 0) > 0,
       drinkTime: t,
       goalDayCount: _goalDays.length,
       streak: currentStreak(_goalDays, t),
     );
+    // Early Bird needs an actual drink before 9, not a goal change.
+    if (drankMl == 0) earned.remove('early_bird');
     final newBadges = [
-      for (final b in allBadges)
-        if (earned.contains(b.id) && !_badges.containsKey(b.id)) b.id,
+      for (final id in badgeIds)
+        if (earned.contains(id) && !_badges.containsKey(id)) id,
     ];
     for (final id in newBadges) {
       _badges[id] = day;
     }
-
-    _lastDrink = _UndoEntry(day, ml, xp, goalJustReached);
     final levelAfter = level.level;
-    await _commit();
-
     return DrinkResult(
-      ml: ml,
+      ml: drankMl,
       xpGained: xp,
       goalJustReached: goalJustReached,
       newBadges: newBadges,
       levelUpTo: levelAfter > levelBefore ? levelAfter : null,
-      noteIndex: goalJustReached && _goalDays.length <= loveNotes.length
+      noteIndex: goalJustReached && _goalDays.length <= noteCount
           ? _goalDays.length - 1
           : null,
     );
@@ -185,22 +223,55 @@ class AppState extends ChangeNotifier {
     await _commit();
   }
 
+  /// Removes everything from this device and starts over with onboarding.
+  Future<void> deleteAllData() async {
+    _onboarded = false;
+    _name = '';
+    _goalMl = 2000;
+    _reminders = const ReminderSettings();
+    _dayTotals.clear();
+    _goalDays.clear();
+    _totalXp = 0;
+    _badges.clear();
+    _lastDrink = null;
+    await _prefs.remove(_storageKey);
+    try {
+      await _scheduler?.cancelAll();
+    } catch (e) {
+      debugPrint('Wateroo: could not cancel reminders ($e).');
+    }
+    notifyListeners();
+  }
+
   /// Call when the app comes back to the foreground: a new day may have
   /// started, and reminders need refreshing.
   Future<void> refresh() async {
+    _shownDay = todayKey;
     notifyListeners();
     await _reschedule();
+  }
+
+  /// Call about once a minute while the app is open: keeps "next reminder"
+  /// current and starts a fresh day at midnight.
+  void tick() {
+    if (todayKey != _shownDay) {
+      unawaited(refresh());
+    } else {
+      notifyListeners();
+    }
   }
 
   // ---- Persistence -------------------------------------------------------
 
   void _load() {
-    final raw = _prefs.getString(_storageKey);
-    if (raw == null) return;
     try {
+      // getString throws if the stored value has another type.
+      final raw = _prefs.getString(_storageKey);
+      if (raw == null) return;
       final j = jsonDecode(raw) as Map<String, dynamic>;
       _onboarded = j['onboarded'] as bool? ?? false;
-      _goalMl = j['goalMl'] as int? ?? 2000;
+      _name = j['name'] as String? ?? _name;
+      _goalMl = (j['goalMl'] as int? ?? 2000).clamp(500, 5000);
       _reminders = ReminderSettings.fromJson(
         (j['reminders'] as Map?)?.cast<String, dynamic>() ?? const {},
       );
@@ -227,6 +298,7 @@ class AppState extends ChangeNotifier {
       _storageKey,
       jsonEncode({
         'onboarded': _onboarded,
+        'name': _name,
         'goalMl': _goalMl,
         'reminders': _reminders.toJson(),
         'dayTotals': _dayTotals,
@@ -235,7 +307,8 @@ class AppState extends ChangeNotifier {
         'badges': _badges,
       }),
     );
-    await _reschedule();
+    // Planning notifications can take a moment; the UI doesn't wait for it.
+    unawaited(_reschedule());
   }
 
   Future<void> _reschedule() async {
@@ -245,6 +318,7 @@ class AppState extends ChangeNotifier {
         _reminders,
         goalReachedToday: goalReachedToday,
         now: now,
+        name: _name,
       );
     } catch (e) {
       debugPrint('Wateroo: could not schedule reminders ($e).');

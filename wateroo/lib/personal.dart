@@ -1,14 +1,13 @@
-/// Personal touches: this copy of Wateroo is made for Seda.
+/// Personal touches for the Seda edition (see `sedaEdition` in config.dart).
 ///
-/// Change the name or rewrite the notes here – everything else in the app
-/// picks them up automatically.
+/// Change the name or rewrite the notes here.
 library;
 
-const String friendName = 'Seda';
+const String sedaName = 'Seda';
 
 /// Love notes. Each day Seda fills her glass, the next note unlocks.
-/// They stay collected in Rewards → "Notes for Seda".
-const List<String> loveNotes = [
+/// Must have as many entries as there are notes in the app (10).
+const List<String> sedaLoveNotes = [
   'You did it, Seda! Glass full, heart full. I’m proud of you.',
   'Hydrated and beautiful – you nailed both today.',
   'Every glass is a tiny reminder that someone is thinking of you.',
@@ -20,16 +19,3 @@ const List<String> loveNotes = [
   'A full glass and a full week of you taking care of yourself. I love that.',
   'Ten full glasses! Pick a date night – you’ve earned it.',
 ];
-
-/// Greeting for the time of day: "Good morning, Seda".
-String greetingFor(DateTime now) {
-  final h = now.hour;
-  final part = h < 5
-      ? 'Still up'
-      : h < 12
-      ? 'Good morning'
-      : h < 18
-      ? 'Good afternoon'
-      : 'Good evening';
-  return '$part, $friendName';
-}

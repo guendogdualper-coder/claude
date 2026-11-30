@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../logic/dates.dart';
-import '../../logic/levels.dart';
+import '../../config.dart';
 import '../../logic/reminders.dart';
 import '../../personal.dart';
 import '../app_scope.dart';
+import '../texts.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
 import 'today_screen.dart' show GoalStepper;
 
-/// Four steps: welcome, daily goal, reminders, ready.
+/// Four steps: welcome (with name), daily goal, reminders, ready.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -19,6 +19,9 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
+  late final _name = TextEditingController(
+    text: sedaEdition ? sedaName : AppScope.stateOf(context).name,
+  );
   int _step = 0;
   int _goal = 2000;
   int _every = 60;
@@ -27,10 +30,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _pages.dispose();
+    _name.dispose();
     super.dispose();
   }
 
   void _go(int step) {
+    FocusScope.of(context).unfocus();
     setState(() => _step = step);
     _pages.animateToPage(
       step,
@@ -48,6 +53,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _finish() {
     return AppScope.stateOf(context).completeOnboarding(
+      name: _name.text,
       goalMl: _goal,
       reminders: ReminderSettings(
         enabled: _remindersOn,
@@ -60,49 +66,59 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = _step == 0 || _step == 3;
-    return Scaffold(
-      backgroundColor: dark ? WColors.deepWater : WColors.mist,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          child: Column(
-            children: [
-              _ProgressHeader(
-                step: _step,
-                dark: dark,
-                onBack: _step == 1 || _step == 2 ? () => _go(_step - 1) : null,
-              ),
-              const SizedBox(height: 20),
-              Expanded(
-                child: PageView(
-                  controller: _pages,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    _Welcome(onNext: () => _go(1)),
-                    _GoalStep(
-                      goal: _goal,
-                      onChanged: (g) => setState(() => _goal = g),
-                      onNext: () => _go(2),
-                    ),
-                    _ReminderStep(
-                      every: _every,
-                      onChanged: (m) => setState(() => _every = m),
-                      onAllow: _allowNotifications,
-                      onSkip: () {
-                        setState(() => _remindersOn = false);
-                        _go(3);
-                      },
-                    ),
-                    _Ready(
-                      goal: _goal,
-                      every: _every,
-                      remindersOn: _remindersOn,
-                      onStart: _finish,
-                    ),
-                  ],
+    return PopScope(
+      // The system back gesture goes one step back instead of closing the app.
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step > 0) _go(_step - 1);
+      },
+      child: Scaffold(
+        backgroundColor: dark ? WColors.deepWater : WColors.mist,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            child: Column(
+              children: [
+                _ProgressHeader(
+                  step: _step,
+                  dark: dark,
+                  onBack: _step == 1 || _step == 2
+                      ? () => _go(_step - 1)
+                      : null,
                 ),
-              ),
-            ],
+                const SizedBox(height: 20),
+                Expanded(
+                  child: PageView(
+                    controller: _pages,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      _Welcome(name: _name, onNext: () => _go(1)),
+                      _GoalStep(
+                        goal: _goal,
+                        onChanged: (g) => setState(() => _goal = g),
+                        onNext: () => _go(2),
+                      ),
+                      _ReminderStep(
+                        name: _name.text.trim(),
+                        every: _every,
+                        onChanged: (m) => setState(() => _every = m),
+                        onAllow: _allowNotifications,
+                        onSkip: () {
+                          setState(() => _remindersOn = false);
+                          _go(3);
+                        },
+                      ),
+                      _Ready(
+                        goal: _goal,
+                        every: _every,
+                        remindersOn: _remindersOn,
+                        onStart: _finish,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -125,72 +141,123 @@ class _ProgressHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final on = dark ? WColors.splash : WColors.actionBlue;
     final off = dark ? const Color(0xFF2C4C6E) : WColors.line;
-    return Semantics(
-      label: 'Step ${step + 1} of 4',
-      child: SizedBox(
-        height: 44,
-        child: Row(
-          children: [
-            if (onBack != null) ...[
-              IconButton.filledTonal(
-                tooltip: 'Back',
-                onPressed: onBack,
-                style: IconButton.styleFrom(backgroundColor: Colors.white),
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              const SizedBox(width: 12),
-            ],
-            for (var i = 0; i < 4; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: Container(
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: i <= step ? on : off,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-            ],
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          if (onBack != null) ...[
+            IconButton.filledTonal(
+              tooltip: context.l.back,
+              onPressed: onBack,
+              style: IconButton.styleFrom(backgroundColor: Colors.white),
+              icon: const Icon(Icons.chevron_left_rounded),
+            ),
+            const SizedBox(width: 12),
           ],
-        ),
+          Expanded(
+            child: Semantics(
+              label: context.l.stepOf(step + 1, 4),
+              excludeSemantics: true,
+              child: Row(
+                children: [
+                  for (var i = 0; i < 4; i++) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Expanded(
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: i <= step ? on : off,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.onNext});
+  const _Welcome({required this.name, required this.onNext});
 
+  final TextEditingController name;
   final VoidCallback onNext;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
+    const muted = Color(0xFFC8DFEE);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Expanded(
-          child: Center(child: GlassView(fill: 0.6, size: 240, sparkle: true)),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, c) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: c.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Center(
+                      child: GlassView(fill: 0.6, size: 200, sparkle: true),
+                    ),
+                    const SizedBox(height: 24),
+                    if (sedaEdition) ...[
+                      Text(
+                        l.madeWithLoveFor(sedaName.toUpperCase()),
+                        style: body(13, weight: 600, color: WColors.splash),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
+                      l.welcomeTitle,
+                      style: display(40, color: Colors.white, height: 1.05),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      l.welcomeBody,
+                      style: body(17, color: muted, height: 1.5),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l.nameLabel,
+                      style: body(14, weight: 600, color: Colors.white),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: name,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                      maxLength: 30,
+                      style: body(17, color: WColors.deepWater),
+                      decoration: InputDecoration(
+                        hintText: l.nameHint,
+                        hintStyle: body(17, color: WColors.textSubtle),
+                        filled: true,
+                        fillColor: Colors.white,
+                        counterText: '',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onSubmitted: (_) => onNext(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
-        Text(
-          'MADE WITH ♥ FOR ${friendName.toUpperCase()}',
-          style: body(13, weight: 600, color: WColors.splash),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Meet Wateroo',
-          style: display(40, color: Colors.white, height: 1.05),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Hi $friendName! I’m your thirsty little buddy. Gentle reminders, a '
-          'glass that fills as you drink – and a little surprise every time '
-          'it’s full.',
-          style: body(17, color: const Color(0xFFC8DFEE), height: 1.5),
-        ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         PrimaryButton(
-          label: 'Get started',
+          label: l.getStarted,
           background: WColors.splash,
           foreground: WColors.deepWater,
           onPressed: onNext,
@@ -211,34 +278,28 @@ class _GoalStep extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final VoidCallback onNext;
 
-  static const _presets = [
-    ('Easy start', 'Build the habit first', 1500),
-    ('Everyday', 'A solid daily routine', 2000),
-    ('Active', 'Sport or a warm day', 2500),
-    ('Power', 'Lots of movement', 3000),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
+    final presets = [
+      (l.presetEasy, l.presetEasySub, 1500),
+      (l.presetEveryday, l.presetEverydaySub, 2000),
+      (l.presetActive, l.presetActiveSub, 2500),
+      (l.presetPower, l.presetPowerSub, 3000),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: ListView(
             children: [
-              Text(
-                'How full should your glass get each day?',
-                style: display(30, height: 1.15),
-              ),
+              Text(l.goalQuestion, style: display(30, height: 1.15)),
               const SizedBox(height: 8),
-              Text(
-                'Pick a daily goal. You can change it anytime.',
-                style: body(15, color: WColors.textMuted),
-              ),
+              Text(l.goalSub, style: body(15, color: WColors.textMuted)),
               const SizedBox(height: 20),
               GoalStepper(value: goal, onChanged: onChanged),
               const SizedBox(height: 16),
-              for (final (name, desc, ml) in _presets)
+              for (final (name, desc, ml) in presets)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: _OptionTile(
@@ -246,14 +307,14 @@ class _GoalStep extends StatelessWidget {
                     onTap: () => onChanged(ml),
                     title: name,
                     subtitle: desc,
-                    trailing: '${formatLiters(ml)} L',
+                    trailing: l.litersShort(context.liters(ml)),
                   ),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        PrimaryButton(label: 'Continue', onPressed: onNext),
+        PrimaryButton(label: l.continueButton, onPressed: onNext),
       ],
     );
   }
@@ -261,12 +322,14 @@ class _GoalStep extends StatelessWidget {
 
 class _ReminderStep extends StatelessWidget {
   const _ReminderStep({
+    required this.name,
     required this.every,
     required this.onChanged,
     required this.onAllow,
     required this.onSkip,
   });
 
+  final String name;
   final int every;
   final ValueChanged<int> onChanged;
   final VoidCallback onAllow;
@@ -274,21 +337,22 @@ class _ReminderStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
     const base = ReminderSettings();
+    final preview = name.isEmpty ? l.reminderA : l.reminderANamed(name);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: ListView(
             children: [
-              Text(
-                'When should Wateroo nudge you?',
-                style: display(30, height: 1.15),
-              ),
+              Text(l.remindQuestion, style: display(30, height: 1.15)),
               const SizedBox(height: 8),
               Text(
-                'Between 8 am and 10 pm. Fine-tune everything later in '
-                'Reminders.',
+                l.remindSub(
+                  context.hour(base.fromHour),
+                  context.hour(base.toHour),
+                ),
                 style: body(15, color: WColors.textMuted),
               ),
               const SizedBox(height: 20),
@@ -298,14 +362,20 @@ class _ReminderStep extends StatelessWidget {
                   child: _OptionTile(
                     selected: every == m,
                     onTap: () => onChanged(m),
-                    title: m == 60 ? 'Every hour' : 'Every $m minutes',
-                    subtitle:
-                        'about ${base.copyWith(mode: ReminderMode.custom, intervalMinutes: m).perDay} a day',
+                    title: m == 60 ? l.everyHour : l.everyNMinutes(m),
+                    subtitle: l.aboutPerDay(
+                      base
+                          .copyWith(
+                            mode: ReminderMode.custom,
+                            intervalMinutes: m,
+                          )
+                          .perDay,
+                    ),
                   ),
                 ),
               const SizedBox(height: 8),
               Text(
-                'Your reminders will look like this',
+                l.previewLabel,
                 style: body(13, weight: 600, color: WColors.textSubtle),
               ),
               const SizedBox(height: 8),
@@ -334,7 +404,7 @@ class _ReminderStep extends StatelessWidget {
                         children: [
                           Text('Wateroo', style: body(14, weight: 600)),
                           Text(
-                            reminderMessages.first,
+                            preview,
                             style: body(14, color: WColors.textMuted),
                           ),
                         ],
@@ -347,12 +417,12 @@ class _ReminderStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        PrimaryButton(label: 'Allow notifications', onPressed: onAllow),
+        PrimaryButton(label: l.allowNotifications, onPressed: onAllow),
         TextButton(
           onPressed: onSkip,
           style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           child: Text(
-            'Not now',
+            l.notNow,
             style: body(15, weight: 500, color: WColors.actionBlue),
           ),
         ),
@@ -376,18 +446,21 @@ class _Ready extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
     const muted = Color(0xFFC8DFEE);
+    const base = ReminderSettings();
+    final from = context.hour(base.fromHour), to = context.hour(base.toHour);
     final rows = [
-      ('Daily goal', '${formatMl(goal)} ml'),
+      (l.dailyGoal, '${context.ml(goal)} ml'),
       (
-        'Reminders',
+        l.remindersTitle,
         !remindersOn
-            ? 'Off – turn on anytime'
+            ? l.readyRemindersOff
             : every == 60
-            ? 'Every hour, 8 am – 10 pm'
-            : 'Every $every min, 8 am – 10 pm',
+            ? l.readyEveryHour(from, to)
+            : l.readyEveryN(every, from, to),
       ),
-      ('Level', '1 · ${titleForLevel(1)}'),
+      (l.levelWord, l.levelWithTitle(1, context.levelTitle(1))),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -397,13 +470,13 @@ class _Ready extends StatelessWidget {
             children: [
               const Center(child: GlassView(fill: 0, size: 150)),
               Text(
-                'You’re all set!',
+                l.readyTitle,
                 textAlign: TextAlign.center,
                 style: display(34, color: Colors.white),
               ),
               const SizedBox(height: 8),
               Text(
-                'Your glass is empty and ready. Let’s fill it.',
+                l.readySub,
                 textAlign: TextAlign.center,
                 style: body(16, color: muted),
               ),
@@ -419,6 +492,7 @@ class _Ready extends StatelessWidget {
                     for (final (i, (label, value)) in rows.indexed)
                       Container(
                         constraints: const BoxConstraints(minHeight: 52),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
                           border: i < rows.length - 1
                               ? const Border(
@@ -430,12 +504,18 @@ class _Ready extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
+                            Text(label, style: body(15, color: muted)),
+                            const SizedBox(width: 12),
                             Expanded(
-                              child: Text(label, style: body(15, color: muted)),
-                            ),
-                            Text(
-                              value,
-                              style: body(15, weight: 600, color: Colors.white),
+                              child: Text(
+                                value,
+                                textAlign: TextAlign.end,
+                                style: body(
+                                  15,
+                                  weight: 600,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -456,8 +536,7 @@ class _Ready extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'First badge waiting: log your first glass to unlock '
-                        '“First Glass”.',
+                        l.firstBadgeWaiting(context.badgeName('first_glass')),
                         style: body(14, height: 1.4),
                       ),
                     ),
@@ -469,7 +548,7 @@ class _Ready extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         PrimaryButton(
-          label: 'Start my first glass',
+          label: l.startFirstGlass,
           background: WColors.splash,
           foreground: WColors.deepWater,
           onPressed: onStart,
@@ -524,8 +603,10 @@ class _OptionTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (trailing != null)
+                if (trailing != null) ...[
+                  const SizedBox(width: 8),
                   Text(trailing!, style: body(16, weight: 600)),
+                ],
               ],
             ),
           ),

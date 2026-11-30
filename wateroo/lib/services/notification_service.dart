@@ -1,20 +1,27 @@
+import 'dart:convert';
+import 'dart:ui' show Color, PlatformDispatcher;
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show basicLocaleListResolution;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/app_localizations.dart';
+import '../logic/dates.dart';
 import '../logic/reminders.dart';
 import '../state/app_state.dart';
 
 /// Schedules Wateroo's drink reminders as local notifications.
 ///
-/// Reminders are one-off notifications for today and the next two days.
-/// They are refreshed every time the app opens or something changes.
+/// Reminders are one-off notifications for today and the next two days,
+/// refreshed whenever the app opens or something relevant changes.
 class NotificationService implements ReminderScheduler {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool _ready = false;
+  String? _lastPlan;
 
   /// Local notifications are only wired up for the phone apps.
   bool get _supported =>
@@ -33,7 +40,7 @@ class NotificationService implements ReminderScheduler {
     }
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_wateroo'),
         // Permission is asked for during onboarding, not at app start.
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
@@ -45,7 +52,8 @@ class NotificationService implements ReminderScheduler {
     _ready = true;
   }
 
-  /// Shows the system permission dialog. Returns whether it was granted.
+  /// Shows the system permission dialog (or returns the earlier answer).
+  /// Returns whether notifications are allowed.
   Future<bool> requestPermission() async {
     if (!_ready) return false;
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -62,23 +70,54 @@ class NotificationService implements ReminderScheduler {
     return await ios?.requestPermissions(alert: true, sound: true) ?? false;
   }
 
-  static const _details = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'reminders',
-      'Drink reminders',
-      channelDescription: 'Gentle reminders to drink water',
-      importance: Importance.defaultImportance,
+  /// Texts in the phone's language (falls back to English).
+  static AppLocalizations _texts() => lookupAppLocalizations(
+    basicLocaleListResolution(
+      PlatformDispatcher.instance.locales,
+      AppLocalizations.supportedLocales,
     ),
-    iOS: DarwinNotificationDetails(),
   );
+
+  /// The rotating reminder messages, with the user's name where it fits.
+  static List<String> messages(AppLocalizations l, String name) => [
+    name.isEmpty ? l.reminderA : l.reminderANamed(name),
+    l.reminderC,
+    name.isEmpty ? l.reminderB : l.reminderBNamed(name),
+    l.reminderD,
+  ];
 
   @override
   Future<void> reschedule(
     ReminderSettings settings, {
     required bool goalReachedToday,
     required DateTime now,
+    required String name,
   }) async {
     if (!_ready) return;
+    final l = _texts();
+    // Skip the work when nothing that affects the plan has changed.
+    final plan = jsonEncode([
+      settings.toJson(),
+      goalReachedToday,
+      dayKey(now),
+      name,
+      l.localeName,
+    ]);
+    if (plan == _lastPlan) return;
+    _lastPlan = plan;
+
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'reminders',
+        l.channelName,
+        channelDescription: l.channelDescription,
+        icon: '@drawable/ic_stat_wateroo',
+        color: const Color(0xFF1F8FD1),
+        importance: Importance.defaultImportance,
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+    final texts = messages(l, name);
     await _plugin.cancelAllPendingNotifications();
     final times = upcomingReminders(
       now,
@@ -89,11 +128,18 @@ class NotificationService implements ReminderScheduler {
       await _plugin.zonedSchedule(
         id: i + 1,
         title: 'Wateroo',
-        body: reminderMessages[i % reminderMessages.length],
+        body: texts[i % texts.length],
         scheduledDate: tz.TZDateTime.from(times[i], tz.local),
-        notificationDetails: _details,
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    _lastPlan = null;
+    if (!_ready) return;
+    await _plugin.cancelAllPendingNotifications();
   }
 }

@@ -59,6 +59,8 @@ ThemeData buildTheme() {
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: WColors.deepWater,
+      showCloseIcon: true,
+      closeIconColor: Colors.white,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,

@@ -1,0 +1,9 @@
+# Launch screen while Flutter starts: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#0E2A47"
+  image: assets/branding/splash.png
+  android_12:
+    color: "#0E2A47"
+    image: assets/branding/splash.png
+    icon_background_color: "#0E2A47"
+  web: false

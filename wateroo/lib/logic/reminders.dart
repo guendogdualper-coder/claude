@@ -1,8 +1,6 @@
 /// Reminder settings and the times they produce.
 library;
 
-import '../personal.dart';
-
 enum ReminderMode { hourly, custom }
 
 class ReminderSettings {
@@ -130,11 +128,3 @@ DateTime? nextReminder(
   );
   return list.isEmpty ? null : list.first;
 }
-
-const List<String> reminderMessages = [
-  '$friendName, time to drink water! Your glass is waiting.',
-  'A little water goes a long way, $friendName. Have a drink!',
-  'Wateroo is thirsty – are you? Fill your glass a bit more.',
-  'Quick break, $friendName: one glass of water, then back to it.',
-  'Keep your streak alive – grab a drink! ♥',
-];

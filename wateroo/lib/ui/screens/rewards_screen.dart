@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../config.dart';
 import '../../logic/badges.dart';
 import '../../logic/dates.dart';
-import '../../personal.dart';
 import '../app_scope.dart';
+import '../texts.dart';
 import '../theme.dart';
-import 'today_screen.dart' show LoveNoteCard;
+import 'today_screen.dart' show NoteCard;
 
 class RewardsScreen extends StatelessWidget {
   const RewardsScreen({super.key});
@@ -13,6 +14,7 @@ class RewardsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.stateOf(context);
+    final l = context.l;
     final lvl = state.level;
     final unlocked = state.unlockedBadges;
     final today = state.now;
@@ -20,12 +22,13 @@ class RewardsScreen extends StatelessWidget {
       for (var i = 6; i >= 0; i--)
         DateTime(today.year, today.month, today.day - i),
     ];
+    final notes = state.notesUnlocked;
 
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Text('Rewards', style: display(32)),
+          Text(l.rewardsTitle, style: display(32)),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(20),
@@ -43,7 +46,7 @@ class RewardsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'LEVEL ${lvl.level}',
+                            l.levelLabel(lvl.level),
                             style: body(
                               13,
                               weight: 600,
@@ -51,7 +54,7 @@ class RewardsScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            lvl.title,
+                            context.levelTitle(lvl.level),
                             style: display(26, color: Colors.white),
                           ),
                         ],
@@ -72,13 +75,17 @@ class RewardsScreen extends StatelessWidget {
                     minHeight: 12,
                     backgroundColor: WColors.deepWaterLight,
                     color: WColors.splash,
-                    semanticsLabel: 'XP to next level',
+                    semanticsLabel: l.xpToNextLevel,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '${lvl.xpIntoLevel} / ${lvl.xpForNext} XP · '
-                  '${lvl.xpRemaining} XP to ${lvl.nextTitle}',
+                  l.xpProgress(
+                    lvl.xpIntoLevel,
+                    lvl.xpForNext,
+                    lvl.xpRemaining,
+                    context.levelTitle(lvl.level + 1),
+                  ),
                   style: body(14, color: WColors.onDeepMuted),
                 ),
               ],
@@ -94,36 +101,32 @@ class RewardsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 12,
                   children: [
-                    Expanded(
-                      child: Text(
-                        state.streak == 1
-                            ? '1-day streak'
-                            : '${state.streak}-day streak',
-                        style: display(20),
-                      ),
-                    ),
+                    Text(l.streakTitle(state.streak), style: display(20)),
                     Text(
-                      state.longestStreak == 1
-                          ? 'Best: 1 day'
-                          : 'Best: ${state.longestStreak} days',
+                      l.bestStreak(state.longestStreak),
                       style: body(13, color: WColors.textSubtle),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     for (final d in last7)
-                      _DayDot(
-                        label: dayKey(d) == state.todayKey
-                            ? 'Today'
-                            : weekdayInitial(d),
-                        done: state.goalReachedOn(dayKey(d)),
+                      Expanded(
+                        child: _DayDot(
+                          label: dayKey(d) == state.todayKey
+                              ? l.todayShort
+                              : context.weekdayInitial(d),
+                          semantics: (state.goalReachedOn(dayKey(d))
+                              ? l.dayGoalReached
+                              : l.dayGoalNotReached)(context.shortDate(d)),
+                          done: state.goalReachedOn(dayKey(d)),
+                        ),
                       ),
                   ],
                 ),
@@ -132,12 +135,12 @@ class RewardsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            'Badges · ${unlocked.length} of ${allBadges.length}',
+            l.badgesCount(unlocked.length, badgeIds.length),
             style: body(15, weight: 600),
           ),
           const SizedBox(height: 10),
           // Rows of three; each row grows with its text (large font sizes).
-          for (var i = 0; i < allBadges.length; i += 3)
+          for (var i = 0; i < badgeIds.length; i += 3)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: IntrinsicHeight(
@@ -147,15 +150,10 @@ class RewardsScreen extends StatelessWidget {
                     for (var j = i; j < i + 3; j++) ...[
                       if (j > i) const SizedBox(width: 10),
                       Expanded(
-                        child: j < allBadges.length
+                        child: j < badgeIds.length
                             ? _BadgeTile(
-                                name: allBadges[j].name,
-                                sub: unlocked.containsKey(allBadges[j].id)
-                                    ? shortDateLabel(
-                                        parseDayKey(unlocked[allBadges[j].id]!),
-                                      )
-                                    : allBadges[j].hint,
-                                on: unlocked.containsKey(allBadges[j].id),
+                                id: badgeIds[j],
+                                unlockedOn: unlocked[badgeIds[j]],
                               )
                             : const SizedBox.shrink(),
                       ),
@@ -166,21 +164,23 @@ class RewardsScreen extends StatelessWidget {
             ),
           const SizedBox(height: 10),
           Text(
-            'Notes for $friendName · ${state.notesUnlocked} of ${loveNotes.length}',
+            sedaEdition && state.name.isNotEmpty
+                ? l.notesHeaderFor(state.name, notes, noteCount)
+                : l.notesHeader(notes, noteCount),
             style: body(15, weight: 600),
           ),
           const SizedBox(height: 4),
-          Text(
-            'Every day your glass is full, a new note unlocks.',
-            style: body(13, color: WColors.textSubtle),
-          ),
+          Text(l.notesExplain, style: body(13, color: WColors.textSubtle)),
           const SizedBox(height: 10),
-          for (var i = state.notesUnlocked - 1; i >= 0; i--)
+          for (var i = notes - 1; i >= 0; i--)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: LoveNoteCard(number: i + 1, text: loveNotes[i]),
+              child: NoteCard(
+                title: context.noteTitle(i + 1, state.name),
+                text: context.note(i),
+              ),
             ),
-          if (state.notesUnlocked < loveNotes.length)
+          if (notes < noteCount)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -197,8 +197,9 @@ class RewardsScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Note #${state.notesUnlocked + 1} unlocks when your glass '
-                      'is full${state.goalReachedToday ? ' tomorrow' : ' today'}.',
+                      state.goalReachedToday
+                          ? l.noteLockedTomorrow(notes + 1)
+                          : l.noteLockedToday(notes + 1),
                       style: body(14, color: WColors.textMuted),
                     ),
                   ),
@@ -212,15 +213,20 @@ class RewardsScreen extends StatelessWidget {
 }
 
 class _DayDot extends StatelessWidget {
-  const _DayDot({required this.label, required this.done});
+  const _DayDot({
+    required this.label,
+    required this.semantics,
+    required this.done,
+  });
 
   final String label;
+  final String semantics;
   final bool done;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '$label: ${done ? 'goal reached' : 'goal not reached'}',
+      label: semantics,
       excludeSemantics: true,
       child: Column(
         children: [
@@ -239,7 +245,13 @@ class _DayDot extends StatelessWidget {
                 : null,
           ),
           const SizedBox(height: 6),
-          Text(label, style: body(12, color: WColors.textSubtle)),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: body(12, color: WColors.textSubtle),
+          ),
         ],
       ),
     );
@@ -247,16 +259,21 @@ class _DayDot extends StatelessWidget {
 }
 
 class _BadgeTile extends StatelessWidget {
-  const _BadgeTile({required this.name, required this.sub, required this.on});
+  const _BadgeTile({required this.id, required this.unlockedOn});
 
-  final String name;
-  final String sub;
-  final bool on;
+  final String id;
+  final String? unlockedOn;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
+    final on = unlockedOn != null;
+    final name = context.badgeName(id);
+    final sub = on
+        ? context.shortDate(parseDayKey(unlockedOn!))
+        : context.badgeHint(id);
     return Semantics(
-      label: '$name, ${on ? 'unlocked $sub' : 'locked: $sub'}',
+      label: on ? l.badgeUnlocked(name, sub) : l.badgeLocked(name, sub),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
