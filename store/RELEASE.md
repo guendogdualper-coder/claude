@@ -9,39 +9,33 @@ Alles, was im Code geht, ist erledigt. Diese Liste enthält, was **du** tun muss
 
 ---
 
-## 1. Persönliche Angaben eintragen (15 Min.)
+## 1. Persönliche Angaben ✅
 
-In diesen Dateien stehen gelb markierte Platzhalter wie `[Vor- und Nachname]`:
+Name, Anschrift und E-Mail stehen in `docs/imprint.html` und `docs/privacy.html`.
+Fehlen nur noch Postleitzahl und Ort (gelb markiert, `class="todo"`).
 
-- `docs/imprint.html` – Impressum: Name, Anschrift, E-Mail (Pflicht in Deutschland, § 5 DDG)
-- `docs/privacy.html` – Datenschutzerklärung: dieselben Angaben, Englisch und Deutsch
+## 2. Homepage online stellen
 
-Danach sind die Platzhalter weg, wenn du in den Dateien nach `class="todo"` suchst
-und die `<span class="todo">…</span>` durch deinen Text ersetzt.
+Die Homepage (Ordner `docs/`) bekommt ein eigenes öffentliches Repository, damit
+sie sich nicht mit deinem Spiel „Seelenstein“ in `guendogdualper-coder/claude`
+in die Quere kommt.
 
-**Gut zu wissen:** Name und Anschrift im Impressum sind öffentlich. Wer seine
-Wohnadresse nicht zeigen will, nutzt eine ladungsfähige Geschäftsadresse
-(z. B. einen Impressums-Service).
-
-## 2. Homepage online stellen (10 Min.)
-
-Die Homepage liegt im Ordner `docs/` (Startseite, Datenschutz, Impressum, Hilfe).
-
-1. Branch `claude/zealous-albattani-o3318t` in `main` mergen.
-2. Auf GitHub: Repository → **Settings → Pages** → *Deploy from a branch* →
-   Branch `main`, Ordner `/docs` → Save.
-3. Nach 1–2 Minuten ist sie erreichbar unter
-   `https://guendogdualper-coder.github.io/claude/`
-   (GitHub Pages ist im kostenlosen Plan nur für **öffentliche** Repositories verfügbar.)
+1. Auf GitHub ein **leeres, öffentliches** Repository `wateroo` anlegen
+   (ohne README).
+2. Den Inhalt von `docs/` hochladen (macht Claude, sobald das Repository existiert).
+3. Im neuen Repository: **Settings → Pages** → *Deploy from a branch* →
+   Branch `main`, Ordner `/ (root)` → Save.
+4. Nach 1–2 Minuten ist sie erreichbar unter
+   `https://guendogdualper-coder.github.io/wateroo/`
 
 Diese Adressen sind schon in der App eingetragen (`wateroo/lib/config.dart`):
 
 | Zweck | URL |
 |---|---|
-| Datenschutz | `…/claude/privacy.html` |
-| Impressum | `…/claude/imprint.html` |
-| Support / Hilfe | `…/claude/support.html` |
-| Marketing | `…/claude/` |
+| Datenschutz | `…/wateroo/privacy.html` |
+| Impressum | `…/wateroo/imprint.html` |
+| Support / Hilfe | `…/wateroo/support.html` |
+| Marketing | `…/wateroo/` |
 
 **Eigene Domain später?** Z. B. `wateroo.app`: in `config.dart` `websiteUrl` ändern
 und in GitHub Pages die Custom Domain eintragen.
@@ -138,7 +132,7 @@ Die App sammelt nichts, deshalb sind die Antworten kurz.
 - *Erfassen Sie oder Drittanbieter Daten von dieser App?* → **Nein, wir erfassen keine Daten**
   → Ergebnis: „Keine Daten erfasst“
 - Tracking: **Nein**
-- Datenschutz-URL: `https://guendogdualper-coder.github.io/claude/privacy.html`
+- Datenschutz-URL: `https://guendogdualper-coder.github.io/wateroo/privacy.html`
 
 **Google – Datensicherheit (Data safety):**
 - *Erfasst oder teilt deine App erforderliche Nutzerdaten?* → **Nein**
@@ -172,7 +166,7 @@ Test bei Google Play) oder die APK direkt aufs Handy. Botschaften ändern:
 
 ## 10. Vor dem Absenden noch prüfen
 
-- [ ] Platzhalter in Impressum und Datenschutz ausgefüllt, Homepage online
+- [ ] PLZ und Ort in Impressum und Datenschutz ergänzt, Homepage online
 - [ ] Name „Wateroo“ in Markenregistern geprüft (WIPO, EUIPO, DPMA)
 - [ ] App einmal auf einem echten iPhone und Android-Handy getestet,
       besonders: kommen die Erinnerungen pünktlich?
