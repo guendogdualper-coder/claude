@@ -483,3 +483,28 @@ Wunsch: Die Bilder der Mini-Bosse waren kaum zu erkennen. Sie sollten von vorn z
 - **Im Spiel:** `hstBildUrl` gibt für die Tiere in `HST_BILD_DATEI` den Dateipfad zurück, im 2D- und im 3D-Modus gleich.
   Ein künftiges Tier ohne fertiges Bild bekommt weiter das gebackene 2D-Bild (`hstBildGebacken`).
 - **Unverändert:** Die Tiere in der Spielwelt selbst (2D-Bild bzw. 3D-Modell) sehen aus wie bisher.
+
+## 10. Gezeichnete Bilder der Mini-Bosse (15.94)
+
+Wunsch: Auch mit den Bildern aus 15.93 waren die Mini-Bosse kaum zu erkennen, etwa Mini-Tarkon, Mini-Morvath,
+Mini-Helyra und Mini-Aurun. Die Bilder sollten neu gemacht werden und viel mehr Einzelheiten zeigen.
+
+- **Ursache:** Die 3D-Modelle der Bosse bestehen aus wenigen groben Grundformen. Als kleines Bild bleibt davon nur ein
+  Umriss übrig.
+- **Jetzt:** Jeder der 7 Mini-Bosse hat eine eigene Zeichnung von vorn als SVG in `tools/haustier-svg/<id>.svg`. Sie haben
+  einen dunklen Umriss, Schattierung durch Verläufe, Glanzlichter, große Augen und die Merkmale ihres Bosses:
+
+| Mini-Boss | Merkmale |
+|---|---|
+| Mini-Ignar | Roter Drache mit Hörnern, Flügeln, Bauchschuppen, Flammenschwanz und einem Wölkchen warmer Luft |
+| Mini-Tarkon | Steintitan mit Gewitterwolken-Bart, Blitzkrone, leuchtenden Blitzadern und Steinhammer |
+| Mini-Morrak | Totenschädel mit riesiger, schiefer Krone, Robe mit Goldsaum, Stab mit grüner Kugel und grüner Flamme |
+| Mini-Varnhal | Golem aus geschliffenen lila Kristallen mit leuchtendem Kern und Kristallkrone |
+| Mini-Aurun | Schwebender Geist mit Kapuze, Zackenkrone mit Blättern, leuchtenden Augen und goldenen Seelenlichtern |
+| Mini-Morvath | Riff-Skorpion mit großen Scheren, Stielaugen, Korallenkrone und Stachelschwanz |
+| Mini-Helyra | Marmorkoloss mit Goldbrustplatte, Sonnenstein und Sonnenscheibe hinter dem Kopf |
+
+- **Erzeugen:** `tools/haustier-bilder.js` nimmt das SVG statt des Modells, sobald eins für das Tier da ist. Zuschnitt,
+  Größe 336 × 336, WebP und Silhouette `-d` sind gleich wie bei den anderen Tieren. Die 10 übrigen Haustiere behalten
+  ihre Bilder aus den 3D-Modellen.
+- **Im Spiel:** Die Dateinamen bleiben gleich (`bilder/haustiere/<id>.webp`), deshalb ändert sich am Code nichts.

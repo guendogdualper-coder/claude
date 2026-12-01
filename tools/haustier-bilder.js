@@ -1,6 +1,8 @@
 // Porträts der Haustiere (seit 15.93): zeichnet jedes Haustier aus seinem echten 3D-Modell von vorn (leicht gedreht) in
-// einer eigenen kleinen Bühne mit durchsichtigem Hintergrund – die Mini-Bosse mit dem Modell ihres Bosses (monsterBuild),
-// die anderen mit ihrem Tiermodell (HST_BAU3) – und legt sie als bilder/haustiere/<id>.webp ab, dazu die dunkle
+// einer eigenen kleinen Bühne mit durchsichtigem Hintergrund (Tiermodell HST_BAU3). Seit 15.94 haben die Mini-Bosse
+// gezeichnete Bilder (tools/haustier-svg/<id>.svg: von vorn, mit Umriss, Schattierung und den Merkmalen ihres Bosses –
+// die groben Bossmodelle waren als Bild kaum zu erkennen); liegt dort ein SVG, wird es statt des Modells genommen.
+// Alles wird gleich zugeschnitten und als bilder/haustiere/<id>.webp abgelegt, dazu die dunkle
 // Silhouette für noch nicht gefundene Tiere (<id>-d.webp). Das Spiel zeigt nur diese fertigen Bilder (Sammlung,
 // Steckbrief; auch im 2D-Modus, kein WebGL im Fenster). Nach einer Änderung an einem Modell einfach neu erzeugen.
 // Aufruf: node tools/haustier-bilder.js [URL] [Zielordner]
@@ -101,11 +103,15 @@ const NUR = (process.env.NUR || '').split(',').filter(Boolean);
       cam.lookAt(0, cy, 0);
       cam.updateProjectionMatrix();
       R.render(scene, cam);
+      return fit(c, pad);
+    };
+    // Zuschnitt und Ausgabe aus einem Bild (wird auf RW × RW gezeichnet)
+    function fit(quelle, pad) {
       const big = document.createElement('canvas');
       big.width = RW;
       big.height = RW;
       const bx = big.getContext('2d');
-      bx.drawImage(c, 0, 0);
+      bx.drawImage(quelle, 0, 0, RW, RW);
       const d = bx.getImageData(0, 0, RW, RW).data;
       let x0 = RW, y0 = RW, x1 = -1, y1 = -1, cut = 0;
       for (let y = 0; y < RW; y++) for (let x = 0; x < RW; x++) {
@@ -141,6 +147,13 @@ const NUR = (process.env.NUR || '').split(',').filter(Boolean);
       x.fillStyle = '#6a5e50';
       x.fillRect(0, 0, OW, OW);
       return { webp, dunkel: out.toDataURL('image/webp', 0.9), cut, fill: [(x1 - x0 + 1) / RW, (y1 - y0 + 1) / RW] };
+    }
+    // gezeichnete Bilder (SVG aus tools/haustier-svg): groß zeichnen, dann wie die Modelle zuschneiden
+    window.__hstSvg = async (svg) => {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      await img.decode();
+      return fit(img, 0.05);
     };
   }, OW);
 
@@ -150,7 +163,10 @@ const NUR = (process.env.NUR || '').split(',').filter(Boolean);
     if (NUR.length && !NUR.includes(id)) continue;
     // leicht gedreht (etwa 17°): von vorn, aber mit Tiefe; flache Tiere schräg von oben
     const hoch = { mondmotte: 0.95, laternenkaefer: 0.7, glutsalamander: 0.75 }[id];
-    const r = await p.evaluate(([id, hoch]) => window.__hstShot(id, -0.3, null, hoch), [id, hoch]);
+    const svgDatei = path.join(__dirname, 'haustier-svg', `${id}.svg`);
+    const r = fs.existsSync(svgDatei)
+      ? await p.evaluate((svg) => window.__hstSvg(svg), fs.readFileSync(svgDatei, 'utf8'))
+      : await p.evaluate(([id, hoch]) => window.__hstShot(id, -0.3, null, hoch), [id, hoch]);
     if (r.leer) { console.log('[leer]', id); continue; }
     save(path.join(OUT, `${id}.webp`), r.webp);
     save(path.join(OUT, `${id}-d.webp`), r.dunkel);

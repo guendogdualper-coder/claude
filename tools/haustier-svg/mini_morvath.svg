@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Mini-Morvath: Riffkönig – Riff-Skorpion mit großen Scheren, Stachelschwanz über dem Kopf und Korallenkrone -->
+  <defs>
+    <linearGradient id="panzer" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7cc8f2"/><stop offset=".5" stop-color="#3b8fc7"/><stop offset="1" stop-color="#1b4f7c"/>
+    </linearGradient>
+    <linearGradient id="unten" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8f1fb"/><stop offset="1" stop-color="#8fc7e6"/>
+    </linearGradient>
+    <linearGradient id="koralle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb08f"/><stop offset="1" stop-color="#e5503a"/>
+    </linearGradient>
+    <linearGradient id="stachel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe07a"/><stop offset="1" stop-color="#e2861a"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="256" cy="476" rx="160" ry="20" fill="#000" opacity=".35"/>
+  <!-- Beine -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#21150f" stroke-width="18">
+      <path d="M190 382 L140 398 L122 442"/><path d="M196 400 L160 430 L150 468"/><path d="M208 414 L190 452 L188 476"/>
+      <path d="M322 382 L372 398 L390 442"/><path d="M316 400 L352 430 L362 468"/><path d="M304 414 L322 452 L324 476"/>
+    </g>
+    <g stroke="#2f7fb6" stroke-width="10">
+      <path d="M190 382 L140 398 L122 442"/><path d="M196 400 L160 430 L150 468"/><path d="M208 414 L190 452 L188 476"/>
+      <path d="M322 382 L372 398 L390 442"/><path d="M316 400 L352 430 L362 468"/><path d="M304 414 L322 452 L324 476"/>
+    </g>
+  </g>
+  <!-- Schwanz: Glieder vom Rücken über den Kopf, Stachel nach vorn -->
+  <g stroke="#21150f" stroke-width="6" fill="url(#panzer)">
+    <ellipse cx="318" cy="318" rx="34" ry="30"/><ellipse cx="352" cy="264" rx="31" ry="28"/><ellipse cx="370" cy="206" rx="28" ry="25"/>
+    <ellipse cx="362" cy="152" rx="25" ry="23"/><ellipse cx="334" cy="114" rx="22" ry="20"/><ellipse cx="298" cy="98" rx="19" ry="17"/>
+  </g>
+  <g fill="#fff" opacity=".35">
+    <ellipse cx="344" cy="254" rx="12" ry="6"/><ellipse cx="362" cy="196" rx="11" ry="5"/><ellipse cx="354" cy="144" rx="10" ry="5"/><ellipse cx="328" cy="106" rx="8" ry="4"/>
+  </g>
+  <path d="M286 96 C262 86 244 98 240 122 C256 108 272 108 288 114 Z" fill="url(#stachel)" stroke="#21150f" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Scheren mit Armen -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M182 356 C156 342 140 322 132 300" stroke="#21150f" stroke-width="28"/><path d="M182 356 C156 342 140 322 132 300" stroke="#3b8fc7" stroke-width="18"/>
+    <path d="M330 356 C356 342 372 322 380 300" stroke="#21150f" stroke-width="28"/><path d="M330 356 C356 342 372 322 380 300" stroke="#3b8fc7" stroke-width="18"/>
+  </g>
+  <g stroke="#21150f" stroke-width="7" stroke-linejoin="round" fill="url(#panzer)">
+    <path d="M132 306 C88 306 66 266 78 226 C88 196 122 186 140 204 C126 216 120 236 128 252 C140 236 162 234 174 248 C170 280 154 306 132 306 Z"/>
+    <path d="M380 306 C424 306 446 266 434 226 C424 196 390 186 372 204 C386 216 392 236 384 252 C372 236 350 234 338 248 C342 280 358 306 380 306 Z"/>
+  </g>
+  <g fill="#bfe6f8" stroke="#21150f" stroke-width="4" stroke-linejoin="round">
+    <path d="M140 204 C132 196 124 194 116 196 C122 202 126 210 128 218 Z"/><path d="M372 204 C380 196 388 194 396 196 C390 202 386 210 384 218 Z"/>
+  </g>
+  <ellipse cx="100" cy="240" rx="12" ry="20" fill="#fff" opacity=".35" transform="rotate(20 100 240)"/>
+  <ellipse cx="414" cy="240" rx="12" ry="20" fill="#fff" opacity=".25" transform="rotate(-20 414 240)"/>
+  <!-- Rückenpanzer -->
+  <ellipse cx="256" cy="370" rx="120" ry="72" fill="url(#panzer)" stroke="#21150f" stroke-width="7"/>
+  <g fill="none" stroke="#1b4f7c" stroke-width="5" stroke-linecap="round">
+    <path d="M160 352 Q256 320 352 352"/><path d="M146 380 Q256 350 366 380"/>
+  </g>
+  <path d="M166 396 Q256 448 346 396 Q256 424 166 396 Z" fill="url(#unten)" stroke="#21150f" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#e8f6fb" stroke="#21150f" stroke-width="3">
+    <circle cx="190" cy="370" r="8"/><circle cx="208" cy="384" r="5"/><circle cx="326" cy="364" r="7"/><circle cx="342" cy="380" r="5"/>
+  </g>
+  <g fill="#21150f"><circle cx="190" cy="370" r="3"/><circle cx="326" cy="364" r="2.5"/></g>
+  <ellipse cx="214" cy="336" rx="32" ry="10" fill="#fff" opacity=".3" transform="rotate(-10 214 336)"/>
+  <!-- Kopf -->
+  <path d="M192 334 C192 296 222 278 256 278 C290 278 320 296 320 334 Z" fill="url(#panzer)" stroke="#21150f" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M232 318 Q256 332 280 318" fill="none" stroke="#21150f" stroke-width="5" stroke-linecap="round"/>
+  <!-- Korallenkrone zwischen den Augen -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 282 L256 232 M256 254 L234 224 M256 248 L280 218 M234 224 L228 200 M234 224 L216 214 M280 218 L292 196 M280 218 L298 214 M256 232 L252 208" stroke="#21150f" stroke-width="15"/>
+    <path d="M256 282 L256 232 M256 254 L234 224 M256 248 L280 218 M234 224 L228 200 M234 224 L216 214 M280 218 L292 196 M280 218 L298 214 M256 232 L252 208" stroke="url(#koralle)" stroke-width="8"/>
+  </g>
+  <g fill="#fff8f0" stroke="#21150f" stroke-width="3"><circle cx="228" cy="198" r="6"/><circle cx="292" cy="194" r="6"/><circle cx="252" cy="206" r="5"/></g>
+  <!-- Stielaugen -->
+  <g stroke="#21150f" stroke-width="5">
+    <rect x="212" y="246" width="13" height="48" rx="6" fill="#2f7fb6"/><rect x="287" y="246" width="13" height="48" rx="6" fill="#2f7fb6"/>
+    <circle cx="218" cy="240" r="22" fill="#fff"/><circle cx="294" cy="240" r="22" fill="#fff"/>
+  </g>
+  <circle cx="221" cy="243" r="12" fill="#14212c"/><circle cx="291" cy="243" r="12" fill="#14212c"/>
+  <circle cx="214" cy="235" r="5" fill="#fff"/><circle cx="286" cy="235" r="5" fill="#fff"/>
+  <!-- Bläschen -->
+  <g fill="none" stroke="#bfe6f8" stroke-width="4"><circle cx="424" cy="140" r="11"/><circle cx="440" cy="110" r="7"/><circle cx="86" cy="150" r="8"/></g>
+</svg>
