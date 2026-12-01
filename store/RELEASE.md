@@ -12,7 +12,7 @@ Alles, was im Code geht, ist erledigt. Diese Liste enthält, was **du** tun muss
 ## 1. Persönliche Angaben ✅
 
 Name, Anschrift und E-Mail stehen in `docs/imprint.html` und `docs/privacy.html`.
-Fehlen nur noch Postleitzahl und Ort (gelb markiert, `class="todo"`).
+Alles ausgefüllt.
 
 ## 2. Homepage online stellen
 
@@ -151,7 +151,7 @@ Die App sammelt nichts, deshalb sind die Antworten kurz.
 
 ## 9. Vor dem Absenden noch prüfen
 
-- [ ] PLZ und Ort in Impressum und Datenschutz ergänzt, Homepage online
+- [ ] Homepage online
 - [ ] Name „Wateroo“ in Markenregistern geprüft (WIPO, EUIPO, DPMA)
 - [ ] App einmal auf einem echten iPhone und Android-Handy getestet,
       besonders: kommen die Erinnerungen pünktlich?
