@@ -335,7 +335,6 @@ class _CelebrationSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final name = AppScope.stateOf(context).name;
     final lines = <(IconData, String, String)>[
       if (result.goalJustReached)
         (
@@ -392,7 +391,7 @@ class _CelebrationSheet extends StatelessWidget {
             if (result.noteIndex != null) ...[
               const SizedBox(height: 12),
               NoteCard(
-                title: context.noteTitle(result.noteIndex! + 1, name),
+                title: context.noteTitle(result.noteIndex! + 1),
                 text: context.note(result.noteIndex!),
               ),
             ],

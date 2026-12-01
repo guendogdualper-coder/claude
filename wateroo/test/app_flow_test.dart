@@ -53,10 +53,9 @@ void main() {
       ),
     );
 
-    // 1 Welcome: the public build asks for a name and has no dedication.
+    // 1 Welcome: asks for an optional name.
     expect(find.text('Meet Wateroo'), findsOneWidget);
-    expect(find.textContaining('FOR SEDA'), findsNothing);
-    await tester.enterText(find.byType(TextField), 'Seda');
+    await tester.enterText(find.byType(TextField), 'Alex');
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
@@ -74,7 +73,7 @@ void main() {
 
     // 3 Reminders: the preview uses the name; every 30 minutes; allow
     expect(
-      find.text('Seda, time to drink water! Your glass is waiting.'),
+      find.text('Alex, time to drink water! Your glass is waiting.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Every 30 minutes'));
@@ -90,12 +89,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(state.onboarded, isTrue);
-    expect(state.name, 'Seda');
+    expect(state.name, 'Alex');
     expect(state.goalMl, 1000);
     expect(state.reminders.everyMinutes, 30);
 
     // Today greets by name
-    expect(find.text('Good morning, Seda'), findsOneWidget);
+    expect(find.text('Good morning, Alex'), findsOneWidget);
     expect(find.text('0 ml'), findsOneWidget);
 
     // First drink unlocks a badge → celebration sheet

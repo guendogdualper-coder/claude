@@ -6,10 +6,10 @@ WhatsApp-Status.
 
 | Zeit | Bild | Ton |
 |---|---|---|
-| 0–2 s | Seda am Tisch, Handy vibriert, Benachrichtigung „Seda, time to drink water!" | Vibration, Benachrichtigungston |
+| 0–2 s | Eine Frau am Tisch, Handy vibriert, Benachrichtigung „Time to drink water!" | Vibration, Benachrichtigungston |
 | 2–5,4 s | Sie greift zum Glas und trinkt | Glas-Klirren, vier Schlucke, kleines Funkeln |
 | 5,4–8,2 s | Kreis-Übergang in die App: +500 ml, das Glas füllt sich, Liebesbotschaft #1 | Whoosh, Tippen, aufsteigende Blubberblasen, Erfolgston |
-| 8,2–10 s | Logo, „Your thirsty little buddy.", „Made with ♥ for Seda" | Akkord und Funkeln |
+| 8,2–10 s | Logo, „Your thirsty little buddy.", „Free · No ads · No tracking" | Akkord und Funkeln |
 
 Alles ist selbst gezeichnet und selbst erzeugt: keine fremden Bilder, Videos
 oder Sounds.

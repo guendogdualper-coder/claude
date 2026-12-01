@@ -22,20 +22,9 @@ Voraussetzung: [Flutter](https://docs.flutter.dev/get-started/install) 3.50 oder
 ```bash
 cd wateroo
 flutter pub get
-flutter run                                   # öffentliche Version
-flutter run --dart-define=SEDA_EDITION=true   # Seda-Version
-flutter test                                  # alle Tests
+flutter run     # auf angeschlossenem Handy oder Emulator
+flutter test    # alle Tests
 ```
-
-## Zwei Varianten aus einem Code
-
-| | Öffentliche Version (Store) | Seda-Version |
-|---|---|---|
-| Name | fragt im Onboarding | „Seda“ vorausgefüllt |
-| Botschaften | allgemeine, motivierende (übersetzt) | Liebesbotschaften aus `lib/personal.dart` |
-| „Made with ♥ for Seda“ | in den Einstellungen | im Onboarding und in den Einstellungen |
-
-Umschalten mit `--dart-define=SEDA_EDITION=true` (siehe `lib/config.dart`).
 
 ## Aufbau
 
@@ -46,8 +35,7 @@ Umschalten mit `--dart-define=SEDA_EDITION=true` (siehe `lib/config.dart`).
 | `lib/services/notification_service.dart` | Plant die Erinnerungen (in der Handy-Sprache) |
 | `lib/l10n/app_*.arb` | Alle Texte, eine Datei pro Sprache |
 | `lib/ui/` | Theme, das animierte Glas, Texte/Formate (`texts.dart`) und die Screens |
-| `lib/config.dart` | Version, Homepage-Links, Seda-Schalter |
-| `lib/personal.dart` | Sedas Name und Liebesbotschaften |
+| `lib/config.dart` | Version und Homepage-Links |
 | `assets/branding/` | App-Icon, Android-Icon-Ebenen, Startbildschirm |
 | `test/` | Logik, Zustand, kompletter Ablauf und alle Sprachen auf kleinem Handy |
 

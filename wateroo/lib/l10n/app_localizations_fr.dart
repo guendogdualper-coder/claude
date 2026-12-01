@@ -127,11 +127,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String noteTitleFor(int number, String name) {
-    return 'Petit mot n° $number pour $name';
-  }
-
-  @override
   String get dailyGoal => 'Objectif du jour';
 
   @override
@@ -293,11 +288,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String notesHeaderFor(String name, int count, int total) {
-    return 'Petits mots pour $name · $count sur $total';
-  }
-
-  @override
   String get notesExplain =>
       'Chaque jour où ton verre est plein, un nouveau petit mot se débloque.';
 
@@ -408,11 +398,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get note10 =>
       'Dix verres pleins. Tu deviens une vraie Légende Wateroo.';
-
-  @override
-  String madeWithLoveFor(String name) {
-    return 'FAIT AVEC ♥ POUR $name';
-  }
 
   @override
   String get welcomeTitle => 'Voici Wateroo';
@@ -616,11 +601,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get delete => 'Supprimer';
-
-  @override
-  String dedication(String name) {
-    return 'Fait avec ♥ pour $name';
-  }
 
   @override
   String get linkFailed => 'Impossible d’ouvrir la page. Réessaie plus tard.';

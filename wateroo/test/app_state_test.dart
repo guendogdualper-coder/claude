@@ -170,7 +170,7 @@ void main() {
   test('everything is saved and restored', () async {
     final s = await makeState();
     await s.completeOnboarding(
-      name: '  Seda ',
+      name: '  Alex ',
       goalMl: 2500,
       reminders: const ReminderSettings(
         mode: ReminderMode.custom,
@@ -178,11 +178,11 @@ void main() {
       ),
     );
     await s.addDrink(250);
-    expect(scheduler.lastName, 'Seda');
+    expect(scheduler.lastName, 'Alex');
 
     final restored = await makeState();
     expect(restored.onboarded, isTrue);
-    expect(restored.name, 'Seda');
+    expect(restored.name, 'Alex');
     expect(restored.goalMl, 2500);
     expect(restored.todayMl, 250);
     expect(restored.totalXp, 10);
@@ -191,7 +191,7 @@ void main() {
   });
 
   test('delete all data starts over', () async {
-    final s = await onboarded(name: 'Seda');
+    final s = await onboarded(name: 'Alex');
     await s.addDrink(500);
     await s.deleteAllData();
     expect(s.onboarded, isFalse);

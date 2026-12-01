@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
-import '../../personal.dart';
 import '../app_scope.dart';
 import '../texts.dart';
 import '../theme.dart';
@@ -91,13 +90,6 @@ class SettingsScreen extends StatelessWidget {
               child: Text(
                 l.version(appVersion),
                 style: body(13, color: WColors.textSubtle),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Center(
-              child: Text(
-                l.dedication(sedaName),
-                style: body(13, color: const Color(0xFFB0284F)),
               ),
             ),
           ],

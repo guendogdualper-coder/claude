@@ -1,70 +1,147 @@
 {
   "@@locale": "en",
-
   "tabToday": "Today",
   "tabReminders": "Reminders",
   "tabRewards": "Rewards",
-
   "greetingMorning": "Good morning",
   "greetingAfternoon": "Good afternoon",
   "greetingEvening": "Good evening",
   "greetingNight": "Still up",
   "greetingWithName": "{greeting}, {name}",
-  "@greetingWithName": { "placeholders": { "greeting": { "type": "String" }, "name": { "type": "String" } } },
-
+  "@greetingWithName": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "todayTitle": "Today",
   "levelChip": "Level {level}",
-  "@levelChip": { "placeholders": { "level": { "type": "int" } } },
+  "@levelChip": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
   "streakChip": "{count, plural, =0{Start a streak today} =1{1-day streak} other{{count}-day streak}}",
-  "@streakChip": { "placeholders": { "count": { "type": "int" } } },
+  "@streakChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "remindersOffChip": "Reminders off",
   "noRemindersPlanned": "No reminders planned",
   "doneForToday": "Done for today",
   "nextReminder": "Next reminder {time}",
-  "@nextReminder": { "placeholders": { "time": { "type": "String" } } },
+  "@nextReminder": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "ofGoal": "of {goal} ml · {percent}%",
-  "@ofGoal": { "description": "Below the amount drunk today, e.g. 'of 2,000 ml · 63%'.", "placeholders": { "goal": { "type": "String" }, "percent": { "type": "int" } } },
+  "@ofGoal": {
+    "description": "Below the amount drunk today, e.g. 'of 2,000 ml · 63%'.",
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "editGoal": "Edit daily goal",
   "glassFullGreatJob": "Glass full! Great job.",
   "addDrink": "Add a drink",
   "undoLast": "Undo last",
   "drinkLogged": "+{ml} ml · +{xp} XP",
-  "@drinkLogged": { "placeholders": { "ml": { "type": "String" }, "xp": { "type": "int" } } },
+  "@drinkLogged": {
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      },
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
   "undo": "Undo",
   "glassSemantics": "Glass {percent}% full",
-  "@glassSemantics": { "placeholders": { "percent": { "type": "int" } } },
-
+  "@glassSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "celebrateGlassFull": "Glass full!",
   "celebrateGlassFullSub": "Daily goal reached · +{xp} XP bonus",
-  "@celebrateGlassFullSub": { "placeholders": { "xp": { "type": "int" } } },
+  "@celebrateGlassFullSub": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
   "celebrateLevelUp": "Level up!",
   "celebrateLevelUpSub": "Level {level} · {title}",
-  "@celebrateLevelUpSub": { "placeholders": { "level": { "type": "int" }, "title": { "type": "String" } } },
+  "@celebrateLevelUpSub": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "celebrateNewBadge": "New badge",
   "keepGoing": "Keep going",
   "noteTitle": "Note #{number}",
-  "@noteTitle": { "placeholders": { "number": { "type": "int" } } },
-  "noteTitleFor": "Note #{number} for {name}",
-  "@noteTitleFor": { "placeholders": { "number": { "type": "int" }, "name": { "type": "String" } } },
-
+  "@noteTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "dailyGoal": "Daily goal",
   "mlPerDay": "ml per day",
   "save": "Save",
   "cancel": "Cancel",
   "decreaseGoal": "Decrease by 250 ml",
   "increaseGoal": "Increase by 250 ml",
-
   "remindersTitle": "Reminders",
   "remindMeToDrink": "Remind me to drink",
   "remindersPerDay": "{count, plural, =1{About 1 reminder a day} other{About {count} reminders a day}}",
-  "@remindersPerDay": { "placeholders": { "count": { "type": "int" } } },
+  "@remindersPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "remindersAreOff": "Reminders are off",
   "howOften": "How often",
   "everyHour": "Every hour",
   "customInterval": "Custom",
   "everyMinutesLabel": "Every … minutes",
   "minutesShort": "{count} min",
-  "@minutesShort": { "placeholders": { "count": { "type": "int" } } },
+  "@minutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "activeHours": "Active hours",
   "fromLabel": "From",
   "untilLabel": "Until",
@@ -75,38 +152,127 @@
   "pauseWhenFull": "Pause when glass is full",
   "pauseWhenFullSub": "No more reminders once you reach your goal",
   "notificationsBlocked": "Notifications are turned off for Wateroo. You can allow them in your phone's settings.",
-
   "rewardsTitle": "Rewards",
   "levelLabel": "LEVEL {level}",
-  "@levelLabel": { "placeholders": { "level": { "type": "int" } } },
+  "@levelLabel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
   "xpProgress": "{current} / {total} XP · {remaining} XP to {next}",
-  "@xpProgress": { "placeholders": { "current": { "type": "int" }, "total": { "type": "int" }, "remaining": { "type": "int" }, "next": { "type": "String" } } },
+  "@xpProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
   "xpToNextLevel": "XP to next level",
   "streakTitle": "{count, plural, =0{No streak yet} =1{1-day streak} other{{count}-day streak}}",
-  "@streakTitle": { "placeholders": { "count": { "type": "int" } } },
+  "@streakTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bestStreak": "{count, plural, =1{Best: 1 day} other{Best: {count} days}}",
-  "@bestStreak": { "placeholders": { "count": { "type": "int" } } },
+  "@bestStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "todayShort": "Today",
   "dayGoalReached": "{day}: goal reached",
-  "@dayGoalReached": { "placeholders": { "day": { "type": "String" } } },
+  "@dayGoalReached": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "dayGoalNotReached": "{day}: goal not reached",
-  "@dayGoalNotReached": { "placeholders": { "day": { "type": "String" } } },
+  "@dayGoalNotReached": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "badgesCount": "Badges · {count} of {total}",
-  "@badgesCount": { "placeholders": { "count": { "type": "int" }, "total": { "type": "int" } } },
+  "@badgesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "badgeUnlocked": "{name}, unlocked {date}",
-  "@badgeUnlocked": { "placeholders": { "name": { "type": "String" }, "date": { "type": "String" } } },
+  "@badgeUnlocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "badgeLocked": "{name}, locked: {hint}",
-  "@badgeLocked": { "placeholders": { "name": { "type": "String" }, "hint": { "type": "String" } } },
+  "@badgeLocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
   "notesHeader": "Notes · {count} of {total}",
-  "@notesHeader": { "placeholders": { "count": { "type": "int" }, "total": { "type": "int" } } },
-  "notesHeaderFor": "Notes for {name} · {count} of {total}",
-  "@notesHeaderFor": { "placeholders": { "name": { "type": "String" }, "count": { "type": "int" }, "total": { "type": "int" } } },
+  "@notesHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "notesExplain": "Every day your glass is full, a new note unlocks.",
   "noteLockedToday": "Note #{number} unlocks when your glass is full today.",
-  "@noteLockedToday": { "placeholders": { "number": { "type": "int" } } },
+  "@noteLockedToday": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "noteLockedTomorrow": "Note #{number} unlocks when your glass is full tomorrow.",
-  "@noteLockedTomorrow": { "placeholders": { "number": { "type": "int" } } },
-
+  "@noteLockedTomorrow": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "badgeFirstGlass": "First Glass",
   "badgeFirstGlassHint": "Log your first drink",
   "badgeGlassFull": "Glass Full",
@@ -119,7 +285,6 @@
   "badgeStreak7Hint": "Goal 7 days in a row",
   "badgeStreak30": "30-Day Legend",
   "badgeStreak30Hint": "Goal 30 days in a row",
-
   "level1": "Tiny Drop",
   "level2": "Little Splash",
   "level3": "First Wave",
@@ -129,7 +294,6 @@
   "level7": "River Runner",
   "level8": "Ocean Keeper",
   "level9": "Wateroo Legend",
-
   "note1": "You did it! Glass full – and you took care of yourself today.",
   "note2": "Hydrated and happy. That's a great day.",
   "note3": "Two days of full glasses. A habit is starting.",
@@ -140,9 +304,6 @@
   "note8": "Water: the easiest win of the day – and you got it.",
   "note9": "Nine days! Wateroo is proud of you.",
   "note10": "Ten full glasses. You're a real Wateroo Legend in the making.",
-
-  "madeWithLoveFor": "MADE WITH ♥ FOR {name}",
-  "@madeWithLoveFor": { "placeholders": { "name": { "type": "String" } } },
   "welcomeTitle": "Meet Wateroo",
   "welcomeBody": "Your thirsty little buddy. Gentle reminders, a glass that fills as you drink – and a little surprise every time it's full.",
   "nameLabel": "What should Wateroo call you?",
@@ -150,7 +311,16 @@
   "getStarted": "Get started",
   "back": "Back",
   "stepOf": "Step {step} of {total}",
-  "@stepOf": { "placeholders": { "step": { "type": "int" }, "total": { "type": "int" } } },
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "goalQuestion": "How full should your glass get each day?",
   "goalSub": "Pick a daily goal. You can change it anytime.",
   "presetEasy": "Easy start",
@@ -163,14 +333,41 @@
   "presetPowerSub": "Lots of movement",
   "continueButton": "Continue",
   "litersShort": "{liters} L",
-  "@litersShort": { "placeholders": { "liters": { "type": "String" } } },
+  "@litersShort": {
+    "placeholders": {
+      "liters": {
+        "type": "String"
+      }
+    }
+  },
   "remindQuestion": "When should Wateroo remind you?",
   "remindSub": "Between {from} and {to}. You can fine-tune this later in Reminders.",
-  "@remindSub": { "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } } },
+  "@remindSub": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "everyNMinutes": "Every {count} minutes",
-  "@everyNMinutes": { "placeholders": { "count": { "type": "int" } } },
+  "@everyNMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "aboutPerDay": "{count, plural, =1{about 1 a day} other{about {count} a day}}",
-  "@aboutPerDay": { "placeholders": { "count": { "type": "int" } } },
+  "@aboutPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "previewLabel": "Your reminders will look like this",
   "allowNotifications": "Allow notifications",
   "notNow": "Not now",
@@ -178,27 +375,73 @@
   "readySub": "Your glass is empty and ready. Let's fill it.",
   "readyRemindersOff": "Off – turn on anytime",
   "readyEveryHour": "Every hour, {from} – {to}",
-  "@readyEveryHour": { "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } } },
+  "@readyEveryHour": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "readyEveryN": "Every {count} min, {from} – {to}",
-  "@readyEveryN": { "placeholders": { "count": { "type": "int" }, "from": { "type": "String" }, "to": { "type": "String" } } },
+  "@readyEveryN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "levelWord": "Level",
   "levelWithTitle": "{level} · {title}",
-  "@levelWithTitle": { "placeholders": { "level": { "type": "int" }, "title": { "type": "String" } } },
+  "@levelWithTitle": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "firstBadgeWaiting": "First badge waiting: log your first glass to unlock “{badge}”.",
-  "@firstBadgeWaiting": { "placeholders": { "badge": { "type": "String" } } },
+  "@firstBadgeWaiting": {
+    "placeholders": {
+      "badge": {
+        "type": "String"
+      }
+    }
+  },
   "startFirstGlass": "Start my first glass",
-
   "reminderA": "Time to drink water! Your glass is waiting.",
   "reminderANamed": "{name}, time to drink water! Your glass is waiting.",
-  "@reminderANamed": { "placeholders": { "name": { "type": "String" } } },
+  "@reminderANamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "reminderB": "A glass of water now? Your future self says thanks.",
   "reminderBNamed": "{name}, a glass of water now? Your future self says thanks.",
-  "@reminderBNamed": { "placeholders": { "name": { "type": "String" } } },
+  "@reminderBNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "reminderC": "Keep your streak alive – grab a drink!",
   "reminderD": "Quick break: one glass of water, then back to it.",
   "channelName": "Drink reminders",
   "channelDescription": "Gentle reminders to drink water",
-
   "settingsTitle": "Settings",
   "yourName": "Your name",
   "nameNotSet": "Not set",
@@ -207,12 +450,16 @@
   "dataNote": "All your data stays on this device. Wateroo has no account, no ads and no tracking.",
   "medicalDisclaimer": "Wateroo helps you build a drinking habit. It is not a medical app – if you have health questions, please ask a doctor.",
   "version": "Version {version}",
-  "@version": { "placeholders": { "version": { "type": "String" } } },
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAllData": "Delete all data",
   "deleteConfirmTitle": "Delete all data?",
   "deleteConfirmBody": "Your progress, badges and settings will be removed from this device. This can't be undone.",
   "delete": "Delete",
-  "dedication": "Made with ♥ for {name}",
-  "@dedication": { "placeholders": { "name": { "type": "String" } } },
   "linkFailed": "Couldn't open the page. Please try again later."
 }

@@ -1,10 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../config.dart';
 import '../l10n/app_localizations.dart';
 import '../logic/levels.dart';
-import '../personal.dart';
 
 /// Translated texts and locale-aware formatting used across the screens.
 extension WaterooTexts on BuildContext {
@@ -33,7 +31,7 @@ extension WaterooTexts on BuildContext {
   String weekdayInitial(DateTime d) =>
       MaterialLocalizations.of(this).narrowWeekdays[d.weekday % 7];
 
-  /// "Good morning" or "Good morning, Seda".
+  /// "Good morning" or "Good morning, Alex".
   String greeting(DateTime now, String name) {
     final h = now.hour;
     final part = h < 5
@@ -79,9 +77,8 @@ extension WaterooTexts on BuildContext {
     _ => l.badgeStreak30Hint,
   };
 
-  /// The daily note [index] (0-based). The Seda edition uses her love notes.
+  /// The daily note [index] (0-based).
   String note(int index) {
-    if (sedaEdition) return sedaLoveNotes[index];
     return [
       l.note1,
       l.note2,
@@ -96,8 +93,6 @@ extension WaterooTexts on BuildContext {
     ][index];
   }
 
-  /// "Note #3" or, in the Seda edition, "Note #3 for Seda".
-  String noteTitle(int number, String name) => sedaEdition && name.isNotEmpty
-      ? l.noteTitleFor(number, name)
-      : l.noteTitle(number);
+  /// "Note #3".
+  String noteTitle(int number) => l.noteTitle(number);
 }

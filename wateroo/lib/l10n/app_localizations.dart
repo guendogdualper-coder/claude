@@ -288,12 +288,6 @@ abstract class AppLocalizations {
   /// **'Note #{number}'**
   String noteTitle(int number);
 
-  /// No description provided for @noteTitleFor.
-  ///
-  /// In en, this message translates to:
-  /// **'Note #{number} for {name}'**
-  String noteTitleFor(int number, String name);
-
   /// No description provided for @dailyGoal.
   ///
   /// In en, this message translates to:
@@ -522,12 +516,6 @@ abstract class AppLocalizations {
   /// **'Notes · {count} of {total}'**
   String notesHeader(int count, int total);
 
-  /// No description provided for @notesHeaderFor.
-  ///
-  /// In en, this message translates to:
-  /// **'Notes for {name} · {count} of {total}'**
-  String notesHeaderFor(String name, int count, int total);
-
   /// No description provided for @notesExplain.
   ///
   /// In en, this message translates to:
@@ -731,12 +719,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ten full glasses. You\'re a real Wateroo Legend in the making.'**
   String get note10;
-
-  /// No description provided for @madeWithLoveFor.
-  ///
-  /// In en, this message translates to:
-  /// **'MADE WITH ♥ FOR {name}'**
-  String madeWithLoveFor(String name);
 
   /// No description provided for @welcomeTitle.
   ///
@@ -1067,12 +1049,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get delete;
-
-  /// No description provided for @dedication.
-  ///
-  /// In en, this message translates to:
-  /// **'Made with ♥ for {name}'**
-  String dedication(String name);
 
   /// No description provided for @linkFailed.
   ///

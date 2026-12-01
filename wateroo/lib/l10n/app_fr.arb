@@ -1,16 +1,13 @@
 {
   "@@locale": "fr",
-
   "tabToday": "Aujourd’hui",
   "tabReminders": "Rappels",
   "tabRewards": "Trophées",
-
   "greetingMorning": "Bonjour",
   "greetingAfternoon": "Bon après-midi",
   "greetingEvening": "Bonsoir",
   "greetingNight": "Encore debout",
   "greetingWithName": "{greeting}, {name}",
-
   "todayTitle": "Aujourd’hui",
   "levelChip": "Niveau {level}",
   "streakChip": "{count, plural, =0{Lance ta série} =1{Série de 1 jour} other{Série de {count} jours}}",
@@ -26,7 +23,6 @@
   "drinkLogged": "+{ml} ml · +{xp} XP",
   "undo": "Annuler",
   "glassSemantics": "Verre plein à {percent} %",
-
   "celebrateGlassFull": "Verre plein !",
   "celebrateGlassFullSub": "Objectif du jour atteint · bonus de +{xp} XP",
   "celebrateLevelUp": "Niveau supérieur !",
@@ -34,15 +30,12 @@
   "celebrateNewBadge": "Nouveau badge",
   "keepGoing": "Continue comme ça",
   "noteTitle": "Petit mot n° {number}",
-  "noteTitleFor": "Petit mot n° {number} pour {name}",
-
   "dailyGoal": "Objectif du jour",
   "mlPerDay": "ml par jour",
   "save": "Enregistrer",
   "cancel": "Annuler",
   "decreaseGoal": "Diminuer de 250 ml",
   "increaseGoal": "Augmenter de 250 ml",
-
   "remindersTitle": "Rappels",
   "remindMeToDrink": "Me rappeler de boire",
   "remindersPerDay": "{count, plural, =0{Aucun rappel par jour} =1{Environ 1 rappel par jour} other{Environ {count} rappels par jour}}",
@@ -62,7 +55,6 @@
   "pauseWhenFull": "Pause quand le verre est plein",
   "pauseWhenFullSub": "Plus de rappels une fois ton objectif atteint",
   "notificationsBlocked": "Les notifications sont désactivées pour Wateroo. Tu peux les autoriser dans les réglages de ton téléphone.",
-
   "rewardsTitle": "Trophées",
   "levelLabel": "NIVEAU {level}",
   "xpProgress": "{current} / {total} XP · encore {remaining} XP avant {next}",
@@ -76,11 +68,9 @@
   "badgeUnlocked": "{name}, débloqué le {date}",
   "badgeLocked": "{name}, verrouillé : {hint}",
   "notesHeader": "Petits mots · {count} sur {total}",
-  "notesHeaderFor": "Petits mots pour {name} · {count} sur {total}",
   "notesExplain": "Chaque jour où ton verre est plein, un nouveau petit mot se débloque.",
   "noteLockedToday": "Le petit mot n° {number} se débloque quand ton verre sera plein aujourd’hui.",
   "noteLockedTomorrow": "Le petit mot n° {number} se débloque quand ton verre sera plein demain.",
-
   "badgeFirstGlass": "Premier verre",
   "badgeFirstGlassHint": "Enregistre ta première boisson",
   "badgeGlassFull": "Verre plein",
@@ -93,7 +83,6 @@
   "badgeStreak7Hint": "Objectif 7 jours d’affilée",
   "badgeStreak30": "Légende 30 jours",
   "badgeStreak30Hint": "Objectif 30 jours d’affilée",
-
   "level1": "Petite goutte",
   "level2": "Petit plouf",
   "level3": "Première vague",
@@ -103,7 +92,6 @@
   "level7": "Rivière vive",
   "level8": "Cœur d’océan",
   "level9": "Légende Wateroo",
-
   "note1": "Tu l’as fait ! Verre plein – et tu as pris soin de toi aujourd’hui.",
   "note2": "De l’eau et de la bonne humeur : c’est une belle journée.",
   "note3": "Deux jours de verres pleins. Une habitude est en train de naître.",
@@ -114,8 +102,6 @@
   "note8": "L’eau : la victoire la plus facile de la journée – et tu l’as remportée.",
   "note9": "Neuf jours ! Wateroo est fier de toi.",
   "note10": "Dix verres pleins. Tu deviens une vraie Légende Wateroo.",
-
-  "madeWithLoveFor": "FAIT AVEC ♥ POUR {name}",
   "welcomeTitle": "Voici Wateroo",
   "welcomeBody": "Ton petit compagnon assoiffé. Des rappels tout doux, un verre qui se remplit quand tu bois – et une petite surprise chaque fois qu’il est plein.",
   "nameLabel": "Comment Wateroo doit-il t’appeler ?",
@@ -151,7 +137,6 @@
   "levelWithTitle": "{level} · {title}",
   "firstBadgeWaiting": "Premier badge en vue : enregistre ton premier verre pour débloquer « {badge} ».",
   "startFirstGlass": "Remplir mon premier verre",
-
   "reminderA": "C’est l’heure de boire de l’eau ! Ton verre t’attend.",
   "reminderANamed": "{name}, c’est l’heure de boire de l’eau ! Ton verre t’attend.",
   "reminderB": "Un verre d’eau maintenant ? Ton futur toi te dit merci.",
@@ -160,7 +145,6 @@
   "reminderD": "Petite pause : un verre d’eau, et on s’y remet.",
   "channelName": "Rappels pour boire",
   "channelDescription": "Des rappels tout doux pour boire de l’eau",
-
   "settingsTitle": "Réglages",
   "yourName": "Ton prénom",
   "nameNotSet": "Non défini",
@@ -173,6 +157,5 @@
   "deleteConfirmTitle": "Supprimer toutes les données ?",
   "deleteConfirmBody": "Ta progression, tes badges et tes réglages seront supprimés de cet appareil. C’est définitif.",
   "delete": "Supprimer",
-  "dedication": "Fait avec ♥ pour {name}",
   "linkFailed": "Impossible d’ouvrir la page. Réessaie plus tard."
 }

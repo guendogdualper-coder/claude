@@ -127,11 +127,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String noteTitleFor(int number, String name) {
-    return '$name için not #$number';
-  }
-
-  @override
   String get dailyGoal => 'Günlük hedef';
 
   @override
@@ -290,11 +285,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String notesHeaderFor(String name, int count, int total) {
-    return '$name için notlar · $count / $total';
-  }
-
-  @override
   String get notesExplain =>
       'Bardağının dolduğu her gün yeni bir notun kilidi açılır.';
 
@@ -401,11 +391,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get note10 =>
       'On dolu bardak. Gerçek bir Wateroo Efsanesi olma yolundasın.';
-
-  @override
-  String madeWithLoveFor(String name) {
-    return '$name İÇİN ♥ İLE YAPILDI';
-  }
 
   @override
   String get welcomeTitle => 'Wateroo ile tanış';
@@ -608,11 +593,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get delete => 'Sil';
-
-  @override
-  String dedication(String name) {
-    return '$name için ♥ ile yapıldı';
-  }
 
   @override
   String get linkFailed => 'Sayfa açılamadı. Lütfen daha sonra tekrar dene.';

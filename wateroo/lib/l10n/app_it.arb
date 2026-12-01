@@ -1,16 +1,13 @@
 {
   "@@locale": "it",
-
   "tabToday": "Oggi",
   "tabReminders": "Promemoria",
   "tabRewards": "Premi",
-
   "greetingMorning": "Buongiorno",
   "greetingAfternoon": "Buon pomeriggio",
   "greetingEvening": "Buonasera",
   "greetingNight": "Ancora in piedi",
   "greetingWithName": "{greeting}, {name}",
-
   "todayTitle": "Oggi",
   "levelChip": "Livello {level}",
   "streakChip": "{count, plural, =0{Inizia una serie oggi} =1{Serie di 1 giorno} other{Serie di {count} giorni}}",
@@ -26,7 +23,6 @@
   "drinkLogged": "+{ml} ml · +{xp} XP",
   "undo": "Annulla",
   "glassSemantics": "Bicchiere pieno al {percent}%",
-
   "celebrateGlassFull": "Bicchiere pieno!",
   "celebrateGlassFullSub": "Obiettivo del giorno raggiunto · bonus di +{xp} XP",
   "celebrateLevelUp": "Nuovo livello!",
@@ -34,15 +30,12 @@
   "celebrateNewBadge": "Nuovo badge",
   "keepGoing": "Continua così",
   "noteTitle": "Bigliettino #{number}",
-  "noteTitleFor": "Bigliettino #{number} per {name}",
-
   "dailyGoal": "Obiettivo giornaliero",
   "mlPerDay": "ml al giorno",
   "save": "Salva",
   "cancel": "Annulla",
   "decreaseGoal": "Diminuisci di 250 ml",
   "increaseGoal": "Aumenta di 250 ml",
-
   "remindersTitle": "Promemoria",
   "remindMeToDrink": "Ricordami di bere",
   "remindersPerDay": "{count, plural, =1{Circa 1 promemoria al giorno} other{Circa {count} promemoria al giorno}}",
@@ -62,7 +55,6 @@
   "pauseWhenFull": "Pausa a bicchiere pieno",
   "pauseWhenFullSub": "Niente più promemoria quando raggiungi l’obiettivo",
   "notificationsBlocked": "Le notifiche di Wateroo sono disattivate. Puoi attivarle nelle impostazioni del telefono.",
-
   "rewardsTitle": "Premi",
   "levelLabel": "LIVELLO {level}",
   "xpProgress": "{current} / {total} XP · ancora {remaining} XP per {next}",
@@ -76,11 +68,9 @@
   "badgeUnlocked": "{name}, sbloccato il {date}",
   "badgeLocked": "{name}, bloccato: {hint}",
   "notesHeader": "Bigliettini · {count} su {total}",
-  "notesHeaderFor": "Bigliettini per {name} · {count} su {total}",
   "notesExplain": "Ogni giorno in cui riempi il bicchiere, si sblocca un nuovo bigliettino.",
   "noteLockedToday": "Il bigliettino #{number} si sblocca quando riempi il bicchiere oggi.",
   "noteLockedTomorrow": "Il bigliettino #{number} si sblocca quando riempi il bicchiere domani.",
-
   "badgeFirstGlass": "Primo bicchiere",
   "badgeFirstGlassHint": "Registra la tua prima bevanda",
   "badgeGlassFull": "Bicchiere pieno",
@@ -93,7 +83,6 @@
   "badgeStreak7Hint": "Obiettivo 7 giorni di fila",
   "badgeStreak30": "Leggenda 30 giorni",
   "badgeStreak30Hint": "Obiettivo 30 giorni di fila",
-
   "level1": "Gocciolina",
   "level2": "Spruzzetto",
   "level3": "Prima onda",
@@ -103,7 +92,6 @@
   "level7": "Fiume in piena",
   "level8": "Cuore d’oceano",
   "level9": "Leggenda Wateroo",
-
   "note1": "Ce l’hai fatta! Bicchiere pieno – e oggi hai pensato a te.",
   "note2": "Idratazione e buonumore: che bella giornata.",
   "note3": "Due giorni di bicchieri pieni. Sta nascendo un’abitudine.",
@@ -114,8 +102,6 @@
   "note8": "L’acqua: la vittoria più facile della giornata – e l’hai conquistata.",
   "note9": "Nove giorni! Wateroo è fiero di te.",
   "note10": "Dieci bicchieri pieni. Stai diventando una vera Leggenda Wateroo.",
-
-  "madeWithLoveFor": "FATTO CON ♥ PER {name}",
   "welcomeTitle": "Ecco Wateroo",
   "welcomeBody": "Il tuo piccolo amico assetato. Promemoria gentili, un bicchiere che si riempie mentre bevi – e una piccola sorpresa ogni volta che è pieno.",
   "nameLabel": "Come deve chiamarti Wateroo?",
@@ -151,7 +137,6 @@
   "levelWithTitle": "{level} · {title}",
   "firstBadgeWaiting": "Primo badge in arrivo: registra il tuo primo bicchiere per sbloccare “{badge}”.",
   "startFirstGlass": "Riempi il primo bicchiere",
-
   "reminderA": "È ora di bere acqua! Il tuo bicchiere ti aspetta.",
   "reminderANamed": "{name}, è ora di bere acqua! Il tuo bicchiere ti aspetta.",
   "reminderB": "Un bicchiere d’acqua adesso? Il te del futuro ringrazia.",
@@ -160,7 +145,6 @@
   "reminderD": "Pausa veloce: un bicchiere d’acqua e poi si riparte.",
   "channelName": "Promemoria per bere",
   "channelDescription": "Promemoria gentili per bere acqua",
-
   "settingsTitle": "Impostazioni",
   "yourName": "Il tuo nome",
   "nameNotSet": "Non impostato",
@@ -173,6 +157,5 @@
   "deleteConfirmTitle": "Eliminare tutti i dati?",
   "deleteConfirmBody": "Progressi, badge e impostazioni verranno rimossi da questo dispositivo. L’operazione non si può annullare.",
   "delete": "Elimina",
-  "dedication": "Fatto con ♥ per {name}",
   "linkFailed": "Impossibile aprire la pagina. Riprova più tardi."
 }

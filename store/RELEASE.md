@@ -149,22 +149,7 @@ Die App sammelt nichts, deshalb sind die Antworten kurz.
 > a name (optional), pick a goal, allow notifications, then tap +500 ml a few
 > times to fill the glass and unlock a badge and a note.
 
-## 9. Die Seda-Version
-
-Die Store-Version fragt nach dem Namen und zeigt allgemeine Botschaften.
-Die persönliche Version mit Sedas Namen und deinen Liebesbotschaften baust du so:
-
-```bash
-flutter build appbundle --release --dart-define=SEDA_EDITION=true   # Android
-flutter build ipa --release --dart-define=SEDA_EDITION=true          # iPhone
-flutter build apk --release --dart-define=SEDA_EDITION=true          # APK direkt aufs Android-Handy
-```
-
-Am einfachsten: Seda bekommt diese Version als Tester (TestFlight bzw. interner
-Test bei Google Play) oder die APK direkt aufs Handy. Botschaften ändern:
-`wateroo/lib/personal.dart`.
-
-## 10. Vor dem Absenden noch prüfen
+## 9. Vor dem Absenden noch prüfen
 
 - [ ] PLZ und Ort in Impressum und Datenschutz ergänzt, Homepage online
 - [ ] Name „Wateroo“ in Markenregistern geprüft (WIPO, EUIPO, DPMA)
@@ -179,4 +164,3 @@ Test bei Google Play) oder die APK direkt aufs Handy. Botschaften ändern:
 - Erinnerungen werden bei jedem Öffnen für 3 Tage im Voraus geplant. Wer die App
   länger nicht öffnet, bekommt danach keine Erinnerungen mehr.
 - Homescreen-Widgets sind noch nicht eingebaut (brauchen eigenen iOS- und Android-Code).
-- Die Liebesbotschaften der Seda-Version sind nur auf Englisch.

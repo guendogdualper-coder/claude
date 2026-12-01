@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'config.dart';
 import 'l10n/app_localizations.dart';
-import 'personal.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
 import 'ui/app_scope.dart';
@@ -18,11 +16,7 @@ Future<void> main() async {
   final notifications = NotificationService();
   await notifications.init();
   final prefs = await SharedPreferences.getInstance();
-  final state = AppState(
-    prefs: prefs,
-    scheduler: notifications,
-    defaultName: sedaEdition ? sedaName : '',
-  );
+  final state = AppState(prefs: prefs, scheduler: notifications);
   runApp(
     WaterooApp(
       state: state,

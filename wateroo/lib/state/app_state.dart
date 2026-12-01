@@ -57,13 +57,8 @@ class _UndoEntry {
 }
 
 class AppState extends ChangeNotifier {
-  AppState({
-    required this._prefs,
-    this._scheduler,
-    DateTime Function()? clock,
-    String defaultName = '',
-  }) : _clock = clock ?? DateTime.now,
-       _name = defaultName {
+  AppState({required this._prefs, this._scheduler, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now {
     _load();
     _shownDay = todayKey;
   }
@@ -75,7 +70,7 @@ class AppState extends ChangeNotifier {
   final DateTime Function() _clock;
 
   bool _onboarded = false;
-  String _name;
+  String _name = '';
   int _goalMl = 2000;
   ReminderSettings _reminders = const ReminderSettings();
   final Map<String, int> _dayTotals = {};

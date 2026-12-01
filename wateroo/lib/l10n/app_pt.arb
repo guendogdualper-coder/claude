@@ -1,16 +1,13 @@
 {
   "@@locale": "pt",
-
   "tabToday": "Hoje",
   "tabReminders": "Lembretes",
   "tabRewards": "Prêmios",
-
   "greetingMorning": "Bom dia",
   "greetingAfternoon": "Boa tarde",
   "greetingEvening": "Boa noite",
   "greetingNight": "Boa madrugada",
   "greetingWithName": "{greeting}, {name}",
-
   "todayTitle": "Hoje",
   "levelChip": "Nível {level}",
   "streakChip": "{count, plural, =0{Comece uma sequência hoje} =1{Sequência de 1 dia} other{Sequência de {count} dias}}",
@@ -26,7 +23,6 @@
   "drinkLogged": "+{ml} ml · +{xp} XP",
   "undo": "Desfazer",
   "glassSemantics": "Copo {percent}% cheio",
-
   "celebrateGlassFull": "Copo cheio!",
   "celebrateGlassFullSub": "Meta diária batida · +{xp} XP de bônus",
   "celebrateLevelUp": "Subiu de nível!",
@@ -34,15 +30,12 @@
   "celebrateNewBadge": "Nova medalha",
   "keepGoing": "Continue assim",
   "noteTitle": "Recado #{number}",
-  "noteTitleFor": "Recado #{number} para {name}",
-
   "dailyGoal": "Meta diária",
   "mlPerDay": "ml por dia",
   "save": "Salvar",
   "cancel": "Cancelar",
   "decreaseGoal": "Diminuir 250 ml",
   "increaseGoal": "Aumentar 250 ml",
-
   "remindersTitle": "Lembretes",
   "remindMeToDrink": "Me lembre de beber água",
   "remindersPerDay": "{count, plural, =1{Cerca de 1 lembrete por dia} other{Cerca de {count} lembretes por dia}}",
@@ -62,7 +55,6 @@
   "pauseWhenFull": "Pausar com o copo cheio",
   "pauseWhenFullSub": "Sem mais lembretes depois de bater a meta",
   "notificationsBlocked": "As notificações do Wateroo estão desativadas. Você pode ativá-las nas configurações do celular.",
-
   "rewardsTitle": "Prêmios",
   "levelLabel": "NÍVEL {level}",
   "xpProgress": "{current} / {total} XP · faltam {remaining} XP para {next}",
@@ -76,11 +68,9 @@
   "badgeUnlocked": "{name}, desbloqueada em {date}",
   "badgeLocked": "{name}, bloqueada: {hint}",
   "notesHeader": "Recados · {count} de {total}",
-  "notesHeaderFor": "Recados para {name} · {count} de {total}",
   "notesExplain": "A cada dia de copo cheio, um novo recado é desbloqueado.",
   "noteLockedToday": "O recado #{number} será desbloqueado quando seu copo encher hoje.",
   "noteLockedTomorrow": "O recado #{number} será desbloqueado quando seu copo encher amanhã.",
-
   "badgeFirstGlass": "Primeiro copo",
   "badgeFirstGlassHint": "Registre seu primeiro copo",
   "badgeGlassFull": "Copo cheio",
@@ -93,7 +83,6 @@
   "badgeStreak7Hint": "Meta 7 dias seguidos",
   "badgeStreak30": "Lenda dos 30 dias",
   "badgeStreak30Hint": "Meta 30 dias seguidos",
-
   "level1": "Gotinha",
   "level2": "Respingo",
   "level3": "Primeira onda",
@@ -103,7 +92,6 @@
   "level7": "Correnteza",
   "level8": "Alma oceânica",
   "level9": "Lenda Wateroo",
-
   "note1": "Você conseguiu! Copo cheio – e hoje você se cuidou.",
   "note2": "Hidratação em dia, sorriso no rosto. Que dia ótimo.",
   "note3": "Dois dias de copo cheio. Um hábito está nascendo.",
@@ -114,8 +102,6 @@
   "note8": "Água: a vitória mais fácil do dia – e ela é sua.",
   "note9": "Nove dias! O Wateroo está orgulhoso de você.",
   "note10": "Dez copos cheios. Você está virando uma verdadeira Lenda Wateroo.",
-
-  "madeWithLoveFor": "FEITO COM ♥ PARA {name}",
   "welcomeTitle": "Conheça o Wateroo",
   "welcomeBody": "Seu amiguinho sedento. Lembretes gentis, um copo que enche conforme você bebe – e uma surpresinha toda vez que ele fica cheio.",
   "nameLabel": "Como o Wateroo deve chamar você?",
@@ -151,7 +137,6 @@
   "levelWithTitle": "{level} · {title}",
   "firstBadgeWaiting": "Sua primeira medalha está esperando: registre seu primeiro copo para desbloquear “{badge}”.",
   "startFirstGlass": "Começar meu primeiro copo",
-
   "reminderA": "Hora de beber água! Seu copo está esperando.",
   "reminderANamed": "{name}, hora de beber água! Seu copo está esperando.",
   "reminderB": "Um copo de água agora? Seu eu do futuro agradece.",
@@ -160,7 +145,6 @@
   "reminderD": "Pausa rápida: um copo de água e depois é só voltar.",
   "channelName": "Lembretes para beber água",
   "channelDescription": "Lembretes gentis para beber água",
-
   "settingsTitle": "Configurações",
   "yourName": "Seu nome",
   "nameNotSet": "Não definido",
@@ -173,6 +157,5 @@
   "deleteConfirmTitle": "Apagar todos os dados?",
   "deleteConfirmBody": "Seu progresso, suas medalhas e suas configurações serão removidos deste aparelho. Isso não pode ser desfeito.",
   "delete": "Apagar",
-  "dedication": "Feito com ♥ para {name}",
   "linkFailed": "Não foi possível abrir a página. Tente de novo mais tarde."
 }

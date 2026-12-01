@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../config.dart';
 import '../../logic/badges.dart';
 import '../../logic/dates.dart';
 import '../app_scope.dart';
@@ -163,12 +162,7 @@ class RewardsScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 10),
-          Text(
-            sedaEdition && state.name.isNotEmpty
-                ? l.notesHeaderFor(state.name, notes, noteCount)
-                : l.notesHeader(notes, noteCount),
-            style: body(15, weight: 600),
-          ),
+          Text(l.notesHeader(notes, noteCount), style: body(15, weight: 600)),
           const SizedBox(height: 4),
           Text(l.notesExplain, style: body(13, color: WColors.textSubtle)),
           const SizedBox(height: 10),
@@ -176,7 +170,7 @@ class RewardsScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: NoteCard(
-                title: context.noteTitle(i + 1, state.name),
+                title: context.noteTitle(i + 1),
                 text: context.note(i),
               ),
             ),

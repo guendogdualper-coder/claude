@@ -1,16 +1,13 @@
 {
   "@@locale": "es",
-
   "tabToday": "Hoy",
   "tabReminders": "Avisos",
   "tabRewards": "Premios",
-
   "greetingMorning": "Buenos días",
   "greetingAfternoon": "Buenas tardes",
   "greetingEvening": "Buenas noches",
   "greetingNight": "Aún en pie",
   "greetingWithName": "{greeting}, {name}",
-
   "todayTitle": "Hoy",
   "levelChip": "Nivel {level}",
   "streakChip": "{count, plural, =0{Empieza una racha hoy} =1{Racha de 1 día} other{Racha de {count} días}}",
@@ -26,7 +23,6 @@
   "drinkLogged": "+{ml} ml · +{xp} XP",
   "undo": "Deshacer",
   "glassSemantics": "Vaso lleno al {percent}%",
-
   "celebrateGlassFull": "¡Vaso lleno!",
   "celebrateGlassFullSub": "Meta diaria cumplida · +{xp} XP extra",
   "celebrateLevelUp": "¡Nuevo nivel!",
@@ -34,15 +30,12 @@
   "celebrateNewBadge": "Nueva insignia",
   "keepGoing": "Sigue así",
   "noteTitle": "Nota #{number}",
-  "noteTitleFor": "Nota #{number} para {name}",
-
   "dailyGoal": "Meta diaria",
   "mlPerDay": "ml al día",
   "save": "Guardar",
   "cancel": "Cancelar",
   "decreaseGoal": "Bajar 250 ml",
   "increaseGoal": "Subir 250 ml",
-
   "remindersTitle": "Avisos",
   "remindMeToDrink": "Recuérdame beber agua",
   "remindersPerDay": "{count, plural, =1{Más o menos 1 aviso al día} other{Unos {count} avisos al día}}",
@@ -62,7 +55,6 @@
   "pauseWhenFull": "Pausar con el vaso lleno",
   "pauseWhenFullSub": "No más avisos cuando llegues a tu meta",
   "notificationsBlocked": "Las notificaciones de Wateroo están desactivadas. Puedes activarlas en los ajustes del teléfono.",
-
   "rewardsTitle": "Premios",
   "levelLabel": "NIVEL {level}",
   "xpProgress": "{current} / {total} XP · {remaining} XP para {next}",
@@ -76,11 +68,9 @@
   "badgeUnlocked": "{name}, desbloqueada el {date}",
   "badgeLocked": "{name}, bloqueada: {hint}",
   "notesHeader": "Notas · {count} de {total}",
-  "notesHeaderFor": "Notas para {name} · {count} de {total}",
   "notesExplain": "Cada día que llenas tu vaso, se desbloquea una nota nueva.",
   "noteLockedToday": "La nota #{number} se desbloquea cuando llenes tu vaso hoy.",
   "noteLockedTomorrow": "La nota #{number} se desbloquea cuando llenes tu vaso mañana.",
-
   "badgeFirstGlass": "Primer vaso",
   "badgeFirstGlassHint": "Anota tu primer vaso",
   "badgeGlassFull": "Vaso lleno",
@@ -93,7 +83,6 @@
   "badgeStreak7Hint": "Meta 7 días seguidos",
   "badgeStreak30": "Leyenda de 30 días",
   "badgeStreak30Hint": "Meta 30 días seguidos",
-
   "level1": "Gotita",
   "level2": "Chapoteo",
   "level3": "Primera ola",
@@ -103,7 +92,6 @@
   "level7": "Navegante de río",
   "level8": "Alma oceánica",
   "level9": "Leyenda Wateroo",
-
   "note1": "¡Lo lograste! Vaso lleno – y hoy te cuidaste.",
   "note2": "Hidratación y buen humor. ¡Qué gran día!",
   "note3": "Dos días con el vaso lleno. Ya nace un hábito.",
@@ -114,8 +102,6 @@
   "note8": "Agua: la victoria más fácil del día – y es tuya.",
   "note9": "¡Nueve días! Wateroo está orgulloso de ti.",
   "note10": "Diez vasos llenos. Vas camino de ser una auténtica Leyenda Wateroo.",
-
-  "madeWithLoveFor": "HECHO CON ♥ PARA {name}",
   "welcomeTitle": "Conoce a Wateroo",
   "welcomeBody": "Tu pequeño compañero sediento. Avisos suaves, un vaso que se llena a medida que bebes – y una sorpresita cada vez que está lleno.",
   "nameLabel": "¿Cómo quieres que te llame Wateroo?",
@@ -151,7 +137,6 @@
   "levelWithTitle": "{level} · {title}",
   "firstBadgeWaiting": "Tu primera insignia te espera: anota tu primer vaso para desbloquear “{badge}”.",
   "startFirstGlass": "Empezar mi primer vaso",
-
   "reminderA": "¡Hora de beber agua! Tu vaso te espera.",
   "reminderANamed": "{name}, ¡hora de beber agua! Tu vaso te espera.",
   "reminderB": "¿Un vaso de agua ahora? Tu yo del futuro te lo agradecerá.",
@@ -160,7 +145,6 @@
   "reminderD": "Pausa rápida: un vaso de agua y a seguir.",
   "channelName": "Avisos para beber agua",
   "channelDescription": "Avisos suaves para beber agua",
-
   "settingsTitle": "Ajustes",
   "yourName": "Tu nombre",
   "nameNotSet": "Sin definir",
@@ -173,6 +157,5 @@
   "deleteConfirmTitle": "¿Borrar todos los datos?",
   "deleteConfirmBody": "Tu progreso, tus insignias y tus ajustes se eliminarán de este dispositivo. No se puede deshacer.",
   "delete": "Borrar",
-  "dedication": "Hecho con ♥ para {name}",
   "linkFailed": "No se pudo abrir la página. Inténtalo de nuevo más tarde."
 }

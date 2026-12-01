@@ -30,7 +30,6 @@
   "celebrateNewBadge": "Neues Abzeichen",
   "keepGoing": "Weiter so",
   "noteTitle": "Botschaft #{number}",
-  "noteTitleFor": "Botschaft #{number} für {name}",
   "dailyGoal": "Tagesziel",
   "mlPerDay": "ml pro Tag",
   "save": "Speichern",
@@ -69,7 +68,6 @@
   "badgeUnlocked": "{name}, freigeschaltet: {date}",
   "badgeLocked": "{name}, gesperrt: {hint}",
   "notesHeader": "Botschaften · {count} von {total}",
-  "notesHeaderFor": "Botschaften für {name} · {count} von {total}",
   "notesExplain": "An jedem Tag, an dem dein Glas voll wird, schaltest du eine neue Botschaft frei.",
   "noteLockedToday": "Botschaft #{number} wird freigeschaltet, wenn dein Glas heute voll ist.",
   "noteLockedTomorrow": "Botschaft #{number} wird freigeschaltet, wenn dein Glas morgen voll ist.",
@@ -104,7 +102,6 @@
   "note8": "Wasser: der leichteste Erfolg des Tages – und du hast ihn geholt.",
   "note9": "Neun Tage! Wateroo ist stolz auf dich.",
   "note10": "Zehn volle Gläser. Aus dir wird gerade eine echte Wateroo-Legende.",
-  "madeWithLoveFor": "MIT ♥ GEMACHT FÜR {name}",
   "welcomeTitle": "Das ist Wateroo",
   "welcomeBody": "Dein kleiner durstiger Kumpel. Sanfte Erinnerungen, ein Glas, das sich beim Trinken füllt – und jedes Mal eine kleine Überraschung, wenn es voll ist.",
   "nameLabel": "Wie soll Wateroo dich nennen?",
@@ -160,6 +157,5 @@
   "deleteConfirmTitle": "Alle Daten löschen?",
   "deleteConfirmBody": "Dein Fortschritt, deine Abzeichen und Einstellungen werden von diesem Gerät entfernt. Das kann nicht rückgängig gemacht werden.",
   "delete": "Löschen",
-  "dedication": "Mit ♥ gemacht für {name}",
   "linkFailed": "Die Seite konnte nicht geöffnet werden. Bitte versuch es später noch einmal."
 }

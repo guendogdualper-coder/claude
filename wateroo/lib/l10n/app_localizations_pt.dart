@@ -127,11 +127,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String noteTitleFor(int number, String name) {
-    return 'Recado #$number para $name';
-  }
-
-  @override
   String get dailyGoal => 'Meta diária';
 
   @override
@@ -290,11 +285,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String notesHeaderFor(String name, int count, int total) {
-    return 'Recados para $name · $count de $total';
-  }
-
-  @override
   String get notesExplain =>
       'A cada dia de copo cheio, um novo recado é desbloqueado.';
 
@@ -401,11 +391,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get note10 =>
       'Dez copos cheios. Você está virando uma verdadeira Lenda Wateroo.';
-
-  @override
-  String madeWithLoveFor(String name) {
-    return 'FEITO COM ♥ PARA $name';
-  }
 
   @override
   String get welcomeTitle => 'Conheça o Wateroo';
@@ -605,11 +590,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get delete => 'Apagar';
-
-  @override
-  String dedication(String name) {
-    return 'Feito com ♥ para $name';
-  }
 
   @override
   String get linkFailed =>

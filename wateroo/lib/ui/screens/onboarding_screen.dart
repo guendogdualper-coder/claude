@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../config.dart';
 import '../../logic/reminders.dart';
-import '../../personal.dart';
 import '../app_scope.dart';
 import '../texts.dart';
 import '../theme.dart';
@@ -20,7 +18,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
   late final _name = TextEditingController(
-    text: sedaEdition ? sedaName : AppScope.stateOf(context).name,
+    text: AppScope.stateOf(context).name,
   );
   int _step = 0;
   int _goal = 2000;
@@ -208,13 +206,6 @@ class _Welcome extends StatelessWidget {
                       child: GlassView(fill: 0.6, size: 200, sparkle: true),
                     ),
                     const SizedBox(height: 24),
-                    if (sedaEdition) ...[
-                      Text(
-                        l.madeWithLoveFor(sedaName.toUpperCase()),
-                        style: body(13, weight: 600, color: WColors.splash),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
                     Text(
                       l.welcomeTitle,
                       style: display(40, color: Colors.white, height: 1.05),

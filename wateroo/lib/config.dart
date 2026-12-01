@@ -9,9 +9,3 @@ const String appVersion = '1.0.0';
 const String websiteUrl = 'https://guendogdualper-coder.github.io/wateroo/';
 const String privacyUrl = '${websiteUrl}privacy.html';
 const String imprintUrl = '${websiteUrl}imprint.html';
-
-/// The personal "Seda edition": build with
-/// `flutter build ... --dart-define=SEDA_EDITION=true`.
-/// It greets Seda by name and shows the love notes from personal.dart.
-/// The public App Store build leaves this off.
-const bool sedaEdition = bool.fromEnvironment('SEDA_EDITION');

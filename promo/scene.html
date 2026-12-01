@@ -120,7 +120,7 @@ function heart(x, y, s, color) {
   ctx.moveTo(0, 6); ctx.bezierCurveTo(-14, -4, -8, -16, 0, -8); ctx.bezierCurveTo(8, -16, 14, -4, 0, 6); ctx.fill(); ctx.restore();
 }
 
-// ---------- scene 1: room with Seda ----------
+// ---------- scene 1: the room ----------
 function room(t) {
   const g = ctx.createLinearGradient(0, 0, 0, 1250);
   g.addColorStop(0, C.wallTop); g.addColorStop(1, C.wallBottom);
@@ -307,7 +307,7 @@ function notification(t) {
   appIcon(86, y + 50, 120);
   text('WATEROO', 236, y + 80, '600 30px Inter', C.subtle);
   text('now', 994, y + 80, '500 30px Inter', C.subtle, 'right');
-  text('Seda, time to drink water!', 236, y + 132, '600 44px Inter', C.navy);
+  text('Time to drink water!', 236, y + 132, '600 44px Inter', C.navy);
   text('Your glass is waiting.', 236, y + 182, '400 38px Inter', C.muted);
 }
 
@@ -361,7 +361,7 @@ function scenePhone(t) {
   const k = sw / 390; // app units → pixels
   ctx.translate(sx, sy + 30); ctx.scale(k, k);
   // app content (390-wide units)
-  text('Good morning, Seda', 24, 52, '500 14px Inter', C.subtle);
+  text('Good morning', 24, 52, '500 14px Inter', C.subtle);
   text('Today', 24, 88, '700 32px SpaceGrotesk', C.navy);
   rr(278, 58, 88, 36, 18); ctx.fillStyle = C.navy; ctx.fill();
   text('Level 4', 322, 82, '600 14px Inter', '#FFFFFF', 'center');
@@ -405,9 +405,9 @@ function scenePhone(t) {
     ctx.save(); ctx.shadowColor = 'rgba(14,42,71,0.15)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6;
     rr(24, ny, 342, 118, 20); ctx.fillStyle = C.pink; ctx.fill(); ctx.restore();
     heart(52, ny + 40, 1.3, C.heart);
-    text('Note #1 for Seda', 76, ny + 38, '600 13px Inter', '#B0284F');
-    text('You did it, Seda! Glass full,', 76, ny + 66, '500 17px Inter', C.navy);
-    text('heart full. I’m proud of you.', 76, ny + 92, '500 17px Inter', C.navy);
+    text('Note #1', 76, ny + 38, '600 13px Inter', '#B0284F');
+    text('You did it! Glass full – and you', 76, ny + 66, '500 17px Inter', C.navy);
+    text('took care of yourself today.', 76, ny + 92, '500 17px Inter', C.navy);
   }
   ctx.restore();
   // notch
@@ -430,13 +430,7 @@ function sceneEnd(t) {
   ctx.globalAlpha = smooth(seg(t, 8.95, 9.3));
   text('Your thirsty little buddy.', 540, 1150, '500 48px Inter', C.muted, 'center');
   ctx.globalAlpha = smooth(seg(t, 9.2, 9.55));
-  ctx.font = '600 38px Inter';
-  const a1 = 'Made with', a2 = 'for Seda', gap = 64;
-  const w1a = ctx.measureText(a1).width, w2a = ctx.measureText(a2).width;
-  const lx = 540 - (w1a + gap + w2a) / 2;
-  text(a1, lx, 1560, '600 38px Inter', '#B0284F');
-  heart(lx + w1a + gap / 2, 1548, 1.6, C.heart);
-  text(a2, lx + w1a + gap, 1560, '600 38px Inter', '#B0284F');
+  text('Free · No ads · No tracking', 540, 1560, '600 38px Inter', C.bright, 'center');
   ctx.globalAlpha = 1;
 }
 
