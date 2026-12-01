@@ -1612,8 +1612,18 @@ if (typeof showInspect === 'function') {
 }
 
 // --- Seite „Haustiere“ in der Sammlung ------------------------------------------------------------------------------
-const HST_BILD = new Map();
+// Bilder der Tiere: seit 15.93 fertige Porträts von vorn aus dem echten 3D-Modell (Mini-Bosse mit dem Modell ihres
+// Bosses), erzeugt mit tools/haustier-bilder.js nach bilder/haustiere/<id>.webp, dazu die dunkle Silhouette für noch
+// nicht gefundene Tiere (<id>-d.webp); gleich im 2D- und 3D-Modus. Vorher kleine 2D-Bilder aus der Spielwelt (für die
+// Mini-Bosse das verkleinerte 2D-Bild des Bosses: kaum zu erkennen). Ein Tier ohne fertiges Bild bekommt weiter das
+// gebackene 2D-Bild (hstBildGebacken).
+const HST_BILD_DATEI = new Set(['igelchen', 'fuchsjunges', 'eulenkueken', 'laternenkaefer', 'kristallgeist', 'schneehase', 'pilzling', 'glutsalamander', 'mondmotte', 'wolkenschaf', 'mini_ignar', 'mini_tarkon', 'mini_morrak', 'mini_varnhal', 'mini_aurun', 'mini_morvath', 'mini_helyra']);
 function hstBildUrl(D, dunkel) {
+  if (HST_BILD_DATEI.has(D.id)) return `bilder/haustiere/${D.id}${dunkel ? '-d' : ''}.webp`;
+  return hstBildGebacken(D, dunkel);
+}
+const HST_BILD = new Map();
+function hstBildGebacken(D, dunkel) {
   const k = D.id + (dunkel ? ':d' : '');
   if (HST_BILD.has(k)) return HST_BILD.get(k);
   // Läufer im Stehen (Bild 4), alle anderen im ersten Bild; Mini-Bosse mit dem Bild ihres Bosses (seit 15.90)

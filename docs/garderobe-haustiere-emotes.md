@@ -464,3 +464,22 @@ Playwright (Chromium, SwiftShader, eigener Server auf Port 91xx, Service Worker 
   „Wegschicken“. Darunter alle Karten wie bisher; ein Klick auf eine Karte zeigt ihren Steckbrief (`HST_UI.wahl`).
 - **Leben:** Haustiere kämpfen nicht und haben deshalb kein Leben; der Steckbrief zeigt Stufe und Erfahrung.
 - Meldung, Werte-Zeile und Ratgeber verweisen auf „Charakterfenster → Haustiere“.
+
+## 9. Porträts der Haustiere aus den 3D-Modellen (15.93)
+
+Wunsch: Die Bilder der Mini-Bosse waren kaum zu erkennen. Sie sollten von vorn zu sehen sein und mehr Einzelheiten zeigen.
+
+- **Vorher:** Karten und Steckbrief zeigten ein kleines 2D-Bild aus der Spielwelt. Bei den Mini-Bossen war es das
+  verkleinerte 2D-Bild des Bosses, seitlich, dunkel und mit wenigen Bildpunkten.
+- **Jetzt:** Jedes der 17 Tiere hat ein fertiges Porträt aus seinem echten 3D-Modell. Es ist von vorn gesehen, etwa 17°
+  gedreht, damit es Tiefe hat. Die Mini-Bosse nutzen das Modell ihres Bosses (`monsterBuild`) in dessen ruhiger Haltung
+  (`bossAnim3`), die anderen Tiere ihr Tiermodell (`HST_BAU3`).
+  - Flache Tiere mit Flügeln sind schräg von oben gesehen: Mondmotte, Laternenkäfer und Glutsalamander.
+  - Das Licht entspricht dem Figurenbild im Inventar, dazu kommt ein Gegenlicht für eine helle Kante vor dem dunklen Rund.
+- **Dateien:** `bilder/haustiere/<id>.webp` (336 × 336, durchsichtig) und die dunkle Silhouette `<id>-d.webp` für
+  noch nicht gefundene Tiere. Zusammen sind es 34 Dateien und rund 320 KB, vorab gespeichert im Service Worker (`sw.js`).
+- **Erzeugen:** `node tools/haustier-bilder.js [URL] [Zielordner]` bei laufendem lokalem Server. Mit `NUR=id1,id2`
+  entstehen nur diese Tiere. Nach einer Änderung an einem Modell einfach neu erzeugen.
+- **Im Spiel:** `hstBildUrl` gibt für die Tiere in `HST_BILD_DATEI` den Dateipfad zurück, im 2D- und im 3D-Modus gleich.
+  Ein künftiges Tier ohne fertiges Bild bekommt weiter das gebackene 2D-Bild (`hstBildGebacken`).
+- **Unverändert:** Die Tiere in der Spielwelt selbst (2D-Bild bzw. 3D-Modell) sehen aus wie bisher.

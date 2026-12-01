@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v420';
+const VERSION = 'seelenstein-v421';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -228,7 +228,11 @@ const FILES = [
   'bilder/lade-schatten.webp',
   // seit 15.46: Bilder des Titelbildschirms (die 4K-Fassung lädt erst bei Bedarf)
   'bilder/titel.webp',
-  'bilder/titel-hoch.webp'
+  'bilder/titel-hoch.webp',
+  // seit 15.93: Porträts der Haustiere aus ihren 3D-Modellen (tools/haustier-bilder.js), je Tier mit dunkler Silhouette
+  ...['igelchen', 'fuchsjunges', 'eulenkueken', 'laternenkaefer', 'kristallgeist', 'schneehase', 'pilzling', 'glutsalamander',
+    'mondmotte', 'wolkenschaf', 'mini_ignar', 'mini_tarkon', 'mini_morrak', 'mini_varnhal', 'mini_aurun', 'mini_morvath',
+    'mini_helyra'].flatMap((id) => [`bilder/haustiere/${id}.webp`, `bilder/haustiere/${id}-d.webp`])
 ];
 
 self.addEventListener('install', (e) => {
