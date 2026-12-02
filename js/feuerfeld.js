@@ -373,6 +373,12 @@ function flmFunnel(h, x, y, z, H, r0, r1, op, seed, S, t, front) {
   u.uSmoke.value = S.smoke;
   u.uBase.value = S.base;
   u.uAng.value = Math.max(1, (r0 + r1) * 0.65);
+  // seit 15.97: Grenze des Trichters für das Zusammenfassen der Sprites (fxm3Merge, drei-fx.js) – Kugel um die Form, die
+  // der Shader baut: Höhe 0…H, Radius höchstens max(r0, r1) · (1 + wob/2) (Rauschen 0…1) plus Biegung bend · √2
+  const ul = o.userData.fxm3l || (o.userData.fxm3l = { y: 0, r: 0 });
+  const rm = Math.max(Math.abs(r0), Math.abs(r1)) * (1 + 0.5 * Math.abs(S.wob)) + 1.42 * Math.abs(S.bend);
+  ul.y = H * 0.5;
+  ul.r = Math.sqrt(H * H * 0.25 + rm * rm) * 1.05 + 0.05;
   return o;
 }
 // Feuerkugel in (x,y,z), Halbachsen sx/sy/sz; dir (optional, Einheitsvektor): Schweif zeigt entgegen

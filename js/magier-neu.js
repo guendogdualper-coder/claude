@@ -926,16 +926,44 @@ EXTRA_EFFECTS.mcastbar = (ctx, e, k, x, y) => {
   ctx.beginPath();
   ctx.roundRect(x - w / 2 + 1.5, y - h / 2 + 1.5, (w - 3) * Math.min(1, k), h - 3, 3);
   ctx.fill();
-  ctx.font = '700 10px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
   const left = Math.max(0, e.dur - (game.time - e.start)).toFixed(1).replace('.', ',');
-  ctx.strokeText(`${e.name} ${left} s`, x, y + 16);
-  ctx.fillStyle = '#fff1c8';
-  ctx.fillText(`${e.name} ${left} s`, x, y + 16);
+  // seit 15.97: Name und Restzeit als fertiges Bild (labelBild, zeichnen.js; eigenes Bild, neu gemalt nur bei neuem
+  // Text – zehnmal je Sekunde). Vorher setzte jedes Bild die Schrift (ctx.font) neu und malte Rand und Füllung: im
+  // Massenkampf mit Dauerzauber im Profil bis 1,6 % der ganzen Rechenzeit allein für das Setzen der Schrift
+  if (typeof labelBild === 'function') {
+    const lab = mcastBarText(`${e.name} ${left} s`);
+    ctx.drawImage(lab.c, x + lab.x0, y + 16 + lab.y0, lab.w, lab.h);
+  } else {
+    ctx.font = '700 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.strokeText(`${e.name} ${left} s`, x, y + 16);
+    ctx.fillStyle = '#fff1c8';
+    ctx.fillText(`${e.name} ${left} s`, x, y + 16);
+  }
   ctx.restore();
 };
+// Schrift der Zauberleiste (gleiche Schrift, Randbreite und Farben wie vorher direkt gemalt)
+const MCAST_BAR_LAB = { c: null, key: '' };
+function mcastBarText(text) {
+  const font = '700 10px sans-serif';
+  return labelBild(font + '|mcastbar|' + text, (m) => {
+    m.font = font;
+    const b = labelBox(m, text, 10, 3);
+    return {
+      x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1,
+      paint: (g) => {
+        g.font = font;
+        g.lineWidth = 3;
+        g.strokeStyle = 'rgba(0,0,0,0.85)';
+        g.strokeText(text, 0, 0);
+        g.fillStyle = '#fff1c8';
+        g.fillText(text, 0, 0);
+      }
+    };
+  }, MCAST_BAR_LAB);
+}
 const glow2 = (ctx, x, y, r, c, a) => { if (typeof glow === 'function') glow(ctx, x, y, r, c, a); };
 EXTRA_EFFECTS.mbreath3 = (ctx, e, k, x, y) => {
   const half = (e.angle * Math.PI) / 360;

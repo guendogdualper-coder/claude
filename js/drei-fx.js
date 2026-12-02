@@ -579,18 +579,27 @@ function fx3Wall(o, x, z, r, h, y0 = 0) {
 // gebogener Streifen: Mitte c, Ebene (u, v), Radius, Breite, Winkel von a0 bis a1;
 // lens: Sichel (in der Mitte am breitesten), sonst vorn breit und hell (Schweif)
 const _x3stripCol = new THREE.Color();
+// seit 15.97: die Verläufe entlang des Streifens hängen nur von der Stelle t = i / FX3_STRIP_N ab – einmal gerechnet
+// (dieselben Ausdrücke, also dieselben Zahlen) statt je Streifen und Bild Potenz und Sinus für alle 19 Stellen
+// (im Massenkampf über 40 Schnitte mit je mehreren Streifen je Bild)
+const FX3_STRIP_T = [];
+for (let i = 0; i <= FX3_STRIP_N; i++) {
+  const t = i / FX3_STRIP_N;
+  FX3_STRIP_T.push({ t, lw: Math.sin(Math.PI * t), tw: Math.pow(t, 0.8), lb: Math.pow(Math.sin(Math.PI * t), 0.6), tb: 0.25 + 0.75 * t });
+}
 function fx3Strip(o, c, u, v, r, w, a0, a1, color, op, lens) {
   const pos = o.geometry.attributes.position.array;
   const col = o.geometry.attributes.color.array;
   const cc = _x3stripCol.set(color);
   op *= fx3NightDim(o);
   for (let i = 0; i <= FX3_STRIP_N; i++) {
-    const t = i / FX3_STRIP_N;
+    const T = FX3_STRIP_T[i];
+    const t = T.t;
     const a = a0 + (a1 - a0) * t;
     const ca = Math.cos(a);
     const sa = Math.sin(a);
-    const ww = lens ? w * Math.sin(Math.PI * t) : w * Math.pow(t, 0.8);
-    const br = (lens ? Math.pow(Math.sin(Math.PI * t), 0.6) : 0.25 + 0.75 * t) * op;
+    const ww = lens ? w * T.lw : w * T.tw;
+    const br = (lens ? T.lb : T.tb) * op;
     for (let s = 0; s < 2; s++) {
       const rr = s ? r - ww : r;
       const j = (i * 2 + s) * 3;
@@ -2229,7 +2238,8 @@ function v3SyncFx() {
 // hidden/nh: ausgeblendete Teile dieses Bildes (Liste bleibt stehen, nur nh zählt – kein neuer Speicher je Bild)
 const FXB3 = { batches: new Map(), meshes: new Map(), hidden: [], nh: 0, shared: null, drop: [] };
 const FXB3_ATTR = [['iPos', 3], ['iScl', 3], ['iCol', 4]];
-const FXB3_SHARED = ['plane', 'wall', 'seg6', 'seg12', 'cone'];
+// seit 15.97 auch die Formen der festen Teile (fxb3Solid): Kugel, Knochen, Kutte, Kapuze, Knochenring, Brocken, Pfeiler
+const FXB3_SHARED = ['plane', 'wall', 'seg6', 'seg12', 'cone', 'skull', 'bone', 'robe', 'hood', 'boneRing', 'rock', 'rockcol'];
 const FXB3_VS = `attribute vec3 iPos;
 attribute vec3 iScl;
 attribute vec4 iCol;
@@ -2341,19 +2351,25 @@ function fx3BatchSprites() {
   // Mehrfachzeichnen braucht WebGL 2 oder die Erweiterung (alte Geräte: Sprites einzeln wie bisher)
   if (FXB3.ok === undefined) FXB3.ok = !!(V3.gl.capabilities.isWebGL2 || V3.gl.extensions.get('ANGLE_instanced_arrays'));
   if (!FXB3.ok) return;
+  // seit 15.97: durchsichtige Sprites nach dem Sortieren zusammenfassen (fxm3Merge)
+  fxm3Hook();
   for (const b of FXB3.batches.values()) {
     b.n = 0;
     b.sx = 0;
     b.sy = 0;
     b.sz = 0;
+    fxm3BoxReset(b);
   }
   for (const b of FXB3.meshes.values()) {
     b.n = 0;
     b.sx = 0;
     b.sy = 0;
     b.sz = 0;
+    fxm3BoxReset(b);
   }
+  for (const b of FXB3_SOLID.values()) b.n = 0;
   FXB3_STRIP.n = 0;
+  fxm3BoxReset(FXB3_STRIP);
   // geteilte Formen aus fx3Make (dürfen gebündelt werden; eigene Formen einzelner Teile nicht)
   const shared = FXB3.shared || (FXB3.shared = new Set());
   for (const k of FXB3_SHARED) if (FX3.geo[k]) shared.add(FX3.geo[k]);
@@ -2366,8 +2382,9 @@ function fx3BatchSprites() {
       const o = kids[i];
       if (!o.visible) continue;
       if (o.isMesh) {
-        if (shared.has(o.geometry)) fxb3Mesh(o, hidden);
-        else if (o.userData.kind === 'strip') fxb3Strip(o, hidden);
+        if (shared.has(o.geometry)) {
+          if (!fxb3Mesh(o, hidden)) fxb3Solid(o, hidden);
+        } else if (o.userData.kind === 'strip') fxb3Strip(o, hidden);
         continue;
       }
       if (!o.isSprite) continue;
@@ -2393,6 +2410,7 @@ function fx3BatchSprites() {
       b.sz += p.z;
       b.scl[k * 3] = Math.abs(o.scale.x);
       b.scl[k * 3 + 1] = Math.abs(o.scale.y);
+      fxm3Box(b, p.x, p.y, p.z, 0.5 * (b.scl[k * 3] + b.scl[k * 3 + 1]));
       b.scl[k * 3 + 2] = m.rotation;
       b.col[k * 4] = m.color.r;
       b.col[k * 4 + 1] = m.color.g;
@@ -2413,8 +2431,10 @@ function fx3BatchSprites() {
     }
     // Sortierung unter den durchsichtigen Teilen: an der Mitte der gebündelten Flecken
     b.mesh.position.set(b.sx / b.n, b.sy / b.n, b.sz / b.n);
+    fxm3BoxDone(b, b.mesh);
   }
   fxb3StripDone();
+  fxb3SolidDone();
   for (const d of FXB3.drop) {
     FX3.group.remove(d);
     d.dispose();
@@ -2438,6 +2458,7 @@ function fx3BatchSprites() {
       e[i * 16 + 14] -= cz;
     }
     b.mesh.position.set(cx, cy, cz);
+    fxm3BoxDone(b, b.mesh);
     im.updateRange.offset = 0;
     im.updateRange.count = b.n * 16;
     im.needsUpdate = true;
@@ -2506,8 +2527,10 @@ function fxb3Strip(o, hidden) {
   const S = FXB3_STRIP;
   if (S.n >= S.cap) fxb3StripGrow(S.n + 1);
   const k = S.n++ * FXB3_STRIP_V * 3;
-  S.pos.set(o.geometry.attributes.position.array, k);
+  const pa = o.geometry.attributes.position.array;
+  S.pos.set(pa, k);
   S.col.set(o.geometry.attributes.color.array, k);
+  for (let i = 0; i < pa.length; i += 3) fxm3Box(S, pa[i], pa[i + 1], pa[i + 2], 0);
 }
 function fxb3StripDone() {
   const S = FXB3_STRIP;
@@ -2516,6 +2539,7 @@ function fxb3StripDone() {
   if (!S.n) return;
   const g = S.mesh.geometry;
   g.setDrawRange(0, S.n * FX3_STRIP_N * 6);
+  fxm3BoxDone(S, S.mesh);
   for (const k of ['position', 'color']) {
     const at = g.attributes[k];
     at.updateRange.offset = 0;
@@ -2529,10 +2553,10 @@ function fxb3Mesh(o, hidden) {
   if (o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !m.isMeshBasicMaterial || m.blending !== THREE.AdditiveBlending || m.vertexColors
     || m.depthWrite || m.fog || m.alphaTest || m.alphaMap || m.envMap || m.lightMap || m.aoMap || m.specularMap || m.wireframe || !m.visible
     || m.polygonOffset || !m.colorWrite || m.stencilWrite || m.depthFunc !== THREE.LessEqualDepth || m.premultipliedAlpha || m.opacity > 1
-    || o.layers.mask !== 1 || !fxb3Plain(m.map)) return;
+    || o.layers.mask !== 1 || !fxb3Plain(m.map)) return false;
   hidden[FXB3.nh++] = o;
   o.visible = false;
-  if (m.opacity <= 0) return;
+  if (m.opacity <= 0) return true;
   let c = o.userData.fxb3;
   if (!c || c.geo !== o.geometry || c.map !== m.map || c.dt !== m.depthTest || c.side !== m.side || c.ro !== o.renderOrder) {
     c = o.userData.fxb3 = { geo: o.geometry, map: m.map, dt: m.depthTest, side: m.side, ro: o.renderOrder, b: fxb3MeshBatch(o.geometry, m, o.renderOrder) };
@@ -2550,7 +2574,836 @@ function fxb3Mesh(o, hidden) {
   b.sx += p.x;
   b.sy += p.y;
   b.sz += p.z;
+  if (c.gr == null) {
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const gs = o.geometry.boundingSphere;
+    c.gr = gs.radius + gs.center.length();
+  }
+  const sc = o.scale;
+  fxm3Box(b, p.x, p.y, p.z, c.gr * Math.max(Math.abs(sc.x), Math.abs(sc.y), Math.abs(sc.z)));
+  return true;
 }
+// --- Feste Effektteile gebündelt (seit 15.97) -----------------------------------------------------------------------
+// Zacken aus Fels und Knochen, Kugeln, Federn, Pfeilschäfte, Rippen, Kutten, Erdbrocken (MeshLambertMaterial oder normal
+// gemischtes MeshBasicMaterial, voll deckend, ohne Textur) waren je Teil ein eigener Zeichenaufruf im durchsichtigen
+// Durchgang – im Massenkampf mit vier Begleitern über 250 je Bild (Pfeilregen, Splitter beim Aufsteigen und Zerfallen
+// der Diener, Treffer-Zacken, Geröll …). Ein voll deckendes Teil sieht im deckenden Durchgang (mit Tiefe) so aus wie
+// richtig sortiert unter den durchsichtigen: was davor liegt, wird danach darübergemischt, was dahinter liegt, verdeckt
+// der Tiefentest. Darum je Form und Materialart ein THREE.InstancedMesh im deckenden Durchgang, Farbe je Teil
+// (instanceColor), gleiches Licht, gleicher Nebel, gleiche Seite. Einzeln bleiben Teile, die gerade ausblenden
+// (Deckkraft < 1), mit Textur oder mit eigener Reihenfolge (Knochen über dem Geist des Seelenkäfigs: 7, Säume: 4).
+const FXB3_SOLID = new Map();
+const FXB3_OBC = THREE.Material.prototype.onBeforeCompile;
+function fxb3Solid(o, hidden) {
+  const m = o.material;
+  const lam = m.isMeshLambertMaterial;
+  if (!(lam || m.isMeshBasicMaterial) || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !(m.opacity >= 1) || m.blending !== THREE.NormalBlending
+    || (lam && !m.depthWrite) || !m.depthTest || m.depthFunc !== THREE.LessEqualDepth || m.map || m.alphaMap || m.envMap || m.lightMap || m.aoMap
+    || m.specularMap || (lam && m.emissiveMap) || m.vertexColors || m.wireframe || !m.visible || !m.colorWrite || m.polygonOffset || m.alphaTest
+    || m.stencilWrite || m.premultipliedAlpha || m.clippingPlanes || m.morphTargets || m.skinning || m.onBeforeCompile !== FXB3_OBC
+    || o.renderOrder !== 5 || o.layers.mask !== 1 || o.castShadow || o.receiveShadow) return false;
+  hidden[FXB3.nh++] = o;
+  o.visible = false;
+  let c = o.userData.fxb3s;
+  // Leuchtfarbe genau (getHex rundete auf 8 Bit: verschiedene Teile hätten dieselbe Farbe bekommen); verglichen als
+  // Zahlen, der Text-Schlüssel entsteht nur für ein neues Bündel
+  const er = lam ? m.emissive.r : 0;
+  const eg = lam ? m.emissive.g : 0;
+  const eb = lam ? m.emissive.b : 0;
+  const ei = lam ? m.emissiveIntensity : 0;
+  if (!c || c.geo !== o.geometry || c.lam !== lam || c.er !== er || c.eg !== eg || c.eb !== eb || c.ei !== ei || c.side !== m.side || c.fog !== m.fog) {
+    const key = o.geometry.id + ':' + (lam ? 'L' : 'B') + er + ',' + eg + ',' + eb + ':' + ei + ':' + m.side + ':' + (m.fog ? 1 : 0);
+    let b = FXB3_SOLID.get(key);
+    if (!b) {
+      // MeshBasicMaterial schrieb als durchsichtiges Teil keine Tiefe; voll deckend im deckenden Durchgang schreibt es sie
+      // (sonst mischte sich, was danach kommt und dahinter liegt, darüber)
+      const mat = lam
+        ? new THREE.MeshLambertMaterial({ color: 0xffffff, emissiveIntensity: ei, side: m.side, fog: m.fog })
+        : new THREE.MeshBasicMaterial({ color: 0xffffff, side: m.side, fog: m.fog });
+      if (lam) mat.emissive.copy(m.emissive);
+      b = { geo: o.geometry, mat, mesh: null, cap: 0, n: 0 };
+      FXB3_SOLID.set(key, b);
+    }
+    c = o.userData.fxb3s = { geo: o.geometry, lam, er, eg, eb, ei, side: m.side, fog: m.fog, b };
+  }
+  const b = c.b;
+  if (b.n >= b.cap) fxb3SolidGrow(b, b.n + 1);
+  const k = b.n++;
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  o.matrix.toArray(b.mesh.instanceMatrix.array, k * 16);
+  const col = b.mesh.instanceColor.array;
+  col[k * 3] = m.color.r;
+  col[k * 3 + 1] = m.color.g;
+  col[k * 3 + 2] = m.color.b;
+  return true;
+}
+function fxb3SolidGrow(b, need) {
+  let cap = Math.max(32, b.cap);
+  while (cap < need) cap *= 2;
+  const mesh = new THREE.InstancedMesh(b.geo, b.mat, cap);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 5;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.userData.fxb3 = true;
+  if (b.mesh) {
+    mesh.instanceMatrix.array.set(b.mesh.instanceMatrix.array.subarray(0, b.n * 16));
+    mesh.instanceColor.array.set(b.mesh.instanceColor.array.subarray(0, b.n * 3));
+    FXB3.drop.push(b.mesh);
+  }
+  FX3.group.add(mesh);
+  b.mesh = mesh;
+  b.cap = cap;
+}
+function fxb3SolidDone() {
+  for (const b of FXB3_SOLID.values()) {
+    if (!b.mesh) continue;
+    b.mesh.visible = b.n > 0;
+    if (!b.n) continue;
+    b.mesh.count = b.n;
+    const im = b.mesh.instanceMatrix;
+    im.updateRange.offset = 0;
+    im.updateRange.count = b.n * 16;
+    im.needsUpdate = true;
+    const ic = b.mesh.instanceColor;
+    ic.updateRange.offset = 0;
+    ic.updateRange.count = b.n * 3;
+    ic.needsUpdate = true;
+  }
+}
+
+// --- Sprites in der Zeichenreihenfolge zusammengefasst (seit 15.97) ------------------------------------------------
+// Rauchballen, Federn, Flammenbilder und Aura-Schwaden (THREE.Sprite, normal gemischt) waren je Stück ein eigener
+// Zeichenaufruf – im Massenkampf mit vier Begleitern rund 200 je Bild, nach den Effektteilen oben der größte Rest.
+// Normal gemischt zählt die Reihenfolge (was später kommt, deckt ab); sie dürfen darum nicht wie das Licht oben an einer
+// Stelle gesammelt werden. Stattdessen sortiert three.js die durchsichtigen Teile wie immer von hinten nach vorn, und
+// direkt danach (fxm3Merge, an der Zeichenliste der Szene) wandert ein Sprite nur dann zu einem früheren Sprite gleicher
+// Art (Textur, Mischung, Tiefentest), wenn es keines der dazwischen gezeichneten Teile auf dem Bildschirm berührt
+// (Rechteck um jedes Teil mit etwas Rand; Teile ohne sichere Grenzen – Figuren mit Skelett, Bündel, Streifen – sperren).
+// Was sich nicht überdeckt, ergibt in jeder Reihenfolge dasselbe Bild. Jede Gruppe ist ein Zeichenaufruf mit dem
+// Shader-Inhalt von SpriteMaterial (FXB3_VS/FS), innerhalb der Gruppe in der alten Reihenfolge.
+// Ebenso Teile mit geteilter Form (Stäbe segN, Flächen planeN…, ausblendende Kegel, Kugeln und Splitter): ohne Licht
+// (MeshBasicMaterial) mit eigenem Shader gleichen Inhalts (FXM3_MESH_VS), beleuchtet (MeshLambertMaterial) als
+// three.js-Mehrfachzeichnen mit Deckkraft je Teil (fxm3LitMat). Gemessen bildgleich (Abweichung höchstens in der
+// letzten Rechenstelle, einzelne Bildpunkte an Kanten).
+// Die Gruppen stehen erst nach dem Sortieren fest, three.js lädt Puffer aber vorher hoch. Darum hat jeder Vorrats-Teil
+// eigene Puffer (THREE.GLBufferAttribute), die hier selbst hochgeladen werden; die Vorrats-Teile hängen dafür mit
+// abgeschaltetem Material in der Szene, so lernt three.js ihre Puffer beim Zeichnen kennen (im Bild angelegte zählen
+// darum erst ab dem nächsten). Fehlt ein Vorrats-Teil, zeichnen die Mitglieder einzeln an der Stelle der Gruppe – das
+// ist genauso richtig, nur ohne Ersparnis.
+const FXM3 = {
+  on: true, cap: 64, scan: 96, eps: 2e-3, max: 128, mmax: 32, frame: 0,
+  gl: null, gen: -1, list: null, off: null, pool: [], want: 0, mats: new Map(), slots: 0,
+  // Formen (seit 15.97 auch normal gemischte Stäbe und Flächen ohne Licht): Vorrat je Form, Materialien je Textur/Seite
+  gpool: new Map(), mmats: new Map(), mrecs: new Map(), n0: 0, p3: false,
+  // beleuchtete Teile (MeshLambertMaterial, z. B. ausblendende Splitter, Kugeln, Knochen): Vorrat je Form
+  lpool: new Map(),
+  // je Bild wiederverwendet
+  // Gruppen als verkettete Listen in Zahlenfeldern (gh/gt: erstes/letztes Mitglied, gn: Anzahl, nx: nächstes)
+  src: [], items: [], r: null, sx: null, sy: null, key: null, ob: null, oi: null, last: null, gh: null, gt: null, gn: null, nx: null,
+  stat: { calls: 0, saved: 0 }
+};
+// Grenzen der Bündel oben (Licht, Stäbe, Streifen): Kasten über die Mitten ihrer Teile plus größter Teil-Radius, als Kugel
+// in Weltkoordinaten am Bündel (userData.fxm3s, gilt nur im Bild FXM3.frame) – ohne sie sperrte jedes Bündel
+function fxm3BoxReset(b) {
+  b.bx0 = Infinity;
+  b.by0 = Infinity;
+  b.bz0 = Infinity;
+  b.bx1 = -Infinity;
+  b.by1 = -Infinity;
+  b.bz1 = -Infinity;
+  b.br = 0;
+}
+function fxm3Box(b, x, y, z, r) {
+  if (x < b.bx0) b.bx0 = x;
+  if (x > b.bx1) b.bx1 = x;
+  if (y < b.by0) b.by0 = y;
+  if (y > b.by1) b.by1 = y;
+  if (z < b.bz0) b.bz0 = z;
+  if (z > b.bz1) b.bz1 = z;
+  if (r > b.br) b.br = r;
+}
+function fxm3BoxDone(b, mesh) {
+  const s = mesh.userData.fxm3s || (mesh.userData.fxm3s = { f: -1, x: 0, y: 0, z: 0, r: 0 });
+  const dx = b.bx1 - b.bx0;
+  const dy = b.by1 - b.by0;
+  const dz = b.bz1 - b.bz0;
+  // leer oder kaputt (NaN): keine Grenze, das Bündel sperrt wie bisher
+  if (!(dx >= 0 && dy >= 0 && dz >= 0)) {
+    s.f = -1;
+    return;
+  }
+  s.x = (b.bx0 + b.bx1) * 0.5;
+  s.y = (b.by0 + b.by1) * 0.5;
+  s.z = (b.bz0 + b.bz1) * 0.5;
+  s.r = 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz) + b.br;
+  s.f = FXM3.frame;
+}
+function fxm3Hook() {
+  FXM3.frame++;
+  const R = V3.gl;
+  if (!R || !R.sortObjects || !FX3.group) return;
+  if (FXM3.gl !== R || FXM3.gen !== (V3.ctxGen || 0)) fxm3Reset(R);
+  const L = R.renderLists.get(V3.scene, 0);
+  if (L !== FXM3.list) {
+    FXM3.list = L;
+    const sort0 = L.sort;
+    L.sort = function (a, b) {
+      sort0.call(this, a, b);
+      if (!FXM3.on || FXM3.gl !== V3.gl) return;
+      try {
+        fxm3Merge(this.transparent);
+      } catch (err) {
+        // nie das Bild verlieren: Liste wie von three.js sortiert zurück, ab jetzt wie früher einzeln
+        if (FXM3.p3) {
+          const T = this.transparent;
+          for (let i = 0; i < FXM3.n0; i++) T[i] = FXM3.src[i];
+          T.length = FXM3.n0;
+        }
+        FXM3.on = false;
+        console.error('fxm3Merge', err);
+      }
+      FXM3.p3 = false;
+    };
+  }
+  // so viele Vorrats-Teile, wie das letzte Bild gebraucht hätte (vor dem Zeichnen angelegt: gilt schon in diesem Bild)
+  const want = Math.min(FXM3.want, FXM3.max);
+  while (FXM3.pool.length < want) fxm3Add(R);
+  for (const gp of FXM3.gpool.values()) {
+    const w = Math.min(gp.want, FXM3.mmax);
+    while (gp.list.length < w) fxm3MeshAdd(R, gp);
+  }
+  for (const gp of FXM3.lpool.values()) {
+    const w = Math.min(gp.want, FXM3.mmax);
+    while (gp.list.length < w) fxm3LitAdd(R, gp);
+  }
+}
+// neuer Zeichner oder Grafikkontext: die eigenen Puffer gehören zum alten, Vorrat neu
+function fxm3Reset(R) {
+  for (const e of FXM3.pool) {
+    FX3.group.remove(e.mesh);
+    e.geo.dispose();
+  }
+  FXM3.pool.length = 0;
+  // Formen-Vorrat nicht entsorgen (die Ecken gehören der geteilten Form; entsorgen gäbe deren Puffer frei)
+  for (const gp of FXM3.gpool.values()) for (const e of gp.list) FX3.group.remove(e.mesh);
+  for (const gp of FXM3.lpool.values()) for (const e of gp.list) FX3.group.remove(e.mesh);
+  FXM3.gpool.clear();
+  FXM3.lpool.clear();
+  FXM3.gl = R;
+  FXM3.gen = V3.ctxGen || 0;
+  FXM3.list = null;
+}
+function fxm3Add(R) {
+  const gl = R.getContext();
+  const cap = FXM3.cap;
+  if (!FXM3.off) FXM3.off = new THREE.MeshBasicMaterial({ visible: false });
+  const g = new THREE.InstancedBufferGeometry();
+  // Rechteck wie bei THREE.Sprite: -0,5…0,5, UV 0…1
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e6, -1e6, -1e6), new THREE.Vector3(1e6, 1e6, 1e6));
+  const e = { geo: g, mesh: null, buf: [], arr: [] };
+  for (const [k, w] of FXB3_ATTR) {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, cap * w * 4, gl.DYNAMIC_DRAW);
+    const at = new THREE.GLBufferAttribute(b, gl.FLOAT, w, 4, cap);
+    // je Sprite statt je Ecke (three.js fragt nur diese beiden Felder ab)
+    at.isInstancedBufferAttribute = true;
+    at.meshPerAttribute = 1;
+    at.normalized = false;
+    g.setAttribute(k, at);
+    e.buf.push(b);
+    e.arr.push(new Float32Array(cap * w));
+  }
+  const mesh = new THREE.Mesh(g, FXM3.off);
+  mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.raycast = () => {};
+  mesh.userData.fxb3 = true;
+  e.mesh = mesh;
+  FX3.group.add(mesh);
+  FXM3.pool.push(e);
+}
+// Material je Textur, Mischung und Tiefentest (Programm wie bei den Lichtbündeln, es wird nichts neu übersetzt)
+function fxm3Rec(map, dt, add) {
+  const key = (map ? map.id : 0) * 4 + (dt ? 2 : 0) + (add ? 1 : 0);
+  let r = FXM3.mats.get(key);
+  if (!r) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: map } }, vertexShader: FXB3_VS, fragmentShader: FXB3_FS, defines: map ? { USE_MAP: '' } : {},
+      transparent: true, depthWrite: false, depthTest: dt, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending
+    });
+    r = { mat, slot: FXM3.slots++ };
+    FXM3.mats.set(key, r);
+  }
+  return r;
+}
+const FXM3_OBC = THREE.Material.prototype.onBeforeCompile;
+const FXM3_OBR = THREE.Object3D.prototype.onBeforeRender;
+// zusammenfassbar? Dann die Gruppen-Art (am Sprite gemerkt), sonst null
+function fxm3SprRec(o, m) {
+  if (!m.isSpriteMaterial || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending) || m.depthWrite || m.fog || m.alphaTest
+    || m.alphaMap || m.sizeAttenuation === false || m.premultipliedAlpha || !m.colorWrite || m.stencilWrite || m.polygonOffset || m.dithering
+    || m.side === THREE.BackSide || m.clippingPlanes || m.onBeforeCompile !== FXM3_OBC || o.center.x !== 0.5 || o.center.y !== 0.5
+    || o.onBeforeRender !== FXM3_OBR || !fxb3Plain(m.map) || (m.map && m.map.matrixAutoUpdate === false)) return null;
+  const add = m.blending === THREE.AdditiveBlending;
+  let c = o.userData.fxm3;
+  if (!c || c.map !== m.map || c.dt !== m.depthTest || c.add !== add) c = o.userData.fxm3 = { map: m.map, dt: m.depthTest, add, r: fxm3Rec(m.map, m.depthTest, add) };
+  return c.r;
+}
+// Formen: dieselbe Rechnung wie MeshBasicMaterial (ohne Licht, Nebel, Eckfarben; Textur ohne Verschiebung), Lage je Teil
+// aus seiner Weltmatrix (drei Zeilen), Farbe und Deckkraft je Teil
+const FXM3_MESH_VS = `attribute vec4 iM0;
+attribute vec4 iM1;
+attribute vec4 iM2;
+attribute vec4 iCol;
+varying vec2 vUv;
+varying vec4 vCol;
+void main() {
+	vUv = uv;
+	vCol = iCol;
+	vec4 p = vec4(position, 1.0);
+	gl_Position = projectionMatrix * (viewMatrix * vec4(dot(iM0, p), dot(iM1, p), dot(iM2, p), 1.0));
+}`;
+const FXM3_MATTR = [['iM0', 4], ['iM1', 4], ['iM2', 4], ['iCol', 4]];
+function fxm3MeshMat(map, side, dt, dw, add) {
+  const key = (map ? map.id : 0) + ':' + side + (dt ? 'd' : 'n') + (dw ? 'w' : '') + (add ? 'a' : '');
+  let mat = FXM3.mmats.get(key);
+  if (!mat) {
+    mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: map } }, vertexShader: FXM3_MESH_VS, fragmentShader: FXB3_FS, defines: map ? { USE_MAP: '' } : {},
+      transparent: true, depthWrite: dw, depthTest: dt, side, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending
+    });
+    FXM3.mmats.set(key, mat);
+  }
+  return mat;
+}
+// zusammenfassbares Teil mit Form? Dann die Gruppen-Art (am Teil gemerkt), sonst null. e: Weltmatrix
+function fxm3MeshRec(o, m, geo, e) {
+  const lam = m.isMeshLambertMaterial;
+  if (!(m.isMeshBasicMaterial || lam) || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending) || m.vertexColors || (m.fog && !lam)
+    || (lam && (m.map || m.emissiveMap || !geo.attributes.normal || o.receiveShadow)) || m.alphaTest || m.alphaMap || m.envMap || m.lightMap || m.aoMap || m.specularMap || m.wireframe || !m.colorWrite || m.stencilWrite
+    || m.polygonOffset || m.premultipliedAlpha || m.dithering || m.clippingPlanes || m.morphTargets || m.skinning || m.onBeforeCompile !== FXM3_OBC
+    || m.depthFunc !== THREE.LessEqualDepth || o.onBeforeRender !== FXM3_OBR || !fxb3Plain(m.map) || (m.map && m.map.matrixAutoUpdate === false)
+    || geo.isInstancedBufferGeometry || !geo.attributes.position || geo.attributes.position.isInterleavedBufferAttribute || geo.morphAttributes.position
+    || geo.drawRange.start !== 0 || geo.drawRange.count !== Infinity || (m.map && !geo.attributes.uv)) return null;
+  // gespiegelt (negative Determinante) dreht three.js die Vorderseite um – nur beidseitig gleich
+  if (m.side !== THREE.DoubleSide) {
+    const det = e[0] * (e[5] * e[10] - e[9] * e[6]) - e[4] * (e[1] * e[10] - e[9] * e[2]) + e[8] * (e[1] * e[6] - e[5] * e[2]);
+    if (!(det > 0)) return null;
+  }
+  const add = m.blending === THREE.AdditiveBlending;
+  // Leuchtfarbe genau (nicht als gerundete Hex-Zahl), Nebel und Licht gehören beim beleuchteten Teil zur Art; verglichen
+  // als Zahlen, der Text-Schlüssel entsteht nur für eine neue Art
+  const er = lam ? m.emissive.r : 0;
+  const eg = lam ? m.emissive.g : 0;
+  const eb = lam ? m.emissive.b : 0;
+  const ei = lam ? m.emissiveIntensity : 0;
+  const fog = lam && !!m.fog;
+  let c = o.userData.fxm3m;
+  if (!c || c.geo !== geo || c.map !== m.map || c.side !== m.side || c.dt !== m.depthTest || c.dw !== m.depthWrite || c.add !== add || c.lam !== lam
+    || c.er !== er || c.eg !== eg || c.eb !== eb || c.ei !== ei || c.fog !== fog) {
+    const key = geo.id + ':' + (m.map ? m.map.id : 0) + ':' + m.side + (m.depthTest ? 'd' : 'n') + (m.depthWrite ? 'w' : '') + (add ? 'a' : '')
+      + (lam ? 'L' + er + ',' + eg + ',' + eb + ',' + ei + (fog ? 'f' : '') : '');
+    let r = FXM3.mrecs.get(key);
+    if (!r) {
+      r = { slot: FXM3.slots++, geo, lit: lam, mat: lam ? fxm3LitMat(m, add) : fxm3MeshMat(m.map, m.side, m.depthTest, m.depthWrite, add) };
+      FXM3.mrecs.set(key, r);
+    }
+    c = o.userData.fxm3m = { geo, map: m.map, side: m.side, dt: m.depthTest, dw: m.depthWrite, add, lam, er, eg, eb, ei, fog, r };
+  }
+  return c.r;
+}
+// beleuchtet: MeshLambertMaterial mit three.js-Mehrfachzeichnen (Lage instanceMatrix, Farbe instanceColor wie beim
+// einzelnen Teil color) und einer Deckkraft je Teil (iFxA, im Shader mit der Deckkraft des Materials malgenommen: 1 · a)
+function fxm3LitOBC(sh) {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float iFxA;\nvarying float vFxA;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFxA = iFxA;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFxA;')
+    .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity * vFxA );');
+}
+const fxm3LitKey = () => 'fxm3a';
+function fxm3LitMat(m, add) {
+  const mat = new THREE.MeshLambertMaterial({
+    color: 0xffffff, emissiveIntensity: m.emissiveIntensity, side: m.side, fog: m.fog, transparent: true, opacity: 1,
+    depthWrite: m.depthWrite, depthTest: m.depthTest, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending
+  });
+  mat.emissive.copy(m.emissive);
+  mat.onBeforeCompile = fxm3LitOBC;
+  mat.customProgramCacheKey = fxm3LitKey;
+  return mat;
+}
+// Vorrats-Teil für beleuchtete Teile einer Form: THREE.InstancedMesh, Lage und Farbe in eigenen Puffern
+// (GLBufferAttribute als instanceMatrix/instanceColor), Ecken, Normalen und Reihenfolge der Form geteilt
+function fxm3LitAdd(R, gp) {
+  const gl = R.getContext();
+  const cap = FXM3.cap;
+  const src = gp.geo;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', src.attributes.position);
+  g.setAttribute('normal', src.attributes.normal);
+  if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv);
+  if (src.index) g.setIndex(src.index);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e6, -1e6, -1e6), new THREE.Vector3(1e6, 1e6, 1e6));
+  const mk = (w) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, cap * w * 4, gl.DYNAMIC_DRAW);
+    const at = new THREE.GLBufferAttribute(b, gl.FLOAT, w, 4, cap);
+    at.normalized = false;
+    return at;
+  };
+  const im = mk(16);
+  const ic = mk(3);
+  const ia = mk(1);
+  ia.isInstancedBufferAttribute = true;
+  ia.meshPerAttribute = 1;
+  g.setAttribute('iFxA', ia);
+  const mesh = new THREE.InstancedMesh(g, FXM3.off || (FXM3.off = new THREE.MeshBasicMaterial({ visible: false })), cap);
+  mesh.instanceMatrix = im;
+  mesh.instanceColor = ic;
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.raycast = () => {};
+  mesh.userData.fxb3 = true;
+  const e = { geo: g, mesh, buf: [im.buffer, ic.buffer, ia.buffer], arr: [new Float32Array(cap * 16), new Float32Array(cap * 3), new Float32Array(cap)] };
+  FX3.group.add(mesh);
+  gp.list.push(e);
+}
+// Vorrats-Teil für eine Form: eigene Ecken-Daten nicht, nur Verweise auf die der Form (gleiche Puffer), dazu eigene
+// Puffer je Teil (Lage, Farbe)
+function fxm3MeshAdd(R, gp) {
+  const gl = R.getContext();
+  const cap = FXM3.cap;
+  const src = gp.geo;
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', src.attributes.position);
+  if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv);
+  if (src.index) g.setIndex(src.index);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e6, -1e6, -1e6), new THREE.Vector3(1e6, 1e6, 1e6));
+  const e = { geo: g, mesh: null, buf: [], arr: [] };
+  for (const [k, w] of FXM3_MATTR) {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, cap * w * 4, gl.DYNAMIC_DRAW);
+    const at = new THREE.GLBufferAttribute(b, gl.FLOAT, w, 4, cap);
+    at.isInstancedBufferAttribute = true;
+    at.meshPerAttribute = 1;
+    at.normalized = false;
+    g.setAttribute(k, at);
+    e.buf.push(b);
+    e.arr.push(new Float32Array(cap * w));
+  }
+  const mesh = new THREE.Mesh(g, FXM3.off || (FXM3.off = new THREE.MeshBasicMaterial({ visible: false })));
+  mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.raycast = () => {};
+  mesh.userData.fxb3 = true;
+  e.mesh = mesh;
+  FX3.group.add(mesh);
+  gp.list.push(e);
+}
+function fxm3Grow(n) {
+  if (FXM3.key && FXM3.key.length >= n) return;
+  let c = 512;
+  while (c < n) c *= 2;
+  FXM3.r = new Float32Array(c * 4);
+  FXM3.ob = new Float32Array(c * 4);
+  FXM3.sx = new Float32Array(c);
+  FXM3.sy = new Float32Array(c);
+  FXM3.key = new Int32Array(c);
+  FXM3.oi = new Int32Array(c);
+  FXM3.gh = new Int32Array(c);
+  FXM3.gt = new Int32Array(c);
+  FXM3.gn = new Int32Array(c);
+  FXM3.nx = new Int32Array(c);
+}
+function fxm3Merge(T) {
+  const n = T.length;
+  if (n < 2) return;
+  const cam = V3.camera;
+  if (!cam.isPerspectiveCamera) return;
+  fxm3Grow(n);
+  const V = cam.matrixWorldInverse.elements;
+  const P = cam.projectionMatrix.elements;
+  const p0 = P[0];
+  const p5 = P[5];
+  const near = cam.near * 1.01;
+  const eps = FXM3.eps;
+  const r = FXM3.r;
+  const sxA = FXM3.sx;
+  const syA = FXM3.sy;
+  const keyA = FXM3.key;
+  // 1. je Teil das Rechteck auf dem Bildschirm (Kamera-Raum x, y geteilt durch die Tiefe – ohne die für alle gleiche
+  // Verschiebung) und die Gruppen-Art; ohne sichere Grenzen: ganzer Bildschirm
+  let any = 0;
+  for (let i = 0; i < n; i++) {
+    const it = T[i];
+    const o = it.object;
+    keyA[i] = -1;
+    let x0 = -Infinity;
+    let y0 = -Infinity;
+    let x1 = Infinity;
+    let y1 = Infinity;
+    if (o.isSprite) {
+      const e = o.matrixWorld.elements;
+      const wx = e[12];
+      const wy = e[13];
+      const wz = e[14];
+      const d = -(V[2] * wx + V[6] * wy + V[10] * wz + V[14]);
+      if (d > near && it.material.sizeAttenuation !== false) {
+        const vx = V[0] * wx + V[4] * wy + V[8] * wz + V[12];
+        const vy = V[1] * wx + V[5] * wy + V[9] * wz + V[13];
+        const sx = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
+        const sy = Math.sqrt(e[4] * e[4] + e[5] * e[5] + e[6] * e[6]);
+        // halbe Diagonale deckt jede Drehung; Sprites mit verschobener Mitte großzügig
+        let h = 0.5 * Math.sqrt(sx * sx + sy * sy);
+        if (o.center.x !== 0.5 || o.center.y !== 0.5) h *= 3;
+        const a0 = (p0 * (vx - h)) / d - eps;
+        const a1 = (p0 * (vx + h)) / d + eps;
+        const b0 = (p5 * (vy - h)) / d - eps;
+        const b1 = (p5 * (vy + h)) / d + eps;
+        // NaN oder Unendlich (kaputte Lage): bleibt Sperre
+        if (a0 < a1 && b0 < b1 && a1 - a0 < 1e6) {
+          x0 = a0;
+          x1 = a1;
+          y0 = b0;
+          y1 = b1;
+          sxA[i] = sx;
+          syA[i] = sy;
+          const rec = fxm3SprRec(o, it.material);
+          if (rec) {
+            keyA[i] = rec.slot;
+            any++;
+          }
+        }
+      }
+    } else {
+      // Kugel in Weltkoordinaten: Bündel (fxm3s), Flammenkörper (fxm3l, örtlich), sonst die Kugel der Form, mit der
+      // three.js aussortiert (nur bei Teilen, die three.js aussortiert – dann ist sie aktuell); Figuren mit Skelett sperren
+      const ud = o.userData;
+      let wx = 0;
+      let wy = 0;
+      let wz = 0;
+      let R = -1;
+      let me = null;
+      if (ud.fxm3s && ud.fxm3s.f === FXM3.frame) {
+        const s = ud.fxm3s;
+        wx = s.x;
+        wy = s.y;
+        wz = s.z;
+        R = s.r;
+      } else if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && (ud.fxm3l || (o.frustumCulled && it.geometry && it.geometry.boundingSphere))) {
+        const e = o.matrixWorld.elements;
+        let cx;
+        let cy;
+        let cz;
+        let cr;
+        if (ud.fxm3l) {
+          cx = 0;
+          cy = ud.fxm3l.y;
+          cz = 0;
+          cr = ud.fxm3l.r;
+        } else {
+          const bs = it.geometry.boundingSphere;
+          cx = bs.center.x;
+          cy = bs.center.y;
+          cz = bs.center.z;
+          cr = bs.radius;
+          if (it.group === null) me = e;
+        }
+        wx = e[0] * cx + e[4] * cy + e[8] * cz + e[12];
+        wy = e[1] * cx + e[5] * cy + e[9] * cz + e[13];
+        wz = e[2] * cx + e[6] * cy + e[10] * cz + e[14];
+        R = cr * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+      }
+      if (R >= 0) {
+        // im Kamera-Raum als Kasten, nach vorn geteilt
+        const d = -(V[2] * wx + V[6] * wy + V[10] * wz + V[14]);
+        const dn = d - R;
+        if (dn > near) {
+          const df = d + R;
+          const vx = V[0] * wx + V[4] * wy + V[8] * wz + V[12];
+          const vy = V[1] * wx + V[5] * wy + V[9] * wz + V[13];
+          const a0 = (p0 * (vx - R)) / (vx - R < 0 ? dn : df) - eps;
+          const a1 = (p0 * (vx + R)) / (vx + R > 0 ? dn : df) + eps;
+          const b0 = (p5 * (vy - R)) / (vy - R < 0 ? dn : df) - eps;
+          const b1 = (p5 * (vy + R)) / (vy + R > 0 ? dn : df) + eps;
+          if (a0 < a1 && b0 < b1) {
+            x0 = a0;
+            x1 = a1;
+            y0 = b0;
+            y1 = b1;
+            // Teil mit geteilter Form, zusammenfassbar (fxm3MeshRec)
+            if (me) {
+              const rec = fxm3MeshRec(o, it.material, it.geometry, me);
+              if (rec) {
+                keyA[i] = rec.slot;
+                any++;
+              }
+            }
+          }
+        }
+      }
+    }
+    const j = i * 4;
+    r[j] = x0;
+    r[j + 1] = y0;
+    r[j + 2] = x1;
+    r[j + 3] = y1;
+  }
+  if (any < 2) return;
+  // 2. Gruppen planen: ein Sprite wandert zur jüngsten Gruppe seiner Art, wenn es nichts berührt, was seit ihr gezeichnet
+  // wird (ob: Rechteck je Eintrag der neuen Liste, bei Gruppen die Hülle ihrer Mitglieder)
+  const ob = FXM3.ob;
+  const oi = FXM3.oi;
+  if (!FXM3.last || FXM3.last.length < FXM3.slots) FXM3.last = new Int32Array(Math.max(64, FXM3.slots * 2));
+  const last = FXM3.last;
+  last.fill(-1);
+  const gh = FXM3.gh;
+  const gt = FXM3.gt;
+  const gn = FXM3.gn;
+  const nx = FXM3.nx;
+  const scan = FXM3.scan;
+  let ng = 0;
+  let no = 0;
+  for (let i = 0; i < n; i++) {
+    const j = i * 4;
+    const x0 = r[j];
+    const y0 = r[j + 1];
+    const x1 = r[j + 2];
+    const y1 = r[j + 3];
+    const k = keyA[i];
+    if (k >= 0) {
+      const q = last[k];
+      if (q >= 0 && no - q - 1 <= scan) {
+        let free = true;
+        for (let p = q + 1; p < no; p++) {
+          const b = p * 4;
+          if (x0 <= ob[b + 2] && ob[b] <= x1 && y0 <= ob[b + 3] && ob[b + 1] <= y1) {
+            free = false;
+            break;
+          }
+        }
+        if (free) {
+          const g = -oi[q] - 1;
+          nx[gt[g]] = i;
+          nx[i] = -1;
+          gt[g] = i;
+          gn[g]++;
+          const b = q * 4;
+          if (x0 < ob[b]) ob[b] = x0;
+          if (y0 < ob[b + 1]) ob[b + 1] = y0;
+          if (x1 > ob[b + 2]) ob[b + 2] = x1;
+          if (y1 > ob[b + 3]) ob[b + 3] = y1;
+          continue;
+        }
+      }
+      // neue Gruppe an dieser Stelle
+      gh[ng] = i;
+      gt[ng] = i;
+      gn[ng] = 1;
+      nx[i] = -1;
+      oi[no] = -(ng + 1);
+      ng++;
+      last[k] = no;
+    } else oi[no] = i;
+    const b = no * 4;
+    ob[b] = x0;
+    ob[b + 1] = y0;
+    ob[b + 2] = x1;
+    ob[b + 3] = y1;
+    no++;
+  }
+  if (no === n) {
+    FXM3.want = 0;
+    FXM3.stat.calls = 0;
+    FXM3.stat.saved = 0;
+    return;
+  }
+  // 3. Liste neu schreiben: Gruppen ab zwei Teilen als ein Aufruf je FXM3.cap Teile; ohne freien Vorrats-Teil einzeln
+  // an der Stelle der Gruppe
+  const src = FXM3.src;
+  for (let i = 0; i < n; i++) src[i] = T[i];
+  FXM3.n0 = n;
+  FXM3.p3 = true;
+  const gl = FXM3.gl.getContext();
+  const gl2 = FXM3.gl.capabilities.isWebGL2;
+  const pool = FXM3.pool;
+  const cap = FXM3.cap;
+  for (const gp of FXM3.gpool.values()) {
+    gp.used = 0;
+    gp.need = 0;
+  }
+  for (const gp of FXM3.lpool.values()) {
+    gp.used = 0;
+    gp.need = 0;
+  }
+  let w = 0;
+  let used = 0;
+  let need = 0;
+  let saved = 0;
+  let calls = 0;
+  for (let p = 0; p < no; p++) {
+    const v = oi[p];
+    if (v >= 0) {
+      T[w++] = src[v];
+      continue;
+    }
+    const g = -v - 1;
+    let i = gh[g];
+    let left = gn[g];
+    const spr = src[i].object.isSprite;
+    const rec = spr ? src[i].object.userData.fxm3.r : src[i].object.userData.fxm3m.r;
+    let gp = null;
+    if (!spr) {
+      const P = rec.lit ? FXM3.lpool : FXM3.gpool;
+      gp = P.get(rec.geo);
+      if (!gp) {
+        gp = { geo: rec.geo, list: [], want: 0, used: 0, need: 0 };
+        P.set(rec.geo, gp);
+      }
+    }
+    while (left > 0) {
+      const cnt = Math.min(cap, left);
+      left -= cnt;
+      if (cnt === 1) {
+        T[w++] = src[i];
+        i = nx[i];
+        continue;
+      }
+      let e = null;
+      if (spr) {
+        need++;
+        if (used < pool.length) e = pool[used++];
+      } else {
+        gp.need++;
+        if (gp.used < gp.list.length) e = gp.list[gp.used++];
+      }
+      if (!e) {
+        for (let t = 0; t < cnt; t++) {
+          T[w++] = src[i];
+          i = nx[i];
+        }
+        continue;
+      }
+      saved += cnt - 1;
+      const first = src[i];
+      if (spr) {
+        const pos = e.arr[0];
+        const scl = e.arr[1];
+        const col = e.arr[2];
+        for (let t = 0; t < cnt; t++) {
+          const mt = src[i].material;
+          const me = src[i].object.matrixWorld.elements;
+          pos[t * 3] = me[12];
+          pos[t * 3 + 1] = me[13];
+          pos[t * 3 + 2] = me[14];
+          scl[t * 3] = sxA[i];
+          scl[t * 3 + 1] = syA[i];
+          scl[t * 3 + 2] = mt.rotation;
+          col[t * 4] = mt.color.r;
+          col[t * 4 + 1] = mt.color.g;
+          col[t * 4 + 2] = mt.color.b;
+          col[t * 4 + 3] = mt.opacity;
+          i = nx[i];
+        }
+        for (let k = 0; k < 3; k++) {
+          const len = cnt * (k === 2 ? 4 : 3);
+          gl.bindBuffer(gl.ARRAY_BUFFER, e.buf[k]);
+          if (gl2) gl.bufferSubData(gl.ARRAY_BUFFER, 0, e.arr[k], 0, len);
+          else gl.bufferSubData(gl.ARRAY_BUFFER, 0, e.arr[k].subarray(0, len));
+        }
+      } else if (rec.lit) {
+        const mat = e.arr[0];
+        const col = e.arr[1];
+        const al = e.arr[2];
+        for (let t = 0; t < cnt; t++) {
+          const mt = src[i].material;
+          mat.set(src[i].object.matrixWorld.elements, t * 16);
+          col[t * 3] = mt.color.r;
+          col[t * 3 + 1] = mt.color.g;
+          col[t * 3 + 2] = mt.color.b;
+          al[t] = mt.opacity;
+          i = nx[i];
+        }
+        for (let k = 0; k < 3; k++) {
+          const len = cnt * (k === 0 ? 16 : k === 1 ? 3 : 1);
+          gl.bindBuffer(gl.ARRAY_BUFFER, e.buf[k]);
+          if (gl2) gl.bufferSubData(gl.ARRAY_BUFFER, 0, e.arr[k], 0, len);
+          else gl.bufferSubData(gl.ARRAY_BUFFER, 0, e.arr[k].subarray(0, len));
+        }
+        e.mesh.count = cnt;
+      } else {
+        const m0 = e.arr[0];
+        const m1 = e.arr[1];
+        const m2 = e.arr[2];
+        const col = e.arr[3];
+        for (let t = 0; t < cnt; t++) {
+          const mt = src[i].material;
+          const me = src[i].object.matrixWorld.elements;
+          const q = t * 4;
+          m0[q] = me[0];
+          m0[q + 1] = me[4];
+          m0[q + 2] = me[8];
+          m0[q + 3] = me[12];
+          m1[q] = me[1];
+          m1[q + 1] = me[5];
+          m1[q + 2] = me[9];
+          m1[q + 3] = me[13];
+          m2[q] = me[2];
+          m2[q + 1] = me[6];
+          m2[q + 2] = me[10];
+          m2[q + 3] = me[14];
+          col[q] = mt.color.r;
+          col[q + 1] = mt.color.g;
+          col[q + 2] = mt.color.b;
+          col[q + 3] = mt.opacity;
+          i = nx[i];
+        }
+        for (let k = 0; k < 4; k++) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, e.buf[k]);
+          if (gl2) gl.bufferSubData(gl.ARRAY_BUFFER, 0, e.arr[k], 0, cnt * 4);
+          else gl.bufferSubData(gl.ARRAY_BUFFER, 0, e.arr[k].subarray(0, cnt * 4));
+        }
+      }
+      e.geo.instanceCount = cnt;
+      const it = FXM3.items[calls] || (FXM3.items[calls] = { id: 0, object: null, geometry: null, material: null, program: null, groupOrder: 0, renderOrder: 0, z: 0, group: null });
+      calls++;
+      it.id = e.mesh.id;
+      it.object = e.mesh;
+      it.geometry = e.geo;
+      it.material = rec.mat;
+      it.groupOrder = first.groupOrder;
+      it.renderOrder = first.renderOrder;
+      it.z = first.z;
+      T[w++] = it;
+    }
+  }
+  T.length = w;
+  for (let i = 0; i < n; i++) src[i] = null;
+  FXM3.want = need;
+  for (const gp of FXM3.gpool.values()) gp.want = gp.need;
+  for (const gp of FXM3.lpool.values()) gp.want = gp.need;
+  FXM3.stat.calls = calls;
+  FXM3.stat.saved = saved;
+}
+
 // nach dem Zeichnen (drei-kern.js renderDrei): die gebündelten Sprites wieder einblenden
 function fx3BatchDone() {
   const hidden = FXB3.hidden;
@@ -2819,10 +3672,29 @@ function v3WarmFx() {
   // gebündelte Leuchtflecken (seit 14.26) mit übersetzen; in diesem einen Bild zeichnen die Sprites einzeln
   fx3BatchDone();
   fx3BatchSprites();
+  // seit 15.97 auch das Programm der zusammengefassten Formen (fxm3Merge; mit und ohne Textur, beidseitig wie fx3Mat) –
+  // sonst übersetzte es der erste Massenkampf mitten im Bild
+  const warmM = [];
+  for (const map of [null, fx3Texture('ring')]) {
+    const o = new THREE.Mesh(fx3Geo('plane', () => new THREE.PlaneGeometry(2, 2)), fxm3MeshMat(map, THREE.DoubleSide, true, false, false));
+    o.visible = false;
+    FX3.group.add(o);
+    warmM.push(o);
+  }
+  // beleuchtete Teile (Kegel, Kugeln, Knochen: einseitig, mit Nebel) – Programm mit Mehrfachzeichnen und Farbe je Teil
+  {
+    const lit = new THREE.InstancedMesh(fx3Geo('cone', () => new THREE.ConeGeometry(1, 1, 5)), fxm3LitMat(new THREE.MeshLambertMaterial({ transparent: true }), false), 1);
+    lit.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+    lit.visible = false;
+    FX3.group.add(lit);
+    warmM.push(lit);
+  }
   try { V3.gl.compile(V3.scene, V3.camera); } catch (err) { /* nur Vorwärmen */ }
+  for (const o of warmM) FX3.group.remove(o);
   fx3BatchDone();
   for (const b of FXB3.batches.values()) b.mesh.visible = false;
   for (const b of FXB3.meshes.values()) if (b.mesh) b.mesh.visible = false;
+  for (const b of FXB3_SOLID.values()) if (b.mesh) b.mesh.visible = false;
   // auch das Bündel der Streifen (Schwünge, Ringe, Blitze): es blieb sichtbar, und 1,2 s nach jedem Spielstart standen
   // für ein Bild weiße Bögen und Ringe neben der Figur (gemessen: rund 450 kurz aufblitzende helle Bildpunkte)
   if (FXB3_STRIP.mesh) FXB3_STRIP.mesh.visible = false;

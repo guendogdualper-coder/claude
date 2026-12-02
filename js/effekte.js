@@ -1626,14 +1626,34 @@ function drawEffect(ctx, e) {
       // Lichtschein am Boden in der Farbe des Fundes
       glow(ctx, e.x, e.y + 3, 16, e.color, 0.45);
       if (e.img.complete && e.img.naturalWidth) ctx.drawImage(e.img, px - 11, py - 22, 22, 22);
-      const label = e.count > 1 ? `${e.name} ×${e.count.toLocaleString('de-DE')}` : e.name;
-      ctx.font = '700 10px "Alegreya Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      ctx.strokeText(label, px, py - 26);
-      ctx.fillStyle = e.color;
-      ctx.fillText(label, px, py - 26);
+      // seit 15.97: Name als fertiges Bild (labelBild, zeichnen.js; gleiche Schrift, Randbreite und Farben). Vorher setzte
+      // jede liegende Beute in jedem Bild die Schrift neu (ctx.font) und malte Rand und Füllung – im Massenkampf mit viel
+      // Beute bis 2 % der ganzen Rechenzeit allein für das Setzen der Schrift; dazu toLocaleString je Bild
+      if (e._labN !== e.count || e._labName !== e.name) {
+        e._labN = e.count;
+        e._labName = e.name;
+        e._lab = e.count > 1 ? `${e.name} ×${e.count.toLocaleString('de-DE')}` : e.name;
+      }
+      if (typeof labelBild === 'function') {
+        // Bild am Effekt gemerkt (kein Schlüssel-Text je Bild, solange sich nichts ändert; wie heldText, zeichnen.js)
+        const base = ctx.textBaseline;
+        const join = ctx.lineJoin;
+        const s = labelScale();
+        let g = e._labImg;
+        if (!g || g.t !== e._lab || g.col !== e.color || g.base !== base || g.join !== join || g.s !== s || g.gen !== LABEL_FONT.gen) {
+          g = e._labImg = { t: e._lab, col: e.color, base, join, s, gen: LABEL_FONT.gen, lab: groundItemLabel(e._lab, e.color, base, join) };
+        }
+        const lab = g.lab;
+        ctx.drawImage(lab.c, px + lab.x0, py - 26 + lab.y0, lab.w, lab.h);
+      } else {
+        ctx.font = '700 10px "Alegreya Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeText(e._lab, px, py - 26);
+        ctx.fillStyle = e.color;
+        ctx.fillText(e._lab, px, py - 26);
+      }
       break;
     }
     case 'lootfly': {
@@ -1676,12 +1696,49 @@ function drawEffect(ctx, e) {
   ctx.restore();
 }
 
+// Name einer liegenden Beute als fertiges Bild (seit 15.97, siehe 'grounditem' oben): Schrift, Rand und Farben wie vorher
+// direkt gemalt; Grundlinie und Linienecken der Zeichenfläche gehören zum Schlüssel (der Rand sieht damit gleich aus)
+function groundItemLabel(text, color, base, join) {
+  const font = '700 10px "Alegreya Sans", sans-serif';
+  return labelBild(font + '|beute|' + color + '|' + base + '|' + join + '|' + text, (m) => {
+    m.font = font;
+    m.textBaseline = base;
+    // spitze Ecken (miter) können um bis zu miterLimit × halbe Randbreite überstehen
+    const b = labelBox(m, text, 10, join === 'miter' ? 16.5 : 3);
+    return {
+      x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1,
+      paint: (g) => {
+        g.font = font;
+        g.textBaseline = base;
+        g.lineJoin = join;
+        g.lineWidth = 3;
+        g.strokeStyle = 'rgba(0,0,0,0.85)';
+        g.strokeText(text, 0, 0);
+        g.fillStyle = color;
+        g.fillText(text, 0, 0);
+      }
+    };
+  });
+}
+
 // --- Schadenszahlen ------------------------------------------------------------------------
 
 function drawTexts(ctx) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
+  // seit 15.97 ohne save/restore je Zahl (im Massenkampf 40–50 Zahlen je Bild): geändert werden nur Lage und
+  // Deckkraft – die Lage setzt jede Zahl ganz neu, am Ende kommen beide zurück
+  const T0 = ctx.getTransform ? ctx.getTransform() : null;
+  if (T0) {
+    const a0 = ctx.globalAlpha;
+    for (const t of game.texts) drawText1(ctx, t, T0);
+    ctx.setTransform(T0);
+    ctx.globalAlpha = a0;
+    ctx.textBaseline = 'alphabetic';
+    textSpriteSweep();
+    return;
+  }
   for (const t of game.texts) {
     const age = game.time - t.start;
     const k = age / t.dur;
@@ -1713,6 +1770,29 @@ function drawTexts(ctx) {
   }
   ctx.textBaseline = 'alphabetic';
   textSpriteSweep();
+}
+// eine Zahl wie in der Schleife oben (gleiche Rechnung), Lage von Grund auf: 3D-Anker, schräge 2D-Sicht oder die Lage,
+// mit der drawTexts gerufen wurde (T0)
+function drawText1(ctx, t, T0) {
+  const age = game.time - t.start;
+  const k = age / t.dur;
+  const st = TEXT_STYLES[t.style] || TEXT_STYLES.info;
+  const popTime = 0.12;
+  const popFrom = st.glow ? 1.6 : 1.35;
+  const scale = age < popTime ? popFrom - (popFrom - 1) * easeOut(age / popTime) : 1;
+  const rise = easeOut(Math.min(1, k * 1.3));
+  const y = t.y - 12 - rise * 34 - (V3.on ? 0 : t.l2 || 0);
+  const x = st.center ? t.x : t.x + 24 + rise * 16;
+  if (V3.on) {
+    if (!v3Anchor(ctx, t.x, t.y, t.h3 || 0)) return;
+  } else if (typeof TILT !== 'undefined' && TILT.on) tiltAnchor(ctx, t.x, t.y, 0, TILT.lab || 1);
+  else ctx.setTransform(T0);
+  ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+  ctx.translate(x, y);
+  if (st.glow && age < 0.3) ctx.rotate(Math.sin(age * 60) * 0.06 * (1 - age / 0.3));
+  ctx.scale(scale, scale);
+  const sp = textSprite(t, st);
+  ctx.drawImage(sp.c, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
 }
 // Vorrat fertig gemalter Zahlen und Hinweise: Schlüssel Stil + Text; ungenutzte Bilder gehen nach 1,5 s zurück in den
 // Vorrat an Zeichenflächen (keine neuen Flächen je Treffer)

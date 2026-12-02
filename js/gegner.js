@@ -1865,9 +1865,63 @@ function updateMonsters(dt) {
     gone = MON_INDEX.gone;
   }
   if (!gone) for (const m of list) if (m.dead && !m.respawn) { gone = true; break; }
-  if (gone) game.monsters = game.monsters.filter((m) => !(m.dead && !m.respawn));
+  if (gone) {
+    const old = game.monsters;
+    const out = MON_DROP.out;
+    out.length = 0;
+    game.monsters = old.filter((m) => {
+      if (m.dead && !m.respawn) {
+        out.push(m);
+        return false;
+      }
+      return true;
+    });
+    monIndexDrop(old, game.monsters, out);
+    out.length = 0;
+  }
 }
 const MON_GONE = { gen: -1 };
+// Gebietsverzeichnis nachführen statt neu bauen (seit 15.97): In Wellen, Rissläufen, Turm, Arena und Stadtangriff
+// verschwindet jedes besiegte Monster aus der Liste (oben) – danach baute monsterIndex das ganze Verzeichnis über alle
+// ~8.700 Monster der Welt neu (gemessen 1,7 ms am PC, am Handy rund 7 ms, bei jedem Kill). Jetzt fallen nur die
+// entfernten Monster aus ihren Gebietslisten (neue Listen: ausgegebene bleiben unverändert, siehe monstersNear), aus
+// byId und den Sonderlisten; Reihenfolge wie beim Neuaufbau. Die Rechtecke der Gebiete bleiben bis zum nächsten
+// Neuaufbau (spätestens nach MON_INDEX_EVERY s) so groß wie vorher – monstersNear liefert ohnehin eine Obermenge.
+// Nur wenn das Verzeichnis genau zur alten Liste passte; sonst baut der nächste Aufruf wie bisher neu.
+const MON_DROP = { out: [], set: new Set() };
+function monIndexDrop(old, now, out) {
+  const I = MON_INDEX;
+  if (I.arr !== old || I.len !== old.length || !out.length) return;
+  const set = MON_DROP.set;
+  set.clear();
+  for (const m of out) set.add(m);
+  const keep = (m) => !set.has(m);
+  // betroffene Gebiete: neue Listen ohne die Entfernten
+  for (const r of I.areas) {
+    let hit = false;
+    for (const m of out) if (m.area === r.k) { hit = true; break; }
+    if (!hit) continue;
+    r.l = r.l.filter(keep);
+    I.map.set(r.k, r.l);
+  }
+  for (const m of out) if (I.byId.get(m.id) === m) I.byId.delete(m.id);
+  // Sonderlisten wie im Neuaufbau (stones/crystals/raids werden dort an Ort und Stelle gefüllt, die übrigen neu angelegt)
+  for (const k of ['stones', 'crystals', 'raids']) {
+    const a = I[k];
+    let n = 0;
+    for (let i = 0; i < a.length; i++) if (!set.has(a[i])) a[n++] = a[i];
+    a.length = n;
+  }
+  I.big = I.big.filter(keep);
+  I.inst = I.inst.filter(keep);
+  I.night = I.night.filter(keep);
+  I.arr = now;
+  I.len = now.length;
+  // alle dead && !respawn sind gerade entfernt worden
+  I.gone = false;
+  I.gen++;
+  set.clear();
+}
 
 // --- Diener des Nekromanten (seit 8.5: drei Diener, ab E1 Knochenhunde; seit 13.94 ab H Knochendrachen,
 // ab V Seelenkolosse – deren Angriffe und Bilder in nekro-diener.js) ------------------------------------

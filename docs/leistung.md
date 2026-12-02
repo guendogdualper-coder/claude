@@ -1184,3 +1184,169 @@ Alles nur mit der Sparoptik (Grafik „Niedrig“), außer dem Unterboden (bildg
 Kontrolle (emuliertes iPhone 13, niedrigste Optionen, SwiftShader): Stadt bei Tag und Nacht bildgleich (mittlere
 Abweichung 3–5 Graustufen durch laufende Bewohner), keine Seitenfehler; gerenderte Bilder im selben Zeitfenster Stadt
 22 → 28, Nacht 14 → 20, Kampf 11 → 14. Bilder: Scratchpad `waerme2/p1check/`.
+
+## 15.97: Massenkampf – Effektteile in der Zeichenreihenfolge zusammengefasst, Gebietsverzeichnis nachgeführt
+
+Auftrag: „Am schlimmsten laggt es im Kampf gegen sehr viele Monster auf einmal mit Fertigkeits-Animationen – auf jeder
+Grafikstufe, auch am PC.“ Hauptszene **Massenkampf**: Drachenhort, 50 Monster der Dungeon-Arten im Ring um die Figur
+(Magier Stufe 70 mit Spieler-KI, alle Fertigkeiten), vier feste Begleiter (Krieger-Tank, Schamanen-Heiler, Bogen-Ninja,
+Nekromant); was fällt, kommt am Ring nach (Tode, Beute, Schadenszahlen laufen echt). 3D und 2D, PC (1280×720, 60
+Bilder/s, „Max“) und Handy (iPhone quer, Dichte 3, Touch, „Akku schonen“, Hauptthread **4-fach gedrosselt**), je
+Grafik „Niedrig“, „Mittel“, „Hoch“.
+
+### Messverfahren
+
+Headless-Chromium (Playwright, SwiftShader), virtuelle Uhr (`requestAnimationFrame` abgefangen, Bilder selbst
+ausgelöst), fester Zufall; Zeichenbefehle selbst weggelassen (Zustände, Uniforms, Puffer laufen weiter – die Arbeit des
+Prozessors). Werkzeuge (nicht im Repo, Scratchpad `leistung16/`): `mess.js` (Wandzeit je Bild, Zeichenaufrufe, Speicher,
+CPU-Profil, Trace), `abm.sh` (vorher/nachher **abwechselnd**, je Zelle 3 Läufe, Mediane), `ablive.js` (**A/B im selben
+Lauf**: Blöcke zu 30 bzw. 60 Bildern abwechselnd mit ab- und angeschalteten neuen Wegen – gleiche Szene, gleiche Last),
+`probe8.js` (**Standbild**: Spiel angehalten, dasselbe Bild 60-mal zeichnen, Varianten abwechselnd – sehr stabil),
+`vergleich.js` (Bildvergleich echter Bilder alt/neu im selben Zustand), `zeiten.js` (Zeit je Funktion), `alloc.js`
+(Speicher je Funktion, mit eingesammelten Objekten), `speicher.js` (Speicher über längeres Spielen).
+Die Szene streut zwischen zwei Läufen stark (Zahl der Effekte 36–85, Dreiecke 0,5–1,2 Mio. je nach Lage der Monster) –
+belastbar sind die Mediane mehrerer Läufe und vor allem `ablive.js`/`probe8.js`. Während eines Teils der Messungen lief
+auf der Maschine ein anderer Agent mit eigenem Chromium (Last 6–7 auf 4 Kernen); die Endmessung unten lief ohne fremdes
+Chromium (geprüft mit `ps`).
+
+Messfehler beseitigt: Die Wärmeschutz-Probe (`waermeschutz.js` `heatProbe`, alle 10 s, nur Handy) misst mit
+`performance.now` – unter der virtuellen Uhr stellte sie sich auf bis zu 4·10⁷ Schritte ein und kostete in der Messung
+3,7 % der Zeit (im echten Spiel rund 5 ms alle 10 s). In der Messung ist sie aus (vorher wie nachher).
+
+### Was das Profil gezeigt hat (15.94)
+
+1. **Zeichenaufrufe der Effekte:** 3D „Mittel“ rund 600 Aufrufe je Bild, davon ~560 Effektteile. Nach den Bündeln von
+   14.26/14.38 (additives Licht, additive Stäbe, Streifen) blieben einzeln: normal gemischte Sprites (Rauch der
+   Bogen-Treffer, Federn, Flammenbilder, Aura-Schwaden – 170–210 je Bild), feste Teile (Lambert, voll deckend: Zacken,
+   Kugeln, Pfeilschäfte, Rippen, Brocken – bis 280), normal gemischte Stäbe und Flächen (segN, planeN… – 30–60),
+   ausblendende Lambert-Teile (Splitter, Kugeln, Kegel – im Mittel 30, in Schüben bis 176). Jeder Aufruf kostet in
+   three.js r128 Programmwahl, Uniforms, Bindungen: am PC gemessen ~7 µs (Standbild), im laufenden Bild 12–25 µs.
+2. **Schrift je Bild:** liegende Beute (`grounditem`) setzte in jedem Bild `ctx.font`, malte Rand und Füllung und
+   formatierte die Anzahl mit `toLocaleString` – im Massenkampf mit viel Beute **2 % der gesamten Rechenzeit** allein
+   für das Setzen der Schrift. Ebenso der Zauberbalken (`mcastbar`, magier-neu.js).
+3. **Gebietsverzeichnis:** Jedes besiegte Monster ohne Wiederkehr (Wellen, Risslauf, Turm, Arena, Stadtangriff,
+   Beschwörungen) wird aus `game.monsters` gefiltert – danach baute `monsterIndex` das ganze Verzeichnis über alle
+   ~8.700 Monster der Welt neu: **1,7–1,9 ms am PC, am Handy rund 7 ms, bei jedem Kill.**
+4. Weiter oben, aber nicht angefasst: Figuren-Abgleich und Skelette (`v3SyncActors`/`animateCreature`, Modellcode), die
+   Umriss-Hüllen der Monster (je Monster ein zweiter Aufruf mit Skelett, Modellcode), Klang-Erzeugung im Browser
+   (`klang-welt.js`, 11 MB/s Speicher in den ersten Sekunden), das Rastern der 2D-Pixelansicht (siehe Offen).
+
+### Änderungen
+
+| # | Änderung | Datei |
+|---|---|---|
+| 1 | **Feste Effektteile im deckenden Durchgang gebündelt** (`fxb3Solid`): voll deckende Lambert- und normal gemischte Basic-Teile mit geteilter Form (Kegel, Kugel, Knochen, Kutte, Kapuze, Knochenring, Brocken, Pfeiler) als `THREE.InstancedMesh` je Form/Materialart, Farbe je Teil, gleiche Leuchtfarbe (genau, nicht gerundet), gleiches Licht, gleicher Nebel | `js/drei-fx.js` |
+| 2 | **Durchsichtige Teile in der Zeichenreihenfolge zusammengefasst** (`fxm3Merge`): direkt nach dem Sortieren durch three.js (Haken an der Zeichenliste der Szene) wandert ein Teil nur dann zur jüngsten Gruppe gleicher Art, wenn es auf dem Bildschirm nichts berührt, was dazwischen gezeichnet wird (Rechteck je Teil mit Rand; Teile ohne sichere Grenzen sperren). Was sich nicht überdeckt, ergibt in jeder Reihenfolge dasselbe Bild. Gruppen: Sprites (Textur, Mischung, Tiefentest), Formen ohne Licht (MeshBasicMaterial, eigener Shader gleichen Inhalts), beleuchtete Formen (MeshLambertMaterial als Mehrfachzeichnen mit Deckkraft je Teil). Eigene Puffer (`THREE.GLBufferAttribute`), selbst hochgeladen; Vorrat höchstens 128 Sprite-Gruppen und 32 je Form; Programme beim Vorwärmen (`v3WarmFx`) übersetzt | `js/drei-fx.js` |
+| 3 | Grenzen für die bestehenden Bündel (Licht, Stäbe, Streifen) und die Flammentrichter (`fxm3s`, `fxm3l`) – sonst sperrten sie das Zusammenfassen | `js/drei-fx.js`, `js/feuerfeld.js` |
+| 4 | Streifen (`fx3Strip`): Potenz und Sinus je Stelle einmal vorab (dieselben Ausdrücke, dieselben Zahlen) | `js/drei-fx.js` |
+| 5 | Name liegender Beute als fertiges Bild (`groundItemLabel`, `labelBild`), am Effekt gemerkt; Text mit Anzahl nur bei Änderung | `js/effekte.js` |
+| 6 | Zauberbalken: Name und Restzeit als fertiges Bild (`mcastBarText`) | `js/magier-neu.js` |
+| 7 | Schadenszahlen ohne `save`/`restore` je Zahl (`drawText1`; Lage und Deckkraft am Ende zurück) | `js/effekte.js` |
+| 8 | **Gebietsverzeichnis nach Kills nachgeführt** (`monIndexDrop`): die entfernten Monster fallen aus ihren Gebietslisten (neue Listen – ausgegebene bleiben unverändert), aus `byId` und den Sonderlisten; Rechtecke bleiben bis zum nächsten Neuaufbau (Obermenge, wie bisher erlaubt). Nur wenn das Verzeichnis genau zur alten Liste passte | `js/gegner.js` |
+| – | Entfernt: unbenutzter Entwurf `fxb3NSprite` (Rauch an einer Stelle gebündelt – hätte die Reihenfolge verändert) | `js/drei-fx.js` |
+
+### Ergebnisse
+
+**Standbild** (`probe8.js`, dasselbe Kampfbild 60-mal, Varianten abwechselnd, Median), three.js-Zeichnen einschließlich
+Zusammenfassen:
+
+| Lage | Zeichenaufrufe | render (ms) |
+|---|---:|---:|
+| PC „Mittel“, ohne → mit festem Bündeln (1) | 1.014 → 751 | 8,5 → 6,6 |
+| Handy „Mittel“, ohne → mit Zusammenfassen (2), nur Sprites | 511 → 393 | 6,5 → 6,0 |
+| Handy „Mittel“, ohne → mit Zusammenfassen (2), alles | 428 → 216 | 5,0 → 3,7 |
+
+**A/B im selben Lauf** (`ablive.js`, 3D, „alt“ = (1) und (2) aus wie 15.94, „neu“ = an; je Seite 240 bzw. 480 Bilder,
+Wandzeit je Bild in ms):
+
+| Zelle | Ø alt → neu | 95 % alt → neu | render alt → neu | Aufrufe alt → neu |
+|---|---:|---:|---:|---:|
+| Handy 4×, Niedrig | 50,2 → 48,1 | 83,5 → 82,0 | 36,7 → 35,5 | 269 → 165 |
+| Handy 4×, Mittel (Maschine belastet) | 86,4 → 79,5 | 141,1 → 130,6 | 72,6 → 65,4 | 632 → 357 |
+| Handy 4×, Hoch | 78,1 → 73,8 | 133,6 → 118,0 | 64,2 → 58,8 | 624 → 341 |
+| PC, Niedrig | 8,6 → 8,9 | 14,9 → 14,6 | 6,5 → 6,7 | 207 → 151 |
+| PC, Mittel | 13,0 → 12,8 | 21,2 → 19,7 | 10,8 → 10,4 | 515 → 249 |
+| PC, Hoch | 12,5 → 12,1 | 20,6 → 20,3 | 10,2 → 9,9 | 454 → 249 |
+
+Ein erster Lauf „Handy 4×, Hoch“ (Maschine belastet) ergab Ø 68,6 → 65,9, aber 95 % 110,0 → 141,8 – einzelne Spitzen in
+den „neu“-Blöcken; im Wiederholungslauf (Tabelle) und in der getrennten Messung unten ist es umgekehrt. Neue
+Shader-Programme entstanden in keinem Block (gezählt).
+
+**Vorher/nachher getrennt** (`abm.sh`, 15.94 und Endstand abwechselnd; gemessen auf dem Stand 15.94, also vor den Boss-Animationen aus 15.96, je 3 Läufe à 300 Bilder, Median; Wandzeit je Bild
+in ms, „Ø / 95 %“; Maschine ohne fremdes Chromium):
+
+| Zelle | 15.94 | 15.97 |
+|---|---:|---:|
+| 3D Handy 4×, Niedrig | 57,1 / 89,8 | 58,7 / 99,2 |
+| 3D Handy 4×, Mittel | 65,2 / 107,7 | 57,5 / 92,1 |
+| 3D Handy 4×, Hoch | 80,3 / 124,7 | 65,6 / 104,8 |
+| 3D PC, Niedrig | 8,6 / 13,2 | 8,9 / 15,9 |
+| 3D PC, Mittel | 14,2 / 25,5 | 13,8 / 24,9 |
+| 3D PC, Hoch | 15,7 / 24,8 | 13,3 / 21,9 |
+| 2D Handy 4×, Niedrig | 19,6 / 111,6 | 19,0 / 105,8 |
+| 2D Handy 4×, Mittel | 47,6 / 131,6 | 48,6 / 135,1 |
+| 2D Handy 4×, Hoch | 51,8 / 142,5 | 52,2 / 145,8 |
+| 2D PC, Niedrig | 15,4 / 23,5 | 16,1 / 24,6 |
+| 2D PC, Mittel | 17,8 / 28,1 | 18,5 / 29,6 |
+| 2D PC, Hoch | 21,5 / 31,0 | 21,0 / 30,7 |
+
+Zeichenaufrufe 3D (Mittel der Läufe): Handy „Mittel“ 520–525 → 227–231, „Hoch“ 320–672 → 237–348, „Niedrig“ 253–307 →
+224–230; PC „Mittel“ 452–654 → 322–362, „Hoch“ 594–621 → 247–290. Auf „Niedrig“ sind die Effekte schon sparsam (weniger
+Teile) – dort bleibt der Gewinn in der Streuung der Szene. In 2D greift nur (5)–(8); die Ansicht ist vom Rastern der
+Pixelflächen bestimmt (siehe Offen) – unverändert innerhalb der Streuung. In der Messung ersetzt das Spiel jedes
+gefallene Monster im selben Bild (Nachschub am Ring) – dabei baut das Verzeichnis ohnehin neu; der Gewinn von (8)
+zeigt sich deshalb nur ohne Nachschub: **0,1 ms statt 1,9 ms je Kill** (PC; `probe15.js`).
+
+### Speicher
+
+`speicher.js`, 3D „Mittel“, zwei Runden aus Massenkampf (60 s), Stadt (20 s), Feld (30 s), Weltboss (30 s), nach jeder
+Runde Speicherbereinigung: JS-Speicher Runde 1 → 2 vorher Massenkampf 204 → 200 MB, Stadt 256 → 270, Feld 181 → 191,
+Weltboss 209 → 213; nachher 231 → 199, 254 → 269, 180 → 189, 208 → 211 – dasselbe Muster, kein neues Leck. Das Wachsen
+in beiden Fassungen kommt von der Messung (ihre Monster bleiben in `game.monsters`, 9.459 → 9.729) und den Bild-Vorräten.
+three.js-Geometrien: vorher 215–270, nachher 383–488 (Vorrat der Gruppen, je Gruppe eine kleine Geometrie mit eigenen
+Puffern, Hochwassermarke – darum begrenzt). Neuer Speicher je Sekunde im Kampf unverändert (3D Handy „Mittel“ 37–42 MB/s
+vorher wie nachher); das Zusammenfassen selbst legt je Bild nichts an.
+
+### Aussehen
+
+- Zusammenfassen (2), `vergleich.js --aus fxm3Merge`, echte Bilder im selben Zustand (960×540, 4–5 Bilder, je 34–287
+  Aufrufe gespart): mittlere Abweichung 0–0,001 Graustufen, Bildpunkte über 16 Stufen ≤ 0,001 % (einzelne Kantenpunkte,
+  Rundung der Lage im Shader), über 48 Stufen 0. Bildgleich.
+- Festes Bündeln (1), `--aus fxb3Solid`: über 16 Stufen 0,002–0,012 % der Bildpunkte (bis ~60 je Bild), über 48 Stufen
+  ≤ 0,002 %. Ursache: ein deckendes Teil schreibt jetzt Tiefe – wo ein Lichtbündel (an seiner Mitte einsortiert) davor
+  liegt, leuchtet es jetzt richtig darüber statt dahinter zu verschwinden (dünne Säume an Pfeilschäften).
+- Schadenszahlen (7): `probe12.js` alt/neu auf derselben Fläche in 3D und 2D – Bildpunkte gleich, Lage und Deckkraft
+  danach gleich.
+- Beute-Namen (5): als Bild in doppelter Dichte wie die übrigen Namen seit Wärme 2; nur die Kantenglättung der Schrift
+  unterscheidet sich (vergrößert verglichen, sonst gleich). Beim Ausblenden (letzte 10 % der Liegezeit) mischen Rand
+  und Füllung nicht mehr doppelt.
+
+### Größe gegen Tempo
+
+Keine großen Vorab-Daten nötig: Die Gruppen sind kleine Puffer (64 Teile × 40–76 Byte je Gruppe, höchstens 128 + 32 je
+Form), dazu eine Tabelle mit 19 Werten für die Streifen. Ein Zwischenspeicher nach `GAME_VERSION` oder Vorwärmen der
+Zone im Ladebild hätte im Massenkampf nichts gebracht: neue Shader-Programme entstehen im Kampf keine (gezählt: 53 vor
+und nach jedem Block), die Effektteile liegen nach den ersten Sekunden im Vorrat.
+
+### Offen / bewusst nicht gemacht
+
+- **2D-Pixelansicht:** über die Hälfte der Zeit ist Rastern (`drawImage`): die schräge Sicht zieht den Boden in
+  Streifen (`tiltWarp`, ~145 Aufrufe je Bild) und skaliert die Pixelfläche auf den Bildschirm (2,7 ms je Bild ohne
+  Drossel). Ein schnellerer Weg (Pixelfläche als eigene, per CSS vergrößerte Ebene, Verziehen auf der Grafikkarte) wäre
+  ein Umbau der 2D-Darstellung mit eigener Prüfung des Aussehens.
+- **Monster-Modelle:** je Monster Körper und Umriss-Hülle mit Skelett (2 Aufrufe, Knochen-Textur je Bild),
+  `animateCreature`/`syncMonster3` – Modell- und Animationscode, wird gerade von anderer Seite überarbeitet.
+- **KI der Monster drosseln** (ferne/unsichtbare seltener rechnen): würde Reaktionszeiten ändern – nicht gemacht. Im
+  Massenkampf sind ohnehin alle nah.
+- **Neue Monster** (Wellen-Nachschub) bauen das Gebietsverzeichnis weiter voll neu (1,7 ms PC); nur das Entfernen ist
+  nachgeführt. Ein sicheres Nachführen beim Hinzufügen bräuchte die Gewissheit, dass nichts anderes die Liste umbaut
+  (`splice` in Gilden-Inhalten und Weltboss).
+- **Klänge:** Stimmen sind schon begrenzt (`SFXF_GROUPS` je Gruppe, derselbe Klang höchstens alle 40 ms). Die
+  Klang-Erzeugung im Browser (`klang-welt.js`, Rückfall solange Dateien laden) kostet in den ersten Kampfsekunden
+  Speicher und Zeit – nicht angefasst (Datei gehört zum Paket „Komplett-Download“).
+- **Echte Geräte:** nicht gemessen. Gezählt sind Zeichenaufrufe und Hauptthread-Zeit; was eine Grafikkarte für das
+  Rastern braucht, sagt SwiftShader nicht (die Zahl der gezeichneten Bildpunkte ist gleich geblieben).
+
+### Neue Texte
+
+Keine.
