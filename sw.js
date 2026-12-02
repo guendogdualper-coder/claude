@@ -1,10 +1,15 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v422';
+const VERSION = 'seelenstein-v423';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
 const KLANG = 'seelenstein-klang-1';
+// seit 15.95: Komplett-Download (js/komplett-download.js, docs/komplett-download.md). Bilder, Wörterbücher und alles
+// andere außerhalb von FILES liegen in einem eigenen Speicher, der Versionswechsel ebenfalls übersteht. Die Seite füllt
+// ihn (und KLANG) selbst nach komplett-liste.json, nach einem Update nur Geänderte; der Worker nimmt daraus Bilder und
+// alles, was ohne Netz fehlt.
+const DATEN = 'seelenstein-daten-1';
 const FILES = [
   './',
   'index.html',
@@ -211,6 +216,7 @@ const FILES = [
   'js/spiel.js',
   'js/einfuehrung.js',
   'js/retten.js',
+  'js/komplett-download.js', // seit 15.95: Komplett-Download
   'datenschutz.html',
   'konto-loeschen.html', 'regeln.html',
   'icons/icon-192.png',
@@ -242,7 +248,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== KLANG).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== KLANG && k !== DATEN).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -250,6 +256,8 @@ self.addEventListener('activate', (e) => {
 // Erst aus dem Netz laden, damit Updates sofort ankommen. Ohne Internet aus dem Speicher.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // seit 15.95: Der Komplett-Download holt seine Dateien selbst am Speicher vorbei (Kopfzeile x-seelenstein-vorrat)
+  if (e.request.headers.has('x-seelenstein-vorrat')) return;
   const sameOrigin = new URL(e.request.url).origin === self.location.origin;
   // das Wiki (seit 11.9) läuft am Spiel-Speicher vorbei: viele Bilder, die das Spiel nicht braucht
   if (sameOrigin && new URL(e.request.url).pathname.includes('/wiki/')) return;
@@ -264,6 +272,9 @@ self.addEventListener('fetch', (e) => {
   if (!sameOrigin) return;
   e.respondWith(
     caches.open(VERSION).then(async (cache) => {
+      // seit 15.95: Bilder aus dem Komplett-Download gleich aus dem Speicher – im Spiel lädt dann nichts nach
+      const bild = new URL(e.request.url).pathname.includes('/bilder/') && (await vorratGilt()) && (await ausDaten(e.request));
+      if (bild) return bild;
       try {
         const res = await fetch(new Request(e.request.url, { cache: 'no-cache' }));
         // seit 15.84 nur vollständige eigene Antworten. Abfragen wählen im Spiel keine andere Datei: Die Seite selbst
@@ -278,7 +289,8 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       } catch {
-        const cached = await cache.match(e.request, { ignoreSearch: true });
+        // (seit 15.95 auch aus dem Speicher des Komplett-Downloads)
+        const cached = (await cache.match(e.request, { ignoreSearch: true })) || (await ausDaten(e.request));
         return cached || Response.error();
       }
     })
@@ -294,11 +306,19 @@ async function klang(e) {
   const cache = await caches.open(KLANG);
   const hit = (await cache.match(url, { ignoreSearch: true })) || (await caches.match(url, { ignoreSearch: true }));
   const holen = () => fetch(new Request(url, { cache: 'no-cache' })).then((res) => {
-    if (res.ok && res.status === 200) cache.put(url, res.clone());
+    if (res.ok && res.status === 200) {
+      // (seit 15.95 mit Vergleich der Prüfsumme; der Worker bleibt wach, bis abgelegt ist)
+      const ablegen = klangAblegen(cache, url, res.clone());
+      try { e.waitUntil(ablegen); } catch { /* Ereignis schon vorbei */ }
+    }
     return res;
   });
   if (hit) {
-    if (!klangGeprueft.has(url)) {
+    // seit 15.95: ausdrücklich frisch verlangt (Musik in veralteter Fassung, klang-dateien.js): erst aus dem Netz
+    if (e.request.cache === 'reload') return holen().then((r) => (r.ok ? r : hit), () => hit);
+    // seit 15.95: Dateien des Komplett-Downloads (Kopfzeile x-vorrat-hash) hält js/komplett-download.js nach
+    // komplett-liste.json aktuell – kein Nachsehen im Hintergrund, im Spiel lädt dann nichts nach
+    if (!klangGeprueft.has(url) && !(hit.headers.has('x-vorrat-hash') && (await vorratGilt()))) {
       klangGeprueft.add(url);
       e.waitUntil(holen().catch(() => {}));
     }
@@ -309,4 +329,41 @@ async function klang(e) {
   } catch {
     return new Response(null, { status: 204, statusText: 'offline' });
   }
+}
+
+// seit 15.95: Klang aus dem Netz in KLANG ablegen. Liegt dort schon dieselbe Datei aus dem Komplett-Download (gleiche
+// Prüfsumme wie in x-vorrat-hash), bleibt der Eintrag, wie er ist. Sonst verlöre er beim Nachsehen seine Prüfsumme –
+// nach jedem Update, solange der Merkzettel noch nicht zur neuen VERSION passt – und würde danach in jeder Sitzung
+// wieder im Netz nachgesehen. Eine andere Fassung aus dem Netz ersetzt ihn wie bisher (ohne Prüfsumme; der nächste
+// Abgleich der Seite prüft sie).
+async function klangAblegen(cache, url, res) {
+  try {
+    const alt = await cache.match(url);
+    const h = alt && alt.headers.get('x-vorrat-hash');
+    if (h && h === (await pruefsumme(await res.clone().arrayBuffer()))) return;
+  } catch { /* ohne Prüfsumme (kein WebCrypto): wie bisher ablegen */ }
+  return cache.put(url, res).catch(() => {});
+}
+
+// seit 15.95: Prüfsumme wie tools/komplett-liste.js und js/komplett-download.js (SHA-256, die ersten 16 Zeichen)
+async function pruefsumme(buf) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  let s = '';
+  for (let i = 0; i < 8; i++) s += d[i].toString(16).padStart(2, '0');
+  return s;
+}
+
+// seit 15.95: Datei aus dem Speicher des Komplett-Downloads (DATEN); ohne diesen Speicher (Browser ohne Download) leer
+function ausDaten(req) {
+  return caches.match(req, { cacheName: DATEN, ignoreSearch: true }).catch(() => undefined);
+}
+
+// seit 15.95: Gilt der Komplett-Download für diese Fassung? Nach jedem Abgleich mit komplett-liste.json legt die Seite
+// den Merkzettel „komplett-stand“ in DATEN (Kopfzeile x-vorrat-sw = VERSION aus der Liste). Passt er nicht zu VERSION
+// (Liste beim Release vergessen, Update noch nicht abgeglichen, Speicher voll und DATEN gelöscht), gilt das bisherige
+// Verhalten: Bilder aus dem Netz, Klänge einmal je Sitzung nachsehen. (Ein Nachschlagen mit genauer Adresse, je Bild
+// und Klang höchstens einmal je Sitzung.)
+function vorratGilt() {
+  const zettel = new URL('komplett-stand', self.registration.scope).href;
+  return caches.match(zettel, { cacheName: DATEN }).then((r) => !!r && r.headers.get('x-vorrat-sw') === VERSION, () => false);
 }

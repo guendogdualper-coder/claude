@@ -189,7 +189,9 @@ const options = {
         `<button type="button" class="opt-switch${sfx.on ? ' on' : ''}" id="optSound" role="switch" aria-checked="${sfx.on}" aria-label="Klänge"><i></i></button></div>` +
         `<div class="opt-row"><div class="opt-text"><strong>Lautstärke</strong></div><input type="range" id="optVolume" min="0" max="1" step="0.05" value="${opts.volume}" aria-label="Lautstärke"><b class="opt-val">${Math.round(opts.volume * 100)} %</b></div>` +
         sw('music', 'Musik', 'Entspannte Hintergrundmusik, passend zur Gegend (Dorf, Wald, Schnee, Wüste, Dungeon).') +
-        `<div class="opt-row"><div class="opt-text"><strong>Musiklautstärke</strong></div><input type="range" id="optMusicVol" min="0" max="1" step="0.05" value="${opts.musicVol ?? 0.5}" aria-label="Musiklautstärke"><b class="opt-val">${Math.round((opts.musicVol ?? 0.5) * 100)} %</b></div></section>`;
+        `<div class="opt-row"><div class="opt-text"><strong>Musiklautstärke</strong></div><input type="range" id="optMusicVol" min="0" max="1" step="0.05" value="${opts.musicVol ?? 0.5}" aria-label="Musiklautstärke"><b class="opt-val">${Math.round((opts.musicVol ?? 0.5) * 100)} %</b></div></section>` +
+        // seit 15.95: Spieldaten auf dem Gerät – „Alles herunterladen“ (komplett-download.js)
+        (typeof kdOptHtml === 'function' ? kdOptHtml() : '');
     } else if (tab === 'grafik') {
       pane = `<section class="opt-group">` +
         seg('view', VIEWS, 'Ansicht', V3.on || opts.view === '2d' ? '3D: echte Welt mit Licht und Schatten. 2D: die klassische Ansicht, spart Akku.' : '3D wird von diesem Gerät nicht unterstützt, darum läuft 2D.') +
@@ -285,6 +287,7 @@ const options = {
     }));
     wireKeyOptions(body, () => this.render());
     if (typeof wireLegalOptions === 'function') wireLegalOptions(body);
+    if (typeof kdOptWire === 'function') kdOptWire(body);
     if ($('optFull')) $('optFull').addEventListener('click', toggleFullscreen);
     // seit 13.62: Ton-Regler gibt es nur im Reiter Audio
     if ($('optSound')) $('optSound').addEventListener('click', () => {

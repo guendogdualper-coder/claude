@@ -1449,6 +1449,13 @@ const snd = {
     const p = game.player;
     const t = game.time;
     const tick = ++this.tick;
+    // seit 15.95: Laute der Monsterfamilien im weiten Umkreis alle 2,5 s vorab laden und dekodieren (in der Leerlaufzeit,
+    // sfxFiles.vorab). Bisher erst ab 900: Im großen Kampf kamen die ersten Laute neuer Familien dann noch aus dem
+    // erzeugten Klang, während ihre Datei lud.
+    if (t - (this.vorabAt || -9) > 2.5) {
+      this.vorabAt = t;
+      this.vorabUmkreis(p);
+    }
     for (const m of monstersNear(p.x, p.y, 900)) {
       const fresh = m._sTick !== tick - 1;
       m._sTick = tick;
@@ -1515,6 +1522,25 @@ const snd = {
       }
       s.state = m.state;
     }
+  },
+
+  // Monsterfamilien bis 2600 Pixel (seit 15.95, siehe update): ihre Dateien zum Vorab-Dekodieren anmelden; Bosse dazu
+  vorabUmkreis(p) {
+    const ids = new Set();
+    for (const m of monstersNear(p.x, p.y, 2600)) {
+      if (m.dead || m.isStone || m._sPre || m._sVor) continue;
+      m._sVor = true;
+      const F = MOB_FILE[voiceOf(m)];
+      if (F) {
+        ids.add(F[0]);
+        ids.add(F[1]);
+      }
+      if (m.type && (m.type.boss || m.type.raid)) {
+        ids.add('boss_wut');
+        ids.add('boss_tod');
+      }
+    }
+    if (ids.size) sfxFiles.vorab([...ids]);
   },
 
   // Eigenes Pferd (seit 10.6): Wiehern beim Rufen/Aufsitzen, Schnauben beim Absteigen (echte Aufnahmen)

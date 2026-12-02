@@ -33,6 +33,22 @@ function sndDecode(ctx, ab) {
   });
 }
 
+// seit 15.95: in der Leerlaufzeit des Browsers ausführen (Safari kennt requestIdleCallback nicht: kurz danach)
+const sfxLeerlauf = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 50));
+
+// Kampf-Satz zum Vorab-Dekodieren (seit 15.95, sfxFiles.vorab): Treffer, Schwünge, Einschläge, die Fertigkeiten aller
+// Klassen und die Bosslaute – am PC dazu alle Monsterlaute, am Handy kommen die nach Umkreis (klang-welt.js). Nie Musik
+// (ein Stück dekodiert ≈ 20–30 MB). Dekodiert (32 kHz, mono): Kampf 5,9 MB, Fertigkeiten 5,6 MB, Bosse 1 MB, alle
+// Monster zusammen 14,3 MB.
+function sfxKampfSatz() {
+  if (typeof SFX_FILES === 'undefined') return [];
+  const pc = typeof IS_PC !== 'undefined' && IS_PC;
+  return Object.keys(SFX_FILES).filter((id) => {
+    const g = SFX_FILES[id].g;
+    return g === 'kampf' || g === 'fertigkeit' || id === 'boss_wut' || id === 'boss_tod' || (pc && g === 'monster');
+  });
+}
+
 // Datei holen; 204 (vom Service Worker: offline und nicht gespeichert) gilt als fehlend. frisch: am Speicher des
 // Browsers vorbei (nach einer veralteten Fassung)
 function sndFetch(url, frisch) {
@@ -67,7 +83,9 @@ const sfxFiles = {
   },
 
   load(id) {
-    if (!this.has(id) || this.state.has(id) || !sfx.ctx) return;
+    // seit 15.95 auch vor der ersten Berührung (sfxFiles.vorab): dekodiert wird im OfflineAudioContext, der braucht
+    // keine; nur ohne ihn (sehr alte Browser) erst mit dem Klang-Kontext des Spiels
+    if (!this.has(id) || this.state.has(id) || !this.decoder()) return;
     this.state.set(id, 'laden');
     sndFetch('snd/sfx/' + id + '.mp3')
       .then((ab) => sndDecode(this.decoder(), ab))
@@ -80,6 +98,26 @@ const sfxFiles = {
         this.state.set(id, 'fehlt');
         setTimeout(() => this.state.delete(id), 60000);
       });
+  },
+
+  // seit 15.95: Klänge vorab laden und dekodieren (docs/komplett-download.md) – in der Leerlaufzeit des Browsers, höchstens
+  // zwei Dateien zugleich, damit kein Bild stockt. Braucht keine Berührung (Dekodieren im OfflineAudioContext, Abspielen
+  // später im Klang-Kontext des Spiels). Aufrufer: komplett-download.js (Kampf-Satz, sobald die Dateien auf dem Gerät
+  // liegen) und klang-welt.js (Monsterfamilien im weiten Umkreis). Mit ausgeschalteten Klängen nichts (spart Speicher).
+  vorab(ids) {
+    if (!sfx.on || typeof SFX_FILES === 'undefined') return;
+    const q = this.vorabQ || (this.vorabQ = []);
+    for (const id of ids) if (this.has(id) && !this.state.has(id) && !q.includes(id)) q.push(id);
+    if (this.vorabAn || !q.length) return;
+    this.vorabAn = true;
+    const schritt = () => {
+      let laden = 0;
+      for (const s of this.state.values()) if (s === 'laden') laden++;
+      if (laden < 2) this.load(q.shift());
+      if (q.length) sfxLeerlauf(schritt);
+      else this.vorabAn = false;
+    };
+    sfxLeerlauf(schritt);
   },
 
   // Kampf, Fertigkeiten und Welt im Hintergrund laden (nacheinander, damit das Spiel nicht stockt)
