@@ -30,8 +30,12 @@ function brockenGang3(a, e, B, t, dt, moving, frozen) {
   if (a.brK == null) a.brK = moving ? 1 : 0;
   if (!frozen) a.brK += ((moving ? 1 : 0) - a.brK) * (1 - Math.exp(-Math.min(0.1, dt) * 7));
   const k = a.brK;
-  const sp = (e.type && e.type.speed) || 80;
-  const w = t * (4.6 + sp / 32);
+  // seit 15.96 Takt aus dem Weg (a.wd3, animateCreature): je Zyklus gut zweimal so weit, wie ein Fuß beim Ausgreifen
+  // (±0,55) im Stand zurücklegt – vorher fest nach dem Lauftempo der Art, auch beim fünfmal so großen Weltboss
+  const L = Math.max(0.1, (a.model.hipY || 0.5) * (a.group.scale.x || 1));
+  if (a.brW == null) a.brW = typeof e.id === 'number' ? (e.id * 0.37) % 6.28 : 0;
+  if (moving && !frozen) a.brW = (a.brW + Math.min((a.wd3 || 0) / (2.1 * L), 2.6 * Math.min(0.1, dt)) * Math.PI * 2) % (Math.PI * 200);
+  const w = a.brW;
   const s = Math.sin(w);
   const c = Math.cos(w);
   const hips = B[BH.hips];

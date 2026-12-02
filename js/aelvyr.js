@@ -523,8 +523,10 @@ const AEL_FOLD3 = (() => {
   const W2 = [E2[0] + dW[0] * lW, E2[1] + dW[1] * lW];
   const arm = psi(E2[0], E2[1]) - psi(W.E[0], W.E[1]);
   const fore = psi(W2[0] - E2[0], W2[1] - E2[1]) - psi(W.W[0] - W.E[0], W.W[1] - W.E[1]) - arm;
+  // seit 15.96 liegen die Finger enger beieinander und fast parallel zum Leib (vorher spreizten sie sich nach hinten
+  // weit nach außen: angelegt standen die Flügel von hinten gesehen wie ein V über dem Rücken)
   const f = W.F.map((F, k) => {
-    const t = nrm(0.1 + 0.07 * k, -1);
+    const t = nrm(0.03 + 0.035 * k, -1);
     return psi(t[0], t[1]) - psi(F[0] - W.W[0], F[1] - W.W[1]) - arm - fore;
   });
   return { arm, fore, f };
@@ -553,6 +555,8 @@ function aelWing3(B, sx, lift, fold, sweep, outer) {
   for (let k = 0; k < 4; k++) B[wb.f[k]].quaternion.setFromAxisAngle(n, sx * (fold * F.f[k] - (1 - fold) * 0.04 * k * Math.max(0, -outer)));
 }
 
+// Weg je Schrittzyklus im Modell: zweimal der Weg eines Fußes im Stand (Beinlänge 0,87, Schwung ±0,42)
+const AEL_STEP3 = 4 * 0.87 * Math.sin(0.42);
 const AEL_DEF3 = { rear: 0, hover: 0, fold: 0.55, lift: 0.25, sweep: 0, flapAmp: 0, flapHz: 0.5, neckUp: 0, neckFwd: 0, jaw: 0.05, crouch: 0, glow: 0, twist: 0, curl: 0, legsUp: 0, clawUp: 0, look: 1, sink: 0, splay: 0, droop: 0 };
 // Zustand je Figur (a.ael): weich nachgeführte Posenwerte P, Phasen, Merker für Angriffe
 function aelState3(a) {
@@ -623,14 +627,14 @@ function aelAnim3(a, e, dt, corpse) {
     else if (roar < 1.9) {
       const k = roar / 1.9;
       Object.assign(T, { rear: 0.45, neckUp: 1.1, jaw: k < 0.85 ? 1 : 0.2, fold: 0, lift: 0.6, flapAmp: 0.08, flapHz: 3, glow: 0.6, look: 0.2 });
-    } else if (moving) Object.assign(T, { fold: 0.85, lift: 0.35, neckUp: -0.15, jaw: 0.1 });
+    } else if (moving) Object.assign(T, { fold: 0.9, lift: -0.7, neckUp: -0.15, jaw: 0.1 });
     else if (foe) Object.assign(T, { fold: 0.42, lift: 0.32, neckUp: 0.1, jaw: 0.2 });
     else {
       // Ruhe: ab und zu die Flügel strecken
       S.idleT += dt;
       const ph = S.idleT % 11;
       if (ph > 8 && ph < 10.2) Object.assign(T, { fold: 0.1, lift: 0.45, flapAmp: 0.12, flapHz: 0.8, neckUp: 0.5, jaw: 0.4 });
-      else Object.assign(T, { fold: 0.8, lift: 0.3 });
+      else Object.assign(T, { fold: 0.85, lift: -0.55 });
     }
     // Nahkampf (gewöhnlicher Angriff): Biss, Klauenhieb und Schwanzfeger im Wechsel
     const winding = e.windup > 0 && !cast;
@@ -648,8 +652,18 @@ function aelAnim3(a, e, dt, corpse) {
 
   // --- Phasen ---
   S.flap += dt * Math.PI * 2 * P.flapHz;
-  const gait = moving ? (e.dash ? 2.4 : 1.25) : 0;
-  S.walk += dt * Math.PI * 2 * gait;
+  // seit 15.96: Schrittphase aus dem Weg (vorher fest 1,25 Zyklen je Sekunde, im Ansturm 2,4 – egal wie schnell): je
+  // Zyklus so weit, wie die Füße beim Schwingen der Beine (±0,42) unter dem Leib zurücklegen, höchstens 2,6 je Sekunde
+  let dd = 0;
+  if (!corpse && a.gx != null) {
+    dd = hyp(e.x - a.gx, e.y - a.gy) * U3;
+    if (dd > 3) dd = 0;
+  }
+  if (!corpse) {
+    a.gx = e.x;
+    a.gy = e.y;
+  }
+  if (moving) S.walk += Math.min(dd / (AEL_STEP3 * a.model.scale), 2.6 * dt) * Math.PI * 2;
   const breath = Math.sin(t * 1.5);
 
   // --- Rumpf ---

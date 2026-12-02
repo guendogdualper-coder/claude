@@ -247,12 +247,68 @@ function bsSpider3(b, id, V) {
   }
   return bsRes3(id, rig, J, 1.6, V.worldH);
 }
-// Beinbewegung der Spinne (nach dem Vierbeiner-Teil, BOSS3[id].anim): Wechselgang zu je vier Beinen, in der Ruhe
-// tasten einzelne Beine, Aufbäumen und Vorderbeine heben, Prankenhieb mit dem linken Vorderbein, Ducken (Füße bleiben
-// etwa am Boden), Tod: auf den Rücken gedreht, Beine eingerollt
-function bsSpiderPost3(P, c, e, stage, B) {
+// Beine der Spinne per IK (seit 15.96): Maße einmal je Modell. Je Bein Hüfte → Knie → Fußgelenk (zwei Glieder in der
+// senkrechten Ebene des Beins, Knie oben) und das Endglied, das seine Richtung behält; die Ebene dreht um die Hochachse
+// der Hüfte zum Ziel. Wechselgang: je vier Beine zugleich (links 1, rechts 2, links 3, rechts 4 und umgekehrt), von
+// hinten nach vorn leicht versetzt.
+const _spQ = new THREE.Quaternion(), _spQ2 = new THREE.Quaternion();
+function bsSpiLegs3(m) {
+  if (m.spiLegs3) return m.spiLegs3;
+  m.spiLegs3 = BS_SPI_LEGS3.map(([ub, lb, pb, sx, i]) => {
+    const [H, K, Ak] = bsSpiLeg3(i).map((q) => [sx * q[0], q[1], q[2]]);
+    const dx = Ak[0] - H[0], dz = Ak[2] - H[2];
+    const r0 = Math.hypot(dx, dz);
+    // Achse zum Heben in der Ebene des Beins (waagerecht, quer zur Richtung Hüfte → Fußgelenk)
+    const n0 = new THREE.Vector3(dx / r0, 0, dz / r0).cross(new THREE.Vector3(0, 1, 0)).normalize();
+    const kr = ((K[0] - H[0]) * dx + (K[2] - H[2]) * dz) / r0, ky = K[1] - H[1], ay = Ak[1] - H[1];
+    const grp = (i + (sx > 0 ? 0 : 1)) % 2;
+    return { ub, lb, pb, H, Ak, n0, psi0: Math.atan2(dx, dz), La: Math.hypot(kr, ky), Lb: Math.hypot(r0 - kr, ay - ky), au0: Math.atan2(ky, kr), am0: Math.atan2(ay - ky, r0 - kr), off: grp * 0.5 + (3 - i) * 0.05 };
+  });
+  return m.spiLegs3;
+}
+// Im Stand gleitet das Fußgelenk im Leib genau so schnell nach hinten, wie der Leib vorankommt (die Spitze steht fest
+// in der Welt), im Schwung hebt es sich im Bogen nach vorn. w: Anteil über der Pose (Gehen)
+function bsSpiderIK3(a, B, S, w) {
+  const G = bsSpiLegs3(a.model);
+  const by = B[BQ3.body].position.y - a.rest[BQ3.body].y;
+  const E = S.gE, lift = S.gLift, duty = S.gDuty;
+  for (const g of G) {
+    let s = S.cyc + g.off;
+    s -= Math.floor(s);
+    let dz, dy = 0;
+    if (s < duty) dz = E * (0.5 - s / duty);
+    else {
+      const q = (s - duty) / (1 - duty);
+      dz = -0.5 * E * Math.cos(Math.PI * q);
+      dy = lift * Math.sin(Math.PI * q);
+    }
+    const hx = g.Ak[0] - g.H[0], hz = g.Ak[2] + dz - g.H[2];
+    let r = Math.hypot(hx, hz), hy = g.Ak[1] + dy - by - g.H[1];
+    let D = Math.hypot(r, hy);
+    const Dm = (g.La + g.Lb) * 0.995;
+    if (D > Dm) {
+      r *= Dm / D;
+      hy *= Dm / D;
+      D = Dm;
+    }
+    const au = Math.atan2(hy, r) + Math.acos(Math.max(-1, Math.min(1, (g.La * g.La + D * D - g.Lb * g.Lb) / (2 * g.La * D))));
+    const am = Math.atan2(hy - g.La * Math.sin(au), r - g.La * Math.cos(au));
+    const du = au - g.au0, dm = am - g.am0 - du, psi = Math.atan2(hx, hz) - g.psi0;
+    // Oberglied: in der Ebene heben, dann um die Hochachse drehen; Mittelglied knickt; Endglied behält die Richtung
+    _spQ2.setFromAxisAngle(_b3Y, psi).multiply(_spQ.setFromAxisAngle(g.n0, du));
+    B[g.ub].quaternion.slerp(_spQ2, w);
+    B[g.lb].quaternion.slerp(_spQ.setFromAxisAngle(g.n0, dm), w);
+    _spQ2.setFromAxisAngle(g.n0, -du - dm).multiply(_spQ.setFromAxisAngle(_b3Y, -psi));
+    B[g.pb].quaternion.slerp(_spQ2, w);
+  }
+}
+// Beinbewegung der Spinne (nach dem Vierbeiner-Teil, BOSS3[id].anim): Wechselgang zu je vier Beinen (seit 15.96 per IK,
+// bsSpiderIK3; vorher schwangen die Beine nur um die Hochachse der Hüfte, und die Füße rutschten fast so weit, wie die
+// Spinne lief), in der Ruhe tasten einzelne Beine, Aufbäumen und Vorderbeine heben, Prankenhieb mit dem linken
+// Vorderbein, Ducken (Füße bleiben etwa am Boden), Tod: auf den Rücken gedreht, Beine eingerollt
+function bsSpiderPost3(P, c, e, stage, B, a) {
   if (stage !== 'post') return;
-  const S = c.S, mv = c.moving, dash = !!(e && e.dash);
+  const S = c.S;
   const die = Math.max(0, Math.min(1, P.droop));
   const roll = bsSmooth3(P.roll);
   const body = B[BQ3.body];
@@ -261,20 +317,20 @@ function bsSpiderPost3(P, c, e, stage, B) {
   body.position.y += 0.12 * roll;
   const rear = P.rear, crouch = P.crouch;
   for (const [ub, lb, pb, sx, i] of BS_SPI_LEGS3) {
-    let swing = 0, lift = 0;
-    if (mv) {
-      const ph = S.walk * 1.5 + ((i + (sx > 0 ? 0 : 1)) % 2) * Math.PI;
-      swing = Math.sin(ph) * (dash ? 0.38 : 0.26);
-      lift = Math.max(0, Math.cos(ph)) * (dash ? 0.45 : 0.3);
-    } else if (!c.corpse) swing = Math.sin(c.t * 0.9 + i * 1.7 + sx) * 0.05;
+    // in der Ruhe tasten die Beine ein wenig (im Gang legt bsSpiderIK3 die Schritte darüber)
+    let lift = 0;
+    const swing = c.corpse ? 0 : Math.sin(c.t * 0.9 + i * 1.7 + sx) * 0.05;
     const fr = i === 0 ? 1 : i === 1 ? 0.45 : 0;
     lift += fr * (1.2 * P.legsUp + 0.3 * rear) + 0.16 * crouch + (i === 3 ? 0.45 : i === 2 ? 0.22 : 0) * rear;
     if (i === 0 && sx > 0) lift += 1.1 * P.clawUp;
-    if (i === 0 && !mv && !c.corpse) lift += 0.08 * Math.max(0, Math.sin(c.t * 1.3 + sx * 1.9)) * (1 - P.legsUp);
+    if (i === 0 && !c.corpse) lift += 0.08 * Math.max(0, Math.sin(c.t * 1.3 + sx * 1.9)) * (1 - P.legsUp);
     B[ub].rotation.set(0, -sx * swing + (i === 0 ? -sx * 0.25 * P.legsUp : 0), sx * (lift + 0.35 * die));
     B[lb].rotation.set(0, 0, -sx * (0.22 * crouch + 1.25 * die) + sx * 0.5 * fr * P.legsUp);
     B[pb].rotation.set(0, 0, -sx * (0.18 * crouch + 0.95 * die));
   }
+  // Gehen: Beine per IK über der Pose (nicht beim Aufbäumen, Vorderbeine heben, Hieb oder Tod)
+  const gw = (S.gw || 0) * (1 - Math.min(1, P.legsUp + P.clawUp + die + rear));
+  if (gw > 0.001 && a) bsSpiderIK3(a, B, S, gw);
   // Hinterleib: atmet, bleibt beim Aufbäumen unten, hebt sich beim Spinnen (Salve, Meteore)
   const t1 = B[BQ3.t1], t2 = B[BQ3.t2], t3 = B[BQ3.t3];
   t1.rotation.y *= 0.35;

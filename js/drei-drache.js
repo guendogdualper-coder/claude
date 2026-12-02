@@ -33,8 +33,10 @@ const DRACHE3 = {
   hzHover: 1.1,
   hzMove: 1.4,
   hzLift: 1.6,
-  // seit 14.32: Schritte je Sekunde beim Gehen am Boden (Diagonalgang, Tempo des Kriegsrosses)
+  // seit 14.32: Schritte je Sekunde beim Gehen am Boden (Diagonalgang, Tempo des Kriegsrosses); seit 15.96 nur noch für
+  // die Vorschau – im Spiel kommt die Phase aus dem Weg (gait: Beinlänge im Modell, größter Schritt, höchstens Zyklen/s)
   hzWalk: 1.7,
+  gait: { leg: 0.9, emax: 0.62, maxHz: 3.2 },
   // Dauer Abheben bzw. Landen (Sekunden)
   upTime: 1.2,
   downTime: 1.1,
@@ -730,31 +732,90 @@ function dragonMountPose3(a, t, o) {
     }
   }
   // seit 14.32: Gehen am Boden (Drache in Dungeons, Instanzen, Arenen): Diagonalgang wie eine Echse – vorne links mit
-  // hinten rechts, dann umgekehrt; der Rumpf wiegt sich, der Schwanz pendelt weiter aus, Flügel bleiben angelegt
+  // hinten rechts, dann umgekehrt; der Rumpf wiegt sich, der Schwanz pendelt weiter aus, Flügel bleiben angelegt.
+  // seit 15.96: Phase aus dem Weg (dragonMountAnim3: je Zyklus genau eine Schrittlänge), Beine per IK – der stehende Fuß
+  // bleibt fest am Boden, der schwingende hebt sich im Bogen; im schnellen Tempo Sprunggalopp (Hinterbeine fast
+  // gemeinsam, dann die Vorderbeine, kurze Schwebe). Vorher schwangen die Beine 1,7-mal je Sekunde um die Hüfte, egal
+  // wie schnell der Drache lief: die Füße rutschten weit über den Boden.
   const walk = (o.walk || 0) * (1 - L);
   if (walk > 0.01) {
     const wp = TAU * (o.wph || 0);
     const sA = Math.sin(wp);
-    const sB = Math.sin(wp + Math.PI);
-    const lift = (x) => Math.max(0, Math.cos(x));
-    const step = [[DRB3.legFL, DRB3.lowFL, sA, wp, 1], [DRB3.legBR, DRB3.lowBR, sA, wp, -1], [DRB3.legFR, DRB3.lowFR, sB, wp + Math.PI, 1], [DRB3.legBL, DRB3.lowBL, sB, wp + Math.PI, -1]];
-    for (const [u, l, sw, ph, dir] of step) {
-      B[u].rotation.x += walk * 0.42 * sw * dir;
-      B[l].rotation.x += walk * (dir > 0 ? -0.55 : 0.45) * lift(ph);
-    }
-    body.position.y += walk * 0.035 * Math.abs(Math.cos(wp));
-    B[DRB3.root].rotation.z += walk * 0.035 * sA;
-    body.rotation.y += walk * 0.05 * sA;
-    B[DRB3.hips].rotation.y += -walk * 0.07 * sA;
-    B[DRB3.neck].rotation.x += walk * 0.08;
+    const run = o.wrun || 0;
+    body.position.y += walk * (-0.035 - 0.02 * run + 0.022 * (1 - run) * Math.cos(2 * wp) + 0.05 * run * Math.sin(wp - 0.6));
+    body.rotation.x += walk * run * 0.06 * Math.sin(wp + 0.9);
+    B[DRB3.root].rotation.z += walk * 0.03 * (1 - 0.5 * run) * sA;
+    body.rotation.y += walk * 0.04 * sA;
+    B[DRB3.hips].rotation.y += -walk * 0.06 * sA;
+    B[DRB3.neck].rotation.x += walk * (0.08 - 0.05 * run * Math.sin(wp + 0.9));
     B[DRB3.head].rotation.x += -walk * 0.04 * Math.abs(sA);
-    for (let k = 0; k < 4; k++) B[tails[k]].rotation.y += walk * (0.08 + 0.04 * k) * Math.sin(wp - k * 0.7);
+    for (let k = 0; k < 4; k++) B[tails[k]].rotation.y += walk * (0.07 + 0.035 * k) * (1 - 0.4 * run) * Math.sin(wp - (k + 1) * 0.8);
+    dmLegsIK3(a, B, o, walk);
   }
   if (idle > 0.01 && walk < 0.5) {
     B[DRB3.legBR].rotation.x += -0.08 * idle * (1 - walk * 2);
     B[DRB3.lowBR].rotation.x += 0.16 * idle * (1 - walk * 2);
   }
   return { lift: rise * a.model.scale, L };
+}
+
+// Beine im Gang am Boden per IK (seit 15.96): Hüfte → Knie → Fuß (zwei Glieder), Fußpunkt am Boden. Phase je Bein im
+// Diagonalgang (vorn links mit hinten rechts) bzw. im Sprunggalopp (o.wrun), Fuß im Stand fest, im Schwung im Bogen
+const DM_FOOT3 = [[0.26, 0.02, 0.46], [-0.26, 0.02, 0.46], [0.29, 0.02, -0.45], [-0.29, 0.02, -0.45]];
+function dmLegsIK3(a, B, o, w) {
+  const m = a.model;
+  if (!m.dmLegs) {
+    const ang = (p, q) => Math.atan2(q[2] - p[2], p[1] - q[1]);
+    const len = (p, q) => Math.hypot(q[1] - p[1], q[2] - p[2]);
+    // Reihenfolge vorn links, vorn rechts, hinten links, hinten rechts; Versatz im Gang und im Galopp
+    m.dmLegs = [[DRB3.legFL, DRB3.lowFL, 0, 0.5, 0.5], [DRB3.legFR, DRB3.lowFR, 1, 0, 0.58], [DRB3.legBL, DRB3.lowBL, 2, 0, 0], [DRB3.legBR, DRB3.lowBR, 3, 0.5, 0.08]].map(([u, l, i, off, offR]) => {
+      const p0 = m.rig[u].pos, p1 = m.rig[l].pos, p2 = DM_FOOT3[i];
+      const par = m.rig[m.rig[u].parent].pos;
+      const pu = ang(p0, p1);
+      return { u, l, off, offR, front: i < 2, y0: p0[1] - par[1], z0: p0[2] - par[2], Lu: len(p0, p1), Ll: len(p1, p2), pu, pl: ang(p1, p2), bend: pu < ang(p0, p2) ? -1 : 1, fy: p2[1], fz: p2[2] };
+    });
+  }
+  const body = B[DRB3.body], hips = B[DRB3.hips], R = a.rest;
+  const by = body.position.y - R[DRB3.body].y, tb = body.rotation.x, th = hips.rotation.x;
+  const cb = Math.cos(tb), sb = Math.sin(tb), ch = Math.cos(th), sh = Math.sin(th);
+  const bodyP = m.rig[DRB3.body].pos, hipP = m.rig[DRB3.hips].pos;
+  const run = o.wrun || 0, duty = o.wduty || 0.6, E = o.wE || 0, lift = o.wlift || 0.1;
+  for (const g of m.dmLegs) {
+    let s = (o.wph || 0) + g.off + (g.offR - g.off) * run;
+    s -= Math.floor(s);
+    let zt, yt;
+    if (s < duty) {
+      zt = g.fz + E * (0.5 - s / duty);
+      yt = g.fy;
+    } else {
+      const q = (s - duty) / (1 - duty);
+      zt = g.fz - 0.5 * E * Math.cos(Math.PI * q);
+      yt = g.fy + lift * Math.sin(Math.PI * Math.min(1, q * 1.1));
+    }
+    // ins System des Leibs (Versatz, Neigung), hinten weiter in das der Hüfte
+    let y = yt - (bodyP[1] + by), z = zt - bodyP[2];
+    let ly = y * cb + z * sb, lz = -y * sb + z * cb;
+    if (!g.front) {
+      y = ly - (hipP[1] - bodyP[1]);
+      z = lz - (hipP[2] - bodyP[2]);
+      ly = y * ch + z * sh;
+      lz = -y * sh + z * ch;
+    }
+    let ty = ly - g.y0, tz = lz - g.z0;
+    let D = Math.hypot(ty, tz);
+    const Dm = (g.Lu + g.Ll) * 0.998;
+    if (D > Dm) {
+      ty *= Dm / D;
+      tz *= Dm / D;
+      D = Dm;
+    }
+    const pd = Math.atan2(tz, -ty);
+    const pu = pd + g.bend * Math.acos(Math.max(-1, Math.min(1, (g.Lu * g.Lu + D * D - g.Ll * g.Ll) / (2 * g.Lu * D))));
+    const pl = Math.atan2(tz - g.Lu * Math.sin(pu), -g.Lu * Math.cos(pu) - ty);
+    const au = g.pu - pu, al = g.pl - au - pl;
+    B[g.u].rotation.x += (au - B[g.u].rotation.x) * w;
+    B[g.l].rotation.x += (al - B[g.l].rotation.x) * w;
+  }
 }
 
 // Mit Zustand (für das Spiel): want = 'fly' oder 'stand'. Abheben/Landen laufen als Übergang von a.dm.air;
@@ -768,8 +829,31 @@ function dragonMountAnim3(a, t, dt, want, moving, hiDir) {
   // seit 14.32: Gehen am Boden (want 'stand' und in Bewegung): Schrittphase und weiches Ein-/Ausblenden
   const walking = want !== 'fly' && moving;
   S.walk = (S.walk || 0) + ((walking ? 1 : 0) - (S.walk || 0)) * Math.min(1, dt * 7);
-  S.wph = ((S.wph || 0) + dt * DRACHE3.hzWalk * (S.walk > 0.02 ? 1 : 0)) % 1;
   dt = Math.min(0.1, Math.max(0, dt));
+  // seit 15.96: Schrittphase aus dem Weg (vorher fest DRACHE3.hzWalk): Tempo aus der Lage je Bild (geglättet), je
+  // Zyklus eine Schrittlänge; ab etwa 2,6 Beinlängen je Sekunde Sprunggalopp
+  const gp = a.group.position;
+  let v = 0, dd = 0;
+  if (S.gx != null && dt > 0) {
+    dd = Math.hypot(gp.x - S.gx, gp.z - S.gz);
+    if (dd < 3) v = dd / dt;
+    else dd = 0;
+  }
+  S.gx = gp.x;
+  S.gz = gp.z;
+  S.spd = (S.spd || 0) + (v - (S.spd || 0)) * (1 - Math.exp(-dt * 9));
+  const G = DRACHE3.gait;
+  const vr = S.spd / (G.leg * a.model.scale);
+  S.wrun = (S.wrun || 0) + (dmSmooth3((vr - 2.6) / 1.4) - (S.wrun || 0)) * Math.min(1, dt * 6);
+  const run = S.wrun;
+  let stride = Math.max(1, Math.min(1.4, 0.85 + 0.3 * vr)) * (1 - run) + Math.max(1.6, Math.min(2.4, 1.2 + 0.25 * vr)) * run;
+  const duty = 0.62 - 0.28 * run;
+  if (duty * stride > G.emax) stride = G.emax / duty;
+  // Phase genau um den Weg dieses Bilds (Bild- und Spielzeit laufen nicht immer gleich), höchstens maxHz je Sekunde
+  if (S.walk > 0.02) S.wph = ((S.wph || 0) + Math.min(dd / (stride * G.leg * a.model.scale), G.maxHz * dt)) % 1;
+  S.wduty = duty;
+  S.wE = duty * stride * G.leg;
+  S.wlift = (0.1 + 0.08 * run) * G.leg;
   if (want === 'fly') {
     S.air = Math.min(1, S.air + dt / DRACHE3.upTime);
     S.mode = S.air < 1 ? 'takeoff' : 'fly';
@@ -785,7 +869,7 @@ function dragonMountAnim3(a, t, dt, want, moving, hiDir) {
   if (S.open > 0) S.ph = (S.ph + dt * hz) % 1;
   // angelegt: Phase auf „Flügel oben“ zurücklaufen lassen, damit das nächste Abheben mit dem Abschlag beginnt
   else S.ph = 0;
-  return dragonMountPose3(a, t, { air: S.air, open: S.open, ph: S.ph, flare: S.flare, moving: moving && want === 'fly', walk: S.walk, wph: S.wph, climb: S.climb, sink: S.sink });
+  return dragonMountPose3(a, t, { air: S.air, open: S.open, ph: S.ph, flare: S.flare, moving: moving && want === 'fly', walk: S.walk, wph: S.wph, wrun: S.wrun, wduty: S.wduty, wE: S.wE, wlift: S.wlift, climb: S.climb, sink: S.sink });
 }
 // seit 14.39: zusätzliche Höhe (Welt) und Richtung für die Flughöhe „hoch“ (dragonHighK, spieler.js)
 function dragonHigh3(p) {

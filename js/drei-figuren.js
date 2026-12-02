@@ -7668,6 +7668,10 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
   // im Stehen halb zur Kamera gedreht, damit Gesichter zu sehen sind
   if (a.want == null) a.want = e.facing < 0 ? -Math.PI / 2 + 0.55 : Math.PI / 2 - 0.55;
   if (!frozen) turnToward(a, a.want, Math.min(1, dt * 10));
+  // Weg seit dem letzten Bild (Welt) für die Schrittphase (seit 15.96); Sprünge über mehrere Kacheln zählen nicht
+  let wd = a.lastX != null && !frozen ? hyp(e.x - a.lastX, e.y - a.lastY) * U3 : 0;
+  if (wd > 2.5) wd = 0;
+  a.wd3 = wd;
   a.lastX = e.x;
   a.lastY = e.y;
   const fam = a.model.family;
@@ -7689,7 +7693,14 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
   }
   placeActor(a, e, fy, y);
   a.group.rotation.set(tilt, a.heading, 0);
-  const w = t * (moving ? 11 : 0);
+  // seit 15.96: Schrittphase aus dem Weg (vorher fest 11 rad/s, egal wie groß und wie schnell: kleine Monster trippelten
+  // auf der Stelle, große – die Weltbosse sind über fünfmal so groß – liefen mit rutschenden Füßen): je Zyklus gut
+  // zweimal so weit, wie ein Fuß beim Pendeln der Beine (±0,6) im Stand zurücklegt, höchstens 3,5 Zyklen je Sekunde
+  const m3 = a.model;
+  const legW = Math.max(0.1, (fam === 'human' ? m3.hipY || 0.42 : m3.legLen ? m3.legLen + 0.12 : m3.bodyY || 0.4) * (a.group.scale.x || 1));
+  if (a.wph3 == null) a.wph3 = typeof e.id === 'number' ? (e.id * 0.37) % 6.28 : 0;
+  if (moving && !frozen) a.wph3 = (a.wph3 + Math.min(wd / (2.26 * legW), 3.5 * Math.min(0.1, dt)) * Math.PI * 2) % (Math.PI * 200);
+  const w = a.wph3;
   if (fam === 'human') {
     const brocken = a.model.brute && typeof brockenGang3 === 'function';
     if (brocken) brockenGang3(a, e, B, t, dt, moving, frozen);
@@ -7883,6 +7894,17 @@ function syncNpc3(n, dt) {
 }
 
 // Gefallene Monster kippen um und versinken im Boden (ohne Durchsichtigkeit: keine neuen Shader)
+// seit 15.96 neu (tod3Setup, tod3Pose): Vorher kippte jedes Monster in knapp einer Viertelsekunde gleichmäßig um die
+// Mitte seiner Füße zur Seite – der halbe Leib fuhr dabei durch den Boden, im Schulterblick gut zu sehen – und versank
+// gleich danach; dazu drehte sich die Figur beim Sterben nach Süden (die Figur aus dem Vorrat hatte ihre Richtung
+// verloren). Jetzt je Körperbau wie in 2D (tod2d.js): Zweibeiner kippen nach hinten über die Fersen (Beine knicken
+// ein, Arme fliegen hoch und fallen zur Seite), Vierbeiner sacken ein und rollen über die Füße einer Seite auf die
+// Flanke (Beine gestreckt, Kopf am Boden), Spinnen kippen auf den Rücken und krümmen die Beine, Skorpione sacken mit
+// zuckenden Beinen flach zu Boden, Schlangen legen den Kopf ab und bleiben geschwungen liegen, Geister steigen auf und
+// vergehen. Fallen mit zunehmendem Tempo (große Figuren langsamer), kurzes
+// Nachfedern beim Aufschlag, gut eine halbe Sekunde liegen, dann langsam versinken. Gedreht wird um den Punkt am Boden,
+// über den der Körper kippt, und nur so weit, dass er auf dem Boden liegt statt darin.
+const TOD3 = { bounce: 0.24, lie: 0.7, sink: 0.6, flash: 0.18 };
 function syncCorpse3(e) {
   const key = entityKey(e);
   // dieselbe Variante wie das lebende Monster: die Figur kommt aus dessen Pool (kein Wechsel beim Tod)
@@ -7890,6 +7912,19 @@ function syncCorpse3(e) {
     const kit = HEADKIT3[e.typeId];
     e.__v3 = e.v3 != null ? e.v3 : kit && kit.length > 1 ? 0 : -1;
     e.__mk3 = monKey3(e.typeId, e.__v3);
+  }
+  // seit 15.96: Blickrichtung des lebenden Monsters übernehmen. Seine Figur liegt in diesem Bild gerade obenauf im
+  // Vorrat (v3SyncActors legt sie dort ab, bevor die Gefallenen sie übernehmen); actorFor setzt die Richtung zurück
+  if (e.h3 == null && !actors3.has(key)) {
+    const list = pool3.get(e.__mk3);
+    const prev = list && list.length ? list[list.length - 1] : null;
+    const gp = prev && prev.group.position;
+    if (gp && Math.abs(gp.x - e.x * U3) < 0.7 && Math.abs(gp.z - e.y * U3) < 0.7) e.h3 = prev.heading || 0;
+    else {
+      // sonst: zur eigenen Figur gewandt (meist der Gegner, der es besiegt hat)
+      const p = game.player;
+      e.h3 = p ? Math.atan2(p.x - e.x, p.y - e.y) : 0;
+    }
   }
   const a = actorFor(key, e.__mk3, (b) => monsterBuild(b, e.typeId, e.__v3));
   if (!a) return;
@@ -7905,14 +7940,190 @@ function syncCorpse3(e) {
     return;
   }
   resetBones(a);
-  const k = Math.min(1, (game.time - e.start) / e.dur);
-  const fall = Math.min(1, k * 2.4);
-  const sink = Math.max(0, k - 0.45) / 0.55;
-  a.group.position.set(e.x * U3, -sink * a.model.height * a.model.scale * 0.9, e.y * U3);
-  a.group.rotation.set(0, a.heading || 0, 0);
-  a.group.rotateZ(fall * (Math.PI / 2) * (e.flip ? -1 : 1) * 0.9);
-  a.group.scale.setScalar(a.model.scale * (1 - sink * 0.25));
-  if (a.mats.lit) a.mats.lit.emissive.setRGB(0.25 * (1 - fall), 0.2 * (1 - fall), 0.18 * (1 - fall));
+  const d = e.d3 && e.d3.m === a.model ? e.d3 : (e.d3 = tod3Setup(a, e));
+  a.heading = d.h;
+  tod3Pose(a, e, d);
+}
+
+// Ablauf je Körperbau (einmal je Gefallenem): Art, Fallzeit, Drehpunkt und Endwinkel aus den Maßen des Modells
+const tod3Smooth = (x) => {
+  const t = x < 0 ? 0 : x > 1 ? 1 : x;
+  return t * t * (3 - 2 * t);
+};
+function tod3Setup(a, e) {
+  const m = a.model;
+  const fam = m.family;
+  const kind = fam === 'human' ? 'back' : fam === 'spider' || fam === 'scorpion' ? 'splay' : fam === 'serpent' ? 'slump' : fam === 'ghost' ? 'fade' : 'side';
+  const sc = m.scale || 1;
+  const hW = (m.height || 1.5) * sc;
+  // Fallzeit wie bei einem kippenden Körper: wächst mit der Wurzel der Größe (ein Troll fällt schwerer als ein Bandit)
+  const fall = kind === 'fade' ? 1.0 : Math.max(0.36, Math.min(0.9, 0.44 * Math.sqrt(hW / 1.5))) * (kind === 'splay' || kind === 'slump' ? 0.85 : 1);
+  const d = { m, kind, fall, side: e.flip ? -1 : 1, h: e.h3 != null ? e.h3 : a.heading || 0, piv: 0, end: 0, lift: 0, depth: hW * 0.42 };
+  const R = a.rest;
+  if (kind === 'back') {
+    // über die Fersen nach hinten; Bauchige (Ork, Brocken, Golem) liegen etwas schräger auf ihrem dicken Rücken
+    d.piv = m.belly ? 0.17 : 0.1;
+    d.end = m.belly ? 1.28 : 1.4;
+    d.depth = hW * 0.36;
+  } else if (kind === 'side') {
+    // über die Füße einer Seite auf die Flanke: so weit, bis die Flanke (halbe Leibesbreite r) den Boden berührt
+    const legX = R[3] ? Math.abs(R[3].x) : 0.15;
+    const hb = R[1] ? R[1].y : m.bodyY || 0.5;
+    const r = Math.max(legX * 1.05, 0.21 * (m.bw || 1) * (m.bodyY ? Math.max(0.8, m.bodyY / 0.56) : 1));
+    const L = Math.hypot(legX, hb);
+    d.piv = legX;
+    d.end = Math.min(1.5, Math.PI - Math.atan2(hb, legX) - Math.asin(Math.min(0.99, r / L)));
+    d.depth = hW * 0.45;
+  } else if (kind === 'splay') d.depth = hW * 0.5;
+  else if (kind === 'slump') {
+    // Naga kippt mit dem Oberkörper auf die Seite; reine Schlangen drehen sich nur ein wenig (sonst ragt der Leib schräg
+    // in die Luft)
+    d.piv = 0.1;
+    d.end = m.naga ? 1.05 : 0.4;
+    d.depth = hW * 0.5;
+    // Krümmung des Leibs (je Leiche fest): der tote Leib bleibt geschwungen, statt sich zum Stab zu strecken
+    d.ph = (e.x * 0.37 + e.y * 0.11) % 6.28;
+  }
+  // die Leiche bleibt so lange, wie der Ablauf dauert (vorher 0,55 s, vfxCorpse)
+  e.dur = Math.max(e.dur || 0, kind === 'fade' ? fall + 0.1 : fall + TOD3.bounce + TOD3.lie + TOD3.sink + 0.05);
+  return d;
+}
+// Haltung je Bild: k Kippen (0…1, mit Nachfedern), land (0…1 nach dem Aufschlag), sink (Versinken am Ende)
+const tod3Rot = (b, x, y, z) => { if (b) b.rotation.set(x, y, z); };
+function tod3Pose(a, e, d) {
+  const B = a.bones;
+  const g = a.group;
+  const m = a.model;
+  const u = game.time - e.start;
+  const T = d.fall;
+  let k, land;
+  if (u < T) {
+    const s = u / T;
+    k = s * s * (0.3 + 0.7 * s);
+    land = 0;
+  } else {
+    const v = (u - T) / TOD3.bounce;
+    k = v < 1 ? 1 - 0.075 * Math.sin(Math.PI * v) * (1 - 0.4 * v) : 1;
+    land = Math.min(1, v);
+  }
+  // Mitte des Falls (Beine knicken, Arme fliegen hoch), danach Ruhe
+  const mid = u < T ? Math.sin(Math.PI * Math.min(1, u / T)) : 0;
+  const rest = tod3Smooth(land * 1.4);
+  const sinkK = d.kind === 'fade' ? 0 : tod3Smooth((u - T - TOD3.bounce - TOD3.lie) / TOD3.sink);
+  const sc = m.scale || 1;
+  const h = d.h;
+  const sh = Math.sin(h), ch = Math.cos(h);
+  let ox = 0, oy = 0, oz = 0;
+  g.rotation.set(0, h, 0);
+  if (d.kind === 'back') {
+    // Drehpunkt hinter den Fersen (z = −piv), Kippen um die Querachse; ein wenig schräg zur Seite
+    const th = d.end * k;
+    g.rotateX(-th);
+    g.rotateZ(d.side * 0.16 * k);
+    oy = d.piv * Math.sin(th) * sc;
+    oz = -d.piv * (1 - Math.cos(th)) * sc;
+    // Beine knicken in der Mitte des Falls ein (Füße rutschen vor), Hüfte sackt; liegend wieder gestreckt
+    tod3Rot(B[BH.legL], -0.55 * mid - 0.12 * rest, 0, 0.1 * k);
+    tod3Rot(B[BH.legR], -0.45 * mid - 0.05 * rest, 0, -0.14 * k);
+    if (B[BH.hips]) B[BH.hips].position.y -= 0.1 * mid * (m.hipY || 0.4);
+    tod3Rot(B[BH.chest], 0.28 * mid - 0.06 * rest, d.side * 0.12 * k, 0);
+    // Kopf: im Fall zur Brust, beim Aufschlag nach hinten, dann locker zur Seite
+    if (B[BH.head]) {
+      B[BH.head].rotation.x += 0.5 * mid - 0.12 * rest;
+      B[BH.head].rotation.y = -d.side * 0.35 * rest;
+    }
+    // Arme fliegen nach vorn hoch und fallen ausgebreitet zu Boden
+    const up = -1.5 * Math.sin(Math.PI * Math.min(1, u / (T * 1.15)));
+    tod3Rot(B[BH.armL], up - 0.35 * rest, 0, 0.18 + 0.85 * rest);
+    tod3Rot(B[BH.armR], up * 0.8 - 0.2 * rest, 0, -0.18 - 1.0 * rest);
+    tod3Rot(B[BH.wingL], 0, -0.7 * k, -0.35 * rest);
+    tod3Rot(B[BH.wingR], 0, 0.7 * k, 0.35 * rest);
+    tod3Rot(B[BH.tail], 0.35 * k, 0, 0);
+    tod3Rot(B[BH.cape], 0.35 * mid - 0.5 * k, 0, 0);
+  } else if (d.kind === 'side') {
+    // Drehpunkt an den Füßen der Fallseite (x = side · piv), Rollen um die Längsachse
+    const th = d.end * k;
+    const r = -d.side * th;
+    g.rotateZ(r);
+    ox = d.side * d.piv * (1 - Math.cos(th)) * sc;
+    oy = d.piv * Math.sin(th) * sc;
+    // erst sackt der Leib ein (Beine knicken), liegend Beine gestreckt, Kopf und Schwanz sinken auf den Boden
+    if (B[BQ.body]) B[BQ.body].position.y -= 0.12 * mid * (m.bodyY || 0.5);
+    const fl = 0.35 * mid - 0.5 * rest, hl = 0.3 * mid + 0.45 * rest;
+    tod3Rot(B[BQ.legFL], fl, 0, d.side * 0.15 * rest);
+    tod3Rot(B[BQ.legFR], fl * 0.8, 0, d.side * 0.15 * rest);
+    tod3Rot(B[BQ.legBL], hl, 0, d.side * 0.12 * rest);
+    tod3Rot(B[BQ.legBR], hl * 0.8, 0, d.side * 0.12 * rest);
+    tod3Rot(B[BQ.head], 0.25 * mid + 0.2 * rest, 0, -d.side * 0.3 * rest);
+    tod3Rot(B[BQ.neck], 0.2 * rest, 0, 0);
+    if (m.jaw && B[11]) B[11].rotation.x += 0.3 * rest;
+    tod3Rot(B[BQ.tail], 0.25 * k, 0, -d.side * 0.3 * rest);
+    tod3Rot(B[BQ.wingL], 0, 0, 0.45 * mid - d.side * 0.3 * rest);
+    tod3Rot(B[BQ.wingR], 0, 0, -0.45 * mid - d.side * 0.3 * rest);
+  } else if (d.kind === 'splay' && m.family === 'spider') {
+    // Spinne (seit 15.96): bäumt sich auf, kippt mit einem kleinen Satz über die Seite auf den Rücken und krümmt die
+    // Beine zuckend nach innen – so liegt eine tote Spinne. Vorher sackte sie nur ein wenig ab und stand mit leicht
+    // gespreizten Beinen weiter da wie lebendig. Drehpunkt in der Mitte des Leibs: auf dem Rücken liegt der Hinterleib
+    // genau am Boden.
+    const by = m.bodyY || 0.4;
+    const r = -d.side * Math.PI * 0.96 * k;
+    g.rotateZ(r);
+    ox = by * Math.sin(r) * sc;
+    oy = (by * (1 - Math.cos(r)) + 0.3 * by * mid) * sc;
+    const tw = Math.max(0, 1 - u / 1.1);
+    const curl = 1.05 * tod3Smooth(u / (T * 0.8));
+    for (let i = 0; i < 8; i++) {
+      const lb = B[3 + i];
+      if (!lb) continue;
+      const sx = i % 2 ? -1 : 1;
+      lb.rotation.set(Math.sin(u * 27 + i * 1.7) * 0.25 * tw, 0, -sx * (curl + 0.12 * Math.sin(u * 19 + i) * tw));
+    }
+    if (B[2]) B[2].rotation.x = 0.25 * k;
+  } else if (d.kind === 'splay') {
+    // Skorpion: Leib sackt auf den Boden, die Beine zucken und legen sich flach nach außen, der Stachel sinkt
+    const n = 6;
+    const first = 4;
+    const by = m.bodyY || 0.4;
+    if (B[1]) {
+      B[1].position.y -= by * 0.62 * k;
+      B[1].rotation.x = -0.12 * k;
+    }
+    const tw = Math.max(0, 1 - u / 0.9);
+    for (let i = 0; i < n; i++) {
+      const lb = B[first + i];
+      if (!lb) continue;
+      const sx = i % 2 ? -1 : 1;
+      lb.rotation.set(Math.sin(u * 31 + i * 1.7) * 0.22 * tw * (0.4 + k), 0, sx * (0.5 * k + 0.12 * mid));
+    }
+    if (B[3]) B[3].rotation.x = 0.7 * k;
+  } else if (d.kind === 'slump') {
+    // Schlange: Kopf und Hals sinken nach vorn auf den Boden, der Leib windet sich noch kurz und bleibt geschwungen
+    // liegen, leicht auf die Seite gedreht (Naga: ganz auf die Seite)
+    const th = d.end * k;
+    g.rotateZ(-d.side * th);
+    ox = d.side * d.piv * (1 - Math.cos(th)) * sc;
+    oy = d.piv * Math.sin(th) * sc * 0.5;
+    // Knochen 1 trägt Kopf, Hals und die ganze Kette des Leibs: der Hals neigt sich zum Boden, Knochen 2 dreht zurück,
+    // damit der Leib flach liegen bleibt (vorher hob sich der ganze Schwanz schräg in die Luft)
+    const nd = m.naga ? 0.55 : 1.2;
+    if (B[1]) B[1].rotation.x = nd * k;
+    if (B[2] && !m.naga) B[2].rotation.x = -nd * k;
+    const wr = Math.max(0, 1 - u / 1.2);
+    for (let i = 2; i < B.length && i < 8; i++) B[i].rotation.y = (m.naga ? Math.sin(i * 1.3) * 0.12 * k : 0.3 * Math.sin(i * 0.85 + d.ph)) + 0.3 * wr * wr * Math.sin(u * 9 - i * 0.9);
+  } else {
+    // Geist: steigt auf, dreht sich und vergeht (wird kleiner)
+    const f = tod3Smooth(u / T);
+    oy = (0.25 + 1.1 * f) * sc;
+    g.rotation.y = h + 2.4 * f * f;
+    if (B[4]) B[4].rotation.z = 0.3 + 1.1 * f;
+    if (B[5]) B[5].rotation.z = -0.3 - 1.1 * f;
+    g.scale.setScalar(sc * Math.max(0.02, 1 - f));
+  }
+  // Versatz um den Drehpunkt (im Rahmen der Blickrichtung) in die Welt; am Ende versinken
+  g.position.set(e.x * U3 + ox * ch + oz * sh, oy - d.depth * sinkK * sinkK, e.y * U3 - ox * sh + oz * ch);
+  if (d.kind !== 'fade') g.scale.setScalar(sc * (1 - 0.12 * sinkK));
+  const fl = Math.max(0, 1 - u / TOD3.flash);
+  if (a.mats.lit) a.mats.lit.emissive.setRGB(0.25 * fl, 0.2 * fl, 0.18 * fl);
 }
 
 // --- Bild der Figur für Fenster (seit 9.1) ------------------------------------------------------------

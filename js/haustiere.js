@@ -1393,18 +1393,21 @@ function hstMini3(f, dt) {
     if (a.meshes.lit) a.meshes.lit.castShadow = false;
     if (a.meshes.shadow) a.meshes.shadow.visible = false;
   }
-  const e = f.__me || (f.__me = { id: 7, typeId: typ, type: MONSTER_TYPES[typ], r: 4, hp: 1, maxHp: 1, target: null, facing: 1, moving: false });
+  // pet3: Haustier (Mini-Ignar fliegt der Figur hinterher, bosse3d.js)
+  const e = f.__me || (f.__me = { id: 7, typeId: typ, type: MONSTER_TYPES[typ], r: 4, hp: 1, maxHp: 1, target: null, facing: 1, moving: false, pet3: true });
   e.x = f.x;
   e.y = f.y;
   e.moving = f.moving;
   e.facing = f.dirX;
   const m = a.model;
+  // Größe: Weltmaß der Bauanleitung (model.height) auf mini.h3
+  const gs = D.mini.h3 / Math.max(0.05, m.height || 1);
+  // seit 15.96: die Bossbewegung kennt das echte Maß (Schrittlänge passend zum Tempo, bsGait3 in bosse3d.js)
+  a.bsScale = gs;
   if (m.boss3 && typeof bossAnim3 === 'function') {
     bossAnim3(a, e, dt);
     if (typeof BS_LIVE3 !== 'undefined') BS_LIVE3.delete(a);
   } else if (typeof animateCreature === 'function') animateCreature(a, e, dt, f.moving, 0, 0, 0);
-  // Größe: Weltmaß der Bauanleitung (model.height) auf mini.h3
-  const gs = D.mini.h3 / Math.max(0.05, m.height || 1);
   const k = gs / (m.scale || 1);
   a.group.scale.setScalar(gs);
   const boden = hstBoden3(f.x, feetY(f));

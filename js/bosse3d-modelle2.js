@@ -24,21 +24,24 @@ const BS_DRAKE_PTS3 = {
   mouth: [BD3.jaw, [0, 2.36, 2.36]], emit: [BD3.head, [0, 2.42, 2.4]], core: [BD3.chest, [0, 1.2, 0.95]], back: [BD3.chest, [0, 1.9, 0.2]],
   sky: [BD3.head, [0, 3.0, 1.8]], weapon: [BQ3.pwFL, [0.5, 0.1, 0.8]], tail: [BD3.t3, [0.28, 0.3, -3.5]]
 };
-// Flügel eines Drachen: Arm (w1) von der Schulter zum Ellbogen, vier Finger am Unterarm (w2), Flughaut außen zwischen
-// den Fingern, innen vom Arm zum Rumpf (weich gewichtet: Rumpf, Arm, Unterarm). torn: zerfetzter Hinterrand
+// Flügel eines Drachen: Arm (w1) von der Schulter zum Handgelenk (w2, Daumenkralle), vier Finger, Flughaut außen
+// zwischen den Fingern, innen vom Arm zum Rumpf (weich gewichtet: Rumpf, Arm, Finger 4). torn: zerfetzter Hinterrand.
+// Seit 15.96 hat jeder Finger einen eigenen Knochen (bsFingD3, Drehpunkt am Handgelenk); die Haut zwischen zwei Fingern
+// ist quer zwischen beiden gewichtet und faltet sich mit, wenn der Fächer sich beim Anlegen schließt.
 function bsDrakeWing3(b, A, id, sx, J, C, o = {}) {
   const [b1, b2] = bsWingD3(sx);
+  const fb = bsFingD3(sx);
   const W1 = [sx * J.wing[0], J.wing[1], J.wing[2]];
   const W2 = [sx * J.wing2[0], J.wing2[1], J.wing2[2]];
   const k = o.k || 1;
-  const F = [[1.5, 0.55, -0.35], [1.75, -0.32, -0.8], [1.25, -0.95, -1.2], [0.5, -1.2, -1.4]].map((d) => [W2[0] + sx * d[0] * k, W2[1] + d[1] * k, W2[2] + d[2] * k]);
-  const Bt = [sx * 0.36, 1.25, -0.85];
+  const F = BS_DRAKE_F3.map((d) => [W2[0] + sx * d[0] * k, W2[1] + d[1] * k, W2[2] + d[2] * k]);
+  const Bt = [sx * BS_DRAKE_BT3[0], BS_DRAKE_BT3[1], BS_DRAKE_BT3[2]];
   A(tubeProfile3([W1, bsLerp3(W1, W2, 0.3), bsLerp3(W1, W2, 0.75), W2], [0.1, 0.06, 0.05, 0.065], 12, 8), C.wingBone, { bone: b1, top: C.wingTop, topK: 0.5 });
   A(ball(10), C.wingBone, { bone: b2, p: W2, s: 0.09, top: C.wingTop });
   bsSpike3(A, 0.32, 0.055, C.claw, W2, [sx * 0.25, 1, 0.35], { bone: b2, shine: 0.6 });
   F.forEach((T, i) => {
-    A(tubeProfile3([W2, bsLerp3(W2, T, 0.5), T], [0.06, 0.042, 0.016], 10, 6), C.wingBone, { bone: b2, top: C.wingTop, topK: 0.5, noShadow: true });
-    if (i < 3) bsSpike3(A, 0.16, 0.026, C.claw, T, [T[0] - W2[0], T[1] - W2[1], T[2] - W2[2]], { bone: b2, shine: 0.6 });
+    A(tubeProfile3([W2, bsLerp3(W2, T, 0.5), T], [0.06, 0.042, 0.016], 10, 6), C.wingBone, { bone: fb[i], top: C.wingTop, topK: 0.5, noShadow: true });
+    if (i < 3) bsSpike3(A, 0.16, 0.026, C.claw, T, [T[0] - W2[0], T[1] - W2[1], T[2] - W2[2]], { bone: fb[i], shine: 0.6 });
   });
   const torn = (u, v) => (o.torn && v > 0.72 ? 0.16 * Math.abs(Math.sin(u * 23 + v * 3)) * (v - 0.72) / 0.28 : 0);
   const mem = (u, v, s) => (s > 0 ? mixColor(C.mem, C.memEdge, v * v) : mixColor(C.memB, C.memEdge, v * v * 0.7));
@@ -47,18 +50,18 @@ function bsDrakeWing3(b, A, id, sx, J, C, o = {}) {
       const e = bsLerp3(F[i], F[i + 1], u);
       const rho = v * (1 - 0.22 * Math.sin(Math.PI * u) - torn(u + i, v));
       return bsLerp3(W2, e, rho);
-    }, () => [[b2, 1]], mem, 0.01), i === 1);
+    }, (u) => [[fb[i], 1 - u], [fb[i + 1], u]], mem, 0.01), i === 1);
   }
   bsSheetAdd3(b, A, bsSheet3(id + 'dfi' + sx, 8, 7, (u, v) => {
     const top = bsLerp3(W1, W2, u);
     const bot = bsLerp3(Bt, F[3], u);
     const sc = 0.16 * Math.sin(Math.PI * u) * v + torn(u * 2, v);
     return bsLerp3(top, bot, v * (1 - sc));
-  }, (u, v) => [[BD3.body, (1 - u) * v * 0.9], [b1, (1 - u) * (1 - v * 0.9) + u * (1 - u) * 2], [b2, u * u]], mem, 0.01), true);
-  // leuchtende Adern in der Haut (Ignar)
+  }, (u, v) => [[BD3.body, (1 - u) * v * 0.9], [b1, (1 - u) * (1 - v * 0.9) + u * (1 - u) * 2], [fb[3], u * u]], mem, 0.01), true);
+  // leuchtende Adern in der Haut (Ignar): je zur Hälfte an beiden Fingern, wie die Haut darum
   if (C.vein) for (let i = 0; i < 3; i++) {
     const e = bsLerp3(F[i], F[i + 1], 0.5);
-    A(tube3([W2, bsLerp3(W2, e, 0.45), bsLerp3(W2, e, 0.82)], 0.018, 0.006, 8, 4), C.vein, { bone: b2, mat: 'glow', noShadow: true });
+    A(bsSkin3(id + ':ader' + sx + i + ':' + k, tube3([W2, bsLerp3(W2, e, 0.45), bsLerp3(W2, e, 0.82)], 0.018, 0.006, 8, 4), () => [[fb[i], 0.5], [fb[i + 1], 0.5]]), C.vein, { mat: 'glow', noShadow: true });
   }
 }
 function bsDrake3(b, id, V) {
@@ -285,7 +288,7 @@ BOSS3.vulkhar = Object.assign({}, BS_DRAKE_BOSS3, {
 const BS_ABADDOR_J3 = {
   hipY: 1.12, hipX: 0.2, kneeY: 0.64, ankleY: 0.16, footL: 0.2, waistY: 1.38, chestY: 1.66, shY: 2.0, shX: 0.52, neckY: 2.08,
   headY: 2.16, headZ: 0.1, hunch: 0.1, upper: 0.48, fore: 0.45, hand: 0.17, armOut: 0.09, jaw: [-0.04, 0.05],
-  tail: [[0, 1.06, -0.2], [0, 0.76, -0.62], [0, 0.46, -1.02]], wing: [0.18, 1.9, -0.22], cape: [[0, 1.98, -0.28], [0, 1.1, -0.35]]
+  tail: [[0, 1.06, -0.2], [0, 0.76, -0.62], [0, 0.46, -1.02]], wing: [0.18, 1.9, -0.22], cape: [[0, 1.98, -0.28], [0, 1.1, -0.35]], bat: 1
 };
 const BS_ABADDOR_P3 = bsBipJ3(BS_ABADDOR_J3);
 const BS_ABADDOR_G3 = bsLerp3(BS_ABADDOR_P3[-1].W, BS_ABADDOR_P3[-1].Hd, 0.5);

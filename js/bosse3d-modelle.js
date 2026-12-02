@@ -741,7 +741,7 @@ function bsDemonJ3(f) {
   return {
     hipY: 1.08, hipX: 0.17 * f, kneeY: 0.6, ankleY: 0.13, footL: 0.22, waistY: 1.32, chestY: 1.58, shY: 1.9, shX: 0.46 * f, neckY: 1.98,
     headY: 2.06, headZ: 0.09, hunch: 0.08, upper: 0.46, fore: 0.43, hand: 0.16, armOut: 0.08, jaw: [-0.03, 0.04],
-    tail: [[0, 1.0, -0.2], [0, 0.72, -0.62], [0, 0.42, -1.02]], wing: [0.16, 1.8, -0.2], cape: [[0, 1.9, -0.25], [0, 1.1, -0.3]]
+    tail: [[0, 1.0, -0.2], [0, 0.72, -0.62], [0, 0.42, -1.02]], wing: [0.16, 1.8, -0.2], cape: [[0, 1.9, -0.25], [0, 1.1, -0.3]], bat: 1
   };
 }
 const BS_DEMON_J3 = bsDemonJ3(1), BS_DEMONF_J3 = bsDemonJ3(0.8);
@@ -750,20 +750,24 @@ function bsDemonPts3(J) {
   const G = bsLerp3(P[-1].W, P[-1].Hd, 0.5);
   return { mouth: [BB3.jaw, [0, 2.12, 0.3]], core: [BB3.chest, [0, 1.62, 0.32]], emit: [BB3.jaw, [0, 2.12, 0.3]], weapon: [BB3.haR, [G[0], G[1], G[2] + 1.0]], sky: [BB3.haR, [G[0], G[1], G[2] + 1.0]], back: [BB3.chest, [0, 1.8, -0.3]], tail: [BB3.t3, [0, 0.3, -1.3]] };
 }
-// Flügel: Ansatz w1, Ellbogen w2, vier Fingerspitzen; Haut außen (am Unterarm) und innen (zwischen Rumpf, Arm, Finger 4)
+// Flügel: Ansatz w1, Ellbogen w2, vier Fingerspitzen; Haut außen (am Unterarm) und innen (zwischen Rumpf, Arm, Finger 4).
+// Seit 15.96 hat jeder Finger einen eigenen Knochen (bsFingB3, Drehpunkt am Handgelenk; das Skelett braucht J.bat), die
+// Haut zwischen zwei Fingern ist quer zwischen beiden gewichtet: angelegt schließt sich der Fächer wie beim Drachen.
+// Vorher saßen alle Finger starr an der Hand, angelegt stand der offene Fächer wie ein Segel hinter dem Rücken.
 function bsWing3(b, A, id, sx, J, C, o = {}) {
   const [b1, b2] = bsWingB3(sx);
+  const fb = J.bat ? bsFingB3(sx) : [b2, b2, b2, b2];
   const W1 = [sx * J.wing[0], J.wing[1], J.wing[2]];
-  const W2 = [sx * (J.wing[0] + 0.85), J.wing[1] + 0.5, J.wing[2] - 0.15];
+  const W2 = [sx * (J.wing[0] + BS_BAT_W2[0]), J.wing[1] + BS_BAT_W2[1], J.wing[2] + BS_BAT_W2[2]];
   const k = o.k || 1;
-  const F = [[0.8, 0.6, -0.1], [1.15, 0.0, -0.2], [0.85, -0.68, -0.25], [0.3, -1.05, -0.2]].map((d) => [W2[0] + sx * d[0] * k, W2[1] + d[1] * k, W2[2] + d[2] * k]);
+  const F = BS_BAT_F3.map((d) => [W2[0] + sx * d[0] * k, W2[1] + d[1] * k, W2[2] + d[2] * k]);
   const Bt = [sx * 0.18, 1.18, J.wing[2] - 0.02];
   A(tubeProfile3([W1, bsLerp3(W1, W2, 0.5), W2], [0.07, 0.06, 0.05], 10, 8), C.wingBone, { bone: b1, top: C.wingTop, topK: 0.5 });
   A(ball(10), C.wingBone, { bone: b2, p: W2, s: 0.065 });
   bsSpike3(A, 0.22, 0.04, C.claw, W2, [sx * 0.2, 1, 0.3], { bone: b2, shine: 0.6 });
   F.forEach((T, i) => {
-    A(tubeProfile3([W2, bsLerp3(W2, T, 0.5), T], [0.045, 0.032, 0.012], 10, 6), C.wingBone, { bone: b2, top: C.wingTop, topK: 0.5, noShadow: true });
-    if (i < 2) bsSpike3(A, 0.12, 0.02, C.claw, T, [T[0] - W2[0], T[1] - W2[1], T[2] - W2[2]], { bone: b2, shine: 0.6 });
+    A(tubeProfile3([W2, bsLerp3(W2, T, 0.5), T], [0.045, 0.032, 0.012], 10, 6), C.wingBone, { bone: fb[i], top: C.wingTop, topK: 0.5, noShadow: true });
+    if (i < 2) bsSpike3(A, 0.12, 0.02, C.claw, T, [T[0] - W2[0], T[1] - W2[1], T[2] - W2[2]], { bone: fb[i], shine: 0.6 });
   });
   const mem = (u, v, s) => (s > 0 ? mixColor(C.mem, C.memEdge, v * v) : mixColor(C.memB, C.memEdge, v * v * 0.7));
   for (let i = 0; i < 3; i++) {
@@ -771,7 +775,7 @@ function bsWing3(b, A, id, sx, J, C, o = {}) {
       const e = bsLerp3(F[i], F[i + 1], u);
       const rho = v * (1 - 0.2 * Math.sin(Math.PI * u));
       return bsLerp3(W2, e, rho);
-    }, () => [[b2, 1]], mem, 0.008), i === 1);
+    }, (u) => [[fb[i], 1 - u], [fb[i + 1], u]], mem, 0.008), i === 1);
   }
   bsSheetAdd3(b, A, bsSheet3(id + 'fi' + sx, 8, 6, (u, v) => {
     const top = bsLerp3(W1, W2, u);
@@ -779,11 +783,11 @@ function bsWing3(b, A, id, sx, J, C, o = {}) {
     const sc = 0.18 * Math.sin(Math.PI * u) * v;
     const p = bsLerp3(top, bot, v * (1 - sc));
     return p;
-  }, (u, v) => [[BB3.chest, (1 - u) * v * 0.9], [b1, (1 - u) * (1 - v * 0.9) + u * (1 - u) * 2], [b2, u * u]], mem, 0.008), true);
-  // leuchtende Adern in der Haut
+  }, (u, v) => [[BB3.chest, (1 - u) * v * 0.9], [b1, (1 - u) * (1 - v * 0.9) + u * (1 - u) * 2], [fb[3], u * u]], mem, 0.008), true);
+  // leuchtende Adern in der Haut (je zur Hälfte an beiden Fingern, wie die Haut darum)
   if (C.vein) for (let i = 0; i < 3; i++) {
     const e = bsLerp3(F[i], F[i + 1], 0.5);
-    A(tube3([W2, bsLerp3(W2, e, 0.5), bsLerp3(W2, e, 0.85)], 0.012, 0.004, 8, 4), C.vein, { bone: b2, mat: 'glow', noShadow: true });
+    A(bsSkin3(id + ':ader' + sx + i + ':' + k, tube3([W2, bsLerp3(W2, e, 0.5), bsLerp3(W2, e, 0.85)], 0.012, 0.004, 8, 4), () => [[fb[i], 0.5], [fb[i + 1], 0.5]]), C.vein, { mat: 'glow', noShadow: true });
   }
 }
 function bsDemon3(b, id, V) {
