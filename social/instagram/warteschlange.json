@@ -1,0 +1,4 @@
+{
+  "hinweis": "Posts für Instagram (Workflow .github/workflows/instagram.yml). status: entwurf = wird nicht gepostet, geplant = wird ab zeit gepostet, danach gepostet oder fehler. zeit mit Zeitzone, z. B. 2026-12-05T18:00:00+01:00. video: Pfad im Repo, wird nach dem Posten gelöscht. Anleitung: docs/instagram/automatisch-posten.md",
+  "posts": []
+}

@@ -1,0 +1,76 @@
+# Instagram automatisch posten: veröffentlicht fällige Reels aus social/instagram/warteschlange.json über die offizielle
+# Instagram-Schnittstelle (Zugangsschlüssel statt Passwort). Läuft
+#   – sofort, wenn die Warteschlange auf diesem Branch geändert wird (Push),
+#   – stündlich für später geplante Posts und montags zum Verlängern des Schlüssels (Zeitplan),
+#   – auf Knopfdruck (Actions → „Instagram“ → „Run workflow“).
+# Zeitplan und Knopf gibt es bei GitHub nur für Workflows auf dem Default-Branch des Repos.
+# Ohne das Secret passiert nichts (der Lauf endet grün mit einem Hinweis).
+#
+# Secrets (Repository → Settings → Secrets and variables → Actions → „New repository secret“):
+#   INSTAGRAM_TOKEN   Zugangsschlüssel aus dem Meta-App-Dashboard (Instagram → API-Einrichtung mit Instagram-Login)
+#   GH_SECRETS_TOKEN  optional: Fine-grained Token mit „Secrets: Read and write“ nur für dieses Repo – damit wird ein
+#                     beim Verlängern neu ausgegebener Schlüssel automatisch gespeichert
+# Anleitung: docs/instagram/automatisch-posten.md
+
+name: Instagram
+
+on:
+  push:
+    branches: [claude/app-entwicklung-hhewbj]
+    paths: ['social/instagram/warteschlange.json']
+  workflow_dispatch:
+    inputs:
+      aktion:
+        description: 'posten = fällige Posts veröffentlichen, probe = nur prüfen, token = Schlüssel verlängern'
+        type: choice
+        options: [posten, probe, token]
+        default: posten
+  schedule:
+    - cron: '41 * * * *'   # stündlich: fällige Posts
+    - cron: '23 4 * * 1'   # montags: Schlüssel verlängern
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram
+  cancel-in-progress: false
+
+env:
+  ZWEIG: claude/app-entwicklung-hhewbj
+
+jobs:
+  posten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ZWEIG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Posten
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          GH_SECRETS_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
+          ZEITPLAN: ${{ github.event.schedule }}
+          AKTION: ${{ inputs.aktion }}
+        run: |
+          if [ "$ZEITPLAN" = '23 4 * * 1' ] || [ "$AKTION" = token ]; then node tools/instagram-posten.js --token-erneuern
+          elif [ "$AKTION" = probe ]; then node tools/instagram-posten.js --probe
+          else node tools/instagram-posten.js; fi
+      # gepostet/Fehler in der Warteschlange festhalten, gepostete Videos aus dem Repo nehmen
+      - name: Warteschlange speichern
+        if: ${{ !cancelled() }}
+        run: |
+          git add -A social/instagram docs/instagram/log.md
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m 'Instagram: Warteschlange nach dem Posten'
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin "$ZWEIG" && git push -q origin "HEAD:$ZWEIG" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

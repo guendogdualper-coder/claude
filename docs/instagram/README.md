@@ -9,7 +9,8 @@ Aufruf im Chat mit `/ig-reel`, `/ig-caption`, `/ig-carousel`, `/ig-story`, `/ig-
 `/ig-audit` und `/ig-viral`.
 
 Die Skills schreiben nur Texte und Pläne. Sie posten, liken, folgen und
-kommentieren nichts selbst. Gepostet wird immer von Hand.
+kommentieren nichts selbst. Reels kann der Workflow `instagram.yml` über die offizielle
+Schnittstelle automatisch posten, siehe [automatisch-posten.md](automatisch-posten.md).
 
 ## Änderung gegenüber dem Original
 
