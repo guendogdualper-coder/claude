@@ -53,8 +53,9 @@ Einfacher geht es, wenn du Claude im Chat sagst: „Poste das Video Freitag um 1
 |---|---|
 | `entwurf` | Der Eintrag wird nicht weitergegeben. |
 | `geplant` | Der Eintrag geht beim nächsten Lauf an Zernio, also direkt nach dem Push. |
-| `uebergeben` | Der Post liegt bei Zernio (`zernio_id`) und geht zur `zeit` raus. Ändern oder absagen geht dann bei Zernio unter „Posts“. |
+| `uebergeben` | Der Post liegt bei Zernio (`zernio_id`) und geht zur `zeit` raus. Wird `zeit` geändert, plant der nächste Lauf ihn neu ein. Eine Zeit in der Vergangenheit heißt: sofort. |
 | `gepostet` | Der Post ist online, die Links stehen in `links` und in `log.md`. Das Video wird aus dem Repo gelöscht, wenn kein anderer Eintrag es braucht. |
+| `absagen` | Der Post wird bei Zernio gelöscht, danach steht `abgesagt` da. Ein schon veröffentlichter Post bleibt online. |
 | `fehler` | Der Grund steht in `fehler`. Nach dem Beheben `status` auf `nochmal` setzen, wenn es eine `zernio_id` gibt (Zernio versucht es dann erneut). Sonst wieder auf `geplant` setzen. |
 
 ## Gut zu wissen

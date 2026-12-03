@@ -10,7 +10,8 @@
 //   node tools/social-posten.js --pruefen  nur die Warteschlange prüfen (ohne Schlüssel, ohne Netz)
 //
 // status eines Eintrags: entwurf → (nichts) · geplant → wird übergeben · uebergeben → liegt bei Zernio ·
-// gepostet → online, Links in „links“ · fehler → Grund in „fehler“ · nochmal → Zernio versucht es erneut.
+// gepostet → online, Links in „links“ · fehler → Grund in „fehler“ · nochmal → Zernio versucht es erneut ·
+// absagen → wird bei Zernio gelöscht (danach abgesagt). Neue zeit bei einem übergebenen Eintrag = neu einplanen.
 // Umgebung: ZERNIO_API_KEY (Pflicht), zum Testen ZERNIO_API, SOCIAL_ROOT, SOCIAL_POLL_MS, SOCIAL_POLL_MAX.
 const fs = require('fs');
 const path = require('path');
@@ -126,12 +127,13 @@ async function hochladen(p) {
 }
 
 // Schutz vor doppelten Posts, falls ein Lauf nach dem Übergeben abbrach: gleicher Text für dieselben Plattformen bei
-// Zernio in den letzten 3 Tagen
-async function schonDa(p) {
+// Zernio in den letzten 3 Tagen (abgesagte und neu eingeplante Termine ausgenommen)
+async function schonDa(q, p) {
   const ziel = [...plattformenVon(p)].sort().join();
+  const alt = new Set(q.posts.flatMap((x) => x.alte_zernio_ids || []));
   try {
     const r = await api('GET', 'posts?limit=50');
-    return (r.posts || []).find((x) => norm(x.content) === norm(p.text) && x.status !== 'failed' && Date.now() - Date.parse(x.createdAt || 0) < 3 * 86400000 &&
+    return (r.posts || []).find((x) => !alt.has(x._id || x.id) && norm(x.content) === norm(p.text) && x.status !== 'failed' && Date.now() - Date.parse(x.createdAt || 0) < 3 * 86400000 &&
       (x.platforms || []).map((y) => y.platform).sort().join() === ziel) || null;
   } catch (e) {
     melden(`Hinweis: Posts bei Zernio nicht lesbar (${e.message}) – übergebe ohne Doppelt-Prüfung.`);
@@ -170,9 +172,30 @@ function verbuchen(q, p, post) {
   return false;
 }
 
+async function loeschen(id) {
+  try {
+    await api('DELETE', `posts/${id}`);
+  } catch (e) {
+    if (!/HTTP 404/.test(e.message)) throw e; // schon weg
+  }
+}
+
 async function aktualisieren(q) {
-  for (const p of q.posts.filter((x) => (x.status === 'uebergeben' || x.status === 'nochmal') && x.zernio_id)) {
+  const nieUebergeben = q.posts.filter((x) => x.status === 'absagen' && !x.zernio_id);
+  for (const p of nieUebergeben) p.status = 'abgesagt';
+  if (nieUebergeben.length) schreiben(q);
+  for (const p of q.posts.filter((x) => ['uebergeben', 'nochmal', 'absagen'].includes(x.status) && x.zernio_id)) {
     try {
+      const neueZeit = p.status === 'uebergeben' && p.uebergeben_zeit && p.zeit !== p.uebergeben_zeit;
+      if (p.status === 'absagen' || neueZeit) {
+        await loeschen(p.zernio_id);
+        p.alte_zernio_ids = [...(p.alte_zernio_ids || []), p.zernio_id];
+        for (const k of ['zernio_id', 'uebergeben_am', 'uebergeben_zeit']) delete p[k];
+        p.status = neueZeit ? 'geplant' : 'abgesagt';
+        schreiben(q);
+        melden(neueZeit ? `„${p.id}“: neue Zeit ${p.zeit} – alter Termin bei Zernio gelöscht.` : `„${p.id}“ bei Zernio abgesagt.`);
+        continue;
+      }
       if (p.status === 'nochmal') {
         await api('POST', `posts/${p.zernio_id}/retry`);
         p.status = 'uebergeben';
@@ -185,7 +208,7 @@ async function aktualisieren(q) {
       const r = await api('GET', `posts/${p.zernio_id}`);
       verbuchen(q, p, r.post || r);
     } catch (e) {
-      melden(`Hinweis: Stand von „${p.id}“ nicht lesbar: ${e.message}`);
+      melden(`Hinweis zu „${p.id}“: ${e.message}`);
     }
   }
 }
@@ -200,7 +223,7 @@ async function uebergeben(q, k) {
       if (fehlt.length) probleme.push(`bei Zernio nicht verbunden: ${fehlt.join(', ')}`);
       if (probleme.length) throw Object.assign(new Error(probleme.join('; ')), { endgueltig: true });
       const sofort = !(zeitVon(p) > Date.now() + 120000);
-      let post = await schonDa(p);
+      let post = await schonDa(q, p);
       const warDa = !!post;
       if (!post) {
         const body = {
@@ -215,7 +238,7 @@ async function uebergeben(q, k) {
         const r = await api('POST', 'posts', body);
         post = r.post || r;
       }
-      Object.assign(p, { status: 'uebergeben', zernio_id: post._id || post.id, uebergeben_am: new Date().toISOString() });
+      Object.assign(p, { status: 'uebergeben', zernio_id: post._id || post.id, uebergeben_am: new Date().toISOString(), uebergeben_zeit: p.zeit });
       delete p.fehler;
       delete p.fehler_am;
       schreiben(q);
