@@ -11,9 +11,12 @@
       ],
       "tiktok_entwurf": true,
       "status": "uebergeben",
-      "zernio_id": "6b11cd358d7e320199b603a0",
-      "uebergeben_am": "2026-12-03T20:12:38.788Z",
-      "uebergeben_zeit": "2026-12-04T18:00:00+01:00"
+      "alte_zernio_ids": [
+        "6b11cd358d7e320199b603a0"
+      ],
+      "zernio_id": "6b11cddb07a73cb1a1931b18",
+      "uebergeben_am": "2026-12-03T20:15:27.038Z",
+      "uebergeben_zeit": "2026-12-03T21:14:00+01:00"
     }
   ]
 }
