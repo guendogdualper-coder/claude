@@ -1,0 +1,4 @@
+{
+  "hinweis": "Posts für Instagram und TikTok über Zernio (Workflow .github/workflows/social.yml). status: entwurf = wird nicht weitergegeben, geplant = geht beim nächsten Lauf an Zernio, uebergeben = liegt bei Zernio und geht zur zeit raus, gepostet = online (links), fehler = Grund in fehler. zeit mit Zeitzone, z. B. 2026-12-05T18:00:00+01:00. video: Pfad unter social/videos/. Anleitung: docs/instagram/automatisch-posten.md",
+  "posts": []
+}
