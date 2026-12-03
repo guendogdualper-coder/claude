@@ -17,6 +17,10 @@ Die Skills speichern ihre Dateien (`voice.md`, `plan.md`, `log.md`, `swipe.md`) 
 `docs/instagram/` statt in `~/.claude/instagram/`. Grund: Der Home-Ordner der
 Cloud-Sitzungen geht verloren, das Repo bleibt.
 
+Außerdem stehen in `ig-reel` und `ig-carousel` Dollarbeträge ohne `$`-Zeichen
+(zum Beispiel „4,200 dollars“). Grund: Claude Code ersetzt `$4` und ähnliche Stellen
+in einem Skill durch die Wörter, die man beim Aufruf mitgibt.
+
 ## Erst einrichten
 
 `voice-vorlage.md` ausfüllen und als `voice.md` speichern. Alle Skills lesen diese Datei.
