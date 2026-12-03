@@ -39,6 +39,17 @@
         "tiktok: Entwurf in der App"
       ],
       "gepostet_am": "2026-12-03T22:45:23.540Z"
+    },
+    {
+      "id": "stadt-nordtor",
+      "video": "social/videos/stadt-nordtor.mp4",
+      "text": "Wölfe und ihr Anführer vor dem Nordtor. Zu fünft halten wir die Stadt.\nMit wem hältst du das Tor?\n#seelenstein #mmorpg #rpg #gaming #indiegame",
+      "zeit": "2026-12-04T00:10:00+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "geplant"
     }
   ]
 }
