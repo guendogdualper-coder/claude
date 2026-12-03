@@ -90,7 +90,17 @@ const BEG = {
     close: 0.55,            // kommt ein Monster näher als dieser Anteil des kleinsten Abstands (mindestens 95), weichen sie zurück
     healBehind: 215,        // Heiler: so weit hinter dem Tank (von den Monstern aus gesehen, Richtwert 180–250)
     healNear: 330,          // … aber höchstens so weit von der Figur (Heilreichweite 420)
-    tankTurn: 0.34          // Tank: dreht das Ziel von der Gruppe weg, wenn er weniger als cos 70° auf der abgewandten Seite steht
+    tankTurn: 0.34,         // Tank: dreht das Ziel von der Gruppe weg, wenn er weniger als cos 70° auf der abgewandten Seite steht
+    // seit 15.99 natürlicher (Wunsch: „die bewegen sich wie richtige KI-Bots“): weich anlaufen (in accel s von 25 auf
+    // 100 % Tempo, Ausweichen und Zurückweichen in einem Drittel der Zeit), ohne Laufbefehl in etwa brake s ausrollen,
+    // vor einer Kehrtwende erst abbremsen, nah am Ziel langsamer (auf den letzten slowR px)
+    accel: 0.3,
+    brake: 0.07,
+    slowR: 60,
+    spd: 0.05,              // jeder hat sein eigenes Tempo (± so viel)
+    deadVar: [48, 84],      // … seine Totzone der Aufstellung (je Ankunft neu) …
+    react2: [0.1, 0.6],     // … und Reaktionszeit (s), bevor er der Figur nachgeht (nicht alle im selben Bild)
+    idle: [3.5, 8]          // außerhalb des Kampfes alle so viele s ein Blick zur Seite oder ein kleiner Schritt
   }
 };
 const BEG_ROLES = ['tank', 'heiler', 'schaden'];
@@ -279,6 +289,10 @@ function begMake(spec, idx, ctx) {
   // nähert sich gerade (closing) bzw. weicht zurück (backing), Tank dreht das Ziel (turning), Heiler läuft zu seinem
   // Platz (hmove)
   Object.assign(b, { sx: 0, sy: 0, slotAt: -9, fmove: false, closing: false, backing: false, turning: false, hmove: false });
+  // seit 15.99: eigenes Tempo (spd), Totzone (dz), Blickversatz (lookOff); Anlauf (run 0–1), letzte Laufrichtung und
+  // Geschwindigkeit (cdx, cdy, cv) zum Ausrollen; Reaktion (goAt), Leerlauf (idleAt, step, lookUntil). spd und dz erst
+  // beim ersten Gebrauch, damit das Anheuern dieselben Zufallszahlen verbraucht wie vorher
+  Object.assign(b, { spd: null, dz: null, lookOff: 0, run: 0, cdx: 0, cdy: 1, cv: 0, went: false, goAt: null, idleAt: null, step: null, lookUntil: null });
   b.px = null;
   return b;
 }
@@ -441,6 +455,8 @@ function begPlace(b, fx) {
   b.farSince = null;
   b.slotAt = -9;
   b.fmove = b.closing = b.backing = b.turning = b.hmove = false;
+  b.run = b.cv = 0;
+  b.goAt = b.step = b.lookUntil = null;
   if (fx) vfxPillar(f, '#9fd0ff', 0.8);
 }
 
@@ -509,8 +525,12 @@ function begRun(dt) {
   for (const b of beg.list) if (b.role === 'tank' && !b.dead) { beg.tank = b; break; }
   begGroupTick();
   if (begEngaged().length) beg.fightAt = now;
-  for (const b of beg.list) begBotTick(b, dt);
-  begSeparate();
+  for (const b of beg.list) {
+    b.went = false;
+    begBotTick(b, dt);
+    if (!b.went) begCoast(b, dt);
+  }
+  begSeparate(dt);
   begFieldsTick();
   begReviveCheck();
   begSync();
@@ -861,7 +881,7 @@ function begAct(b, dt) {
     let want = b.basic.range + t.r - 6;
     if (e && !self && (e.plan.a === 'm' || e.plan.a === 's')) want = Math.min(want, e.plan.reach * 0.85 + t.r * 0.5);
     if (b.role === 'tank') begTankMove(b, t, d, want, dt);
-    else if (d > want) begGo(b, t.x, t.y, dt, 1);
+    else if (d > want) begGo(b, t.x, t.y, dt, begChase(b, t, d - want));
   } else begFarMove(b, t, d, sight, dt);
   if (!sight) return;
   if (e && now >= b.gcdUntil && (self || begInReach(b, e, t))) {
@@ -872,6 +892,24 @@ function begAct(b, dt) {
 }
 // seit 15.92: so nah darf ein Monster einem Fernkämpfer oder Heiler kommen, dann weicht er zurück
 const begCloseR = (b) => Math.max(95, b.reach * BEG.ai.hold[0] * BEG.ai.close);
+// seit 15.99: auf den letzten BEG.ai.slowR px bis zum Ziel langsamer (bis 40 % Tempo), statt in vollem Lauf anzuhalten
+const begEase = (r) => Math.min(1, 0.4 + (Math.max(0, r) / BEG.ai.slowR) * 0.6);
+// seit 15.99: führt der Weg zu (gx, gy) näher an ein Monster heran, vor dem er gerade zurückgewichen ist (bis 1,5 ×
+// begCloseR)? Dann bleibt er stehen – vorher lief er im Wechsel zurück und wieder hin (in jedem zweiten Bild)
+function begTowardFoe(b, gx, gy) {
+  const f = b.fig;
+  const m = begNearFoe(b, begCloseR(b) * 1.5);
+  return !!m && hyp(gx - m.x, gy - m.y) < hyp(f.x - m.x, f.y - m.y);
+}
+// seit 15.99: Tempo zum Nahkampfziel – steht es, auf den letzten px langsamer (begEase); läuft es, volles Tempo (sonst
+// holt er es nicht ein)
+function begChase(b, t, r) {
+  const mv = b.tgo === t && hyp(t.x - b.tgx, t.y - b.tgy) > 0.3;
+  b.tgo = t;
+  b.tgx = t.x;
+  b.tgy = t.y;
+  return mv ? 1 : begEase(r);
+}
 // nächstes Monster im Kampf bis r um den Begleiter (Abstand bis zum Körperrand) oder null
 function begNearFoe(b, r) {
   const f = b.fig;
@@ -903,7 +941,7 @@ function begBackOff(b, m, dt) {
     ay += (gy / gl) * 0.45;
   }
   const l = hyp(ax, ay) || 1;
-  begGo(b, f.x + (ax / l) * 90, f.y + (ay / l) * 90, dt, 1.05);
+  begGo(b, f.x + (ax / l) * 90, f.y + (ay / l) * 90, dt, 1.05, true);
 }
 // Richtung vom Punkt (x, y) zur hinteren Reihe (zu kurz: zum Begleiter selbst), in V
 const BEG_V = { x: 0, y: 1 };
@@ -955,13 +993,13 @@ function begTankMove(b, t, d, want, dt) {
         gy = t.y + ux * s * (r + 12) + uy * r * 0.3;
       }
       if (canStand(gx, gy, 9, false)) {
-        begGo(b, gx, gy, dt, 1);
+        begGo(b, gx, gy, dt, begChase(b, t, hyp(gx - f.x, gy - f.y)));
         return;
       }
       b.turning = false;
     }
   } else b.turning = false;
-  if (d > want) begGo(b, t.x, t.y, dt, 1);
+  if (d > want) begGo(b, t.x, t.y, dt, begChase(b, t, d - want));
 }
 // seit 15.92: Fernkampf – Abstand halten (BEG.ai.hold: 60–80 % der Reichweite). Kommt ein Monster zu nah, zurück;
 // steht das Ziel zu weit weg oder ohne Sicht, heran auf einen Platz auf der Seite der hinteren Reihe (je Begleiter etwas
@@ -1002,7 +1040,8 @@ function begFarMove(b, t, d, sight, dt) {
     gx = t.x;
     gy = t.y;
   }
-  begGo(b, gx, gy, dt, 1);
+  if (sight && begTowardFoe(b, gx, gy)) return;
+  begGo(b, gx, gy, dt, sight ? begEase(d - k) : 1);
 }
 // seit 15.92: Heiler – hinter der Gruppe: von der Front (Ziel des Tanks, sonst das eigene) aus gesehen etwa
 // BEG.ai.healBehind hinter dem Tank (ohne Tank im Kampf: hinter der Front), höchstens BEG.ai.healNear von der Figur
@@ -1042,7 +1081,7 @@ function begHealerMove(b, t, dt) {
   const d = hyp(gx - f.x, gy - f.y);
   if (!b.hmove && d > 60) b.hmove = true;
   else if (b.hmove && d < 16) b.hmove = false;
-  if (b.hmove) begGo(b, gx, gy, dt, 1.1);
+  if (b.hmove && !begTowardFoe(b, gx, gy)) begGo(b, gx, gy, dt, 1.1 * begEase(d - 16));
 }
 // seit 15.92: Platz in der Aufstellung um die Figur (Blickrichtung beg.fa.a): Tank vorn, Nahkämpfer links und rechts,
 // Fernkämpfer hinten links und rechts, Heiler hinten in der Mitte. Plätze in Mauern oder ohne Sicht zur Figur rücken
@@ -1081,33 +1120,105 @@ function begSlot(b) {
 // folgen (seit 15.92 in lockerer Aufstellung statt dicht hinter der Figur): jeder hat seinen Platz (begSlot) und läuft
 // erst los, wenn der deutlich weggerückt ist (Totzone BEG.ai.dead) – kein Nachtrippeln bei jedem Schritt; schneller,
 // wenn er zurückliegt. Angekommen schaut er in die Blickrichtung der Aufstellung
+// Seit 15.99 mit eigener Totzone (b.dz) und Reaktionszeit (BEG.ai.react2) je Begleiter, stufenlosem Tempo (nah am
+// Platz langsamer) und leicht verschiedener Blickrichtung (b.lookOff); dazwischen begIdle
 function begFollow(b, dt) {
   const p = game.player;
   const f = b.fig;
+  const A = BEG.ai;
+  const now = game.time;
   begSlot(b);
   const d = hyp(b.sx - f.x, b.sy - f.y);
   if (!b.fmove) {
-    if (d < BEG.ai.dead) return;
+    const dz = b.dz || A.dead;
+    if (d < dz) {
+      b.goAt = null;
+      begIdle(b, dt);
+      return;
+    }
+    // (auch wenn sich die Aufstellung dreht und alle Plätze auf einmal weit wegspringen; nur nicht nach einem Sprung
+    // der Figur)
+    if (b.goAt == null || b.goAt > now + 1) b.goAt = now + begRand(A.react2[0], A.react2[1]);
+    if (now < b.goAt && d < 300) {
+      begIdle(b, dt);
+      return;
+    }
+    b.goAt = null;
+    b.step = null;
     b.fmove = true;
   }
-  if (d < BEG.ai.arrive && !p.moving) {
+  if (d < A.arrive && !p.moving) {
     b.fmove = false;
-    if (beg.fa && !(b.faceUntil > game.time)) f.facing = { x: Math.cos(beg.fa.a), y: Math.sin(beg.fa.a) };
+    b.dz = begRand(A.deadVar[0], A.deadVar[1]);
+    b.lookOff = begRand(-0.3, 0.3);
+    b.lookUntil = null;
+    b.idleAt = now + begRand(A.idle[0], A.idle[1]);
+    if (beg.fa && !(b.faceUntil > now)) {
+      const a = beg.fa.a + b.lookOff;
+      f.facing = { x: Math.cos(a), y: Math.sin(a) };
+    }
     return;
   }
+  // nah am Platz langsamer (14 px: 0,58), ab 60 px normal, zurückliegend schneller (bis 1,35; weit weg 1,7)
   const dp = hyp(p.x - f.x, p.y - f.y);
-  begGo(b, b.sx, b.sy, dt, dp > 260 ? 1.7 : d > 140 ? 1.35 : d > 40 ? 1.1 : 0.9);
+  const mul = dp > 260 ? 1.7 : Math.min(1.35, 0.45 + d / 110);
+  begGo(b, b.sx, b.sy, dt, mul);
+}
+// seit 15.99: im Stand außerhalb des Kampfes nicht starr – alle BEG.ai.idle s ein Blick zur Seite (der ganze Körper
+// dreht sich, nach 1,5–3 s zurück) oder ein kleiner Schritt um den eigenen Platz (innerhalb der Totzone)
+function begIdle(b, dt) {
+  const now = game.time;
+  const f = b.fig;
+  const A = BEG.ai;
+  const base = (beg.fa ? beg.fa.a : Math.atan2(f.facing ? f.facing.y : 1, f.facing ? f.facing.x : 0)) + (b.lookOff || 0);
+  if (b.step) {
+    if (hyp(b.step.x - f.x, b.step.y - f.y) < 5 || now > b.step.until || !begGo(b, b.step.x, b.step.y, dt, 0.42)) {
+      b.step = null;
+      if (!(b.faceUntil > now)) f.facing = { x: Math.cos(base), y: Math.sin(base) };
+    }
+    return;
+  }
+  if (b.lookUntil != null && now >= b.lookUntil) {
+    b.lookUntil = null;
+    if (!(b.faceUntil > now)) f.facing = { x: Math.cos(base), y: Math.sin(base) };
+  }
+  if (b.idleAt == null || b.idleAt > now + A.idle[1] * 2) b.idleAt = now + begRand(A.idle[0], A.idle[1]);
+  if (now < b.idleAt) return;
+  b.idleAt = now + begRand(A.idle[0], A.idle[1]);
+  if (game.player.moving || b.faceUntil > now || now - (beg.fightAt || -99) < 3) return;
+  if (Math.random() < 0.6) {
+    const a = base + (Math.random() < 0.5 ? -1 : 1) * begRand(0.5, 1.2);
+    f.facing = { x: Math.cos(a), y: Math.sin(a) };
+    b.lookUntil = now + begRand(1.5, 3);
+    return;
+  }
+  const lim = Math.min(26, (b.dz || A.dead) * 0.4);
+  for (let k = 0; k < 4; k++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = begRand(lim * 0.4, lim);
+    const x = b.sx + Math.cos(a) * r;
+    const y = b.sy + Math.sin(a) * r * 0.8;
+    if (hyp(x - f.x, y - f.y) >= 10 && canStand(x, y, 9, false)) {
+      b.step = { x, y, until: now + 1.5 };
+      return;
+    }
+  }
 }
 // Laufen mit der Wegfindung der Monster (navMove: gerade bei freier Sicht, sonst A* um Mauern herum, Ausweichen beim
 // Festhängen) auf einem eigenen Körper (nb), damit die Figur ihre Blickrichtung behält
-function begGo(b, gx, gy, dt, mul) {
+// Seit 15.99 weich: das Tempo steigt in BEG.ai.accel s (quick: in einem Drittel) von 25 auf 100 %, vor einer
+// Kehrtwende bremst er erst ab (b.run), und jeder Begleiter hat sein eigenes Tempo (b.spd)
+function begGo(b, gx, gy, dt, mul, quick) {
   const f = b.fig;
   const nb = b.nb;
   nb.x = f.x;
   nb.y = f.y;
   const x0 = f.x;
   const y0 = f.y;
-  const sp = ((b.st && (b.st.footSpeed || b.st.speed)) || 130) * (mul || 1);
+  b.went = true;
+  if (b.spd == null) b.spd = 1 + begRand(-BEG.ai.spd, BEG.ai.spd);
+  const run = (b.run = Math.min(1, (b.run || 0) + dt / (BEG.ai.accel * (quick ? 0.33 : 1))));
+  const sp = ((b.st && (b.st.footSpeed || b.st.speed)) || 130) * (mul || 1) * (b.spd || 1) * (0.25 + 0.75 * run * (2 - run));
   navMove(nb, gx, gy, sp, dt);
   // nicht aus Sicherheit in eine Warnfläche, Lache oder liegende Fläche hineinlaufen (auf ihr Ende warten)
   if ((beg.zones.length || (typeof INST_HAZ !== 'undefined' && INST_HAZ.length) || (typeof BSK_FIELDS !== 'undefined' && BSK_FIELDS.length)) && (nb.x !== x0 || nb.y !== y0)) {
@@ -1116,14 +1227,55 @@ function begGo(b, gx, gy, dt, mul) {
     if (begDanger(nb.x, nb.y + off, now) && !begDanger(x0, y0 + off, now)) {
       nb.x = x0;
       nb.y = y0;
+      b.run = 0;
     }
   }
   f.x = nb.x;
   f.y = nb.y;
   const moved = hyp(f.x - x0, f.y - y0);
   f.moving = moved > 0.2;
-  if (f.moving && !(b.faceUntil > game.time)) f.facing = { x: (f.x - x0) / moved, y: (f.y - y0) / moved };
-  return f.moving;
+  if (!f.moving) {
+    b.cv = 0;
+    return false;
+  }
+  const ux = (f.x - x0) / moved;
+  const uy = (f.y - y0) / moved;
+  // Kehrtwende (mehr als etwa 100°): erst abbremsen, dann neu anlaufen
+  if (b.cv > 0 && ux * b.cdx + uy * b.cdy < -0.17) b.run = Math.min(b.run, 0.15);
+  b.cdx = ux;
+  b.cdy = uy;
+  b.cv = moved / Math.max(dt, 0.001);
+  if (!(b.faceUntil > game.time)) f.facing = { x: ux, y: uy };
+  return true;
+}
+// seit 15.99: kein Laufbefehl in diesem Bild – in BEG.ai.brake s ausrollen (ein paar Pixel weiter, nicht in Mauern und
+// nicht aus Sicherheit in eine Warnfläche) statt mitten im Schritt stehen zu bleiben; der Anlauf klingt ab
+function begCoast(b, dt) {
+  const f = b.fig;
+  b.run = Math.max(0, (b.run || 0) - dt / 0.15);
+  if (b.dead || f.glide || b.lock > game.time || !(b.cv > 20)) {
+    b.cv = 0;
+    return;
+  }
+  b.cv *= Math.exp(-dt / BEG.ai.brake);
+  const s = b.cv * dt;
+  const x0 = f.x;
+  const y0 = f.y;
+  if (!moveEntity(f, b.cdx * s, b.cdy * s, false)) {
+    b.cv = 0;
+    return;
+  }
+  if (beg.zones.length || (typeof INST_HAZ !== 'undefined' && INST_HAZ.length) || (typeof BSK_FIELDS !== 'undefined' && BSK_FIELDS.length)) {
+    const off = feetY(f) - f.y;
+    const now = game.time;
+    if (begDanger(f.x, f.y + off, now) && !begDanger(x0, y0 + off, now)) {
+      f.x = x0;
+      f.y = y0;
+      b.cv = 0;
+      return;
+    }
+  }
+  f.moving = hyp(f.x - x0, f.y - y0) > 0.2;
 }
 // weg von einem Punkt (Abstand halten)
 function begAway(b, from, dt, mul) {
@@ -1131,9 +1283,10 @@ function begAway(b, from, dt, mul) {
   const d = Math.max(1, hyp(f.x - from.x, f.y - from.y));
   begGo(b, f.x + ((f.x - from.x) / d) * 80, f.y + ((f.y - from.y) / d) * 80, dt, mul);
 }
-// Begleiter drängen sich nicht auf einen Punkt
-function begSeparate() {
+// Begleiter drängen sich nicht auf einen Punkt (seit 15.99 sanft: je Bild nur ein Teil, etwa 10/s, statt ganz)
+function begSeparate(dt) {
   const L = beg.list;
+  const kk = Math.min(1, (dt || 0.033) * 10);
   for (let i = 0; i < L.length; i++) {
     const a = L[i];
     if (a.dead || a.fig.glide) continue;
@@ -1144,9 +1297,11 @@ function begSeparate() {
       const dy = c.fig.y - a.fig.y;
       const d = hyp(dx, dy) || 0.01;
       if (d >= 20) continue;
-      const push = (20 - d) / 2;
+      const push = ((20 - d) / 2) * kk;
       moveEntity(a.fig, (-dx / d) * push, (-dy / d) * push, false);
       moveEntity(c.fig, (dx / d) * push, (dy / d) * push, false);
+      // sichtbar zur Seite treten statt zu gleiten
+      if (push > 0.4) a.fig.moving = c.fig.moving = true;
     }
   }
 }
@@ -1816,7 +1971,7 @@ function begAvoid(b, dt) {
     begFx(b, b.cast.e, null, { cx: 1 }, true);
     b.cast = null;
   }
-  begGo(b, b.esc.x, b.esc.y, dt, 1.15);
+  begGo(b, b.esc.x, b.esc.y, dt, 1.15, true);
   return true;
 }
 // Schaden über Zeit in Lachen (Instanzen) und liegenden Flächen (Frost, Gift, Glut der Bosse), je 0,5 s

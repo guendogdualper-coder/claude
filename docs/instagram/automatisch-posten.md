@@ -65,9 +65,26 @@ Einfacher geht es, wenn du Claude im Chat sagst: „Poste das Video Freitag um 1
 - **TikTok.** Posts sind öffentlich, höchstens 15 Videos in 24 Stunden. Ob Kommentare, Duett und
   Stitch erlaubt sind, richtet sich nach den Einstellungen im TikTok-Konto.
 - **Video-Format.** MP4 mit H.264 und AAC, 9:16, 3 Sekunden bis 10 Minuten. Für das Repo lieber
-  10 bis 20 MB, weil jedes Video in der Git-Historie bleibt. Am sichersten mit fester Bildrate und
-  einem Schlüsselbild pro Sekunde (ffmpeg: `-r 30 -g 30 -keyint_min 30 -sc_threshold 0 -movflags +faststart`),
-  sonst kann der TikTok-Editor beim Abspielen hängen bleiben.
+  10 bis 20 MB, weil jedes Video in der Git-Historie bleibt. Höchstens 1080 × 1920, sonst meldet
+  TikTok beim Entwurf nur „An error occurred“.
+- **So speichern, dass TikTok-Entwürfe flüssig laufen.** Mit diesen Einstellungen lief am 4.12.2026
+  zum ersten Mal ein Entwurf ohne Standbild und ohne Hänger. Vorher, mit High-Profil und B-Frames,
+  zeigte der Entwurf oft nur ein Standbild. Es ist so gespeichert wie ein Handy-Video.
+
+  ```
+  ffmpeg -framerate 30 -i bilder/%05d.jpg -f lavfi -i anullsrc=r=44100:cl=stereo \
+    -vf scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p \
+    -c:v libx264 -preset slow -crf 20 -maxrate 7M -bufsize 14M -profile:v main -level:v 4.0 -bf 0 -refs 1 \
+    -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+    -g 30 -keyint_min 30 -sc_threshold 0 -r 30 -fps_mode cfr \
+    -c:a aac -b:a 128k -ar 44100 -ac 2 -shortest -map_metadata -1 -movflags +faststart video.mp4
+  ```
+
+  Das heißt: H.264 Main ohne B-Frames, Farbraum BT.709, feste 30 Bilder pro Sekunde, ein
+  Schlüsselbild pro Sekunde, AAC mit 44,1 kHz und die Indexdaten (moov) am Anfang der Datei.
+  Prüfen lässt sich das mit `ffprobe`: `profile=Main`, `has_b_frames=0`, `color_space=bt709`.
+- **Geduld beim Entwurf.** TikTok braucht nach der Übergabe 10 bis 45 Minuten. Solange zeigt der
+  Entwurf in der App oft nur ein Standbild, auch wenn die Datei in Ordnung ist.
 - **Kein doppeltes Posten.** Liegt derselbe Text aus den letzten 3 Tagen schon bei Zernio, wird der
   Eintrag nur nachgetragen.
 - **Kosten.** Zernio ist für 2 verbundene Konten kostenlos (Stand Dezember 2026). Ab dem 3. Konto

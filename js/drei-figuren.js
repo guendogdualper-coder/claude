@@ -7241,22 +7241,24 @@ function life3(a, p, t, dt, mode, o) {
     }
   }
   if (mode === 'walk') {
-    const w = t * 11;
+    // seit 15.99 eigene Phase und Gewicht je Figur (walk3); ohne (Vorschaubilder) wie bisher
+    const w = a.wph != null ? a.wph : t * 11;
+    const wk = a.wk != null ? a.wk : 1;
     const c = Math.cos(w);
     const sn = Math.sin(w);
     const swL = Math.max(0, -c);
     const swR = Math.max(0, c);
     // Vorschwingen: Oberschenkel etwas höher, Knie stark gebeugt; Auftreten mit leicht gebeugtem Knie
-    B[BH.legL].rotation.x -= 0.2 * swL;
-    B[BH.legR].rotation.x -= 0.2 * swR;
-    B[J.shin[0]].rotation.x = 0.12 + 0.95 * Math.pow(swL, 1.4);
-    B[J.shin[1]].rotation.x = 0.12 + 0.95 * Math.pow(swR, 1.4);
-    footFlat3(a, 0, 0.12, 0.5 * Math.max(0, sn) * (swL > 0 ? 0.5 : 1) - 0.22 * Math.max(0, -sn), 1);
-    footFlat3(a, 1, -0.12, 0.5 * Math.max(0, -sn) * (swR > 0 ? 0.5 : 1) - 0.22 * Math.max(0, sn), 1);
-    hips.position.x += 0.012 * c;
-    hips.rotation.z += 0.03 * c;
-    chest.rotation.z -= 0.02 * c;
-    head.rotation.y += sn * 0.07;
+    B[BH.legL].rotation.x -= 0.2 * swL * wk;
+    B[BH.legR].rotation.x -= 0.2 * swR * wk;
+    B[J.shin[0]].rotation.x = (0.12 + 0.95 * Math.pow(swL, 1.4)) * wk;
+    B[J.shin[1]].rotation.x = (0.12 + 0.95 * Math.pow(swR, 1.4)) * wk;
+    footFlat3(a, 0, 0.12, 0.5 * Math.max(0, sn) * (swL > 0 ? 0.5 : 1) - 0.22 * Math.max(0, -sn), wk);
+    footFlat3(a, 1, -0.12, 0.5 * Math.max(0, -sn) * (swR > 0 ? 0.5 : 1) - 0.22 * Math.max(0, sn), wk);
+    hips.position.x += 0.012 * c * wk;
+    hips.rotation.z += 0.03 * c * wk;
+    chest.rotation.z -= 0.02 * c * wk;
+    head.rotation.y += sn * 0.07 * wk;
     eT[0] = o.freeL ? 0.32 + 0.45 * Math.max(0, -armL.x) : o.shield ? 0.45 : L.el * 0.8;
     eT[1] = kind === 'dagger' ? 0.6 : L.el * 0.8;
   } else if (mode === 'ride') {
@@ -7318,6 +7320,33 @@ function playerActor3(p, key) {
   return null;
 }
 
+// Schritt je Figur (seit 15.99): Vorher setzten alle Menschenfiguren im selben Takt auf (game.time × 11), egal wie
+// schnell sie liefen – Begleiter und Mitspieler marschierten im Gleichschritt, schnellere rutschten über den Boden, und
+// beim Anhalten sprangen die Beine in einem Bild in den Stand. Jetzt hat jede Figur ihre eigene Phase a.wph, die mit
+// dem zurückgelegten Weg wächst (beim Grundtempo der Klasse wie bisher 11 rad/s), und ein Gewicht a.wk, das in etwa
+// 0,1 s ins Gehen und in 0,2 s in den Stand übergeht; beim Anhalten wird der Schritt dabei zu Ende gesetzt.
+function walk3(a, p, dt) {
+  const walking = !!p.moving && !p.riding;
+  if (a.wph == null) {
+    a.wph = lfHash3(String(p.name || p.id || '').length * 1.7 + (p.x || 0) * 0.013 + (p.y || 0) * 0.029) * Math.PI * 2;
+    a.wk = walking ? 1 : 0;
+  }
+  let d = a.wx == null ? 0 : hyp(p.x - a.wx, p.y - a.wy);
+  a.wx = p.x;
+  a.wy = p.y;
+  // Sprünge (Teleport, Rückkehr, Nachzug im Netz) zählen nicht
+  if (d > TILE * 2) d = 0;
+  const C = CLASSES[p.classId];
+  const ref = (C && C.base && C.base.speed) || 132;
+  // zwischen halbem und doppeltem Takt (an Mauern, im Netz ohne Weg, beim Aufholen)
+  if (walking) a.wph += Math.min(22 * dt, Math.max(5.5 * dt, (d / ref) * 11));
+  else if (a.wk > 0) a.wph += 11 * dt * a.wk;
+  a.wk += ((walking ? 1 : 0) - a.wk) * Math.min(1, dt * (walking ? 12 : 7));
+  if (!walking && a.wk < 0.02) a.wk = 0;
+  if (a.wph > 1e4) a.wph -= Math.PI * 2 * 1000;
+  return a.wk;
+}
+
 function syncPlayer3(p, dt) {
   const key = playerKey3(p);
   const a = playerActor3(p, key);
@@ -7334,6 +7363,7 @@ function syncPlayer3(p, dt) {
   const B = a.bones;
   resetBones(a);
   const t = game.time;
+  const wk = walk3(a, p, dt);
   // Elementsprung (seit 8.6): Figur kurz ganz verborgen
   a.group.visible = !(p.blinkHide > t);
   // schwebende Teile drehen sich (Zepterkristall, Funke, Runenring, Hutstern), siehe spinBones3
@@ -7350,7 +7380,8 @@ function syncPlayer3(p, dt) {
   const f = p.facing || { x: 0, y: 1 };
   if (p.spin > 0) a.heading += dt * 28;
   // seit 13.85: beim Angreifen (faceHold, kampf.js) dreht die Figur doppelt so schnell zum Ziel
-  else turnToward(a, Math.atan2(f.x, f.y), Math.min(1, dt * (p.faceHold && p.faceHold.until > game.time ? 32 : 16)));
+  // seit 15.99 drehen sich Begleiter etwas ruhiger (10 statt 16 je s), damit Wegknicke nicht zucken
+  else turnToward(a, Math.atan2(f.x, f.y), Math.min(1, dt * (p.faceHold && p.faceHold.until > game.time ? 32 : p.beg ? 10 : 16)));
   // Sprung
   let lift = 0;
   if (p.leap) {
@@ -7397,26 +7428,26 @@ function syncPlayer3(p, dt) {
     a.blob.position.y = 0.02 - lift / a.group.scale.y;
     a.blob.scale.setScalar((a.model.blob || 0.5) * (1 - 0.35 * Math.min(1, lift / 2)));
   }
-  // Gehen und Atmen
-  if (p.moving && !p.riding) {
-    const w = t * 11;
-    B[BH.legL].rotation.x = Math.sin(w) * 0.65;
-    B[BH.legR].rotation.x = -Math.sin(w) * 0.65;
-    B[BH.armL].rotation.x = -Math.sin(w) * 0.5;
-    B[BH.armR].rotation.x = Math.sin(w) * 0.5;
+  // Gehen und Atmen (seit 15.99 mit eigenem Schritt und weich überblendet, walk3: wk 1 = Gehen, 0 = Stehen)
+  const br = Math.sin(t * 2.4 + p.x * 0.01);
+  const sk = 1 - wk;
+  if (wk > 0) {
+    const ws = Math.sin(a.wph);
+    B[BH.legL].rotation.x = ws * 0.65 * wk;
+    B[BH.legR].rotation.x = -ws * 0.65 * wk;
+    B[BH.armL].rotation.x = -ws * 0.5 * wk;
+    B[BH.armR].rotation.x = ws * 0.5 * wk;
     // Bogen: der Bogenarm schwingt kaum mit (bowCarry3 weiter unten)
-    B[BH.hips].position.y += Math.abs(Math.cos(w)) * 0.035;
-    B[BH.hips].rotation.y = Math.sin(w) * 0.08;
-    B[BH.chest].rotation.x = 0.08;
-    B[BH.chest].rotation.y = -Math.sin(w) * 0.1;
-    B[BH.cape].rotation.x = 0.45 + Math.abs(Math.sin(w)) * 0.12;
-  } else {
-    const br = Math.sin(t * 2.4 + p.x * 0.01);
-    B[BH.chest].rotation.x = br * 0.02;
-    B[BH.head].rotation.x += -br * 0.03;
-    B[BH.armL].rotation.z = 0.08 + br * 0.02;
-    B[BH.armR].rotation.z = -0.08 - br * 0.02;
-    B[BH.cape].rotation.x = 0.12 + Math.sin(t * 1.7) * 0.05;
+    B[BH.hips].position.y += Math.abs(Math.cos(a.wph)) * 0.035 * wk;
+    B[BH.hips].rotation.y = ws * 0.08 * wk;
+    B[BH.chest].rotation.y = -ws * 0.1 * wk;
+  }
+  B[BH.chest].rotation.x = 0.08 * wk + br * 0.02 * sk;
+  B[BH.cape].rotation.x = (0.45 + Math.abs(Math.sin(a.wph)) * 0.12) * wk + (0.12 + Math.sin(t * 1.7) * 0.05) * sk;
+  if (sk > 0) {
+    B[BH.head].rotation.x += -br * 0.03 * sk;
+    B[BH.armL].rotation.z = (0.08 + br * 0.02) * sk;
+    B[BH.armR].rotation.z = (-0.08 - br * 0.02) * sk;
   }
   // Angriffe
   a.poseWg = null;
@@ -7521,7 +7552,7 @@ function syncPlayer3(p, dt) {
   }
   // Bogen (seit 14.20) natürlich in der Hand tragen: in Ruhe, beim Gehen, auf dem Pferd und zu Beginn und Ende eines
   // Schusses (bowString3 blendet daraus aufs Ziel über, darum hier auch während der gezielten Schüsse)
-  if (kind === 'bow' && !posing && (sw < 0 || (!p.riding && BOW_DRAW3[p.swingKind]))) bowCarry3(B, p.riding ? 'ride' : p.moving ? 'walk' : 'stand', t * 11);
+  if (kind === 'bow' && !posing && (sw < 0 || (!p.riding && BOW_DRAW3[p.swingKind]))) bowCarry3(B, p.riding ? 'ride' : wk > 0.5 ? 'walk' : 'stand', a.wph);
   // Glocke (seit 13.28): außerhalb von Angriffen hält der Schamane sie am Griff leicht vor dem Körper,
   // die Glocke hängt dabei immer senkrecht (Griff oben, Öffnung unten) – auch beim Laufen
   if (kind === 'bell' && !posing && sw < 0 && !p.riding) {
@@ -7538,7 +7569,7 @@ function syncPlayer3(p, dt) {
     const lh = lifeHands3(p, kind, a.lfH || (a.lfH = {}));
     lh.onDragon = onDragon;
     lh.bowDraw = kind === 'bow' && sw >= 0 && !!BOW_DRAW3[p.swingKind];
-    life3(a, p, t, dt, p.riding ? 'ride' : posing || sw >= 0 || lift > 0.01 || p.spin > 0 || p.dash ? 'act' : p.moving ? 'walk' : 'stand', lh);
+    life3(a, p, t, dt, p.riding ? 'ride' : posing || sw >= 0 || lift > 0.01 || p.spin > 0 || p.dash ? 'act' : wk > 0.02 ? 'walk' : 'stand', lh);
   }
   const mat = a.mats.lit;
   const glowUp = p.glowUntil > game.time ? (p.glowUntil - game.time) / 1.5 : 0;
