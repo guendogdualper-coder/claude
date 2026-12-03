@@ -9,3 +9,5 @@ Wird von `/ig-reel` bei „ja“ ergänzt. `/ig-audit` und `/ig-plan` lesen es.
 Änderung am 2026-12-03, noch vor dem Posten: Das Video ist jetzt `seelenstein-reel-legendaer.mp4`. Darin gibt es keine Schrift mehr oben im Bild. Der Endboss ist jetzt Lichkönig Morrak, und am Ende erscheint die Karte mit seinem echten legendären Drop (Erzmagierzepter). Das Voiceover-Skript mit „117.000 Gold“ passt dazu nicht mehr.
 
 - 2026-12-03 20:25 UTC: über Zernio „legendaer-drop“ – tiktok: Entwurf in der App
+
+- 2026-12-03 22:45 UTC: über Zernio „schmied-zerbrochen“ – tiktok: Entwurf in der App

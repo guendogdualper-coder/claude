@@ -31,10 +31,14 @@
         "tiktok"
       ],
       "tiktok_entwurf": true,
-      "status": "uebergeben",
+      "status": "gepostet",
       "zernio_id": "6b11e6df11ee289641ff8f35",
       "uebergeben_am": "2026-12-03T22:02:11.388Z",
-      "uebergeben_zeit": "2026-12-03T23:01:00+01:00"
+      "uebergeben_zeit": "2026-12-03T23:01:00+01:00",
+      "links": [
+        "tiktok: Entwurf in der App"
+      ],
+      "gepostet_am": "2026-12-03T22:45:23.540Z"
     }
   ]
 }
