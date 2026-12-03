@@ -1,4 +1,16 @@
 {
   "hinweis": "Posts für Instagram und TikTok über Zernio (Workflow .github/workflows/social.yml). status: entwurf = wird nicht weitergegeben, geplant = geht beim nächsten Lauf an Zernio, uebergeben = liegt bei Zernio und geht zur zeit raus, gepostet = online (links), fehler = Grund in fehler. zeit mit Zeitzone, z. B. 2026-12-05T18:00:00+01:00. video: Pfad unter social/videos/. Anleitung: docs/instagram/automatisch-posten.md",
-  "posts": []
+  "posts": [
+    {
+      "id": "legendaer-drop",
+      "video": "social/videos/legendaer-drop.mp4",
+      "text": "Endboss liegt – und dann droppt DAS: ein legendärer Erzmagierzepter ✨\nWelchen Boss soll ich als Nächstes zeigen? Schreib's in die Kommentare 👇\nKostenlos im Browser spielen: seelenstein.online\n#seelenstein #browsergame #rpg #indiegame #gaming",
+      "zeit": "2026-12-04T18:00:00+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "geplant"
+    }
+  ]
 }
