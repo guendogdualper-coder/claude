@@ -151,6 +151,8 @@ function erledigt(q, p, links) {
   fs.appendFileSync(LOG, `\n- ${p.gepostet_am.slice(0, 16).replace('T', ' ')} UTC: über Zernio „${p.id}“ – ${links.join(' · ') || 'ohne Link'}\n`);
 }
 
+const stand = (post) => `${post.status || '?'}${(post.platforms || []).length ? ' (' + post.platforms.map((x) => `${x.platform} ${x.status || '?'}`).join(', ') + ')' : ''}`;
+
 // Zernio-Status eines Posts in die Warteschlange übernehmen; true = abgeschlossen (gepostet oder Fehler)
 function verbuchen(q, p, post) {
   const pl = post.platforms || [];
@@ -206,7 +208,7 @@ async function aktualisieren(q) {
         continue;
       }
       const r = await api('GET', `posts/${p.zernio_id}`);
-      verbuchen(q, p, r.post || r);
+      if (!verbuchen(q, p, r.post || r)) melden(`„${p.id}“ bei Zernio: ${stand(r.post || r)}`);
     } catch (e) {
       melden(`Hinweis zu „${p.id}“: ${e.message}`);
     }
@@ -248,8 +250,10 @@ async function uebergeben(q, k) {
       for (let i = 0; sofort && !fertig && i < POLL_MAX; i++) {
         await sleep(POLL_MS);
         const r = await api('GET', `posts/${p.zernio_id}`);
-        fertig = verbuchen(q, p, r.post || r);
+        post = r.post || r;
+        fertig = verbuchen(q, p, post);
       }
+      if (!fertig) melden(`„${p.id}“ bei Zernio: ${stand(post)}`);
     } catch (e) {
       p.versuche = (p.versuche || 0) + 1;
       Object.assign(p, { fehler: e.message, fehler_am: new Date().toISOString() });
