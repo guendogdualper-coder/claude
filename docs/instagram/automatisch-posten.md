@@ -43,6 +43,10 @@ Einfacher geht es, wenn du Claude im Chat sagst: „Poste das Video Freitag um 1
 - Optional `titelbild_ms`: die Stelle im Video in Millisekunden, die TikTok als Titelbild nimmt.
 - Optional `eigenwerbung: true`: Auf TikTok erscheint dann die Kennzeichnung „Your Brand“
   (Werbung für die eigene Marke).
+- Optional `tiktok_entwurf: true`: Das Video landet als Entwurf in der TikTok-App. Zur `zeit` kommt
+  dort eine Benachrichtigung. Dann in der App einen Sound aus der TikTok-Bibliothek wählen, den Text
+  einfügen und posten. Nur so bekommt ein Video einen TikTok-Sound, weil sich über die Schnittstelle
+  kein Sound wählen lässt. In 24 Stunden sind höchstens 5 offene Entwürfe möglich.
 - Vor dem Commit die Warteschlange mit `node tools/social-posten.js --pruefen` prüfen.
 
 | status | Bedeutung |

@@ -87,11 +87,13 @@ async function konten() {
   return k;
 }
 
-// TikTok verlangt, dass Sichtbarkeit und Interaktionen zu den Einstellungen des Kontos passen
+// TikTok verlangt, dass Sichtbarkeit und Interaktionen zu den Einstellungen des Kontos passen.
+// tiktok_entwurf: Das Video landet als Entwurf in der TikTok-App. Dort kommen Sound aus der TikTok-Bibliothek und Text
+// dazu, und der Post geht erst mit dem Tippen auf „Posten“ raus. Über die Schnittstelle lässt sich kein Sound wählen.
 async function tiktokEinstellungen(accountId, p) {
   const info = await api('GET', `accounts/${accountId}/tiktok/creator-info?mediaType=video`);
   const stufen = (info.privacyLevels || []).map((x) => x.value);
-  if (!stufen.includes('PUBLIC_TO_EVERYONE')) {
+  if (!p.tiktok_entwurf && !stufen.includes('PUBLIC_TO_EVERYONE')) {
     throw Object.assign(new Error(`TikTok erlaubt hier kein öffentliches Posten (möglich: ${stufen.join(', ') || 'nichts'}) – ist das Konto privat?`), { endgueltig: true });
   }
   if (info.creator && info.creator.canPostMore === false) throw new Error('TikTok: für heute sind keine weiteren Posts über die Schnittstelle möglich');
@@ -106,6 +108,7 @@ async function tiktokEinstellungen(accountId, p) {
   };
   if (Number.isFinite(p.titelbild_ms)) s.video_cover_timestamp_ms = Math.round(p.titelbild_ms);
   if (p.eigenwerbung) s.commercialContentType = 'brand_organic';
+  if (p.tiktok_entwurf) s.draft = true;
   return s;
 }
 
@@ -122,11 +125,14 @@ async function hochladen(p) {
   return m.publicUrl;
 }
 
-// Schutz vor doppelten Posts, falls ein Lauf nach dem Übergeben abbrach: gleicher Text bei Zernio in den letzten 3 Tagen
+// Schutz vor doppelten Posts, falls ein Lauf nach dem Übergeben abbrach: gleicher Text für dieselben Plattformen bei
+// Zernio in den letzten 3 Tagen
 async function schonDa(p) {
+  const ziel = [...plattformenVon(p)].sort().join();
   try {
     const r = await api('GET', 'posts?limit=50');
-    return (r.posts || []).find((x) => norm(x.content) === norm(p.text) && x.status !== 'failed' && Date.now() - Date.parse(x.createdAt || 0) < 3 * 86400000) || null;
+    return (r.posts || []).find((x) => norm(x.content) === norm(p.text) && x.status !== 'failed' && Date.now() - Date.parse(x.createdAt || 0) < 3 * 86400000 &&
+      (x.platforms || []).map((y) => y.platform).sort().join() === ziel) || null;
   } catch (e) {
     melden(`Hinweis: Posts bei Zernio nicht lesbar (${e.message}) – übergebe ohne Doppelt-Prüfung.`);
     return null;
@@ -140,16 +146,16 @@ function erledigt(q, p, links) {
   const datei = path.join(ROOT, p.video);
   if (fs.existsSync(datei) && !q.posts.some((x) => x !== p && x.video === p.video && x.status !== 'gepostet')) fs.unlinkSync(datei);
   schreiben(q);
-  fs.appendFileSync(LOG, `\n- ${p.gepostet_am.slice(0, 16).replace('T', ' ')} UTC: automatisch gepostet „${p.id}“ – ${links.join(' · ') || 'ohne Link'}\n`);
+  fs.appendFileSync(LOG, `\n- ${p.gepostet_am.slice(0, 16).replace('T', ' ')} UTC: über Zernio „${p.id}“ – ${links.join(' · ') || 'ohne Link'}\n`);
 }
 
 // Zernio-Status eines Posts in die Warteschlange übernehmen; true = abgeschlossen (gepostet oder Fehler)
 function verbuchen(q, p, post) {
   const pl = post.platforms || [];
-  const links = pl.filter((x) => x.platformPostUrl).map((x) => `${x.platform}: ${x.platformPostUrl}`);
+  const links = pl.map((x) => (x.platformPostUrl ? `${x.platform}: ${x.platformPostUrl}` : (x.platformSpecificData || {}).isDraft ? `${x.platform}: Entwurf in der App` : '')).filter(Boolean);
   if (post.status === 'published') {
     erledigt(q, p, links);
-    melden(`✅ „${p.id}“ ist online: ${links.join(' · ') || 'ohne Link'}`);
+    melden(`✅ „${p.id}“ erledigt: ${links.join(' · ') || 'ohne Link'}`);
     return true;
   }
   if (post.status === 'failed' || post.status === 'partial') {
