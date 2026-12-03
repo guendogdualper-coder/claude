@@ -65,7 +65,9 @@ Einfacher geht es, wenn du Claude im Chat sagst: „Poste das Video Freitag um 1
 - **TikTok.** Posts sind öffentlich, höchstens 15 Videos in 24 Stunden. Ob Kommentare, Duett und
   Stitch erlaubt sind, richtet sich nach den Einstellungen im TikTok-Konto.
 - **Video-Format.** MP4 mit H.264 und AAC, 9:16, 3 Sekunden bis 10 Minuten. Für das Repo lieber
-  10 bis 20 MB, weil jedes Video in der Git-Historie bleibt.
+  10 bis 20 MB, weil jedes Video in der Git-Historie bleibt. Am sichersten mit fester Bildrate und
+  einem Schlüsselbild pro Sekunde (ffmpeg: `-r 30 -g 30 -keyint_min 30 -sc_threshold 0 -movflags +faststart`),
+  sonst kann der TikTok-Editor beim Abspielen hängen bleiben.
 - **Kein doppeltes Posten.** Liegt derselbe Text aus den letzten 3 Tagen schon bei Zernio, wird der
   Eintrag nur nachgetragen.
 - **Kosten.** Zernio ist für 2 verbundene Konten kostenlos (Stand Dezember 2026). Ab dem 3. Konto

@@ -21,6 +21,17 @@
         "tiktok: Entwurf in der App"
       ],
       "gepostet_am": "2026-12-03T20:25:24.104Z"
+    },
+    {
+      "id": "schmied-zerbrochen",
+      "video": "social/videos/schmied-zerbrochen.mp4",
+      "text": "90 % Chance. Was soll da schon schiefgehen?\n#seelenstein #mmorpg #rpg #gaming #indiegame",
+      "zeit": "2026-12-03T23:01:00+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "geplant"
     }
   ]
 }
