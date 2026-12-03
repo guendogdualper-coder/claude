@@ -9,6 +9,19 @@ function clearAttack() {
   input.attackWalk = false;
 }
 
+// Alles loslassen (seit 15.98): Tasten, Maus, Steuerknüppel und Angriffsknopf. Beim Verlassen des Fensters, beim Wechsel
+// in den Hintergrund und bei jedem Spielstart – ein verlorenes Loslassen darf die Figur nie von selbst laufen lassen.
+function releaseInput() {
+  input.keys.clear();
+  if (typeof releaseChannel === 'function') releaseChannel();
+  input.mouseAttack = false;
+  input.mouseWalk = false;
+  input.walkTo = null;
+  document.body.classList.remove('cam-drag');
+  clearAttack();
+  if (input.releaseTouch) input.releaseTouch();
+}
+
 const input = {
   keys: new Set(),
   // Angriff nur per Antippen: jeder Tipp (oder Tastendruck) ist genau ein Schlag. attackAt: Zeit des
@@ -85,6 +98,9 @@ function setupInput() {
 
   window.addEventListener('keyup', (e) => {
     input.keys.delete(e.code);
+    // seit 15.98: macOS schickt für Tasten, die bei gedrückter Cmd-Taste losgelassen werden, kein keyup – die Figur lief
+    // dann von selbst weiter. Beim Loslassen von Cmd gelten darum alle Tasten als losgelassen.
+    if (e.key === 'Meta' || e.key === 'OS') input.keys.clear();
     const act = keyAction(e.code);
     if (act === 'attack') input.keys.delete('Space');
     // Eisstrahl: Taste loslassen beendet ihn
@@ -94,15 +110,11 @@ function setupInput() {
     if (i != null && i !== ULT_BAR) releaseChannel(i);
   });
 
-  // Beim Wechsel in einen anderen Tab keine Tasten "festhalten"
-  window.addEventListener('blur', () => {
-    input.keys.clear();
-    releaseChannel();
-    input.mouseAttack = false;
-    input.mouseWalk = false;
-    document.body.classList.remove('cam-drag');
-    clearAttack();
-  });
+  // Beim Wechsel in einen anderen Tab keine Tasten "festhalten" (seit 15.98 auch Steuerknüppel und Angriffsknopf, und
+  // auch beim Wechsel in den Hintergrund: am Handy kommt dabei oft kein blur)
+  window.addEventListener('blur', releaseInput);
+  window.addEventListener('pagehide', releaseInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseInput(); });
 
   // Tippen auf ein Monster wählt es als Ziel. Im Schulterblick dreht Ziehen die Kamera
   // (Finger auf der rechten Bildhälfte), kurzes Tippen wählt weiter aus.
@@ -238,6 +250,12 @@ function setupInput() {
   };
   cv.addEventListener('pointerup', endCamDrag);
   cv.addEventListener('pointercancel', endCamDrag);
+  // seit 15.98: Geht das Fangen der Maus verloren, ohne dass pointerup ankommt, folgt die Figur nicht ewig dem Zeiger
+  cv.addEventListener('lostpointercapture', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    input.mouseAttack = false;
+    input.mouseWalk = false;
+  });
   // Kein Browser-Menü (Bild speichern, Untersuchen …) im Spiel: die rechte Maustaste gehört dem Spiel
   document.addEventListener('contextmenu', (e) => {
     if (game.running && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) e.preventDefault();
@@ -410,15 +428,13 @@ function setupTouch() {
     input.stick.x = dx / RADIUS;
     input.stick.y = dy / RADIUS;
   };
-  const releaseStick = (e) => {
-    if (e.pointerId !== stickId) return;
-    // Kurzes Antippen ohne Ziehen (unter 350 ms nach den Zeitstempeln der Ereignisse) wählt wie gewohnt ein Monster aus
-    // (seit 14.2: bei offenem Zielkreis wirkt es dort – die linke Bildhälfte gehört sonst ganz dem Knüppel)
-    if (!moved && evAt(e) - downAt < 350) {
-      const w = game.aim ? screenToWorld(e.clientX, e.clientY) : null;
-      if (w && isFinite(w.x) && isFinite(w.y)) aimFire(w.x, w.y);
-      else if (selectAt(e.clientX, e.clientY) === 'monster' && typeof autoAttackClick === 'function') autoAttackClick();
-    }
+  // seit 15.98: Der Knüppel bleibt nie mehr hängen (Spieler: „hat angefangen von selbst zu laufen und nicht mehr
+  // aufgehört“). Kam das Loslassen nicht an (Finger beim Wechsel in eine andere App oder bei einer Systemgeste, Fangen
+  // verloren) oder brach das Auswählen beim Antippen mit einem Fehler ab, blieb stickId gesetzt: Die Figur lief mit dem
+  // letzten Ausschlag weiter, und jeder neue Finger auf der linken Hälfte wurde übergangen. Jetzt wird zuerst
+  // losgelassen und dann ausgewählt; Loslassen zählt auch, wo es im Dokument ankommt und wenn das Fangen verloren geht;
+  // Hintergrund und Fensterwechsel lassen los (releaseInput); ein neuer Finger übernimmt einen nicht mehr gefangenen.
+  const dropStick = () => {
     stickId = null;
     knob.style.transform = '';
     input.stick.x = 0;
@@ -426,10 +442,31 @@ function setupTouch() {
     stick.classList.remove('active');
     stick.removeAttribute('style');
   };
+  const releaseStick = (e) => {
+    if (stickId === null || e.pointerId !== stickId) return;
+    // Kurzes Antippen ohne Ziehen (unter 350 ms nach den Zeitstempeln der Ereignisse) wählt wie gewohnt ein Monster aus
+    // (seit 14.2: bei offenem Zielkreis wirkt es dort – die linke Bildhälfte gehört sonst ganz dem Knüppel)
+    const tap = e.type !== 'lostpointercapture' && !moved && evAt(e) - downAt < 350;
+    dropStick();
+    if (!tap) return;
+    try {
+      const w = game.aim ? screenToWorld(e.clientX, e.clientY) : null;
+      if (w && isFinite(w.x) && isFinite(w.y)) aimFire(w.x, w.y);
+      else if (selectAt(e.clientX, e.clientY) === 'monster' && typeof autoAttackClick === 'function') autoAttackClick();
+    } catch (err) {
+      console.warn('Antippen links', err);
+    }
+  };
   zone.addEventListener('pointerdown', (e) => {
-    if (stickId !== null) return;
+    if (stickId !== null) {
+      // der alte Finger steuert noch (sein Fangen besteht): der neue bleibt außen vor; sonst hängt der alte fest
+      let alive = false;
+      try { alive = zone.hasPointerCapture(stickId); } catch (err) { alive = false; }
+      if (alive) return;
+      dropStick();
+    }
     stickId = e.pointerId;
-    zone.setPointerCapture(e.pointerId);
+    try { zone.setPointerCapture(e.pointerId); } catch (err) { /* Finger schon weg */ }
     origin = { x: e.clientX, y: e.clientY };
     moved = false;
     downAt = evAt(e);
@@ -438,8 +475,10 @@ function setupTouch() {
     moveStick(e);
   });
   zone.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) moveStick(e); });
-  zone.addEventListener('pointerup', releaseStick);
-  zone.addEventListener('pointercancel', releaseStick);
+  // Loslassen am Dokument (Einfangphase): kommt auch an, wenn das Fangen der linken Fläche verloren ging
+  document.addEventListener('pointerup', releaseStick, true);
+  document.addEventListener('pointercancel', releaseStick, true);
+  zone.addEventListener('lostpointercapture', releaseStick);
 
   const atk = $('btnAttack');
   // Gedrückt halten greift immer weiter an (wie die Leertaste am PC), Tippen bleibt ein einzelner Angriff
@@ -456,8 +495,8 @@ function setupTouch() {
   atk.addEventListener('pointerup', stopAttack);
   atk.addEventListener('pointercancel', stopAttack);
   atk.addEventListener('lostpointercapture', stopAttack);
-  // App im Hintergrund: nicht ewig weiter angreifen
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopAttack(); });
+  // App im Hintergrund, anderes Fenster, Spielstart: Knüppel und Angriffsknopf loslassen (releaseInput)
+  input.releaseTouch = () => { dropStick(); stopAttack(); };
   atk.addEventListener('contextmenu', (e) => e.preventDefault());
 
   onPress($('btnTalk'), interact);

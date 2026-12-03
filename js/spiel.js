@@ -1,6 +1,6 @@
 // Spielzustand und Hauptschleife. Diese Datei wird als letzte geladen und startet alles.
 
-const GAME_VERSION = '15.97';
+const GAME_VERSION = '15.98';
 
 const game = {
   world: null,
@@ -33,6 +33,8 @@ function startGame(save, slot) {
   // mit Konto: dieser Charakter wird jetzt hier gespielt
   if (typeof accountClaim === 'function') accountClaim(saveSlot);
   game.party = null;
+  // seit 15.98: nichts vom vorigen Charakter oder vom Startbildschirm „gedrückt“ mitnehmen (eingabe.js)
+  if (typeof releaseInput === 'function') releaseInput();
   game.player = makePlayer(save);
   // Stillstand (Bildrate in Ruhe, waermeschutz.js) zählt ab jetzt
   if (typeof leistungStart === 'function') leistungStart();
