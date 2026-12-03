@@ -11,3 +11,5 @@ Wird von `/ig-reel` bei „ja“ ergänzt. `/ig-audit` und `/ig-plan` lesen es.
 - 2026-12-03 20:25 UTC: über Zernio „legendaer-drop“ – tiktok: Entwurf in der App
 
 - 2026-12-03 22:45 UTC: über Zernio „schmied-zerbrochen“ – tiktok: Entwurf in der App
+
+- 2026-12-03 23:23 UTC: über Zernio „stadt-nordtor“ – tiktok: Entwurf in der App
