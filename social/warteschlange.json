@@ -103,10 +103,14 @@
         "tiktok"
       ],
       "tiktok_entwurf": true,
-      "status": "uebergeben",
+      "status": "gepostet",
       "zernio_id": "6b13158b726340fdce7bd539",
       "uebergeben_am": "2026-12-04T19:33:34.327Z",
-      "uebergeben_zeit": "2026-12-04T20:36:58+01:00"
+      "uebergeben_zeit": "2026-12-04T20:36:58+01:00",
+      "links": [
+        "tiktok: Entwurf in der App"
+      ],
+      "gepostet_am": "2026-12-04T21:23:22.089Z"
     },
     {
       "id": "anfang-erklaert-4",
@@ -117,7 +121,10 @@
         "tiktok"
       ],
       "tiktok_entwurf": true,
-      "status": "geplant"
+      "status": "uebergeben",
+      "zernio_id": "6b132f4e1e11490f6a5e6b40",
+      "uebergeben_am": "2026-12-04T21:23:28.209Z",
+      "uebergeben_zeit": "2026-12-04T22:27:00+01:00"
     }
   ]
 }
