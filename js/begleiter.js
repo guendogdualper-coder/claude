@@ -44,6 +44,9 @@ const BEG = {
   hp: 0.65,
   // seit 15.92: Leben je Rolle zusätzlich (der Tank trägt Schild und Weg des Leibes: 0,65 × 0,78 ≈ 0,51 statt 0,8)
   roleHp: { tank: 0.78 },
+  // seit 16.00: Rüstung (def aus der Ausrüstung) × def – vorher verloren sie kaum Leben (Wunsch: „zu viel Def … ein
+  // bisschen schwächer, nicht den Schaden“). Auf Stufe 80 kommen so 25–40 % mehr Schaden an, beim Tank am meisten
+  def: 0.6,
   // Schaden: Formel der Figur × dmg. Seit 15.87 auf Wunsch etwas schwächer: 0,8 statt 0,95, mit der KI also etwa
   // 67 % statt 80 % der Figur (Messung in docs/begleiter.md). Dazu zählen sie wie 0,6 statt 0,7 Spieler (weight).
   // Seit 15.92: 0,62 statt 0,8 – mit der neuen KI (Fernkämpfer auf Abstand) gemessen 0,52 statt 0,69 der Figur
@@ -271,7 +274,8 @@ function begMake(spec, idx, ctx) {
   b.slot = BEG.slot0 + idx;
   // seit 15.92: Leben je Rolle (Tank × BEG.roleHp.tank); abotMake rechnete schon mit BEG.hp
   b.k = BEG.hp * ((BEG.roleHp && BEG.roleHp[spec.role]) || 1);
-  if (b.k !== BEG.hp) {
+  b.defK = BEG.def;
+  if (b.k !== BEG.hp || b.defK) {
     abotStats(b);
     b.hp = b.maxHp;
   }

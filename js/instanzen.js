@@ -1086,7 +1086,8 @@ function instWatch() {
     instState.el.style.top = below || 'calc(env(safe-area-inset-top, 0px) + 54px)';
   }
   const lock = instLockText(def.id);
-  instState.el.textContent = `${def.name} · ` + (boss && boss.dead ? `${boss.name} besiegt` : sealed ? `Wächter ${all - alive}/${all}` : `${MONSTER_TYPES[def.boss].name} ist erwacht!`) + (lock ? ` · Sperre ${instLockMin(def.id)} Min.` : '');
+  // seit 16.00 am Handy ohne den Namen der Instanz (steht unter der Karte) und klein unten (style.css)
+  instState.el.textContent = (typeof input !== 'undefined' && input.touchUi ? '' : `${def.name} · `) + (boss && boss.dead ? `${boss.name} besiegt` : sealed ? `Wächter ${all - alive}/${all}` : `${MONSTER_TYPES[def.boss].name} ist erwacht!`) + (lock ? ` · Sperre ${instLockMin(def.id)} Min.` : '');
   instState.el.hidden = false;
 }
 

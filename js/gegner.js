@@ -5,6 +5,9 @@ const AGGRO_LEVEL_GAP = 10; // so viele Stufen unter dem Spieler: kein Angriff v
 const AGGRO_RANGE = 150;  // ab dieser Nähe greifen aggressive Monster an
 let nextMonsterId = 1;
 
+// seit 16.00: Gegner und Wächter in Instanzen (Lv 60/80 und Thron der Unterwelt) teilen so viel mehr aus (Wunsch: „machen
+// zu wenig Schaden … Leben passt“); Leben und der Endboss bleiben, wie sie sind
+const INST_MOB_ATK = 1.3;
 function createMonster(typeId, x, y, opts = {}) {
   const t = MONSTER_TYPES[typeId];
   // opts.level: z. B. Monster aus einem Seelenstein haben dessen Stufe
@@ -19,6 +22,8 @@ function createMonster(typeId, x, y, opts = {}) {
     stun: 0, kx: 0, ky: 0, hitFlash: 0, slow: null, vulnerable: null, poison: null, burn: null,
     respawn: opts.respawn !== false, groupId: opts.groupId || 0, zone: opts.zone, dead: false, respawnAt: 0
   };
+  const dg = opts.zone && opts.zone.dungeon;
+  if (dg && (dg.inst60 || dg.instanz) && typeId !== dg.boss) m.atk = Math.round(m.atk * INST_MOB_ATK);
   // seit 14.32: Endgame-Elite (Gegner in Dungeons und Instanzen ab Stufe 75, keine Bosse) – zäher, flankiert,
   // die Seherinnen heilen (ENDGAME weiter unten). Gilt auch beim Mitspieler (netBuildMonster baut mit derselben Zone).
   if (endgameEliteType(t, level, opts.zone)) {

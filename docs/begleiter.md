@@ -190,6 +190,11 @@ Gebaut mit der Bot-Technik der Turnierarena (`abotMake` in `js/arena-bots.js`):
 
 - **Leben:** `playerStats` des erzeugten Charakters × `BEG.hp` = 0,65 (bis 15.91: 0,8), der Tank zusätzlich ×
   `BEG.roleHp.tank` = 0,78.
+- **Rüstung (seit 16.00):** `def` aus `playerStats` × `BEG.def` = 0,6 (`b.defK`, gerechnet in `abotStats`; Arena-Bots
+  ohne). Auf Stufe 80 kommt so etwa 25–40 % mehr Schaden an, beim Tank am meisten (Wunsch: „verlieren kaum Leben …
+  weniger Rüstung, nicht den Schaden“). Messung (`dungeon.js`, Figur passiv, 4er-Gruppe, je ein bis zwei Läufe), tiefster
+  Stand des Tanks: Drachenhort Stufe 64 58 % → 26 %, Gletschergruft (Stufe 60, Gegner dazu × 1,3) 36 %, Thron der Leere
+  (Stufe 75, Gegner × 1,3) 43 % → 10–12 %; keiner fällt.
 - **Schaden:** dieselbe Rechnung wie `hitMonster` für die eigene Figur (Stufenabstand, Stark gegen Monster und Arten,
   Weg, Grundangriff × `BASIC_MUL`, Krit, kritischer Schaden, Waffenspanne, Fertigkeiten × `dmgScale` × Fertigkeits-
   schaden, stapelnde Blutung des Aderlass, Gift aus der Ausrüstung, Lebensraub), mit den Werten des Begleiters ×

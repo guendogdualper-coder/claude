@@ -2119,7 +2119,9 @@ function turmHudCss() {
     '#turmHud.tu-t button{width:22px;height:20px;padding:0;line-height:18px;border-radius:10px;font-size:11px}' +
     '#turmHud.tu-t [data-a="d"]{flex-basis:100%;display:none;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:2px 0 3px;white-space:normal}' +
     '#turmHud.tu-t [data-a="d"] button{width:auto;padding:2px 8px}' +
+    // seit 16.00: nie höher als der Bildschirm (vorher am Handy oben abgeschnitten, das ✕ war nicht erreichbar)
     '#turmSum{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.92);opacity:0;z-index:60;min-width:240px;max-width:min(340px,calc(100vw - 32px));' +
+    'box-sizing:border-box;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;' +
     'padding:14px 16px 12px;border-radius:12px;background:rgba(26,14,12,.94);border:1px solid rgba(255,122,58,.55);box-shadow:0 6px 24px rgba(0,0,0,.55);' +
     'color:#f3e2d4;font-size:14px;transition:opacity .25s,transform .25s;pointer-events:auto}#turmSum.on{opacity:1;transform:translate(-50%,-50%) scale(1)}' +
     '#turmSum h3{margin:0 26px 8px 0;font-size:16px;color:#ff9a5a}#turmSum .x{position:absolute;top:6px;right:8px;width:30px;height:30px;border:0;border-radius:8px;' +
@@ -2129,7 +2131,11 @@ function turmHudCss() {
     '.turm-runs{display:grid;gap:5px;margin:0 0 10px}.turm-run{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.06)}' +
     '.turm-run span{flex:1;min-width:0}.turm-run small{opacity:.8}.turm-art{display:grid;gap:4px;margin:0 0 10px}' +
     '.turm-art label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer;min-height:36px}' +
-    '.turm-art input{width:20px;height:20px;margin:0}';
+    '.turm-art input{width:20px;height:20px;margin:0}' +
+    // Handy quer: breiter und flacher – Zahlen in zwei Spalten, Beute in zwei Spalten, in der Mitte des Bildschirms
+    '@media (max-height:520px){#turmSum{top:50%;max-width:min(520px,calc(100vw - 32px));padding:10px 14px 10px;font-size:12.5px}' +
+    '#turmSum h3{margin-bottom:6px;font-size:15px}#turmSum dl{grid-template-columns:auto auto auto auto;gap:3px 12px}' +
+    '#turmSum h4{margin:8px 0 3px;font-size:12.5px}#turmSum ul{grid-template-columns:1fr 1fr;gap:2px 18px;font-size:12px}}';
   document.head.appendChild(st);
 }
 function turmHudBuild() {

@@ -386,9 +386,12 @@ function htWatch() {
     htState.el.dataset.top = below;
     htState.el.style.top = below || 'calc(env(safe-area-inset-top, 0px) + 54px)';
   }
-  htState.el.textContent = sealed
-    ? `Thron der Unterwelt · Seelensteine ${r.stonesAll - r.stones}/${r.stonesAll} · Wächter ${r.guardsAll - r.guards}/${r.guardsAll}`
-    : 'Thron der Unterwelt · Abaddor ist erwacht!';
+  // seit 16.00 am Handy ohne den Namen (steht unter der Karte) und klein unten über der EP-Leiste (style.css)
+  const nm = typeof input !== 'undefined' && input.touchUi ? '' : 'Thron der Unterwelt · ';
+  const txt = sealed
+    ? `${nm}Seelensteine ${r.stonesAll - r.stones}/${r.stonesAll} · Wächter ${r.guardsAll - r.guards}/${r.guardsAll}`
+    : `${nm}Abaddor ist erwacht!`;
+  if (htState.el.textContent !== txt) htState.el.textContent = txt;
 }
 
 // --- Warnfelder 3D ------------------------------------------------------------------------------------------------

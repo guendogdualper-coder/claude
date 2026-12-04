@@ -240,6 +240,8 @@ function abotStats(b) {
   const s = playerStats(b.ch);
   s.maxHp = Math.max(1, Math.round(s.maxHp * b.k));
   s.bonusHp = (s.bonusHp || 0) * b.k;
+  // seit 16.00: Begleiter mit weniger Rüstung (b.defK = BEG.def), damit man sieht, dass sie Leben verlieren
+  if (b.defK) s.def = Math.round(s.def * b.defK);
   s.invisible = false;
   b.st = s;
   b.maxHp = s.maxHp;

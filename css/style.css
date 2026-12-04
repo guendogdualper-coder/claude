@@ -3993,3 +3993,25 @@ body.skv-open .hover-tip { display: none !important; }
 .spar-fx .item-tile.sparkle::before, .ruhig-ui .item-tile.sparkle::before, .spar-fx .item-tile.sparkle::after, .ruhig-ui .item-tile.sparkle::after { animation: none; opacity: 0.85; transform: scale(0.8) rotate(22deg); }
 /* Vignette und Sonnenlicht über der Welt: auf „Niedrig“ weg */
 .spar-fx .light-fx { display: none; }
+
+/* --- Version 16.00: Handy quer – Ziel und Bossbalken ganz oben, Fortschritt unten ------------------
+   Oben in der Mitte liegt auf dem Handy nichts mehr (Menü und Karte sind rechts): Bossbalken, Ziel und
+   Mitspielerkarte rücken deshalb an den oberen Rand statt unter eine leere Knopfreihe. Der Fortschritt
+   in Instanz und Thron (#instTrack, #htTrack, inline gesetzt) steht klein unten über der EP-Leiste,
+   so bleibt die Bildmitte frei. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #hud.touch { --top-c: max(4px, env(safe-area-inset-top, 0px)); }
+  #hud.touch .boss-bar { top: var(--top-c); }
+  #hud.touch .hud-target { top: calc(var(--top-c) + var(--boss-h)); }
+  #hud.touch .player-card { top: calc(var(--top-c) + var(--boss-h) + var(--target-h)); }
+  .banner { top: calc(max(4px, env(safe-area-inset-top, 0px)) + 6px + var(--boss-h) + var(--target-h)); }
+  #htTrack, #instTrack {
+    top: auto !important;
+    bottom: calc(max(6px, env(safe-area-inset-bottom, 0px)) + 13px);
+    padding: 2px 9px !important;
+    border-radius: 8px !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    opacity: 0.92;
+  }
+}
