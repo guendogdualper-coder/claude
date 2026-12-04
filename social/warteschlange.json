@@ -67,10 +67,14 @@
         "tiktok"
       ],
       "tiktok_entwurf": true,
-      "status": "uebergeben",
+      "status": "gepostet",
       "zernio_id": "6b12024dd4817304af060637",
       "uebergeben_am": "2026-12-03T23:59:12.175Z",
-      "uebergeben_zeit": "2026-12-04T00:58:45+01:00"
+      "uebergeben_zeit": "2026-12-04T00:58:45+01:00",
+      "links": [
+        "tiktok: https://www.tiktok.com/@seelenstein.online/video/7715409167560887591"
+      ],
+      "gepostet_am": "2026-12-04T17:00:51.622Z"
     },
     {
       "id": "anfang-erklaert",
@@ -81,7 +85,10 @@
         "tiktok"
       ],
       "tiktok_entwurf": true,
-      "status": "geplant"
+      "status": "uebergeben",
+      "zernio_id": "6b12f1c82559a3e04069d4e8",
+      "uebergeben_am": "2026-12-04T17:01:00.487Z",
+      "uebergeben_zeit": "2026-12-04T18:04:15+01:00"
     }
   ]
 }
