@@ -67,7 +67,10 @@
         "tiktok"
       ],
       "tiktok_entwurf": true,
-      "status": "geplant"
+      "status": "uebergeben",
+      "zernio_id": "6b12024dd4817304af060637",
+      "uebergeben_am": "2026-12-03T23:59:12.175Z",
+      "uebergeben_zeit": "2026-12-04T00:58:45+01:00"
     }
   ]
 }
