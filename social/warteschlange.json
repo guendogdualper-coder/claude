@@ -1,0 +1,94 @@
+{
+  "hinweis": "Posts für Instagram und TikTok über Zernio (Workflow .github/workflows/social.yml). status: entwurf = wird nicht weitergegeben, geplant = geht beim nächsten Lauf an Zernio, uebergeben = liegt bei Zernio und geht zur zeit raus, gepostet = online (links), fehler = Grund in fehler. zeit mit Zeitzone, z. B. 2026-12-05T18:00:00+01:00. video: Pfad unter social/videos/. Anleitung: docs/instagram/automatisch-posten.md",
+  "posts": [
+    {
+      "id": "legendaer-drop",
+      "video": "social/videos/legendaer-drop.mp4",
+      "text": "Endboss liegt – und dann droppt DAS: ein legendärer Erzmagierzepter ✨\nWelchen Boss soll ich als Nächstes zeigen? Schreib's in die Kommentare 👇\nKostenlos im Browser spielen: seelenstein.online\n#seelenstein #browsergame #rpg #indiegame #gaming",
+      "zeit": "2026-12-03T21:14:00+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "gepostet",
+      "alte_zernio_ids": [
+        "6b11cd358d7e320199b603a0"
+      ],
+      "zernio_id": "6b11cddb07a73cb1a1931b18",
+      "uebergeben_am": "2026-12-03T20:15:27.038Z",
+      "uebergeben_zeit": "2026-12-03T21:14:00+01:00",
+      "links": [
+        "tiktok: Entwurf in der App"
+      ],
+      "gepostet_am": "2026-12-03T20:25:24.104Z"
+    },
+    {
+      "id": "schmied-zerbrochen",
+      "video": "social/videos/schmied-zerbrochen.mp4",
+      "text": "90 % Chance. Was soll da schon schiefgehen?\n#seelenstein #mmorpg #rpg #gaming #indiegame",
+      "zeit": "2026-12-03T23:01:00+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "gepostet",
+      "zernio_id": "6b11e6df11ee289641ff8f35",
+      "uebergeben_am": "2026-12-03T22:02:11.388Z",
+      "uebergeben_zeit": "2026-12-03T23:01:00+01:00",
+      "links": [
+        "tiktok: Entwurf in der App"
+      ],
+      "gepostet_am": "2026-12-03T22:45:23.540Z"
+    },
+    {
+      "id": "stadt-nordtor",
+      "video": "social/videos/stadt-nordtor.mp4",
+      "text": "Wölfe und ihr Anführer vor dem Nordtor. Zu fünft halten wir die Stadt.\nMit wem hältst du das Tor?\n#seelenstein #mmorpg #rpg #gaming #indiegame",
+      "zeit": "2026-12-04T00:10:00+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "gepostet",
+      "zernio_id": "6b11f5ef8fcf2e8900c926d1",
+      "uebergeben_am": "2026-12-03T23:06:25.248Z",
+      "uebergeben_zeit": "2026-12-04T00:10:00+01:00",
+      "links": [
+        "tiktok: Entwurf in der App"
+      ],
+      "gepostet_am": "2026-12-03T23:23:23.170Z"
+    },
+    {
+      "id": "stadt-nordtor-2",
+      "video": "social/videos/stadt-nordtor-2.mp4",
+      "text": "Spiel mit Freunden gegen Bosse: Wölfe und ihr Anführer vor dem Nordtor, zu fünft halten wir die Stadt.\nMit wem hältst du das Tor?\n#seelenstein #mmorpg #rpg #gaming #indiegame",
+      "zeit": "2026-12-04T00:58:45+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "gepostet",
+      "zernio_id": "6b12024dd4817304af060637",
+      "uebergeben_am": "2026-12-03T23:59:12.175Z",
+      "uebergeben_zeit": "2026-12-04T00:58:45+01:00",
+      "links": [
+        "tiktok: https://www.tiktok.com/@seelenstein.online/video/7715409167560887591"
+      ],
+      "gepostet_am": "2026-12-04T17:00:51.622Z"
+    },
+    {
+      "id": "anfang-erklaert",
+      "video": "social/videos/anfang-erklaert.mp4",
+      "text": "Neu in Seelenstein? So startest du: Figur erstellen, Aufträge machen, schnell aufsteigen. Ab Stufe 80 warten Dungeons, Instanzen, Bosse und PvP.\nWelche Klasse nimmst du?\n#seelenstein #mmorpg #rpg #gaming #indiegame",
+      "zeit": "2026-12-04T18:04:15+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "uebergeben",
+      "zernio_id": "6b12f1c82559a3e04069d4e8",
+      "uebergeben_am": "2026-12-04T17:01:00.487Z",
+      "uebergeben_zeit": "2026-12-04T18:04:15+01:00"
+    }
+  ]
+}

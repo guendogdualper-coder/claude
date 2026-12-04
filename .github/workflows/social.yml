@@ -1,0 +1,67 @@
+# Social-Posts automatisch: übergibt geplante Posts aus social/warteschlange.json an Zernio (zernio.com), das sie zur
+# geplanten Zeit auf Instagram (als Reel) und TikTok veröffentlicht. Die Konten sind bei Zernio verbunden – hier steht
+# nur der API-Schlüssel, kein Passwort, kein Facebook. Läuft
+#   – sofort, wenn die Warteschlange auf diesem Branch geändert wird (Push),
+#   – alle 3 Stunden, um „gepostet“ samt Links nachzutragen (Zeitplan),
+#   – auf Knopfdruck (Actions → „Social-Posts“ → „Run workflow“).
+# Zeitplan und Knopf gibt es bei GitHub nur für Workflows auf dem Default-Branch des Repos.
+# Ohne das Secret passiert nichts (der Lauf endet grün mit einem Hinweis).
+#
+# Secret (Repository → Settings → Secrets and variables → Actions → „New repository secret“):
+#   ZERNIO_API_KEY   API-Schlüssel aus zernio.com → Developers → API Keys
+# Anleitung: docs/instagram/automatisch-posten.md
+
+name: Social-Posts
+
+on:
+  push:
+    branches: [claude/app-entwicklung-hhewbj]
+    paths: ['social/warteschlange.json']
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: 'Nur prüfen: verbundene Konten und Warteschlange'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '41 */3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social-posts
+  cancel-in-progress: false
+
+env:
+  ZWEIG: claude/app-entwicklung-hhewbj
+
+jobs:
+  posten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ZWEIG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: An Zernio übergeben
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+        run: node tools/social-posten.js ${{ inputs.probe && '--probe' || '' }}
+      # übergeben/gepostet/Fehler in der Warteschlange festhalten, gepostete Videos aus dem Repo nehmen
+      - name: Warteschlange speichern
+        if: ${{ !cancelled() }}
+        run: |
+          git add -A social docs/instagram/log.md
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m 'Social-Posts: Warteschlange nachgetragen'
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin "$ZWEIG" && git push -q origin "HEAD:$ZWEIG" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
