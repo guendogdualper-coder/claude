@@ -130,7 +130,8 @@ async function hochladen(p) {
 // Zernio in den letzten 3 Tagen (abgesagte und neu eingeplante Termine ausgenommen)
 async function schonDa(q, p) {
   const ziel = [...plattformenVon(p)].sort().join();
-  const alt = new Set(q.posts.flatMap((x) => x.alte_zernio_ids || []));
+  // Beiträge, die schon zu einem anderen Eintrag gehören (z. B. eine ältere Fassung mit gleichem Text), zählen nicht
+  const alt = new Set(q.posts.flatMap((x) => [...(x.alte_zernio_ids || []), ...(x !== p && x.zernio_id ? [x.zernio_id] : [])]));
   try {
     const r = await api('GET', 'posts?limit=50');
     return (r.posts || []).find((x) => !alt.has(x._id || x.id) && norm(x.content) === norm(p.text) && x.status !== 'failed' && Date.now() - Date.parse(x.createdAt || 0) < 3 * 86400000 &&
