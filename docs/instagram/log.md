@@ -15,3 +15,7 @@ Wird von `/ig-reel` bei „ja“ ergänzt. `/ig-audit` und `/ig-plan` lesen es.
 - 2026-12-03 23:23 UTC: über Zernio „stadt-nordtor“ – tiktok: Entwurf in der App
 
 - 2026-12-04 17:00 UTC: über Zernio „stadt-nordtor-2“ – tiktok: https://www.tiktok.com/@seelenstein.online/video/7715409167560887591
+
+- 2026-12-04 19:32 UTC: über Zernio „anfang-erklaert“ – tiktok: Entwurf in der App
+
+- 2026-12-04 19:32 UTC: über Zernio „anfang-erklaert-3“ – tiktok: Entwurf in der App
