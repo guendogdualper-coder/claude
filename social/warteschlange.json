@@ -71,6 +71,17 @@
       "zernio_id": "6b12024dd4817304af060637",
       "uebergeben_am": "2026-12-03T23:59:12.175Z",
       "uebergeben_zeit": "2026-12-04T00:58:45+01:00"
+    },
+    {
+      "id": "anfang-erklaert",
+      "video": "social/videos/anfang-erklaert.mp4",
+      "text": "Neu in Seelenstein? So startest du: Figur erstellen, Aufträge machen, schnell aufsteigen. Ab Stufe 80 warten Dungeons, Instanzen, Bosse und PvP.\nWelche Klasse nimmst du?\n#seelenstein #mmorpg #rpg #gaming #indiegame",
+      "zeit": "2026-12-04T18:04:15+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "geplant"
     }
   ]
 }
