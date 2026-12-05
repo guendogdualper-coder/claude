@@ -121,10 +121,14 @@
         "tiktok"
       ],
       "tiktok_entwurf": true,
-      "status": "uebergeben",
+      "status": "gepostet",
       "zernio_id": "6b132f4e1e11490f6a5e6b40",
       "uebergeben_am": "2026-12-04T21:23:28.209Z",
-      "uebergeben_zeit": "2026-12-04T22:27:00+01:00"
+      "uebergeben_zeit": "2026-12-04T22:27:00+01:00",
+      "links": [
+        "tiktok: Entwurf in der App"
+      ],
+      "gepostet_am": "2026-12-05T11:12:01.058Z"
     },
     {
       "id": "action-stufe80",
@@ -135,7 +139,10 @@
         "tiktok"
       ],
       "tiktok_entwurf": true,
-      "status": "geplant"
+      "status": "uebergeben",
+      "zernio_id": "6b13f1861e7bc5a0d145b0b7",
+      "uebergeben_am": "2026-12-05T11:12:08.286Z",
+      "uebergeben_zeit": "2026-12-05T12:17:00+01:00"
     }
   ]
 }
