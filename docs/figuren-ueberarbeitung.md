@@ -1,0 +1,293 @@
+# Prompt: Überarbeitung aller Spielerfiguren (3D)
+
+**Größer, klarer, nichts mehr ineinander verbacken.**
+
+Stand 16.00 (5.12.2026). Die Prüfbilder des Ist-Zustands liegen in [`docs/figuren-ueberarbeitung/`](figuren-ueberarbeitung/).
+Dieses Dokument ist als Auftrag für einen KI-Programmierassistenten geschrieben, der in diesem Repository arbeitet.
+Es kann so, wie es ist, als Prompt übergeben werden. Ab der nächsten Zeile ist alles Teil des Prompts.
+
+---
+
+## 0. Deine Rolle und der Auftrag
+
+Du bist Technical Artist und Grafikprogrammierer für **Seelenstein**, ein MMORPG im Browser mit eigenem Toon-Stil.
+Alle Figuren werden im Code aus einfachen Formen gebaut (Three.js, keine Modelldateien).
+
+Dein Auftrag: Überarbeite **alle Spielerfiguren** so, dass
+1. **die Figuren auf dem Bildschirm größer wirken** und Rüstung, Waffen und Gesicht mehr Fläche bekommen,
+2. **die Kopfform nicht mehr wie eine Kugel wirkt** (Kopf und Helme mit Kanten und Profil),
+3. **die Einzelheiten der Rüstungen lesbar sind** (wenige große Formen, klare Akzente, genug Kontrast),
+4. **kein Teil mehr in einem anderen steckt** (keine Überschneidungen, kein Flackern, keine zackigen Umrisslinien),
+5. **jede Klasse auf jeder Ausrüstungsstufe und aus jeder Richtung** sofort erkennbar und sauber aussieht.
+
+Das gilt für alle fünf Klassen (Krieger, Ninja, Schamane, Nekromant, Magier), für Mann und Frau, für alle zehn
+Ausrüstungsstufen (0 bis 9) und für jede Blickrichtung. Arbeite gründlich und in Phasen (Abschnitt 6). Zeige nach jeder
+Phase Vorher- und Nachher-Bilder, bevor du weitermachst.
+
+## 1. Pflichtlektüre vor dem ersten Schritt
+
+- `docs/grafik-prompts.md`: die Grafik-Bibel. Abschnitt 1 (Stil), 3 (Spielerfigur), 4 (Ausrüstung je Platz und Stufe),
+  7 (Leistungsregeln). Die Regeln gelten weiter, außer dieses Dokument ändert sie ausdrücklich.
+- `docs/charakter-design-v2.md`: Charakter-Design 2.0 mit Proportionstabelle und Klassen-Silhouetten.
+- `docs/aussehen-14-53.md`, `docs/ausruestung-14-59.md`: spätere Anpassungen (Körpergröße, Schulterstücke).
+- Code:
+  - `js/drei-figuren.js`: `humanoid3` (Körper, Kopf, Gesicht), `pauldron3` und `PAULDRON_BIG` / `PAULDRON_BIG_CLS`,
+    die Spielerwerte um Zeile 1767 (`c.figScale = 1.14 * lookSize(ap)`, `c.headR`, `c.legLen`, `c.armLen`, `c.oval`),
+    `figOutline()` (Umrisshülle, Stärke 0,022), LOD und Pool.
+  - `js/drei-ausruestung.js`: `gearShoulders3`, Stiefel, Gürtel, Umhang, Rüstung, Kopfbedeckung, Schild und Waffen je
+    Stufe. Paletten `GLOW3`, `PLATIN3`, `ROSEGOLD3`, `ROSEGLOW3`, `PRISM3`, `VOID3`.
+  - `js/figuren.js`: `TIER_METAL`, `TIER_ACCENT` (Zeile 538 f.), `DEFAULT_LOOKS`, 2D-Figuren.
+  - `js/drei-kern.js`: Kameras. `CAM3` (nah 0,86, normal 1, weit 1,2), `ZOOM3` (0,6 bis 2,4, im Schulterblick 4,2),
+    `SHOULDER3` (pitch 0,5, dist 9,5, fov 45), `CAM3_HIGH`.
+  - `js/klassensets.js`, `js/garderobe.js`, `js/koerperaura.js`, `js/haustiere.js` (hängen an Figur und Maßen).
+
+## 2. Befunde im Ist-Zustand (16.00)
+
+Aufgenommen in den Himmelsterrassen bei Tag, Schulterkamera Zoom 0,6, Stufe 80 mit Ausrüstung der Stufe 9 (+9),
+dazu die Stufen 1, 3, 5 und 7 zum Vergleich.
+
+| Nr. | Befund | Wo im Code | Bild |
+|---|---|---|---|
+| B1 | **Schulterpanzer sehen von der Seite aus wie ein zweiter Kopf.** Sie sind halbe Kugeln (`cap3`), fast so groß wie der Kopf, und sitzen direkt unter ihm. Von der Seite ergibt das einen zweiten Kreis unter dem Kopf. Betrifft alle Klassen und alle Stufen. Der Leitsatz „Schultern sind die größten Formen“ (Charakter-Design 2.0, Leitsatz 4) hat das verstärkt. | `pauldron3` (drei-figuren.js), `gearShoulders3` (drei-ausruestung.js), `PAULDRON_BIG = 1.7` | `vorher-alle-seite.jpg`, `vorher-krieger-seite-nah.jpg` |
+| B2 | **Stufe 9 ist blass und für alle Klassen gleich.** Platin `#e0dcec` / `#bcb8d0` und Roségold `#e2957c` / `#a8606a` auf fast weißer Grundfarbe. Auf hellem Boden verschwinden die Kanten, alle fünf Klassen sehen gleich aus. Genau diese Stufe tragen alle Spieler auf Stufe 80, also im wichtigsten Teil des Spiels. Die Stufen 3, 5 und 7 sind kräftig und gut lesbar. | `TIER_METAL[9]`, `TIER_ACCENT[9]`, `PLATIN3`, `ROSEGOLD3` | `vorher-alle-vorne.jpg`, `vorher-stufen-1-3-5-7-9.jpg` |
+| B3 | **Kleinteile sind zu klein und zu viele.** Achtstrahlige Sterne (`nova3`), drei Prismensteine je Schulter, Nieten, Schnallen-Figürchen und Edelsteine sind auf der Spielkamera nur wenige Pixel groß. Sie wirken als Rauschen und machen die Figur unruhig. | `gearShoulders3` Fall 9, Gürtel, Rüstung Stufe 9 | `vorher-ninja-nah.jpg` |
+| B4 | **Waffen hängen vor dem Körper.** Die Ninja hält beide Dolche im Rückhandgriff senkrecht vor den Oberschenkeln. Die Parierstangen liegen über den Beinen, und die dunklen Fäuste mit dem Dolchknauf wirken wie Fläschchen an der Hüfte. Der Schamanen-Fächer verdeckt Brust und Rüstung. | Waffenhaltung in Ruhe und beim Laufen (drei-figuren.js, drei-ausruestung.js Waffen) | `vorher-ninja-nah.jpg`, `vorher-alle-vorne.jpg` |
+| B5 | **Umrisslinien zacken und flackern.** Die Umrisshülle (`figOutline`, 0,022) liegt auch um Teile, die eng übereinander liegen (Rock über Beinschienen, Gurte über Brustplatte, Gürtel über Rock). Wo die Hüllen sich schneiden, entstehen schwarze Zacken und flackernde Kanten an Hüfte und Beinen. | `figOutline`, Lagenabstände der Rüstungsteile | `vorher-ninja-nah.jpg` |
+| B6 | **Der Kopf wirkt rund.** Der Kopf ist seit 15.01 kleiner und oval, aber die meisten Helme sind glatte Kugelkappen (Ninja-Helm, Krieger-Krone, Nekromanten-Kapuze). Von oben und von der Seite bleibt ein Kreis. Bei Maske (Ninja) sieht man vom Gesicht nur einen schmalen Streifen. | Kopfbedeckung in drei-ausruestung.js, `HEAD3`, `c.oval` | alle Bilder |
+| B7 | **Die Figur ist auf dem Bildschirm klein.** `figScale` 1,14. Auf der normalen Kamera bleiben für Brustplatte, Gürtel und Stiefel nur wenige Pixel. Die Kamera schaut schräg von oben, und der Kopf verdeckt einen Teil des Körpers. | `c.figScale`, `CAM3`, `SHOULDER3` | `vorher-alle-vorne.jpg` |
+| B8 | **Von hinten sehen alle Klassen gleich aus.** Der Umhang der Stufe 9 ist bei allen Klassen derselbe rosa Umhang mit Stern. Er deckt den ganzen Rücken ab, und die Klassen-Silhouette ist weg. Im Schulterblick ist die Rückansicht die häufigste Ansicht. | Umhang in drei-ausruestung.js | `vorher-alle-hinten.jpg` |
+
+## 3. Zielbild
+
+**Stilisierter Held, eigener Seelenstein-Toon-Stil.** Nicht Chibi, nicht realistisch. Leicht übertriebene,
+erwachsene Proportionen, kräftige Silhouetten, satte Farben, dunkle Umrisslinie nur dort, wo sie Formen trennt.
+Baue nichts nach, was wie ein bestehendes Spiel aussieht. Alles bleibt eigene Gestaltung.
+
+Leitsätze (ersetzen Leitsatz 4 aus Charakter-Design 2.0):
+1. **Silhouette vor Detail.** Klasse, Geschlecht, Helm, Schultern und Waffe sind in einer halben Sekunde erkennbar,
+   aus jeder der vier Richtungen und auf beiden Kameras (fest und Schulterblick).
+2. **Kopf ist Kopf, Schulter ist Schulter.** Kein Teil darf in der Silhouette mit dem Kopf verwechselt werden.
+   Schulterpanzer sind breit und flach, nie rund und nie auf Kopfhöhe.
+3. **Wenige große Formen, wenige klare Akzente.** Jedes Teil hat eine Hauptform, höchstens zwei Nebenformen und
+   höchstens drei Akzente (Stein, Nietenreihe, Ornament). Was auf der Spielkamera kleiner als etwa 6 Pixel wäre,
+   wird größer oder fällt weg.
+4. **Lagen sind sichtbar und berühren sich nicht.** Unterkleid, Rüstung, Gurte und Umhang liegen mit festem Abstand
+   übereinander. Keine Fläche schneidet eine andere, in keiner Haltung.
+5. **Die Klasse bleibt auf jeder Stufe erkennbar.** Die Stufe bringt Material, Merkmal und Leuchten. Die
+   Grundfarbe der Klasse und ihre Silhouette bleiben.
+
+## 4. Konkrete Vorgaben
+
+### 4.1 Größe und Proportionen
+
+Startwerte für die Spielerfigur. Probiere sie in den genannten Spannen aus und wähle mit Prüfbildern.
+
+| Wert | jetzt | Ziel | Spanne zum Ausprobieren |
+|---|---|---|---|
+| `figScale` (Grundwert vor `lookSize`) | 1,14 | 1,30 | 1,24 bis 1,38 |
+| `headR` Mann / Frau | 0,225 / 0,228 | 0,205 / 0,21 | ±0,01 |
+| `legLen` | 0,51 | 0,55 | 0,52 bis 0,58 |
+| `armLen` | 0,39 | 0,42 | 0,40 bis 0,44 |
+| Rumpf (Hals bis Hüfte) | heute | +6 % | +4 bis +10 % |
+| Schulterbreite Mann / Frau | heute | +6 % / +3 % | damit Schulterpanzer außen Platz haben |
+| Kopfhöhen gesamt (Vorderansicht, mit Helm) | etwa 3,2 | etwa 3,8 bis 4 | |
+
+- Kollisionsradius, Trefferflächen und Laufgeschwindigkeit **nicht** ändern. Die Größe ist nur Darstellung.
+- Alles, was sich an `model.scale` oder an der Figurhöhe ausrichtet, muss mitwachsen und stimmen:
+  Namensschild, Lebensbalken, Auswahlring, Schatten (`blob`), Aura (`koerperaura.js`), Haustier-Abstand
+  (`haustiere.js`, `HST.hinten`, `HST.seite`), Reittier und Sitzhöhe, Drache und Sattel, Emotes, Effekte an Hand und
+  Waffe, Porträt im Charakterfenster, 3D-Vorschau bei der Figurenerstellung, Wiki-Porträts (`tools/wiki-portrait.js`).
+- Menschenförmige Bewohner (NPCs) und KI-Begleiter nutzen dieselbe Menschenform. Gleiche sie so an, dass Spieler
+  neben ihnen nicht wie Riesen oder Zwerge wirken. Prüfe Türen, Brücken, Stände und Bänke in einer Stadt.
+- Die Kamera: Prüfe, ob `CAM3.normal` und `SHOULDER3.dist` nach der Vergrößerung noch genug Umgebung zeigen. Passe
+  sie nur an, wenn die Figur sonst den Bildschirm füllt. Der Spieler soll die Figur größer sehen, nicht die Welt
+  kleiner.
+
+### 4.2 Kopf und Gesicht
+
+- **Keine Kugel.** Schädel als leicht eckiges Oval: flachere Seiten, Stirnfläche, Wangenknochen, Kinn.
+  Männer kantiger (Kiefer, Brauenbogen), Frauen weicher (schmaleres Kinn, höhere Wangen). Die Grundideen aus
+  Charakter-Design 2.0, Abschnitt 4, bleiben.
+- **Profil:** Von der Seite sind Nase, Kinn und Hinterkopf als Form erkennbar, nicht ein Kreis.
+- **Gesicht bekommt mehr Fläche,** weil der Rest der Figur größer wird. Augen und Brauen bleiben lesbar.
+  Bei der Ninja-Maske bleibt mindestens der Streifen mit Augen und Brauen frei.
+- Gesichtsteile weiter ohne Umrisslinie (`humanoid3`: Gesichtsteile ohne Umriss).
+
+### 4.3 Helme und Kopfbedeckungen
+
+- Kein Helm ist eine glatte Halbkugel. Jeder Helm hat mindestens eine Kante, die die Kugel bricht: Krempe,
+  Stirnschild, Wangenklappen, Kamm, Visier, Nackenschutz, Kapuzenspitze oder Ohren. Die Kante liegt so, dass sie
+  von vorne **und** von der Seite die Silhouette verändert.
+- Stufenmerkmale sitzen am Rand oder als Kamm und ragen höchstens 0,6 × `headR` über den Kopf hinaus
+  (Ausnahme: Magierhut, der ist Klassen-Silhouette).
+- Haare unter Kapuze oder Helm (Zopf der Frauen) bleiben sichtbar und laufen nicht durch Schulterpanzer oder Umhang.
+
+### 4.4 Schulterpanzer neu (wichtigster Punkt, Befund B1)
+
+- **Form:** zwei bis drei gebogene, flache Platten (Lamellen) übereinander, die über den Oberarm nach außen und unten
+  fallen. Keine Halbkugel, kein Kreis von der Seite.
+- **Seitenansicht:** Breite zu Höhe mindestens 1,6 : 1. Die Oberkante liegt **unter der Kinnhöhe.** Zwischen
+  Panzer und Kopf bleibt in jeder Ansicht eine Lücke von mindestens 0,5 × `headR`.
+- **Größe:** Die äußere Begrenzung jedes Panzers ist höchstens 0,8 × `headR` hoch (Krieger 0,95 × `headR`).
+  Die Breite darf größer sein. Groß wirken Schultern über die Breite, nicht über eine runde Kuppel.
+- **Neigung:** 35° bis 55° nach außen geneigt. Folgt dem Oberarm beim Laufen und Angreifen und schneidet weder Kopf
+  noch Hals noch Brustplatte.
+- **Stufenmerkmale** (Hörner, Zacken, Flügel, Sterne, Splitter, Kristalle) sitzen an der Außenkante und zeigen nach
+  außen oder hinten, nie nach oben neben das Gesicht. Schwebende Teile (Kristall Stufe 4) schweben außen neben dem
+  Panzer, nicht über ihm.
+- **Klassen:** Krieger breit und schwer (drei Lamellen), Ninja schmal und leicht (eine Lederkappe mit Riemen),
+  Schamane Stoff und Holz mit Perlen, Nekromant Knochenplatte, Magier Stoffschulter mit Kante. Je Klasse eine
+  eigene Grundform. Die Stufe ändert Material und Merkmal.
+
+### 4.5 Rüstung, Gürtel, Umhang, Stiefel
+
+- **Rüstung:** Brustplatte und Rock als zwei klar getrennte Formen mit sichtbarer Kante. Gurte und Riemen liegen
+  mit Abstand darauf und sind breit genug, um gesehen zu werden.
+- **Gürtel:** eine Schnalle als einzige große Form. Keine Figürchen auf der Schnalle, keine Fläschchen an der Hüfte,
+  die wie angeklebt wirken. Taschen höchstens hinten oder seitlich, flach am Körper.
+- **Umhang (Befund B8):** pro Klasse eine eigene Umhangform (Krieger schwerer Mantel, Ninja kurzer Schal mit zwei
+  Bändern, Schamane Fellkragen mit Tuch, Nekromant zerfetztes Tuch, Magier langer Mantel). Die Stufe bringt Farbe,
+  Saum und Motiv. Der Umhang lässt von hinten Schultern, Kopfform und Waffe sichtbar.
+- **Stiefel:** gerade Schaftkante, klar abgesetzte Sohle, keine Kleinteile unter 6 Pixel.
+
+### 4.6 Waffen und Haltung (Befund B4)
+
+- In Ruhe, beim Laufen und beim Reiten liegt keine Waffe quer vor Beinen, Brust oder Gesicht.
+- **Ninja-Dolche:** Rückhandgriff an der Außenseite der Oberschenkel, Klinge zeigt nach hinten unten und außen.
+  Die Parierstange liegt neben dem Bein, nicht davor. Die Faust bleibt als Hand lesbar.
+- **Bogen-Ninja:** Bogen auf dem Rücken oder seitlich gesenkt, Köcher flach auf dem Rücken.
+- **Schamanen-Fächer:** seitlich neben dem Körper oder halb geschlossen gesenkt, verdeckt die Brust nicht.
+- **Stäbe und Zepter:** senkrecht neben dem Körper, Kristall über Schulterhöhe und neben dem Kopf, nicht davor.
+- **Schwert und Schild (Krieger):** Schwert gesenkt neben dem Bein, Schild am Arm, ohne den Körper zu schneiden.
+- Prüfe Angriff, Fähigkeiten, Ausweichen und Emotes: Waffen dürfen sich bewegen, aber nicht durch Kopf und Rumpf gehen.
+
+### 4.7 Stufe 9 und die Paletten (Befund B2)
+
+- Stufe 9 (Ewig: Sternenfeuer) bekommt eine **dunkle Grundfläche** (z. B. tiefes Nachtblau oder dunkles Pflaume)
+  mit **Platin** an Kanten und **Roségold** als Akzent. Das Leuchten (Prismensteine, Sterne) bleibt, aber weniger
+  und größer.
+- **Mindestkontrast:** Nebeneinanderliegende große Flächen unterscheiden sich in der Helligkeit (L* in CIELAB)
+  um mindestens 20, Rüstung und Boden (Gras der Himmelsterrassen, Pflaster der Städte, Arenasand) um mindestens 25.
+  Schreibe dafür eine kleine Prüffunktion und lass sie über alle Stufen und Klassen laufen.
+- **Klassenfarbe bleibt:** Jede Klasse behält auf jeder Stufe einen erkennbaren Grundton (aus der Grafik-Bibel und
+  Charakter-Design 2.0, Magier zum Beispiel Indigo und Silber). Die Stufe färbt Metall, Akzente und Leuchten.
+- Prüfe auch Stufe 8 (Abgrund, sehr dunkel): Dort ist das Gegenteil möglich (zu dunkel im Dungeon). Gleiches
+  Kontrastmaß.
+
+### 4.8 Umrisslinien und Überschneidungen (Befund B5)
+
+- Die Umrisshülle bekommen nur: Körper, Kopf, Haare, große Rüstungsplatten, Umhang, Waffenklinge und Schild.
+  Kleinteile (kleiner als etwa 0,05 Einheiten), Gurte, Nähte, Schmucksteine und Teile, die näher als 0,012 Einheiten
+  auf einer anderen Fläche liegen, bekommen **keine** Umrisshülle.
+- **Lagenabstand:** Jede Lage liegt mindestens 0,006 bis 0,01 Einheiten über der darunter (an der Figurengröße
+  ausgerichtet). Wo Flächen trotzdem nah sind: Tiefenversatz (`polygonOffset`) statt Flackern.
+- **Automatische Prüfung:** Schreibe eine Prüfung, die für jede Klasse, jedes Geschlecht und jede Stufe die
+  Begrenzungsboxen oder grobe Hüllen der Teile in Ruhe, im Lauf (vier Zeitpunkte) und im Angriff (drei Zeitpunkte)
+  gegeneinander testet: Kopf gegen Schulterpanzer, Schulterpanzer gegen Brust, Waffe gegen Beine und Rumpf, Umhang
+  gegen Beine. Sie meldet jede Überschneidung mit Klasse, Stufe, Teil und Haltung.
+
+### 4.9 Leistung
+
+- Weiter höchstens etwa 24.000 Dreiecke je Spielerfigur und etwa 7.000 im Schattenmodell (Grafik-Bibel, Abschnitt 7).
+  Weniger Kleinteile helfen dabei. Miss vorher und nachher, je Klasse und Stufe.
+- Jede Figurenart wird weiter nur einmal gebaut und geteilt. Pool und LOD bleiben.
+- Handys (Grafik „Mittel“ und „Hoch“) dürfen nicht langsamer werden. Nutze `tools/leistung-test.js` oder einen
+  gleichwertigen Lauf.
+
+### 4.10 Was gleich bleibt
+
+- Spielwerte, Gegenstände, ihre IDs und Boni, das Speicherformat, Klassen und Wege, das Netzprotokoll.
+- Gewählte Aussehen-Werte der Spieler (`look`: Geschlecht, Frisur, Haarfarbe, Haut, Augen, Bart, Größe `gr`,
+  Helm verstecken). Bestehende Figuren müssen nach dem Update sofort richtig aussehen, ohne neue Auswahl.
+- Garderobe, Klassensets, Haustiere und Emotes funktionieren weiter und passen zur neuen Form.
+- Die 2D-Ansicht (`js/figuren.js`) bleibt, wie sie ist, außer ein Wert wird geteilt und muss nachgezogen werden.
+
+## 5. Prüfwerkzeug (zuerst bauen)
+
+Baue `tools/figuren-pruefbilder.js` (Playwright, liegt vorinstalliert vor):
+
+- Eigener kleiner HTTP-Server auf das Repository. `sw.js` liefert 404 (kein Service Worker), äußere Netzziele
+  sind gesperrt.
+- Optionen vor dem Laden in `localStorage['seelenstein.optionen']`: `view: '3d'`, `graphics: 'hoch'`,
+  `names: false`, `numbers: false`, `camera: 'schulter'` oder `'normal'`.
+- Figur bauen: `newCharacter(name, klasse, weg, look)` mit `look = {...DEFAULT_LOOKS[klasse], sex}`, `level = 80`,
+  Ausrüstung je Platz mit `makeItem(platz, stufe, 9, klasse)`, dann `startGame(save, 0)`.
+- Ort: Himmelsterrassen (`WORLD_MAPS`, id 19), Stadt plus 30/30 Kacheln, Tag (`dayNight.force = 0`).
+  Monster in der Nähe wegsetzen.
+- Ansichten über `game.player.facing`: vorne (0, 1), schräg (0,7, 0,7), Seite (1, 0), hinten (0, −1).
+  Kamera: Schulterblick mit `v3SetZoom(0.6)` (nah) und feste Kamera mit `v3SetZoom(1)` (so spielen die meisten).
+- Ausgabe: Einzelbilder und Kontaktbögen je Ansicht (Klassen × Geschlecht), je Stufe (0 bis 9) und je Kamera.
+  Dazu je Bild Dreieckszahl und das Ergebnis der Überschneidungsprüfung (4.8).
+- Ein Lauf mit `--stufen 9 --klassen ninja` usw., damit einzelne Teile schnell geprüft werden können.
+
+## 6. Ablauf in Phasen
+
+Nach jeder Phase: Prüfbilder vorher und nachher als Kontaktbogen, kurze Liste der Änderungen, Dreieckszahlen.
+**Warte nach Phase 2 auf die Freigabe** des Auftraggebers, bevor du alle Stufen umbaust.
+
+1. **Prüfwerkzeug und Vorher-Bilder** (Abschnitt 5). Alle Klassen, beide Geschlechter, alle Stufen, vier Ansichten,
+   beide Kameras.
+2. **Größe, Proportionen, Kopf** (4.1, 4.2). Zuerst ohne Rüstungsänderung, nur Körper und Kopf. Drei Varianten
+   von `figScale` nebeneinander zeigen (z. B. 1,24, 1,30, 1,36), dazu Figur neben Bewohnern und Türen.
+3. **Schulterpanzer** (4.4) für alle Klassen und Stufen.
+4. **Helme** (4.3), **Rüstung, Gürtel, Umhang, Stiefel** (4.5) je Klasse.
+5. **Waffenhaltung** (4.6) in Ruhe, Lauf, Angriff, Fähigkeiten, Reiten, Emotes.
+6. **Paletten** (4.7), vor allem Stufe 9 und Stufe 8, mit Kontrastprüfung.
+7. **Umrisse und Überschneidungen** (4.8), bis die automatische Prüfung null Treffer meldet.
+8. **Alles, was an der Figur hängt** (4.1, letzte Punkte): Namensschild, Aura, Haustier, Reittier, Drache,
+   Porträts, Vorschau, Garderobe, Klassensets, Bewohner und Begleiter.
+9. **Leistung** (4.9) messen, auf Handy-Einstellungen prüfen.
+10. **Freigabe-Bilder:** großer Vergleich vorher und nachher (alle Klassen, Stufe 1, 5 und 9, vier Ansichten).
+
+## 7. Abnahme (alles muss erfüllt sein)
+
+- [ ] Kein Schulterpanzer wird in irgendeiner Ansicht als zweiter Kopf gelesen. Seitenansicht: Breite zu Höhe
+      mindestens 1,6 : 1, Oberkante unter dem Kinn, Lücke zum Kopf mindestens 0,5 × `headR`.
+- [ ] Kein Helm ist eine glatte Halbkugel. Jede Kopfform hat von vorne und von der Seite ein Profil.
+- [ ] Die Figur ist auf der festen Kamera bei Zoom 1 sichtbar größer (Zielwert `figScale` etwa 1,3), ohne dass
+      die Welt kleiner wirkt. Spieler stehen neben Bewohnern und Türen stimmig.
+- [ ] Automatische Überschneidungsprüfung: null Treffer für 5 Klassen × 2 Geschlechter × 10 Stufen × Ruhe, Lauf
+      und Angriff.
+- [ ] Keine zackigen oder flackernden Umrisslinien in den Nahaufnahmen (Zoom 0,6, alle Ansichten).
+- [ ] Keine Waffe liegt in Ruhe oder im Lauf quer vor Beinen, Brust oder Gesicht.
+- [ ] Stufe 9: Kontrastprüfung bestanden, jede Klasse an der Grundfarbe erkennbar, auch von hinten.
+- [ ] Jedes Teil: höchstens drei Akzente, keine Details unter etwa 6 Pixel auf der Spielkamera.
+- [ ] Höchstens etwa 24.000 Dreiecke je Spielerfigur, Schattenmodell etwa 7.000, kein Einbruch der Bildrate auf
+      „Mittel“ und „Hoch“.
+- [ ] Bestehende Spielstände sehen ohne neue Auswahl richtig aus. Garderobe, Klassensets, Haustiere, Reittiere,
+      Drache, Emotes, Porträts und Vorschau funktionieren.
+- [ ] Keine Fehler in der Browser-Konsole beim Laden und in einer Minute Spiel mit jeder Klasse.
+
+## 8. Veröffentlichung im Repository
+
+Arbeite auf dem Entwicklungszweig des Projekts und halte dich an das übliche Vorgehen für eine Spielversion:
+`GAME_VERSION` in `js/spiel.js` und `VERSION` in `sw.js` erhöhen, einen Eintrag in der Änderungsliste in
+`index.html` und im `README.md` ergänzen, `node tools/komplett-liste.js` ausführen, `node --check` für alle
+geänderten Dateien, die Prüfbilder und die Überschneidungsprüfung laufen lassen, dann committen und pushen und danach
+das Wiki neu bauen. Ergänze die Grafik-Bibel (`docs/grafik-prompts.md`, Abschnitt 3 und 4) und
+`docs/charakter-design-v2.md` um die neuen Regeln. Lege die Vorher- und Nachher-Kontaktbögen in
+`docs/figuren-ueberarbeitung/` ab.
+
+## 9. Konzeptbild-Prompts (englisch, optional)
+
+Nur als Referenz für den Stil, falls vorher Konzeptbilder gewünscht sind. Kein Bild davon kommt ins Spiel.
+
+**Grundprompt (voranstellen):**
+```
+Original stylized 3D toon fantasy MMORPG hero, clean cel shading with a dark outline only around major shapes, adult heroic proportions about four heads tall, slightly angular oval head with defined jaw and cheekbones (not a sphere), large readable armor shapes with few strong accents, layered plates with visible gaps, saturated colors, high contrast between armor parts, neutral grey background, front, three-quarter, side and back view on one sheet, no text, no logo, not resembling any existing game
+```
+
+**Schulterpanzer-Studie:**
+```
+Turnaround sheet of shoulder armor for a stylized 3D toon fantasy hero: wide flat layered pauldrons made of two or three curved plates that fall outward over the upper arm, tilted 45 degrees, top edge below chin height, clear gap between pauldron and head, side view silhouette at least 1.6 times wider than tall, tier ornaments on the outer edge pointing outward and backward, five class variants (heavy plate warrior, light leather ninja, cloth and wood shaman with beads, bone necromancer, cloth mage with trim), no spheres, no domes
+```
+
+**Stufe 9 (Ewig) je Klasse:**
+```
+Five original fantasy heroes in matching top-tier armor called "Eternal Starfire": deep midnight-blue base, platinum edges, rose-gold accents, a few large glowing prism gems and one eight-pointed star per piece, each class keeps its own base color and silhouette (warrior heavy plate, ninja light wraps and short scarf, shaman robe with fur collar, necromancer tattered robe with bone plates, mage long coat and tall pointed hat), front and back view, readable at small size, neutral grey background, no text
+```
+
+**Negativ-Prompt (falls unterstützt):**
+```
+chibi, spherical head, dome helmet, round shoulder pads, second head silhouette, cluttered tiny ornaments, weapons crossing the legs, clipping, z-fighting, washed-out white armor, identical capes, photorealistic, text, watermark, logo
+```
