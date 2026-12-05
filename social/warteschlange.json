@@ -125,6 +125,17 @@
       "zernio_id": "6b132f4e1e11490f6a5e6b40",
       "uebergeben_am": "2026-12-04T21:23:28.209Z",
       "uebergeben_zeit": "2026-12-04T22:27:00+01:00"
+    },
+    {
+      "id": "action-stufe80",
+      "video": "social/videos/action-stufe80.mp4",
+      "text": "Stufe 80 erreicht und jetzt geht's erst richtig los: Arena, Bosse, Dungeons, Instanzen und PvP.\nPvE oder PvP, was spielst du lieber?\n#seelenstein #mmorpg #rpg #gaming #indiegame",
+      "zeit": "2026-12-05T12:17:00+01:00",
+      "plattformen": [
+        "tiktok"
+      ],
+      "tiktok_entwurf": true,
+      "status": "geplant"
     }
   ]
 }
