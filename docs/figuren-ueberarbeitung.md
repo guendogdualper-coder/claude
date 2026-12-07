@@ -291,3 +291,36 @@ Five original fantasy heroes in matching top-tier armor called "Eternal Starfire
 ```
 chibi, spherical head, dome helmet, round shoulder pads, second head silhouette, cluttered tiny ornaments, weapons crossing the legs, clipping, z-fighting, washed-out white armor, identical capes, photorealistic, text, watermark, logo
 ```
+
+## 10. Umsetzung: Stand 16.01 (Teil 1)
+
+Umgesetzt sind die Befunde B1, B2, B7 und B8. Alles gilt für Spielerfiguren (eigene Figur, Mitspieler und das Bild im Charakterfenster);
+Monster und NPCs behalten ihre Form.
+
+| Befund | Änderung | Wo im Code |
+|---|---|---|
+| B7 | Figur größer: `figScale` 1,14 → 1,28. Kopf kleiner (`headR` 0,225/0,228 → 0,208/0,212), Beine 0,51 → 0,55, Arme 0,39 → 0,42. Reittier, Drache und Namensschild wachsen über `model.scale` mit. | `playerConfig3` (drei-figuren.js) |
+| B2 | Stufe 9 dunkel in der Klassenfarbe (Krieger weinrot, Ninja nachtblau, Schamane petrol, Nekromant schwarzgrün, Magier indigo). Platin `TIER_METAL[9]` bleibt die helle Kante. | `ARMOR_LOOK`, `GEAR_LOOK` Index 9 (figuren.js, gilt auch für 2D) |
+| B8 | Umhang schmaler (`rxTop` 0,86 × Schulterbreite, `rxHem` nach Umhanglänge), oben flacher gewölbt. Auf Stufe 9 Grundfarbe je Klasse und ein Klassenzeichen auf dem Rücken: Flamme, Mond, Sonne, Schädel, Stern. Stern, Sternbild und Strahlenkragen entfallen bei Spielern. | `capeSpec3`, `capeAt3`, `capeEmblem3`, `gearCape3` (drei-ausruestung.js), `CAPE9_CLS3` (drei-figuren.js) |
+| B1 | Schulterpanzer als 2–3 flache, gebogene Platten (`lamGeo3`) mit Kante, Grat und Nieten statt Halbkugel. Stufe 1, 7 und 9 mit eigenem Schmuck. Krieger-Stacheln zeigen nach außen statt neben das Gesicht. | `pauldron3` mit `o.fit` (drei-figuren.js), `gearShoulders3` mit `g.oval` (drei-ausruestung.js) |
+
+Geprüft:
+
+- Bilder aller Klassen: Männer und Frauen auf Stufe 9, Männer auf Stufe 5, von vorne, von der Seite und von hinten.
+- Reiten auf dem Pferd: Der Reiter sitzt im Sattel, nichts schneidet sich.
+- Leistung: Dreiecke je Spielerfigur 1–7 % weniger als 16.00 (z. B. Ninja 68 568 → 65 984, Nekromant 61 064 → 56 572), Zahl der Teile gleich.
+- Rauchtest 3D normal, 3D Schulterkamera und 2D: keine Seitenfehler.
+
+Noch offen (nächste Teile):
+
+- Kopfform und Helme mit Kanten (B6).
+- Waffenhaltung, u. a. der Fächer des Schamanen vor der Brust und die Dolche vor den Beinen (B4).
+- Umrisslinien (B5) und Kleinteile (B3).
+- Ninja im Kapuzen-Gewand: Die Skizze liegt zur Freigabe vor. Er kommt erst nach Freigabe ins Spiel.
+- Schädel-Schulterstück des Nekromanten.
+
+![Alle Klassen, Männer, Ausrüstung Stufe 9, von vorne, von der Seite und von hinten (16.01)](figuren-ueberarbeitung/nachher-16-01-maenner-stufe9.jpg)
+
+![Alle Klassen, Frauen, Ausrüstung Stufe 9, von vorne und von hinten (16.01)](figuren-ueberarbeitung/nachher-16-01-frauen-stufe9.jpg)
+
+![Alle Klassen, Männer, Ausrüstung Stufe 5, von vorne, von der Seite und von hinten (16.01)](figuren-ueberarbeitung/nachher-16-01-maenner-stufe5.jpg)

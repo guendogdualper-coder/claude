@@ -177,6 +177,22 @@ const PAULDRON_BIG = 1.7;
 // seit 13.36: nur der Krieger trägt die wuchtigen Schulterpanzer; Ninja, Schamane, Nekromant und Magier schmaler
 const PAULDRON_BIG_CLS = { krieger: 1.12, ninja: 1.0, schamane: 1.08, nekromant: 1.08, magier: 1.08 };
 const pauldronBig = (cls) => PAULDRON_BIG_CLS[cls] || 1.1;
+// Gebogene flache Platte (seit 16.01): w quer (beim Schulterpanzer nach außen), d von vorn nach hinten, th Dicke; beide
+// Enden um bend nach unten gebogen, die Ecken gerundet. Lamellen statt Kuppel – von der Seite flach und breit.
+function lamGeo3(w, d, th, bend) {
+  const k = (v) => Math.round(v * 1000) / 1000;
+  return geo3(`lam3:${k(w)},${k(d)},${k(th)},${k(bend)}`, () => {
+    const g = new THREE.BoxGeometry(w, th, d, 8, 1, 6);
+    const P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      const u = x / (w / 2), q = z / (d / 2);
+      P.setXYZ(i, x * (1 - 0.1 * q * q * q * q), y - bend * u * u - bend * 0.3 * q * q, z * (1 - 0.3 * Math.abs(u * u * u)));
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+}
 function pauldron3(A, ab, sh, sx, armR, o) {
   const big = o.big || 1;
   const R = o.R * big;
@@ -186,22 +202,41 @@ function pauldron3(A, ab, sh, sx, armR, o) {
   const pp = o.fit ? [sh[0] + sx * R * 0.5, sh[1] + R * 0.1, 0] : [sh[0] + sx * R * (big > 1 ? 0.3 : 0.12), sh[1] + R * (big > 1 ? 0.32 : 0.25), 0];
   // seit 14.59: große Panzer stärker nach außen geneigt, damit sie über der Schulter liegen statt waagerecht abzustehen
   const W = frame3(A, ab, pp, [0, 0, -sx * (o.fit ? 0.8 : big > 1.3 ? 0.55 : 0.42)]);
-  // Hauptplatte: flach gewölbt und breiter als hoch, damit sie wie Blech und nicht wie eine Kugel wirkt
-  const sl = (o.slim || 1) * (big > 1.3 ? 0.88 : 1);
-  // seit 14.59: große Panzer (Krieger) höher gewölbt – vorher lag eine flache Scheibe auf der Schulter und von vorn
-  // sah man nur ihren hellen Randring wie einen Reif um den Kopf; der Randring sitzt jetzt genau auf der Plattenkante
-  const sy = big > 1.3 ? 0.95 : 0.5;
-  W(cap3(R, Math.PI * 0.4, 0, Math.PI * 2, 18, 5), o.col, { s: [1.2 * sl, sy * sl, 1.12 * sl], shine: o.shine, top: lighter(o.col, 0.15), topK: 0.35 });
-  // Unterseite (seit 14.59): von unten (Porträt, Charakterfenster) sah man durch die offene Schale hindurch nur den Randring
-  W(geo3(`capin${R},${big > 1.3}`, () => flipGeo(cap3(R * 0.985, Math.PI * 0.4, 0, Math.PI * 2, 14, 4))), darker(o.col, 0.42), { s: [1.2 * sl, sy * sl, 1.12 * sl] });
-  W(torus3(R * 0.95, R * (big > 1.3 ? 0.06 : big > 1 ? 0.1 : 0.075), Math.PI * 2, 4, 20), big > 1.3 ? o.trim : big > 1 ? lighter(o.trim, 0.15) : o.trim, { p: [0, R * 0.309 * sy * sl, 0], r: [Math.PI / 2, 0, 0], s: [1.2 * sl, 1.12 * sl, 1], shine: o.shine + 0.2 });
-  // Grat von vorn nach hinten über die Platte
-  if (o.ridge || big > 1.3) W(torus3(R * 0.94, R * 0.06, Math.PI * 0.9, 3, 14), o.trim, { r: [0, Math.PI / 2, Math.PI * 0.05], s: [1.12, sy * 1.12, 1], shine: o.shine + 0.2 });
-  // Nieten am Rand (vorn, außen, hinten)
-  const riv = o.rivets || (big > 1.3 ? lighter(o.trim, 0.25) : null);
-  if (riv) for (const a of [-1.1, -0.45, 0.2, 0.85, 1.5]) {
-    const rs = big > 1.3 ? sl * 1.08 : 1;
-    W(sphere3(R * 0.075, 6, 4), riv, { p: [Math.cos(a) * R * 1.08 * rs, big > 1.3 ? R * (0.309 * sy * sl + 0.05) : R * 0.2, Math.sin(a) * R * 1.02 * rs], shine: 1 });
+  // seit 16.01 (Spielfiguren): zwei bis drei flache, gebogene Lamellen übereinander statt einer Halbkugel – von der Seite
+  // sah die Kuppel wie ein zweiter Kopf aus (Befund B1). Jede Lage etwas kleiner, tiefer und stärker nach außen geneigt,
+  // darunter ein Rand in der Kantenfarbe.
+  if (o.fit) {
+    const sl = o.slim || 1;
+    const n = big > 1.3 || o.lames >= 3 ? 3 : 2;
+    const w = R * 1.5 * sl, d = R * 2.05 * sl, th = R * 0.17, bend = R * 0.3;
+    for (let k = n - 1; k >= 0; k--) {
+      const kk = 1 - k * 0.1;
+      const at = [sx * R * (0.1 + k * 0.45), R * (0.3 - k * 0.26), 0];
+      const r = [0, 0, -sx * k * 0.26];
+      W(lamGeo3(w * kk * 1.07, d * kk * 1.05, th * 0.7, bend * kk), o.trim, { p: [at[0], at[1] - th * 0.45, at[2]], r, shine: o.shine + 0.2 });
+      W(lamGeo3(w * kk, d * kk, th, bend * kk), k ? darker(o.col, 0.05 * k) : o.col, { p: at, r, shine: o.shine, top: lighter(o.col, 0.14), topK: 0.3 });
+    }
+    if (o.ridge || big > 1.3) W(roundBox(w * 0.78, th * 0.9, R * 0.15, th * 0.4), o.trim, { p: [sx * R * 0.1, R * 0.3 + th * 0.6, 0], shine: o.shine + 0.2 });
+    const riv = o.rivets || (big > 1.3 ? lighter(o.trim, 0.25) : null);
+    if (riv) for (const dz of [-1, 1]) for (const dx of [-0.35, 0.35]) W(sphere3(R * 0.07, 6, 4), riv, { p: [sx * R * (0.1 + dx), R * 0.3 + th * 0.4 - R * 0.3 * dx * dx * 3, dz * d * 0.4], shine: 1 });
+  } else {
+    // Hauptplatte: flach gewölbt und breiter als hoch, damit sie wie Blech und nicht wie eine Kugel wirkt
+    const sl = (o.slim || 1) * (big > 1.3 ? 0.88 : 1);
+    // seit 14.59: große Panzer (Krieger) höher gewölbt – vorher lag eine flache Scheibe auf der Schulter und von vorn
+    // sah man nur ihren hellen Randring wie einen Reif um den Kopf; der Randring sitzt jetzt genau auf der Plattenkante
+    const sy = big > 1.3 ? 0.95 : 0.5;
+    W(cap3(R, Math.PI * 0.4, 0, Math.PI * 2, 18, 5), o.col, { s: [1.2 * sl, sy * sl, 1.12 * sl], shine: o.shine, top: lighter(o.col, 0.15), topK: 0.35 });
+    // Unterseite (seit 14.59): von unten (Porträt, Charakterfenster) sah man durch die offene Schale hindurch nur den Randring
+    W(geo3(`capin${R},${big > 1.3}`, () => flipGeo(cap3(R * 0.985, Math.PI * 0.4, 0, Math.PI * 2, 14, 4))), darker(o.col, 0.42), { s: [1.2 * sl, sy * sl, 1.12 * sl] });
+    W(torus3(R * 0.95, R * (big > 1.3 ? 0.06 : big > 1 ? 0.1 : 0.075), Math.PI * 2, 4, 20), big > 1.3 ? o.trim : big > 1 ? lighter(o.trim, 0.15) : o.trim, { p: [0, R * 0.309 * sy * sl, 0], r: [Math.PI / 2, 0, 0], s: [1.2 * sl, 1.12 * sl, 1], shine: o.shine + 0.2 });
+    // Grat von vorn nach hinten über die Platte
+    if (o.ridge || big > 1.3) W(torus3(R * 0.94, R * 0.06, Math.PI * 0.9, 3, 14), o.trim, { r: [0, Math.PI / 2, Math.PI * 0.05], s: [1.12, sy * 1.12, 1], shine: o.shine + 0.2 });
+    // Nieten am Rand (vorn, außen, hinten)
+    const riv = o.rivets || (big > 1.3 ? lighter(o.trim, 0.25) : null);
+    if (riv) for (const a of [-1.1, -0.45, 0.2, 0.85, 1.5]) {
+      const rs = big > 1.3 ? sl * 1.08 : 1;
+      W(sphere3(R * 0.075, 6, 4), riv, { p: [Math.cos(a) * R * 1.08 * rs, big > 1.3 ? R * (0.309 * sy * sl + 0.05) : R * 0.2, Math.sin(a) * R * 1.02 * rs], shine: 1 });
+    }
   }
   // Schienen um den Oberarm: jede etwas tiefer und enger, außen herum (gut 200 Grad)
   const arc = Math.PI * 1.2;
@@ -1237,7 +1272,7 @@ function humanoid3(b, c, P) {
         const spk = c.padTrim ? lighter(c.padTrim, 0.35) : '#d9dde2';
         for (const [dz, k] of [[-0.075, 0.8], [0, 1.15], [0.075, 0.8]]) {
           const at = [pp[0] + sx * 0.03 * bk2, pp[1] + 0.085 * bk2 - Math.abs(dz) * 0.35, dz * bk2];
-          A(horn3(0.12 * ps * bk2 * k, 0.03 * ps * bk2, 6), spk, { bone: ab, p: at, r: [dz * 2.2, 0, -sx * 0.5], shine: 1 });
+          A(horn3(0.12 * ps * bk2 * k, 0.03 * ps * bk2, 6), spk, { bone: ab, p: at, r: [dz * 2.2, 0, -sx * (c.oval ? 0.95 : 0.5)], shine: 1 });
           A(torus3(0.03 * ps * bk2, 0.008 * bk2, Math.PI * 2, 3, 10), darker(c.pads, 0.35), { bone: ab, p: at, r: [Math.PI / 2, 0, -sx * 0.5], shine: 0.6 });
         }
         for (let k = 0; k < 5; k++) {
@@ -1332,7 +1367,7 @@ function humanoid3(b, c, P) {
   if (c.highCollar) highCollar3(frame3(A, BH.chest, [0, 0, 0]), g, c.collar || trim, 0.13);
   if (c.accent && c.highCollar) A(G3.gem(), c.accent, { bone: BH.chest, p: [0, neckY - 0.07, 0.15 * bk], s: [0.022, 0.03, 0.016], mat: 'glow' });
   if (c.gear) c.gear(A, g);
-  if (c.cape && c.capeTier != null) gearCape3(A, g, c.capeTier, c.cape, c.lining, c.capeMetal);
+  if (c.cape && c.capeTier != null) gearCape3(A, g, c.capeTier, c.cape, c.lining, c.capeMetal, c.capeCls);
   // Umhang gebogen, mit Futter und Saum (Bewohner, Monster)
   else if (c.cape) {
     const cs = belly ? 1.5 : 1;
@@ -1604,6 +1639,9 @@ function playerKey3(p) {
   return p.classId === 'magier' ? key + '|' + (p.path ?? 'a') : key;
 }
 
+// Ewigkeitsmantel je Klasse (seit 16.01): dunkle Grundfarbe, das Zeichen auf dem Rücken setzt gearCape3
+const CAPE9_CLS3 = { krieger: '#4a1622', ninja: '#14242a', schamane: '#123a3a', nekromant: '#141c16', magier: '#1c1a4a' };
+
 // Bart der Männer (LOOKS.beard): Keiner, Kurz, Vollbart, Zopfbart, Schnurrbart
 const BEARD3 = [null, 'short', 'long', 'braid', 'mustache'];
 
@@ -1643,6 +1681,12 @@ function playerConfig3(p) {
     c.lining = tU(GEAR_LOOK.lining[capeT]);
     c.capeMetal = tU(TIER_METAL[capeT], true);
     c.capeTier = capeT;
+    c.capeCls = p.classId;
+    // seit 16.01: Ewigkeitsmantel in der dunklen Farbe der Klasse statt für alle gleich rosa (Befund B8)
+    if (capeT === 9 && CAPE9_CLS3[p.classId]) {
+      c.cape = CAPE9_CLS3[p.classId];
+      c.lining = lighter(c.cape, 0.16);
+    }
   }
   if (eq.schild) {
     if (isOffhand(eq.schild)) c.offhand = { kind: eq.schild.kind, tier: eq.schild.tier };
@@ -1766,11 +1810,13 @@ function playerConfig3(p) {
   const mask = p.classId === 'ninja' && ap.helm !== 0;
   // seit 13.18: Spielfiguren größer und erwachsener – kleinerer Kopf, längere Beine und Arme (docs/charakter-design-v2.md)
   // seit 14.53: gewählte Körpergröße (look.gr, 90–110 %); Reittier, Drache und Namensschild richten sich nach model.scale
-  c.figScale = 1.14 * lookSize(ap);
+  // seit 16.01: Figur größer (1,14 → 1,28), Kopf kleiner, Beine und Arme länger – etwa 3,6 statt 3,2 Köpfe hoch, damit
+  // Rüstung, Gürtel und Stiefel mehr Fläche bekommen (docs/figuren-ueberarbeitung.md, Befund B7)
+  c.figScale = 1.28 * lookSize(ap);
   // seit 15.01: Kopf deutlich kleiner und oval (c.oval), Beine und Arme länger – erwachsene Figur statt Kugelkopf
-  c.headR = ap.sex === 0 ? 0.225 : 0.228;
-  c.legLen = 0.51;
-  c.armLen = 0.39;
+  c.headR = ap.sex === 0 ? 0.208 : 0.212;
+  c.legLen = 0.55;
+  c.armLen = 0.42;
   c.oval = true;
   c.neckUp = 0.045;
   if (ap.sex === 0) {

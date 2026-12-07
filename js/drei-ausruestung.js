@@ -190,6 +190,21 @@ function gearShoulders3(A, g, t, cls, metal0) {
     const pp = g.oval ? [sx * (g.shX + R * 0.5), g.shY + R * 0.1 + (cls === 'nekromant' ? 0.02 : 0), 0] : [sx * (g.shX + R * 0.3), g.shY + R * 0.32 + (cls === 'nekromant' ? 0.02 : 0), 0];
     const W = frame3(A, ab, pp, [0, 0, -sx * (g.oval ? 0.8 : 0.35)]);
     const X = sx;
+    // seit 16.01 (Spielfiguren): die Stufen mit eigener Kuppel (1, 7, 9) setzen Grat, Nieten, Strahlen und Stein auf die
+    // flachen Lamellen der Grundform (pauldron3) statt einer zweiten Halbkugel darüber (Befund B1, B3)
+    if (g.oval && (t === 1 || t === 7 || t === 9)) {
+      W(roundBox(R * 1.15, R * 0.12, R * 0.24, R * 0.05), t === 7 ? GOLD3 : t === 9 ? ROSEGOLD3 : lighter(TIER_ACCENT[1], 0.25), { p: [X * R * 0.12, R * 0.48, 0], shine: 1 });
+      if (t === 1) for (const dz of [-1, 1]) for (let k = 0; k < 3; k++) W(sphere3(R * 0.08, 6, 4), metal, { p: [X * R * (-0.3 + k * 0.4), R * 0.42 - R * 0.1 * k, dz * R * 0.85], shine: 1 });
+      if (t === 7) {
+        for (let k = 0; k < 3; k++) coneAlong(W, G3.ray(), [X * R * (0.5 + k * 0.25), R * (0.3 - k * 0.18), R * (k - 1) * 0.5], [X, 0.45, (k - 1) * 0.5], R * (k === 1 ? 1.0 : 0.75), R * 0.9, '#fff2b0', { shine: 1 });
+        W(G3.gem(), GLOW3[7], { p: [X * R * 0.55, R * 0.5, R * 0.3], s: [R * 0.18, R * 0.24, R * 0.18], mat: 'glow' });
+      }
+      if (t === 9) {
+        W(G3.gem(), PRISM3[3], { p: [X * R * 0.75, R * 0.3, R * 0.45], s: [R * 0.17, R * 0.26, R * 0.17], mat: 'glow' });
+        coneAlong(W, G3.ray(), [X * R * 0.95, R * 0.12, -R * 0.25], [X, 0.3, -0.45], R * 0.95, R * 0.55, ROSEGOLD3, { shine: 1 });
+      }
+      continue;
+    }
     switch (t) {
       case 0:
         // Riemen um den Oberarm und eine Naht über die Kappe
@@ -458,10 +473,12 @@ function capeSpec3(base, g) {
   const sx = Math.round((g ? g.shX : 0.25) * 1000) / 1000;
   return Object.assign({}, base, {
     key: `${base.len},${base.r2},${base.edge},${sx}`,
-    rxTop: sx + 0.035,
+    // seit 16.01: schmaler – oben innerhalb der Schulterpanzer, unten nicht breiter als die Schultern (Befund B8: von
+    // hinten deckte der Umhang Schultern und Arme ab, alle Klassen sahen gleich aus)
+    rxTop: sx * 0.86,
     rzTop: 0.17 * bk,
     rzBack: 0.27 * bk,
-    rxHem: Math.max(sx + 0.06, base.r2 + 0.05),
+    rxHem: sx * 0.94 + (base.r2 - 0.3) * 0.3,
     rzHem: 0.3 * bk + (base.r2 - 0.3) * 0.5
   });
 }
@@ -483,7 +500,8 @@ function capeEdgeAt3(spec, u) {
 function capeAt3(spec, u, v, out = 0) {
   if (!spec.rxTop) spec = capeSpec3(spec, null);
   // Breite des Tuchs um den Körper: oben über die Schultern (fast bis vorn), ab den Schulterblättern nur noch hinten
-  const arc = 1.78 - 0.62 * smooth3(0, 0.38, v) - 0.08 * smooth3(0.4, 1, v);
+  // seit 16.01 oben nur noch bis auf die Schultern (vorher bis fast nach vorn über die Schulterpanzer)
+  const arc = 1.35 - 0.42 * smooth3(0, 0.38, v) - 0.06 * smooth3(0.4, 1, v);
   const th = (u - 0.5) * 2 * arc;
   // Abstand zum Körper: Kragen eng am Nacken, dann über Rüstung und Riemen, unten weiter ausgestellt
   const neck = smooth3(0, 0.1, v);
@@ -559,7 +577,21 @@ function capeSides3(W, spec, color, r, o = {}) {
   }
 }
 
-function gearCape3(A, g, t, color, lining, metal0) {
+// Zeichen der Klasse auf dem Rücken des Ewigkeitsmantels (seit 16.01), schaut nach +z: Krieger Flamme, Ninja Mondsichel,
+// Schamane Sonne, Nekromant Schädel, Magier Stern – je ein großes Zeichen mit Roségoldring statt vieler kleiner Teile
+function capeEmblem3(W, cls) {
+  const ring = () => W(torus3(0.085, 0.009, Math.PI * 2, 3, 20), ROSEGOLD3, { p: [0, 0, -0.004], shine: 1 });
+  switch (cls) {
+    case 'krieger': ring(); flame3(W, [0, -0.06, 0.006], [0, 1, 0.1], 0.15, 0.075, '#ff7a3a', '#ffd08a'); return true;
+    case 'ninja': ring(); crescent3(W, [0, 0, 0.006], 0.06, 0.016, Math.PI * 0.25, Math.PI * 1.25, '#5ee8d8', { mat: 'glow' }); return true;
+    case 'schamane': sun3(W, [0, 0, 0.004], 0.055, 8, ROSEGOLD3, '#9af5e6'); return true;
+    case 'nekromant': ring(); skull3(W, [0, 0.01, 0.004], 0.045, '#a7e37f'); return true;
+    case 'magier': ring(); star3(W, [0, 0, 0.008], 0.07, '#c8a8ff'); return true;
+    default: return false;
+  }
+}
+
+function gearCape3(A, g, t, color, lining, metal0, cls) {
   if (t < 0) return;
   const spec = capeSpec3(CAPE3[t], g);
   const top = [0, g.shY + 0.03, 0];
@@ -672,6 +704,8 @@ function gearCape3(A, g, t, color, lining, metal0) {
       }
       const back = capeAt3(spec, 0.5, 0.34, -0.012);
       const Wb = frame3(A, BH.cape, [top[0] + back[0], top[1] + back[1] * fitY, top[2] + back[2]], [0, Math.PI, 0]);
+      // seit 16.01: Spielfiguren tragen ein großes Zeichen ihrer Klasse statt des Sterns mit Sternbild (Befund B8)
+      if (cls && capeEmblem3(Wb, cls)) break;
       nova3(Wb, [0, 0, 0], 0.1);
       const stars = [[0.3, 0.55], [0.38, 0.72], [0.55, 0.78], [0.68, 0.62], [0.75, 0.84]];
       stars.forEach(([u, v], k) => {

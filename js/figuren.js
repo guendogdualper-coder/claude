@@ -1667,33 +1667,35 @@ function heldWeapon(ctx, kind, x, y, angle, tier = 0) {
 // --- Die vier Klassen -------------------------------------------------------------------
 // Aussehen je Rüstungs- und Helmstufe. Index -1 (keine Ausrüstung, z. B. Vorschau) = Grundfarben,
 // -2 beim Helm = kein Helm. Stufen: Leder, Bronze, Eisen, Drache, Seele, Asche, Himmel, Götter, Abgrund, Ewigkeit
+// seit 16.01: Stufe 9 (Ewig) mit dunkler Grundfläche in der Farbe der Klasse statt blassem Platin; Platin und Roségold
+// bleiben an Kanten und Akzenten (docs/figuren-ueberarbeitung.md, Befund B2)
 const ARMOR_LOOK = {
   krieger: {
-    torso: ['#7a5a3c', '#8a6a3a', '#6a7480', '#9c3b33', '#4a2f6a', '#3a2a26', '#2a4a7a', '#c8a03a', '#1c1430', '#9a4a62'],
+    torso: ['#7a5a3c', '#8a6a3a', '#6a7480', '#9c3b33', '#4a2f6a', '#3a2a26', '#2a4a7a', '#c8a03a', '#1c1430', '#4a1a2c'],
     trim: ['#a88a5a', '#d9a86a', '#e6eef8', '#e8c46a', '#b48cff', '#ff9a5a', '#9fe8ff', '#fff2b0', '#5ee8ff', '#e2957c'],
-    helm: ['#8a6a44', '#c08a4a', '#8f98a3', '#a8343f', '#6a4a9a', '#3a3436', '#c8dcf0', '#e8c46a', '#2a2048', '#b4b0c8'],
+    helm: ['#8a6a44', '#c08a4a', '#8f98a3', '#a8343f', '#6a4a9a', '#3a3436', '#c8dcf0', '#e8c46a', '#2a2048', '#2e2a46'],
     crest: ['#c8402f', '#c8402f', '#c8402f', '#2a1416', '#d6a8ff', '#ff7a2a', '#ffffff', '#c8402f', '#5ee8ff', '#ff8ac8']
   },
   ninja: {
-    torso: ['#5a5040', '#4a3a2a', '#312c3d', '#203a24', '#2a1a3a', '#3a1a14', '#1a2a4a', '#3a3010', '#120e1e', '#cfc4d8'],
+    torso: ['#5a5040', '#4a3a2a', '#312c3d', '#203a24', '#2a1a3a', '#3a1a14', '#1a2a4a', '#3a3010', '#120e1e', '#1e1a2e'],
     scarf: ['#8a6a4a', '#9a3a2a', '#6b4f9a', '#3a8a4a', '#9a2a4a', '#e0602a', '#4a9ae0', '#e8c46a', '#6a2ad0', '#d8708e'],
-    hood: ['#4a4038', '#5a4030', '#2a2633', '#1e3a24', '#2a1440', '#2a1410', '#14203a', '#3a3010', '#0e0a18', '#b4a6c8']
+    hood: ['#4a4038', '#5a4030', '#2a2633', '#1e3a24', '#2a1440', '#2a1410', '#14203a', '#3a3010', '#0e0a18', '#16132a']
   },
   schamane: {
-    robe: ['#7a7a6a', '#8a5a7a', '#2c6f6a', '#9a3a2a', '#3a3a8a', '#8a3a1a', '#2a6aa8', '#f0e0b0', '#1e1838', '#e6dcea'],
+    robe: ['#7a7a6a', '#8a5a7a', '#2c6f6a', '#9a3a2a', '#3a3a8a', '#8a3a1a', '#2a6aa8', '#f0e0b0', '#1e1838', '#173a40'],
     gold: ['#c8b890', '#e0c36a', '#e0c36a', '#ffd34d', '#d6a8ff', '#ffb04a', '#bfe8ff', '#ffe9a0', '#5ee8ff', '#e2957c'],
     band: ['#8a6a44', '#c8402f', '#e0c36a', '#ffd34d', '#b48cff', '#ff7a2a', '#9fe8ff', '#ffffff', '#7a5ad8', '#fff4fa']
   },
   nekromant: {
-    robe: ['#4a4438', '#3a3a30', '#334a31', '#4a2a2a', '#2a1a3a', '#1e1a1a', '#2a3a4a', '#3a2a10', '#140e22', '#d8d2e2'],
-    hood: ['#3a3428', '#2e2a24', '#2a3b28', '#3a1e1e', '#24143a', '#141010', '#1e2a3a', '#2e2410', '#0c0816', '#cfc8da'],
+    robe: ['#4a4438', '#3a3a30', '#334a31', '#4a2a2a', '#2a1a3a', '#1e1a1a', '#2a3a4a', '#3a2a10', '#140e22', '#1a2420'],
+    hood: ['#3a3428', '#2e2a24', '#2a3b28', '#3a1e1e', '#24143a', '#141010', '#1e2a3a', '#2e2410', '#0c0816', '#121a16'],
     glow: ['#a7e37f', '#a7e37f', '#a7e37f', '#ff6a5a', '#d6a8ff', '#ff9a4a', '#9fe8ff', '#ffe9a0', '#5ee8ff', '#ffb8e0']
   },
   // Magier (seit 8.6): Indigo und Silber; die Elementfarbe kommt aus MAGE_EL (Hutband, Kristall, Runen)
   magier: {
-    robe: ['#5a6272', '#2e3a7a', '#252a5e', '#2a3f74', '#3b2c72', '#2a2428', '#121a3c', '#e6eaf2', '#1a1232', '#e8e0ee'],
+    robe: ['#5a6272', '#2e3a7a', '#252a5e', '#2a3f74', '#3b2c72', '#2a2428', '#121a3c', '#e6eaf2', '#1a1232', '#1e1c4a'],
     trim: ['#a8b0bc', '#c8d2e4', '#d8e0f0', '#cfe6ff', '#e0d4ff', '#ff8a5a', '#e8f0ff', '#f4f6fb', '#5ee8ff', '#e2957c'],
-    hat: ['#5a6272', '#2e3a7a', '#252a5e', '#2a3f74', '#3b2c72', '#1e1a1c', '#121a3c', '#e6eaf2', '#140e28', '#e8e0ee']
+    hat: ['#5a6272', '#2e3a7a', '#252a5e', '#2a3f74', '#3b2c72', '#1e1a1c', '#121a3c', '#e6eaf2', '#140e28', '#1a1842']
   }
 };
 
@@ -1712,10 +1714,10 @@ function playerLook(p) {
 // Je Stufe eigene Farben; ab Drache Dornen und Edelsteine, ab Himmel leuchtende Federn,
 // seit 13.53 Abgrund (Leerenschwarz mit Cyan) und Ewigkeit (Platin mit Roségold und Sternen).
 const GEAR_LOOK = {
-  boots: ['#5a3e2a', '#6e4a2a', '#4a4c52', '#7a2a24', '#3a2a4a', '#2a2020', '#30507a', '#b88a2a', '#1a1428', '#dcd6e6'],
-  belt: ['#6a4a30', '#7a5030', '#3e3a36', '#6a1e1a', '#2e2040', '#2a1a14', '#1e3050', '#8a6a1a', '#140e22', '#a85a6a'],
-  plate: ['#7a5a3c', '#b07a40', '#8f98a3', '#a8343f', '#6a4a9a', '#3a3436', '#c8dcf0', '#e8c46a', '#2a2048', '#aca8c2'],
-  cape: ['#6a5a48', '#7a3a2a', '#2f5a3a', '#8a1f1f', '#3a2a6a', '#2a2220', '#2a4a8a', '#d0a63a', '#140e26', '#9a4a6a'],
+  boots: ['#5a3e2a', '#6e4a2a', '#4a4c52', '#7a2a24', '#3a2a4a', '#2a2020', '#30507a', '#b88a2a', '#1a1428', '#262236'],
+  belt: ['#6a4a30', '#7a5030', '#3e3a36', '#6a1e1a', '#2e2040', '#2a1a14', '#1e3050', '#8a6a1a', '#140e22', '#3a1e2e'],
+  plate: ['#7a5a3c', '#b07a40', '#8f98a3', '#a8343f', '#6a4a9a', '#3a3436', '#c8dcf0', '#e8c46a', '#2a2048', '#2e2c46'],
+  cape: ['#6a5a48', '#7a3a2a', '#2f5a3a', '#8a1f1f', '#3a2a6a', '#2a2220', '#2a4a8a', '#d0a63a', '#140e26', '#3a1630'],
   lining: ['#4a3e30', '#a88a5a', '#c9b48a', '#2a1214', '#b48cff', '#ff7a2a', '#e6f2ff', '#fff2b0', '#5ee8ff', '#f2d0dc']
 };
 const gearTier = (t) => (t == null ? -1 : t);
