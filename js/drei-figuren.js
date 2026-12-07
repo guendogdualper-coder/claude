@@ -193,6 +193,16 @@ function lamGeo3(w, d, th, bend) {
     return g;
   });
 }
+// Kleiner Schädel auf der Nekromanten-Schulter (seit 16.03): Blick nach außen und etwas nach oben, damit man ihn aus
+// der Spielkamera sieht; Augen leuchten in der Farbe der Schulter (glow) oder sind dunkle Höhlen
+function boneSkull3(A, ab, at, sx, r, glow) {
+  const f = [sx * 0.9, 0.42];
+  const P = (a, b, z) => [at[0] + f[0] * a - sx * 0.42 * b, at[1] + f[1] * a + 0.9 * b, at[2] + z];
+  A(ball(10), '#ece4d0', { bone: ab, p: at, s: [r, r * 1.05, r * 0.95], shade: 0.2 });
+  A(ball(8), '#ddd4bc', { bone: ab, p: P(r * 0.3, -r * 0.72, 0), s: [r * 0.62, r * 0.45, r * 0.66], shade: 0.2 });
+  for (const dz of [-1, 1]) A(sphere3(r * 0.27, 6, 4), glow || '#1a1210', { bone: ab, p: P(r * 0.8, r * 0.06, dz * r * 0.38), mat: glow ? 'glow' : 'lit' });
+  A(sphere3(r * 0.13, 5, 4), '#1a1210', { bone: ab, p: P(r * 0.94, -r * 0.3, 0) });
+}
 function pauldron3(A, ab, sh, sx, armR, o) {
   const big = o.big || 1;
   const R = o.R * big;
@@ -326,6 +336,22 @@ function tameCol3(col) {
   const sat = r > b + 40 ? 0.06 : 0;
   const ch = (v) => Math.max(0, Math.min(255, Math.round((v - (v === lo ? lo * sat : 0)) * k)));
   return '#' + ((1 << 24) | (ch(r) << 16) | (ch(g) << 8) | ch(b)).toString(16).slice(1);
+}
+// Kleinteile ohne Umriss (seit 16.03, Spielfiguren, Befunde B3 und B5): Nieten, Steine, Knöpfe, Schädelaugen und
+// kleine Dornen bekamen eine eigene schwarze Umrisshülle und wirkten auf der Spielkamera als dunkles Rauschen. Teile,
+// die in keiner Richtung größer als SMALL3_MAX sind, laufen wie das Gesicht ohne Umriss ('face', gleiches Licht).
+const SMALL3_MAX = 0.05;
+const _smlS3 = new THREE.Vector3();
+const _smlV3 = new THREE.Vector3();
+function smallNoOutline3(A) {
+  return (geo, color, o = {}) => {
+    if ((o.mat && o.mat !== 'lit') || !geo) return A(geo, color, o);
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    geo.boundingBox.getSize(_smlV3);
+    _smlS3.setFromMatrixScale(partMatrix(o));
+    const big = Math.max(_smlV3.x * Math.abs(_smlS3.x), _smlV3.y * Math.abs(_smlS3.y), _smlV3.z * Math.abs(_smlS3.z));
+    return A(geo, color, big < SMALL3_MAX ? Object.assign({}, o, { mat: 'face' }) : o);
+  };
 }
 function tameAdder3(A, keep) {
   return (geo, color, o = {}) => {
@@ -871,7 +897,9 @@ function hemWarp3(y0, y1, n, amp, lift) {
 
 function humanoid3(b, c, P) {
   // Spielfiguren (c.tame, seit 14.59): helle Ausrüstungsfarben gedämpft, Haut und Haare unverändert
-  const A = c.tame ? tameAdder3(adder(b, P), new Set([c.skin, lighter(c.skin, 0.12), c.hair && c.hair.color, c.braid, c.beard].filter(Boolean))) : adder(b, P);
+  // Spielfiguren (seit 16.03): Kleinteile ohne Umriss (smallNoOutline3)
+  const A1 = c.oval ? smallNoOutline3(adder(b, P)) : adder(b, P);
+  const A = c.tame ? tameAdder3(A1, new Set([c.skin, lighter(c.skin, 0.12), c.hair && c.hair.color, c.braid, c.beard].filter(Boolean))) : A1;
   const seg = (a, z, r1, r2, color, o) => limbBetween(A, a, z, r1, r2, color, o);
   const belly = !!c.belly;
   // bk: kräftiger Körperbau (Krieger), breitere Schultern, Arme und Beine
@@ -1255,10 +1283,21 @@ function humanoid3(b, c, P) {
       // seit 13.12: unter dem Schädel zwei Knochenschienen um den Oberarm
       for (let k = 0; k < 2; k++) A(torus3(armR * (1.3 - k * 0.1), 0.013, Math.PI * 1.2, 4, 14), k ? '#cfc6ad' : '#e8e0cc', { bone: ab, p: [sh[0] + sx * 0.012, sh[1] - 0.04 - k * 0.05, 0], r: [Math.PI / 2, 0, sx > 0 ? -Math.PI * 0.6 : Math.PI * 0.4], s: [1, 1, 2.3], shade: 0.2 });
       const nb = c.padBig || 1;
-      const pp = [sx * shX * (1.05 + (nb - 1) * 0.12), shY + 0.05 * nb, 0];
-      A(ball(10), '#e8e0cc', { bone: ab, p: pp, s: [0.1 * nb, 0.09 * nb, 0.1 * nb], shade: 0.2 });
-      for (const dx of [-0.03, 0.03]) A(sphere3(0.02, 6, 4), c.padTrim || '#1a1210', { bone: ab, p: [pp[0] + dx, pp[1] + 0.01, pp[2] + 0.085], mat: c.padTrim ? 'glow' : 'lit' });
-      for (const dz of [-0.05, 0.05]) A(horn3(0.12, 0.025, 5), '#ddd5bb', { bone: ab, p: [pp[0] + sx * 0.03, pp[1] + 0.06, dz], r: [0, 0, -sx * 0.6] });
+      if (c.oval) {
+        // seit 16.03 (Spielfiguren): Knochenplatte aus zwei Lamellen wie bei den anderen Klassen, außen darauf ein kleiner
+        // Schädel mit Blick zur Seite und zwei Knochendornen nach außen. Vorher saß ein Schädel so groß wie der halbe Kopf
+        // oben auf der Schulter, die Dornen zeigten nach oben – von der Seite wirkte das wie ein zweiter Kopf.
+        const R = 0.1 * nb;
+        pauldron3(A, ab, sh, sx, armR, { fit: true, big: nb, R: 0.1, slim: 0.9, col: mixColor(c.pads, '#e2d9c0', 0.7), trim: '#a89c80', lames: 2, edge: '#a89c80', shine: 0.15 });
+        boneSkull3(A, ab, [sh[0] + sx * R * 1.2, sh[1] - R * 0.1, 0], sx, 0.04 * nb, c.padTrim);
+        const W0 = frame3(A, ab, [0, 0, 0]);
+        for (const dz of [-1, 1]) coneAlong(W0, horn3(1, 0.3, 5), [sh[0] + sx * R * 1.05, sh[1] - R * 0.25, dz * R * 0.6], [sx, -0.25, dz * 0.6], 0.075 * nb, 0.06 * nb, '#ddd5bb', { shine: 0.2 });
+      } else {
+        const pp = [sx * shX * (1.05 + (nb - 1) * 0.12), shY + 0.05 * nb, 0];
+        A(ball(10), '#e8e0cc', { bone: ab, p: pp, s: [0.1 * nb, 0.09 * nb, 0.1 * nb], shade: 0.2 });
+        for (const dx of [-0.03, 0.03]) A(sphere3(0.02, 6, 4), c.padTrim || '#1a1210', { bone: ab, p: [pp[0] + dx, pp[1] + 0.01, pp[2] + 0.085], mat: c.padTrim ? 'glow' : 'lit' });
+        for (const dz of [-0.05, 0.05]) A(horn3(0.12, 0.025, 5), '#ddd5bb', { bone: ab, p: [pp[0] + sx * 0.03, pp[1] + 0.06, dz], r: [0, 0, -sx * 0.6] });
+      }
     } else if (c.pads) {
       // Krieger (seit 13.12): schwerer Plattenpanzer mit Grat, Nietenrand und drei Schienen über dem Oberarm
       const ps = (belly ? 1.45 : 1) * (c.padStyle === 'plate' ? 1.22 : 1);
@@ -1282,7 +1321,9 @@ function humanoid3(b, c, P) {
       } else if (c.spikes) for (const dz of [-0.05, 0.05]) A(horn3(0.13 * ps * bk2, 0.035 * ps * bk2, 6), '#d9dde2', { bone: ab, p: [pp[0] + sx * 0.04 * bk2, pp[1] + 0.08 * bk2, dz * bk2], r: [0, 0, -sx * 0.45], shine: 1 });
       if (c.padGem) A(sphere3(0.028, 8, 6), c.padGem, { bone: ab, p: [pp[0] + sx * 0.08, pp[1] + 0.02, 0.06], mat: 'glow' });
     }
-    if (c.bonePads) {
+    // ohne Schulterteil (Nekromant): auf Spielfiguren seit 16.03 nur ein kleiner Schädel außen an der Schulter
+    if (c.bonePads && c.oval) boneSkull3(A, ab, [sx * (shX + 0.065), shY - 0.01, 0], sx, 0.034, null);
+    else if (c.bonePads) {
       const pp = [sx * shX * 1.05, shY + 0.04, 0];
       A(ball(10), '#e8e0cc', { bone: ab, p: pp, s: [0.085, 0.08, 0.09] });
       for (const dx of [-0.025, 0.025]) A(sphere3(0.016, 6, 4), '#1a1210', { bone: ab, p: [pp[0] + dx, pp[1] + 0.01, pp[2] + 0.075] });
@@ -1612,12 +1653,13 @@ const IDLE_WRIST3 = { sword: 1.0, axe: 0.7, greatsword: 0.9, greataxe: 0.5 };
 // oben, z nach vorn), die linke Hand gespiegelt; 'xx2' gilt mit zweiter Waffe. REST_ARM3: Arm vor und zur Seite im Stand.
 // seit 16.02: Schwert kampfbereit nach vorn oben (Unterarm angewinkelt, LIFE_EL3), Dolche im Rückhandgriff nach hinten
 // am Unterarm entlang und etwas nach außen (vorher kippte der Ellbogen sie senkrecht vor die Oberschenkel)
+// seit 16.03: Fächer gesenkt neben dem Bein, von vorn schmal von der Kante – vorher hielt der Schamane ihn offen vor Brust und Rüstung
 const REST_DIR3 = {
   sword: [0.1, 0.5, 0.86], sword2: [0.16, 0.42, 0.89], axe: [0.08, -0.35, 0.93], axe2: [0.16, -0.5, 0.85],
   greataxe: [0.08, -0.35, 0.93], greataxe2: [0.16, -0.5, 0.85], greatsword: [0.14, -0.66, 0.74], greatsword2: [0.2, -0.62, 0.76],
-  dagger: [-0.47, 0.57, -0.67], fan: [0.3, 0.72, 0.62]
+  dagger: [-0.47, 0.57, -0.67], fan: [-0.2, -0.85, -0.45]
 };
-const REST_ARM3 = { sword: [-0.3, 0.2], axe: [-0.2, 0.16], greataxe: [-0.2, 0.16], greatsword: [-0.2, 0.16], dagger: [-0.5, 0.2], fan: [-0.62, 0.05] };
+const REST_ARM3 = { sword: [-0.3, 0.2], axe: [-0.2, 0.16], greataxe: [-0.2, 0.16], greatsword: [-0.2, 0.16], dagger: [-0.5, 0.2], fan: [-0.1, 0.1] };
 // Zweihänder allein (seit 15.02): beide Hände am Griff, die Klinge gesenkt vor dem Körper
 const REST_TWO3 = { arm: [-0.4, 0.12], dir: [0.3, -0.84, 0.45] };
 const _rhA = new THREE.Vector3();

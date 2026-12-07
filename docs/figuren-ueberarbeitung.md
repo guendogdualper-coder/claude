@@ -357,3 +357,32 @@ Noch offen (nächste Teile):
 ![Ninja (Mann) auf den Stufen 1, 15, 30, 60 und 80, oben von vorne, unten von hinten (16.02)](figuren-ueberarbeitung/nachher-16-02-ninja-stufen.jpg)
 
 ![Krieger auf Stufe 80 mit dem Schwert in Kampfhaltung, Ninja (Frau) auf Stufe 80 mit den Dolchen im Rückhandgriff (16.02)](figuren-ueberarbeitung/nachher-16-02-schwert-dolche.jpg)
+
+## 12. Umsetzung: Stand 16.03 (Teil 3)
+
+Umgesetzt sind das Schulterstück des Nekromanten (B1), der Kapuzenzipfel des Nekromanten (B6), der Fächer des Schamanen (B4)
+und Kleinteile ohne Umriss (B3, B5). Monster und NPCs bleiben unverändert.
+
+| Befund | Änderung | Wo im Code |
+|---|---|---|
+| B1 Nekromant | Knochenplatte aus zwei Lamellen wie bei den anderen Klassen, Farbe aus dem Schulterteil mit Knochenton. Außen darauf ein kleiner Schädel mit Blick zur Seite (Augen leuchten in der Farbe der Schulter) und zwei Knochendornen nach außen. Vorher saß ein Schädel so groß wie der halbe Kopf oben auf der Schulter, die Dornen zeigten nach oben; von der Seite wirkte das wie ein zweiter Kopf. Ohne Schulterteil bleibt nur der kleine Schädel. | `humanoid3` (padStyle `bone`, `c.bonePads`), `boneSkull3` (drei-figuren.js), `gearShoulders3` ohne Versatz (drei-ausruestung.js) |
+| B6 Nekromant | Kapuzenzipfel fällt hinten auf den Rücken, auf allen Stufen. Er hängt am Brustknochen wie beim Ninja und bricht von der Seite die runde Kapuze. | `nekroHelm3`, `flatCone3` (drei-ausruestung.js) |
+| B4 Schamane | Fächer in Ruhe gesenkt neben dem Bein: von vorn sieht man ihn schmal von der Kante, schräg von vorn verdeckt er Brust und Rüstung nicht mehr. | `REST_DIR3.fan`, `REST_ARM3.fan` (drei-figuren.js) |
+| B3, B5 | Teile, die in keiner Richtung größer als 0,05 Einheiten sind (Nieten, Steine, Knöpfe, Schädelaugen, kleine Dornen), bekommen keine schwarze Umrisshülle mehr. Sie laufen wie das Gesicht im Netz `face` mit demselben Licht. | `smallNoOutline3`, `SMALL3_MAX` im Adder von `humanoid3` (drei-figuren.js) |
+
+Geprüft:
+
+- Bilder: Nekromant auf Stufe 80 von vorne, von der Seite und von hinten, Nekromantin auf Stufe 22 von der Seite und von hinten, Schamane und Schamanin auf Stufe 80 von vorne, von der Seite und schräg, alle Klassen auf Stufe 80 von vorne und schräg (Umrisse).
+- Der Fächer wurde in fünf Haltungen verglichen (Haltung zur Laufzeit gesetzt, gleiche Figur). Gewählt ist die Haltung, die von vorn und schräg weder Brust noch Gesicht verdeckt.
+- Dreiecke je Spielerfigur auf Stufe 80 (+9), alle Netze zusammen: Krieger 141 334 → 129 190, Schamane 67 010 → 60 998, Magier 66 442 → 61 246, Ninja 56 332 → 54 076, Nekromant 56 572 → 57 700. Weniger, weil die Umrisshülle die Kleinteile nicht mehr zeichnet. Kein Teil fehlt: Das Netz `lit` wird um genau so viel kleiner, wie das Netz `face` wächst.
+- Rauchtest 3D normal, 3D Schulterkamera und 2D: 17 von 17 Monstern besiegt, keine Seitenfehler.
+
+Noch offen (nächste Teile):
+
+- Kopfform als leicht eckiges Oval mit Profil (B6, Kopf).
+- Umrisse überlappender Lagen (B5): Lagenabstand, Tiefenversatz und die automatische Überschneidungsprüfung.
+- Gurte und Nähte ohne Umriss (B5), Kleinteile zusammenfassen (B3).
+
+![Nekromant mit Knochenplatte und Kapuzenzipfel, Schamane mit gesenktem Fächer (16.03)](figuren-ueberarbeitung/nachher-16-03-nekromant-schamane.jpg)
+
+![Kleinteile ohne Umriss: Krieger und Nekromant, jeweils vorher (16.02) und nachher (16.03)](figuren-ueberarbeitung/nachher-16-03-umrisse.jpg)

@@ -188,8 +188,9 @@ function gearShoulders3(A, g, t, cls, metal0) {
   const R = (PAD3_R[cls] || 0.12) * big * (cls === 'krieger' ? 1 : 0.85);
   const metal = metal0 || TIER_METAL[t];
   for (const [sx, ab] of [[1, BH.armL], [-1, BH.armR]]) {
-    // seit 15.15 (g.oval, Spielfiguren): wie der Panzer selbst tiefer, weiter außen und stärker geneigt (pauldron3)
-    const pp = g.oval ? [sx * (g.shX + R * 0.5), g.shY + R * 0.1 + (cls === 'nekromant' ? 0.02 : 0), 0] : [sx * (g.shX + R * 0.3), g.shY + R * 0.32 + (cls === 'nekromant' ? 0.02 : 0), 0];
+    // seit 15.15 (g.oval, Spielfiguren): wie der Panzer selbst tiefer, weiter außen und stärker geneigt (pauldron3);
+    // seit 16.03 beim Nekromanten ohne Versatz nach oben, dort liegt jetzt die Knochenplatte statt des großen Schädels
+    const pp = g.oval ? [sx * (g.shX + R * 0.5), g.shY + R * 0.1, 0] : [sx * (g.shX + R * 0.3), g.shY + R * 0.32 + (cls === 'nekromant' ? 0.02 : 0), 0];
     const W = frame3(A, ab, pp, [0, 0, -sx * (g.oval ? 0.8 : 0.35)]);
     const X = sx;
     // seit 16.01 (Spielfiguren): die Stufen mit eigener Kuppel (1, 7, 9) setzen Grat, Nieten, Strahlen und Stein auf die
@@ -1173,6 +1174,9 @@ function nekroHelm3(t, hood, glow) {
     W(hoodShell3(1.14, Math.PI * 0.86, 0.85), hood, { p: [0, 0.05, -0.02], shade: 0.2 });
     W(hoodInner3(1.12, Math.PI * 0.86, 0.85), '#0d120c', { p: [0, 0.05, -0.02] });
     if (s !== 7 && s !== 9) W(horn3(0.95, 0.62, 12), hood, { p: [0, 0.62, -0.25], r: [-0.45, 0, 0] });
+    // seit 16.03 (Befund B6): Kapuzenzipfel fällt hinten auf den Rücken und bricht von der Seite die runde Kapuze; er hängt
+    // am Brustknochen wie beim Ninja, damit er beim Kopfdrehen am Rücken bleibt
+    flatCone3(frame3(A, BH.chest, hc, [0, 0, 0], hr), [0, -0.3, -1.0], [0, -1, -0.38], 1.25, 1.15, 0.3, hood, { shade: 0.25 });
     // Schädelkappe aus Knochen (oder Gold) mit Augenhöhlen und Zahnreihe
     const skullCap = (col, eye) => {
       W(cap3(1.17, Math.PI * 0.36, 0, Math.PI * 2, 16, 6), col, { p: [0, 0.2, 0.06], r: [-0.25, 0, 0], shade: 0.2, top: lighter(col, 0.2), topK: 0.4, shine: col === GOLD3 ? 1 : 0.2 });
