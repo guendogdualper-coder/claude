@@ -12,13 +12,16 @@ Bevi acqua, sali di livello
 Promemoria per bere acqua, un bicchiere che si riempie, serie e badge.
 
 ## Testo promozionale – App Store [max 170]
-Ecco il tuo piccolo amico assetato: promemoria gentili, un bicchiere che si riempie a ogni bevuta e una piccola ricompensa ogni volta che è pieno.
+Bevi più acqua e aiuta i bambini di Gaza: tutti i ricavi di Wateroo (al netto delle commissioni) vanno all’UNICEF.
 
 ## Parole chiave – App Store [max 100, separate da virgole, senza spazi]
 bere,idratazione,bicchiere,bottiglia,tracker,abitudine,obiettivo,salute,serie,motivazione,sete,litri
 
 ## Descrizione [max 4000]
 Bere abbastanza acqua è facile da dimenticare. Wateroo te lo rende semplice – e anche un po’ divertente.
+
+PER I BAMBINI DI GAZA
+Tutti i ricavi di Wateroo (al netto delle commissioni dello store) vengono donati all’UNICEF per aiutare i bambini di Gaza. Ogni download aiuta.
 
 RIEMPI IL BICCHIERE
 Tocca +150, +250 o +500 ml ogni volta che bevi. Il bicchiere si riempie in tempo reale fino a raggiungere il tuo obiettivo giornaliero.

@@ -461,5 +461,13 @@
   "deleteConfirmTitle": "Delete all data?",
   "deleteConfirmBody": "Your progress, badges and settings will be removed from this device. This can't be undone.",
   "delete": "Delete",
-  "linkFailed": "Couldn't open the page. Please try again later."
+  "linkFailed": "Couldn't open the page. Please try again later.",
+  "donationShort": "Every download helps children in Gaza.",
+  "donationNote": "All proceeds from Wateroo (after app store fees) are donated to UNICEF to help children in Gaza.",
+  "@donationShort": {
+    "description": "One line on the welcome screen: the app's proceeds go to charity."
+  },
+  "@donationNote": {
+    "description": "In Settings: who receives the proceeds. Keep \"after app store fees\"; do not imply a partnership with UNICEF."
+  }
 }

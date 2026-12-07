@@ -1055,6 +1055,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t open the page. Please try again later.'**
   String get linkFailed;
+
+  /// One line on the welcome screen: the app's proceeds go to charity.
+  ///
+  /// In en, this message translates to:
+  /// **'Every download helps children in Gaza.'**
+  String get donationShort;
+
+  /// In Settings: who receives the proceeds. Keep "after app store fees"; do not imply a partnership with UNICEF.
+  ///
+  /// In en, this message translates to:
+  /// **'All proceeds from Wateroo (after app store fees) are donated to UNICEF to help children in Gaza.'**
+  String get donationNote;
 }
 
 class _AppLocalizationsDelegate

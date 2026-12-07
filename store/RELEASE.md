@@ -49,6 +49,41 @@ und in GitHub Pages die Custom Domain eintragen.
 | Dauer | meist 1–2 Tage (Identitätsprüfung) | einige Tage (Identitätsprüfung) |
 | Wichtig | Als Privatperson erscheint dein Name als Anbieter im Store. | **Neue private Konten müssen vor der Veröffentlichung 14 Tage lang mit mindestens 12 Testern testen** ([Google](https://support.google.com/googleplay/android-developer/answer/14151465)). Plane das ein! |
 
+## 3b. Weil die App etwas kostet
+
+Mit einem Preis kommen ein paar Pflichten dazu. (Keine Rechts- oder Steuerberatung –
+lass das im Zweifel kurz von einer Steuerberatung bestätigen.)
+
+- **Apple:** In App Store Connect unter *Geschäftliches* den **Vertrag für kostenpflichtige
+  Apps** annehmen, Bankverbindung und Steuerformular (für Deutschland: W-8BEN) eintragen.
+- **Google:** In der Play Console ein **Händlerkonto** (Zahlungsprofil) mit Bankkonto anlegen.
+- **EU-Händlerstatus (Digital Services Act):** Wer Apps verkauft, gilt als „Händler“.
+  Apple und Google zeigen dann in der EU **Name, Anschrift, Telefonnummer und E-Mail**
+  öffentlich an. Du brauchst also eine Telefonnummer, die du dort angeben magst.
+- **Gewerbe und Steuern:** Wer regelmäßig etwas verkauft, braucht in der Regel eine
+  **Gewerbeanmeldung** (Gewerbeamt Vlotho) und meldet sich beim Finanzamt an
+  (*Fragebogen zur steuerlichen Erfassung* über ELSTER). Mit der Kleinunternehmerregelung
+  bleibt das einfach; die Umsatzsteuer beim Verkauf an Endkunden führen Apple und Google
+  in der EU selbst ab. Spenden an UNICEF kannst du steuerlich absetzen – Belege aufheben.
+
+### Das Spendenversprechen einhalten
+
+In App, Store-Texten, Homepage und Video steht: *Alle Erlöse (nach Abzug der Store-Gebühren)
+gehen an UNICEF für Kinder in Gaza.* Damit das ehrlich bleibt und rechtlich hält:
+
+1. Nach jeder Auszahlung von Apple/Google den Betrag an UNICEF spenden
+   (bei UNICEF Deutschland den Zweck **Nothilfe Gaza / Nahost** wählen).
+2. Belege sammeln und regelmäßig (z. B. alle drei Monate) auf der Homepage veröffentlichen
+   (`docs/index.html` und `docs/de.html`, Abschnitt „Spendenbericht“).
+3. Kein UNICEF-Logo verwenden und keine Partnerschaft behaupten – du spendest
+   *an* UNICEF, du bist kein Partner. So ist es überall formuliert.
+
+**Für die Apple-Prüfung** zusätzlich in die Notizen schreiben:
+
+> The app itself does not collect donations. The developer donates the app's
+> proceeds (after store fees) to UNICEF; this is stated in the description and
+> in Settings as plain text, without links or payment features.
+
 ## 4. App-ID festlegen (vor dem ersten Hochladen!)
 
 Aktuell: `com.wateroo.wateroo`. Sie kann **nach dem ersten Upload nie mehr geändert
@@ -114,11 +149,12 @@ Alles liegt im Ordner `store/`:
 | Play-Icon 512 × 512 | `play_icon_512.png` |
 | Play-Titelgrafik 1024 × 500 | `feature_graphic_en.png`, `feature_graphic_de.png` |
 | Werbevideo (optional) | `../promo/wateroo-promo.mp4` |
+| Spenden-Video, Deutsch und Englisch | `../promo/wateroo-gaza-de.mp4`, `../promo/wateroo-gaza-en.mp4` |
 
 Weitere Angaben:
 
 - **Kategorie:** Gesundheit & Fitness (Health & Fitness)
-- **Preis:** kostenlos, keine In-App-Käufe
+- **Preis:** 0,99 € (Apple: kleinste Preisstufe; Google: 0,99 € als Basispreis), keine In-App-Käufe
 - **Altersfreigabe:** Apple 4+ · Google/IARC: alle Fragen mit „Nein“ → USK 0 / PEGI 3
 - **Zielgruppe (Google):** „13 Jahre und älter“ wählen. Wählst du jüngere Kinder, gelten
   die strengeren Familien-Richtlinien.

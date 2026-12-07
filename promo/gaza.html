@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wateroo for Gaza</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url("../wateroo/assets/fonts/Inter-400.ttf"); }
+  @font-face { font-family: Inter; font-weight: 500; src: url("../wateroo/assets/fonts/Inter-500.ttf"); }
+  @font-face { font-family: Inter; font-weight: 600; src: url("../wateroo/assets/fonts/Inter-600.ttf"); }
+  @font-face { font-family: SpaceGrotesk; font-weight: 700; src: url("../wateroo/assets/fonts/SpaceGrotesk-700.ttf"); }
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Wateroo donation spot, 12 seconds. render(t) draws the frame at t seconds.
+// Language via ?lang=de or ?lang=en.
+//   0–3   your glass fills
+//   3–6   a second, empty glass: clean water is scarce for many children in Gaza
+//   6–9   drops travel over, the second glass fills
+//   9–12  end card: proceeds go to UNICEF (no logo, no claim of partnership)
+const W = 1080, H = 1920;
+const ctx = document.getElementById('c').getContext('2d');
+const lang = new URLSearchParams(location.search).get('lang') === 'de' ? 'de' : 'en';
+const T = {
+  en: {
+    a: 'You drink water.',
+    b: 'For many children in Gaza, clean water is scarce.',
+    c: 'With Wateroo, you help fill their glass.',
+    end: 'All proceeds go to UNICEF for children in Gaza.',
+    fine: 'Proceeds after app store fees. Wateroo is not affiliated with UNICEF.',
+    stores: 'App Store · Google Play',
+  },
+  de: {
+    a: 'Du trinkst Wasser.',
+    b: 'Für viele Kinder in Gaza ist sauberes Wasser knapp.',
+    c: 'Mit Wateroo hilfst du, ihr Glas zu füllen.',
+    end: 'Alle Erlöse gehen an UNICEF – für Kinder in Gaza.',
+    fine: 'Erlöse nach Abzug der Store-Gebühren. Wateroo ist kein Partner von UNICEF.',
+    stores: 'App Store · Google Play',
+  },
+}[lang];
+const C = { navy: '#0E2A47', splash: '#3CC8F0', bright: '#1F8FD1', mist: '#F4FAFD', muted: '#4A5D70', grey: '#9FB3C2', sparkle: '#FFD166', ice: '#DCEFFA' };
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = (k) => k * k * (3 - 2 * k);
+const easeOutBack = (k) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+/** Centered text, wrapped to maxWidth. Returns the height used. */
+function para(str, cx, y, font, color, maxWidth, lineHeight) {
+  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const words = str.split(' '); const lines = []; let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else line = test;
+  }
+  if (line) lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l, cx, y + i * lineHeight));
+  return lines.length * lineHeight;
+}
+
+/** The Wateroo glass (100-unit box) at x,y with a size, fill level 0–1. */
+function glass(x, y, size, fill, outline, water, wave = 0) {
+  const s = size / 100;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const path = () => { ctx.beginPath(); ctx.moveTo(30, 22); ctx.lineTo(70, 22); ctx.lineTo(64, 80);
+    ctx.quadraticCurveTo(63.6, 84, 59.6, 84); ctx.lineTo(40.4, 84); ctx.quadraticCurveTo(36.4, 84, 36, 80); ctx.closePath(); };
+  path(); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
+  if (fill > 0.01) {
+    const yy = 80 - Math.min(fill, 1) * 52;
+    ctx.save(); path(); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(25, yy);
+    for (let i = 25; i <= 75; i += 2) ctx.lineTo(i, yy + Math.sin(i / 4 + wave) * 1.2);
+    ctx.lineTo(75, 90); ctx.lineTo(25, 90); ctx.closePath();
+    ctx.fillStyle = water; ctx.fill(); ctx.restore();
+  }
+  path(); ctx.strokeStyle = outline; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = outline; ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(57, 31); ctx.lineTo(64, 31); ctx.moveTo(58, 40); ctx.lineTo(64, 40); ctx.stroke();
+  ctx.restore();
+}
+function drop(x, y, r, color) {
+  ctx.fillStyle = color; ctx.beginPath();
+  ctx.moveTo(x, y - r * 1.6); ctx.bezierCurveTo(x + r, y - r * 0.4, x + r, y + r, x, y + r);
+  ctx.bezierCurveTo(x - r, y + r, x - r, y - r * 0.4, x, y - r * 1.6); ctx.fill();
+}
+function sparkles(list, k) {
+  ctx.save(); ctx.globalAlpha = clamp(k); ctx.strokeStyle = C.sparkle; ctx.lineWidth = 8; ctx.lineCap = 'round';
+  for (const [x, y, r0] of list) { const r = r0 * easeOutBack(clamp(k));
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke(); }
+  ctx.restore();
+}
+function appIcon(x, y, size) {
+  ctx.save(); rr(x, y, size, size, size * 0.22); ctx.fillStyle = C.navy; ctx.fill(); ctx.clip();
+  glass(x, y, size, 0.6, '#FFFFFF', C.splash); ctx.restore();
+}
+
+function story(t) {
+  ctx.fillStyle = C.mist; ctx.fillRect(0, 0, W, H);
+  // captions, one at a time
+  const cap = (str, a, b) => {
+    const k = smooth(seg(t, a, a + 0.5)) * (1 - smooth(seg(t, b - 0.4, b)));
+    if (k <= 0) return;
+    ctx.globalAlpha = k;
+    para(str, 540, 300 + 20 * (1 - k), '700 84px SpaceGrotesk', C.navy, 940, 100);
+    ctx.globalAlpha = 1;
+  };
+  cap(T.a, 0.3, 3.0);
+  cap(T.b, 3.2, 6.0);
+  cap(T.c, 6.2, 9.0);
+  // small brand line at the bottom
+  ctx.save(); ctx.globalAlpha = smooth(seg(t, 0.6, 1.2));
+  appIcon(392, 1690, 76);
+  ctx.font = '700 52px SpaceGrotesk'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = C.navy; ctx.fillText('Water', 490, 1730);
+  ctx.fillStyle = C.bright; ctx.fillText('oo', 490 + ctx.measureText('Water').width, 1730);
+  ctx.restore();
+
+  // glasses stand on one line (bottom at y 1245) with a soft shadow
+  const ground = (cx, w) => { ctx.fillStyle = 'rgba(14,42,71,0.08)'; ctx.beginPath(); ctx.ellipse(cx, 1262, w, 22, 0, 0, 7); ctx.fill(); };
+  // your glass: fills, then slides left to make room
+  const slide = smooth(seg(t, 3.0, 3.6));
+  const mineSize = lerp(720, 520, slide), mineX = lerp(180, 20, slide);
+  const mine = lerp(0.12, 0.92, smooth(seg(t, 0.3, 2.6))) - 0.25 * smooth(seg(t, 6.2, 8.4));
+  ground(mineX + mineSize / 2, mineSize * 0.2);
+  glass(mineX, 1245 - 0.84 * mineSize, mineSize, mine, C.navy, C.splash, t * 3);
+
+  // their glass: appears empty and grey, fills with the drops
+  const appear = easeOutBack(seg(t, 3.4, 4.0));
+  if (appear > 0.01) {
+    const size = 520 * appear;
+    const theirs = 0.8 * smooth(seg(t, 7.0, 8.8));
+    const outline = theirs > 0.05 ? C.navy : C.grey;
+    ground(800, size * 0.2);
+    glass(800 - size / 2, 1245 - 0.84 * size, size, theirs, outline, C.splash, t * 3 + 1);
+    sparkles([[580, 860, 24], [1020, 840, 30], [1030, 1010, 20]], seg(t, 8.6, 8.9) * (1 - seg(t, 9.6, 10)));
+  }
+  // three drops arc from your glass to theirs
+  for (let i = 0; i < 3; i++) {
+    const k = seg(t, 6.3 + i * 0.45, 7.0 + i * 0.45);
+    if (k <= 0 || k >= 1) continue;
+    const x = lerp(300, 780, k), y = lerp(900, 960, k) - Math.sin(Math.PI * k) * 300;
+    drop(x, y, 22, C.splash);
+  }
+}
+
+function endCard(t) {
+  ctx.fillStyle = C.navy; ctx.fillRect(0, 0, W, H);
+  const pop = easeOutBack(seg(t, 9.15, 9.6));
+  const size = 260 * pop;
+  if (size > 1) {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18;
+    appIcon(540 - size / 2, 560 - size / 2, size); ctx.restore();
+  }
+  const a = smooth(seg(t, 9.4, 9.8));
+  ctx.globalAlpha = a;
+  ctx.font = '700 140px SpaceGrotesk'; ctx.textAlign = 'left';
+  const w1 = ctx.measureText('Water').width, w2 = ctx.measureText('oo').width, x0 = 540 - (w1 + w2) / 2;
+  ctx.fillStyle = '#FFFFFF'; ctx.fillText('Water', x0, 880); ctx.fillStyle = C.splash; ctx.fillText('oo', x0 + w1, 880);
+  ctx.globalAlpha = smooth(seg(t, 9.7, 10.1));
+  // heart + donation line
+  ctx.fillStyle = '#FF8FA8'; ctx.save(); ctx.translate(540, 1010); ctx.scale(3.2, 3.2); ctx.beginPath();
+  ctx.moveTo(0, 6); ctx.bezierCurveTo(-14, -4, -8, -16, 0, -8); ctx.bezierCurveTo(8, -16, 14, -4, 0, 6); ctx.fill(); ctx.restore();
+  para(T.end, 540, 1140, '600 56px Inter', '#FFFFFF', 880, 72);
+  ctx.globalAlpha = smooth(seg(t, 10.1, 10.5));
+  para(T.stores, 540, 1420, '600 40px Inter', C.splash, 880, 50);
+  para(T.fine, 540, 1740, '400 30px Inter', '#B9D7EA', 860, 40);
+  ctx.globalAlpha = 1;
+}
+
+window.render = function (t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  if (t < 9.0) story(t);
+  else if (t < 9.35) { story(t); ctx.globalAlpha = smooth(seg(t, 9.0, 9.35)); endCard(t); ctx.globalAlpha = 1; }
+  else endCard(t);
+};
+window.ready = (async () => {
+  await Promise.all(['400 20px Inter', '500 20px Inter', '600 20px Inter', '700 20px SpaceGrotesk'].map((f) => document.fonts.load(f)));
+  window.render(0);
+  return true;
+})();
+</script>
+</body>
+</html>

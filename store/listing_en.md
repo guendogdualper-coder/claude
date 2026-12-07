@@ -12,13 +12,16 @@ Drink water, level up
 Water reminders, a glass that fills as you drink, streaks and badges.
 
 ## Promotional text – App Store [max 170]
-Meet your thirsty little buddy: gentle reminders, a glass that fills with every drink, and a little reward every time it's full.
+Drink more water – and help children in Gaza: all proceeds from Wateroo (after store fees) go to UNICEF.
 
 ## Keywords – App Store [max 100, comma-separated, no spaces]
 water,drink,hydration,reminder,tracker,habit,glass,daily,goal,streak,health,motivation
 
 ## Description [max 4000]
 Drinking enough water is easy to forget. Wateroo makes it simple – and a little bit fun.
+
+FOR CHILDREN IN GAZA
+All proceeds from Wateroo (after app store fees) are donated to UNICEF to help children in Gaza. Every download helps.
 
 FILL YOUR GLASS
 Tap +150, +250 or +500 ml whenever you drink. Your glass fills up live until you reach your daily goal.

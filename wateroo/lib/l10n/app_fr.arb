@@ -157,5 +157,7 @@
   "deleteConfirmTitle": "Supprimer toutes les données ?",
   "deleteConfirmBody": "Ta progression, tes badges et tes réglages seront supprimés de cet appareil. C’est définitif.",
   "delete": "Supprimer",
-  "linkFailed": "Impossible d’ouvrir la page. Réessaie plus tard."
+  "linkFailed": "Impossible d’ouvrir la page. Réessaie plus tard.",
+  "donationShort": "Chaque téléchargement aide des enfants à Gaza.",
+  "donationNote": "Tous les revenus de Wateroo (après les frais de la boutique d’applications) sont reversés à l’UNICEF pour aider les enfants de Gaza."
 }

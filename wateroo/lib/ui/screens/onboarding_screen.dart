@@ -215,6 +215,23 @@ class _Welcome extends StatelessWidget {
                       l.welcomeBody,
                       style: body(17, color: muted, height: 1.5),
                     ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.favorite_rounded,
+                          size: 18,
+                          color: Color(0xFFFF8FA8),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l.donationShort,
+                            style: body(15, weight: 600, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 20),
                     Text(
                       l.nameLabel,

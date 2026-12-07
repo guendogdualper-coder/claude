@@ -12,13 +12,16 @@ Beba água e suba de nível
 Lembretes de água, um copo que enche quando você bebe, sequências e medalhas.
 
 ## Texto promocional – App Store [máx. 170]
-Conheça seu amiguinho sedento: lembretes gentis, um copo que enche a cada bebida e uma pequena recompensa toda vez que ele fica cheio.
+Beba mais água e ajude as crianças de Gaza: toda a receita do Wateroo (após as taxas da loja) vai para o UNICEF.
 
 ## Palavras-chave – App Store [máx. 100, separadas por vírgula, sem espaços]
 beber,tomar,hidratação,hidratar,hábito,copo,garrafa,meta,diário,sequência,saúde,contador
 
 ## Descrição [máx. 4000]
 É fácil esquecer de beber água suficiente. O Wateroo deixa isso simples – e até um pouco divertido.
+
+PELAS CRIANÇAS DE GAZA
+Toda a receita do Wateroo (após as taxas da loja de apps) é doada ao UNICEF para ajudar as crianças de Gaza. Cada download ajuda.
 
 ENCHA SEU COPO
 Toque em +150, +250 ou +500 ml sempre que beber. Seu copo enche ao vivo até você bater sua meta diária.

@@ -12,13 +12,16 @@ Wasser trinken, aufleveln
 Trinkerinnerungen, ein Glas, das sich beim Trinken füllt, Serien und Abzeichen.
 
 ## Werbetext – App Store [max 170]
-Dein kleiner durstiger Kumpel: sanfte Erinnerungen, ein Glas, das sich mit jedem Getränk füllt, und eine kleine Belohnung, sobald es voll ist.
+Mehr Wasser trinken – und Kindern in Gaza helfen: Alle Erlöse aus Wateroo (nach Store-Gebühren) gehen an UNICEF.
 
 ## Keywords – App Store [max 100, kommagetrennt, ohne Leerzeichen]
 erinnerung,trinkmenge,tracker,wasserzähler,gewohnheit,tagesziel,gesundheit,hydration,motivation
 
 ## Beschreibung [max 4000]
 Genug Wasser zu trinken, vergisst man leicht. Wateroo macht es einfach – und ein bisschen lustig.
+
+FÜR KINDER IN GAZA
+Alle Erlöse aus Wateroo (nach Abzug der App-Store-Gebühren) spenden wir an UNICEF – für Kinder in Gaza. Jeder Download hilft.
 
 FÜLL DEIN GLAS
 Tippe auf +150, +250 oder +500 ml, wann immer du etwas trinkst. Dein Glas füllt sich live, bis du dein Tagesziel erreichst.

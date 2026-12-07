@@ -157,5 +157,7 @@
   "deleteConfirmTitle": "Apagar todos os dados?",
   "deleteConfirmBody": "Seu progresso, suas medalhas e suas configurações serão removidos deste aparelho. Isso não pode ser desfeito.",
   "delete": "Apagar",
-  "linkFailed": "Não foi possível abrir a página. Tente de novo mais tarde."
+  "linkFailed": "Não foi possível abrir a página. Tente de novo mais tarde.",
+  "donationShort": "Cada download ajuda crianças em Gaza.",
+  "donationNote": "Toda a receita do Wateroo (após as taxas da loja de apps) é doada ao UNICEF para ajudar as crianças de Gaza."
 }

@@ -157,5 +157,7 @@
   "deleteConfirmTitle": "Tüm veriler silinsin mi?",
   "deleteConfirmBody": "İlerlemen, rozetlerin ve ayarların bu cihazdan silinecek. Bu işlem geri alınamaz.",
   "delete": "Sil",
-  "linkFailed": "Sayfa açılamadı. Lütfen daha sonra tekrar dene."
+  "linkFailed": "Sayfa açılamadı. Lütfen daha sonra tekrar dene.",
+  "donationShort": "Her indirme Gazze’deki çocuklara yardım eder.",
+  "donationNote": "Wateroo’nun tüm gelirleri (uygulama mağazası kesintilerinden sonra) Gazze’deki çocuklara yardım için UNICEF’e bağışlanır."
 }

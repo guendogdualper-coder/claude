@@ -157,5 +157,7 @@
   "deleteConfirmTitle": "Alle Daten löschen?",
   "deleteConfirmBody": "Dein Fortschritt, deine Abzeichen und Einstellungen werden von diesem Gerät entfernt. Das kann nicht rückgängig gemacht werden.",
   "delete": "Löschen",
-  "linkFailed": "Die Seite konnte nicht geöffnet werden. Bitte versuch es später noch einmal."
+  "linkFailed": "Die Seite konnte nicht geöffnet werden. Bitte versuch es später noch einmal.",
+  "donationShort": "Jeder Download hilft Kindern in Gaza.",
+  "donationNote": "Alle Erlöse aus Wateroo (nach Abzug der App-Store-Gebühren) spenden wir an UNICEF – für Kinder in Gaza."
 }
