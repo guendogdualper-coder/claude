@@ -1678,7 +1678,8 @@ const ARMOR_LOOK = {
   },
   ninja: {
     torso: ['#5a5040', '#4a3a2a', '#312c3d', '#203a24', '#2a1a3a', '#3a1a14', '#1a2a4a', '#3a3010', '#120e1e', '#1e1a2e'],
-    scarf: ['#8a6a4a', '#9a3a2a', '#6b4f9a', '#3a8a4a', '#9a2a4a', '#e0602a', '#4a9ae0', '#e8c46a', '#6a2ad0', '#d8708e'],
+    // seit 16.02: Stufe 9 türkis wie die Kanten des Gewands (vorher Rosa)
+    scarf: ['#8a6a4a', '#9a3a2a', '#6b4f9a', '#3a8a4a', '#9a2a4a', '#e0602a', '#4a9ae0', '#e8c46a', '#6a2ad0', '#2a8f88'],
     hood: ['#4a4038', '#5a4030', '#2a2633', '#1e3a24', '#2a1440', '#2a1410', '#14203a', '#3a3010', '#0e0a18', '#16132a']
   },
   schamane: {

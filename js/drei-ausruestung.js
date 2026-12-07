@@ -180,6 +180,8 @@ const PAD3_R = { krieger: 0.135, ninja: 0.1, schamane: 0.13, nekromant: 0.1, mag
 // metal (seit 14.59): Metallton in der Farbvariante des Teils, sonst der der Stufe
 function gearShoulders3(A, g, t, cls, metal0) {
   if (t < 0) return;
+  // Ninja (seit 16.02): nur links, Lederpolster (humanoid3) und ab Stufe 5 eine Platte darüber
+  if (cls === 'ninja' && g.oval) return ninjaPlate3(A, g, t, metal0 || TIER_METAL[t]);
   // seit 13.17 sitzen die Merkmale auf dem größeren Panzer (PAULDRON_BIG, drei-figuren.js)
   // seit 13.36 je Klasse: nur der Krieger groß, die anderen schmaler und mit kleineren Merkmalen
   const big = typeof pauldronBig === 'function' ? pauldronBig(cls) : 1;
@@ -458,6 +460,8 @@ function capeEdge3(edge, u, i, len) {
     case 'tatter': return -((i * 7919) % 11) / 11 * 0.13 - (i % 2 ? 0 : 0.04);
     case 'scallop': return -Math.abs(Math.sin(u * Math.PI * 4)) * 0.07;
     case 'fangs': return i % 2 ? -0.02 : -0.15 - (i % 4 ? 0 : 0.05);
+    // Ninja-Schulterumhang (seit 16.02): große Spitzen, dazwischen hochgezogen
+    case 'npts': return i % 2 ? 0.075 : 0;
     case 'crown': return -(1 - Math.abs(2 * u - 1)) * 0.14 - Math.abs(Math.sin(u * Math.PI * 3)) * 0.05;
     default: return 0;
   }
@@ -498,6 +502,7 @@ function capeEdgeAt3(spec, u) {
 }
 // Punkt auf dem Umhang: u quer (0 … 1), v nach unten (0 … 1), etwas vor (+) oder hinter (−) dem Tuch
 function capeAt3(spec, u, v, out = 0) {
+  if (spec.capelet) return capeletAt3(spec, u, v, out);
   if (!spec.rxTop) spec = capeSpec3(spec, null);
   // Breite des Tuchs um den Körper: oben über die Schultern (fast bis vorn), ab den Schulterblättern nur noch hinten
   // seit 16.01 oben nur noch bis auf die Schultern (vorher bis fast nach vorn über die Schulterpanzer)
@@ -593,6 +598,8 @@ function capeEmblem3(W, cls) {
 
 function gearCape3(A, g, t, color, lining, metal0, cls) {
   if (t < 0) return;
+  // Ninja (seit 16.02): Schulterumhang mit Spitzen statt langem Umhang
+  if (cls === 'ninja' && g.oval) return ninjaCapelet3(A, g, t, color, lining);
   const spec = capeSpec3(CAPE3[t], g);
   const top = [0, g.shY + 0.03, 0];
   // seit 15.46: lange Umhänge (Stufe 8, 9) reichten bei den Spielfiguren mit dem tiefsten Punkt des Saums unter den Boden
@@ -905,136 +912,149 @@ function kriegerHelm3(t, steel, plume, brass) {
   };
 }
 
-// Ninja: Kapuze mit Maske; die Stufe ändert Stirnband, Schweife, Masken und Zierde
+// --- Ninja im Kapuzen-Gewand (seit 16.02, nach der freigegebenen Skizze) -------------------------------------------
+// Kantenfarbe je Stufe für Kapuze, Gewand, Schulterumhang und Platte, passend zu den Metallfarben der Stufen: Hanf,
+// Bronze, Stahl, Gold, Nachtglut, Glut, Eis, Hellgold, Leerencyan, Türkis-Glut. Die Stufen 4, 8 und 9 glühen.
+const NINJA_TRIM3 = ['#c8b890', '#b08a5a', '#c7ccd3', '#d8b860', GLOW3[4], '#ff8a4a', '#9fe8ff', '#f0e0a0', VOIDGLOW3, '#3fd9cf'];
+const NINJA_GLOWTRIM3 = new Set([4, 8, 9]);
+const ninjaTrimO3 = (t, o = {}) => Object.assign(NINJA_GLOWTRIM3.has(t) ? { mat: 'glow' } : { shine: t >= 2 ? 0.8 : 0.1 }, o);
+// Polster und Platte sitzen etwas höher, damit sie über dem Schulterumhang liegen
+const NINJA_PAD_LIFT3 = 0.035;
+
+// flacher Kegel von at in Richtung dir (Kapuzenspitze, Zipfel); fl staucht ihn quer zur Richtung auf Stoffdicke
+function flatCone3(W, at, dir, len, w, fl, color, o = {}) {
+  const d = new THREE.Vector3(...dir).normalize();
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromUnitVectors(_gUp, d), new THREE.Vector3(w, len, w * fl));
+  W(horn3(1, 0.3, 8), color, Object.assign({}, o, { m }));
+}
+
+// Langes Gewand: vorn offen, hinten geschlitzt. Jede Hälfte hängt am Oberschenkel ihrer Seite und schwingt beim Gehen
+// mit, so stechen die Beine nicht durch das Tuch. Mit jeder Stufe der Rüstung reicht es tiefer: Stufe 0 bis Mitte
+// Oberschenkel, Stufe 9 bis zur Wade. Oben steckt die Kante unter dem Gürtel.
+const NINJA_HEM3 = [0.47, 0.45, 0.42, 0.39, 0.36, 0.33, 0.3, 0.27, 0.245, 0.22];
+function ninjaCoat3(A, g, k) {
+  const t = Math.max(0, Math.min(9, k.t));
+  const bk = g.bk * (g.female ? 1.06 : 1);
+  const top = g.beltY + 0.01;
+  const hem = NINJA_HEM3[t] * (g.legLen / 0.55);
+  const r0 = 0.205 * bk;
+  const r1 = (0.285 + (0.47 - NINJA_HEM3[t]) * 0.14) * bk;
+  const prof = [];
+  for (let i = 0; i <= 6; i++) {
+    const v = i / 6;
+    prof.push([r1 + (r0 - r1) * Math.pow(v, 1.8), hem + (top - hem) * v]);
+  }
+  const inner = prof.map(([r, y]) => [r - 0.011, y]).reverse();
+  const band = [[r1 + 0.002, hem - 0.008], [r1 + 0.011, hem + 0.004], [r1 + 0.009, hem + 0.024], [r1 - 0.004, hem + 0.03]];
+  const gF = 0.42;
+  const gB = 0.1;
+  const span = Math.PI - gF - gB;
+  const key = `${t},${Math.round(bk * 1000)},${Math.round(hem * 1000)},${Math.round(top * 1000)}`;
+  const lat = (n, pts, a0) => geo3(`ncoat:${n},${key},${a0.toFixed(2)}`, () => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 9, a0, span));
+  const trim = NINJA_TRIM3[t];
+  for (const [bone, a0, edge] of [[BH.legL, gF, gF], [BH.legR, Math.PI + gB, Math.PI * 2 - gF]]) {
+    const o = { bone, s: [1, 1, 0.86] };
+    A(lat('o', prof, a0), k.col, Object.assign({ shade: 0.28, top: lighter(k.col, 0.1), topK: 0.25 }, o));
+    A(lat('i', inner, a0), darker(k.col, 0.38), o);
+    A(lat('b', band, a0), trim, ninjaTrimO3(t, o));
+    // Vorderkante ab Stufe 3 in der Kantenfarbe
+    if (t >= 3) {
+      let prev = null;
+      for (const [r, y] of prof) {
+        const p = [Math.sin(edge) * (r + 0.004), y, Math.cos(edge) * (r + 0.004) * 0.86];
+        if (prev) limbBetween(A, prev, p, 0.008, 0.008, trim, ninjaTrimO3(t, { bone, seg: 4 }));
+        prev = p;
+      }
+    }
+  }
+}
+
+// Schulterumhang: kurz, um beide Schultern, vorn offen, Saum in großen Spitzen. Hängt an der Brust statt am
+// Umhangknochen (der schwingt beim Laufen bis 0,6 und hob den kurzen Umhang sonst vom Körper).
+function capeletAt3(spec, u, v, out) {
+  const th = (u - 0.5) * 2 * spec.arc;
+  const e = 1 - (1 - v) * (1 - v);
+  const r = spec.r0 + (spec.r1 - spec.r0) * e - out + Math.sin(u * Math.PI * 11) * 0.006 * v;
+  const notch = capeEdgeAt3(spec, u) * smooth3(0.5, 1, v);
+  return [Math.sin(th) * r, 0.07 - spec.len * Math.pow(v, 2.5) + notch, -Math.cos(th) * r * spec.zk];
+}
+function ninjaCapelet3(A, g, t, color, lining) {
+  const bk = g.shX / 0.25;
+  const spec = { capelet: true, edge: 'npts', arc: 2.25, len: 0.21 + t * 0.004, r0: 0.17 * bk, r1: g.shX * 1.38, zk: 0.8 };
+  spec.key = `cl,${Math.round(g.shX * 1000)},${t}`;
+  const top = [0, g.shY + 0.03, 0];
+  const W = frame3(A, BH.chest, top);
+  W(capeGeo3(spec, false), color, { shade: 0.3, top: lighter(color, 0.12), topK: 0.3 });
+  W(capeGeo3(spec, true), lining || darker(color, 0.3), {});
+  capeHem3(W, spec, NINJA_TRIM3[t], 0.009, ninjaTrimO3(t));
+  // Ewigkeit: Mondsichel der Klasse auf dem Rücken
+  if (t === 9) {
+    const b = capeAt3(spec, 0.5, 0.42, -0.006);
+    capeEmblem3(frame3(A, BH.chest, [b[0], top[1] + b[1], b[2]], [0.5, Math.PI, 0], 0.75), 'ninja');
+  }
+}
+
+// Schulterplatte links (ab Stufe 5) über dem Lederpolster: drei gebogene Lagen mit Kante, ab Stufe 7 Nieten,
+// auf Stufe 9 dunkler Stahl mit drei Dornen
+function ninjaPlate3(A, g, t, metal) {
+  if (t < 5) return;
+  const R = 0.1;
+  const W = frame3(A, BH.armL, [g.shX + R * 0.45, g.shY + NINJA_PAD_LIFT3 + R * 0.15, 0], [0, 0, -0.8]);
+  const steel = t === 9 ? '#3a3f4a' : t === 8 ? VOIDMETAL3 : metal;
+  const trim = NINJA_TRIM3[t];
+  for (let k = 2; k >= 0; k--) {
+    const kk = 1 - k * 0.12;
+    const at = [R * (0.1 + k * 0.42), R * (0.34 - k * 0.24), 0];
+    const r = [0, 0, -k * 0.26];
+    W(lamGeo3(R * 1.66 * kk, R * 2.3 * kk, R * 0.1, R * 0.32 * kk), trim, ninjaTrimO3(t, { p: [at[0], at[1] - R * 0.1, at[2]], r }));
+    W(lamGeo3(R * 1.6 * kk, R * 2.2 * kk, R * 0.18, R * 0.32 * kk), steel, { p: at, r, shine: 0.9, top: lighter(steel, 0.18), topK: 0.3 });
+  }
+  if (t >= 7) for (const dz of [-1, 1]) for (let k = 0; k < 2; k++) W(sphere3(R * 0.08, 6, 4), t === 9 ? '#8a93a6' : lighter(metal, 0.2), { p: [R * (0.05 + k * 0.42), R * (0.47 - k * 0.24), dz * R * 0.85], shine: 1 });
+  if (t === 9) for (let k = 0; k < 3; k++) coneAlong(W, horn3(1, 0.3, 6), [R * (0.15 + k * 0.32), R * (0.5 - k * 0.12), R * (k - 1) * 0.6], [0.5, 1, (k - 1) * 0.35], R * (k === 1 ? 1.15 : 0.85), R * 0.8, '#2a2f3a', { shine: 0.8 });
+}
+
+// Kapuzentuch unter der Kapuze (Kopfeinheiten, Mitte = Kopfmitte): vorn 1,6 rad offen für Kinn und Maske
+function ninjaDrapeGeo3(inner) {
+  return geo3('ndrape' + (inner ? 'i' : 'o'), () => {
+    let pts = [[1.3, -1.25], [1.15, -0.85], [1.04, -0.52], [0.98, -0.3]];
+    if (inner) pts = pts.map(([r, y]) => [r - 0.06, y]).reverse();
+    return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 14, 0.8, Math.PI * 2 - 1.6);
+  });
+}
+
+// Kapuze (Gugel) statt runder Kappe: Grat über dem Scheitel, flache Spitze über der Stirn (liegt auf, kein Schnabel),
+// Zipfel zwischen den Schulterblättern, Kante ums Gesicht in der Farbe der Stufe. Die Maske deckt Nase und Mund; ab
+// Stufe 5 ein kleines Zeichen über der Stirn. Vorher je Stufe Masken mit Hörnern, Ohren und Schnauze (Viper, Oni,
+// Fuchs), Bänder und Sterne, die die Kapuze wie einen runden Helm wirken ließen (Befund B6).
 function ninjaHelm3(t, hood, scarf) {
-  const s = t < 0 ? 0 : t;
+  const s = t < 0 ? 0 : Math.min(9, t);
   return (A, hb, hc, hr) => {
     const W = headFrame3(A, hb, hc, hr);
+    // der Zipfel hängt an der Brust: dreht sich der Kopf, bleibt er am Rücken
+    const Wc = frame3(A, BH.chest, hc, [0, 0, 0], hr);
+    const trim = NINJA_TRIM3[s];
     W(hoodShell3(1.1, Math.PI * 0.82, 0.95), hood, { p: [0, 0.05, -0.02], shade: 0.2 });
     W(hoodInner3(1.08, Math.PI * 0.82, 0.95), darker(hood, 0.4), { p: [0, 0.05, -0.02] });
     W(cap3(1.12, Math.PI * 0.42), hood, { p: [0, 0.08, 0], r: [-0.05, 0, 0] });
-    const mask = (col, o = {}) => W(NINJA_MASK3(), col, Object.assign({ s: 1.06, shade: 0.2 }, o));
-    const tails = (col, long) => {
-      for (const sx of [-1, 1]) {
-        const a = [sx * 0.3, 0.2, -0.95];
-        const b = [sx * 0.55, -0.9, -1.5];
-        if (!long) limbBetween(W, a, b, 0.13, 0.05, col);
-        else {
-          limbBetween(W, a, b, 0.13, 0.09, col);
-          limbBetween(W, b, [sx * 0.75, -1.9, -1.85], 0.09, 0.04, col);
-        }
-      }
-    };
-    const band = (col, o = {}) => W(torus3(1.12, 0.055, Math.PI * 2, 4, 22), col, Object.assign({ p: [0, 0.42, 0], r: [Math.PI / 2 - 0.15, 0, 0] }, o));
-    switch (s) {
-      case 0:
-        // Stoffkapuze mit Knoten im Nacken
-        mask(scarf);
-        tails(hood);
-        W(ball(8), darker(hood, 0.15), { p: [0, 0.22, -1.08], s: 0.16 });
-        break;
-      case 1:
-        // Lederkapuze mit Stirnband, Knoten und zwei Bändern
-        mask(scarf);
-        tails(hood);
-        band('#8a6a44', { s: [1, 1, 1.4] });
-        W(roundBox(0.3, 0.17, 0.06, 0.04), '#9aa0a8', { p: [0, 0.44, 1.1], r: [-0.15, 0, 0], shine: 1 });
-        W(ball(8), '#6a4a2e', { p: [0, 0.32, -1.13], s: 0.12 });
-        for (const sx of [-1, 1]) W(roundBox(0.11, 0.55, 0.025, 0.012), '#8a6a44', { p: [sx * 0.08, 0.05, -1.16], r: [0.22, 0, sx * 0.18] });
-        break;
-      case 2: {
-        // lange Kapuzenschweife und Stirnplatte mit Mondsichel
-        mask(scarf);
-        tails(hood, true);
-        band(darker(hood, 0.2));
-        W(roundBox(0.5, 0.26, 0.08, 0.05), '#c7ccd3', { p: [0, 0.46, 1.08], r: [-0.15, 0, 0], shine: 1 });
-        crescent3(sub3(W, [0, 0.46, 1.13], [-0.15, 0, 0]), [0, 0, 0], 0.08, 0.025, Math.PI * 0.8, Math.PI * 1.2, GLOW3[2], { mat: 'glow' });
-        break;
-      }
-      case 3:
-        // Viperkapuze: Schlangenkopf über der Stirn mit Giftzähnen und gelben Augen, Schuppen am Scheitel
-        mask(scarf);
-        tails(hood);
-        // Kobra-Schild: flach gespreizter Nackenschild hinter dem Kopf, mit hellem Muster
-        W(ball(12), hood, { p: [0, 0.15, -0.55], s: [1.55, 1.15, 0.3], r: [0.35, 0, 0], shade: 0.2, top: lighter(hood, 0.2), topK: 0.4 });
-        for (const sx of [-1, 1]) W(ball(6), '#c8d86a', { p: [sx * 0.6, 0.62, -0.58], s: [0.16, 0.12, 0.06], r: [0.35, 0, 0] });
-        W(ball(10), hood, { p: [0, 0.62, 0.8], s: [0.5, 0.24, 0.55], r: [-0.3, 0, 0], top: lighter(hood, 0.25), topK: 0.4 });
-        for (const sx of [-1, 1]) {
-          coneAlong(W, horn3(1, 0.3, 5), [sx * 0.2, 0.46, 1.18], [0, -1, 0.15], 0.3, 0.33, '#f4ecd8');
-          W(sphere3(0.06, 6, 4), '#e8e04a', { p: [sx * 0.27, 0.74, 1.0], mat: 'glow' });
-        }
-        for (let k = 0; k < 4; k++) W(G3.scale(), k % 2 ? lighter(hood, 0.2) : lighter(hood, 0.35), { p: [0, 1.0 - k * 0.12, 0.25 - k * 0.32], r: [-0.5 - k * 0.35, 0, 0], s: 0.2, shine: 0.5 });
-        break;
-      case 4:
-        // Nachtmaske mit leuchtenden Linien über Maske und Kapuze
-        mask('#1a1020');
-        tails(hood);
-        hArc3(W, 1.09, 0.025, -0.3, 0, 1.6, GLOW3[4], { mat: 'glow' });
-        hArc3(W, 1.08, 0.022, -0.5, 0, 1.2, GLOW3[4], { mat: 'glow' });
-        W(torus3(1.15, 0.025, 1.3, 3, 9), GLOW3[4], { p: [0, 0.05, -0.02], r: [0, Math.PI / 2, Math.PI - 1.7], mat: 'glow' });
-        break;
-      case 5:
-        // Oni-Maske: rote Fratze mit Zähnen über Mund und Nase, zwei Hörnchen auf der Stirn
-        mask('#8a1a14', { shade: 0.3 });
-        tails(hood);
-        for (let k = -2; k <= 2; k++) {
-          const x = k * 0.13;
-          coneAlong(W, horn3(1, 0.3, 4), [x, -0.5, Math.sqrt(Math.max(0, 1.12 - 0.25 - x * x)) + 0.02], [0, 1, 0.1], Math.abs(k) === 2 ? 0.2 : 0.12, 0.25, '#f4ecd8');
-        }
-        for (const sx of [-1, 1]) {
-          coneAlong(W, horn3(1, 0.3, 6), [sx * 0.38, 0.6, 0.8], [sx * 0.35, 1, 0.3], 0.42, 0.5, '#e8dcc0', { shine: 0.4 });
-          W(roundBox(0.32, 0.07, 0.06, 0.03), '#5a0e0a', { p: [sx * 0.37, 0.18, 0.95], r: [0, sx * 0.35, -sx * 0.3] });
-        }
-        break;
-      case 6:
-        // Sternenmaske: Silberrand, Stern auf der Stirn, Lichtpunkte auf der Kapuze
-        mask(darker(hood, 0.2));
-        tails(hood);
-        hArc3(W, 1.08, 0.03, -0.2, 0, 2.2, '#c7ccd3', { shine: 1 });
-        star3(sub3(W, [0, 0.48, 1.09], [-0.3, 0, 0]), [0, 0, 0], 0.17, '#e6f6ff');
-        for (const d of HOOD_DOTS3.slice(0, 7)) W(sphere3(0.035, 6, 4), '#e6f6ff', { p: dotOn3(d, 1.13), mat: 'glow' });
-        break;
-      case 8:
-        // Abgrundmaske (seit 13.53): schwarze Maske mit cyanfarbenen Tränenrissen, Leerenauge auf der Stirn,
-        // lange Schweife mit Tentakeln, Splitter schweben um die Kapuze
-        mask('#0c0816', { shine: 0.5 });
-        tails(hood, true);
-        voidEye3(sub3(W, [0, 0.5, 1.1], [-0.2, 0, 0]), [0, 0, 0], 0.2);
-        for (const sx of [-1, 1]) {
-          W(roundBox(0.05, 0.32, 0.05, 0.02), VOIDGLOW3, { p: [sx * 0.33, -0.45, 0.97], r: [0.1, sx * 0.3, sx * 0.25], mat: 'glow' });
-          tendril3(W, [[sx * 0.55, 0.0, -0.85], [sx * 0.95, -0.55, -1.15], [sx * 1.25, -1.0, -1.05], [sx * 1.3, -1.3, -0.8]], 0.1);
-        }
-        for (const d of HOOD_DOTS3.slice(0, 4)) voidShard3(W, dotOn3(d, 1.5), d, 0.17, 0.055);
-        break;
-      case 9:
-        // Ewigkeitsmaske (seit 13.53): perlweiße Maske mit Roségoldlinie, Sterndiadem auf der Stirn, lange Bänder mit
-        // Prismensteinen, Sternenstaub auf der Kapuze
-        mask('#f8f2f6', { shade: 0.15 });
-        tails(hood, true);
-        band(ROSEGOLD3, { shine: 1 });
-        hArc3(W, 1.09, 0.028, -0.25, 0, 2.0, ROSEGOLD3, { shine: 1 });
-        nova3(sub3(W, [0, 0.46, 1.14], [-0.2, 0, 0]), [0, 0, 0], 0.32);
-        for (const sx of [-1, 1]) {
-          W(roundBox(0.11, 0.95, 0.02, 0.01), sx > 0 ? ROSEGOLD3 : ROSEGLOW3, { p: [sx * 0.22, -0.3, -1.16], r: [0.25, 0, sx * 0.14], shine: 0.6 });
-          W(G3.gem(), PRISM3[sx > 0 ? 0 : 3], { p: [sx * 0.3, -0.82, -1.3], s: [0.07, 0.11, 0.07], mat: 'glow' });
-        }
-        for (const d of HOOD_DOTS3.slice(0, 7)) W(sphere3(0.035, 6, 4), ROSEGLOW3, { p: dotOn3(d, 1.13), mat: 'glow' });
-        break;
-      default:
-        // goldene Fuchsmaske mit Schnauze, roten Zeichen und Fuchsohren
-        mask('#f4f0e8');
-        tails(hood);
-        coneAlong(W, horn3(1, 0.3, 8), [0, -0.3, 0.86], [0, -0.15, 1], 0.5, 1.0, GOLD3, { shine: 1, top: '#fff2b0', topK: 0.4 });
-        W(sphere3(0.06, 6, 4), '#1a1210', { p: [0, -0.37, 1.35] });
-        for (const sx of [-1, 1]) {
-          W(roundBox(0.26, 0.045, 0.03, 0.015), '#c8402f', { p: [sx * 0.45, -0.32, 0.93], r: [0, sx * 0.45, sx * 0.35] });
-          coneAlong(W, horn3(1, 0.3, 6), [sx * 0.5, 0.78, 0.08], [sx * 0.45, 1, 0.1], 0.65, 1.0, GOLD3, { shine: 1 });
-          coneAlong(W, horn3(1, 0.3, 6), [sx * 0.5, 0.82, 0.2], [sx * 0.45, 1, 0.1], 0.5, 0.55, '#c8402f');
-        }
+    W(torus3(1.14, 0.1, 1.5, 5, 14), hood, { p: [0, 0.08, -0.02], r: [0, -Math.PI / 2, 0.75], s: [1, 1, 0.45], shade: 0.2 });
+    flatCone3(W, [0, 0.78, 0.8], [0, -0.9, 0.42], 0.55, 1.25, 0.35, hood, { shade: 0.2 });
+    // Kapuzentuch vom Kinn bis auf die Schultern, vorn offen (hängt an der Brust wie der Zipfel)
+    Wc(ninjaDrapeGeo3(false), hood, { shade: 0.25, top: lighter(hood, 0.08), topK: 0.25 });
+    Wc(ninjaDrapeGeo3(true), darker(hood, 0.4), {});
+    flatCone3(Wc, [0, -0.2, -0.95], [0, -1, -0.45], s >= 5 ? 1.7 : 1.5, 1.35, 0.3, hood, { shade: 0.25 });
+    // Kante nur oben über der Stirn und ohne Glühen (ein ganzer Rahmen ums Gesicht wirkte wie eine Brille)
+    if (s >= 3) hArc3(W, 1.09, 0.03, 0.35, 0, 1.9, NINJA_GLOWTRIM3.has(s) ? darker(trim, 0.15) : trim, { shine: 0.7 });
+    const maskCol = [scarf, scarf, scarf, darker(hood, 0.25), '#1a1020', darker(hood, 0.3), darker(hood, 0.2), '#2a2a34', '#0c0816', '#14121e'][s];
+    W(NINJA_MASK3(), maskCol, { s: 1.06, shade: 0.2 });
+    if (s >= 7) hArc3(W, 1.08, 0.022, -0.2, 0, 2.0, NINJA_GLOWTRIM3.has(s) ? darker(trim, 0.15) : trim, { shine: 0.7 });
+    if (s >= 5) {
+      const F = sub3(W, [0, 0.52, 1.1], [-0.28, 0, 0]);
+      if (s === 8) voidEye3(F, [0, 0, 0], 0.14);
+      else crescent3(F, [0, 0, 0], 0.09, 0.026, Math.PI * 0.8, Math.PI * 1.2, s === 9 ? '#6ff5ea' : trim, s === 9 ? { mat: 'glow' } : { shine: 1 });
     }
   };
 }
-const NINJA_EYES3 = { 4: GLOW3[4], 5: '#ff9a4a', 6: '#9fe8ff', 7: '#ffd34d', 8: VOIDGLOW3, 9: ROSEGLOW3 };
+const NINJA_EYES3 = { 4: GLOW3[4], 5: '#5ee8d8', 6: '#9fe8ff', 7: '#e6f2ff', 8: VOIDGLOW3, 9: '#6ff5ea' };
 
 // Schamane: vom Stirnband bis zum Götterdiadem
 function shamanHelm3(t, band, gold) {
@@ -1552,7 +1572,7 @@ function armorLook3(c, cls, t, tint = (col) => col) {
     if (t === 1) c.chestPlate = tint('#5a4030');
     if (t === 3) c.crossStraps = false;
     if (t === 7) c.collar = GOLD3;
-    if (t === 9) c.collar = ROSEGOLD3;
+    if (t === 9) c.collar = '#2a8f88';
   } else if (cls === 'schamane') {
     if (t === 0) c.hemTrim = darker(c.robe, 0.25);
     if (t === 1) c.robeShine = 0.45;
@@ -1792,19 +1812,13 @@ const ARMOR3 = {
       for (let k = 0; k < 2; k++) voidShard3(W, [(0.3 + k * 0.06) * g.bk, g.shY + 0.08 + k * 0.05, 0.02 - k * 0.05], [0.3, 1, -0.2], 0.05 - k * 0.01, 0.017);
       for (const sx of [-1, 1]) tendril3(Wh, [[sx * 0.14 * g.bk, g.hipY + 0.02, 0.2 * g.bk], [sx * 0.17 * g.bk, g.hipY - 0.12, 0.24 * g.bk], [sx * 0.14 * g.bk, g.hipY - 0.25, 0.26 * g.bk], [sx * 0.2 * g.bk, g.hipY - 0.32, 0.25 * g.bk]], 0.022);
     },
-    // Ewigkeitsgewand (seit 13.53): achtstrahliger Stern im Rücken, Sternbild über der Brust, Roségoldkragen,
-    // Knoten mit Prismenstein und zwei langen Bändern
+    // Ewigkeitsgewand: seit 16.02 nach der Skizze dunkel mit Türkis – Kragen und Schärpenknoten mit leuchtendem Stein
+    // und zwei Bändern (vorher Stern im Rücken, Sternbild über der Brust und Roségold)
     (W, g) => {
-      nova3(onBody3(W, g, 0, g.chestY + 0.04, -1, 0.016), [0, 0, 0], 0.085);
-      const pts = [[-0.1, g.chestY + 0.12], [-0.04, g.chestY + 0.04], [0.06, g.chestY + 0.08], [0.11, g.hipY + 0.14]];
-      for (let i = 0; i < pts.length; i++) {
-        star3(onBody3(W, g, pts[i][0] * g.bk, pts[i][1], 1, 0.008), [0, 0, 0], 0.014, i % 2 ? ROSEGLOW3 : '#fff4fa');
-        if (i) bodyLine3(W, g, [pts[i - 1][0] * g.bk, pts[i - 1][1]], [pts[i][0] * g.bk, pts[i][1]], 2, 0.004, '#ffd6f0', { mat: 'glow' });
-      }
-      W(torus3(0.16 * g.bk, 0.02, Math.PI * 2, 4, 18), ROSEGOLD3, { p: [0, g.neckY - 0.07, 0], r: [Math.PI / 2 - 0.2, 0, 0], s: [1, 0.86, 1], shine: 1 });
+      W(torus3(0.16 * g.bk, 0.02, Math.PI * 2, 4, 18), '#2a8f88', { p: [0, g.neckY - 0.07, 0], r: [Math.PI / 2 - 0.2, 0, 0], s: [1, 0.86, 1], shine: 0.8 });
       const K = onBody3(W, g, -0.08 * g.bk, g.hipY + 0.08, 1, 0.02);
-      K(G3.gem(), PRISM3[0], { s: [0.016, 0.024, 0.014], mat: 'glow' });
-      for (const sx of [-1, 1]) K(roundBox(0.022, 0.2, 0.006, 0.003), sx > 0 ? ROSEGOLD3 : ROSEGLOW3, { p: [sx * 0.014, -0.1, 0.004], r: [0, 0, sx * 0.12], shine: 0.6 });
+      K(G3.gem(), '#6ff5ea', { s: [0.016, 0.024, 0.014], mat: 'glow' });
+      for (const sx of [-1, 1]) K(roundBox(0.022, 0.2, 0.006, 0.003), sx > 0 ? '#2a8f88' : '#3fd9cf', { p: [sx * 0.014, -0.1, 0.004], r: [0, 0, sx * 0.12], shine: 0.6 });
     }
   ],
   schamane: [

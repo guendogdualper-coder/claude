@@ -1085,7 +1085,7 @@ function humanoid3(b, c, P) {
       // der Rüstung herausragt (Spielerbild). Jetzt liegen sie außen auf dem Rock (gleiche Neigung) und enden am
       // Rocksaum. Unter Beintaschen (Krieger) fallen sie weg: dort lagen sie sonst vor den
       // Platten oder Federn.
-      if (!c.tassets && !c.featherTassets) for (const sz of [1, -1]) A(roundBox(0.17, 0.14, 0.025, 0.012), c.flap || c.skirt || darker(c.torso, 0.18), { bone: BH.hips, p: [0, skY(hipY - 0.1), sz * 0.24 * bk * (fem ? 1.06 : 1) * skX], r: [-sz * 0.26, 0, 0], s: [1, skS, 1], shade: 0.25 });
+      if (!c.tassets && !c.featherTassets && !c.coat3) for (const sz of [1, -1]) A(roundBox(0.17, 0.14, 0.025, 0.012), c.flap || c.skirt || darker(c.torso, 0.18), { bone: BH.hips, p: [0, skY(hipY - 0.1), sz * 0.24 * bk * (fem ? 1.06 : 1) * skX], r: [-sz * 0.26, 0, 0], s: [1, skS, 1], shade: 0.25 });
     }
   }
   // Gürtel mit Schnalle und Tasche
@@ -1239,9 +1239,9 @@ function humanoid3(b, c, P) {
       A(roundBox(0.1, 0.03, 0.05, 0.012), lighter(c.gauntlets, 0.2), { bone: hb, p: [hand[0], hand[1] + 0.03, hand[2] + 0.045], shine: 1 });
     }
     if (c.claws) for (let k = -1; k <= 1; k++) A(horn3(0.08 * hs, 0.018 * hs, 5), '#f4ecd8', { bone: hb, p: [hand[0] + k * 0.03 * hs, hand[1] - 0.06 * hs, hand[2] + 0.04], r: [Math.PI + 0.3, 0, 0] });
-    if (c.pads && c.padStyle === 'leather') {
+    if (c.pads && c.padStyle === 'leather' && !(c.padSide && sx !== c.padSide)) {
       // Ninja (seit 13.12): leichter Lederpanzer, zwei Schienen mit Naht, Riemen um den Oberarm
-      pauldron3(A, ab, sh, sx, armR, { fit: c.oval, big: c.padBig, R: 0.085, slim: 0.85, col: c.pads, trim: c.padTrim || lighter(c.pads, 0.3), lames: 2, edge: darker(c.pads, 0.3), shine: 0.15 });
+      pauldron3(A, ab, c.padLift ? [sh[0], sh[1] + c.padLift, sh[2]] : sh, sx, armR, { fit: c.oval, big: c.padBig, R: 0.085, slim: 0.85, col: c.pads, trim: c.padTrim || lighter(c.pads, 0.3), lames: 2, edge: darker(c.pads, 0.3), shine: 0.15 });
       A(torus3(armR * 1.08, 0.012, Math.PI * 2, 4, 12), darker(c.pads, 0.2), { bone: ab, p: [sh[0], sh[1] - 0.14, 0], r: [Math.PI / 2, 0, 0] });
     } else if (c.pads && c.padStyle === 'cloth') {
       // Schamane, Magier (seit 13.12): gesteppter Stoffpanzer in Lagen mit Borte, darunter Quasten
@@ -1367,6 +1367,7 @@ function humanoid3(b, c, P) {
   if (c.highCollar) highCollar3(frame3(A, BH.chest, [0, 0, 0]), g, c.collar || trim, 0.13);
   if (c.accent && c.highCollar) A(G3.gem(), c.accent, { bone: BH.chest, p: [0, neckY - 0.07, 0.15 * bk], s: [0.022, 0.03, 0.016], mat: 'glow' });
   if (c.gear) c.gear(A, g);
+  if (c.coat3) ninjaCoat3(A, g, c.coat3);
   if (c.cape && c.capeTier != null) gearCape3(A, g, c.capeTier, c.cape, c.lining, c.capeMetal, c.capeCls);
   // Umhang gebogen, mit Futter und Saum (Bewohner, Monster)
   else if (c.cape) {
@@ -1377,7 +1378,7 @@ function humanoid3(b, c, P) {
   }
   if (c.scarf) {
     A(torus3(0.11, 0.045, Math.PI * 2, 5, 16), c.scarf, { bone: BH.chest, p: [0, neckY + 0.0, 0], r: [Math.PI / 2 - 0.1, 0, 0] });
-    for (const sx of [-1, 1]) A(roundBox(0.09, 0.55, 0.022, 0.011), sx > 0 ? c.scarf : darker(c.scarf, 0.12), { bone: BH.cape, p: [sx * 0.05, shY - 0.3, -0.21], r: [0.08, 0, sx * 0.08], shade: 0.25 });
+    if (c.scarfTails !== false) for (const sx of [-1, 1]) A(roundBox(0.09, 0.55, 0.022, 0.011), sx > 0 ? c.scarf : darker(c.scarf, 0.12), { bone: BH.cape, p: [sx * 0.05, shY - 0.3, -0.21], r: [0.08, 0, sx * 0.08], shade: 0.25 });
   }
   if (c.quiver && c.quiverTier != null) quiver3(A, c.quiverTier, c.quiver, chestY, !!(c.cape && c.capeTier != null && c.capeTier >= 0));
   else if (c.quiver) {
@@ -1609,12 +1610,14 @@ const IDLE_WRIST3 = { sword: 1.0, axe: 0.7, greatsword: 0.9, greataxe: 0.5 };
 
 // Ruhehaltung der Klingen (seit 15.01): Richtung der Klinge im Armrahmen der rechten Hand (x zur Körpermitte, y nach
 // oben, z nach vorn), die linke Hand gespiegelt; 'xx2' gilt mit zweiter Waffe. REST_ARM3: Arm vor und zur Seite im Stand.
+// seit 16.02: Schwert kampfbereit nach vorn oben (Unterarm angewinkelt, LIFE_EL3), Dolche im Rückhandgriff nach hinten
+// am Unterarm entlang und etwas nach außen (vorher kippte der Ellbogen sie senkrecht vor die Oberschenkel)
 const REST_DIR3 = {
-  sword: [0.1, -0.5, 0.86], sword2: [0.2, -0.62, 0.76], axe: [0.08, -0.35, 0.93], axe2: [0.16, -0.5, 0.85],
+  sword: [0.1, 0.5, 0.86], sword2: [0.16, 0.42, 0.89], axe: [0.08, -0.35, 0.93], axe2: [0.16, -0.5, 0.85],
   greataxe: [0.08, -0.35, 0.93], greataxe2: [0.16, -0.5, 0.85], greatsword: [0.14, -0.66, 0.74], greatsword2: [0.2, -0.62, 0.76],
-  dagger: [0.12, -0.72, -0.68], fan: [0.3, 0.72, 0.62]
+  dagger: [-0.47, 0.57, -0.67], fan: [0.3, 0.72, 0.62]
 };
-const REST_ARM3 = { sword: [-0.2, 0.16], axe: [-0.2, 0.16], greataxe: [-0.2, 0.16], greatsword: [-0.2, 0.16], dagger: [-0.5, 0.2], fan: [-0.62, 0.05] };
+const REST_ARM3 = { sword: [-0.3, 0.2], axe: [-0.2, 0.16], greataxe: [-0.2, 0.16], greatsword: [-0.2, 0.16], dagger: [-0.5, 0.2], fan: [-0.62, 0.05] };
 // Zweihänder allein (seit 15.02): beide Hände am Griff, die Klinge gesenkt vor dem Körper
 const REST_TWO3 = { arm: [-0.4, 0.12], dir: [0.3, -0.84, 0.45] };
 const _rhA = new THREE.Vector3();
@@ -1726,19 +1729,28 @@ function playerConfig3(p) {
     const torso = tA(lookColor(A0.torso, L.a, '#312c3d'));
     const scarf = tA(lookColor(A0.scarf, L.a, '#6b4f9a'));
     // Ninja: nur Stoff und Leder – weite gebundene Hose, Wickelbänder, Ledergurte mit Wurfmessern, keine Platten
-    const leather = L.a === 9 ? '#b88a80' : L.a >= 4 ? '#2a2026' : '#4a3a2a';
+    // seit 16.02 auf Stufe 9 dunkel wie das Gewand (vorher rosa)
+    const leather = L.a >= 4 ? '#2a2026' : '#4a3a2a';
     Object.assign(c, {
       torso, sleeve: darker(torso, 0.1), skirt: darker(torso, 0.15), flap: scarf, pants: darker(torso, 0.1), gloves: '#3d3848', scarf, straps: leather, crossStraps: true,
       eyeShape: 1, narrow: true, blush: false, noMouth: true, wraps: '#cdc8dc', collar: scarf, cuff: scarf, pouch: leather,
       baggy: true, legWraps: '#cdc8dc', tabi: true, kunai: L.a >= 0 ? TIER_METAL[Math.max(0, L.a)] : '#c7ccd3', holster: leather, padStyle: 'leather'
     });
     if (c.pads) { c.pads = mixColor(c.pads, leather, 0.6); c.padTrim = scarf; }
+    // seit 16.02 (freigegebene Skizze): langes Gewand (ninjaCoat3), Schulterumhang mit Spitzen (gearCape3), Lederpolster
+    // und Platte nur links, keine Schalbänder im Rücken (dort hängt der Kapuzenzipfel)
+    if (L.a >= 0) c.coat3 = { t: L.a, col: darker(torso, 0.04) };
+    c.padSide = 1;
+    c.padLift = NINJA_PAD_LIFT3;
+    c.scarfTails = false;
     // Köcher auf dem Rücken nur, wenn einer angelegt ist (seit 13.20 eigener Gegenstand), in seiner Stufe
     if (kind === 'bow' && c.quiverTier != null) c.quiver = QUIVER_LEATHER[c.quiverTier];
     c.headgear = ninjaHelm3(L.h, tH(lookColor(A0.hood, L.h, '#2a2633')), scarf);
-    c.covered = true;
-    if (ap.sex === 1) c.braid = hairOf(ap);
+    // seit 16.02 Kapuze mit Tuch bis auf die Schultern: nur Pony und Wangensträhnen schauen hervor. Pferdeschwanz,
+    // Zopf und Hinterkopf-Haar stachen hinten durch Kapuze und Tuch (vorher covered = true mit Zopf bei Frauen).
+    c.covered = 'hood';
     if (!(ap.hair === 2 || ap.hair === 4)) c.hair = null;
+    else c.hair = { style: 0, color: c.hair.color };
     if (NINJA_EYES3[L.h]) c.glowEyes = NINJA_EYES3[L.h];
   } else if (p.classId === 'schamane') {
     const A0 = ARMOR_LOOK.schamane;
@@ -7094,6 +7106,8 @@ const LIFE3 = {
   nekromant: { st: 0.035, fw: 0.05, wt: 0.85, dip: 0.024, lean: 0.12, head: 0.04, free: [0.18, 0.4], el: 0.34, bob: 0, toe: 0.18 },
   magier: { st: 0.025, fw: 0.06, wt: 1, dip: 0.018, lean: 0.02, head: -0.03, free: [0.2, 0.48], el: 0.45, bob: 0, toe: 0.22 }
 };
+// Ellbogen der Waffenhand im Stand und beim Gehen (seit 16.02): Schwert mit angewinkeltem Unterarm vor der Hüfte
+const LIFE_EL3 = { sword: [1.0, 0.8] };
 const _lfQ = new THREE.Quaternion();
 const _lfQ2 = new THREE.Quaternion();
 const _lfV = new THREE.Vector3();
@@ -7184,8 +7198,9 @@ function life3(a, p, t, dt, mode, o) {
   const eT = a.lfT || (a.lfT = [0, 0]);
   eT[0] = eT[1] = 0;
   const keep = a.lfKeep || (a.lfKeep = [0, 1]);
-  keep[0] = o.dual || o.two ? 1 : 0;
-  keep[1] = kind === 'dagger' ? 0 : 1;
+  // Dolche (seit 16.02): Hand behält ihre Richtung, sonst drehte der gebeugte Ellbogen die Klingen senkrecht nach unten
+  keep[0] = o.dual || o.two || kind === 'dagger' ? 1 : 0;
+  keep[1] = 1;
   const br = Math.sin(t * 1.85 + seed);
   if (k > 0.002) {
     // Gewicht: ruht auf einem Bein und wechselt alle 6–9 s (in 1,5 s), dazwischen nur leichtes Wiegen
@@ -7237,7 +7252,7 @@ function life3(a, p, t, dt, mode, o) {
       armL.set(armL.x + (-0.05 + sway * 0.03 - L.lean * 0.5) * k, armL.y, armL.z + (L.free[0] - 0.08 + br * 0.012) * k);
       eT[0] = L.free[1] + br * 0.03;
     } else eT[0] = kind === 'dagger' ? 0.75 : o.two ? 0.22 : o.shield ? 0.4 : kind === 'scythe' ? 0.4 : L.el;
-    eT[1] = kind === 'dagger' ? 0.75 : o.two ? 0.22 : L.el;
+    eT[1] = kind === 'dagger' ? 0.75 : o.two ? 0.22 : LIFE_EL3[kind] ? LIFE_EL3[kind][0] : L.el;
     if (!o.portrait) {
       const hR = B[BH.handR].rotation;
       const to = (r, x, z) => {
@@ -7306,7 +7321,7 @@ function life3(a, p, t, dt, mode, o) {
     chest.rotation.z -= 0.02 * c * wk;
     head.rotation.y += sn * 0.07 * wk;
     eT[0] = o.freeL ? 0.32 + 0.45 * Math.max(0, -armL.x) : o.shield ? 0.45 : L.el * 0.8;
-    eT[1] = kind === 'dagger' ? 0.6 : L.el * 0.8;
+    eT[1] = kind === 'dagger' ? 0.6 : LIFE_EL3[kind] ? LIFE_EL3[kind][1] : L.el * 0.8;
   } else if (mode === 'ride') {
     // Unterschenkel hängen am Pferd bzw. Drachen herab, Füße in den Bügeln, Hände vorn
     const kn = o.onDragon ? 1.0 : 1.3;

@@ -324,3 +324,36 @@ Noch offen (nächste Teile):
 ![Alle Klassen, Frauen, Ausrüstung Stufe 9, von vorne und von hinten (16.01)](figuren-ueberarbeitung/nachher-16-01-frauen-stufe9.jpg)
 
 ![Alle Klassen, Männer, Ausrüstung Stufe 5, von vorne, von der Seite und von hinten (16.01)](figuren-ueberarbeitung/nachher-16-01-maenner-stufe5.jpg)
+
+## 11. Umsetzung: Stand 16.02 (Teil 2)
+
+Umgesetzt sind die Waffenhaltung im Stand für Schwert und Dolche (Teil von B4) und der Ninja nach der freigegebenen Skizze
+(Kapuze und Gewand als Idee, eigene Gestaltung).
+
+| Thema | Änderung | Wo im Code |
+|---|---|---|
+| B4 Schwert | Im Stand kampfbereit: Klinge schräg nach vorn oben, Unterarm angewinkelt. Vorher hing das Schwert locker am Bein. | `REST_DIR3.sword`/`sword2`, `REST_ARM3.sword`, `LIFE_EL3` in `life3` (drei-figuren.js) |
+| B4 Dolche | Rückhandgriff: Die Klingen zeigen nach hinten und etwas nach außen. Die Hand behält ihre Richtung, wenn sich der Ellbogen beugt (`keep` = 1); vorher kippte die Beugung die Klingen senkrecht vor die Oberschenkel. | `REST_DIR3.dagger`, `keep` in `life3` (drei-figuren.js) |
+| Ninja Kapuze | Kapuze mit Grat und flacher Stirnspitze (kein Schnabel), Kapuzentuch bis auf die Schultern mit Zipfel im Rücken, Maske je Stufe, Kante über der Stirn ab Helmstufe 3, Stirnzeichen ab Helmstufe 5 (Mond, auf Stufe 8 Leerenauge). Oni-, Fuchs- und Vipermaske entfallen. | `ninjaHelm3`, `ninjaDrapeGeo3`, `flatCone3` (drei-ausruestung.js) |
+| Ninja Gewand | Vorn offenes Gewand aus zwei Hälften an den Beinknochen. Der Saum liegt mit jeder Stufe tiefer (`NINJA_HEM3`), Kanten ab Stufe 3 in der Farbe der Stufe (`NINJA_TRIM3`). Die Gürtellaschen entfallen darunter. | `ninjaCoat3` (drei-ausruestung.js), `c.coat3` (drei-figuren.js) |
+| Ninja Schultern | Kurzer Schulterumhang mit Spitzen statt des langen Umhangs, auf Stufe 9 mit Mond. Lederpolster und ab Stufe 5 eine Platte nur auf der linken Schulter. Keine Schalbänder im Rücken, dort hängt der Kapuzenzipfel. | `ninjaCapelet3`, `capeletAt3`, Kante `npts`, `ninjaPlate3` (drei-ausruestung.js), `c.padSide`, `c.padLift`, `c.scarfTails` (drei-figuren.js) |
+| Ninja Stufe 9 | Nachtblau mit Türkis statt Rosa: Schal, Kragen, Knoten und Bänder; das Leder ist dunkel. Nova, Sternbild und Roségold entfallen. | `ARMOR_LOOK.ninja.scarf[9]` (figuren.js), `ARMOR3.ninja[9]`, `armorLook3` (drei-ausruestung.js) |
+| Haar unter der Kapuze | `covered = 'hood'`: nur Pony und Wangensträhnen. Zopf, Pferdeschwanz und Hinterkopf-Haar stachen hinten durch Kapuze und Tuch und entfallen; Ohrringe ebenso. Ohne Kapuze (Aussehen „Helm aus“) bleibt die gewählte Frisur. | `playerConfig3` (drei-figuren.js) |
+
+Geprüft:
+
+- Bilder: Ninja (Mann) auf den Stufen 1, 15, 30, 60 und 80 von vorne und von hinten, Ninja (Frau) auf Stufe 80 von vorne, von der Seite und von hinten, Krieger auf Stufe 80 von vorne, von der Seite und schräg.
+- Reiten auf Pferd und Drache: Das Gewand folgt den Beinen und liegt an der Flanke, nichts steht ab.
+- Leistung: Dreiecke des Ninja auf Stufe 80 (+9) beim Mann 65 984 → 56 332, bei der Frau 67 736 → 56 356, etwa 15 % weniger. Zahl der Teile gleich, andere Klassen unverändert.
+- Rauchtest 3D normal, 3D Schulterkamera und 2D: 17 von 17 Monstern besiegt, keine Seitenfehler.
+
+Noch offen (nächste Teile):
+
+- Kopfform und Helme mit Kanten (B6).
+- Fächer des Schamanen vor der Brust (B4).
+- Umrisslinien (B5) und Kleinteile (B3).
+- Schädel-Schulterstück des Nekromanten.
+
+![Ninja (Mann) auf den Stufen 1, 15, 30, 60 und 80, oben von vorne, unten von hinten (16.02)](figuren-ueberarbeitung/nachher-16-02-ninja-stufen.jpg)
+
+![Krieger auf Stufe 80 mit dem Schwert in Kampfhaltung, Ninja (Frau) auf Stufe 80 mit den Dolchen im Rückhandgriff (16.02)](figuren-ueberarbeitung/nachher-16-02-schwert-dolche.jpg)
