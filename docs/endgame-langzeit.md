@@ -13,6 +13,7 @@ Umgesetzt in drei Paketen, jedes einzeln getestet und veröffentlicht:
 | 2 | 15.76 | Erfolge und Titel, Schwierigkeitsstufen für Instanzen und Turm, Pech-Schutz, Aufstieg legendärer +20-Teile, Juwelen/Sockel (Abschnitte 6–10) |
 | 3 | 15.78 | PvP-Saisons, Events (Winterfest, Doppel-EP-Wochenenden), Bonus für weitere Charaktere (Abschnitte 11–14); Gildenstufen, Gildenboss und Grenzschlacht folgen (Abschnitt 15) |
 | 4 | 16.06 | Monsterbuch (Abschnitt 16, `docs/monsterbuch.md`); die übrigen sechs Ideen folgen einzeln |
+| 5 | 16.07 | Schatzkarten (Abschnitt 16, `docs/schatzkarten.md`) |
 
 Ausrüstung, Schmied, Prägungen und Veredler auf Stufe 80: `docs/endgame-80.md`.
 
@@ -273,7 +274,7 @@ Sieben Ideen, einzeln umgesetzt, die kleinen zuerst:
 | Idee | Umfang | Stand |
 |---|---|---|
 | Monsterbuch: Seite je Monsterart, 10/100/500 Siege, Bonus gegen die Familie, Titel je Kapitel | klein | 16.06, `docs/monsterbuch.md` |
-| Schatzkarten: Kartenfetzen von Stufe-80-Monstern, Stelle finden, Truhe ausgraben (Wächter, selten ein Gewölbe) | eher klein | offen |
+| Schatzkarten: Kartenfetzen von Stufe-80-Monstern, Stelle finden, Truhe ausgraben (Wächter, selten ein Gewölbe) | eher klein | 16.07, `docs/schatzkarten.md` |
 | Haustier-Expeditionen: Haustier 1, 4 oder 8 Stunden losschicken, auch offline | klein bis mittel | offen |
 | Meisterprüfung je Weg: schwere Solo-Prüfung, Waffen-Aussehen und Titel | mittel | offen |
 | Boss-Ansturm: alle Endbosse hintereinander auf Zeit, Wochen-Bestenliste je Klasse | mittel | offen |

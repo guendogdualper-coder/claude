@@ -182,6 +182,8 @@ function questEvent(kind, m) {
   if (kind === 'kill' && typeof nightQuestKill === 'function') nightQuestKill(m);
   // Monsterbuch (seit 16.06, monsterbuch.js): Siege je Monsterart
   if (kind === 'kill' && typeof mbuchSieg === 'function') mbuchSieg(m);
+  // Schatzkarten (seit 16.07, schatzkarten.js): Fund auf den Stufe-80-Karten
+  if ((kind === 'kill' || kind === 'stone') && typeof schatzSieg === 'function') schatzSieg(m, kind);
   const q = questState();
   const main = currentMainQuest();
   const matches = (goal) => (kind === 'kill' && goal.type === 'kill' && goal.monster === m.typeId)
