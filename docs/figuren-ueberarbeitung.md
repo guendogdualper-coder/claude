@@ -386,3 +386,34 @@ Noch offen (nächste Teile):
 ![Nekromant mit Knochenplatte und Kapuzenzipfel, Schamane mit gesenktem Fächer (16.03)](figuren-ueberarbeitung/nachher-16-03-nekromant-schamane.jpg)
 
 ![Kleinteile ohne Umriss: Krieger und Nekromant, jeweils vorher (16.02) und nachher (16.03)](figuren-ueberarbeitung/nachher-16-03-umrisse.jpg)
+
+## 13. Umsetzung: Stand 16.04 (Teil 4)
+
+Umgesetzt sind die Umrisse überlappender Lagen (B5), die Umhänge je Klasse (B8) und die Kopfform (B6). Der Tiefenversatz des
+Umrisses gilt für alle Figuren mit Umriss, also auch für Monster und NPCs; sonst bleiben Monster und NPCs unverändert.
+
+| Befund | Änderung | Wo im Code |
+|---|---|---|
+| B5 Umrisse | Die schwarze Umrisshülle liegt in der Tiefe 0,02 Einheiten hinter der Fläche (nur die Tiefe, die Lage im Bild bleibt). Wo Lagen eng aufeinanderliegen (Brustzeichen, Gürtel, Schnallen, Riemen), stach die Hülle der unteren Lage durch die obere und zeichnete zackige, flimmernde Linien; jetzt verdeckt die obere Lage sie. Am Rand der Figur und zwischen Arm und Körper bleibt der Umriss. Verglichen wurden 0, 0,02 und 0,04: 0,02 nimmt die Flecken weg, 0,04 bringt kaum mehr. | `outlineMat(width, skinning, bias)` (drei-kern.js), `FIG_OUTLINE_BIAS3` (drei-figuren.js) |
+| B8 Umhänge | Die Klasse bestimmt den Schnitt, die Stufe weiter Farbe, Saum und Zeichen. Krieger: schwerer Mantel, gerade fallend mit wenigen tiefen Falten, dickerem Stoff, Wulstkragen, schwerer Saumkordel und einer kurzen Schulterlage mit eigener Kordel, auf der die Schließen sitzen. Schamane: Fellkragen aus Büscheln über Nacken und Schultern (Naturfell mit einem Hauch der Stufenfarbe, auf Stufe 60 Hermelin), darunter ein schmaleres, kürzeres Tuch. Nekromant: zerfetztes Tuch mit langen, ungleichen Fetzen und Rissen am Saum, unten dunkler. Magier: langer Mantel, der fast bis zum Boden fällt und sich unten weit ausstellt. Ninja: Schulterumhang (seit 16.02). Von hinten bleiben Schultern, Kopf und Waffe frei. | `CAPE_CUT3`, `capeSpec3`, `capeAt3`, `capeRag3`, `furCollar3`, `gearCape3` (drei-ausruestung.js) |
+| B6 Kopf | Der Kopf der Spielfiguren ist ein Stück aus waagrechten Schnitten statt einer Kugel mit Kiefer- und Kinnkugel: leicht eckiges Oval mit flacheren Seiten, flacher Stirn, Wangenknochen und Kinn. Männer kantiger (breiter Kiefer mit Winkel, eckiges Kinn, Brauenwulst), Frauen weicher (schmales Kinn, höhere und vollere Wangen). Im Profil zeichnen sich Nase, Kinn und Hinterkopf ab. Die Nähte, an denen sich die Kugeln schnitten (dunkle Linien über Wange und Kinn), sind weg. Die Maße entsprechen dem alten Schädel: Helme, Kapuzen, Hüte, Haare, Bärte und die Ninja-Maske passen weiter, unter der Maske bleibt das Untergesicht darunter. Augen, Mund und Ohren sitzen wie vorher auf der Fläche, die Wangenröte liegt jetzt auf den Wangenknochen statt davor. | `HEAD_ROWS3`, `HEAD_CHEEK3`, `headPoint3`, `ovalHeadGeo3`, `humanoid3`, `face3` (drei-figuren.js) |
+
+Geprüft:
+
+- Bilder: Umrisse mit Tiefenversatz 0, 0,02 und 0,04 an Krieger, Nekromant, Ninja und Schamane auf Stufe 80 von vorne, von der Seite und schräg.
+- Alle Klassen, Mann und Frau, auf Stufe 15 und 80 von vorne, von der Seite und von hinten: Umhänge, Köpfe unter Helm, Kapuze, Hut, Stirnband und Maske, mit Bart. Kein Kopf sticht durch eine Kopfbedeckung.
+- Kopf ohne Helm und Bart ganz nah von vorne, von der Seite und schräg, alt gegen neu. Die Stellen für Augen, Brauen, Nase, Mund, Wangen und Ohren wurden vorher am Modell nachgemessen (Fläche gegen die Lage in `face3`).
+- Dreiecke je Spielerfigur auf Stufe 80 (+9), alle Netze zusammen: Krieger 129 190 → 134 610 (Frau 72 598 → 77 262), Schamane 60 998 → 65 826 (65 362), Nekromant 57 700 → 60 060 (60 044), Ninja 54 076 → 53 780 (53 956), Magier 61 246 → 61 030 (61 110). Mehr beim Krieger durch die Schulterlage, beim Schamanen durch den Fellkragen; beim Nekromanten sind die Kordelstücke am zerfetzten Saum länger und bekommen dadurch wieder einen Umriss. Der Kopf allein hat etwa so viele Dreiecke wie vorher die drei Kugeln.
+- Rauchtest 3D normal, 3D Schulterkamera und 2D: 17 von 17 Monstern besiegt, keine Seitenfehler.
+
+Noch offen (nächste Teile):
+
+- Gurte und Nähte ohne Umriss (B5), Kleinteile zusammenfassen (B3), Dreiecke Richtung 24 000 je Figur.
+- Prüfwerkzeug mit automatischer Überschneidungs- und Kontrastprüfung.
+- Haltungen von Stab, Zepter und Bogen; Gürtel und Stiefel; Angriffe, Gesten, Garderobe und Porträt prüfen.
+
+![Kopf ohne Helm, Mann und Frau, von vorne und schräg: vorher (16.03) und nachher (16.04)](figuren-ueberarbeitung/nachher-16-04-koepfe.jpg)
+
+![Umhänge von hinten, oben Stufe 80 (Mann), unten Stufe 15 (Frau): Krieger, Schamane, Nekromant, Magier, jeweils vorher und nachher. Farben und Muster der Ausrüstung werden je Bild zufällig gewählt.](figuren-ueberarbeitung/nachher-16-04-umhaenge.jpg)
+
+![Umrisse an Brustzeichen und Gürtel: Krieger und Schamane, vorher (ohne Tiefenversatz) und nachher](figuren-ueberarbeitung/nachher-16-04-umrisse.jpg)

@@ -473,19 +473,44 @@ function capeEdge3(edge, u, i, len) {
 // Nacken und über beide Schultern, fällt mit Abstand über Rüstung und Köcherriemen den Rücken hinab, wird zum
 // Saum hin weiter, hat Falten, die unten tiefer werden, und eine Stoffdicke mit Futter. Maße passen sich dem
 // Körperbau an (capeSpec3).
-function capeSpec3(base, g) {
+// Schnitt je Klasse (seit 16.04, Befund B8): die Stufe bestimmt weiter Farbe, Saum und Zeichen, die Klasse den Schnitt.
+// Krieger: schwerer Mantel – gerade fallend, wenige tiefe Falten, dicker Stoff, Wulstkragen und schwere Saumkordel.
+// Schamane: Fellkragen über Nacken und Schultern, darunter ein schmaleres, kürzeres Tuch. Nekromant: zerfetztes Tuch mit
+// langen, ungleichen Fetzen am Saum, unten dunkler. Magier: langer Mantel, der weit nach unten fällt und sich ausstellt.
+// Ninja: Schulterumhang (ninjaCapelet3). len, top, hem, zHem: Faktoren für Länge, Breite oben und unten, Abstand unten.
+const CAPE_CUT3 = {
+  krieger: { cut: 'heavy', len: 1.04, top: 1.0, hem: 0.92, zHem: 1.06, foldN: 6, foldA: 0.045, thick: 0.024 },
+  schamane: { cut: 'fur', len: 0.8, top: 0.84, hem: 0.82, zHem: 0.92, foldN: 7, foldA: 0.016, thick: 0.013 },
+  nekromant: { cut: 'rag', len: 1.06, top: 0.95, hem: 0.98, zHem: 1.0, foldN: 9, foldA: 0.022, thick: 0.011 },
+  magier: { cut: 'long', len: 1.32, top: 0.98, hem: 1.12, zHem: 1.18, foldN: 7, foldA: 0.028, thick: 0.013 }
+};
+function capeSpec3(base, g, cut) {
   const bk = g ? g.shX / 0.25 : 1;
   const sx = Math.round((g ? g.shX : 0.25) * 1000) / 1000;
+  const k = cut || {};
   return Object.assign({}, base, {
-    key: `${base.len},${base.r2},${base.edge},${sx}`,
+    key: `${base.len},${base.r2},${base.edge},${sx}${k.cut ? ',' + k.cut : ''}`,
+    len: base.len * (k.len || 1),
+    cut: k.cut || null,
+    foldN: k.foldN || 9,
+    foldA: k.foldA || 0.02,
+    thick: k.thick || 0.013,
     // seit 16.01: schmaler – oben innerhalb der Schulterpanzer, unten nicht breiter als die Schultern (Befund B8: von
     // hinten deckte der Umhang Schultern und Arme ab, alle Klassen sahen gleich aus)
-    rxTop: sx * 0.86,
+    rxTop: sx * 0.86 * (k.top || 1),
     rzTop: 0.17 * bk,
     rzBack: 0.27 * bk,
-    rxHem: sx * 0.94 + (base.r2 - 0.3) * 0.3,
-    rzHem: 0.3 * bk + (base.r2 - 0.3) * 0.5
+    rxHem: (sx * 0.94 + (base.r2 - 0.3) * 0.3) * (k.hem || 1),
+    rzHem: (0.3 * bk + (base.r2 - 0.3) * 0.5) * (k.zHem || 1)
   });
+}
+// Fetzen des Nekromanten-Umhangs: je Spalte des Netzes abwechselnd eine Spitze nach unten und ein Riss nach oben, ungleich lang
+function capeRag3(u) {
+  const f = Math.max(0, Math.min(1, u)) * CAPE3_NU;
+  const k0 = Math.floor(f);
+  const k1 = Math.min(CAPE3_NU, k0 + 1);
+  const r = (k) => (k % 2 ? 0.05 + ((k * 37) % 5) * 0.018 : -(0.05 + (((k * 7919) % 9) / 9) * 0.14));
+  return r(k0) * (k1 - f) + r(k1) * (f - k0);
 }
 const CAPE3_NU = CAPE3_SEG * 2;
 const CAPE3_NV = 12;
@@ -507,18 +532,18 @@ function capeAt3(spec, u, v, out = 0) {
   if (!spec.rxTop) spec = capeSpec3(spec, null);
   // Breite des Tuchs um den Körper: oben über die Schultern (fast bis vorn), ab den Schulterblättern nur noch hinten
   // seit 16.01 oben nur noch bis auf die Schultern (vorher bis fast nach vorn über die Schulterpanzer)
-  const arc = 1.35 - 0.42 * smooth3(0, 0.38, v) - 0.06 * smooth3(0.4, 1, v);
+  const arc = (spec.arc0 || 1.35) - (spec.arcDrop != null ? spec.arcDrop : 0.42) * smooth3(0, 0.38, v) - 0.06 * smooth3(0.4, 1, v);
   const th = (u - 0.5) * 2 * arc;
   // Abstand zum Körper: Kragen eng am Nacken, dann über Rüstung und Riemen, unten weiter ausgestellt
   const neck = smooth3(0, 0.1, v);
   const rx = spec.rxTop + (spec.rxHem - spec.rxTop) * smooth3(0.15, 1, v);
   const rz = spec.rzTop + (spec.rzBack - spec.rzTop) * neck + (spec.rzHem - spec.rzBack) * smooth3(0.3, 1, v);
   // Falten: laufen am Kragen zusammen und werden zum Saum hin tiefer
-  const fold = Math.sin(u * Math.PI * 9 + 0.6) * (0.004 + 0.02 * smooth3(0.05, 1, v)) + Math.sin(u * Math.PI * 4 + 1.3) * 0.006 * v;
+  const fold = Math.sin(u * Math.PI * spec.foldN + 0.6) * (0.004 + spec.foldA * smooth3(0.05, 1, v)) + Math.sin(u * Math.PI * 4 + 1.3) * 0.006 * v;
   const d = fold - out;
   // über den Schultern sinkt die obere Kante etwas ab
   const sh = -0.05 * Math.pow(Math.abs(th) / 1.78, 2) * (1 - neck);
-  const hem = capeEdgeAt3(spec, u) * Math.pow(Math.min(1, v), 5);
+  const hem = capeEdgeAt3(spec, u) * Math.pow(Math.min(1, v), 5) + (spec.cut === 'rag' ? capeRag3(u) * Math.pow(Math.min(1, v), 3) : 0);
   return [Math.sin(th) * (rx + d), -spec.len * v + sh + hem, -Math.cos(th) * (rz + d)];
 }
 
@@ -531,7 +556,7 @@ function capeGeo3(spec, inner) {
     for (let j = 0; j <= NV; j++) {
       // dichter am Kragen und am Saum, wo sich die Form am stärksten ändert
       const v = 0.5 - Math.cos((j / NV) * Math.PI) * 0.5;
-      for (let i = 0; i <= NU; i++) pos.push(...capeAt3(spec, i / NU, v, inner ? 0.013 : 0));
+      for (let i = 0; i <= NU; i++) pos.push(...capeAt3(spec, i / NU, v, inner ? spec.thick || 0.013 : 0));
     }
     for (let j = 0; j < NV; j++) {
       for (let i = 0; i < NU; i++) {
@@ -597,11 +622,38 @@ function capeEmblem3(W, cls) {
   }
 }
 
+// Fellkragen des Schamanen (seit 16.04): zwei Lagen Fellbüschel um Nacken und Schultern, nach außen und unten gekämmt,
+// Naturfell mit einem Hauch der Stufenfarbe (Königsmantel: Hermelin). Bleibt flach genug, dass der Kopf von hinten frei ist.
+function furCollar3(W, color, t) {
+  const fur = t === 7 ? '#efe9dc' : mixColor('#9a7a56', color, 0.3);
+  const tip = t === 7 ? '#faf6ee' : lighter(fur, 0.18);
+  const dark = darker(fur, 0.16);
+  for (let k = 0; k < 13; k++) {
+    const a = Math.PI * (-0.1 + (k / 12) * 1.2);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    W(ball(7), k % 2 ? fur : dark, { p: [ca * 0.185, 0.03, -sa * 0.15 + 0.01], s: [0.066, 0.052, 0.066], shade: 0.2 });
+    coneAlong(W, horn3(1, 0.3, 5), [ca * 0.2, 0.025, -sa * 0.165 + 0.01], [ca * 0.85, -0.6, -sa * 0.8], 0.11 + (k % 3) * 0.018, 0.26, k % 2 ? tip : fur, { shade: 0.2 });
+  }
+  for (let k = 0; k < 7; k++) {
+    const a = Math.PI * (0.22 + (k / 6) * 0.56);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    coneAlong(W, horn3(1, 0.3, 5), [ca * 0.2, -0.02, -sa * 0.2], [ca * 0.3, -1, -sa * 0.45], 0.12 + (k % 2) * 0.03, 0.26, k % 2 ? fur : tip, { shade: 0.25 });
+  }
+  if (t === 7) for (let k = 0; k < 5; k++) {
+    const a = Math.PI * (0.1 + (k / 4) * 0.8);
+    W(sphere3(0.009, 6, 4), '#1a1210', { p: [Math.cos(a) * 0.23, 0.0, -Math.sin(a) * 0.2 + 0.01] });
+  }
+}
+
 function gearCape3(A, g, t, color, lining, metal0, cls) {
   if (t < 0) return;
   // Ninja (seit 16.02): Schulterumhang mit Spitzen statt langem Umhang
   if (cls === 'ninja' && g.oval) return ninjaCapelet3(A, g, t, color, lining);
-  const spec = capeSpec3(CAPE3[t], g);
+  const spec = capeSpec3(CAPE3[t], g, g.oval ? CAPE_CUT3[cls] : null);
+  const heavy = spec.cut === 'heavy';
+  const fur = spec.cut === 'fur';
   const top = [0, g.shY + 0.03, 0];
   // seit 15.46: lange Umhänge (Stufe 8, 9) reichten bei den Spielfiguren mit dem tiefsten Punkt des Saums unter den Boden
   // – im Figurenbild (ohne Boden) lagen Saumkordel und Perlen dann als Punkte unter den Füßen. Jetzt wird der Umhang
@@ -613,19 +665,32 @@ function gearCape3(A, g, t, color, lining, metal0, cls) {
     if (-low > top[1] - 0.05) fitY = (top[1] - 0.05) / -low;
   }
   const W = frame3(A, BH.cape, top, [0, 0, 0], [1, fitY, 1]);
-  W(capeGeo3(spec, false), color, { shade: 0.3, top: lighter(color, 0.1), topK: 0.25 });
+  W(capeGeo3(spec, false), color, { shade: spec.cut === 'rag' ? 0.45 : 0.3, top: lighter(color, 0.1), topK: 0.25 });
   W(capeGeo3(spec, true), lining || darker(color, 0.25), {});
   const metal = metal0 || TIER_METAL[t];
   const hem = (c, o = {}) => capeHem3(W, spec, c, 0.013, o);
   // seit 13.62: Saum und Seitenkanten in dunklerem Ton (ab Stufe 2 mit Metallfaden), Schließen vorn an beiden
   // Schultern mit einer Kordel quer über die Brust
-  if (t !== 4 && t !== 7) capeHem3(W, spec, darker(color, 0.28), 0.009);
-  if (t >= 2) capeSides3(W, spec, t >= 6 ? metal : darker(color, 0.2), 0.006, t >= 6 ? { shine: 0.9 } : {});
+  if (t !== 4 && t !== 7) capeHem3(W, spec, darker(color, 0.28), heavy ? 0.015 : 0.009);
+  if (t >= 2) capeSides3(W, spec, t >= 6 ? metal : darker(color, 0.2), heavy ? 0.009 : 0.006, t >= 6 ? { shine: 0.9 } : {});
   // seit 14.59: Zierborte über dem Saum (Wolle, ab Gut Metallfaden) und ein Stehkragen im Nacken, wo die Stufe
   // keinen eigenen Kragen hat
   if (t <= 6 && t !== 4) capeBand3(W, spec, 0.9, t >= 2 ? metal : lighter(color, 0.2), 0.0055, t >= 2 ? { shine: 0.8 } : {});
-  if (t === 0 || t === 3 || t === 4 || t === 5 || t === 6) W(torus3(0.165, 0.024, Math.PI * 1.15, 4, 12), darker(color, 0.12), { p: [0, 0.03, -0.02], r: [Math.PI / 2 - 0.35, 0, Math.PI * 0.93], shade: 0.2 });
-  const clasp = [capeAt3(spec, 0.015, 0.03, -0.006), capeAt3(spec, 0.985, 0.03, -0.006)];
+  if (fur) furCollar3(W, color, t);
+  else if (t === 0 || t === 3 || t === 4 || t === 5 || t === 6) W(torus3(0.165, heavy ? 0.036 : 0.024, Math.PI * 1.15, 4, 12), darker(color, 0.12), { p: [0, heavy ? 0.035 : 0.03, -0.02], r: [Math.PI / 2 - 0.35, 0, Math.PI * 0.93], shade: 0.2 });
+  // Krieger (seit 16.04): kurze Schulterlage über dem Mantel mit eigener Saumkordel – macht ihn schwer; die Schließen
+  // sitzen dann auf ihr
+  let over = null;
+  if (heavy) {
+    over = Object.assign({}, spec, {
+      key: spec.key + ',ov', len: 0.2, edge: 'plain', cut: null, foldN: 7, foldA: 0.012, thick: 0.016, arc0: 1.42, arcDrop: 0.12,
+      rxTop: spec.rxTop * 1.04, rzTop: spec.rzTop + 0.012, rzBack: spec.rzBack + 0.02, rxHem: spec.rxTop * 1.1, rzHem: spec.rzBack + 0.05
+    });
+    W(capeGeo3(over, false), color, { shade: 0.15, top: lighter(color, 0.12), topK: 0.3 });
+    W(capeGeo3(over, true), lining || darker(color, 0.25), {});
+    capeHem3(W, over, t >= 6 ? metal : darker(color, 0.28), 0.011, t >= 6 ? { shine: 0.9 } : {});
+  }
+  const clasp = [capeAt3(over || spec, 0.015, 0.03, -0.006), capeAt3(over || spec, 0.985, 0.03, -0.006)];
   for (const c of clasp) W(sphere3(0.022, 8, 6), t >= 1 ? metal : '#5a4632', { p: c, s: [1, 1, 0.7], shine: 1 });
   const mid = [0, clasp[0][1] - 0.07, 0.19 * (g.shX / 0.25)];
   limbBetween(W, clasp[0], mid, 0.007, 0.007, t >= 3 ? metal : darker(color, 0.35), { seg: 4, shine: t >= 3 ? 0.8 : 0 });
@@ -633,19 +698,19 @@ function gearCape3(A, g, t, color, lining, metal0, cls) {
   switch (t) {
     case 1:
       // gerollte Kapuze im Nacken und Schließen vorn an den Schultern
-      W(torus3(0.17, 0.05, Math.PI * 1.1, 5, 12), darker(color, 0.1), { p: [0, 0.02, -0.03], r: [Math.PI / 2 - 0.3, 0, Math.PI * 0.95], shade: 0.2 });
+      if (!fur) W(torus3(0.17, 0.05, Math.PI * 1.1, 5, 12), darker(color, 0.1), { p: [0, 0.02, -0.03], r: [Math.PI / 2 - 0.3, 0, Math.PI * 0.95], shade: 0.2 });
       for (const sx of [-1, 1]) W(ball(8), metal, { p: [sx * 0.17, 0, 0.1], s: [0.032, 0.032, 0.02], shine: 1 });
       break;
     case 2:
-      // Fellkragen
-      for (let k = 0; k < 9; k++) {
+      // Fellkragen (der Schamane trägt seinen eigenen)
+      if (!fur) for (let k = 0; k < 9; k++) {
         const a = Math.PI * (0.15 + (k / 8) * 0.7);
         W(ball(6), k % 2 ? '#8a6a4a' : '#a8885a', { p: [Math.cos(a) * 0.2, 0.03, -Math.sin(a) * 0.16 + 0.02], s: [0.06, 0.05, 0.06], shade: 0.2 });
       }
       break;
     case 3:
       // Rückenkamm aus Dornen die Mitte hinunter
-      for (let k = 0; k < 4; k++) coneAlong(W, horn3(1, 0.3, 5), capeAt3(spec, 0.5, 0.12 + k * 0.2, -0.005), [0, 0.4, -1], 0.07 - k * 0.008, 0.06, '#1a1212', { shine: 0.5 });
+      for (let k = 0; k < 4; k++) coneAlong(W, horn3(1, 0.3, 5), capeAt3(spec, 0.5, (heavy ? 0.3 : 0.12) + k * (heavy ? 0.17 : 0.2), -0.005), [0, 0.4, -1], 0.07 - k * 0.008, 0.06, '#1a1212', { shine: 0.5 });
       break;
     case 4:
       // leuchtender Saum und Seelenfunken
@@ -670,8 +735,8 @@ function gearCape3(A, g, t, color, lining, metal0, cls) {
       const back = capeAt3(spec, 0.5, 0.4, -0.012);
       const Wb = frame3(A, BH.cape, [top[0] + back[0], top[1] + back[1] * fitY, top[2] + back[2]], [0, Math.PI, 0]);
       sun3(Wb, [0, 0, 0], 0.08, 10, GOLD3, GLOW3[7]);
-      W(torus3(0.16, 0.045, Math.PI * 2, 5, 16), '#f4f0e8', { p: [0, 0.03, 0], r: [Math.PI / 2 - 0.15, 0, 0], shade: 0.15 });
-      for (let k = 0; k < 6; k++) {
+      if (!fur) W(torus3(0.16, 0.045, Math.PI * 2, 5, 16), '#f4f0e8', { p: [0, 0.03, 0], r: [Math.PI / 2 - 0.15, 0, 0], shade: 0.15 });
+      if (!fur) for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2;
         W(sphere3(0.008, 6, 4), '#1a1210', { p: [Math.cos(a) * 0.17, 0.05, Math.sin(a) * 0.15] });
       }

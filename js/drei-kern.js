@@ -149,16 +149,20 @@ function toonMat(o = {}) {
 // seit 14.44: Hülle dicht vor der Kamera weglassen. Schwenkte die Schulterkamera beim schnellen Drehen kurz durch ein
 // Haus, eine Mauer oder eine Baumkrone, sah sie von innen nur die dunkle Hülle (die beleuchteten Flächen zeigen nach
 // außen und fehlen von innen) – das war das schwarze Flackern. Unter 1,4 Einheiten Tiefe wird die Hülle verworfen.
-function outlineMat(width, skinning) {
+// bias (seit 16.04, Figuren): die Hülle liegt in der Tiefe um bias Modelleinheiten hinter der Fläche (nur die Tiefe, die
+// Bildlage bleibt). Über eng anliegenden Lagen (Gurt auf Brustplatte, Gürtel auf Rock, Rock über Beinschiene) stach die
+// Hülle der unteren Lage mal durch und mal nicht – zackige, flackernde Linien (Befund B5). So verschwindet sie dort
+// ganz und bleibt am Umriss gegen den Hintergrund und vor weiter entfernten Flächen.
+function outlineMat(width, skinning, bias = 0) {
   const m = new THREE.MeshBasicMaterial({ color: 0x1a1210, side: THREE.BackSide, skinning: !!skinning });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('void main() {', 'varying float vOutZ;\nvoid main() {')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n\ttransformed += normalize(normal) * ${width.toFixed(4)};`)
-      .replace('#include <project_vertex>', '#include <project_vertex>\n\tvOutZ = -mvPosition.z;');
+      .replace('#include <project_vertex>', '#include <project_vertex>\n\tvOutZ = -mvPosition.z;' + (bias > 0 ? `\n\t{ vec4 bz = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - ${bias.toFixed(4)} * length(modelMatrix[0].xyz), 1.0); gl_Position.z = bz.z / bz.w * gl_Position.w; }` : ''));
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vOutZ;\nvoid main() {\n\tif (vOutZ < 1.4) discard;');
   };
-  m.customProgramCacheKey = () => 'outline' + width + (skinning ? 's' : '') + 'n';
+  m.customProgramCacheKey = () => 'outline' + width + (skinning ? 's' : '') + 'n' + bias;
   return m;
 }
 

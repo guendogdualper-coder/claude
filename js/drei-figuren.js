@@ -29,7 +29,9 @@ function rigOf(list) {
 function figLitMat() {
   return addRimShine(toonMat({ skinning: true, emissive: 0x000000 }));
 }
-const figOutline = () => mat3('figOutline', () => outlineMat(0.022, true));
+// seit 16.04 mit Tiefenversatz (outlineMat bias): keine zackigen Linien über eng anliegenden Lagen (Befund B5)
+const FIG_OUTLINE_BIAS3 = 0.02;
+const figOutline = () => mat3('figOutline', () => outlineMat(0.022, true, FIG_OUTLINE_BIAS3));
 const figGlow = () => mat3('figGlow', () => new THREE.MeshBasicMaterial({ vertexColors: true, skinning: true }));
 // unsichtbar im Bild, wirft aber Schatten (die Schattenkarte zeichnet mit eigenem Tiefenmaterial)
 // seit 14.51 beidseitig im Schattendurchgang: einseitige Teile mit echter Form (shadowExact, Drachenflügel) warfen sonst
@@ -373,6 +375,87 @@ function partFrame(at, rot) {
 // Augen mit Lederhaut, Iris (unten heller), Pupille, zwei Glanzpunkten und dickem Lidstrich;
 // Brauen zeigen die Stimmung. Formen: 0 rund, 1 schmal, 2 fröhlich, 3 entschlossen.
 
+// Kopf der Spielfiguren (seit 16.04, Befund B6): statt einer Kugel mit Kiefer- und Kinnkugel ein Kopf aus waagrechten
+// Schnitten – ein leicht eckiges Oval mit flacheren Seiten, flacher Stirn, Wangenknochen und Kinn. Männer kantiger
+// (breiter Kiefer mit Winkel unter den Ohren, eckiges Kinn, Brauenwulst), Frauen weicher (schmales Kinn, höhere
+// Wangen). Im Profil zeichnen sich Nase (face3), Kinn und Hinterkopf ab. Maße in Kopfradien wie beim alten Schädel
+// (0,84 breit, 0,98 hoch, 0,94 tief), damit Helme, Kapuzen und Haare weiter passen; Augen, Mund und Ohren sitzen wie
+// vorher auf der Fläche.
+// Je Schnitt: Höhe, halbe Breite, vorderster und hinterster Punkt (z), Eckigkeit vorn und hinten (2 = Ellipse, mehr =
+// flachere Seiten, weniger = spitzer)
+const HEAD_ROWS3 = {
+  m: [
+    [0.98, 0, 0, 0, 2, 2], [0.947, 0.217, 0.243, -0.243, 2, 2], [0.849, 0.42, 0.46, -0.47, 2, 2], [0.693, 0.594, 0.63, -0.665, 2.1, 2],
+    [0.49, 0.727, 0.78, -0.82, 2.3, 2.05], [0.3, 0.8, 0.87, -0.91, 2.6, 2.1], [0.15, 0.825, 0.91, -0.94, 2.8, 2.15], [-0.05, 0.835, 0.9, -0.93, 2.8, 2.2],
+    [-0.25, 0.8, 0.9, -0.86, 2.7, 2.3], [-0.45, 0.735, 0.89, -0.73, 2.6, 2.5], [-0.62, 0.65, 0.86, -0.52, 2.6, 2.7], [-0.78, 0.49, 0.81, -0.18, 2.8, 2.4],
+    [-0.9, 0.32, 0.75, 0.12, 3.0, 2.2], [-1.0, 0.19, 0.62, 0.3, 3.0, 2], [-1.05, 0, 0.47, 0.47, 2, 2]
+  ],
+  w: [
+    [0.98, 0, 0, 0, 2, 2], [0.947, 0.215, 0.243, -0.243, 2, 2], [0.849, 0.415, 0.46, -0.47, 2, 2], [0.693, 0.59, 0.635, -0.665, 2.05, 2],
+    [0.49, 0.72, 0.79, -0.82, 2.2, 2.05], [0.3, 0.79, 0.875, -0.91, 2.4, 2.1], [0.15, 0.815, 0.905, -0.94, 2.5, 2.15], [-0.05, 0.825, 0.9, -0.93, 2.5, 2.2],
+    [-0.22, 0.795, 0.9, -0.86, 2.4, 2.2], [-0.42, 0.69, 0.89, -0.73, 2.2, 2.2], [-0.6, 0.55, 0.855, -0.52, 1.95, 2.2], [-0.75, 0.39, 0.8, -0.2, 1.8, 2.1],
+    [-0.87, 0.25, 0.72, 0.1, 1.8, 2], [-0.95, 0.135, 0.61, 0.28, 1.9, 2], [-0.99, 0, 0.47, 0.47, 2, 2]
+  ]
+};
+// Wangenknochen: Höhe, Breite (Höhe), Winkel von vorn, Breite (Winkel), Stärke – bei Frauen höher und voller
+const HEAD_CHEEK3 = { m: [-0.2, 0.13, 0.95, 0.3, 0.03], w: [-0.22, 0.14, 0.85, 0.32, 0.045] };
+// Schnitt an der Stelle s (0 … Zahl der Schnitte − 1), glatt zwischen den Stützstellen (Catmull-Rom)
+function headRow3(rows, s) {
+  const i = Math.max(0, Math.min(rows.length - 2, Math.floor(s)));
+  const t = s - i;
+  const p0 = rows[Math.max(0, i - 1)];
+  const p1 = rows[i];
+  const p2 = rows[i + 1];
+  const p3 = rows[Math.min(rows.length - 1, i + 2)];
+  return p1.map((b, k) => {
+    const a = p0[k];
+    const c = p2[k];
+    const d = p3[k];
+    return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  });
+}
+// Punkt auf dem Kopf: s Höhe (Schnitt), th Winkel um die Hochachse (0 vorn, π/2 zur Seite +x). Mit Maske (Ninja) bleibt
+// das Untergesicht unter dem Maskentuch.
+function headPoint3(sex, s, th, masked) {
+  const [y, a, f, b, pf, pb] = headRow3(HEAD_ROWS3[sex], s);
+  const zc = (f + b) / 2;
+  const sn = Math.sin(th);
+  const cs = Math.cos(th);
+  const p = cs >= 0 ? pf : pb;
+  let x = a * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / p);
+  let z = zc + (cs >= 0 ? f - zc : zc - b) * Math.sign(cs) * Math.pow(Math.abs(cs), 2 / p);
+  const [cy, cw, ca, caw, ck] = HEAD_CHEEK3[sex];
+  const ang = Math.abs(Math.atan2(sn, cs));
+  const bump = ck * Math.exp(-(((y - cy) / cw) ** 2)) * Math.exp(-(((ang - ca) / caw) ** 2));
+  x += sn * bump;
+  z += cs * bump;
+  if (masked && z > 0 && y < 0) z = Math.min(z, 0.997 * Math.sqrt(Math.max(0, 1 - (x / 0.977) ** 2 - (y / 1.028) ** 2)));
+  return [x, y, z];
+}
+function ovalHeadGeo3(sex, masked) {
+  const NU = lodSeg3(24, 10);
+  const NV = lodSeg3(22, 10);
+  return geo3(`ohead${sex},${masked ? 1 : 0},${NU},${NV}`, () => {
+    const n = HEAD_ROWS3[sex].length - 1;
+    const pos = [...headPoint3(sex, 0, 0, masked)];
+    for (let j = 1; j < NV; j++) for (let i = 0; i < NU; i++) pos.push(...headPoint3(sex, (j / NV) * n, (i / NU) * Math.PI * 2, masked));
+    pos.push(...headPoint3(sex, n, 0, masked));
+    const ring = (j, i) => 1 + (j - 1) * NU + (i % NU);
+    const bottom = 1 + (NV - 1) * NU;
+    const idx = [];
+    for (let i = 0; i < NU; i++) {
+      idx.push(0, ring(1, i), ring(1, i + 1));
+      for (let j = 1; j < NV - 1; j++) idx.push(ring(j, i), ring(j + 1, i), ring(j + 1, i + 1), ring(j, i), ring(j + 1, i + 1), ring(j, i + 1));
+      idx.push(ring(NV - 1, i), bottom, ring(NV - 1, i + 1));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
 function face3(A0, hb, hc, hr, o) {
   // Gesichtsteile ohne Umriss (sonst kritzelige Ränder um Augen und Mund)
   const A = (g, c, oo) => A0(g, c, oo.mat ? oo : Object.assign(oo, { mat: 'face' }));
@@ -441,7 +524,11 @@ function face3(A0, hb, hc, hr, o) {
       A(roundBox(hr * 0.35, hr * 0.1, hr * 0.065, hr * 0.035), brow, { bone: hb, p: [ex + sx * hr * 0.01, eyeY + hr * 0.27, ez + hr * 0.0], r: [0, 0, sx * 0.14] });
     } else A(roundBox(hr * 0.26, hr * (o.male ? 0.065 : o.female ? 0.035 : 0.045), hr * 0.05, hr * 0.02), stern ? ink : brow, { bone: hb, p: [ex, eyeY + hr * (stern ? 0.3 : 0.36), ez + hr * 0.0], r: [0, 0, stern ? sx * 0.42 : -sx * 0.12] });
   }
-  if (o.blush !== false && !o.glowEyes) for (const sx of [-1, 1]) A(ball(8), '#f2988a', { bone: hb, p: [hc[0] + sx * hr * 0.58, eyeY - hr * 0.3, hc[2] + f * 0.84], s: [hr * 0.14, hr * 0.07, hr * 0.05] });
+  // seit 16.04 beim Kopf der Spielfiguren höher auf den Wangenknochen und auf der Fläche (vorher schwebte sie davor)
+  if (o.blush !== false && !o.glowEyes) for (const sx of [-1, 1]) {
+    if (o.oval) A(ball(8), '#f2988a', { bone: hb, p: [hc[0] + sx * hr * 0.48, eyeY - hr * 0.22, hc[2] + hr * 0.755], r: [0, sx * 0.35, 0], s: [hr * 0.12, hr * 0.065, hr * 0.035] });
+    else A(ball(8), '#f2988a', { bone: hb, p: [hc[0] + sx * hr * 0.58, eyeY - hr * 0.3, hc[2] + f * 0.84], s: [hr * 0.14, hr * 0.07, hr * 0.05] });
+  }
   if (!o.noMouth) {
     if (o.beastEyes) {
       // breites, zähnefletschendes Maul
@@ -456,7 +543,7 @@ function face3(A0, hb, hc, hr, o) {
       // Männer: kräftigere Nase mit Rücken, dazu ein angedeutetes Kinn
       A(ball(8), darker(o.skin || '#e9c6a1', 0.08), { bone: hb, p: [hc[0], hc[1] - hr * 0.2, hc[2] + f * 1.02], s: [hr * 0.07, hr * 0.13, hr * 0.07] });
       A(sphere3(hr * 0.07, 8, 6), darker(o.skin || '#e9c6a1', 0.12), { bone: hb, p: [hc[0], hc[1] - hr * 0.28, hc[2] + f * 1.04] });
-      if (!o.beard) A(ball(8), darker(o.skin || '#e9c6a1', 0.04), { bone: hb, p: [hc[0], hc[1] - hr * 0.62, hc[2] + f * 0.86], s: [hr * 0.2, hr * 0.1, hr * 0.1] });
+      if (!o.beard && !o.oval) A(ball(8), darker(o.skin || '#e9c6a1', 0.04), { bone: hb, p: [hc[0], hc[1] - hr * 0.62, hc[2] + f * 0.86], s: [hr * 0.2, hr * 0.1, hr * 0.1] });
     } else A(sphere3(hr * 0.055, 8, 6), darker(o.skin || '#e9c6a1', 0.1), { bone: hb, p: [hc[0], hc[1] - hr * 0.24, hc[2] + f * 1.03] });
   }
   // Gesichtszeichen: 1 Sommersprossen, 2 Narbe, 3 Kriegsbemalung
@@ -1339,15 +1426,19 @@ function humanoid3(b, c, P) {
   const HF = c.headForm || {};
   const hw = belly ? 1 : (c.oval ? 0.84 : 0.86) * (HF.w || 1);
   const hh = belly ? 0.93 : 0.98 * (HF.h || 1);
-  A(ball(18), c.skin, { bone: hb, p: hc, s: [hr * hw, hr * hh, hr * (belly ? 0.96 : 0.94)], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
+  // seit 16.04 Spielfiguren (c.oval): Kopf aus einem Stück (ovalHeadGeo3) statt Schädel-, Kiefer- und Kinnkugel
+  if (c.oval && !belly) A(ovalHeadGeo3(fem ? 'w' : 'm', !!c.masked), c.skin, { bone: hb, p: hc, s: [hr * (HF.w || 1), hr * (HF.h || 1), hr], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
+  else A(ball(18), c.skin, { bone: hb, p: hc, s: [hr * hw, hr * hh, hr * (belly ? 0.96 : 0.94)], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
   // mit Maske sitzt das Tuch auf dem Kiefer statt darin
   const jw = (c.jaw || 1) * (HF.jaw || 1);
-  if (!belly) {
+  if (c.oval && !belly) {
+    // Kiefer und Kinn sind Teil von ovalHeadGeo3
+  } else if (!belly) {
     A(ball(14), c.skin, { bone: hb, p: [hc[0], hc[1] - hr * 0.36, hc[2] + hr * (c.masked ? 0.07 : 0.1)], s: [hr * 0.86 * hw * jw, hr * 0.66, hr * 0.78] });
     A(ball(10), c.skin, { bone: hb, p: [hc[0], hc[1] - hr * (0.82 + (HF.chin || 0)), hc[2] + hr * 0.3], s: [hr * 0.37 * hw * jw, hr * 0.27, hr * 0.37] });
   } else A(ball(14), c.skin, { bone: hb, p: [hc[0], hc[1] - hr * 0.28 * jw, hc[2] + hr * (c.masked ? 0.08 : 0.12)], s: [hr * 0.86 * jw, hr * 0.62 * jw, hr * 0.8] });
   // seit 14.53: Männer mit kantigerem Kiefer (zwei Kieferwinkel unter den Ohren)
-  if (c.squareJaw && !c.masked) for (const sx of [-1, 1]) A(ball(10), c.skin, { bone: hb, p: [hc[0] + sx * hr * 0.44 * hw, hc[1] - hr * 0.46, hc[2] + hr * 0.26], s: [hr * 0.3, hr * 0.27, hr * 0.36] });
+  if (c.squareJaw && !c.masked && !c.oval) for (const sx of [-1, 1]) A(ball(10), c.skin, { bone: hb, p: [hc[0] + sx * hr * 0.44 * hw, hc[1] - hr * 0.46, hc[2] + hr * 0.26], s: [hr * 0.3, hr * 0.27, hr * 0.36] });
   // Ohren sitzen am (seit 15.38 schmaleren) Schädel
   if (!c.noEars) for (const sx of [-1, 1]) {
     if (c.pointEars) A(horn3(hr * 0.55, hr * 0.14, 6), c.skin, { bone: hb, p: [hc[0] + sx * hr * (hw - 0.1), hc[1], hc[2]], r: [0, 0, -sx * 1.25] });
@@ -1862,6 +1953,8 @@ function playerConfig3(p) {
     c.hair = { style: ap.hair || 0, color: hairOf(ap) };
   }
   const mask = p.classId === 'ninja' && ap.helm !== 0;
+  // seit 16.04: das Untergesicht bleibt unter dem Maskentuch (ovalHeadGeo3)
+  if (mask) c.masked = true;
   // seit 13.18: Spielfiguren größer und erwachsener – kleinerer Kopf, längere Beine und Arme (docs/charakter-design-v2.md)
   // seit 14.53: gewählte Körpergröße (look.gr, 90–110 %); Reittier, Drache und Namensschild richten sich nach model.scale
   // seit 16.01: Figur größer (1,14 → 1,28), Kopf kleiner, Beine und Arme länger – etwa 3,6 statt 3,2 Köpfe hoch, damit
