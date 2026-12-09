@@ -14,6 +14,7 @@ Umgesetzt in drei Paketen, jedes einzeln getestet und veröffentlicht:
 | 3 | 15.78 | PvP-Saisons, Events (Winterfest, Doppel-EP-Wochenenden), Bonus für weitere Charaktere (Abschnitte 11–14); Gildenstufen, Gildenboss und Grenzschlacht folgen (Abschnitt 15) |
 | 4 | 16.06 | Monsterbuch (Abschnitt 16, `docs/monsterbuch.md`); die übrigen sechs Ideen folgen einzeln |
 | 5 | 16.07 | Schatzkarten (Abschnitt 16, `docs/schatzkarten.md`) |
+| 6 | 16.08 | Haustier-Expeditionen (Abschnitt 16, `docs/haustier-expeditionen.md`) |
 
 Ausrüstung, Schmied, Prägungen und Veredler auf Stufe 80: `docs/endgame-80.md`.
 
@@ -275,7 +276,7 @@ Sieben Ideen, einzeln umgesetzt, die kleinen zuerst:
 |---|---|---|
 | Monsterbuch: Seite je Monsterart, 10/100/500 Siege, Bonus gegen die Familie, Titel je Kapitel | klein | 16.06, `docs/monsterbuch.md` |
 | Schatzkarten: Kartenfetzen von Stufe-80-Monstern, Stelle finden, Truhe ausgraben (Wächter, selten ein Gewölbe) | eher klein | 16.07, `docs/schatzkarten.md` |
-| Haustier-Expeditionen: Haustier 1, 4 oder 8 Stunden losschicken, auch offline | klein bis mittel | offen |
+| Haustier-Expeditionen: Haustier 1, 4 oder 8 Stunden losschicken, auch offline | klein bis mittel | 16.08, `docs/haustier-expeditionen.md` |
 | Meisterprüfung je Weg: schwere Solo-Prüfung, Waffen-Aussehen und Titel | mittel | offen |
 | Boss-Ansturm: alle Endbosse hintereinander auf Zeit, Wochen-Bestenliste je Klasse | mittel | offen |
 | Ruf bei den vier Lagern: Rezepte, Aussehen-Teile, ein Haustier und Titel | mittel | offen |
