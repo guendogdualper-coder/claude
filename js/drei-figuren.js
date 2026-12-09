@@ -345,9 +345,13 @@ function tameCol3(col) {
 const SMALL3_MAX = 0.05;
 const _smlS3 = new THREE.Vector3();
 const _smlV3 = new THREE.Vector3();
+// seit 16.05 auch alles mit noOutline (Gurte, Nähte, Bänder, Gürtel und Schnallen, Abschnitt 4.8 der Überarbeitung):
+// es liegt flach auf einer anderen Fläche, deren Umriss schon die Form zeigt. Die Farbe wird vorher wie bei allen
+// Ausrüstungsteilen gedämpft (tameAdder3 läuft außen herum)
 function smallNoOutline3(A) {
   return (geo, color, o = {}) => {
     if ((o.mat && o.mat !== 'lit') || !geo) return A(geo, color, o);
+    if (o.noOutline) return A(geo, color, Object.assign({}, o, { mat: 'face' }));
     if (!geo.boundingBox) geo.computeBoundingBox();
     geo.boundingBox.getSize(_smlV3);
     _smlS3.setFromMatrixScale(partMatrix(o));
@@ -1203,22 +1207,31 @@ function humanoid3(b, c, P) {
       if (!c.tassets && !c.featherTassets && !c.coat3) for (const sz of [1, -1]) A(roundBox(0.17, 0.14, 0.025, 0.012), c.flap || c.skirt || darker(c.torso, 0.18), { bone: BH.hips, p: [0, skY(hipY - 0.1), sz * 0.24 * bk * (fem ? 1.06 : 1) * skX], r: [-sz * 0.26, 0, 0], s: [1, skS, 1], shade: 0.25 });
     }
   }
-  // Gürtel mit Schnalle und Tasche
+  // Gürtel mit Schnalle und Tasche. Spielfiguren (seit 16.05, Abschnitt 4.5 und 4.8 der Überarbeitung): flacheres
+  // Band ohne Umriss (Innenkante bleibt, die Außenkante liegt näher am Körper), keine Tasche vorn an der Hüfte – das
+  // dicke Band stand vor Rock und Robe und schnitt in die Waffenhand; beltZ (Schnalle der Ausrüstung) folgt dem Band
+  const beltFlat = !!c.oval && !belly;
+  const beltT0 = 0.03 * (c.wideBelt ? 1.6 : 1);
+  const beltT = beltFlat ? beltT0 * 0.72 : beltT0;
+  const beltR = (belly ? 0.41 : 0.21) - beltT0 + beltT;
+  const beltW = fem ? 1.08 : 1;
+  const beltFront = (beltR + beltT) * 0.86 * bk * beltW;
+  const sashT = c.oval ? 0.034 : 0.045;
+  const sashR = 0.215 - 0.045 + sashT;
   if (c.belt) {
     const by = hipY + (belly ? 0.06 : 0.02);
-    const bw = fem ? 1.08 : 1;
-    A(torus3(belly ? 0.41 : 0.21, 0.03 * (c.wideBelt ? 1.6 : 1), Math.PI * 2, 5, 20), c.belt, { bone: BH.hips, p: [0, by, 0], r: [Math.PI / 2, 0, 0], s: [bk * bw, 0.86 * bk * bw, c.wideBelt ? 1.4 : 1] });
+    A(torus3(beltR, beltT, Math.PI * 2, 5, 20), c.belt, { bone: BH.hips, p: [0, by, 0], r: [Math.PI / 2, 0, 0], s: [bk * beltW, 0.86 * bk * beltW, (c.wideBelt ? 1.4 : 1) * (beltFlat ? 1.3 : 1)], noOutline: beltFlat });
     // die Schnalle kommt bei angelegtem Gürtel aus der Ausrüstung (drei-ausruestung.js)
     if (!c.noBuckle) {
-      A(roundBox(c.wideBelt ? 0.12 : 0.08, c.wideBelt ? 0.1 : 0.065, 0.03, 0.012), c.buckle || '#c9a35a', { bone: BH.hips, p: [0, by, (belly ? 0.36 : 0.185) * bk], shine: 1 });
-      if (c.wideBelt) A(ball(8), darker(c.buckle || '#c9a35a', 0.2), { bone: BH.hips, p: [0, by, 0.2 * bk], s: [0.035, 0.035, 0.02], shine: 1 });
+      A(roundBox(c.wideBelt ? 0.12 : 0.08, c.wideBelt ? 0.1 : 0.065, 0.03, 0.012), c.buckle || '#c9a35a', { bone: BH.hips, p: [0, by, beltFlat ? beltFront + 0.002 : (belly ? 0.36 : 0.185) * bk], shine: 1, noOutline: beltFlat });
+      if (c.wideBelt) A(ball(8), darker(c.buckle || '#c9a35a', 0.2), { bone: BH.hips, p: [0, by, beltFlat ? beltFront + 0.017 : 0.2 * bk], s: [0.035, 0.035, 0.02], shine: 1 });
     }
-    if (c.pouch !== false) A(roundBox(0.085, 0.09, 0.06, 0.025), c.pouch || darker(c.belt, 0.1), { bone: BH.hips, p: [-0.15, by - 0.06, 0.12], r: [0, 0.6, 0] });
+    if (c.pouch !== false && !beltFlat) A(roundBox(0.085, 0.09, 0.06, 0.025), c.pouch || darker(c.belt, 0.1), { bone: BH.hips, p: [-0.15, by - 0.06, 0.12], r: [0, 0.6, 0] });
   }
   if (c.sash) {
-    A(torus3(0.215, 0.045, Math.PI * 2, 5, 20), c.sash, { bone: BH.hips, p: [0, hipY + 0.06, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.86, 1] });
+    A(torus3(sashR, sashT, Math.PI * 2, 5, 20), c.sash, { bone: BH.hips, p: [0, hipY + 0.06, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.86, c.oval ? 1.3 : 1], noOutline: !!c.oval });
     for (const x of [-0.08, 0.06]) {
-      A(roundBox(0.06, 0.13, 0.008, 0.004), '#efe6cc', { bone: BH.hips, p: [x, hipY - 0.06, 0.2], r: [0.1, 0, x * 2] });
+      A(roundBox(0.06, 0.13, 0.008, 0.004), '#efe6cc', { bone: BH.hips, p: [x, hipY - 0.06, 0.2], r: [0.1, 0, x * 2], noOutline: true });
       A(roundBox(0.012, 0.09, 0.01, 0.004), '#b33a2c', { bone: BH.hips, p: [x, hipY - 0.06, 0.206], r: [0.1, 0, x * 2] });
     }
   }
@@ -1277,8 +1290,9 @@ function humanoid3(b, c, P) {
     for (const sx of [-1, 1]) for (const y of [0.0, 0.12]) A(sphere3(0.014, 6, 4), c.rivet || '#e8c46a', { bone: BH.chest, p: [sx * 0.11, chestY + 0.01 + y, 0.2], shine: 1 });
   }
   if (c.straps) {
-    A(roundBox(0.045, 0.5, 0.42, 0.02), c.straps, { bone: BH.chest, p: [0, chestY + 0.02, 0], r: [0, 0, 0.7] });
-    if (c.crossStraps) A(roundBox(0.045, 0.5, 0.42, 0.02), c.straps, { bone: BH.chest, p: [0, chestY + 0.02, 0], r: [0, 0, -0.7] });
+    // Gurte liegen auf Rumpf und Harnisch: seit 16.05 ohne eigenen Umriss (noOutline)
+    A(roundBox(0.045, 0.5, 0.42, 0.02), c.straps, { bone: BH.chest, p: [0, chestY + 0.02, 0], r: [0, 0, 0.7], noOutline: true });
+    if (c.crossStraps) A(roundBox(0.045, 0.5, 0.42, 0.02), c.straps, { bone: BH.chest, p: [0, chestY + 0.02, 0], r: [0, 0, -0.7], noOutline: true });
   }
   if (c.necklace) for (let k = -2; k <= 2; k++) A(horn3(0.06, 0.018, 5), '#f4ecd8', { bone: BH.chest, p: [k * 0.05, shY - 0.04, 0.17 - Math.abs(k) * 0.02], r: [Math.PI, 0, 0] });
   if (c.beads) for (let k = 0; k < 9; k++) {
@@ -1487,7 +1501,7 @@ function humanoid3(b, c, P) {
     hipY, chestY, shY, shX, neckY, hipX, legR, legLen, armLen, armR, hc, hr, bk, belly, female: fem, male: man, spin, robeFit, skirtFit, oval: !!c.oval,
     cuirass: !!c.cuirass, greaves: !!c.greaves, footZ0, footZ1, shoe: shoeP,
     beltY: c.sash ? hipY + 0.06 : hipY + (belly ? 0.06 : 0.02),
-    beltZ: (c.sash ? 0.235 : c.wideBelt ? 0.228 : belly ? 0.4 : 0.212) * bk
+    beltZ: c.sash ? (c.oval ? (sashR + sashT) * 0.86 + 0.011 : 0.235) * bk : beltFlat && c.belt ? beltFront + 0.006 * bk : (c.wideBelt ? 0.228 : belly ? 0.4 : 0.212) * bk
   };
   // Magier (seit 8.6): kurzes Schultercape (Männer) mit Silberrand und Schließe, hoher steifer Stehkragen
   if (c.capelet) {
@@ -1696,9 +1710,10 @@ function bowStringBones3(tier, handR, bones) {
 // Hüfte; die Hand dreht so weit, dass Brust- und Armbewegung ausgeglichen werden (der Bogen schwankt beim Gehen nicht
 // wild mit). up: Richtung des oberen Wurfarms, str: Richtung vom Griff zur Sehne (x zur Figur, y hoch, z nach vorn).
 // Beim Schuss dreht bowString3 die Hand aus dieser Haltung weich aufs Ziel und am Ende wieder zurück.
+// seit 16.05 der Arm weiter abgespreizt (z −0,34 statt −0,2): der untere Wurfarm steckte im Mantel des Ninja
 const BOW_CARRY3 = {
-  stand: { arm: [-0.22, 0, -0.2], up: [0.02, 0.62, 1], str: [0.55, 1, -0.25] },
-  walk: { arm: [-0.18, 0, -0.22], up: [0, 0.5, 1], str: [0.55, 1, -0.2], swing: 0.12 },
+  stand: { arm: [-0.22, 0, -0.34], up: [0.02, 0.62, 1], str: [0.55, 1, -0.25] },
+  walk: { arm: [-0.18, 0, -0.34], up: [0, 0.5, 1], str: [0.55, 1, -0.2], swing: 0.12 },
   ride: { arm: [-0.75, 0, -0.32], up: [0.12, 1, 0.42], str: [0.35, 0.1, -1] }
 };
 const _bcX = new THREE.Vector3();
@@ -1708,10 +1723,11 @@ const _bcM = new THREE.Matrix4();
 const _bcQ = new THREE.Quaternion();
 const _bcP = new THREE.Quaternion();
 let _bcHoldInv = null;
-function bowCarry3(B, mode, w = 0) {
+// ab: zusätzlicher Abstand des Arms vom Körper (seit 16.05 für Frauen, der Bogen streifte sonst den Rock)
+function bowCarry3(B, mode, w = 0, ab = 0) {
   const C = BOW_CARRY3[mode];
   const sw = C.swing ? Math.sin(w) : 0;
-  B[BH.armR].rotation.set(C.arm[0] + sw * (C.swing || 0), C.arm[1], C.arm[2]);
+  B[BH.armR].rotation.set(C.arm[0] + sw * (C.swing || 0), C.arm[1], C.arm[2] - ab);
   // Achsen des Bogens: y oberer Wurfarm, x Bauch (von der Sehne weg), z senkrecht zur Bogenebene
   _bcY.set(C.up[0], C.up[1] + sw * 0.08, C.up[2]).normalize();
   _bcX.set(-C.str[0], -C.str[1], -C.str[2]);
@@ -1748,20 +1764,30 @@ const IDLE_WRIST3 = { sword: 1.0, axe: 0.7, greatsword: 0.9, greataxe: 0.5 };
 const REST_DIR3 = {
   sword: [0.1, 0.5, 0.86], sword2: [0.16, 0.42, 0.89], axe: [0.08, -0.35, 0.93], axe2: [0.16, -0.5, 0.85],
   greataxe: [0.08, -0.35, 0.93], greataxe2: [0.16, -0.5, 0.85], greatsword: [0.14, -0.66, 0.74], greatsword2: [0.2, -0.62, 0.76],
-  dagger: [-0.47, 0.57, -0.67], fan: [-0.2, -0.85, -0.45]
+  dagger: [-0.47, 0.57, -0.67], fan: [-0.42, -0.8, 0.1]
 };
-const REST_ARM3 = { sword: [-0.3, 0.2], axe: [-0.2, 0.16], greataxe: [-0.2, 0.16], greatsword: [-0.2, 0.16], dagger: [-0.5, 0.2], fan: [-0.1, 0.1] };
-// Zweihänder allein (seit 15.02): beide Hände am Griff, die Klinge gesenkt vor dem Körper
-const REST_TWO3 = { arm: [-0.4, 0.12], dir: [0.3, -0.84, 0.45] };
+// seit 16.05 der Fächer weiter vom Körper, nach außen statt nach hinten geneigt und mit kürzerem Griff (Griffknauf und
+// Gelenk zeigten schräg in Schärpe und Hüfte, Rippen und Blatt lagen hinten in der Robe, tools/figuren-pruefbilder.js);
+// von vorn sieht man dadurch seine Fläche neben dem Bein statt der Kante – um die eigene Achse gedreht ging er vorn in
+// die Robe. Frauen halten den Arm wegen der breiteren Hüfte etwas weiter ab (REST_FEM3)
+const REST_ARM3 = { sword: [-0.3, 0.2], axe: [-0.2, 0.16], greataxe: [-0.2, 0.16], greatsword: [-0.2, 0.16], dagger: [-0.5, 0.2], fan: [-0.1, 0.36] };
+const REST_FEM3 = { sword: 0.08, axe: 0.24, greataxe: 0.24, greatsword: 0.08, dagger: 0.08, fan: 0.08 };
+// Zweihänder allein (seit 15.02): beide Hände am Griff, die Klinge gesenkt vor dem Körper; walkTw (seit 16.05): beim
+// Gehen in einer Hand um die Klinge gedreht, die Parierstange liegt dann vor und hinter der Hüfte statt quer in Rock
+// und Hüfte (Prüfwerkzeug tools/figuren-pruefbilder.js)
+const REST_TWO3 = { arm: [-0.4, 0.12], dir: [0.3, -0.84, 0.45], walkTw: 1.57 };
 const _rhA = new THREE.Vector3();
 const _rhD = new THREE.Vector3();
 const _rhQ = new THREE.Quaternion();
+const _rhT = new THREE.Quaternion();
 const _rhE = new THREE.Euler();
-function restHand3(hand, kind, left, d, k) {
+function restHand3(hand, kind, left, d, k, tw = 0) {
   const h = WEAPON_HOLD[kind];
   _rhA.set(0, 1, 0).applyEuler(_rhE.set(h[0], left ? -h[1] : h[1], left ? -h[2] : h[2]));
   _rhD.set(left ? -d[0] : d[0], d[1], d[2]).normalize();
-  hand.quaternion.slerp(_rhQ.setFromUnitVectors(_rhA, _rhD), k);
+  _rhQ.setFromUnitVectors(_rhA, _rhD);
+  if (tw) _rhQ.premultiply(_rhT.setFromAxisAngle(_rhD, left ? -tw : tw));
+  hand.quaternion.slerp(_rhQ, k);
 }
 
 // --- Spielerfiguren ---------------------------------------------------------------------------------
@@ -7310,6 +7336,13 @@ function lifeHands3(p, kind, o = {}) {
   o.portrait = false;
   return o;
 }
+// Stab, Zepter und Sense beim Gehen (seit 16.05): Arm (x vor, z seitlich), Hand (x, z) und Ellbogen wie im Stand
+const WALK_CARRY3 = {
+  rod: { arm: [-0.26, -0.36], hand: [0.04, 0.3], el: 0.85 },
+  staff: { arm: [-0.14, -0.3], hand: [-0.06, 0.14], el: 0.3 },
+  skullstaff: { arm: [-0.14, -0.3], hand: [-0.06, 0.14], el: 0.3 },
+  scythe: { arm: [-0.14, -0.32], hand: [-0.06, 0.2], el: 0.3 }
+};
 // mode: 'stand' | 'walk' | 'ride' | 'act'; o: lifeHands3 und portrait (Figurenbild), onDragon, bowDraw
 function life3(a, p, t, dt, mode, o) {
   const J = a.model.joints;
@@ -7400,8 +7433,8 @@ function life3(a, p, t, dt, mode, o) {
         to(hR, 0.04, 0.3);
         eT[1] = 0.85;
       } else if (kind === 'staff' || kind === 'skullstaff') {
-        // Nekromant: Stab neben sich aufgestützt
-        to(armR, -0.14, -0.26);
+        // Nekromant: Stab neben sich aufgestützt (Frauen seit 16.05 etwas weiter außen, der Fuß des Stabs streifte den Saum)
+        to(armR, -0.14, fem ? -0.34 : -0.26);
         to(hR, -0.06, 0.14);
         eT[1] = 0.3;
       }
@@ -7457,6 +7490,17 @@ function life3(a, p, t, dt, mode, o) {
     head.rotation.y += sn * 0.07 * wk;
     eT[0] = o.freeL ? 0.32 + 0.45 * Math.max(0, -armL.x) : o.shield ? 0.45 : L.el * 0.8;
     eT[1] = kind === 'dagger' ? 0.6 : LIFE_EL3[kind] ? LIFE_EL3[kind][1] : L.el * 0.8;
+    // Stab, Zepter und Sense (seit 16.05) beim Gehen aufrecht wie im Stand und nur leicht mitschwingend – vorher schwang der
+    // Arm sie quer vor Robe und Beine, der Schaft ging durch Saum und Oberschenkel (tools/figuren-pruefbilder.js)
+    const cy = WALK_CARRY3[kind];
+    if (cy && !o.portrait) {
+      const hR = B[BH.handR].rotation;
+      armR.x += (cy.arm[0] + sn * 0.08 - armR.x) * wk;
+      armR.z += (cy.arm[1] - armR.z) * wk;
+      hR.x += (cy.hand[0] - hR.x) * wk;
+      hR.z += (cy.hand[1] - hR.z) * wk;
+      eT[1] = cy.el;
+    }
   } else if (mode === 'ride') {
     // Unterschenkel hängen am Pferd bzw. Drachen herab, Füße in den Bügeln, Hände vorn
     const kn = o.onDragon ? 1.0 : 1.3;
@@ -7706,7 +7750,15 @@ function syncPlayer3(p, dt) {
     if (kind === 'dagger' && !(p.equipment && p.equipment.schild && !isOffhand(p.equipment.schild))) B[BH.armL].rotation.set(sw < 0.5 ? -1.2 : -2.0 + sw, 0, 0.2);
   } else if (!p.moving && !p.riding) {
     // Ruhehaltung mit der Waffe
-    if (kind === 'scythe') B[BH.armL].rotation.set(-0.5, 0, 0.35);
+    if (kind === 'scythe') {
+      B[BH.armL].rotation.set(-0.5, 0, 0.35);
+      // seit 16.05 bei Frauen der Sensenarm etwas weiter vom Körper und die Hand gegengedreht, damit der Stiel senkrecht
+      // bleibt – er ging sonst durch die weitere Robe (tools/figuren-pruefbilder.js)
+      if (a.model.joints && a.model.joints.fem) {
+        B[BH.armR].rotation.z = Math.min(B[BH.armR].rotation.z, -0.36);
+        B[BH.handR].rotation.z += 0.18;
+      }
+    }
     // Ninja mit Dolchen (seit 13.20): Kampfstand im Rückhandgriff – Hände leicht vor dem Körper,
     // die Klingen liegen am Unterarm und zeigen nach hinten
     if (kind === 'dagger') {
@@ -7731,29 +7783,51 @@ function syncPlayer3(p, dt) {
     const d = two ? REST_TWO3.dir : (dual && REST_DIR3[kind + '2']) || REST_DIR3[kind];
     if (two && !p.moving) {
       const br = Math.sin(game.time * 2.2) * 0.02;
-      B[BH.armR].rotation.set(REST_TWO3.arm[0] + br, 0, REST_TWO3.arm[1]);
-      B[BH.armL].rotation.set((REST_TWO3.arm[0] + br) * 0.95, 0, REST_TWO3.arm[1] - 0.62);
+      // seit 16.05 mit den Händen etwas weiter vor dem Körper (Frauen mehr), Parierstange, Griff und Knauf lagen sonst
+      // in Gürtel und Brust
+      const fx = a.model.joints && a.model.joints.fem ? -0.26 : -0.1;
+      B[BH.armR].rotation.set(REST_TWO3.arm[0] + fx + br, 0, REST_TWO3.arm[1]);
+      B[BH.armL].rotation.set((REST_TWO3.arm[0] + fx + br) * 0.95, 0, REST_TWO3.arm[1] - 0.62);
     } else if (!p.moving && REST_ARM3[kind]) {
       const br = Math.sin(game.time * 2.2) * 0.03;
       const ra = REST_ARM3[kind];
-      B[BH.armR].rotation.set(ra[0] + br, 0, -ra[1]);
-      if (dual) B[BH.armL].rotation.set(ra[0] - br, 0, ra[1]);
+      const ab = ra[1] + (a.model.joints && a.model.joints.fem ? REST_FEM3[kind] || 0.08 : 0);
+      B[BH.armR].rotation.set(ra[0] + br, 0, -ab);
+      if (dual) B[BH.armL].rotation.set(ra[0] - br, 0, ab);
     } else if (p.moving) {
-      // der Waffenarm schwingt beim Gehen weniger mit
-      B[BH.armR].rotation.x *= 0.55;
-      if (dual) B[BH.armL].rotation.x *= 0.55;
+      // der Waffenarm schwingt beim Gehen weniger mit; seit 16.05 bleibt er dabei wie im Stand etwas vom Körper weg
+      // (Frauen mit breiterer Hüfte etwas mehr) – vorher gingen Griff, Parierstange und Dolchklingen bei jedem Schritt
+      // durch Hüfte, Rock und Oberschenkel (Prüfwerkzeug tools/figuren-pruefbilder.js)
+      const ab = (REST_ARM3[kind] ? REST_ARM3[kind][1] : 0.16) + (a.model.joints && a.model.joints.fem ? 0.26 : 0.02);
+      B[BH.armR].rotation.x *= 0.45;
+      B[BH.armR].rotation.z = Math.min(B[BH.armR].rotation.z, -ab);
+      if (dual) {
+        B[BH.armL].rotation.x *= 0.45;
+        B[BH.armL].rotation.z = Math.max(B[BH.armL].rotation.z, ab);
+      }
     }
-    restHand3(B[BH.handR], kind, false, d, k);
+    restHand3(B[BH.handR], kind, false, d, k, two ? REST_TWO3.walkTw * wk : 0);
     if (dual) restHand3(B[BH.handL], kind, true, d, k);
   }
   // Bogen (seit 14.20) natürlich in der Hand tragen: in Ruhe, beim Gehen, auf dem Pferd und zu Beginn und Ende eines
   // Schusses (bowString3 blendet daraus aufs Ziel über, darum hier auch während der gezielten Schüsse)
-  if (kind === 'bow' && !posing && (sw < 0 || (!p.riding && BOW_DRAW3[p.swingKind]))) bowCarry3(B, p.riding ? 'ride' : wk > 0.5 ? 'walk' : 'stand', a.wph);
+  if (kind === 'bow' && !posing && (sw < 0 || (!p.riding && BOW_DRAW3[p.swingKind]))) bowCarry3(B, p.riding ? 'ride' : wk > 0.5 ? 'walk' : 'stand', a.wph, !p.riding && a.model.joints && a.model.joints.fem ? 0.1 : 0);
   // Glocke (seit 13.28): außerhalb von Angriffen hält der Schamane sie am Griff leicht vor dem Körper,
   // die Glocke hängt dabei immer senkrecht (Griff oben, Öffnung unten) – auch beim Laufen
   if (kind === 'bell' && !posing && sw < 0 && !p.riding) {
     if (!p.moving) B[BH.armR].rotation.set(BELL_ARM3 + Math.sin(game.time * 2.2) * 0.04, 0, -0.16);
+    else {
+      // seit 16.05 beim Gehen vor und neben dem Körper statt mit dem Arm in die Robe zu schwingen
+      B[BH.armR].rotation.x = BELL_ARM3 * 0.8 + B[BH.armR].rotation.x * 0.25;
+      B[BH.armR].rotation.z = Math.min(B[BH.armR].rotation.z, -0.3);
+    }
     B[BH.handR].rotation.x = BELL_HANG3 - B[BH.armR].rotation.x;
+  }
+  // Schild (seit 16.05): der Schildarm bleibt im Stand und beim Gehen etwas vom Körper weg, sonst schnitt der Schildrand
+  // in Hüfte und Rock (beim Gewichtswechsel im Stand schiebt life3 die Hüfte zur Schildseite)
+  if (rest && p.equipment && p.equipment.schild && !isOffhand(p.equipment.schild) && !isQuiver(p.equipment.schild)) {
+    const fem = a.model.joints && a.model.joints.fem;
+    B[BH.armL].rotation.z = Math.max(B[BH.armL].rotation.z, p.moving ? (fem ? 0.3 : 0.22) : fem ? 0.26 : 0.18);
   }
   // Treffer: kurz nach hinten zucken, rot aufblitzen
   const hurtK = p.hurtAt ? (game.time - p.hurtAt) / 0.28 : 1;

@@ -417,3 +417,129 @@ Noch offen (nächste Teile):
 ![Umhänge von hinten, oben Stufe 80 (Mann), unten Stufe 15 (Frau): Krieger, Schamane, Nekromant, Magier, jeweils vorher und nachher. Farben und Muster der Ausrüstung werden je Bild zufällig gewählt.](figuren-ueberarbeitung/nachher-16-04-umhaenge.jpg)
 
 ![Umrisse an Brustzeichen und Gürtel: Krieger und Schamane, vorher (ohne Tiefenversatz) und nachher](figuren-ueberarbeitung/nachher-16-04-umrisse.jpg)
+
+## 14. Umsetzung: Stand 16.05 (Teil 5)
+
+Umgesetzt sind das Prüfwerkzeug (Abschnitt 5 und die automatische Prüfung aus 4.8), die Haltungen in Ruhe und beim
+Gehen (4.6), Gürtel und Stiefel (4.5) sowie Gurte und Nähte ohne Umriss (4.8). Monster und NPCs bleiben unverändert.
+
+### Prüfwerkzeug `tools/figuren-pruefbilder.js`
+
+Das Werkzeug startet einen eigenen Server auf das Repository (ohne Service Worker, ohne äußere Netzziele) und baut jede
+Figur wie im Spiel: `newCharacter`, Stufe 80, Ausrüstung je Platz mit `makeItem` (Schwert und Axt mit Schild, Bogen mit
+Köcher, feste Farbvariante), `startGame`, Himmelsterrassen, Tag. Namen, Oberfläche, Haustier und Monster sind
+ausgeblendet.
+
+```
+node tools/figuren-pruefbilder.js                                              # alles: Klassen, Mann und Frau, Stufen 0–9, vier Ansichten, beide Kameras
+node tools/figuren-pruefbilder.js --klassen ninja --stufen 9                   # ein Teil schnell ansehen
+node tools/figuren-pruefbilder.js --waffen alle --stufen 9 --nur-pruefung      # nur Dreiecke und Überschneidungen, jede Waffe
+node tools/figuren-pruefbilder.js --klassen krieger --geschlecht w --stufen 9 --haltungen   # Bild jeder geprüften Haltung
+node tools/figuren-pruefbilder.js --root ../alter-stand --stufen 9             # anderer Stand des Spiels (vorher/nachher)
+```
+
+Weitere Schalter: `--ansichten vorne,schraeg,seite,hinten`, `--kamera schulter|normal|beide`, `--plus 9`,
+`--tiefe 0.012`, `--groesse 1280x720`, `--dpr 2`, `--aus <ordner>` (Standard: Temp-Ordner), `--streng` (Rückgabe 1 bei
+Überschneidungen, für Prüfläufe).
+
+Ausgabe: Einzelbilder je Kamera, Stufe und Ansicht, Kontaktbögen (Zeilen Geschlecht, Spalten Klasse und Waffe) mit
+Dreieckszahl und Treffern je Bild, mit `--haltungen` ein Bogen je Figur mit jeder geprüften Haltung, dazu `bericht.txt`
+und `bericht.json`.
+
+- **Dreiecke:** je Netz (lit, face, glow und aura zusammen als „sichtbar“, dazu das Schattenmodell), je Teilgruppe
+  (Kopf, Rumpf, Arme, Beine, Umhang, Schulter, Waffe, Schild) und die zwölf größten Bauteile nach bauender Funktion.
+- **Überschneidungen:** Das Werkzeug baut die Figur ein zweites Mal und merkt sich zu jedem Teil die Funktion, die es
+  gebaut hat (etwa `gearBoots3>nova3` oder `weapon3`). Jedes Teil wird wie auf der Grafikkarte mit seinen
+  Knochengewichten in die Haltung gebracht. Geprüft werden 13 Haltungen: Ruhe an sechs Zeitpunkten (Atmen, Wiegen und
+  Gewichtswechsel aus `life3`), Laufen an vier Zeitpunkten des Schritts und der erste Schlag bei 25, 50 und 80 %.
+  Paare: Kopf gegen Schulterpanzer, Schulterpanzer gegen Rumpf, Waffe gegen Beine, Rumpf und Kopf, Schild gegen Rumpf
+  und Beine, Umhang gegen Beine. Ein Treffer zählt, wenn Ecken oder Flächenmitten eines Teils mehr als 0,012 tief in
+  einem geschlossenen Teil des anderen liegen. Gemeldet werden Klasse, Geschlecht, Waffe, Stufe, beide Teile
+  (Funktion, Knochen, Geometrie), die größte Tiefe, die Zahl der Punkte und je Haltung der tiefste Punkt.
+- **Grenzen:** Ziel einer Überschneidung sind nur geschlossene Teile ab 0,03 Größe (offene Flächen wie das Umhangtuch
+  nicht). Reiten, Fähigkeiten, Ausweichen und Gesten prüft das Werkzeug noch nicht.
+
+### Haltungen in Ruhe und beim Gehen (4.6)
+
+| Waffe | Änderung | Wo im Code |
+|---|---|---|
+| Stab, Zepter, Sense | Beim Gehen aufrecht neben dem Körper wie im Stand und nur leicht mitschwingend. Vorher schwang der Arm sie quer vor Robe und Beine, der Schaft ging durch Saum und Oberschenkel. | `WALK_CARRY3`, `life3` |
+| Bogen | Der Arm hält den Bogen im Stand und beim Gehen weiter vom Körper; er steckte im Gewand des Ninja. | `BOW_CARRY3`, `bowCarry3` |
+| Fächer | Weiter vom Körper und nach außen statt nach hinten geneigt, Griff kürzer. Von vorn sieht man jetzt seine Fläche neben dem Bein statt der Kante (16.03). Mit der alten Neigung lagen Rippen und Blatt hinten in der Robe, Griffknauf und Gelenk in Schärpe und Hüfte; um die eigene Achse gedreht (Kante nach vorn) ging er vorn in die Robe. | `REST_DIR3`, `REST_ARM3`, `weapon3` |
+| Schwert, Dolche, Äxte, Zweihänder | Beim Gehen schwingt der Waffenarm weniger und bleibt wie im Stand etwas vom Körper weg. Griff, Parierstange und Dolchklingen gingen bei jedem Schritt durch Hüfte, Rock und Oberschenkel. | `syncPlayer3` |
+| Zweihänder | Beim Gehen in einer Hand und um die Klinge gedreht: Die Parierstange liegt vor und hinter der Hüfte statt quer in Rock und Hüfte. Im Stand mit beiden Händen etwas weiter vor dem Körper (Frauen mehr); Parierstange und Griff lagen im Gürtel. | `REST_TWO3.walkTw`, `restHand3`, `syncPlayer3` |
+| Glocke | Beim Gehen vor und neben dem Körper statt mit dem Arm in die Robe. | `syncPlayer3` |
+| Schild | Der Schildarm bleibt im Stand und beim Gehen etwas ab. Beim Gewichtswechsel schob sich die Hüfte in den Schildrand. | `syncPlayer3` |
+| Frauen | Wegen breiterer Hüfte, Rock und Robe je Waffe mehr Abstand (Äxte mehr als Klingen), Sense mit gegengedrehter Hand, Stab und Bogen etwas weiter außen. Die Griffwicklung der Äxte liegt enger am Schaft. | `REST_FEM3`, `syncPlayer3`, `life3`, `bowCarry3`, `weapon3` |
+
+### Gürtel, Stiefel und Umrisse (4.5, 4.8)
+
+| Teil | Änderung | Wo im Code |
+|---|---|---|
+| Gürtel | Je Stufe eine Schnalle als einzige große Form: Rahmen im Metall der Stufe, Einlage und höchstens ein Stein (Stufe 0 Stoffknoten, Stufe 4 Kristallring). Drachenkopf, Schädel, Kettenbögen, Federn, Bänder, Splitter, Plättchen und Prismen entfallen. | `gearBelt3` |
+| Gürtelband und Schärpe | Bei Spielfiguren flacher: gleiche Innenkante, die Außenkante liegt näher am Körper. Keine Tasche mehr vorn an der Hüfte. Die Schnalle folgt dem Band. | `humanoid3` (`beltFront`, `beltZ`) |
+| Stiefel | Eine große Form je Stufe (Wickel, Stulpe, Kappe, Schuppe, Leuchtband, Dorn, Flügel, Schiene), die leuchtende Sohle der Stufen 5, 8 und 9 bleibt. Schnürung, Krallenzehen, Edelstein, Seitendorn, Tentakelsporn, Stern am Knie und Strahlen am Knöchel entfallen. | `gearBoots3` |
+| Schwert und Zweihänder Stufe 8 | Die zwei eingerollten Tentakel an der Parierstange entfallen, die hellen Enden reichen nicht mehr über die Stange hinaus. Beide gingen beim Gehen in den Rock. | `weapon3` |
+| Schulter Stufe 0 | Der Riemen um den Oberarm entfällt bei Spielfiguren; am geneigten Panzer lag er schräg und schnitt an der Achsel in Brust und Kragen. | `gearShoulders3` |
+| Umrisse | Ohne eigene Umrisshülle (wie Gesicht und Kleinteile, gleiches Licht, Farbe weiter gedämpft): Linien, Ringe und Bögen auf dem Körper (Nähte, Schnürung, Bänder), Gurte, Gürtelband, Schärpe, Schnallen und Stoffwickel. | `noOutline` in `smallNoOutline3`, `bodyLine3`, `bodyRing3`, `arcAt3` |
+
+### Geprüft
+
+Prüflauf über 66 Figuren (fünf Klassen, Mann und Frau, jede Waffe, Stufen 0, 8 und 9), jede in 13 Haltungen, einmal
+mit dem Stand 16.04 (`--root`) und einmal mit 16.05:
+
+```
+node tools/figuren-pruefbilder.js --waffen alle --stufen 0,8,9 --nur-pruefung
+node tools/figuren-pruefbilder.js --root <stand-16.04> --waffen alle --stufen 0,8,9 --nur-pruefung
+```
+
+| | 16.04 | 16.05 |
+|---|---|---|
+| Überschneidungen in Ruhe und beim Gehen | 636 bei 61 von 66 Figuren, bis 0,177 tief | 0 |
+| Überschneidungen insgesamt | 812 | 261, alle in Schlag-Posen |
+| Dreiecke sichtbar, Mittel auf Stufe 9 | 34.387 | 32.355 |
+| Dreiecke sichtbar, Mittel auf Stufe 8 | 34.755 | 33.739 |
+| Dreiecke sichtbar, Mittel auf Stufe 0 | 26.715 | 26.509 |
+
+Dreiecke auf Stufe 9 je Figur, vorher → nachher (sichtbar: `lit`, `face`, `glow` und `aura`, ohne Umrisshülle und
+Schatten):
+
+| Klasse | Waffe | Mann | Frau |
+|---|---|---|---|
+| Krieger | Schwert | 39.876 → 37.824 | 40.632 → 38.580 |
+| Krieger | Axt | 40.740 → 38.688 | 41.496 → 39.444 |
+| Krieger | Zweihänder | 38.724 → 36.672 | 39.480 → 37.428 |
+| Krieger | Streitaxt | 39.952 → 37.900 | 40.708 → 38.656 |
+| Ninja | Dolche | 25.870 → 23.818 | 26.158 → 24.106 |
+| Ninja | Bogen | 28.044 → 25.992 | 28.332 → 26.280 |
+| Schamane | Fächer | 34.228 → 32.284 | 34.512 → 32.568 |
+| Schamane | Glocke | 33.632 → 31.688 | 33.916 → 31.972 |
+| Nekromant | Stab | 29.296 → 27.244 | 29.412 → 27.360 |
+| Nekromant | Sense | 31.614 → 29.562 | 31.730 → 29.678 |
+| Magier | Zepter | 33.840 → 31.788 | 34.324 → 32.272 |
+
+Das Schattenmodell hat je Figur 200 bis 500 Dreiecke weniger (Stufe 9 jetzt 4.068 bis 7.776).
+
+- Bilder: Gürtel und Stiefel von Krieger, Schamanin und Ninja-Frau auf Stufe 3 und 9 vorher und nachher; jede geprüfte
+  Haltung der Kriegerin mit Schwert auf Stufe 9 vorher und nachher; Haltungsbögen von Fächer (Stufe 0, 8, 9) und
+  Zweihänder (Stufe 9); Fächer auf Stufe 0, 3, 8 und 9 von vorn und schräg mit alter Neigung und um die eigene Achse
+  gedreht (beide mit Überschneidungen, siehe Tabelle der Haltungen).
+- Rauchtest 3D normal, 3D Schulterkamera und 2D: 17 von 17 Monstern besiegt, keine Seitenfehler.
+
+![Gürtel und Stiefel von vorne in der Schulterkamera: Krieger, Schamanin und Ninja-Frau auf Stufe 3 und 9, jeweils vorher (16.04) und nachher (16.05)](figuren-ueberarbeitung/nachher-16-05-guertel-stiefel.jpg)
+
+![Kriegerin mit Schwert auf Stufe 9 in jeder geprüften Haltung (Ruhe, vier Zeitpunkte des Schritts, drei Zeitpunkte des ersten Schlags): oben vorher (16.04), unten nachher (16.05)](figuren-ueberarbeitung/nachher-16-05-haltungen.jpg)
+
+### Noch offen
+
+- Schlag-Posen: 261 Überschneidungen, fast alle Waffe gegen Rumpf, Rock oder Beine beim zweiten und dritten Zeitpunkt
+  des Schlags (Klinge, Griff und Parierstange ziehen durch Hüfte und Rock). Dafür braucht jede Waffe eine eigene
+  Schlagbahn (4.6), Abstände allein reichen nicht.
+- Fähigkeiten, Ausweichen, Gesten und Reiten prüft das Werkzeug noch nicht, Garderobe und Porträt nicht gesondert.
+- Dreiecke (4.9): Nur der Ninja mit Dolchen liegt auf Stufe 9 bei etwa 24.000 (Mann 23.818, Frau 24.106), die anderen
+  Figuren haben 26.000 bis 39.500, auf Stufe 8 bis 44.400. Größte Posten auf Stufe 9: Körper 8.500 bis 15.100,
+  Umhang bis 8.100, Schulterpanzer (`pauldron3`) 2.900 bis 4.800. Das Schattenmodell der Krieger liegt mit 7.100 bis
+  7.800 über 7.000.
+- Kontrastprüfung (4.7) im Werkzeug.
+- Kleinteile auf Rüstung und Schulterpanzern zusammenfassen (B3); in diesem Teil nur Gürtel und Stiefel.
+- Leistungslauf (`tools/leistung-test.js`) mit Handy-Grafik; in diesem Teil haben die Figuren nur Dreiecke verloren.

@@ -210,8 +210,9 @@ function gearShoulders3(A, g, t, cls, metal0) {
     }
     switch (t) {
       case 0:
-        // Riemen um den Oberarm und eine Naht über die Kappe
-        W(torus3(R * 0.62, 0.011, Math.PI * 2, 3, 12), '#4a3020', { p: [X * R * 0.1, -R * 0.75, 0], r: [Math.PI / 2, 0, 0] });
+        // Riemen um den Oberarm und eine Naht über die Kappe; der Riemen seit 16.05 nicht mehr bei Spielfiguren: am
+        // geneigten Panzer lag er schräg und schnitt an der Achsel in Brust und Kragen (tools/figuren-pruefbilder.js)
+        if (!g.oval) W(torus3(R * 0.62, 0.011, Math.PI * 2, 3, 12), '#4a3020', { p: [X * R * 0.1, -R * 0.75, 0], r: [Math.PI / 2, 0, 0] });
         W(roundBox(0.012, 0.016, R * 1.7, 0.006), '#3a2618', { p: [0, R * 0.78, 0] });
         break;
       case 1:
@@ -287,22 +288,23 @@ function gearBoots3(A, g, t, metal0, boot0) {
   // Ferse und Spitze des Fußes (seit 14.77 längere Stiefel, humanoid3); Sohlenleuchten über die ganze Länge
   const z0 = g.footZ0 != null ? g.footZ0 : -lr * 1.05;
   const z1 = g.footZ1 != null ? g.footZ1 : lr * 2.05;
-  // Schmuck der Schiene (Sonne, Stern): seit 14.77 unten am Schienbein statt am Knie – am Knie steckte er hinter
-  // Beintaschen und Rocksaum und nur die Strahlen stachen heraus (sah aus wie abgebrochene Teile)
-  const kneeOrn = g.footZ0 != null ? 0.175 : g.hipY - g.legLen * 0.5 + 0.01;
   // seit 15.46 (Spielfiguren mit Schuhform, g.shoe): der Leuchtrand folgt der Sohle (Absatz hinten, aufgebogene Spitze);
   // vorher stand eine flache Platte vorn unter der aufgebogenen Spitze heraus (rosa Zunge vor dem Schuh)
   const sh = g.shoe;
   const sole = (W, col) => sh && typeof soleGeo3 === 'function'
     ? W(soleGeo3({ len: z1 - z0 + 0.03, w: lr * 2.4, spring: sh.spring, heel: sh.heel, thick: 0.011, point: sh.point }), col, { p: [0, sh.soleT - 0.008, (z0 + z1) / 2], mat: 'glow' })
     : W(roundBox(lr * 2.26, 0.012, z1 - z0 + 0.014, 0.005), col, { p: [0, 0.034, (z0 + z1) / 2], mat: 'glow' });
+  // seit 16.05 (Abschnitt 4.5 der Figurenüberarbeitung): gerade Schaftkante, klar abgesetzte Sohle, keine Kleinteile.
+  // Schnürung, Krallenzehen, Edelstein, seitliche Dornen und Splitter, Tentakelsporn, Stern am Knie und Strahlen am
+  // Knöchel entfallen – auf der Spielkamera waren sie nur wenige Pixel groß und flimmerten. Jede Stufe behält eine
+  // große Form (Wickel, Stulpe, Kappe, Schuppe, Leuchtband, Dorn, Flügel, Schiene) und ihre Farbe
   for (const [sx, bone] of [[1, BH.legL], [-1, BH.legR]]) {
     const x = sx * g.hipX;
     const W = frame3(A, bone, [x, 0, 0]);
     switch (t) {
       case 0:
-        // Stoffwickel um den Knöchel
-        for (let k = 0; k < 3; k++) W(torus3(lr * 1.08, 0.012, Math.PI * 2, 3, 12), '#d8ccb0', { p: [0, 0.07 + k * 0.045, 0.005], r: [Math.PI / 2 + (k % 2 ? 0.25 : -0.25), 0, 0] });
+        // Stoffwickel um den Knöchel (liegen auf dem Schaft, ohne Umriss)
+        for (let k = 0; k < 3; k++) W(torus3(lr * 1.08, 0.012, Math.PI * 2, 3, 12), '#d8ccb0', { p: [0, 0.07 + k * 0.045, 0.005], r: [Math.PI / 2 + (k % 2 ? 0.25 : -0.25), 0, 0], noOutline: true });
         break;
       case 1:
         // umgeschlagene Stulpe
@@ -310,24 +312,20 @@ function gearBoots3(A, g, t, metal0, boot0) {
         W(lathe3('cuffflare', [[1.15, 0], [1.45, 0.07], [1.38, 0.08], [0, 0.081]], 12), lighter(boot, 0.18), { p: [0, g.robeFit && g.shoe ? 0.11 : 0.19, 0], s: g.robeFit && g.shoe ? [lr * 0.82, 0.8, lr * 0.82] : [lr, 1, lr], shade: 0.2 });
         break;
       case 2:
-        // Schnürung vorn und eine Eisenkappe an der Spitze
-        for (let k = 0; k < 3; k++) for (const r of [0.6, -0.6]) W(roundBox(0.008, 0.045, 0.006, 0.003), '#e8dcc0', { p: [0, 0.09 + k * 0.035, lr * 1.0], r: [0, 0, r] });
+        // Eisenkappe an der Spitze
         W(cap3(lr * 0.75, Math.PI * 0.5, 0, Math.PI * 2, 10, 4), metal, { p: [0, 0.03, z1 - lr * 0.62], s: [1.45, 0.95, 1.15], shine: 1 });
         break;
       case 3:
-        // Krallenzehen und Schuppen am Schienbein
-        for (let k = -1; k <= 1; k++) coneAlong(W, horn3(1, 0.3, 5), [k * lr * 0.45, 0.04, z1 - lr * 0.25], [k * 0.25, -0.2, 1], lr * 0.9, lr * 0.4, '#e8dcc0', { shine: 0.6 });
-        for (let k = 0; k < 2; k++) W(G3.scale(), k ? TIER_ACCENT[3] : lighter(TIER_ACCENT[3], 0.15), { p: [0, 0.16 + k * 0.06, shin], s: lr * 0.8, r: [Math.PI / 2 - 0.25, 0, 0], shine: 0.6 });
+        // eine große Schuppe am Schienbein
+        W(G3.scale(), TIER_ACCENT[3], { p: [0, 0.17, shin], s: lr * 1.15, r: [Math.PI / 2 - 0.25, 0, 0], shine: 0.6 });
         break;
       case 4:
-        // schwebender Leuchtring am Knöchel
-        W(torus3(lr * 1.75, 0.012, Math.PI * 2, 3, 16), GLOW3[4], { p: [0, 0.14, 0], r: [Math.PI / 2 - 0.2, 0, 0.1], mat: 'glow' });
-        W(G3.gem(), GLOW3[4], { p: [sx * lr * 1.2, 0.15, 0], s: [0.018, 0.03, 0.018], mat: 'glow' });
+        // Leuchtband eng um den Knöchel
+        W(torus3(lr * 1.12, 0.012, Math.PI * 2, 3, 16), GLOW3[4], { p: [0, 0.14, 0], r: [Math.PI / 2, 0, 0], mat: 'glow' });
         break;
       case 5:
-        // Obsidiandornen am Schienbein, glühende Sohlenkante
+        // ein Obsidiandorn am Schienbein, glühende Sohlenkante
         emberSpike3(W, [0, 0.15, shin], [0, 0.6, 1], lr * 1.2, lr * 0.5);
-        emberSpike3(W, [sx * lr * 0.7, 0.2, lr * 0.4], [sx, 0.5, 0.4], lr * 0.9, lr * 0.4);
         sole(W, '#ff7a2a');
         break;
       case 6:
@@ -335,23 +333,18 @@ function gearBoots3(A, g, t, metal0, boot0) {
         wing3(W, [sx * lr * 1.0, 0.13, -lr * 0.3], sx, 3, 0.13, FEATHER3, '#bfe8ff');
         break;
       case 8:
-        // Leerensplitter am Schienbein, cyanfarbene Sohlenkante, eingerollter Tentakelsporn an der Ferse
+        // ein Leerensplitter am Schienbein, cyanfarbene Sohlenkante
         voidShard3(W, [0, 0.17, shin + 0.01], [0, 0.7, 1], lr * 1.3, lr * 0.42);
-        voidShard3(W, [sx * lr * 0.8, 0.22, lr * 0.3], [sx, 0.6, 0.2], lr * 0.9, lr * 0.32);
         sole(W, VOIDGLOW3);
-        tendril3(W, [[0, 0.07, z0 + lr * 0.2], [0, 0.05, z0 - lr * 0.55], [0, 0.1, z0 - lr * 1.15], [0, 0.16, z0 - lr * 1.0]], lr * 0.24);
         break;
       case 9:
-        // Platinschiene mit Stern am Knie, Strahlen am Knöchel, roséfarben leuchtende Sohle
+        // Platinschiene, roséfarben leuchtende Sohle
         W(cap3(lr * (g.greaves ? 1.32 : 1.22), Math.PI * 0.62, -Math.PI * 0.5, Math.PI, 10, 5), PLATIN3, { p: [0, 0.2, 0], s: [1, 2.3, 1.1], r: [Math.PI / 2, 0, 0], shine: 1, top: '#f0eef8', topK: 0.35 });
-        nova3(W, [0, kneeOrn, lr * (g.greaves ? 1.6 : 1.3)], lr * 0.62);
-        for (const a of [0.35, 0.85]) coneAlong(W, G3.ray(), [sx * lr * 1.0, 0.13, -lr * 0.1], [sx * Math.cos(a), Math.sin(a), -0.35], lr * 1.25, lr * 1.6, a < 0.5 ? ROSEGOLD3 : PLATIN3, { shine: 1 });
         sole(W, ROSEGLOW3);
         break;
       default:
-        // goldene Beinschiene mit Sonnenscheibe am Knie
+        // goldene Beinschiene
         W(cap3(lr * (g.greaves ? 1.32 : 1.22), Math.PI * 0.62, -Math.PI * 0.5, Math.PI, 10, 5), GOLD3, { p: [0, 0.2, 0], s: [1, 2.3, 1.1], r: [Math.PI / 2, 0, 0], shine: 1, top: '#fff2b0', topK: 0.4 });
-        sun3(W, [0, kneeOrn, lr * (g.greaves ? 1.55 : 1.25)], lr * 0.5, 6, GOLD3, GLOW3[7]);
     }
   }
 }
@@ -360,76 +353,74 @@ function gearBoots3(A, g, t, metal0, boot0) {
 
 function gearBelt3(A, g, t, metal0) {
   if (t < 0) return;
-  // g.beltY / g.beltZ: Mitte vorn am Gürtel (bei Roben an der Schärpe)
-  const W = frame3(A, BH.hips, [0, g.beltY, g.beltZ]);
+  // g.beltY / g.beltZ: Mitte vorn am Gürtel (bei Roben an der Schärpe); alles liegt flach auf dem Gürtel und hat
+  // darum keinen eigenen Umriss (noOutline, seit 16.05)
+  const W0 = frame3(A, BH.hips, [0, g.beltY, g.beltZ]);
+  const W = (geo, color, o = {}) => W0(geo, color, Object.assign({ noOutline: true }, o));
   const metal = metal0 || TIER_METAL[t];
+  // seit 16.05 (Abschnitt 4.5 der Figurenüberarbeitung): je Stufe eine Schnalle als einzige große Form. Metall, Einlage
+  // und höchstens ein Stein zeigen die Stufe. Drachenkopf, Schädel, Kettenbögen, Federn, Bänder, Splitter, Plättchen,
+  // Prismen und die Tasche vorn an der Hüfte entfallen: auf der Spielkamera waren sie nur Rauschen und schnitten in
+  // Rock und Waffenhand
+  const plate = (w, h, r, col, o = {}) => W(roundBox(w, h, 0.02, r), col, Object.assign({ shine: 1 }, o));
+  const inlay = (w, h, r, col, o = {}) => W(roundBox(w, h, 0.022, r), col, Object.assign({ p: [0, 0, 0.002], shine: 0.6 }, o));
+  const stone = (col, sx, sy) => W(G3.gem(), col, { p: [0, 0, 0.014], s: [sx, sy, 0.01], mat: 'glow' });
   switch (t) {
     case 0:
-      // Knoten mit zwei hängenden Enden
+      // Knoten mit zwei kurzen Enden
       W(ball(8), '#c8b890', { s: [0.035, 0.03, 0.025] });
-      for (const s of [-1, 1]) W(roundBox(0.03, 0.11, 0.008, 0.004), '#c8b890', { p: [s * 0.022, -0.065, 0.005], r: [0.1, 0, s * 0.25] });
+      for (const s of [-1, 1]) W(roundBox(0.03, 0.07, 0.008, 0.004), '#c8b890', { p: [s * 0.022, -0.045, 0.005], r: [0.1, 0, s * 0.25] });
       break;
     case 1:
-      // eckige Bronzeschnalle und eine Tasche auf der anderen Seite
-      W(roundBox(0.075, 0.06, 0.02, 0.01), metal, { shine: 1 });
-      W(roundBox(0.045, 0.03, 0.022, 0.006), darker(metal, 0.35), {});
-      W(roundBox(0.075, 0.08, 0.05, 0.02), '#5a3a22', { p: [0.15, -0.05, -0.07], r: [0, -0.6, 0] });
-      W(roundBox(0.078, 0.03, 0.052, 0.012), '#4a2e1a', { p: [0.15, -0.02, -0.068], r: [0, -0.6, 0] });
+      // eckige Bronzeschnalle mit dunklem Rahmenfeld
+      plate(0.075, 0.06, 0.01, metal);
+      inlay(0.045, 0.03, 0.006, darker(metal, 0.35), { shine: 0 });
       break;
     case 2:
-      // Kettenbögen hängen vorn
-      for (const s of [-1, 1]) {
-        W(torus3(0.055, 0.007, Math.PI, 3, 10), metal, { p: [s * 0.07, -0.005, 0], r: [0, 0, Math.PI], shine: 1 });
-        W(torus3(0.012, 0.005, Math.PI * 2, 3, 8), metal, { p: [s * 0.07, -0.06, 0.004], shine: 1 });
-      }
-      W(roundBox(0.06, 0.05, 0.018, 0.012), metal, { shine: 1 });
+      // breite Eisenschnalle mit Dorn
+      plate(0.08, 0.06, 0.012, metal);
+      inlay(0.05, 0.032, 0.008, darker(metal, 0.4), { shine: 0 });
+      W(roundBox(0.012, 0.04, 0.026, 0.005), lighter(metal, 0.2), { shine: 1 });
       break;
     case 3:
-      // Drachenkopfschnalle mit roten Augen
-      W(ball(8), TIER_ACCENT[3], { s: [0.045, 0.04, 0.035], shine: 0.6 });
-      W(ball(8), TIER_ACCENT[3], { p: [0, -0.015, 0.03], s: [0.028, 0.02, 0.03], shine: 0.6 });
-      for (const s of [-1, 1]) {
-        coneAlong(W, horn3(1, 0.25, 5), [s * 0.025, 0.025, -0.005], [s * 0.6, 1, -0.4], 0.05, 0.05, '#e8dcc0');
-        W(sphere3(0.008, 6, 4), GLOW3[3], { p: [s * 0.018, 0.005, 0.032], mat: 'glow' });
-      }
+      // Drachenstufe: rotbraune Einlage, ein glühender Stein
+      plate(0.085, 0.066, 0.016, metal);
+      inlay(0.055, 0.04, 0.012, TIER_ACCENT[3]);
+      stone(GLOW3[3], 0.012, 0.018);
       break;
     case 4:
-      // leuchtende Kristallschnalle mit zwei Ketten
-      W(torus3(0.032, 0.008, Math.PI * 2, 3, 12), metal, { shine: 1 });
-      W(G3.gem(), GLOW3[4], { s: [0.022, 0.032, 0.014], mat: 'glow' });
-      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) W(sphere3(0.008, 6, 4), metal, { p: [s * (0.04 + k * 0.012), -0.02 - k * 0.018, 0], shine: 1 });
+      // Kristallring mit leuchtendem Stein
+      W(torus3(0.034, 0.009, Math.PI * 2, 4, 12), metal, { shine: 1 });
+      stone(GLOW3[4], 0.022, 0.032);
       break;
     case 5:
-      // Schädelschnalle mit Glutaugen
-      skull3(W, [0, 0, 0], 0.035, '#ff7a2a');
+      // Obsidian mit Glutstein
+      plate(0.085, 0.066, 0.02, OBSIDIAN3, { shine: 0.6 });
+      inlay(0.05, 0.036, 0.012, darker(metal, 0.2));
+      stone('#ff7a2a', 0.014, 0.02);
       break;
     case 6:
-      // Federn und Bänder hängen herab
-      for (const s of [-1, 1]) {
-        W(G3.feather(), FEATHER3, { p: [s * 0.09, -0.01, -0.01], r: [Math.PI - 0.15, 0, s * 0.2], s: 0.13, top: '#bfe8ff', topK: 0.5 });
-        W(roundBox(0.022, 0.12, 0.006, 0.003), '#9fd0ff', { p: [s * 0.05, -0.065, 0.004], r: [0.08, 0, s * 0.12] });
-      }
-      W(sphere3(0.018, 8, 6), '#bfe8ff', { mat: 'glow' });
+      // helles Silber mit Himmelsstein
+      plate(0.085, 0.062, 0.026, metal);
+      inlay(0.05, 0.034, 0.014, '#9fd0ff');
+      stone(GLOW3[6], 0.012, 0.018);
       break;
     case 8:
-      // Leerenauge als Schnalle, darunter hängen drei Splitter
-      voidEye3(W, [0, 0, 0.006], 0.026);
-      for (const sx of [-1, 0, 1]) voidShard3(W, [sx * 0.042, -0.065 - (sx ? 0 : 0.02), -0.002], [sx * 0.2, -1, 0.05], 0.045, 0.016);
+      // Leerenmetall mit cyanfarbenem Stein
+      plate(0.088, 0.066, 0.02, VOIDMETAL3, { shine: 0.8 });
+      inlay(0.052, 0.036, 0.012, darker(VOIDMETAL3, 0.3), { shine: 0 });
+      stone(VOIDGLOW3, 0.014, 0.022);
       break;
     case 9:
-      // Sternschnalle, darunter hängen Prismensteine an Roségoldgliedern
-      nova3(W, [0, 0, 0.008], 0.045);
-      for (let k = 0; k < 4; k++) {
-        const x = (k - 1.5) * 0.042;
-        const y = -0.05 - (k % 3 ? 0.012 : 0);
-        W(sphere3(0.008, 6, 4), ROSEGOLD3, { p: [x, y + 0.02, -0.004], shine: 1 });
-        W(G3.gem(), PRISM3[k], { p: [x, y - 0.006, -0.004], s: [0.009, 0.015, 0.009], mat: 'glow' });
-      }
+      // Platin mit Roségoldfeld und einem Prismenstein
+      plate(0.09, 0.068, 0.024, PLATIN3);
+      inlay(0.056, 0.04, 0.016, ROSEGOLD3, { shine: 1 });
+      stone(PRISM3[0], 0.015, 0.024);
       break;
     default:
-      // Sonnenschnalle und hängende Goldplättchen
-      sun3(W, [0, 0, 0.004], 0.032, 8, GOLD3, GLOW3[7]);
-      for (const s of [-1, 0, 1]) W(roundBox(0.04, 0.06, 0.008, 0.004), GOLD3, { p: [s * 0.055, -0.07, -0.004], r: [0.08, 0, s * 0.2], shine: 1 });
+      // runde Goldschnalle mit Sonnenstein
+      plate(0.088, 0.07, 0.03, GOLD3);
+      stone(GLOW3[7], 0.016, 0.024);
   }
 }
 
@@ -1562,7 +1553,8 @@ function onBody3(W, g, x, y, side = 1, lift = 0, at = torsoAt3) {
 }
 const onRobe3 = (W, g, x, y, side = 1, lift = 0) => onBody3(W, g, x, y, side, lift, (gg, yy) => robeAt3(yy));
 
-// Linie auf der Körperoberfläche von (x0, y0) nach (x1, y1) aus n kurzen Stücken (Schnürung, Nähte, Risse)
+// Linie auf der Körperoberfläche von (x0, y0) nach (x1, y1) aus n kurzen Stücken (Schnürung, Nähte, Risse);
+// Linien, Ringe und Bögen auf dem Körper seit 16.05 ohne eigenen Umriss (noOutline, smallNoOutline3)
 function bodyLine3(W, g, a, b, n, w, color, o = {}, side = 1, at = torsoAt3) {
   for (let i = 0; i < n; i++) {
     const t0 = (i + 0.5) / n;
@@ -1570,17 +1562,17 @@ function bodyLine3(W, g, a, b, n, w, color, o = {}, side = 1, at = torsoAt3) {
     const y = a[1] + (b[1] - a[1]) * t0;
     const len = hyp(b[0] - a[0], b[1] - a[1]) / n;
     const F = onBody3(W, g, x, y, side, 0.006, at);
-    F(roundBox(w, len * 1.15, w * 0.7, w * 0.35), color, Object.assign({ r: [0, 0, -Math.atan2(b[0] - a[0], b[1] - a[1]) * side] }, o));
+    F(roundBox(w, len * 1.15, w * 0.7, w * 0.35), color, Object.assign({ r: [0, 0, -Math.atan2(b[0] - a[0], b[1] - a[1]) * side], noOutline: true }, o));
   }
 }
 
 // Ring um den Körper in Höhe y mit den Halbachsen rx, rz
 function bodyRing3(W, y, rx, rz, tube, color, o = {}) {
-  W(torus3(0.2, tube, Math.PI * 2, 3, 18), color, Object.assign({ p: [0, y, 0], r: [Math.PI / 2, 0, 0], s: [rx / 0.2, rz / 0.2, 1] }, o));
+  W(torus3(0.2, tube, Math.PI * 2, 3, 18), color, Object.assign({ p: [0, y, 0], r: [Math.PI / 2, 0, 0], s: [rx / 0.2, rz / 0.2, 1], noOutline: true }, o));
 }
 // Teilbogen vorn um den Körper (mid 0 = vorn), z. B. Rippen
 function arcAt3(W, y, rx, rz, tube, a0, a1, color, o = {}) {
-  W(torus3(0.2, tube, a1 - a0, 3, Math.max(4, Math.round((a1 - a0) * 6))), color, Object.assign({ p: [0, y, 0], r: [Math.PI / 2, 0, Math.PI / 2 + a0], s: [rx / 0.2, rz / 0.2, 1] }, o));
+  W(torus3(0.2, tube, a1 - a0, 3, Math.max(4, Math.round((a1 - a0) * 6))), color, Object.assign({ p: [0, y, 0], r: [Math.PI / 2, 0, Math.PI / 2 + a0], s: [rx / 0.2, rz / 0.2, 1], noOutline: true }, o));
 }
 
 // Rippenkorb (Knochenrobe, Götterrobe): Brustbein und vier Rippenpaare
@@ -2873,9 +2865,11 @@ function weapon3(A, kind, tier, bone, at, rot, wg, o = {}) {
           W(sphere3(0.022, 8, 6), GLOW3[6], { p: [0, gy, 0.02], mat: 'glow' });
           break;
         case 8:
-          // zwei Tentakel rollen sich über der Parierstange ein, in der Mitte ein Leerenauge
-          W(roundBox(gw * 0.5, 0.04, 0.05, 0.016), VOID3, { p: [0, gy, 0], shine: 0.8 });
-          for (const sx of [-1, 1]) tendril3(W, [[sx * gw * 0.2, gy, 0], [sx * gw * 0.42, gy - 0.02, 0], [sx * gw * 0.55, gy + 0.05, 0], [sx * gw * 0.45, gy + 0.11, 0], [sx * gw * 0.34, gy + 0.08, 0]], 0.022);
+          // Leerenmetall mit hellen Enden, in der Mitte ein Leerenauge; seit 16.05 ohne die zwei eingerollten Tentakel –
+          // sie standen weit zur Seite ab und gingen beim Gehen in den Rock (tools/figuren-pruefbilder.js); die hellen
+          // Enden reichen nicht mehr über die Stange hinaus
+          W(roundBox(gw * 0.86, 0.04, 0.05, 0.016), VOID3, { p: [0, gy, 0], shine: 0.8 });
+          for (const sx of [-1, 1]) W(roundBox(gw * 0.1, 0.042, 0.052, 0.016), VOIDMETAL3, { p: [sx * gw * 0.38, gy, 0], shine: 1 });
           voidEye3(W, [0, gy, 0.026], 0.032);
           break;
         case 9:
@@ -2988,8 +2982,9 @@ function weapon3(A, kind, tier, bone, at, rot, wg, o = {}) {
       // Details (seit 13.30): kräftige Außenstäbe aus Metall, Niete am Drehpunkt
       if (tier !== 7) for (const sd of [-1, 1]) W(limb3(0.33, 0.012, 0.009, 4), tier >= 4 ? metal : '#5a3a22', { p: [0, 0.04, 0.016], r: [0, 0, Math.PI + sd * span * 0.47], shine: tier >= 4 ? 1 : 0.3 });
       W(torus3(0.024, 0.008, Math.PI * 2, 4, 10), tier === 7 ? GOLD3 : tier === 9 ? ROSEGOLD3 : gold, { p: [0, 0.04, 0.02], shine: 1 });
-      W(limb3(0.16, 0.01, 0.01, 4), '#c8402f', { p: [0, 0.02, 0] });
-      W(sphere3(0.03, 8, 6), '#c8402f', { p: [0, -0.15, 0] });
+      // Griff seit 16.05 kürzer, der Knauf sitzt dicht unter der Hand (er stach sonst in Ruhe in die Schärpe)
+      W(limb3(0.12, 0.01, 0.01, 4), '#c8402f', { p: [0, 0.02, 0] });
+      W(sphere3(0.03, 8, 6), '#c8402f', { p: [0, -0.11, 0] });
       shell(geo3('fanshell4_' + tier, () => new THREE.CylinderGeometry(0.44, 0.44, 0.06, 16, 1, false, Math.PI - span / 2, span).rotateX(Math.PI / 2)), { p: [0, 0.04, 0] });
       return;
     }
@@ -3352,8 +3347,8 @@ function weapon3(A, kind, tier, bone, at, rot, wg, o = {}) {
       else if (tier === 7 && HD.hammer) sun3(W, [0, headY, 0.11], 0.07 * s, 10, GOLD3, GLOW3[7]);
       else if (tier === 8) for (let j = -1; j <= 1; j++) voidShard3(W, [j * 0.07, headY + (0.3 - Math.abs(j) * 0.06) * s, 0], [j * 0.35, 1, 0], 0.05 * s, 0.017 * s);
       else if (tier === 9) nova3(W, [0, headY + 0.28 * s, 0], 0.07 * s);
-      // Griff: Lederriemen über Kreuz am Schaft
-      for (let j = 0; j < 4; j++) W(roundBox(0.075, 0.018, 0.075, 0.008), j % 2 ? '#3a2618' : '#5a3a22', { p: [0, -0.02 - j * 0.05, 0], r: [0, j * 0.6, j % 2 ? 0.3 : -0.3] });
+      // Griff: Lederriemen über Kreuz am Schaft (seit 16.05 enger am Schaft, sie standen in Ruhe in Hüfte und Rock)
+      for (let j = 0; j < 4; j++) W(roundBox(0.062, 0.018, 0.062, 0.008), j % 2 ? '#3a2618' : '#5a3a22', { p: [0, -0.02 - j * 0.05, 0], r: [0, j * 0.6, j % 2 ? 0.3 : -0.3] });
       shell(roundBox(big ? 0.75 : 0.42, 0.5 * s, 0.09, 0.045), { p: [big ? 0 : 0.14, headY, 0] });
       return;
     }
