@@ -180,6 +180,8 @@ function questEvent(kind, m) {
   if (!game.player) return;
   // Nachtjagden (seit 13.8, tag-nacht.js)
   if (kind === 'kill' && typeof nightQuestKill === 'function') nightQuestKill(m);
+  // Monsterbuch (seit 16.06, monsterbuch.js): Siege je Monsterart
+  if (kind === 'kill' && typeof mbuchSieg === 'function') mbuchSieg(m);
   const q = questState();
   const main = currentMainQuest();
   const matches = (goal) => (kind === 'kill' && goal.type === 'kill' && goal.monster === m.typeId)

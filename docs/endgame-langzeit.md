@@ -12,6 +12,7 @@ Umgesetzt in drei Paketen, jedes einzeln getestet und veröffentlicht:
 | 1 | 15.75 | Seelenstufen, Tages- und Wochenaufträge, Weltbosse (dieses Dokument) |
 | 2 | 15.76 | Erfolge und Titel, Schwierigkeitsstufen für Instanzen und Turm, Pech-Schutz, Aufstieg legendärer +20-Teile, Juwelen/Sockel (Abschnitte 6–10) |
 | 3 | 15.78 | PvP-Saisons, Events (Winterfest, Doppel-EP-Wochenenden), Bonus für weitere Charaktere (Abschnitte 11–14); Gildenstufen, Gildenboss und Grenzschlacht folgen (Abschnitt 15) |
+| 4 | 16.06 | Monsterbuch (Abschnitt 16, `docs/monsterbuch.md`); die übrigen sechs Ideen folgen einzeln |
 
 Ausrüstung, Schmied, Prägungen und Veredler auf Stufe 80: `docs/endgame-80.md`.
 
@@ -264,3 +265,17 @@ Gildenstufen, Gildenboss und Grenzschlacht brauchen einen gemeinsamen Speicher f
 in den Spielständen der Mitglieder). Zwei Wege: die Regeln der Firebase-Datenbank um einen Pfad für Gilden erweitern
 (die Regeln trägt der Betreiber in der Firebase-Konsole ein) oder ganz ohne Server nur das zählen, was die gerade
 eingeloggten Mitglieder beitragen. Die Entscheidung steht aus.
+
+## 16. Weitere Langzeit-Ideen (seit 16.06)
+
+Sieben Ideen, einzeln umgesetzt, die kleinen zuerst:
+
+| Idee | Umfang | Stand |
+|---|---|---|
+| Monsterbuch: Seite je Monsterart, 10/100/500 Siege, Bonus gegen die Familie, Titel je Kapitel | klein | 16.06, `docs/monsterbuch.md` |
+| Schatzkarten: Kartenfetzen von Stufe-80-Monstern, Stelle finden, Truhe ausgraben (Wächter, selten ein Gewölbe) | eher klein | offen |
+| Haustier-Expeditionen: Haustier 1, 4 oder 8 Stunden losschicken, auch offline | klein bis mittel | offen |
+| Meisterprüfung je Weg: schwere Solo-Prüfung, Waffen-Aussehen und Titel | mittel | offen |
+| Boss-Ansturm: alle Endbosse hintereinander auf Zeit, Wochen-Bestenliste je Klasse | mittel | offen |
+| Ruf bei den vier Lagern: Rezepte, Aussehen-Teile, ein Haustier und Titel | mittel | offen |
+| Eigenes Zuhause: Haus mit Garten, Trophäen, Rüstungsständer, Angelteich, Besuch von Freunden | groß | offen |
