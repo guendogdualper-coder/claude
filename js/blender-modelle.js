@@ -59,6 +59,48 @@ function blB64u8(s) {
   return a;
 }
 
+// Rohdaten einmal entpacken: Ecken, Dreiecke, Knochen, Gewichte, Masken
+function blRoh3(d) {
+  if (!d.roh) {
+    const q = new Int16Array(blB64u8(d.pos).buffer);
+    const pos = new Float32Array(q.length);
+    for (let i = 0; i < q.length; i++) pos[i] = q[i] / 16384;
+    d.roh = { pos, idx: new Uint16Array(blB64u8(d.idx).buffer), bi: blB64u8(d.bi), bw: blB64u8(d.bw), mask: blB64u8(d.mask) };
+  }
+  return d.roh;
+}
+
+// Höhe der Oberfläche über (x, z): höchster Schnitt einer senkrechten Linie mit den Dreiecken (sonst -Infinity)
+function blHoehe3(r, x, z) {
+  const p = r.pos;
+  const I = r.idx;
+  let best = -Infinity;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    const d0 = (p[b + 2] - p[c + 2]) * (p[a] - p[c]) + (p[c] - p[b]) * (p[a + 2] - p[c + 2]);
+    if (Math.abs(d0) < 1e-12) continue;
+    const l1 = ((p[b + 2] - p[c + 2]) * (x - p[c]) + (p[c] - p[b]) * (z - p[c + 2])) / d0;
+    const l2 = ((p[c + 2] - p[a + 2]) * (x - p[c]) + (p[a] - p[c]) * (z - p[c + 2])) / d0;
+    if (l1 < 0 || l2 < 0 || l1 + l2 > 1) continue;
+    const y = l1 * p[a + 1] + l2 * p[b + 1] + (1 - l1 - l2) * p[c + 1];
+    if (y > best) best = y;
+  }
+  return best;
+}
+
+// Stellen für das Gebietszubehör (Schnee, Moos, Asche, Funken) genau auf dem Rücken, der Neigung nach gekippt
+// (seit 16.21.1; vorher schwebte z. B. der Schnee über dem Hinterteil des Mammuts). stellen: [x, z, Größe];
+// heraus kommen [Knochen, Punkt auf der Oberfläche, Größe, Drehung] für themeAcc3.
+function blenderTops3(name, stellen) {
+  const d = BLENDER3[name];
+  if (!d) return null;
+  const r = blRoh3(d);
+  const e = 0.05;
+  const neig = (u, v) => (isFinite(u) && isFinite(v) ? Math.atan((u - v) / (2 * e)) : 0);
+  return stellen.map(([x, z, s = 1]) => [BQ.body, [x, blHoehe3(r, x, z), z], s,
+    [-neig(blHoehe3(r, x, z + e), blHoehe3(r, x, z - e)), 0, neig(blHoehe3(r, x + e, z), blHoehe3(r, x - e, z))]]);
+}
+
 // Geometrie mit eigenen Knochengewichten und Eckenfarben; je Farbsatz einmal gebaut (geo3).
 // farben: fell (Grundfarbe) und je Maske eine Farbe gleichen Namens (bauch, dunkel, hell …); die Masken mischen in der
 // Reihenfolge aus d.k, ao dunkelt am Ende ab. Fehlt eine Farbe, bleibt ihre Maske ohne Wirkung.
@@ -67,13 +109,7 @@ function blenderGeo3(name, farben) {
   if (!d) return null;
   const kan = (d.k || 'bauch,dunkel,ao').split(',');
   return geo3('blender:' + name + ':' + farben.fell + ':' + kan.map((c) => farben[c] || '').join(','), () => {
-    if (!d.roh) {
-      const q = new Int16Array(blB64u8(d.pos).buffer);
-      const pos = new Float32Array(q.length);
-      for (let i = 0; i < q.length; i++) pos[i] = q[i] / 16384;
-      d.roh = { pos, idx: new Uint16Array(blB64u8(d.idx).buffer), bi: blB64u8(d.bi), bw: blB64u8(d.bw), mask: blB64u8(d.mask) };
-    }
-    const r = d.roh;
+    const r = blRoh3(d);
     const n = d.n;
     const m = kan.length;
     const F = new THREE.Color(farben.fell);

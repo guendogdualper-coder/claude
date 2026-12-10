@@ -14,6 +14,11 @@ ein Stück. Der Zottelrock ist jetzt Teil des Körpers: 24 spitz zulaufende Str�
 Vorher hingen dort 18 Kegel, dazu 16 an den Beinen. Stoßzähne, Ohren, Augen, Rüsselspitze, Fußsohlen, Zehennägel
 und Schwanz bleiben im Code.
 
+Seit 16.21.1 liegt das Gebietszubehör (Schnee, Moos, Asche, Funken) genau auf diesen Körpern. `blenderTops3` misst an
+zwei Stellen auf dem Rücken die Höhe der Oberfläche und kippt die Flecken nach der Neigung. Vorher standen sie auf
+einer festen Höhe: Beim Mammut schwebte der Schnee deutlich über dem Hinterteil, bei den Keilern steckte ein Fleck
+ganz im Fell.
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13). Ein Blender-MCP oder eine

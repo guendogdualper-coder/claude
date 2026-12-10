@@ -3831,18 +3831,18 @@ function monsterTheme3(id) {
 
 // Gebietsthema als Zubehör (seit 7.9): Waldmoos, Wüstensand, Schnee mit Eiszapfen, Asche mit Glut, Moorschlamm,
 // Ranken, Leuchtpilze oder Funken. tops: Flecken oben auf Rücken und Schultern, under: was darunter hängt.
-// Jeder Eintrag [Knochen, Punkt, Größe].
+// Jeder Eintrag [Knochen, Punkt, Größe, Drehung]; die Drehung (seit 16.21.1) kippt flache Flecken auf schrägen Rücken.
 function themeAcc3(A, th, tops, under = []) {
   const acc = th.acc;
   if (!acc) return;
-  const patch = (bone, p, s, c, top) => A(ball(8), c, { bone, p, s: [0.09 * s, 0.028 * s, 0.11 * s], top, topK: 0.6, noShadow: true });
-  tops.forEach(([bone, p, s = 1], k) => {
+  const patch = (bone, p, s, c, top, r) => A(ball(8), c, { bone, p, r, s: [0.09 * s, 0.028 * s, 0.11 * s], top, topK: 0.6, noShadow: true });
+  tops.forEach(([bone, p, s = 1, r], k) => {
     if (acc === 'moss') {
-      patch(bone, p, s, th.leaf, lighter(th.leaf, 0.3));
+      patch(bone, p, s, th.leaf, lighter(th.leaf, 0.3), r);
       if (k % 2 === 0) A(horn3(0.07 * s, 0.02 * s, 4), '#6a9a3a', { bone, p: [p[0], p[1] + 0.01, p[2]], r: [0.5, 0, 0.4], noShadow: true });
-    } else if (acc === 'snow') patch(bone, p, s, '#e6f2fc', '#ffffff');
-    else if (acc === 'sand') A(ball(8), '#c8a870', { bone, p, s: [0.055 * s, 0.022 * s, 0.065 * s], top: '#e0c896', topK: 0.6, noShadow: true });
-    else if (acc === 'mud') patch(bone, p, s, '#3a3624', '#5a5a34');
+    } else if (acc === 'snow') patch(bone, p, s, '#e6f2fc', '#ffffff', r);
+    else if (acc === 'sand') A(ball(8), '#c8a870', { bone, p, r, s: [0.055 * s, 0.022 * s, 0.065 * s], top: '#e0c896', topK: 0.6, noShadow: true });
+    else if (acc === 'mud') patch(bone, p, s, '#3a3624', '#5a5a34', r);
     else if (acc === 'ash') {
       // Ascheflocken und ein Glutfunke
       for (let j = 0; j < 3; j++) A(sphere3(1, 6, 4), j % 2 ? '#5a5450' : '#8a8480', { bone, p: [p[0] + (j - 1) * 0.035 * s, p[1], p[2] + ((j * 2) % 3 - 1) * 0.03 * s], s: [0.03 * s, 0.01 * s, 0.025 * s], noShadow: true });
@@ -3911,8 +3911,11 @@ function monsterFlair3(b, res, id, def) {
     themeAcc3(A, th, [[BQ.body, [0.08 * bw, topY - 0.02, len * 0.15], bw], [BQ.body, [-0.07 * bw, topY - 0.03, -len * 0.4], bw], [BQ.head, [0.05, hp[1] + 0.15, hp[2] - 0.04], 0.7]],
       [[BQ.body, [0.1 * bw, bodyY - 0.16, len * 0.2]], [BQ.body, [-0.1 * bw, bodyY - 0.16, -len * 0.25]], [11, [0, hp[1] - 0.14, hp[2] + 0.2], 0.7]]);
   } else if (res.family === 'beast' && res.topY) {
-    // eigene Tiermodelle: nur das Gebietszubehör auf dem Rücken
-    themeAcc3(A, th, [[BQ.body, [0.07, res.topY - 0.02, 0.1]], [BQ.body, [-0.06, res.topY - 0.05, -0.2]]]);
+    // eigene Tiermodelle: nur das Gebietszubehör auf dem Rücken; beim Blender-Körper genau auf der Oberfläche
+    // (accTops, seit 16.21.1): Flecken ein Stück eingesenkt, Ascheflocken knapp darüber
+    const tief = { snow: 0.015, moss: 0.015, mud: 0.015, sand: 0.01, ash: -0.004 }[th.acc] || 0.008;
+    themeAcc3(A, th, res.accTops ? res.accTops.map(([bone, p, s, r]) => [bone, [p[0], p[1] - tief * s, p[2]], s, r])
+      : [[BQ.body, [0.07, res.topY - 0.02, 0.1]], [BQ.body, [-0.06, res.topY - 0.05, -0.2]]]);
   } else if (res.family === 'human') {
     const { shY, hipY, shX = 0.25, hc = [0, shY + 0.3, 0.02], hr = 0.3 } = res;
     // Schulterstacheln ab Stufe 20 (Glutzacken, Eis, Knochen, Metall)

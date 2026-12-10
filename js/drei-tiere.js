@@ -5,7 +5,8 @@
 // Mammut: Säulenbeine, Zottelfell, Rüssel und große gebogene Stoßzähne.
 // Alle Tiere haben ein eigenes Kiefer-Glied (BQ.jaw), damit man beim Ausholen das Maul aufgehen sieht.
 // Seit 7.9: zweifarbiges Fell (Rücken dunkler, Bauch heller), Augen mit Glanzpunkt, Büschel an der
-// Schwanzspitze; topY gibt monsterFlair3 die Höhe der Rückenlinie für das Gebietszubehör.
+// Schwanzspitze; topY gibt monsterFlair3 die Höhe der Rückenlinie für das Gebietszubehör, accTops (seit 16.21.1)
+// die genauen Stellen auf dem Blender-Körper.
 
 const BQ_JAW = 11;
 
@@ -115,7 +116,8 @@ function boar3(b, o) {
   // dünner Schwanz mit Quaste
   seg([0, bodyY + 0.03, -0.5], [0, bodyY - 0.12, -0.56], 0.022, 0.016, fur, { bone: BQ.tail });
   A(horn3(0.08, 0.03, 5), bristle, { bone: BQ.tail, p: [0, bodyY - 0.12, -0.56], r: [Math.PI, 0, 0] });
-  return { rig, height: bodyY + 0.38, family: 'beast', bodyY, custom: true, jaw: true, crownAt: [0, bodyY + 0.3, 0.5], topY: bodyY + 0.3 };
+  return { rig, height: bodyY + 0.38, family: 'beast', bodyY, custom: true, jaw: true, crownAt: [0, bodyY + 0.3, 0.5], topY: bodyY + 0.3,
+    accTops: bl ? blenderTops3('keiler', [[0.07, 0.1, 0.9], [-0.06, -0.2, 0.9]]) : null };
 }
 
 // Mammut: hoher Kopf, Säulenbeine, Zottelfell, Rüssel, große gebogene Stoßzähne
@@ -178,7 +180,8 @@ function mammoth3(b, o) {
   }
   seg([0, bodyY + 0.06, -0.46], [0, bodyY - 0.2, -0.52], 0.03, 0.02, fur, { bone: BQ.tail });
   A(horn3(0.08, 0.035, 5), shag, { bone: BQ.tail, p: [0, bodyY - 0.2, -0.52], r: [Math.PI, 0, 0] });
-  return { rig, height: bodyY + 0.6, family: 'beast', bodyY, custom: true, jaw: true, crownAt: [0, bodyY + 0.48, 0.48], topY: bodyY + 0.46 };
+  return { rig, height: bodyY + 0.6, family: 'beast', bodyY, custom: true, jaw: true, crownAt: [0, bodyY + 0.48, 0.48], topY: bodyY + 0.46,
+    accTops: bl ? blenderTops3('mammut', [[0.07, 0.12, 1.1], [-0.06, -0.27, 1.1]]) : null };
 }
 
 // Hirsch (Geweih) und Donnerbock (Steinbock mit geriffelten Hörnern und Bart)
@@ -271,7 +274,8 @@ function deer3(b, o) {
   }
   seg([0, bodyY + 0.08, -0.42], [0, bodyY + 0.04, -0.5], 0.035, 0.02, fur, { bone: BQ.tail });
   A(horn3(0.07, 0.03, 4), ibex ? dark : '#f4ece0', { bone: BQ.tail, p: [0, bodyY + 0.04, -0.5], r: [Math.PI - 0.6, 0, 0] });
-  return { rig, height: bodyY + (ibex ? 0.75 : 1.05), family: 'beast', bodyY, custom: true, jaw: true, crownAt: [0, bodyY + 0.6, 0.48], topY: bodyY + 0.22 };
+  return { rig, height: bodyY + (ibex ? 0.75 : 1.05), family: 'beast', bodyY, custom: true, jaw: true, crownAt: [0, bodyY + 0.6, 0.48], topY: bodyY + 0.22,
+    accTops: bl ? blenderTops3(ibex ? 'steinbock' : 'hirsch', [[0.04, 0.12, 0.85], [-0.04, -0.2, 0.85]]) : null };
 }
 
 // Eigene Bauweise je Monster (alles andere kommt aus den 2D-Zeichnungen)
