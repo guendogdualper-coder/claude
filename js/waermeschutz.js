@@ -252,7 +252,8 @@ function leistungVerdeckt() {
   }
   return !!VERDECKT.el;
 }
-// offenes Fenster, das mindestens 70 % des Bildschirms deckt (oder null)
+// offenes Fenster, das mindestens die Hälfte des Bildschirms deckt (oder null). Bis 16.15 waren es 70 % – seit 16.16 sind
+// die Fenster auf dem Handy quer verkleinert (Einstellung Fenstergröße) und decken weniger, sollen aber weiter Akku sparen.
 function leistungDeckFenster() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -262,7 +263,7 @@ function leistungDeckFenster() {
     const r = el.getBoundingClientRect();
     const w = Math.min(r.right, vw) - Math.max(r.left, 0);
     const h = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-    if (w > 0 && h > 0 && w * h >= 0.7 * vw * vh) return el;
+    if (w > 0 && h > 0 && w * h >= 0.5 * vw * vh) return el;
   }
   return null;
 }

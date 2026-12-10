@@ -872,17 +872,32 @@ kbd {
   .class-card small { display: none; }
   .field input { padding: 7px 10px; }
   .panel { max-height: calc(100% - 16px); }
-  /* seit 16.15: Fenster kompakter – flachere Kopfzeile, weniger Rand, etwas kleinere Schrift */
+  /* seit 16.15: Fenster kompakter – flachere Kopfzeile, weniger Rand (die Schrift bleibt seit 16.16 gleich groß,
+     verkleinert wird das ganze Fenster, siehe unten) */
   .panel-head h2 { font-size: 17px; }
   .panel-head .close { margin: -9px -8px -9px 0; font-size: 26px; }
-  .panel-body { padding: 10px 12px; gap: 9px; font-size: 14px; }
-  .panel-body h3 { margin-top: 3px; font-size: 15px; }
+  .panel-body { padding: 10px 12px; gap: 9px; }
+  .panel-body h3 { margin-top: 3px; }
   /* :where() hält die Regel schwach – Knöpfe mit eigener Größe (Schmieden, Aufträge …) behalten ihre */
-  :where(.panel) .btn { padding: 8px 14px; font-size: 14px; }
-  .panel .hint-text { font-size: 12px; }
+  :where(.panel) .btn { padding: 8px 14px; }
   .banner { top: 14%; }
   .banner strong { font-size: 24px; }
   .banner span { font-size: 12px; }
+}
+/* seit 16.16: Auf dem Handy quer werden die Fenster als Ganzes verkleinert, wie eine kleinere Bedienoberfläche: Inhalt,
+   Schrift und Knöpfe schrumpfen gleichmäßig, rundherum bleibt das Spiel sichtbar, und die Ränder halten Abstand zur
+   Kamera-Aussparung und zum Home-Balken. Maße vor dem Verkleinern = sichtbares Maß geteilt durch --fs. Die Karte bleibt groß
+   (sie rechnet Fingerpositionen selbst um). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .panel:not(.panel-map) {
+    /* Fenstergröße aus den Einstellungen (optionen.js setzt --fenster: Klein 0.76, Mittel 0.86, Groß 1) */
+    --fs: var(--fenster, 0.86);
+    transform: translate(-50%, -50%) scale(var(--fs));
+    max-height: calc((100% - 2 * max(20px, var(--edge-b))) / var(--fs));
+    max-width: calc((100vw - 2 * max(44px, var(--edge-l), var(--edge-r))) / var(--fs));
+  }
+  /* Schließen-Knopf im Verhältnis größer, damit er nach dem Verkleinern ein gutes Tippfeld bleibt */
+  .panel:not(.panel-map) .panel-head .close { min-width: 50px; min-height: 50px; margin: -12px -10px -12px 0; }
 }
 #hud.touch .slot .cd { font-size: 15px; text-shadow: 0 1px 3px #000; }
 #hud.touch .slot.on-cd .abbr { opacity: 0.35; }

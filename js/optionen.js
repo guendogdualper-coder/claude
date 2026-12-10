@@ -13,7 +13,7 @@ const IS_PC = (() => {
     return false;
   }
 })();
-const OPT_DEFAULTS = { view: '3d', volume: 0.7, music: true, musicVol: 0.5, graphics: IS_PC ? 'plus' : 'mittel', fps: IS_PC ? '60' : 'auto', camera: 'normal', fog: IS_PC ? 'wenig' : 'normal', leistung: IS_PC ? 'max' : 'spar', shake: true, vibrate: true, numbers: true, names: true, selfBar: false, selfBarSize: 1, dmeter: false, autoAttack: false, stil2d: 'pixel' };
+const OPT_DEFAULTS = { view: '3d', volume: 0.7, music: true, musicVol: 0.5, graphics: IS_PC ? 'plus' : 'mittel', fps: IS_PC ? '60' : 'auto', camera: 'normal', fog: IS_PC ? 'wenig' : 'normal', leistung: IS_PC ? 'max' : 'spar', shake: true, vibrate: true, numbers: true, names: true, selfBar: false, selfBarSize: 1, dmeter: false, autoAttack: false, stil2d: 'pixel', fenster: 'mittel' };
 
 // Bildrate (seit 9.9): Auto = 60 Bilder/s, solange das Gerät es schafft, sonst gleichmäßig 30 (ruckelt nicht,
 // spart Akku und hält das Handy kühler); 30 = immer Akku sparen
@@ -96,12 +96,21 @@ function applyOpts() {
   if (V3.on) v3ApplyGraphics();
   // Sparoptik (Grafik „Niedrig“: Oberfläche ohne Dauer-Animationen, waermeschutz.js) gleich beim Wechsel, ohne Neuladen
   if (typeof sparOptikAnwenden === 'function') sparOptikAnwenden();
+  fensterAnwenden();
 }
 
 // 2D oder 3D: braucht ein frisches Zeichenfeld, darum kurz neu laden (Spielstand bleibt)
 const VIEWS = { '3d': { label: '3D' }, '2d': { label: '2D' } };
 // seit 15.56: Stil der 2D-Ansicht (pixel2d.js)
 const STIL2D = { pixel: { label: 'Pixel' }, fein: { label: 'Fein' } };
+// seit 16.16: Fenstergröße auf dem Handy quer (css/style.css, Variable --fenster): Mittel verkleinert alle Fenster auf 86 %
+const FENSTER = { klein: { label: 'Klein', s: 0.76 }, mittel: { label: 'Mittel', s: 0.86 }, gross: { label: 'Groß', s: 1 } };
+const HANDY_FENSTER = (() => { try { return Math.min(screen.width, screen.height) <= 520; } catch (e) { return false; } })();
+function fensterAnwenden() {
+  const f = FENSTER[opts.fenster] || FENSTER.mittel;
+  try { document.documentElement.style.setProperty('--fenster', String(f.s)); } catch (e) { /* egal */ }
+}
+fensterAnwenden();
 function switchView(v) {
   if (opts.view === v) return;
   setOpt('view', v);
@@ -194,6 +203,7 @@ const options = {
         (typeof kdOptHtml === 'function' ? kdOptHtml() : '');
     } else if (tab === 'grafik') {
       pane = `<section class="opt-group">` +
+        (HANDY_FENSTER ? seg('fenster', FENSTER, 'Fenstergröße', 'Wie groß Fenster wie Inventar, Charakter und Tagesbelohnung auf dem Handy quer sind. Mittel: etwas kleiner, rundherum bleibt das Spiel sichtbar. Klein: noch kleiner. Groß: fast bildschirmfüllend mit der größten Schrift.') : '') +
         seg('view', VIEWS, 'Ansicht', V3.on || opts.view === '2d' ? '3D: echte Welt mit Licht und Schatten. 2D: die klassische Ansicht, spart Akku.' : '3D wird von diesem Gerät nicht unterstützt, darum läuft 2D.') +
         seg('stil2d', STIL2D, '2D-Stil', 'Pixel: scharfkantige Pixelgrafik mit Umrissen und Pixel-Boden (Grashalme, Kiesel), wie in klassischen Rollenspielen. Fein: die bisherige weiche Zeichnung. Gilt nur für die 2D-Ansicht.') +
         seg('graphics', GRAPHICS, 'Qualität', `${IS_PC ? 'PC erkannt: Plus ist empfohlen – wie Ultra, dazu Leuchten von Feuer, Magie und Laternen, kräftigere Farben, weiche Ränder und Schatten für die ganze Welt.' : 'Handy oder Tablet erkannt: Mittel ist empfohlen. Plus (Leuchten, kräftige Farben, weiche Ränder) sieht am schönsten aus, braucht aber ein neueres Handy und mehr Akku; Hoch und Ultra sind schärfer, machen das Handy aber wärmer.'} Niedrig spart Akku und läuft auf älteren Handys flüssiger. Ruckelt es, senkt das Spiel die Auflösung und die Schatten von selbst.`) +

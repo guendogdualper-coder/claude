@@ -465,17 +465,19 @@ function renderDaily() {
     '@media (max-width: 700px) { .daily-rows li { font-size: 10.5px; } }' +
     // Handy quer (seit 16.15): alles mit den Knöpfen ohne Bildlauf im Fenster
     '@media (orientation: landscape) and (max-height: 520px) {' +
-    ' #dailyBody > p:first-child { font-size: 13px; line-height: 1.35; }' +
-    ' .daily-band { margin: 0; font-size: 11px; }' +
+    ' #dailyBody > p:first-child { font-size: 14px; line-height: 1.35; }' +
+    ' .daily-band { margin: 0; font-size: 12.5px; }' +
+    // seit 16.16 wird das ganze Fenster verkleinert: die kleinste Schrift in den Kacheln dafür etwas größer
+    ' .daily-tile small { font-size: 11px; } .daily-tile strong { font-size: 12px; } .daily-rows li { font-size: 10.5px; }' +
     ' .daily-grid { gap: 5px; margin: 2px 0 4px; }' +
     ' .daily-tile { gap: 2px; padding: 5px 3px 6px; }' +
     ' .daily-claims { gap: 8px; margin: 0; }' +
     ' .daily-claims .daily-claim { min-width: 0; padding: 7px 16px; }' +
-    ' #dailyBody .daily-adhint { margin: 0; font-size: 11.5px; } }' +
+    ' #dailyBody .daily-adhint { margin: 0; font-size: 12.5px; } }' +
     // Kleine Handys quer (iPhone SE, 8): sieben Spalten statt vier, sonst stehen die Knöpfe weit unter dem Rand
     '@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {' +
     ' .daily-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }' +
     ' .daily-tile.big { grid-column: auto; }' +
-    ' .daily-rows li { font-size: 9.5px; gap: 2px; } }';
+    ' .daily-rows li { font-size: 10px; gap: 2px; } }';
   (document.head || document.documentElement).appendChild(css);
 })();
