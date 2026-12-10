@@ -11,10 +11,11 @@
 // Vorschnellen und zuschnappendem Kiefer. Arten unterscheiden sich in Farbe (Masken des Modells), Schnauzenlänge,
 // Ohren, Rute und Mähne.
 
-// Abgeleitete Daten aus BLENDER3.wolf.x (einmal): Skelett, Beinlängen und Ruhewinkel für die IK, Ankerpunkte.
+// Abgeleitete Daten aus BLENDER3[name].x (einmal je Modell; seit 16.25 auch für die Katze, Modell raubkatze):
+// Skelett, Beinlängen und Ruhewinkel für die IK, Ankerpunkte.
 // Winkel in der Seitenebene (y, z): 0 = senkrecht nach unten, positiv nach hinten (–z); +rotation.x schwenkt nach hinten.
-function wolfDaten3() {
-  const d = BLENDER3.wolf;
+function wolfDaten3(name = 'wolf') {
+  const d = BLENDER3[name];
   if (d.wd3) return d.wd3;
   const X = d.x;
   const R = X.skelett.map((k) => k[0]);
@@ -144,20 +145,21 @@ function wolfVerform3(name, farben, V) {
   });
 }
 
-// Schlitzpupille (Fuchs): die Ringe der Pupille quer zusammendrücken
-function wolfSchlitz3(geo) {
-  return geo3('wolfauge-schlitz:' + geo.uuid, () => {
+// Schlitzpupille (Fuchs, Luchs, Zauberkatzen): die Ringe der Pupille quer zusammendrücken (k: -0.68 = auf ein Drittel);
+// mit kv auch der Höhe nach (Großkatzen: k = kv > 0 macht die runde Pupille größer)
+function wolfSchlitz3(geo, name = 'wolf', k = -0.68, kv = 0) {
+  return geo3('wolfauge-schlitz:' + geo.uuid + ':' + k + ':' + kv, () => {
     const g = geo.clone();
     const P = g.attributes.position;
-    const [E, , AU, AV, , , , rp] = wolfDaten3().an.auge;
+    const [E, , AU, AV, , , , rp] = wolfDaten3(name).an.auge;
     for (let i = 0; i < P.count; i++) {
       const sx = P.getX(i) < 0 ? -1 : 1;
       const qx = P.getX(i) - E[0] * sx, qy = P.getY(i) - E[1], qz = P.getZ(i) - E[2];
       const u = qx * AU[0] * sx + qy * AU[1] + qz * AU[2];
       const v = qx * AV[0] * sx + qy * AV[1] + qz * AV[2];
       if (Math.hypot(u, v) > rp * 1.05) continue;
-      const du = u * -0.68;
-      P.setXYZ(i, P.getX(i) + du * AU[0] * sx, P.getY(i) + du * AU[1], P.getZ(i) + du * AU[2]);
+      const du = u * k, dv = v * kv;
+      P.setXYZ(i, P.getX(i) + (du * AU[0] + dv * AV[0]) * sx, P.getY(i) + du * AU[1] + dv * AV[1], P.getZ(i) + du * AU[2] + dv * AV[2]);
     }
     return g;
   });
@@ -317,6 +319,20 @@ function wolf3(b, o, P) {
 // ist): Schritt mit lateraler Folge wie beim Hund (HR, VR, HL, VL), Trab mit diagonalen Paaren (VL+HR, VR+HL),
 // Galopp (HR, HL kurz nacheinander, dann VR, VL)
 const WOLF3_FOLGE = [[0.25, 0.75, 0.5, 0], [0, 0.5, 0.5, 0], [0.45, 0.55, 0.9, 0]];
+// Gangprofil (seit 16.25; die Katze hat ihr eigenes in drei-katze.js): Werte je Gangart [Schritt, Trab, Galopp].
+// sk: Schrittlänge und Tempo der Gangwechsel im Verhältnis zum Wolf (kürzere Läufe = kürzere Schritte); duty: Anteil
+// des Stützens; tief: Rumpf tiefer im Lauf; bob: Auf und Ab (Schritt, Trab, Galopp, Galoppwelle); roll, gier, huefte:
+// Rollen, Gieren, Hüftwiegen; beuge: Beugen der Wirbelsäule im Galopp (Rumpf, Hüfte); hals, kopf: Hals gesenkt, Kopf
+// zurück; hecheln, schnueffeln: Stärke; lift: Pfote heben; schulter: Schulterblatt hebt sich beim Stützen; blinzeln:
+// Dauer, pause: Abstand [ab, zufällig dazu]; angriff: Ducken, Ausholen nach hinten, Vorschnellen, Heben, Neigen beim
+// Ausholen und Zuschlagen, Vorderpfoten (vor, hoch, Winkel)
+const WOLF3_PR = {
+  folge: WOLF3_FOLGE, sk: 1, duty: [0.64, 0.46, 0.32], tief: [0.012, 0.028, 0.036], bob: [0.006, 0.012, 0.012, 0.028],
+  roll: [0.022, 0.012, 0], gier: [0.03, 0.015, 0], huefte: [0.06, 0.03, 0], beuge: [0.07, 0.12],
+  hals: [0.05, 0.16, 0.2], kopf: [0.02, 0.08, 0.1], hecheln: 1, schnueffeln: 1, lift: [0.05, 0.08, 0.11], schulter: 0,
+  blinzeln: 0.14, pause: [2.5, 3.5],
+  angriff: { duck: 0.05, zurueck: 0.05, vor: 0.24, hoch: 0.03, neigA: 0.07, neigS: 0.06, pz: 0.2, py: 0.07, pa: 0.5 }
+};
 const _wolfM3 = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
 const _wolfV3 = new THREE.Vector3();
 const _wolfC3 = new THREE.Vector3();
@@ -327,9 +343,12 @@ function wolfS3(a, b, x) {
 
 function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const W = a.model.wolf;
+  const pr = W.pr || WOLF3_PR;
+  const kt = !!pr.katze;
+  const sk = pr.sk;
   const s = a.wolf3 || (a.wolf3 = {
     ph: typeof e.id === 'number' ? (e.id * 0.618) % 1 : 0, v: 0, g: 0, m: 0, blink: 1 + Math.random() * 4, bl: 0,
-    ohr: 2 + Math.random() * 4, ohrT: 0, ohrS: 1, seed: Math.random() * 50
+    ohr: 2 + Math.random() * 4, ohrT: 0, ohrS: 1, seed: Math.random() * 50, rz: 2 + Math.random() * 4, rzT: 0
   });
   const step = frozen ? 0 : Math.min(0.1, Math.max(0, dt));
   const sc = a.group.scale.x || 1;
@@ -338,11 +357,12 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   s.v += (Math.min(vNow, 9) - s.v) * Math.min(1, step * 6);
   const v = s.v;
   s.m += ((v > 0.12 ? 1 : 0) - s.m) * Math.min(1, step * 5);
-  s.g += (Math.max(0, Math.min(1, (v - 0.9) / 0.6)) + Math.max(0, Math.min(1, (v - 3.8) / 0.8)) - s.g) * Math.min(1, step * 3);
+  s.g += (Math.max(0, Math.min(1, (v - 0.9 * sk) / (0.6 * sk))) + Math.max(0, Math.min(1, (v - 3.8 * sk) / (0.8 * sk))) - s.g) * Math.min(1, step * 3);
   const k1 = Math.min(1, s.g), k2 = Math.max(0, s.g - 1);
   const mix = (a0, a1, a2) => a0 + (a1 - a0) * k1 + (a2 - a1) * k2;
-  const duty = mix(0.64, 0.46, 0.32);
-  const stride = Math.min(mix(0.45 + 0.3 * v, 0.75 + 0.15 * v, 1.0 + 0.3 * v), mix(0.42, 0.52, 0.58) / duty);
+  const mx = (q) => mix(q[0], q[1], q[2]);
+  const duty = mx(pr.duty);
+  const stride = Math.min(mix(0.45 + 0.3 * v, 0.75 + 0.15 * v, 1.0 + 0.3 * v), mix(0.42, 0.52, 0.58) / duty) * sk;
   if (step > 0 && v > 0.01) s.ph = (s.ph + (v * step) / stride) % 1;
   const ph = s.ph, m = s.m, ruhe = 1 - m;
   const E = stride * duty * m;
@@ -351,22 +371,22 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const body = B[BQ.body], hips = B[12], neck = B[BQ.neck], head = B[BQ.head], tail = B[BQ.tail];
   // Rumpf: im Lauf etwas tiefer, Auf und Ab (zweimal je Zyklus im Schritt und Trab, einmal im Galopp), Rollen über
   // dem Standbein, Wiegen der Hüfte im Schritt, Beugen und Strecken der Wirbelsäule im Galopp
-  const bob = m * ((1 - k2) * -mix(0.006, 0.012, 0.012) * Math.cos(2 * TAU * (ph - duty / 2)) - k2 * 0.028 * Math.cos(TAU * (ph - 0.55)));
-  body.position.y += bob - m * mix(0.012, 0.028, 0.036);
-  body.rotation.z += m * (1 - k2) * mix(0.022, 0.012, 0) * Math.sin(TAU * ph);
-  body.rotation.y -= m * (1 - k2) * mix(0.03, 0.015, 0) * Math.sin(TAU * ph);
-  hips.rotation.y += m * (1 - k2) * mix(0.06, 0.03, 0) * Math.sin(TAU * ph);
-  body.rotation.x += m * k2 * 0.07 * Math.cos(TAU * (ph - 0.55));
-  hips.rotation.x += m * k2 * 0.12 * Math.cos(TAU * (ph - 0.3));
+  const bob = m * ((1 - k2) * -mx(pr.bob) * Math.cos(2 * TAU * (ph - duty / 2)) - k2 * pr.bob[3] * Math.cos(TAU * (ph - 0.55)));
+  body.position.y += bob - m * mx(pr.tief);
+  body.rotation.z += m * (1 - k2) * mx(pr.roll) * Math.sin(TAU * ph);
+  body.rotation.y -= m * (1 - k2) * mx(pr.gier) * Math.sin(TAU * ph);
+  hips.rotation.y += m * (1 - k2) * mx(pr.huefte) * Math.sin(TAU * ph);
+  body.rotation.x += m * k2 * pr.beuge[0] * Math.cos(TAU * (ph - 0.55));
+  hips.rotation.x += m * k2 * pr.beuge[1] * Math.cos(TAU * (ph - 0.3));
   if (W.hyaene) hips.position.y -= 0.055;
   // Stand: Gewicht verlagern, atmen (schneller nach dem Laufen)
   body.position.x += ruhe * 0.007 * Math.sin(t * 0.7 + sd);
   const atem = Math.sin(t * (2.1 + 3.5 * m) + sd);
   B[26].scale.set(1 + 0.016 * atem, 1 + 0.02 * atem, 1);
   // Kopf: im Trab tief getragen und gegen das Auf und Ab ruhig gehalten, in Kurven voraus; im Stand Umsehen, Schnüffeln
-  let nx = m * mix(0.05, 0.16, 0.2) - bob * 1.6;
-  let hx = -m * mix(0.02, 0.08, 0.1);
-  let jx = m * k1 * (mix(0, 0.06, 0.14) + 0.02 * Math.sin(t * 9));
+  let nx = m * mx(pr.hals) - bob * 1.6;
+  let hx = -m * mx(pr.kopf);
+  let jx = m * k1 * (mix(0, 0.06, 0.14) + 0.02 * Math.sin(t * 9)) * pr.hecheln;
   const dw = a.want != null ? a.want - a.heading : 0;
   const turn = Math.atan2(Math.sin(dw), Math.cos(dw));
   let ny = Math.max(-0.45, Math.min(0.45, turn * 0.7));
@@ -375,16 +395,19 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   ny += ruhe * 0.4 * um;
   hy += ruhe * 0.2 * um;
   const sniff = ruhe * wolfS3(0.75, 0.95, Math.sin(t * 0.23 + sd * 3));
-  nx += sniff * 0.36;
-  hx += sniff * (0.14 + 0.04 * Math.sin(t * 17));
-  // Biss: ducken (Ausholen), vorschnellen, Vorderpfoten heben ab, Kiefer weit auf und zuschnappen
+  nx += sniff * 0.36 * pr.schnueffeln;
+  hx += sniff * (0.14 + 0.04 * Math.sin(t * 17)) * pr.schnueffeln;
+  // Biss: ducken (Ausholen), vorschnellen, Vorderpfoten heben ab, Kiefer weit auf und zuschnappen. Die Katze springt:
+  // tief geduckt mit wackelndem Hinterteil, dann weit nach vorn, beide Vorderpfoten voraus
   const p = atk > 0 ? 1 - atk : 0;
   const hit = atk > 0 ? (p < 0.3 ? easeOut(p / 0.3) : 1 - (p - 0.3) / 0.7) : 0;
   const wk = wind > 0 ? easeOut(Math.min(1, wind)) : 0;
+  const ag = pr.angriff;
   if (wk > 0 || hit > 0) {
-    body.position.y += -0.05 * wk + 0.03 * hit;
-    body.position.z += -0.05 * wk + 0.24 * hit;
-    body.rotation.x += 0.07 * wk - 0.06 * hit;
+    body.position.y += -ag.duck * wk + ag.hoch * hit;
+    body.position.z += -ag.zurueck * wk + ag.vor * hit;
+    body.rotation.x += ag.neigA * wk - ag.neigS * hit;
+    if (kt) hips.rotation.y += 0.13 * wk * Math.sin(t * 19);
     nx += 0.22 * wk - 0.1 * hit;
     hx += -0.12 * wk + 0.08 * hit;
     const snap = p > 0 && p < 0.34 ? Math.sin((p / 0.34) * Math.PI) : 0;
@@ -399,14 +422,36 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   head.rotation.x += hx;
   head.rotation.y += hy;
   B[BQ_JAW].rotation.x += jx;
-  // Rute: hängt im Stand, im Trab etwas gehoben, im Galopp gestreckt; pendelt mit der Hüfte, die Glieder folgen nach
-  const tw = m > 0.3 ? TAU * ph : t * 1.4 + sd;
-  tail.rotation.x += (W.droop ? -0.25 : 0) + (W.alpha ? 0.2 : 0) + m * mix(0.12, 0.3, 0.75) + 0.15 * wk;
-  tail.rotation.z += (m * mix(0.1, 0.12, 0.05) + ruhe * 0.07) * Math.sin(tw);
-  B[21].rotation.z += (m * 0.12 + ruhe * 0.06) * Math.sin(tw - 0.7);
-  B[22].rotation.z += (m * 0.14 + ruhe * 0.07) * Math.sin(tw - 1.4);
-  B[21].rotation.x += m * mix(0.05, 0.12, 0.35);
-  B[22].rotation.x += m * mix(0.03, 0.1, 0.25);
+  if (kt) {
+    // Rute der Katze: hängt tief, die Spitze schwingt nach oben; im Lauf etwas gehoben, im Galopp waagerecht als
+    // Steuer; pendelt langsam und unabhängig vom Schritt, die Spitze zuckt ab und zu; beim Ausholen peitscht sie
+    if (step > 0) {
+      s.rz -= step;
+      if (s.rz < 0) {
+        s.rz = 2 + Math.random() * 5;
+        s.rzT = 0.35;
+      }
+      if (s.rzT > 0) s.rzT -= step;
+    }
+    const zr = s.rzT > 0 ? Math.sin((s.rzT / 0.35) * TAU) * 0.45 : 0;
+    const tw = t * (0.8 + 0.9 * m) + sd;
+    const lash = wk * 0.32 * Math.sin(t * 11);
+    tail.rotation.x += m * mix(0.1, 0.3, 0.85) + 0.12 * wk;
+    B[21].rotation.x += 0.06 + m * mix(0.05, 0.12, 0.3);
+    B[22].rotation.x += 0.3 + 0.08 * Math.sin(t * 0.7 + sd) - m * k2 * 0.25;
+    tail.rotation.z += (m * 0.06 + ruhe * 0.08) * Math.sin(tw) + lash;
+    B[21].rotation.z += (m * 0.08 + ruhe * 0.1) * Math.sin(tw - 0.9) + lash * 0.8;
+    B[22].rotation.z += (m * 0.1 + ruhe * 0.12) * Math.sin(tw - 1.8) + lash * 0.6 + zr;
+  } else {
+    // Rute: hängt im Stand, im Trab etwas gehoben, im Galopp gestreckt; pendelt mit der Hüfte, die Glieder folgen nach
+    const tw = m > 0.3 ? TAU * ph : t * 1.4 + sd;
+    tail.rotation.x += (W.droop ? -0.25 : 0) + (W.alpha ? 0.2 : 0) + m * mix(0.12, 0.3, 0.75) + 0.15 * wk;
+    tail.rotation.z += (m * mix(0.1, 0.12, 0.05) + ruhe * 0.07) * Math.sin(tw);
+    B[21].rotation.z += (m * 0.12 + ruhe * 0.06) * Math.sin(tw - 0.7);
+    B[22].rotation.z += (m * 0.14 + ruhe * 0.07) * Math.sin(tw - 1.4);
+    B[21].rotation.x += m * mix(0.05, 0.12, 0.35);
+    B[22].rotation.x += m * mix(0.03, 0.1, 0.25);
+  }
   // Ohren: wach, zucken ab und zu einzeln; beim Ausholen und Zubeißen flach nach hinten; Knickohr beim Hund
   if (step > 0) {
     s.ohr -= step;
@@ -427,16 +472,17 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     B[24].rotation.x += 0.35;
     B[24].rotation.z += 1.25;
   }
-  // Blinzeln alle 2,5 bis 6 Sekunden; beim Ausholen die Augen etwas schmaler
+  // Blinzeln alle 2,5 bis 6 Sekunden (die Katze langsamer und seltener); beim Ausholen die Augen etwas schmaler
+  const bd = pr.blinzeln;
   if (step > 0) {
     s.blink -= step;
     if (s.blink < 0) {
-      s.blink = 2.5 + Math.random() * 3.5;
-      s.bl = 0.14;
+      s.blink = pr.pause[0] + Math.random() * pr.pause[1];
+      s.bl = bd;
     }
     if (s.bl > 0) s.bl -= step;
   }
-  B[25].scale.y = (1 - (s.bl > 0 ? 0.88 * Math.sin((s.bl / 0.14) * Math.PI) : 0)) * (1 - 0.2 * wk);
+  B[25].scale.y = (1 - (s.bl > 0 ? 0.88 * Math.sin((s.bl / bd) * Math.PI) : 0)) * (1 - 0.2 * wk);
   // Läufe: Pfote im Figurenraum (Boden y = 0) und Winkel des Mittelfußes, dann Zwei-Knochen-IK im Raum des
   // Elternknochens (Rumpf für die Vorder-, Hüfte für die Hinterläufe)
   const M0 = _wolfM3[0].compose(B[0].position, B[0].quaternion, B[0].scale);
@@ -444,15 +490,15 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const Mh = _wolfM3[2].compose(hips.position, hips.quaternion, hips.scale).premultiply(Mb);
   const Ib = _wolfM3[3].copy(Mb).invert();
   const Ih = _wolfM3[4].copy(Mh).invert();
-  const lift = mix(0.05, 0.08, 0.11);
+  const lift = mx(pr.lift) * sk;
   const fold = mix(0.9, 1.45, 1.6);
   for (let i = 0; i < 4; i++) {
     const L = W.beine[i];
-    const F = WOLF3_FOLGE;
+    const F = pr.folge;
     let f = (ph + F[0][i] + (F[1][i] - F[0][i]) * k1 + (F[2][i] - F[1][i]) * k2) % 1;
     if (f < 0) f += 1;
     // Ruhepunkt der Pfote im Lauf: vorn etwas zurück (sonst reicht der fast gestreckte Vorderlauf beim Aufsetzen nicht)
-    const z0 = L.paw[2] + m * (L.front ? mix(-0.03, -0.03, 0) : mix(0, -0.01, -0.04));
+    const z0 = L.paw[2] + m * (L.front ? mix(-0.03, -0.03, 0) : mix(0, -0.01, -0.04)) * sk;
     let pz, py = L.paw[1], a3 = L.a3;
     // Mittelfuß: vorn rollt die Pfote am Ende des Stützens ab und klappt im Schwung weit nach hinten, streckt sich vor
     // dem Aufsetzen; hinten richtet sich der Mittelfuß beim Abdrücken auf und pendelt im Schwung unter das Sprunggelenk
@@ -469,9 +515,9 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
         : 0.26 - 0.4 * su + 0.65 * Math.sin(Math.PI * u));
     }
     if (L.front && hit > 0) {
-      pz += 0.2 * hit;
-      py += 0.07 * hit;
-      a3 += 0.5 * hit;
+      pz += ag.pz * hit;
+      py += ag.py * hit;
+      a3 += ag.pa * hit;
     }
     const Inv = L.front ? Ib : Ih;
     const up = B[L.up];
@@ -480,6 +526,8 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       const k = 0.2 * (pz - z0);
       up.position.y -= k * 0.25;
       up.position.z += k * 0.97;
+      // Katze: das Schulterblatt steigt beim Stützen über die Rückenlinie und sinkt im Schwung (rollender Gang)
+      if (pr.schulter) up.position.y += pr.schulter * m * (f < duty ? Math.sin((Math.PI * f) / duty) : -0.4 * Math.sin((Math.PI * (f - duty)) / (1 - duty)));
     }
     const Cl = _wolfC3.set(L.paw[0], py + L.Lp * Math.cos(a3), pz + L.Lp * Math.sin(a3)).applyMatrix4(Inv);
     const Pl = _wolfV3.set(L.paw[0], py, pz).applyMatrix4(Inv);
@@ -513,18 +561,24 @@ function wolfTint3(a, wind, t, noTint) {
 }
 
 // Schmuck nach Stufe und Gebiet (aus monsterFlair3): Eis- oder Glutzacken auf dem Rücken, Glut im Maul, Halsband mit
-// Dornen bei starken Tieren, Gebietszubehör (Schnee, Moos, Asche …) genau auf Rücken und Kopf, Zapfen unter dem Bauch
+// Dornen bei starken Tieren, Gebietszubehör (Schnee, Moos, Asche …) genau auf Rücken und Kopf, Zapfen unter dem Bauch.
+// Stellen je Modell (seit 16.25 auch die Katze): rz Zackenreihe (vorn, Länge), glut Glut im Maul (Lage, Größe), kopf
+// Stelle auf dem Kopf (x, z), bauch Zapfen unter dem Bauch (x, z, Größe), kinn Zapfen am Kinn
+const WOLF3_FL = { rz: [0.28, 0.6], glut: [[0, 0.82, 0.71], [0.022, 0.006, 0.05]], kopf: [0.02, 0.57], bauch: [[0.05, 0.16, 0.8], [-0.05, -0.08, 0.7]], kinn: [0, 0.782, 0.7] };
 function wolfFlair3(A, res, t, th, tier, elite, spikeMat, spikeCol, nSpikes) {
-  const r = blRoh3(BLENDER3.wolf);
-  const kn = (z) => (z < -0.17 ? 12 : BQ.body);
+  const W = res.wolf;
+  const F = W.fl || WOLF3_FL;
+  const r = blRoh3(BLENDER3[W.modell || 'wolf']);
+  const hz = W.hz != null ? W.hz : -0.17;
+  const kn = (z) => (z < hz ? 12 : BQ.body);
   if (t.level >= 6 && (th.ice || th.hot)) for (let k = 0; k < nSpikes; k++) {
-    const z = 0.28 - (k / Math.max(1, nSpikes - 1)) * 0.6;
+    const z = F.rz[0] - (k / Math.max(1, nSpikes - 1)) * F.rz[1];
     const h = (0.07 + 0.08 * tier) * (1 - (Math.abs(k - (nSpikes - 1) / 2) / nSpikes) * 0.6);
     A(horn3(h, 0.026 + 0.014 * tier, 6), spikeCol, { bone: kn(z), p: [0, blHoehe3(r, 0, z) - 0.012, z], r: [-0.45, 0, 0], mat: spikeMat, shine: th.ice ? 1 : 0.4, noShadow: true });
   }
-  if (th.hot) A(sphere3(1, 8, 6), th.glow, { bone: BQ_JAW, p: [0, 0.82, 0.71], s: [0.022, 0.006, 0.05], mat: 'glow' });
+  if (th.hot) A(sphere3(1, 8, 6), th.glow, { bone: BQ_JAW, p: F.glut[0], s: F.glut[1], mat: 'glow' });
   if (elite) {
-    const [hx, hy, hz, hr] = res.wolf.an.hals;
+    const [hx, hy, hz, hr] = W.an.hals;
     const ph = -0.58;
     A(torus3(hr + 0.012, 0.02, Math.PI * 2, 4, 16), th.metal || darker(th.spike, 0.35), { bone: BQ.neck, p: [hx, hy, hz], r: [ph, 0, 0], shine: 0.6 });
     for (let k = 0; k < 6; k++) {
@@ -535,13 +589,13 @@ function wolfFlair3(A, res, t, th, tier, elite, spikeMat, spikeCol, nSpikes) {
   }
   const tief = { snow: 0.015, moss: 0.015, mud: 0.015, sand: 0.01, ash: -0.004 }[th.acc] || 0.008;
   const tops = (res.accTops || []).map(([, p, s, rr]) => [kn(p[2]), [p[0], p[1] - tief * s, p[2]], s, rr]);
-  const kz = 0.57, ky = blHoehe3(r, 0.02, kz);
-  if (isFinite(ky)) tops.push([BQ.head, [0.02, ky - tief * 0.45, kz], 0.45, [-0.25, 0, 0]]);
+  const [kx, kz] = F.kopf, ky = blHoehe3(r, kx, kz);
+  if (isFinite(ky)) tops.push([BQ.head, [kx, ky - tief * 0.45, kz], 0.45, [-0.25, 0, 0]]);
   const unten = [];
-  for (const [x, z, s] of [[0.05, 0.16, 0.8], [-0.05, -0.08, 0.7]]) {
+  for (const [x, z, s] of F.bauch) {
     const y = wolfStrahl3(r, 0, 2, 1, x, z, -1);
     if (isFinite(y)) unten.push([BQ.body, [x, y + 0.012, z], s]);
   }
-  unten.push([BQ_JAW, [0, 0.782, 0.7], 0.5]);
+  unten.push([BQ_JAW, F.kinn, 0.5]);
   themeAcc3(A, th, tops, unten);
 }

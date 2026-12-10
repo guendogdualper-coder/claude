@@ -1,0 +1,53 @@
+# Plan: alle Monster neu (Körper, Augen, Gang)
+
+Seit 16.24 haben die Hundeartigen ein Skelett mit Gelenken, echte Augen und einen Gang mit festen Pfoten
+(`js/drei-wolf.js`, Auftrag in `docs/wolf-neu-prompt.md`), seit 16.25 auch die Katzen (`js/drei-katze.js`). Dieser
+Plan überträgt das auf alle übrigen Monster, eine Bauart nach der anderen. Jede Bauart wird eine eigene Version:
+Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
+
+## 1. Bestandsaufnahme (16.24)
+
+318 Monster, gezählt nach Bauweise (`buildMonster3`) und Bewegung (`animateCreature` in `js/drei-figuren.js`):
+
+| Bauart | Anzahl | Bewegung heute | Befund |
+|---|---:|---|---|
+| Hundeartige (`wolf3`) | 28 | Zwei-Knochen-IK, Schritt/Trab/Galopp | seit 16.24 fertig |
+| Katzen (`katze3`) | 13 | bis 16.24 jedes Bein ein steifer Stab, ±0,6 rad Pendel | seit 16.25 fertig: Skelett des Wolfs, eigenes Gangprofil (Schleichen, Rotationsgalopp, Sprung); die Greifen (Katzen mit Flügeln) kommen mit den Drachen |
+| Bären (`beast3`, bulky) | 5 | wie Katzen | dazu passt der Pendelgang nicht zum schweren Sohlengänger |
+| Keiler, Hirsche, Mammuts (eigene Blender-Körper) | 10 | wie Katzen | Körper aus einem Guss (16.19–16.21), aber Beine ohne Gelenke |
+| Drachen (`beast3`, Flügel) | 11 | wie Katzen, Flügel schwingen gleichmäßig | Beine wie oben, Flügel ohne Gelenke |
+| Menschenartige (`humanoid3`, `golem3`) | 86 | Beine und Arme je ein Stab, ±0,6 bzw. ±0,45 rad | kein Knie, kein Ellbogen, Füße rutschen; Brocken haben seit 15.32 einen eigenen schweren Gang |
+| Geister (`ghost3`) | 23 | schweben, Arme schwingen | eher Augen und Form als Gang |
+| Spinnen (`spider3`) | 11 | acht Beine drehen nur vor und zurück | Beine heben nicht ab, keine Schrittfolge |
+| Skorpione, Krabben (`scorpion3`) | 7 | wie Spinnen | dazu Schwanz und Scheren steif |
+| Schlangen, Nagas (`serpent3`) | 16 | Sinuswelle quer | Welle läuft nicht nach hinten, Kopf pendelt mit |
+| Bosse (eigene Modelle, `bossAnim3`) | 106 | eigener Bossgang seit 15.95 | zuletzt, nach Bauart der Familie |
+| Sonstige (Seelenkristall, Aelvyr) | 2 | eigene | bleiben |
+
+## 2. Reihenfolge
+
+1. **Katzen** (16.25 fertig) – am nächsten am Wolf: gleiche Knochen, anderer Körper (runder Kopf, kurze Schnauze,
+   lange Rute, Schlitzpupillen), Schleichen und Ansprung.
+2. **Bären, Keiler, Hirsche, Mammuts** – Vierbeiner-System mit eigenen Fußfolgen und Gewichten.
+3. **Drachen** – Vierbeiner mit Flügeln (Flügel mit Ober-, Unterarm und Fingern), dazu die Greifen.
+4. **Menschenartige** – Knie, Fuß und Ellbogen, Zwei-Knochen-IK für Beine, Gegenschwung der Arme, Augen.
+5. **Spinnen und Skorpione** – Beine mit drei Gliedern, Schrittfolge in zwei Vierergruppen.
+6. **Schlangen und Nagas** – Welle, die nach hinten läuft, ruhiger Kopf.
+7. **Geister** – Augen, Form, Schweben.
+8. **Bosse** – übernehmen, was ihre Familie bekommen hat.
+
+## 3. Gemeinsame Bausteine
+
+- **Blender** (`tools/blender/`): Gerüst aus Gelenkpunkten, Hülle als Abstandsfeld (`Feld`), Gewichte je Knochen,
+  Skelett und Ankerpunkte als Zusatzdaten (`x`), dazu eigene Augen- und Kieferstücke. Was Wolf und Katze teilen,
+  steht seit 16.25 in `tools/blender/tier.py`, damit jede weitere Art nur ihre Form beschreibt.
+- **Spiel** (`js/drei-wolf.js` und Nachfolger): Skelett aus den Zusatzdaten, Zwei-Knochen-IK mit festen Pfoten,
+  Fußfolge, Schrittlänge und Haltung je Art als Profil (`WOLF3_PR`, `KATZE3_PR`), Augen mit Lid (blinzeln),
+  Verhalten im Stand.
+- **Vorbilder**: echte Tiere (Gangstudien, Anatomie), nie andere Spiele.
+
+## 4. Abnahme je Version
+
+- Alle Arten der Bauart im Spiel gerendert (Seite, Kopf), keine Seitenfehler.
+- Gangfilm Vorher/Nachher mit Zeitlupe, Skizze mit Skelett und Fußfolge.
+- Drei Spieltests (3D normal, Schulterkamera, 2D): 17 von 17 Gegnern, keine Fehler.

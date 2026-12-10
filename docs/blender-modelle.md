@@ -48,6 +48,15 @@ kommen drei Teilmodelle: `wolfauge` (mandelförmige Scheibe mit Iris, Ring, Pupi
 Bauch, Schnauze, Gesicht, Socken, Ohren, Rutenspitze. Die Arten verformt `wolf3` beim Laden (Schnauze, Ohren, Rute,
 Mähne); den Gang rechnet `wolfAnim3` mit Zwei-Knochen-IK aus festen Pfotenpunkten.
 
+Seit 16.25 haben die Katzen denselben Bau: `raubkatze` (`tools/blender/katze.py`) mit demselben Skelett aus 27 Knochen,
+dazu `raubkatzenauge`, `raubkatzenkiefer`, `raubkatzenschatten` und die Löwenmähne `raubkatzenmaehne` (Ringe aus
+Zotteln um Gesicht, Hals und Brust, Gesicht und Ohren bleiben frei). Der Name ist nicht `katze`, weil der alte Körper aus
+16.22 für die Greifen (Katzen mit Flügeln) bleibt. Was Wolf und Katze teilen (Gewichte, Augen, Skelett), steht in
+`tools/blender/tier.py`. `katze.py` baut die Katze erst in Wolfsmaßen und zieht sie am Ende mit einer Formstufe
+(`form`) in Katzenproportionen: kürzere Läufe, längerer Hinterleib, größerer Kopf; Skelett, Anker, Kiefer und Mähne
+gehen mit. Im Spiel baut `katze3` (`js/drei-katze.js`) die Arten (Ohren, Stummelrute und Backenbart des Luchses,
+Tupfen, Streifen, Mähne, Schlitz- oder runde Pupille); den Gang rechnet `wolfAnim3` mit dem Katzenprofil `KATZE3_PR`.
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13), für `Feld` zusätzlich
@@ -83,7 +92,12 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
   die Vorderläufe ein Knie.
 - `tools/blender/vierbeiner.py` baut die vier Körper für `beast3` (`katze`, `drache`, `baer`, `braunbaer`) aus den
   Stationen und Läufen des alten Modells. Welcher Körper passt, wählt `beast3` nach Statur (schlank, normal,
-  wuchtig), Leibeslänge, Buckel und Katze oder Hund; passt keiner, bleibt das alte Modell.
+  wuchtig), Leibeslänge, Buckel und Katze oder Hund; passt keiner, bleibt das alte Modell. `katze` tragen seit 16.25
+  nur noch die Greifen.
+- `tools/blender/tier.py` enthält, was alle Vierbeiner mit Skelett teilen: Knochennummern (`KN`), Gewichte aus
+  Läufen, Rute, Ohren, Kopf, Hals, Becken und Brust (`gewichte_tier`), Augenscheiben (`augen`) und das Skelett für
+  das Spiel (`skelett`).
+- `tools/blender/katze.py` baut die Katze (`raubkatze` und ihre Teile, siehe oben) nach dem Muster von `wolf.py`.
 - `tools/blender/wolf.py` baut den Wolf aus Gerüst, Muskeln und Fell (`Feld`). Mit `GERUEST=datei.json` schreibt es
   zusätzlich die Gerüstpunkte und Knochenlinien, etwa für eine Skizze. Seit 16.24 entstehen dabei auch `wolfauge`,
 `wolfkiefer` und `wolfschatten`, und `wolf` trägt das Skelett als Zusatzdaten (`speichern(…, extra=…)`).
@@ -97,6 +111,7 @@ python tools/blender/hirsch.py
 python tools/blender/mammut.py
 python tools/blender/vierbeiner.py
 python tools/blender/wolf.py           # braucht zusätzlich scikit-image
+python tools/blender/katze.py
 python3 tools/blender/nach-js.py
 ```
 
