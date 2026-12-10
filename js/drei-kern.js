@@ -578,8 +578,9 @@ class Bake3 {
   }
 
   // fertige Vorlage (siehe bakeTemplate) an eine Stelle setzen: viel schneller als Teil für Teil
-  addTemplate(tpl, M) {
-    for (const key in tpl) (this.lists[key] = this.lists[key] || []).push({ tpl: tpl[key], m: M });
+  // tint (seit 16.13, G4): Farbfaktor [r, g, b] für dieses Exemplar (Bäume: ±6 % Helligkeit, etwas wärmer oder kühler)
+  addTemplate(tpl, M, tint) {
+    for (const key in tpl) (this.lists[key] = this.lists[key] || []).push({ tpl: tpl[key], m: M, tint: tint || null });
     return this;
   }
 
@@ -689,6 +690,9 @@ function* mergeRawSteps(list, skinned, slice) {
       // Vorlage verschieben: Positionen mit der Matrix, Normalen nur gedreht
       const t = it.tpl;
       const e = it.m.elements;
+      const tr = it.tint ? it.tint[0] : 1;
+      const tg = it.tint ? it.tint[1] : 1;
+      const tb = it.tint ? it.tint[2] : 1;
       _n3.getNormalMatrix(it.m);
       const ne = _n3.elements;
       for (let i = 0; i < t.n; i++) {
@@ -709,9 +713,9 @@ function* mergeRawSteps(list, skinned, slice) {
         nor[o] = nx / l;
         nor[o + 1] = ny / l;
         nor[o + 2] = nz / l;
-        col[o] = t.col[i * 3];
-        col[o + 1] = t.col[i * 3 + 1];
-        col[o + 2] = t.col[i * 3 + 2];
+        col[o] = t.col[i * 3] * tr;
+        col[o + 1] = t.col[i * 3 + 1] * tg;
+        col[o + 2] = t.col[i * 3 + 2] * tb;
         shine[vo + i] = t.shine[i];
       }
       if (t.anyShine) anyShine = true;
@@ -2212,8 +2216,11 @@ function groundMat() {
     const m = toonMat();
     m.onBeforeCompile = (sh) => {
       groundVertex3(sh, tex);
+      // Schattenbild des Blocks (seit 16.13, groundMatShade3); ohne eigenes Bild ein leeres
+      sh.uniforms.tShade = SHADE3_U0.tShade;
+      sh.uniforms.uShadeO = SHADE3_U0.uShadeO;
       sh.fragmentShader = sh.fragmentShader
-        .replace('void main() {', GROUND3_FRAG_HEAD)
+        .replace('void main() {', GROUND3_FRAG_HEAD.replace('void main() {', 'uniform sampler2D tShade;\nuniform vec3 uShadeO;\nvoid main() {'))
         .replace('#include <color_fragment>', `#include <color_fragment>
 	vec4 d1 = texture2D(tNoise, vGW.xz * 0.21);
 	vec4 d2 = texture2D(tNoise, vGW.xz * 0.053);
@@ -2253,7 +2260,10 @@ function groundMat() {
 	diffuseColor.rgb *= vec3(1.0) - ck * vec3(0.42, 0.44, 0.36) * sAsh + chip * 0.16 * sAsh;
 	diffuseColor.rgb *= 1.0 - 0.26 * sSnow;
 	float cb = texture2D(tCobble, vGW.xz * 0.5).r;
-	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.62 + cb * 0.62), sPlaza);`)
+	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.62 + cb * 0.62), sPlaza);
+	vec4 shv = texture2D(tShade, (vGW.xz - uShadeO.xy) * uShadeO.z);
+	float saa = max(0.045, 0.0016 * length(vViewPosition));
+	diffuseColor.rgb *= vec3(1.0) - smoothstep(saa, -saa, (shv.r - 0.502) * 1.506) * shv.a * vec3(1.0, 0.95, 0.7);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 	float spark = max(d1.a - 0.5, 0.0) * 2.0 * step(0.99, d1.a) * smoothstep(0.2, 0.6, fract(dot(vGW.xz, vec2(1.7, 2.9)) + dot(normalize(vViewPosition), vec3(6.0, 9.0, 4.0))));
 	totalEmissiveRadiance += spark * sSnow * 1.2;
@@ -2602,6 +2612,346 @@ function shadowCasters(x0, y0, x1, y1) {
   return out;
 }
 
+// --- Schattenbild je Block (seit 16.13, Grafik-Überarbeitung G3.3 und G6) --------------------------------------------
+// Bis 16.12 lag der Schatten der festen Welt nur in den Ecken des Bodens (zwei Ecken je Kachel): runde, verwaschene
+// Flecken, unter jedem Baum derselbe. Ab „Mittel“ malt terrainJob jetzt ein kleines Graubild je Block (4 Bildpunkte je
+// Kachel, ringsum ein Bildpunkt Rand, damit an den Blockgrenzen nichts springt), das der Boden beim Zeichnen abfragt
+// (groundMatShade3). Die Formen kommen von den Modellen selbst: Laubkronen als Schatten ihrer Büschel (TREE3_CLUMPS),
+// Tannen mit gezackten Etagen (PINE3), Stämme als Strich, Häuser und Mauern als Kasten mit Schattenwurf, dazu ein
+// schmaler, dunkler Fußsaum (Kontaktschatten). Im Bild steht nicht die Dunkelheit, sondern der Abstand zum Schattenrand
+// (Kanal 1) und die Stärke (Kanal 2): So bleibt die Kante beim Vergrößern scharf und glatt statt verwaschen oder
+// treppig; der Shader zieht sie über gut einen Bildschirmpunkt weich. Wo sich Schatten überlagern, gilt der stärkste.
+// „Niedrig“ behält die Eckenschatten (shadowCasters, keine zusätzliche Abfrage).
+const SHADE3_PX = 4;
+const SHADE3_N = CHUNK3 * SHADE3_PX + 2;
+// größter gespeicherter Abstand zum Rand (Kacheln); weiter weg gilt „ganz drinnen“ bzw. „ganz draußen“
+const SHADE3_R = 0.75;
+const SHD3_L = Math.hypot(SUN_DX, SUN_DZ);
+const SHD3_UX = SUN_DX / SHD3_L;
+const SHD3_UZ = SUN_DZ / SHD3_L;
+// ein Kreis in der Höhe wirft eine Ellipse, in Sonnenrichtung um 1 / sin(Sonnenhöhe) gestreckt
+const SHD3_SQ = Math.hypot(1, SHD3_L);
+
+// Formen: Ellipse (k 0, mit Lappen l = [a1, n1, p1, a2, n2, p2]), Strich mit Breite (k 1), konvexes Vieleck (k 2)
+function shdEll3(out, x, z, r, st, sq, l) {
+  // Rahmen der gedrehten Ellipse (Halbachsen a längs der Sonne, b quer) plus Rand für den Abstand
+  const b = r * (1 + (l ? l[0] + l[3] : 0));
+  const a = b * sq;
+  const ex = Math.hypot(a * SHD3_UX, b * SHD3_UZ) + SHADE3_R;
+  const ez = Math.hypot(a * SHD3_UZ, b * SHD3_UX) + SHADE3_R;
+  out.push({ k: 0, x, z, r, sq, l, st, x0: x - ex, z0: z - ez, x1: x + ex, z1: z + ez });
+}
+function shdSeg3(out, ax, az, bx, bz, w, st) {
+  const e = w + SHADE3_R;
+  out.push({ k: 1, ax, az, bx, bz, w, st, x0: Math.min(ax, bx) - e, z0: Math.min(az, bz) - e, x1: Math.max(ax, bx) + e, z1: Math.max(az, bz) + e });
+}
+// konvexe Hülle (gegen den Uhrzeigersinn, x nach rechts, z nach unten gelesen wie y)
+function shdHull3(P) {
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [];
+  const up = [];
+  for (const p of P) {
+    while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
+    lo.push(p);
+  }
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
+    up.push(p);
+  }
+  lo.pop();
+  up.pop();
+  return lo.concat(up);
+}
+// Kasten: Grundriss pts (Ecken), Schattenwurf der Höhe H (Hülle aus Grundriss und verschobenem Grundriss);
+// g wächst die Form nach außen (H 0 mit g: schmaler Saum um den Fuß)
+function shdBox3(out, pts, H, st, g = 0) {
+  const P = pts.slice();
+  if (H > 0) for (const [x, z] of pts) P.push([x + SUN_DX * H, z + SUN_DZ * H]);
+  const hull = shdHull3(P);
+  const E = [];
+  let x0 = Infinity;
+  let z0 = Infinity;
+  let x1 = -Infinity;
+  let z1 = -Infinity;
+  for (let k = 0; k < hull.length; k++) {
+    const [ax, az] = hull[k];
+    const [bx, bz] = hull[(k + 1) % hull.length];
+    const l = Math.hypot(bx - ax, bz - az) || 1;
+    const nx = (bz - az) / l;
+    const nz = -(bx - ax) / l;
+    E.push(nx, nz, nx * ax + nz * az);
+    x0 = Math.min(x0, ax); z0 = Math.min(z0, az); x1 = Math.max(x1, ax); z1 = Math.max(z1, az);
+  }
+  const e = g + SHADE3_R;
+  out.push({ k: 2, E, g, st, x0: x0 - e, z0: z0 - e, x1: x1 + e, z1: z1 + e });
+}
+// einfacher Schatten (Schmuck, Bauten): Fleck in Sonnenrichtung, dazu ein dunkler Fuß
+function shdBlob3(out, x, z, h, r, st) {
+  shdEll3(out, x + SUN_DX * h, z + SUN_DZ * h, r * 0.8, st, 1, null);
+  shdEll3(out, x, z, r * 0.45, st * 0.62, 1, null);
+}
+// Lappen aus dem Hash (Kronen, Felsen)
+const shdLob3 = (m, a1, n1, a2, n2) => [a1, n1, (m & 255) / 40.6, a2, n2, ((m >>> 8) & 255) / 40.6];
+
+// Wuchs eines einzelnen Baums, Felsens oder toten Baums aus dem Kachel-Hash (seit 16.13, G4): Versatz und Drehung wie
+// bisher, dazu Größe, Höhe, Neigung und Farbe. objectJob (drei-welt.js) setzt das Objekt damit, shadeCasters3 wirft den
+// Schatten an dieselbe Stelle.
+function treeVar3(x, y, h, kind, out = {}) {
+  const m = mixHash(h ^ 0x5bd1e995);
+  out.x = x + 0.5 + ((h >> 5) % 5 - 2) * 0.05;
+  out.z = y + 0.55 + ((h >> 9) % 5 - 2) * 0.05;
+  out.rot = ((h >> 3) % 628) / 100;
+  const u1 = (m & 63) / 63;
+  const u2 = ((m >>> 6) & 31) / 31;
+  const ta = ((m >>> 11) & 63) / 63 * Math.PI * 2;
+  const u3 = ((m >>> 17) & 15) / 15;
+  const lum = 0.94 + (((m >>> 21) & 15) / 15) * 0.12;
+  const hue = (((m >>> 25) & 15) / 15 - 0.5) * 0.12;
+  const tree = kind === 'tree' || kind === 'blossom';
+  out.s = tree ? 0.84 + u1 * 0.34 : kind === 'pine' ? 0.82 + u1 * 0.38 : 0.9 + ((h >> 12) % 20) / 100;
+  out.sy = tree ? 0.92 + u2 * 0.18 : kind === 'pine' ? 0.9 + u2 * 0.24 : 1;
+  const tilt = tree ? 0.08 : kind === 'pine' ? 0.05 : kind === 'dead' ? 0.1 : 0;
+  out.tx = Math.cos(ta) * tilt * u3;
+  out.tz = Math.sin(ta) * tilt * u3;
+  out.tint = [lum * (1 + hue), lum * (1 + hue * 0.3), lum * (1 - hue)];
+  return out;
+}
+// Punkt (lx, ly, lz) im Baum nach Neigung, Drehung und Größe; Ergebnis in _shdP (x, Höhe, z)
+const _shdP = [0, 0, 0];
+function shdTreePt3(T, lx, ly, lz) {
+  const y = ly * T.s * T.sy;
+  // Euler XYZ (wie placeTree3): zuerst um z, dann um y, zuletzt um x geneigt – für kleine Winkel genügt das
+  const ax = (lx - ly * T.tz) * T.s;
+  const az = lz * T.s;
+  const c = Math.cos(T.rot);
+  const s = Math.sin(T.rot);
+  _shdP[0] = T.x + ax * c + az * s;
+  _shdP[1] = y;
+  _shdP[2] = T.z - ax * s + az * c + y * T.tx;
+  return _shdP;
+}
+const _shdT = {};
+function shdTree3(out, kind, x, y, i) {
+  const h = tileHash(x, y);
+  const v = h % 3;
+  // dichter Wald (formDense3): dort stehen Tannenpaare der Randkulisse statt Bäumen je Kachel – ein Fleck je Kachel genügt
+  const dense = kind !== 'rock' && kind !== 'dead' && typeof formDense3 === 'function' ? formDense3(i) : 0;
+  if (dense === 1 || dense === 2 || (dense === 3 && opts.graphics === 'mittel')) {
+    // länglich in Sonnenrichtung (etwa 0,62 quer, 1,1 längs): der Schatten einer Tannengruppe fällt nach Nordwesten,
+    // statt als runder Teich rings um die Gruppe zu liegen; Lage, Größe und Länge je Kachel leicht verschieden
+    const m = mixHash(h);
+    const hh = 1.2 + ((m >>> 8) & 15) * 0.02;
+    shdEll3(out, x + 0.5 + ((m & 15) - 7.5) * 0.02 + SUN_DX * hh, y + 0.55 + (((m >>> 4) & 15) - 7.5) * 0.02 + SUN_DZ * hh, 0.56 + ((m >>> 12) & 15) * 0.008, 0.4, 1.8, null);
+    return;
+  }
+  const T = treeVar3(x, y, h, kind, _shdT);
+  const m = mixHash(h);
+  if (kind === 'tree' || kind === 'blossom') {
+    TREE3_CLUMPS[v].forEach(([cx, cy, cz, rx, , rz], k) => {
+      const p = shdTreePt3(T, cx, cy, cz);
+      shdEll3(out, p[0] + SUN_DX * p[1], p[2] + SUN_DZ * p[1], (rx + rz) * 0.47 * T.s, 0.42, SHD3_SQ, shdLob3(m >>> (k * 5), 0.09, 5, 0.05, 3));
+    });
+    const top = shdTreePt3(T, 0, 1.25, 0);
+    shdSeg3(out, T.x, T.z, top[0] + SUN_DX * top[1], top[2] + SUN_DZ * top[1], 0.08 * T.s, 0.4);
+    shdEll3(out, T.x, T.z, 0.32 * T.s, 0.36, 1, null);
+    return;
+  }
+  if (kind === 'pine') {
+    const P = PINE3[v];
+    P.forEach(([ty, tr, dx, dz], k) => {
+      const p = shdTreePt3(T, dx, ty + 0.12, dz);
+      shdEll3(out, p[0] + SUN_DX * p[1], p[2] + SUN_DZ * p[1], tr * 0.92 * T.s, 0.45, SHD3_SQ, shdLob3(m >>> (k * 4), 0.11, 8, 0.05, 3));
+    });
+    const [ty, , dx, dz] = P[P.length - 1];
+    const tip = shdTreePt3(T, dx * 1.5, ty + PINE3_H, dz * 1.5);
+    const mid = shdTreePt3(T, dx, ty + 0.2, dz);
+    shdSeg3(out, mid[0] + SUN_DX * mid[1], mid[2] + SUN_DZ * mid[1], tip[0] + SUN_DX * tip[1], tip[2] + SUN_DZ * tip[1], 0.07 * T.s, 0.45);
+    shdEll3(out, T.x, T.z, 0.28 * T.s, 0.38, 1, null);
+    return;
+  }
+  if (kind === 'dead') {
+    const top = shdTreePt3(T, 0, 1.38, 0);
+    shdSeg3(out, T.x, T.z, top[0] + SUN_DX * top[1], top[2] + SUN_DZ * top[1], 0.06 * T.s, 0.3);
+    const mm = v === 1 ? -1 : 1;
+    for (const [hy, lx] of [[0.55, -0.38 * mm], [0.8, 0.32 * mm]]) {
+      const a = shdTreePt3(T, 0, hy, 0);
+      const b = shdTreePt3(T, lx, hy + 0.28, 0);
+      shdSeg3(out, a[0] + SUN_DX * a[1], a[2] + SUN_DZ * a[1], b[0] + SUN_DX * b[1], b[2] + SUN_DZ * b[1], 0.035 * T.s, 0.24);
+    }
+    shdEll3(out, T.x, T.z, 0.22 * T.s, 0.3, 1, null);
+    return;
+  }
+  // Fels: gelappter Fleck dicht am Stein, der Fuß ganz dunkel
+  const r = 0.5 * [1, 0.85, 1.15][v] * T.s;
+  shdEll3(out, T.x + SUN_DX * 0.28 * T.s, T.z + SUN_DZ * 0.28 * T.s, r, 0.32, 1, shdLob3(m, 0.1, 4, 0.05, 7));
+  shdEll3(out, T.x, T.z, r * 0.95, 0.34, 1, null);
+}
+// Mauerstück: Grundriss (gedreht wie in objectJob), Schattenwurf nach Höhe, dazu ein Saum am Fuß
+function shdWall3(out, w, x, y, i, low) {
+  const ln = typeof wallLine === 'function' ? wallLine(w, i) : null;
+  let cx = x + 0.5;
+  let cz = y + 0.5;
+  let hx = 0.53;
+  let hz = 0.31;
+  let a = 0;
+  if (ln) {
+    cx += ln.ox;
+    cz += ln.oy;
+    hx *= ln.len;
+    a = -ln.a;
+  } else if (typeof wallVertical === 'function' && wallVertical(w, i)) a = Math.PI / 2;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const pts = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([lx, lz]) => [cx + lx * c + lz * s, cz - lx * s + lz * c]);
+  shdBox3(out, pts, low ? 0.55 : 1.45, low ? 0.3 : 0.4);
+  shdBox3(out, pts, 0, 0.3, 0.06);
+}
+const SHD3_LOW = new Set(['terrasse', 'sonnenstein']);
+function shadeCasters3(x0, y0, x1, y1) {
+  const w = game.world;
+  const out = [];
+  for (let y = Math.max(0, y0); y < Math.min(MAP_H, y1); y++) {
+    for (let x = Math.max(0, x0); x < Math.min(MAP_W, x1); x++) {
+      const i = y * MAP_W + x;
+      const o = w.obj[i];
+      if (o === OBJ.WALL) {
+        shdWall3(out, w, x, y, i, SHD3_LOW.has(WALL_STYLE.get(i)));
+        continue;
+      }
+      const kind = o && OBJ_KIND[o];
+      if (kind) {
+        shdTree3(out, kind, x, y, i);
+        continue;
+      }
+      const d = !o && DECO_CASTER3[w.deco[i]];
+      if (d) {
+        // gleiche Verschiebung wie in objectJob
+        const h = tileHash(x, y);
+        shdBlob3(out, x + 0.5 + ((h >> 5) % 5 - 2) * 0.15, y + 0.5 + ((h >> 9) % 5 - 2) * 0.15, d[0], d[1], d[2]);
+      }
+    }
+  }
+  for (const h of w.houses) {
+    if (h.x + h.w < x0 || h.x > x1 || h.y + h.h < y0 || h.y > y1) continue;
+    const pts = [[h.x + 0.04, h.y + 0.04], [h.x + h.w - 0.04, h.y + 0.04], [h.x + h.w - 0.04, h.y + h.h - 0.04], [h.x + 0.04, h.y + h.h - 0.04]];
+    shdBox3(out, pts, 2.3, 0.42);
+    shdBox3(out, pts, 0, 0.32, 0.07);
+  }
+  for (const pr of w.props) {
+    const c = PROP_CASTER3[pr.type];
+    const x = pr.x * U3;
+    const z = pr.y * U3 - 0.3;
+    if (c && x > x0 && x < x1 && z > y0 && z < y1) shdBlob3(out, x, z, c[0], c[1], c[2]);
+  }
+  return out;
+}
+// Formen ins Bild malen (in Zeitscheiben wie der Rest von terrainJob). Je Bildpunkt zwei Werte: Abstand zum Rand der
+// Vereinigung aller Formen (128 = Rand, kleiner = drinnen) und Stärke (stärkste Form, in der der Punkt liegt, sonst die
+// nächste)
+function* shadeImage3(x0, z0, list) {
+  const N = SHADE3_N;
+  const P = SHADE3_PX;
+  const R = SHADE3_R;
+  const D = new Float32Array(N * N).fill(R);
+  const An = new Float32Array(N * N);
+  const Ai = new Float32Array(N * N);
+  const ox = x0 - 1 / P;
+  const oz = z0 - 1 / P;
+  let t = performance.now();
+  for (const c of list) {
+    const i0 = Math.max(0, Math.floor((c.x0 - ox) * P));
+    const i1 = Math.min(N - 1, Math.floor((c.x1 - ox) * P));
+    const j0 = Math.max(0, Math.floor((c.z0 - oz) * P));
+    const j1 = Math.min(N - 1, Math.floor((c.z1 - oz) * P));
+    if (i0 > i1 || j0 > j1) continue;
+    const st = c.st;
+    for (let j = j0; j <= j1; j++) {
+      const z = oz + (j + 0.5) / P;
+      for (let i = i0; i <= i1; i++) {
+        const q = j * N + i;
+        // tief in einer mindestens gleich starken Form: diese Form ändert dort nichts mehr (dichter Wald)
+        if (D[q] <= -R && Ai[q] >= st) continue;
+        const x = ox + (i + 0.5) / P;
+        let d;
+        if (c.k === 0) {
+          const dx = x - c.x;
+          const dz = z - c.z;
+          const al = (dx * SHD3_UX + dz * SHD3_UZ) / c.sq;
+          const ac = dz * SHD3_UX - dx * SHD3_UZ;
+          let rr = c.r;
+          const l = c.l;
+          if (l) {
+            const a = Math.atan2(ac, al);
+            rr *= 1 + l[0] * Math.sin(l[1] * a + l[2]) + l[3] * Math.sin(l[4] * a + l[5]);
+          }
+          d = Math.sqrt(al * al + ac * ac) - rr;
+        } else if (c.k === 1) {
+          const vx = c.bx - c.ax;
+          const vz = c.bz - c.az;
+          const wx = x - c.ax;
+          const wz = z - c.az;
+          const L2 = vx * vx + vz * vz;
+          let u = L2 > 0 ? (wx * vx + wz * vz) / L2 : 0;
+          u = u < 0 ? 0 : u > 1 ? 1 : u;
+          const ex = wx - vx * u;
+          const ez = wz - vz * u;
+          d = Math.sqrt(ex * ex + ez * ez) - c.w;
+        } else {
+          const E = c.E;
+          d = -Infinity;
+          for (let e = 0; e < E.length; e += 3) {
+            const q = E[e] * x + E[e + 1] * z - E[e + 2];
+            if (q > d) d = q;
+          }
+          d -= c.g;
+        }
+        if (d < D[q]) {
+          D[q] = d;
+          An[q] = st;
+        }
+        if (d < 0.04 && st > Ai[q]) Ai[q] = st;
+      }
+    }
+    if (performance.now() - t > 2) {
+      yield;
+      t = performance.now();
+    }
+  }
+  const img = new Uint8Array(N * N * 2);
+  for (let q = 0; q < N * N; q++) {
+    img[q * 2] = Math.round(128 + Math.max(-1, Math.min(1, D[q] / R)) * 127);
+    img[q * 2 + 1] = Math.round((Ai[q] || An[q]) * 255);
+  }
+  return img;
+}
+// Boden eines Blocks mit eigenem Schattenbild: gleiches Programm wie groundMat (gleicher Schlüssel), eigene Werte
+const SHADE3_U0 = { tShade: { value: new THREE.DataTexture(new Uint8Array([255, 0]), 1, 1, THREE.LuminanceAlphaFormat, THREE.UnsignedByteType) }, uShadeO: { value: new THREE.Vector3(0, 0, 0) } };
+SHADE3_U0.tShade.value.unpackAlignment = 1;
+SHADE3_U0.tShade.value.needsUpdate = true;
+function groundMatShade3(img, x0, z0) {
+  const base = groundMat();
+  const tex = new THREE.DataTexture(img, SHADE3_N, SHADE3_N, THREE.LuminanceAlphaFormat, THREE.UnsignedByteType);
+  tex.unpackAlignment = 1;
+  tex.magFilter = THREE.LinearFilter;
+  // Mipmaps nur mit WebGL 2 (das Bild ist keine Zweierpotenz): in der Ferne kein Flimmern an den Schattenkanten
+  const mip = !!(V3.gl && V3.gl.capabilities.isWebGL2);
+  tex.generateMipmaps = mip;
+  tex.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+  tex.needsUpdate = true;
+  const m = base.clone();
+  const U = { tShade: { value: tex }, uShadeO: { value: new THREE.Vector3(x0 - 1 / SHADE3_PX, z0 - 1 / SHADE3_PX, SHADE3_PX / SHADE3_N) } };
+  m.onBeforeCompile = (sh, r) => {
+    base.onBeforeCompile(sh, r);
+    sh.uniforms.tShade = U.tShade;
+    sh.uniforms.uShadeO = U.uShadeO;
+  };
+  m.customProgramCacheKey = base.customProgramCacheKey;
+  m.userData.shade3 = tex;
+  return m;
+}
+
 // Boden eines Blocks als Bauauftrag in kleinen Schritten (yield), damit kein Bild lange hängt
 function* terrainJob(cx, cy) {
   const w = game.world;
@@ -2634,7 +2984,10 @@ function* terrainJob(cx, cy) {
     }
   }
   yield;
-  const casters = shadowCasters(x0 - 4, y0 - 4, x0 + CHUNK3 + 4, y0 + CHUNK3 + 4);
+  // seit 16.13: ab „Mittel“ Schattenbild je Block (shadeCasters3, groundMatShade3) statt Schatten in den Ecken
+  const shadeOn = !sparOptik3();
+  const casters = shadeOn ? [] : shadowCasters(x0 - 4, y0 - 4, x0 + CHUNK3 + 4, y0 + CHUNK3 + 4);
+  const shadeImg = shadeOn ? yield* shadeImage3(x0, y0, shadeCasters3(x0 - 4, y0 - 4, x0 + CHUNK3 + 4, y0 + CHUNK3 + 4)) : null;
   // Höhen mit einem Eckpunkt Rand (für die Normalen)
   const m = n + 2;
   const hgt = new Float32Array(m * m);
@@ -2772,7 +3125,7 @@ function* terrainJob(cx, cy) {
   let hi = -Infinity;
   for (let v = 1; v < pos.length; v += 3) if (pos[v] > hi) hi = pos[v];
   if (sparOptik3()) v3WarmGround();
-  const mesh = new THREE.Mesh(g, groundMatFor3(hi));
+  const mesh = new THREE.Mesh(g, shadeImg ? groundMatShade3(shadeImg, x0, y0) : groundMatFor3(hi));
   mesh.receiveShadow = true;
   const group = new THREE.Group();
   group.add(mesh);
@@ -2865,6 +3218,7 @@ function full3Budget() {
 function chunkBytes3(obj) {
   let b = 0;
   obj.traverse((o) => {
+    if (o.material && o.material.userData && o.material.userData.shade3) b += SHADE3_N * SHADE3_N * 2;
     const g = o.geometry;
     if (!g || g.shared) return;
     for (const k in g.attributes) b += g.attributes[k].array.byteLength;
@@ -3194,6 +3548,11 @@ function disposeTree(obj) {
   if (obj.parent) obj.parent.remove(obj);
   obj.traverse((o) => {
     if (o.geometry && !o.geometry.shared) o.geometry.dispose();
+    // eigener Boden eines Blocks mit Schattenbild (seit 16.13, groundMatShade3)
+    if (o.material && o.material.userData && o.material.userData.shade3) {
+      o.material.userData.shade3.dispose();
+      o.material.dispose();
+    }
   });
 }
 

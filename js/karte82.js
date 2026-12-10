@@ -96,32 +96,15 @@ if (typeof WORLD3 !== 'undefined') {
   const basePine = WORLD3.pine;
   WORLD3.pine = function (b, M, v, style) {
     if (!K82_KUESTE.has(style)) return basePine.call(this, b, M, v, style);
-    const lean = v === 1 ? -0.16 : 0.14;
-    b.add(lathe3('pinetrunk', [[0.18, 0], [0.13, 0.1], [0.1, 0.7], [0, 0.72]], 7), '#5a4c40', { parent: M, shade: 0.3, r: [0, 0, lean * 0.5] });
-    const tiers = 4 + (v === 2 ? 1 : 0);
-    for (let k = 0; k < tiers; k++) {
-      const r = (0.82 - k * (0.6 / tiers)) * (v === 1 ? 0.9 : 1);
-      const y = 0.35 + k * 0.42;
-      // spitze Stufen wie bei jeder Tanne, aber vom Wind zur Seite gedrückt und etwas breiter gezogen
-      const g = lathe3(`pinetier${r.toFixed(2)}`, [[0, -0.04], [r * 0.6, -0.02], [r, 0.06], [r * 0.95, 0.14], [r * 0.45, 0.48], [r * 0.12, 0.66], [0, 0.7]], 10);
-      b.add(g, k % 2 ? '#46665a' : '#3a584e', { parent: M, p: [lean * y * 0.7, y, 0], s: [1.12, 1, 0.94], r: [0, k * 0.7, lean], shade: 0.4 });
-    }
+    // vom Wind zur Seite gedrückt und etwas breiter gezogen (seit 16.13 mit den gezackten Etagen, pineTiers3)
+    pineTiers3(b, M, v, { cols: ['#3a584e', '#46665a'], top: '#6a8a78', topK: 0.4, trunk: '#5a4c40', lean: v === 1 ? -0.16 : 0.14, rs: 0.96, sx: 1.12, sz: 0.94 });
   };
   if (typeof TREE3_STYLED !== 'undefined') for (const id of K82_HIMMEL) TREE3_STYLED.add(id);
   const baseTree = WORLD3.tree;
   WORLD3.tree = function (b, M, v, style) {
     if (!K82_HIMMEL.has(style)) return baseTree.call(this, b, M, v, style);
-    // unten frisches Laub, darüber Blüten in Weiß und Zartrosa
-    const cols = ['#7a9444', '#e6a2ba', '#f4c6d4'];
-    b.add(lathe3('trunk', [[0.3, 0], [0.19, 0.14], [0.15, 0.7], [0.12, 1.3], [0, 1.34]], 8), '#6e5440', { parent: M, shade: 0.35 });
-    b.add(limb3(0.6, 0.07, 0.05, 5), '#6e5440', { parent: M, p: [0.08, 1.0, 0], r: [0, 0, 2.2] });
-    TREE_BLOBS[v].forEach(([x, y, r], k) => {
-      const top = y < -36;
-      b.add(top ? sphere3(1, 10, 7) : sphere3(1, 9, 6), top ? cols[2] : y > -24 || (k + v) % 4 === 0 ? cols[0] : cols[1 + ((k + v) % 2)], {
-        parent: M, p: [x / 32 * 1.1, -y / 32 * 1.1 + 0.25, ((k * 37) % 7 - 3) * 0.09], s: (r / 32) * 1.35, shade: 0.35
-      });
-    });
-    for (const [x, y, z] of [[-0.4, 1.8, 0.55], [0.35, 1.5, 0.6], [0.5, 2.1, 0.25], [-0.15, 2.4, 0.4]]) b.add(sphere3(0.07, 5, 4), '#f0c040', { parent: M, p: [x, y, z] });
+    // unten frisches Laub, darüber Blüten in Weiß und Zartrosa, goldene Tupfen (seit 16.13 aus Büscheln, treeCrown3)
+    treeCrown3(b, M, v, { cols: ['#7a9444', '#e6a2ba', '#f4c6d4'], top: '#fff0f4', bark: '#6e5440', dots: '#f0c040' });
   };
 }
 // 2D: dieselben Bäume (umgebung.js, TREE_ART), Kiefer schräg, Krone weiß und rosa

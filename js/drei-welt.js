@@ -202,36 +202,183 @@ function rockGeo(v, detail = 1) {
   });
 }
 
+// --- Bäume (seit 16.13, Grafik-Überarbeitung G4) --------------------------------------------------------------------
+// Bis 16.12 war jede Laubkrone aus acht runden Kugeln gebaut (der „Brokkoli“) und jede Tanne aus vier, fünf gleichen
+// glatten Kegeln, alle Exemplare gleich groß und gleich gefärbt. Jetzt:
+//   Laubbaum – Krone aus drei bis fünf abgeflachten Büscheln (clumpGeo3), oben heller und wärmer (top), unten dunkler
+//              (shade, ao); Äste führen vom Stamm hinein. Je Form [x, y, z, rx, ry, rz] je Büschel (TREE3_CLUMPS).
+//   Tanne    – Etagen mit gezacktem, hängendem Rand (Astspitzen, pineTierGeo3), ungleich breit und leicht gegeneinander
+//              versetzt, die Spitze neigt sich. Je Form [y, r, dx, dz] je Etage (PINE3).
+// Dieselben Listen werfen den Schatten (shdTree3, drei-kern.js). Größe, Höhe, Neigung und Farbe je Exemplar kommen aus
+// dem Kachel-Hash (treeVar3, placeTree3).
+const TREE3_CLUMPS = [
+  [[0.06, 1.9, -0.04, 0.74, 0.56, 0.7], [-0.52, 1.46, 0.12, 0.56, 0.45, 0.54], [0.54, 1.54, -0.16, 0.6, 0.47, 0.56], [-0.04, 1.34, 0.48, 0.5, 0.4, 0.48]],
+  [[-0.04, 2.04, 0.02, 0.62, 0.56, 0.6], [0.4, 1.58, 0.14, 0.56, 0.47, 0.52], [-0.42, 1.48, -0.1, 0.54, 0.45, 0.5]],
+  [[0.1, 1.84, 0.04, 0.7, 0.52, 0.66], [-0.62, 1.48, -0.04, 0.52, 0.42, 0.5], [0.68, 1.44, 0.08, 0.5, 0.4, 0.46], [-0.16, 1.4, -0.52, 0.5, 0.4, 0.48], [0.24, 1.3, 0.52, 0.46, 0.38, 0.44]]
+];
+const PINE3_H = 0.64;
+const PINE3 = [
+  [[0.34, 0.88, 0, 0], [0.72, 0.74, 0.03, -0.02], [1.08, 0.6, -0.03, 0.03], [1.42, 0.46, 0.04, 0.01], [1.74, 0.3, 0.07, -0.02]],
+  [[0.36, 0.8, 0, 0], [0.78, 0.66, -0.04, 0.02], [1.18, 0.5, 0.03, 0.04], [1.54, 0.34, -0.07, 0.03]],
+  [[0.3, 0.94, 0, 0], [0.66, 0.8, 0.02, 0.03], [1.0, 0.66, -0.03, -0.02], [1.32, 0.52, 0.03, -0.04], [1.62, 0.38, -0.05, 0.02], [1.9, 0.24, -0.09, 0.04]]
+];
+
+// Büschel: Ikosaeder, an sechs Stellen breit ausgebeult, unten abgeflacht – weniger und weichere Beulen als die
+// Moospolster (foliageGeo), damit die Krone ruhig bleibt; drei Formen
+function clumpGeo3(k) {
+  const d = GEO3_LOD < 1 ? 1 : 2;
+  return geo3(`clump${k},${d}`, () => {
+    const g = smoothGeo(new THREE.IcosahedronGeometry(1, d));
+    const pos = g.attributes.position;
+    const rnd = mulberry32(211 + k * 37);
+    const B = Array.from({ length: 6 }, (_, j) => {
+      const a = (j / 6) * Math.PI * 2 + rnd() * 0.8;
+      const e = j < 4 ? -0.1 + rnd() * 0.5 : 0.6 + rnd() * 0.3;
+      return [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), 0.16 + rnd() * 0.12];
+    });
+    for (let i = 0; i < pos.count; i++) {
+      _v1.set(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize();
+      let r = 0.84 + (rnd() - 0.5) * 0.05;
+      for (const [bx, by, bz, a] of B) r += a * Math.pow(Math.max(0, _v1.x * bx + _v1.y * by + _v1.z * bz), 3);
+      let y = _v1.y * r;
+      if (y < -0.25) y = -0.25 + (y + 0.25) * 0.35;
+      pos.setXYZ(i, _v1.x * r, y, _v1.z * r);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
+// Dreiecke nach außen drehen: vom Punkt (0, iy, 0) im Inneren aus muss die Vorderseite zu sehen sein
+function faceOut3(pos, idx, iy) {
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3;
+    const b = idx[i + 1] * 3;
+    const c = idx[i + 2] * 3;
+    const ux = pos[b] - pos[a];
+    const uy = pos[b + 1] - pos[a + 1];
+    const uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a];
+    const vy = pos[c + 1] - pos[a + 1];
+    const vz = pos[c + 2] - pos[a + 2];
+    const cx = (pos[a] + pos[b] + pos[c]) / 3;
+    const cy = (pos[a + 1] + pos[b + 1] + pos[c + 1]) / 3 - iy;
+    const cz = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3;
+    if ((uy * vz - uz * vy) * cx + (uz * vx - ux * vz) * cy + (ux * vy - uy * vx) * cz < 0) {
+      const t = idx[i + 1];
+      idx[i + 1] = idx[i + 2];
+      idx[i + 2] = t;
+    }
+  }
+}
+// Tannen-Etage (Radius 1, Höhe PINE3_H): Unterseite, gezackter Rand mit hängenden Astspitzen, Mittelring, Spitze.
+// Fünf Formen (Länge der Spitzen, Versatz); die Dreiecke zeigen nach außen (gegen einen Punkt im Inneren geprüft).
+function pineTierGeo3(k) {
+  const S = GEO3_LOD < 1 ? 10 : k % 2 ? 12 : 14;
+  return geo3(`pinetier3:${k},${S}`, () => {
+    const rnd = mulberry32(401 + k * 53);
+    const pos = [0, 0.1, 0];
+    const ring = (fn) => {
+      const o = pos.length / 3;
+      for (let j = 0; j < S; j++) {
+        const a = (j / S) * Math.PI * 2;
+        const [r, y] = fn(j, a);
+        pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+      }
+      return o;
+    };
+    const U = ring((j) => [0.32, 0.04]);
+    const R = ring((j) => {
+      if (j & 1) return [0.8 + rnd() * 0.05, 0.03];
+      const t = rnd();
+      return [0.9 + t * 0.2, -0.06 - t * 0.1];
+    });
+    const M = ring((j) => (j & 1 ? [0.47, 0.32] : [0.54 + rnd() * 0.04, 0.27]));
+    const A = pos.length / 3;
+    pos.push(0, PINE3_H, 0);
+    const idx = [];
+    const tri = (a, b, c) => idx.push(a, b, c);
+    for (let j = 0; j < S; j++) {
+      const n = (j + 1) % S;
+      tri(0, U + j, U + n);
+      tri(U + j, R + j, R + n);
+      tri(U + j, R + n, U + n);
+      tri(R + j, M + j, M + n);
+      tri(R + j, M + n, R + n);
+      tri(M + j, A, M + n);
+    }
+    faceOut3(pos, idx, 0.18);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
+// Laubbaum aus Stamm, Ästen und Büscheln. o: cols (dunkel, mittel, hell), top (Licht oben, sonst cols[2] aufgehellt),
+// bark, dots (kleine Tupfen auf den Büscheln: Blüten, Früchte) mit dotMat
+function treeCrown3(b, M, v, o) {
+  const bark = o.bark || '#6b4a2e';
+  b.add(lathe3('trunk3', [[0.3, 0], [0.19, 0.14], [0.15, 0.7], [0.12, 1.3], [0, 1.4]], 7), bark, { parent: M, shade: 0.35 });
+  const C = TREE3_CLUMPS[v];
+  const cols = o.cols;
+  const top = o.top || lighter(cols[2], 0.18);
+  C.forEach(([x, y, z, rx, ry, rz], k) => {
+    // Ast vom Stamm ins Büschel (zwischen den Büscheln sichtbar)
+    if (k) stick3(b, [x * 0.1, 0.95 + k * 0.07, z * 0.1], [x * 0.72, y - ry * 0.3, z * 0.72], 0.075, 0.04, bark, { parent: M });
+    b.add(clumpGeo3((v + k) % 3), k === 0 ? cols[1] : cols[k % 2 ? 0 : 1], {
+      parent: M, p: [x, y, z], s: [rx, ry, rz], r: [0, k * 1.7 + v, 0], top, topK: k === 0 ? 0.8 : 0.68, shade: 0.45, ao: 0.3
+    });
+  });
+  if (o.dots) {
+    C.forEach(([x, y, z, rx, ry, rz], k) => {
+      const a = k * 2.1 + v * 0.7 + 0.4;
+      b.add(sphere3(0.07, 5, 4), o.dots, { parent: M, p: [x + Math.cos(a) * rx * 0.6, y + ry * 0.52, z + Math.sin(a) * rz * 0.6], mat: o.dotMat });
+    });
+  }
+}
+
+// Tanne aus Stamm und Etagen. o: cols (zwei Töne im Wechsel), top/topK (Licht oder Schnee oben), trunk, lean (Neigung
+// zur Seite, Küste), rs (Radius), sx/sz (Etagen breiter oder schmaler)
+function pineTiers3(b, M, v, o) {
+  const P = PINE3[v];
+  const lean = o.lean || 0;
+  b.add(lathe3('pinetrunk3', [[0.17, 0], [0.12, 0.1], [0.09, 0.8], [0, 0.84]], 6), o.trunk || '#5a3f2a', { parent: M, shade: 0.3, r: [0, 0, lean * 0.5] });
+  const last = P.length - 1;
+  P.forEach(([y, r, dx, dz], k) => {
+    const rs = r * (o.rs || 1);
+    // die Spitze neigt sich (oberste Etage leicht gekippt)
+    const tip = k === last ? (v === 1 ? -0.12 : 0.1) : 0;
+    b.add(pineTierGeo3((v * 3 + k) % 5), o.cols[k % 2], {
+      parent: M, p: [dx + lean * y * 0.7, y, dz], s: [rs * (o.sx || 1), 1, rs * (o.sz || 1)], r: [tip, k * 1.3 + v * 0.6, lean + tip * 0.5],
+      top: o.top, topK: o.topK == null ? 0.45 : o.topK, shade: 0.4, ao: 0.3
+    });
+  });
+}
+
+// Baum nach treeVar3 (drei-kern.js): Neigung, Drehung, Größe und Höhe
+function placeTree3(T) {
+  _q.setFromEuler(_e.set(T.tx, T.rot, T.tz, 'XYZ'));
+  return new THREE.Matrix4().compose(new THREE.Vector3(T.x, 0, T.z), _q.clone(), new THREE.Vector3(T.s, T.s * T.sy, T.s));
+}
+
 // --- Modelle (fügen ihre Teile in eine Bake3 ein; M = Matrix des Objekts) ------------------------
 
 const WORLD3 = {
+  // seit 16.13 aus Büscheln und gezackten Etagen (treeCrown3, pineTiers3)
   tree(b, M, v, style) {
-    const bark = '#6b4a2e';
-    b.add(lathe3('trunk', [[0.3, 0], [0.19, 0.14], [0.15, 0.7], [0.12, 1.3], [0, 1.34]], 8), bark, { parent: M, shade: 0.35 });
-    b.add(limb3(0.6, 0.07, 0.05, 5), bark, { parent: M, p: [0.08, 1.0, 0], r: [0, 0, 2.2] });
     const blossom = style === 'blossom';
-    const cols = blossom ? ['#d07896', '#e08aa6', '#f5b8cb'] : style === 'nagadschungel' ? ['#2e5a2a', '#3d7633', '#5a9a46'] : ['#2f6229', '#3d7633', '#5a9a46'];
-    // Kronenkugeln: die oberen sieht man ganz, die unteren stecken halb in der Krone
-    TREE_BLOBS[v].forEach(([x, y, r], k) => {
-      const top = y < -36;
-      b.add(top ? sphere3(1, 10, 7) : sphere3(1, 9, 6), top ? cols[2] : k % 2 ? cols[1] : cols[0], {
-        parent: M, p: [x / 32 * 1.1, -y / 32 * 1.1 + 0.25, ((k * 37) % 7 - 3) * 0.09], s: (r / 32) * 1.35, shade: 0.35
-      });
+    treeCrown3(b, M, v, {
+      cols: blossom ? ['#c86a8a', '#d98aa4', '#f5b8cb'] : style === 'nagadschungel' ? ['#2a5428', '#38702f', '#5a9a46'] : ['#2c5a2a', '#3a7232', '#5a9a46'],
+      top: blossom ? '#ffd4e2' : style === 'nagadschungel' ? '#78a84e' : '#86b052',
+      dots: blossom ? '#ffffff' : null
     });
-    if (blossom) for (const [x, y, z] of [[-0.4, 1.9, 0.5], [0.3, 1.6, 0.6], [0.5, 2.2, 0.2], [-0.2, 2.4, 0.3]]) b.add(sphere3(0.07, 5, 4), '#ffffff', { parent: M, p: [x, y, z] });
   },
 
   pine(b, M, v, style) {
-    const snowy = style === 'frost';
-    b.add(lathe3('pinetrunk', [[0.18, 0], [0.13, 0.1], [0.1, 0.7], [0, 0.72]], 7), '#5a3f2a', { parent: M, shade: 0.3 });
-    const tiers = 4 + (v === 2 ? 1 : 0);
-    for (let k = 0; k < tiers; k++) {
-      const r = (0.85 - k * (0.62 / tiers)) * (v === 1 ? 0.9 : 1);
-      const y = 0.35 + k * 0.42;
-      const g = lathe3(`pinetier${r.toFixed(2)}`, [[0, -0.04], [r * 0.6, -0.02], [r, 0.06], [r * 0.95, 0.14], [r * 0.45, 0.48], [r * 0.12, 0.66], [0, 0.7]], 10);
-      b.add(g, snowy ? '#2a4a48' : k % 2 ? '#2a5c48' : '#245242', { parent: M, p: [0, y, 0], r: [0, k * 0.7, 0], shade: 0.4 });
-      if (snowy) b.add(lathe3(`pinesnow${r.toFixed(2)}`, [[0, 0.18], [r * 0.62, 0.2], [r * 0.5, 0.32], [r * 0.2, 0.55], [0, 0.71]], 10), '#f4f8fc', { parent: M, p: [0, y, 0] });
-    }
+    // Frost: Schnee liegt auf den Oberseiten der Etagen (top), seit 16.13 statt eigener Schneehauben
+    pineTiers3(b, M, v, style === 'frost' ? { cols: ['#29484a', '#2e5250'], top: '#eef4fa', topK: 0.82 } : { cols: ['#245242', '#2a5c48'], top: '#4f8a62', topK: 0.42 });
   },
 
   dead(b, M, v, style) {
@@ -2779,13 +2926,45 @@ const kulStyle3 = (style) => BORDER3[style] || BORDER3.wiesen;
 // Höhe der Gebietsobjekte bei Größe 1 (für die Sichtlinie im Süden)
 const KUL3_HT = { tree: 3, blossom: 3, pine: 2.8, rock: 0.65, dead: 1.5 };
 
-// Tannenkegel (Stufen aus Kegeln mit 7 Seiten) mit kurzem Stamm
+// Tannenkegel mit kurzem Stamm. Seit 16.13 (G4) mit gezacktem Rand aus fünf hängenden Astspitzen wie die einzelnen
+// Tannen (kulTierGeo3, gleich viele Dreiecke wie der glatte Kegel mit sieben Seiten), Stufen leicht versetzt
+function kulTierGeo3(k) {
+  return geo3('kultier' + k, () => {
+    const rnd = mulberry32(613 + k * 71);
+    const S = 10;
+    const pos = [0, 0, 0];
+    const ring = (fn) => {
+      const o = pos.length / 3;
+      for (let j = 0; j < S; j++) {
+        const a = (j / S) * Math.PI * 2;
+        const [r, y] = fn(j);
+        pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+      }
+      return o;
+    };
+    const R = ring((j) => (j & 1 ? [0.84, 0.22] : [1.0 + rnd() * 0.14, 0.1 - rnd() * 0.06]));
+    const M = ring((j) => [0.45 + (j & 1 ? -0.03 : 0.03), 1.15]);
+    const A = pos.length / 3;
+    pos.push(0, 1.75, 0);
+    const idx = [];
+    for (let j = 0; j < S; j++) {
+      const n = (j + 1) % S;
+      idx.push(0, R + n, R + j, R + j, R + n, M + n, R + j, M + n, M + j, M + j, M + n, A);
+    }
+    faceOut3(pos, idx, 0.5);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+}
 function kulPine3(b, x, z, s, tiers, col, T, top, mat) {
   b.add(lathe3('kultrunk', [[0.22, 0], [0.16, 1.2], [0, 1.25]], 5), T('#4a3424'), { p: [x, 0, z], s, mat });
   for (let k = 0; k < tiers; k++) {
     const r = 1.2 - k * (0.75 / tiers);
-    const g = lathe3(`kulpine${r.toFixed(2)}`, [[0, 0], [r, 0.18], [r * 0.45, 1.15], [0, 1.75]], 7);
-    b.add(g, T(col[k % 2]), { p: [x, (0.9 + k * 1.2) * s, z], s, r: [0, k * 0.9, 0], top: top && T(top), topK: 0.85, shade: 0.35, mat });
+    const o = ((k * 5 + tiers) % 3 - 1) * 0.05 * s;
+    b.add(kulTierGeo3((k + tiers) % 3), T(col[k % 2]), { p: [x + o, (0.9 + k * 1.2) * s, z - o * 0.6], s: [r * s, s, r * s], r: [0, k * 0.9, 0], top: top && T(top), topK: 0.85, shade: 0.35, mat });
   }
 }
 // Sechskantsäule mit flachen Seiten (Basalt), Fuß bei y = 0
@@ -3088,11 +3267,43 @@ function mixHash(h) {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+// Gruppen statt Konfetti (seit 16.13, Grafik-Überarbeitung G5): Gras, Blumen und Kiesel stehen nach einer Maske aus
+// Großrauschen – wo sie hoch ist, dichte Flecken, wo sie niedrig ist, ruhige Flächen (dort malt der Boden selbst noch
+// Grasbüschel und Kiesel). Blumen eines Flecks blühen in einer Farbe. Nur das Bild: Schmuck hat keine Kollision, Wege
+// und Gegnerplätze bleiben, wo sie sind. Insgesamt stehen so etwa ein Viertel weniger Grasbüschel.
+function noise3(x, y, c, salt) {
+  const gx = x / c;
+  const gy = y / c;
+  const ix = Math.floor(gx);
+  const iy = Math.floor(gy);
+  const fx = gx - ix;
+  const fy = gy - iy;
+  const v = (a, b) => (mixHash(((a * 73856093) ^ (b * 19349663) ^ salt) >>> 0) & 1023) / 1023;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  return (v(ix, iy) * (1 - sx) + v(ix + 1, iy) * sx) * (1 - sy) + (v(ix, iy + 1) * (1 - sx) + v(ix + 1, iy + 1) * sx) * sy;
+}
+const gsmooth3 = (a, b, v) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const patch3 = (x, y) => gsmooth3(0.3, 0.7, noise3(x, y, 7, 0x51a3) * 0.68 + noise3(x, y, 2.6, 0x2c9e) * 0.32);
+// Ton der Büsche je Gegend (G4): Helligkeit ±8 %, etwas wärmer oder kühler
+function shrubTint3(x, y) {
+  const l = 0.92 + noise3(x, y, 9, 0x77a1) * 0.16;
+  const w = (noise3(x, y, 13, 0x3b5d) - 0.5) * 0.14;
+  return [l * (1 + w), l * (1 + w * 0.3), l * (1 - w)];
+}
+// Blumenfarbe je Fleck (Zellen von gut fünf Kacheln mit gewellten Grenzen)
+const FLOWER3_PATCH = ['#e04a3a', '#f0c83a', '#f4f0e8', '#e8a0c8'];
+const flowerPatch3 = (x, y) => FLOWER3_PATCH[mixHash((Math.floor((x + 2.2 * Math.sin(y * 0.31)) / 5.5) * 7919) ^ (Math.floor((y + 2.2 * Math.sin(x * 0.27)) / 5.5) * 104729)) % 4];
+
 // Ein Block mit allen Objekten, als Bauauftrag in Zeitscheiben (siehe v3UpdateChunks).
 // Gesammelt wird je Viertel (8 × 8 Kacheln). Steckt in einem Block viel (Dorf, dichter Wald), bekommt jedes
 // Viertel eigene Meshes: Die Sichtprüfung geht je Mesh, so fällt weg, was knapp außerhalb des Bildes liegt,
 // statt mit dem ganzen Block gezeichnet zu werden. Sonst bleibt es bei einem Mesh je Block.
 const QUARTER3 = CHUNK3 / 2;
+const _tvO3 = {};
 // ab so vielen Dreiecken einer Art im Block lohnt der zusätzliche Zeichenaufruf je Viertel
 const SPLIT3 = 20000;
 function* objectJob(cx, cy) {
@@ -3167,7 +3378,9 @@ function* objectJob(cx, cy) {
           b.addTemplate(tplKulWald(DK, h % 3), kulAt(x + 0.5 + jx, y + 0.55 + jz, rot, 0.5 + ((h >> 12) % 10) / 100, 0.7, -0.1));
           continue;
         }
-        b.addTemplate(tplTree(kind, h % 3, st), placeAt(x + 0.5 + jx, y + 0.55 + jz, rot, sc));
+        // seit 16.13 (G4): Größe, Höhe, Neigung und Farbe je Exemplar (treeVar3, drei-kern.js; der Schatten liegt gleich)
+        const T = treeVar3(x, y, h, kind, _tvO3);
+        b.addTemplate(tplTree(kind, h % 3, st), placeTree3(T), T.tint);
         continue;
       }
       if (o) continue;
@@ -3180,7 +3393,8 @@ function* objectJob(cx, cy) {
       }
       if (d >= DECO.STUMP) {
         // seit 8.4 richtig modelliert und je Art auf Spielgröße gebracht (DECO_SIZE3) statt pauschal vergrößert
-        b.addTemplate(tplDeco(d, style, h % 3, lowGfx), placeAt(x + 0.5 + jx * 3, y + 0.5 + jz * 3, rot, sc * DECO_SIZE3[d]));
+        // seit 16.13 (G4): Büsche einer Gegend in einem gemeinsamen Ton (heller, dunkler, wärmer, kühler je Fleck)
+        b.addTemplate(tplDeco(d, style, h % 3, lowGfx), placeAt(x + 0.5 + jx * 3, y + 0.5 + jz * 3, rot, sc * DECO_SIZE3[d]), d === DECO.SHRUB ? shrubTint3(x, y) : null);
         continue;
       }
       // zusätzlicher Schmuck je Karte (seit 15.80, DECO_MEHR in umgebung.js – dieselbe Regel wie in 2D; Grafik
@@ -3193,11 +3407,16 @@ function* objectJob(cx, cy) {
         }
       }
       if (lowGfx) continue;
+      // seit 16.13 (G5): in Gruppen (patch3), Blumen in der Farbe ihres Flecks
+      const pm = patch3(x, y);
+      const mu = (mixHash(h ^ 0x27d4eb2d) & 1023) / 1023;
       if (FLOWER3[d]) {
-        b.addTemplate(tplFlower(FLOWER3[d], GRASS3[g] || '#4f8a34'), placeAt(x + 0.5 + jx * 3, y + 0.5 + jz * 3, rot, 1));
+        if (mu > 0.15 + 0.85 * gsmooth3(0.3, 0.6, pm)) continue;
+        b.addTemplate(tplFlower(flowerPatch3(x, y), GRASS3[g] || '#4f8a34'), placeAt(x + 0.5 + jx * 3, y + 0.5 + jz * 3, rot, 1));
         continue;
       }
       if (d === DECO.PEBBLE) {
+        if (mu > 0.2 + 0.8 * gsmooth3(0.35, 0.65, pm)) continue;
         b.addTemplate(tplPebble(h % 3, style), placeAt(x + 0.5 + jx * 4, y + 0.5 + jz * 4, rot, 1));
         continue;
       }
@@ -3212,9 +3431,10 @@ function* objectJob(cx, cy) {
         b.addTemplate(tplTuft(col, form), placeAt(x + 0.5 + ox * 0.8, y + 0.5 + oz * 0.8, r, s));
       };
       if (GRASS3_DENSE.has(g)) {
-        if (((m >>> 24) & 15) < 2) continue;
-        at(0, 0.8 + ((h >> 14) % 6) / 10, rot, (m >>> 28) % 6 === 0 ? 'tall' : 'short');
-        if (d === DECO.TUFT || m & 0x40000) at(1, 0.65 + ((m >>> 22) & 3) * 0.1, rot + 2.1, 'short');
+        // ruhige Fläche: nur hier und da ein Büschel; im Fleck dicht, höher und öfter mit hohen Halmen
+        if (mu > 0.14 + 0.86 * gsmooth3(0.25, 0.6, pm)) continue;
+        at(0, (0.8 + ((h >> 14) % 6) / 10) * (0.85 + pm * 0.3), rot, (m >>> 28) % 6 === 0 || (pm > 0.75 && (m >>> 28) % 3 === 0) ? 'tall' : 'short');
+        if (pm > 0.66) at(1, 0.65 + ((m >>> 22) & 3) * 0.1, rot + 2.1, 'short');
         if (((m >>> 19) & 7) === 0) at(2, 0.9 + ((m >>> 22) & 3) * 0.1, rot + 1, 'clover', CLOVER3);
       } else if (g === GROUND.PATH) {
         if ((m >>> 26) % 9 === 0) at(0, 0.55 + ((m >>> 22) & 3) * 0.08, rot, 'short');

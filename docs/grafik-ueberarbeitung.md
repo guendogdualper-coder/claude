@@ -628,8 +628,58 @@ Schulterblick (Kazehana, Sonnenwiesen) und Frostgipfel:
   höchstens +3 %, also im Budget.
 - Shader auf Mittel, Niedrig und Plus fehlerfrei übersetzt.
 
+### 16.13 – Schattenformen, Bäume, Gruppen (G3.3, G4, G5, G6)
+
+Links 16.12, rechts 16.13, jeweils 3D Mittel, feste Kamera. Von oben nach unten: Sonnenwiesen, Dunkelwald,
+Nagadschungel:
+
+![Vorher-Nachher 1](grafik-ueberarbeitung/vorher-nachher-16-13-1.jpg)
+
+Frostgipfel, Kazehana, Himmelsterrassen:
+
+![Vorher-Nachher 2](grafik-ueberarbeitung/vorher-nachher-16-13-2.jpg)
+
+Schulterblick (Sonnenwiesen, Dunkelwald, Kazehana):
+
+![Vorher-Nachher Schulterblick](grafik-ueberarbeitung/vorher-nachher-16-13-schulter.jpg)
+
+**Umgesetzt.**
+- **Schattenbild (G3.3, G6):**
+  - Jeder Bodenblock (16 × 16 Kacheln) bekommt beim Bauen ein eigenes Schattenbild mit 4 Punkten je Kachel
+    (`shadeImage3`). Es speichert nicht die Dunkelheit, sondern den Abstand zur Schattenkante und die Stärke. Der
+    Shader schneidet daraus eine klare Kante, die nur mit der Entfernung leicht weicher wird.
+  - Formen (`shadeCasters3`):
+    - Laubbaum: je Kronenballen eine Ellipse mit gewellter Kante, dazu der Stamm als Strich;
+    - Tanne: je Ast-Stufe eine Ellipse;
+    - Fußschatten an jedem Baum und Stein;
+    - Häuser und Mauern: der Grundriss in Sonnenrichtung durchgezogen (Hülle), am Fuß ein dunklerer Kontaktstreifen;
+    - dichter Wald: ein länglicher Fleck je Kachel, der nach Nordwesten fällt.
+  - Alle Schatten fallen in die Richtung, die das Licht vorgibt (nach links oben).
+  - Auf Niedrig bleiben die alten Eckschatten: kein zusätzlicher Speicher, keine zusätzliche Texturabfrage.
+- **Bäume (G4):**
+  - Laubbaum (`treeCrown3`): drei bis fünf Kronenballen mit breiten Beulen statt vieler gleich großer Kugeln. Die
+    Oberseiten sind heller, die Unterseiten dunkler.
+  - Tanne (`pineTiers3`): vier bis sechs gezackte Ast-Stufen mit hängenden Spitzen, leicht versetzt, die oberste etwas
+    schräg. Die Tannen im dichten Wald bekommen hängende Spitzen bei gleicher Dreieckszahl.
+  - Jeder Baum hat eigene Größe (0,82–1,20), Höhe, Neigung (bis 0,08), Drehung und Farbe (Helligkeit und Farbton je
+    ±6 %, `treeVar3`). Der Schatten folgt derselben Variation.
+  - Das gilt auch für Blütenbäume, Küste, Himmelsinseln und die Schattenwelt (Asche, Nacht, Moor).
+- **Gruppen (G5):**
+  - Eine großflächige Maske aus zwei Rauschgrößen (`patch3`) entscheidet, wo Grasbüschel, Blumen und Kiesel dicht
+    stehen. Dazwischen bleiben ruhige Flächen.
+  - Blumen blühen je Fleck in einer Farbe (rot, gelb, weiß oder rosa). Büsche wechseln leicht den Farbton.
+
+**Gemessen.**
+- Bildzeit auf Mittel an fünf Orten (Summe der Mediane): 16.12 1.751 ms, 16.13 1.666 ms (−4,8 %). Je Ort höchstens
+  +5,7 % (Feuerberg), also im Budget.
+- Dreiecke: Dunkelwald 230.000 → 198.000, Sonnenwiesen 310.000 → 291.000 (weniger, dafür gruppierte Grasbüschel).
+- Bauzeit je Block (Boden und Dinge): Sonnenwiesen 7,1 → 6,1 ms, Dunkelwald 4,9 → 2,9 ms, Kazehana 6,2 → 6,2 ms.
+  Davon braucht das Schattenbild 0,6–1,2 ms; es wird in Stücken von höchstens 2 ms gebaut.
+- Speicher: +8,7 KB je Block (66 × 66 Punkte zu 2 Byte).
+- Shader auf Niedrig, Mittel und Plus fehlerfrei übersetzt. Smoke-Tests 3D (normal, Schulter) und 2D: je 17 von 17
+  Gegnern besiegt, keine Seitenfehler.
+
 **Noch offen.**
-- 16.13: Schattenbild mit klaren Baum- und Hausschatten (G3.3, G6), Pflanzen mit Variation (G4), Gruppen (G5).
 - 16.14: Gebäude, Dächer und Statuen (G7), Durchsicht-Raster, leuchtende Ellipsen und Torbalken (G8), Figuren und
   Symbole (G9).
 - 16.15: 2D (G10), Moor- und Dungeon-Dunst (G11).

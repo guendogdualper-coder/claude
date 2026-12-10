@@ -130,33 +130,19 @@ if (typeof WORLD3 !== 'undefined') {
   WORLD3.tree = function (b, M, v, style) {
     const cols = TREE_COLS[style];
     if (!cols) return baseTree.call(this, b, M, v, style);
-    const bark = style === 'schwarzmoor' ? '#2a2a20' : '#3a3040';
-    b.add(lathe3('trunk', [[0.3, 0], [0.19, 0.14], [0.15, 0.7], [0.12, 1.3], [0, 1.34]], 8), bark, { parent: M, shade: 0.35 });
-    b.add(limb3(0.6, 0.07, 0.05, 5), bark, { parent: M, p: [0.08, 1.0, 0], r: [0, 0, 2.2] });
-    TREE_BLOBS[v].forEach(([x, y, r], k) => {
-      const top = y < -36;
-      b.add(top ? sphere3(1, 10, 7) : sphere3(1, 9, 6), top ? cols[2] : k % 2 ? cols[1] : cols[0], {
-        parent: M, p: [x / 32 * 1.1, -y / 32 * 1.1 + 0.25, ((k * 37) % 7 - 3) * 0.09], s: (r / 32) * 1.35, shade: 0.35
-      });
-    });
-    // Mondfrüchte (leuchtend) bzw. Moosfäden
-    if (style === 'schwarzmoor') for (const [x, y] of [[0.35, 0.95], [-0.4, 1.1]]) b.add(limb3(0.4, 0.03, 0.015, 5), '#3e6a52', { parent: M, p: [x, y, 0.2] });
-    else for (const [x, y, z] of [[-0.4, 1.7, 0.5], [0.35, 1.5, 0.55], [0.45, 2.05, 0.2]]) b.add(sphere3(0.07, 6, 5), '#c8c0ff', { parent: M, p: [x, y, z], mat: 'glow' });
+    const moor = style === 'schwarzmoor';
+    // seit 16.13 aus Büscheln (treeCrown3); Mondfrüchte leuchten auf den Büscheln
+    treeCrown3(b, M, v, { cols, top: lighter(cols[2], 0.22), bark: moor ? '#2a2a20' : '#3a3040', dots: moor ? null : '#c8c0ff', dotMat: 'glow' });
+    // Moosfäden
+    if (moor) for (const [x, y] of [[0.35, 1.05], [-0.4, 1.2]]) b.add(limb3(0.4, 0.03, 0.015, 5), '#3e6a52', { parent: M, p: [x, y, 0.2] });
   };
   // Tannen: verkohlt mit Glutnestern im Aschewald, mit bläulichem Nachtreif im Nachtfrost
   const basePine = WORLD3.pine;
   WORLD3.pine = function (b, M, v, style) {
     if (style !== 'aschewald' && style !== 'glimmlager' && style !== 'nachtfrost' && style !== 'nachtfrostlager') return basePine.call(this, b, M, v, style);
     const ash = style === 'aschewald' || style === 'glimmlager';
-    b.add(lathe3('pinetrunk', [[0.18, 0], [0.13, 0.1], [0.1, 0.7], [0, 0.72]], 7), ash ? '#1a1412' : '#3a3044', { parent: M, shade: 0.3 });
-    const tiers = 4 + (v === 2 ? 1 : 0);
-    for (let k = 0; k < tiers; k++) {
-      const r = (0.85 - k * (0.62 / tiers)) * (v === 1 ? 0.9 : 1) * (ash ? 0.82 : 1);
-      const y = 0.35 + k * 0.42;
-      const g = lathe3(`pinetier${r.toFixed(2)}`, [[0, -0.04], [r * 0.6, -0.02], [r, 0.06], [r * 0.95, 0.14], [r * 0.45, 0.48], [r * 0.12, 0.66], [0, 0.7]], 10);
-      b.add(g, ash ? (k % 2 ? '#2a2422' : '#221c1a') : k % 2 ? '#1e3048' : '#1a2a40', { parent: M, p: [0, y, 0], r: [0, k * 0.7, 0], shade: 0.4 });
-      if (!ash) b.add(lathe3(`pinesnow${r.toFixed(2)}`, [[0, 0.18], [r * 0.62, 0.2], [r * 0.5, 0.32], [r * 0.2, 0.55], [0, 0.71]], 10), '#c8d4f4', { parent: M, p: [0, y, 0] });
-    }
+    // seit 16.13 mit den gezackten Etagen (pineTiers3); Nachtreif liegt oben auf den Etagen
+    pineTiers3(b, M, v, ash ? { cols: ['#221c1a', '#2a2422'], top: '#3a302c', topK: 0.3, trunk: '#1a1412', rs: 0.82 } : { cols: ['#1a2a40', '#1e3048'], top: '#c8d4f4', topK: 0.62, trunk: '#3a3044' });
     // Glutnester in der verkohlten Rinde
     if (ash) for (const [x, y, z] of [[0.12, 0.5, 0.1], [-0.1, 0.95, 0.12], [0.06, 1.4, -0.12]].slice(0, 2 + (v % 2))) b.add(sphere3(0.045, 6, 5), '#ff6a2a', { parent: M, p: [x, y, z], mat: 'glow' });
   };
