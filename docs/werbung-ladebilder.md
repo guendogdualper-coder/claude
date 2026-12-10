@@ -103,6 +103,20 @@ Zusammen 1,9 MB (die beiden ersetzten Bilder hatten 0,5 MB). Jedes Ladebild läd
 Ersetzt (gelöscht): `lade-kristall.webp` (Kristalle vor 15.82) und `lade-feuer.webp` (altes Glutlager). Weiter in der
 Wechselfolge: Frostlager, Oase, Ymir, Fenris (Licht), Blutsteppe, Nachtfrost, Skarn, Ymir (Schatten).
 
+Seit 16.17 vier weitere Szenen (gleiches Werkzeug, Stelle jeweils mit `__LB.suche` an Wasser bzw. Strand gesucht):
+
+| Datei | Szene | Seite | Größe |
+|---|---|---|---:|
+| `lade-dunkelwald.webp` | Lichtung mit Teich mitten im Tannenmeer, Nebel über dem Wald | Licht | 187 KB |
+| `lade-seelenhain.webp` | Seelenhain in der Dämmerung: See zwischen blauen Bäumen, Stadt am Horizont | beide | 177 KB |
+| `lade-nebelkueste.webp` | Nebelküste: Strand mit Treibholz, Felsnadeln im Meer | beide | 102 KB |
+| `lade-mondfall.webp` | Mondfall bei Nacht: Stadt mit Mondtor, Steg über den See | Schatten | 307 KB |
+
+Außerdem zeigt seit 16.17 schon das **erste** Ladebild der Sitzung ein zufälliges Bild: 1,5 s nach dem Start werden
+beide Seiten vorgeladen (nur 3D), und das Bild blendet über dem Standardbild ein (`mapLoadBild`), sobald es da ist –
+vorher kam beim ersten Laden immer Kazehana von oben. Die Himmelsterrassen sind kein Ladebild geworden (keine
+Stelle mit Wolkenmeer, die Blütenbäume verdeckten die Figur).
+
 **Neu erzeugen:** `node tools/ladebilder.js [namen] [--probe]` – startet das Spiel (Playwright, SwiftShader) in 3D
 „Hoch“ mit 1280 × 720 bei doppelter Pixeldichte, setzt eine Figur der Stufe 80 an den Ort, blendet die Oberfläche aus
 (nur die 3D-Fläche, ohne Namen, Balken und Wegweiser), erzwingt Tag, richtet die Szene her (Bots heranholen, Boss

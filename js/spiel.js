@@ -1,6 +1,6 @@
 // Spielzustand und Hauptschleife. Diese Datei wird als letzte geladen und startet alles.
 
-const GAME_VERSION = '16.16';
+const GAME_VERSION = '16.17';
 
 const game = {
   world: null,
@@ -235,6 +235,7 @@ function update(dt) {
   updatePlayer(dt);
   // Teleportsteine in den Städten (seit 14.16, teleportsteine.js)
   if (typeof tpTick === 'function') tpTick();
+  if (typeof inschriftTick === 'function') inschriftTick();
   // Beim Mitspieler führt der Host die Monster (netUpdate zieht sie nur nach)
   if (net.mode !== 'client') updateMonsters(dt);
   netUpdate(dt);

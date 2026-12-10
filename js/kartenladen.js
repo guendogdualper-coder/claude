@@ -78,7 +78,8 @@ const MAPLOAD_TIPPS = [
   ['', () => 'Nachts kommen auf jeder Karte Nachtmonster dazu – Nachtwanderer vergeben dafür eigene Nachtjagden.'],
   ['', () => 'Instanzen kannst du auch allein betreten – mit einer Gruppe geht es schneller und die Bosse fallen leichter.', 40],
   ['', () => 'Auf der fliegenden Glutschwinge kannst du hoch oder tief fliegen – hoch oben geht es über Häuser, Mauern und Seelensteine hinweg.', 55],
-  ['', () => 'In der Bestenliste stehen die besten Charaktere nach Stufe und nach Rangpunkten der Turnierarena – auf Stufe 80 zählt die Seelenstufe.']
+  ['', () => 'In der Bestenliste stehen die besten Charaktere nach Stufe und nach Rangpunkten der Turnierarena – auf Stufe 80 zählt die Seelenstufe.'],
+  ['', () => 'Vor jeder Stadt steht ein Grabstein, in jeder Stadt ein Zettelpfahl. Tipp sie an und lies, was dort steht – an den Pfählen hängt jedes Mal ein anderer Gedanke.']
 ];
 // Wechselnde Ladebilder (seit 15.36): neben dem Bild der eigenen Hauptstadt Szenen aus dem Spiel – Städte anderer
 // Karten und Endbosse. Das nächste Bild wird im Voraus geladen (mapLoadVor); ist es beim nächsten Ladebild noch nicht
@@ -87,20 +88,34 @@ const MAPLOAD_TIPPS = [
 // Kristallen, Lichtwacht mit Krone, Feuerberg mit Vulkan, Kazehana mit Vogelschwarm, Turnierarena gegen Bots, Endboss
 // Azaroth, Frostgipfel und der Drache im Flug. Sie ersetzen die alten Bilder vom Kristallabgrund und Feuerberg (Kristalle
 // vor 15.82). Stadt und Frostgipfel gehören zur Lichtseite. Dieselben Bilder zeigt die Werbung (werbung.js, „szenen“).
+// Seit 16.17 vier weitere Szenen: Dunkelwald (Lichtseite), Seelenhain und Nebelküste (beide Seiten), Mondfall
+// (Schattenseite).
 const MAPLOAD_BILDER = {
-  licht: ['', 'kristallabgrund', 'lichtwacht', 'feuerberg', 'stadt', 'arena', 'endboss', 'winter', 'drache', 'frost', 'oase', 'ymir', 'fenris'],
-  schatten: ['', 'kristallabgrund', 'lichtwacht', 'feuerberg', 'arena', 'endboss', 'drache', 'blut', 'nachtfrost', 'skarn', 'ymir']
+  licht: ['', 'kristallabgrund', 'lichtwacht', 'feuerberg', 'stadt', 'arena', 'endboss', 'winter', 'drache', 'frost', 'oase', 'ymir', 'fenris',
+    'dunkelwald', 'seelenhain', 'nebelkueste'],
+  schatten: ['', 'kristallabgrund', 'lichtwacht', 'feuerberg', 'arena', 'endboss', 'drache', 'blut', 'nachtfrost', 'skarn', 'ymir',
+    'seelenhain', 'nebelkueste', 'mondfall']
 };
 const MAPLOAD_VOR = { licht: null, schatten: null, last: { licht: '', schatten: '' } };
-function mapLoadVor(seite) {
+// zufälliges Bild der Seite, nie zweimal hintereinander dasselbe ('' = Standardbild)
+function mapLoadZufall(seite) {
   const list = MAPLOAD_BILDER[seite] || MAPLOAD_BILDER.licht;
   let name = list[Math.floor(Math.random() * list.length)];
   if (name === MAPLOAD_VOR.last[seite]) name = list[(list.indexOf(name) + 1) % list.length];
+  return name;
+}
+function mapLoadVor(seite) {
+  const name = mapLoadZufall(seite);
   if (!name) { MAPLOAD_VOR[seite] = ''; return; }
   const im = new Image();
   im.onload = () => { MAPLOAD_VOR[seite] = name; };
   im.src = `bilder/lade-${name}.webp`;
 }
+// seit 16.17: gleich nach dem Start je Seite ein Bild vorladen – beim ersten Ladebild der Sitzung ist es dann meist schon
+// da (nur in 3D, die 2D-Ansicht hat kein Ladebild)
+setTimeout(() => {
+  try { if (typeof opts === 'undefined' || opts.view !== '2d') { mapLoadVor('licht'); mapLoadVor('schatten'); } } catch (e) { /* egal */ }
+}, 1500);
 
 // Passt der Tipp gerade? (Bedienung, Stufe der Figur, eigene Bedingung)
 function mapLoadTippPasst(t) {
@@ -169,8 +184,10 @@ function mapLoadEl() {
 #kartenLaden { position: fixed; inset: 0; z-index: 2000; background: #0b0d14 center / cover no-repeat; display: flex; flex-direction: column;
   justify-content: flex-end; align-items: center; opacity: 0; transition: opacity 0.35s ease; pointer-events: auto; }
 #kartenLaden.an { opacity: 1; }
-#kartenLaden::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8, 9, 14, 0.25) 0%, rgba(8, 9, 14, 0) 35%, rgba(8, 9, 14, 0.88) 100%); }
-#kartenLaden .kl-kasten { position: relative; width: min(560px, 82vw); margin-bottom: max(7vh, 28px); text-align: center; color: #f3e6c4; font-family: inherit; }
+#kartenLaden .kl-bild { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 0.6s ease; }
+#kartenLaden .kl-bild.an { opacity: 1; }
+#kartenLaden::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to bottom, rgba(8, 9, 14, 0.25) 0%, rgba(8, 9, 14, 0) 35%, rgba(8, 9, 14, 0.88) 100%); }
+#kartenLaden .kl-kasten { position: relative; z-index: 2; width: min(560px, 82vw); margin-bottom: max(7vh, 28px); text-align: center; color: #f3e6c4; font-family: inherit; }
 #kartenLaden .kl-titel { font-size: clamp(22px, 4.2vw, 38px); letter-spacing: 0.06em; text-shadow: 0 2px 10px #000, 0 0 2px #000; margin-bottom: 4px; }
 #kartenLaden .kl-text { font-size: clamp(12px, 1.8vw, 15px); color: #d8c9a2; text-shadow: 0 1px 4px #000; margin-bottom: 12px; }
 #kartenLaden .kl-tipp { min-height: 4.2em; margin-top: 12px; font-size: clamp(12px, 1.9vw, 15px); line-height: 1.4; color: #f3e6c4; text-shadow: 0 1px 4px #000, 0 0 2px #000;
@@ -182,10 +199,11 @@ function mapLoadEl() {
   const el = document.createElement('div');
   el.id = 'kartenLaden';
   el.hidden = true;
-  el.innerHTML = '<div class="kl-kasten"><div class="kl-titel"></div><div class="kl-text">Die Karte wird geladen …</div><div class="kl-leiste"><div class="kl-balken"></div></div><div class="kl-tipp"></div></div>';
+  el.innerHTML = '<div class="kl-bild"></div><div class="kl-kasten"><div class="kl-titel"></div><div class="kl-text">Die Karte wird geladen …</div><div class="kl-leiste"><div class="kl-balken"></div></div><div class="kl-tipp"></div></div>';
   document.body.append(el);
   MAPLOAD.el = el;
   MAPLOAD.bar = el.querySelector('.kl-balken');
+  MAPLOAD.bild = el.querySelector('.kl-bild');
   MAPLOAD.title = el.querySelector('.kl-titel');
   MAPLOAD.tip = el.querySelector('.kl-tipp');
   return el;
@@ -201,8 +219,12 @@ function mapLoadShow(key) {
   // zwei Größen (seit 15.27): 1920 × 1080 fürs Handy, 3840 × 2160 für große Bildschirme
   const gross = Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) > 2000;
   const sk = seite === 'schatten' ? 'schatten' : 'licht';
-  const bild = MAPLOAD_VOR[sk];
-  el.style.backgroundImage = bild ? `url(bilder/lade-${bild}.webp)` : `url(bilder/lade-${sk}${gross ? '-4k' : ''}.webp)`;
+  // seit 16.17: Darunter liegt immer das Standardbild (mit dem Spiel gespeichert, auch ohne Netz da); darüber blendet ein
+  // wechselndes Bild ein – auch beim ersten Laden einer Sitzung. Bis 16.16 kam das wechselnde Bild erst ab dem zweiten
+  // Ladebild (vorher war keins vorgeladen), darum sah man nach dem Start fast immer Kazehana.
+  const bild = MAPLOAD_VOR[sk] != null ? MAPLOAD_VOR[sk] : mapLoadZufall(sk);
+  el.style.backgroundImage = `url(bilder/lade-${sk}${gross ? '-4k' : ''}.webp)`;
+  mapLoadBild(bild);
   MAPLOAD_VOR.last[sk] = bild || '';
   MAPLOAD_VOR[sk] = null;
   // das Bild fürs nächste Mal holen, sobald die Karte steht (nicht während des Ladens)
@@ -217,6 +239,27 @@ function mapLoadShow(key) {
   el.classList.add('an');
   MAPLOAD.on = true;
   MAPLOAD.since = performance.now();
+}
+// wechselndes Bild über dem Standardbild: schon im Speicher sofort, sonst einblenden, sobald es geladen ist
+function mapLoadBild(name) {
+  const b = MAPLOAD.bild;
+  if (!b) return;
+  const nr = (MAPLOAD.bildNr = (MAPLOAD.bildNr || 0) + 1);
+  b.classList.remove('an');
+  b.style.backgroundImage = '';
+  if (!name) return;
+  const im = new Image();
+  const zeigen = (sofort) => {
+    if (MAPLOAD.bildNr !== nr) return;
+    b.style.backgroundImage = `url(${im.src})`;
+    if (sofort) b.style.transition = 'none';
+    void b.offsetWidth;
+    b.classList.add('an');
+    if (sofort) { void b.offsetWidth; b.style.transition = ''; }
+  };
+  im.onload = () => zeigen(false);
+  im.src = `bilder/lade-${name}.webp`;
+  if (im.complete && im.naturalWidth) { im.onload = null; zeigen(true); }
 }
 function mapLoadProgress(f) {
   if (MAPLOAD.bar) MAPLOAD.bar.style.width = Math.round(f * 100) + '%';

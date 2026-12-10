@@ -169,6 +169,56 @@ const SZENEN = {
       __LB.cam = { tx: p.x / TILE + Math.sign(R.units.find((u) => u.team !== R.team).e.x - p.x) * 2.5, ty: 1.2, tz: p.y / TILE, yaw: 0.6, pitch: 0.42, dist: 17, fov: 44 };
     },
     bilder: 8
+  },
+  // seit 16.17: Szenen mit der überarbeiteten Grafik (16.12–16.14: Bäume, Felsen, Dächer, Licht). Gesucht wird wie beim
+  // Frostgipfel eine Stelle mit vielen Bäumen oder Felsen am Wasser; die Kamera schaut aufs Wasser.
+  dunkelwald: {
+    ort: [540, 110],
+    vorher: () => {
+      const wm = WORLD_MAPS.find((m) => m.id === 4);
+      const s = __LB.suche({ karte: 4, cx: wm.cx, cy: wm.cy, min: 18, max: 90, obj: { PINE: 2, TREE: 2, ROCK: 1 }, boden: { WATER: 0.6 }, bodenMin: 16 });
+      if (!s) return { fehler: 'keine Stelle' };
+      __LB.hin(s.x, s.y);
+      __LB.monsterWeg(14);
+      return { cam: { tx: s.x + s.rx * 4, ty: 1, tz: s.y + s.ry * 4, yaw: Math.atan2(-s.rx, -s.ry) + 0.32, pitch: 0.28, dist: 20, fov: 46 } };
+    },
+    bilder: 20
+  },
+  seelenhain: {
+    ort: [180, 550], nacht: 0.45,
+    vorher: () => {
+      const wm = WORLD_MAPS.find((m) => m.id === 17);
+      const s = __LB.suche({ karte: 17, cx: wm.cx, cy: wm.cy, min: 14, max: 80, obj: { BLOSSOM: 3, TREE: 2 }, boden: { WATER: 0.5 }, bodenMin: 12 });
+      if (!s) return { fehler: 'keine Stelle' };
+      __LB.hin(s.x, s.y);
+      __LB.monsterWeg(14);
+      return { cam: { tx: s.x + s.rx * 4, ty: 1, tz: s.y + s.ry * 4, yaw: Math.atan2(-s.rx, -s.ry) + 0.3, pitch: 0.3, dist: 19, fov: 46 } };
+    },
+    bilder: 20
+  },
+  nebelkueste: {
+    ort: [180, 1430],
+    vorher: () => {
+      const wm = WORLD_MAPS.find((m) => m.id === 18);
+      const s = __LB.suche({ karte: 18, cx: wm.cx, cy: wm.cy, min: 14, max: 90, obj: { ROCK: 2, PINE: 2, TREE: 1 }, boden: { WATER: 0.4, SAND: 0.2 }, bodenMin: 20 });
+      if (!s) return { fehler: 'keine Stelle' };
+      __LB.hin(s.x, s.y);
+      __LB.monsterWeg(14);
+      return { cam: { tx: s.x + s.rx * 5, ty: 1, tz: s.y + s.ry * 5, yaw: Math.atan2(-s.rx, -s.ry) + 0.35, pitch: 0.26, dist: 22, fov: 46 } };
+    },
+    bilder: 20
+  },
+  mondfall: {
+    ort: [180, 990],
+    vorher: () => {
+      const wm = WORLD_MAPS.find((m) => m.id === 11);
+      const s = __LB.suche({ karte: 11, cx: wm.cx, cy: wm.cy, min: 12, max: 60, obj: { HOUSE: 2, TREE: 1, BLOSSOM: 2 }, boden: { WATER: 0.5 }, bodenMin: 14 });
+      if (!s) return { fehler: 'keine Stelle' };
+      __LB.hin(s.x, s.y);
+      __LB.monsterWeg(14);
+      return { cam: { tx: s.x + s.rx * 4, ty: 1, tz: s.y + s.ry * 4, yaw: Math.atan2(-s.rx, -s.ry) + 0.3, pitch: 0.3, dist: 21, fov: 46 } };
+    },
+    bilder: 20
   }
 };
 
@@ -328,7 +378,9 @@ function server() {
   fs.mkdirSync(ZIEL, { recursive: true });
   const { srv, url } = await server();
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await b.newContext(PROBE ? { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+  // bypassCSP (seit 16.17): Die Seite erlaubt nur eigene Skriptdateien (script-src 'self', seit 15.84) – der Helfer wird
+  // aber als Text eingehängt (addScriptTag)
+  const ctx = await b.newContext(Object.assign({ bypassCSP: true }, PROBE ? { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 }));
   await ctx.route('**/sw.js', (r) => r.fulfill({ status: 404, body: '' }));
   await ctx.route((u) => !u.href.startsWith(url) && !/^(data|blob):/.test(u.href), (r) => r.abort());
   const pg = await ctx.newPage();
