@@ -1,0 +1,161 @@
+# Gemeinsame Bausteine für Tiermodelle aus Blender (seit 16.19). Blender läuft dabei als Python-Modul ohne Fenster
+# (pip install bpy, Python 3.13). Ablauf je Tier: Formen als Metaballs (Blender verschmilzt sie weich), daraus ein Netz,
+# leicht glätten, auf ein Dreiecksbudget senken, je Ecke Umgebungsverdeckung (AO) per Strahltest, Knochengewichte und
+# Farbmasken; Ausgabe als JSON, das nach-js.py in js/blender-modelle.js schreibt.
+# Koordinaten wie im Spiel (Figurenraum): x seitlich, y oben, z vorn (Kopf bei +z).
+import bpy, bmesh, math, os, json, tempfile
+import numpy as np
+from mathutils import Vector, Euler
+from mathutils.bvhtree import BVHTree
+
+AUS = os.environ.get('BLENDER_AUS', os.path.join(tempfile.gettempdir(), 'blender-modelle'))
+THR = 0.6
+
+
+def sichtbar(s):
+    # sichtbarer Radius einer einzelnen Kugel im Verhältnis zum Einflussradius (Blender: s*(1-r²/R²)³ = Schwelle)
+    return math.sqrt(1 - (THR / s) ** (1 / 3))
+
+
+class Formen:
+    """Metaball-Sammlung; E() setzt eine Ellipsoid-Form mit sichtbaren Halbachsen semi (wie bei einer einzelnen Form)."""
+
+    def __init__(self, name, res=0.007):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.sc = bpy.context.scene
+        self.mb = bpy.data.metaballs.new(name)
+        self.mb.threshold = THR
+        self.mb.resolution = res
+        self.mb.render_resolution = res
+        self.obj = bpy.data.objects.new(name, self.mb)
+        self.sc.collection.objects.link(self.obj)
+
+    def E(self, co, semi, s=3.0, rot=(0, 0, 0), neg=False):
+        el = self.mb.elements.new(type='ELLIPSOID')
+        f = sichtbar(s)
+        el.co = co
+        el.radius = 1.0
+        el.size_x, el.size_y, el.size_z = (semi[0] / f, semi[1] / f, semi[2] / f)
+        el.stiffness = s
+        el.rotation = Euler(rot, 'XYZ').to_quaternion()
+        el.use_negative = neg
+        return el
+
+    def glied(self, a, b, r0, r1, s=6.0, n=4, flach=1.0):
+        """Kette von n Formen von a nach b (Radius r0 bis r1), z. B. Beine, Schwänze, Hälse."""
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        q = d.normalized().to_track_quat('Z', 'Y')
+        L = d.length
+        for k in range(n):
+            t = (k + 0.5) / n
+            r = r0 + (r1 - r0) * t
+            el = self.mb.elements.new(type='ELLIPSOID')
+            f = sichtbar(s)
+            el.co = a + d * t
+            el.radius = 1.0
+            el.size_x, el.size_y, el.size_z = (r / f, r * flach / f, max(r, L / n * 0.75) / f)
+            el.stiffness = s
+            el.rotation = q
+
+    def netz(self, ziel=2600, glatt=3):
+        """Metaballs zu einem Dreiecksnetz mit etwa ziel Dreiecken; gibt (P, T, N) als numpy zurück."""
+        deps = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(self.obj.evaluated_get(deps))
+        obj = bpy.data.objects.new('leib', me)
+        self.sc.collection.objects.link(obj)
+        bpy.data.objects.remove(self.obj)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        bpy.context.view_layer.objects.active = obj
+        obj.select_set(True)
+        if glatt:
+            m = obj.modifiers.new('glatt', 'SMOOTH')
+            m.iterations = glatt
+            m.factor = 0.5
+            bpy.ops.object.modifier_apply(modifier='glatt')
+        vor = len(me.polygons)
+        m = obj.modifiers.new('senken', 'DECIMATE')
+        m.ratio = min(1.0, ziel / max(1, vor))
+        bpy.ops.object.modifier_apply(modifier='senken')
+        obj.modifiers.new('drei', 'TRIANGULATE')
+        bpy.ops.object.modifier_apply(modifier='drei')
+        me = obj.data
+        me.calc_loop_triangles()
+        nv = len(me.vertices)
+        P = np.zeros(nv * 3, np.float32)
+        me.vertices.foreach_get('co', P)
+        P = P.reshape(-1, 3)
+        T = np.zeros(len(me.loop_triangles) * 3, np.int32)
+        me.loop_triangles.foreach_get('vertices', T)
+        T = T.reshape(-1, 3)
+        return P, T, normalen(P, T)
+
+
+def normalen(P, T):
+    # wie im Spiel (computeVertexNormals): flächengewichtet
+    fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    N = np.zeros_like(P)
+    for c in range(3):
+        np.add.at(N, T[:, c], fn)
+    return N / np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]
+
+
+def ao(P, T, N, dist=0.28, strahlen=64, seed=7):
+    """Umgebungsverdeckung je Ecke (1 = frei, kleiner = in einer Falte), Strahltest mit Blenders BVH."""
+    bvh = BVHTree.FromPolygons([tuple(v) for v in P.tolist()], [tuple(t) for t in T.tolist()], all_triangles=True)
+    rng = np.random.default_rng(seed)
+    u1 = rng.random(strahlen)
+    u2 = rng.random(strahlen)
+    hz = np.sqrt(1 - u1)
+    hr = np.sqrt(u1)
+    H = np.stack([hr * np.cos(2 * math.pi * u2), hr * np.sin(2 * math.pi * u2), hz], 1)
+    out = np.zeros(len(P), np.float32)
+    for i in range(len(P)):
+        n = Vector(N[i])
+        o = Vector(P[i]) + n * 0.004
+        q = n.to_track_quat('Z', 'Y')
+        hit = 0.0
+        for h in H:
+            loc, _, _, d = bvh.ray_cast(o, q @ Vector(h), dist)
+            if loc is not None:
+                hit += 1.0 - (d / dist) ** 2 * 0.5
+        out[i] = 1.0 - hit / strahlen
+    return out
+
+
+def sstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def gewichte(W, knochen):
+    """W: Name -> Gewicht je Ecke; knochen: Name -> Knochennummer im Spiel. Bis zu vier Knochen je Ecke, Summe 255."""
+    names = list(W.keys())
+    Wm = np.stack([W[k] for k in names], 1).astype(np.float64)
+    Wm /= np.maximum(1e-6, Wm.sum(1))[:, None]
+    ordn = np.argsort(-Wm, 1)[:, :4]
+    bi = np.array([[knochen[names[j]] for j in row] for row in ordn], np.uint8)
+    bw = np.take_along_axis(Wm, ordn, 1)
+    bw /= np.maximum(1e-6, bw.sum(1))[:, None]
+    bw8 = np.round(bw * 255).astype(np.int32)
+    bw8[:, 0] += 255 - bw8.sum(1)
+    bi[bw8 == 0] = 0
+    return bi, bw8
+
+
+def speichern(name, P, T, bi, bw8, masken):
+    """masken: Liste von Arrays 0..1 je Ecke (z. B. Bauch, dunkel, AO)."""
+    os.makedirs(AUS, exist_ok=True)
+    mask = np.stack(masken, 1)
+    data = {'n': int(len(P)), 'tris': int(len(T)), 'pos': np.round(P, 5).flatten().tolist(), 'idx': T.flatten().tolist(),
+            'bi': bi.flatten().tolist(), 'bw': bw8.flatten().tolist(), 'mask': np.round(mask, 3).flatten().tolist(),
+            'kanaele': len(masken)}
+    with open(os.path.join(AUS, name + '.json'), 'w') as f:
+        json.dump(data, f)
+    b0, b1 = P.min(0), P.max(0)
+    print('%s: %d Dreiecke, %d Ecken | Hülle x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f' % (name, len(T), len(P), b0[0], b1[0], b0[1], b1[1], b0[2], b1[2]))

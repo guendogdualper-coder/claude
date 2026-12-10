@@ -36,10 +36,15 @@ function boar3(b, o) {
     [-0.52, bodyY - 0.02, 0.04, 0.04, 0.04], [-0.44, bodyY - 0.01, 0.15, 0.17, 0.17], [-0.25, bodyY, 0.2, 0.22, 0.21],
     [0.0, bodyY + 0.02, 0.23, 0.26, 0.22], [0.18, bodyY + 0.06, 0.25, 0.3, 0.24], [0.34, bodyY + 0.06, 0.2, 0.24, 0.2], [0.44, bodyY + 0.05, 0.07, 0.08, 0.07]
   ];
-  A(loft3(torso), fur, Object.assign({ bone: BQ.body }, coat));
-  A(loft3(torso.map(([z, y, rx, ru, rd]) => [z * 0.95, y - 0.012, rx * 0.78, ru * 0.5, rd])), o.belly || lighter(fur, 0.15), { bone: BQ.body });
-  // graue Stichelhaare auf den Flanken
-  for (let k = 0; k < 10; k++) {
+  // seit 16.19: Rumpf, Nacken, Kopf und Beine als ein glattes Stück aus Blender (js/blender-modelle.js) mit eigenen
+  // Knochengewichten; die ersetzten Grundformen (L) werfen nur noch ihren Schatten wie bisher
+  const bl = typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN ? blenderGeo3('keiler', fur, o.belly || lighter(fur, 0.15), dark) : null;
+  const L = bl ? (geo, color, x) => shadowPart(b, geo, partMatrix(x), x) : A;
+  if (bl) A(bl, null, { bone: BQ.body, top: darker(fur, 0.3), topK: 0.55, noShadow: true });
+  L(loft3(torso), fur, Object.assign({ bone: BQ.body }, coat));
+  L(loft3(torso.map(([z, y, rx, ru, rd]) => [z * 0.95, y - 0.012, rx * 0.78, ru * 0.5, rd])), o.belly || lighter(fur, 0.15), { bone: BQ.body });
+  // graue Stichelhaare auf den Flanken (am glatten Blender-Leib stünden sie wie Stacheln ab)
+  for (let k = 0; !bl && k < 10; k++) {
     const sx = k % 2 ? 1 : -1;
     const z = 0.2 - (k >> 1) * 0.12;
     A(horn3(0.07, 0.022, 4), lighter(fur, 0.22), { bone: BQ.body, p: [sx * 0.22, bodyY + 0.03 - (k % 3) * 0.04, z], r: [-2.4, 0, sx * 0.9] });
@@ -57,15 +62,15 @@ function boar3(b, o) {
     A(torus3(0.24, 0.018, Math.PI * 1.2, 4, 16), '#3e5a2a', { bone: BQ.body, p: [0, bodyY + 0.02, -0.12], r: [0, Math.PI / 2, 0.4] });
   }
   // kurzer, dicker Nacken
-  A(ball(14), fur, { bone: BQ.neck, p: [0, bodyY + 0.05, 0.36], s: [0.19, 0.23, 0.16], shade: 0.25, top: darker(fur, 0.3), topK: 0.5 });
+  L(ball(14), fur, { bone: BQ.neck, p: [0, bodyY + 0.05, 0.36], s: [0.19, 0.23, 0.16], shade: 0.25, top: darker(fur, 0.3), topK: 0.5 });
   // Kopf: Keil, der schräg nach vorn unten läuft
   const tilt = 0.38;
   const dir = [0, -Math.sin(tilt), Math.cos(tilt)];
   const hb = [0, bodyY + 0.03, 0.42];
   const at = (d, up = 0, side = 0) => [side, hb[1] + dir[1] * d + up, hb[2] + dir[2] * d];
-  A(lathe3('boarhead', [[0, 0], [0.15, 0.02], [0.155, 0.1], [0.12, 0.22], [0.085, 0.33], [0.075, 0.38], [0, 0.385]], 14), fur, { bone: BQ.head, p: hb, r: [Math.PI / 2 + tilt, 0, 0], s: [1, 1, 0.92], shade: 0.25 });
-  A(ball(12), fur, { bone: BQ.head, p: at(0.06, 0.08), s: [0.15, 0.12, 0.15], shade: 0.2 });
-  for (const sx of [-1, 1]) A(ball(10), lighter(fur, 0.1), { bone: BQ.head, p: at(0.12, -0.04, sx * 0.1), s: [0.07, 0.1, 0.13] });
+  L(lathe3('boarhead', [[0, 0], [0.15, 0.02], [0.155, 0.1], [0.12, 0.22], [0.085, 0.33], [0.075, 0.38], [0, 0.385]], 14), fur, { bone: BQ.head, p: hb, r: [Math.PI / 2 + tilt, 0, 0], s: [1, 1, 0.92], shade: 0.25 });
+  L(ball(12), fur, { bone: BQ.head, p: at(0.06, 0.08), s: [0.15, 0.12, 0.15], shade: 0.2 });
+  for (const sx of [-1, 1]) L(ball(10), lighter(fur, 0.1), { bone: BQ.head, p: at(0.12, -0.04, sx * 0.1), s: [0.07, 0.1, 0.13] });
   // Rüsselscheibe mit Nasenlöchern
   const tip = at(0.385);
   A(cyl3(0.07, 0.074, 0.05, 16), o.snout || '#b88a7a', { bone: BQ.head, p: tip, r: [Math.PI / 2 + tilt, 0, 0], shine: 0.4 });
@@ -103,8 +108,8 @@ function boar3(b, o) {
     const mid = [sx * 0.13, legLen * 0.5, z0 + (sz > 0 ? 0.02 : -0.05)];
     const foot = [sx * 0.13, 0.07, z0 + 0.01];
     // ein durchgehender Lauf (seit 13.2): kräftige Keule oben, schlank zum Huf
-    A(tubeProfile3([[top[0], top[1] + 0.08, top[2]], top, mid, foot], [sz < 0 ? 0.1 : 0.09, 0.066, 0.046, 0.038], 12, 10), fur, { bone, shade: 0.2, top: darker(fur, 0.3), topK: 0.5 });
-    A(tubeProfile3([mid, foot], [0.048, 0.04], 6, 10), dark, { bone });
+    L(tubeProfile3([[top[0], top[1] + 0.08, top[2]], top, mid, foot], [sz < 0 ? 0.1 : 0.09, 0.066, 0.046, 0.038], 12, 10), fur, { bone, shade: 0.2, top: darker(fur, 0.3), topK: 0.5 });
+    L(tubeProfile3([mid, foot], [0.048, 0.04], 6, 10), dark, { bone });
     hooves3(A, bone, foot[0], foot[2], o.hoof || '#1e1612');
   }
   // dünner Schwanz mit Quaste

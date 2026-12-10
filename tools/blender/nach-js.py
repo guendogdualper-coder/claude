@@ -1,0 +1,27 @@
+# Alle Blender-Modelle (JSON aus tools/blender/*.py) kompakt in js/blender-modelle.js schreiben (Block zwischen den
+# Markierungen). Lage als Int16 (mal 1/16384), Dreiecke als Uint16, Knochen/Gewichte/Masken als Bytes, alles Base64.
+import base64, glob, json, os, sys, tempfile
+import numpy as np
+
+AUS = os.environ.get('BLENDER_AUS', os.path.join(tempfile.gettempdir(), 'blender-modelle'))
+ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'js', 'blender-modelle.js')
+A, B = '// --- Daten (tools/blender/nach-js.py) ---\n', '// --- Ende der Daten ---\n'
+b64 = lambda a: base64.b64encode(a.tobytes()).decode()
+teile = []
+for f in sorted(glob.glob(os.path.join(AUS, '*.json'))):
+    name = os.path.splitext(os.path.basename(f))[0]
+    d = json.load(open(f))
+    pos = np.round(np.array(d['pos']) * 16384).astype('<i2')
+    idx = np.array(d['idx']).astype('<u2')
+    assert d['n'] < 65536 and len(pos) == d['n'] * 3 and len(idx) == d['tris'] * 3
+    mask = np.round(np.clip(np.array(d['mask']), 0, 1) * 255).astype(np.uint8)
+    teile.append("  %s: {\n    n: %d,\n    pos: '%s',\n    idx: '%s',\n    bi: '%s',\n    bw: '%s',\n    mask: '%s'\n  }" % (
+        name, d['n'], b64(pos), b64(idx), b64(np.array(d['bi'], np.uint8)), b64(np.array(d['bw'], np.uint8)), b64(mask)))
+    print(name, d['n'], 'Ecken', d['tris'], 'Dreiecke')
+if not teile:
+    sys.exit('keine Modelle in ' + AUS)
+s = open(ZIEL, encoding='utf-8').read()
+i, j = s.index(A), s.index(B)
+s = s[:i] + A + 'const BLENDER3 = {\n' + ',\n'.join(teile) + '\n};\n' + s[j:]
+open(ZIEL, 'w', encoding='utf-8').write(s)
+print('geschrieben:', os.path.normpath(ZIEL))
