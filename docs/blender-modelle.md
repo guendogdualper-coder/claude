@@ -20,7 +20,8 @@ einer festen Höhe: Beim Mammut schwebte der Schnee deutlich über dem Hintertei
 ganz im Fell.
 
 Seit 16.22 auch alle übrigen Vierbeiner, die `beast3` baut. Vier Körper reichen dafür: `wolf` (schlank: Hunde, Wölfe,
-Füchse, Hyänen, Schakale, Katzen, Greif, Knochenhund), `drache` (Drachen, Wyrme, Raidkristall), `baer` (Eisbär,
+Füchse, Hyänen, Schakale, Katzen, Greif, Knochenhund; seit 16.23 heißt er `katze` und gilt nur noch für die Katzen),
+`drache` (Drachen, Wyrme, Raidkristall), `baer` (Eisbär,
 Nachtbär, Frostbär) und `braunbaer` (Braun- und Kohlenbär mit Schulterbuckel). Rumpf, Hals, Kopf, Backen und Läufe
 sind ein Stück. Schnauze, Kiefer, Ohren, Augen, Pfoten, Mähnen, Schwänze, Flügel und aller Schmuck bleiben im Code.
 Anders als bei Keiler, Hirsch und Mammut bleiben die Maße genau die alten: `rumpf` und `roehre` setzen die Formen so,
@@ -28,10 +29,20 @@ dass Querschnitt und Radien den alten Grundformen entsprechen (auf weniger als e
 weichen Übergänge an Schulter, Keule, Hals und Kopf. Die Tupfen von Luchs und Hyäne sitzen beim Blender-Körper gut
 einen Zentimeter weiter außen, sonst verschwänden die unteren in den weich angesetzten Schultern.
 
+Seit 16.23 haben die Hundeartigen einen eigenen Körper, und der entsteht anders: `wolf` (`tools/blender/wolf.py`) für
+Wölfe, Warge, Hunde, Füchse, Schakale, Hyänen und den Knochenhund. Zuerst kommt ein Gerüst aus Knochenpunkten:
+Wirbelsäule, Brustbein, Schulterblatt, Oberarm, Ellbogen, Handgelenk, Becken, Hüfte, Knie und Sprunggelenk. Darum
+liegt das Fleisch als Abstandsfeld (`Feld`, siehe unten): der Rumpf aus Spanten mit tiefer, unten schmaler Brust
+(wie ein Kiel), hochgezogener Taille und rundem Gesäß, Muskeln an Schulterblatt, Bug, Trizeps, Unterarm, Keule und
+Wade, Kniescheibe, Ellbogen- und Fersenhöcker, dazu flach anliegende Fellbüschel: Backenbart, Ellbogen und Hosen
+hinten an der Keule. Die Gelenke passen zu `beast3`, deshalb sitzen Pfoten, Ohren, Augen, Schnauze, Kiefer, Schwanz,
+Mähnen und Schmuck weiter an ihrer Stelle. Rumpfbreite und Rückenlinie bleiben nah an den alten Maßen, damit Tupfen,
+Rippen, Sattel, Rückenzacken und Halskrausen weiter aufliegen. Die Katzen behalten den Körper aus 16.22.
+
 ## Werkzeug
 
-Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13). Ein Blender-MCP oder eine
-grafische Oberfläche braucht es nicht.
+Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13), für `Feld` zusätzlich
+`pip install scikit-image` (Marching Cubes). Ein Blender-MCP oder eine grafische Oberfläche braucht es nicht.
 
 - `tools/blender/gemeinsam.py` enthält die Bausteine:
   - `Formen` mit Metaball-Ellipsoiden (`E`) und Ketten für Glieder (`glied`). Seit 16.20 setzt `glied` die Formen
@@ -42,7 +53,14 @@ grafische Oberfläche braucht es nicht.
     hintereinander und rechnen deren Größe so, dass die sichtbare Form genau die gewünschten Maße hat
     (`kette_anteil`: das Feld einer langen Kette, gegen die Summe der Einzelfelder nachgerechnet). `catmull_rom`
     legt die Kurve wie `THREE.CatmullRomCurve3` im Spiel;
-  - `netz`: Netz bauen, glätten und auf ein Dreiecksbudget senken;
+  - seit 16.23 `Feld`: ein Körper als Abstandsfeld auf einem Gitter (nur die Hälfte mit x ≥ 0, am Ende
+    gespiegelt). Bausteine: `kegel` (runder Kegel zwischen zwei Gerüstpunkten, auf Wunsch seitlich schmaler oder in
+    einer Richtung flach gedrückt), `ellipsoid` und `muskel` (Ellipsoid längs zweier Punkte), `spanten` (Rumpf aus
+    Querschnitten: Rücken, Bauch, halbe Breite, Kiel) und `bueschel` (flache, anliegende Fellsträhne). Jedes Teil
+    verschmilzt über ein weiches Minimum mit eigener Kehle `k`, `weg=True` zieht eine Mulde ab. Anders als bei
+    Metaballs bleibt jede Form so groß wie angegeben, und wie weich ein Übergang wird, steht am Teil. `Feld.netz`
+    macht mit Marching Cubes ein feines Netz daraus;
+  - `netz` bzw. `senken`: Netz glätten und auf ein Dreiecksbudget senken;
   - `ao`: Umgebungsverdeckung je Ecke per Strahltest (Blenders BVH);
   - `gewichte`: bis zu vier Knochen je Ecke;
   - `speichern`: Ausgabe als JSON.
@@ -54,9 +72,11 @@ grafische Oberfläche braucht es nicht.
 - `tools/blender/hirsch.py` baut zwei Körper aus denselben Formen: `hirsch` (lange Läufe) und `steinbock` (kürzere
   Läufe, breiter) für den Donnerbock. Maße und Gelenke stammen aus `deer3`. Die Hinterläufe haben ein Sprunggelenk,
   die Vorderläufe ein Knie.
-- `tools/blender/vierbeiner.py` baut die vier Körper für `beast3` (`wolf`, `drache`, `baer`, `braunbaer`) aus den
+- `tools/blender/vierbeiner.py` baut die vier Körper für `beast3` (`katze`, `drache`, `baer`, `braunbaer`) aus den
   Stationen und Läufen des alten Modells. Welcher Körper passt, wählt `beast3` nach Statur (schlank, normal,
-  wuchtig), Leibeslänge und Buckel; passt keiner, bleibt das alte Modell.
+  wuchtig), Leibeslänge, Buckel und Katze oder Hund; passt keiner, bleibt das alte Modell.
+- `tools/blender/wolf.py` baut den Wolf aus Gerüst, Muskeln und Fell (`Feld`). Mit `GERUEST=datei.json` schreibt es
+  zusätzlich die Gerüstpunkte und Knochenlinien, etwa für eine Skizze.
 - `tools/blender/nach-js.py` schreibt alle Modelle kompakt (Base64) in den Datenblock von `js/blender-modelle.js`.
 
 Aufruf:
@@ -66,6 +86,7 @@ python tools/blender/keiler.py         # Python mit bpy
 python tools/blender/hirsch.py
 python tools/blender/mammut.py
 python tools/blender/vierbeiner.py
+python tools/blender/wolf.py           # braucht zusätzlich scikit-image
 python3 tools/blender/nach-js.py
 ```
 
@@ -81,7 +102,7 @@ Formen ergeben dieselben Daten.
 - **Farben:** Die Eckenfarben entstehen je Tierart aus Masken. Ihre Namen stehen je Modell in `k`: Beim Keiler sind es
   Bauch, Unterbein (`dunkel`) und AO, beim Hirsch zusätzlich der helle Spiegel am Hinterteil (`hell`), beim Mammut
   die Zottelfarbe (`zottel`: Buckel, Stirnkuppel, Rock, Unterbeine), bei den Vierbeinern Bauch, Socken (`dunkel`)
-  und helle Backen (`hell`). Jede Maske
+  und helle Backen (`hell`); beim Wolf gehören Brust und Kehle zum Bauch, der Backenbart zu den Backen. Jede Maske
   mischt zur Farbe gleichen Namens, AO dunkelt am Ende ab. So bekommen Dornenkeiler, Schattenkeiler und Glutkeiler
   denselben Körper in ihren Farben, ebenso Hirsch und Nachthirsch.
 - **Ersetzte Grundformen:** Sie werfen weiter nur ihren Schatten (gleiches Schattenbild). Die kleinen Fellbüschel an
@@ -106,14 +127,21 @@ Dreiecke je Tier (ganzes Modell mit allen Teilen, vorher → nachher):
 | Eisbär | 16.22 | 10394 → 8948 | 5840 → 4894 |
 | Feuerdrache | 16.22 | 13778 → 12332 | 8490 → 7544 |
 | Sturmgreif | 16.22 | 13542 → 11896 | 8388 → 7242 |
+| Wolf | 16.23 | 8516 → 9316 | 5122 → 5922 |
+| Fuchs | 16.23 | 8768 → 9568 | 5584 → 6384 |
+| Hyäne | 16.23 | 9972 → 10772 | 5186 → 5986 |
+| Hund | 16.23 | 8040 → 8840 | 4694 → 5494 |
 
-Das Mammut-Netz hat 3000 statt 2600 Dreiecke, weil der Zottelrock dazugehört. Der Wolf-Körper hat 2400.
+Das Mammut-Netz hat 3000 statt 2600 Dreiecke, weil der Zottelrock dazugehört. Der Katzen-Körper hat 2400, der Wolf
+seit 16.23 3200: Muskeln und Fellbüschel brauchen 800 Dreiecke mehr. Gegenüber den Grundformen vor 16.22 bleibt er
+trotzdem rund 850 Dreiecke leichter.
 
 ## Neues Tier
 
 1. Das alte Modell lesen: Rig, Maße, welche Teile bleiben.
-2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `keiler.py` anlegen: Formen setzen, `netz`, `ao`,
-   Gewichte zu den Knochen des Rigs, Masken.
+2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `keiler.py` (Metaballs) oder `wolf.py` (Gerüst und
+   Abstandsfeld, für klarere Anatomie) anlegen: Formen setzen, `netz`, `ao`, Gewichte zu den Knochen des Rigs,
+   Masken.
 3. `nach-js.py` ausführen.
 4. Im Builder die ersetzten Teile auf `L` (in `beast3`: `AS`, nur Schatten) umstellen und den Blender-Körper mit `bone`, `top` und
    `noShadow: true` hinzufügen.

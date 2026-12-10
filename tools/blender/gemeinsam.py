@@ -169,35 +169,208 @@ class Formen:
         obj = bpy.data.objects.new('leib', me)
         self.sc.collection.objects.link(obj)
         bpy.data.objects.remove(self.obj)
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-        bmesh.ops.triangulate(bm, faces=bm.faces)
-        bm.to_mesh(me)
-        bm.free()
-        bpy.context.view_layer.objects.active = obj
-        obj.select_set(True)
-        if glatt:
-            m = obj.modifiers.new('glatt', 'SMOOTH')
-            m.iterations = glatt
-            m.factor = 0.5
-            bpy.ops.object.modifier_apply(modifier='glatt')
-        vor = len(me.polygons)
-        m = obj.modifiers.new('senken', 'DECIMATE')
-        m.ratio = min(1.0, ziel / max(1, vor))
-        bpy.ops.object.modifier_apply(modifier='senken')
-        obj.modifiers.new('drei', 'TRIANGULATE')
-        bpy.ops.object.modifier_apply(modifier='drei')
-        me = obj.data
-        me.calc_loop_triangles()
-        nv = len(me.vertices)
-        P = np.zeros(nv * 3, np.float32)
-        me.vertices.foreach_get('co', P)
-        P = P.reshape(-1, 3)
-        T = np.zeros(len(me.loop_triangles) * 3, np.int32)
-        me.loop_triangles.foreach_get('vertices', T)
-        T = T.reshape(-1, 3)
-        return P, T, normalen(P, T)
+        return senken(obj, ziel, glatt)
+
+
+def smin(a, b, k):
+    """Weiches Minimum zweier Abstandsfelder: Vereinigung mit einer Kehle der Breite k (k = 0: harte Kante)."""
+    if k <= 0:
+        return np.minimum(a, b)
+    h = np.maximum(k - np.abs(a - b), 0) / k
+    return np.minimum(a, b) - h * h * k * 0.25
+
+
+def _rundkegel(X, Y, Z, a, b, r1, r2):
+    # Abstand zu einem runden Kegel (Kugeln mit r1 bei a und r2 bei b, dazwischen der berührende Kegel); nach I. Quilez
+    ba = b - a
+    l2 = float(ba @ ba)
+    rr = r1 - r2
+    a2 = l2 - rr * rr
+    il2 = 1.0 / l2
+    px, py, pz = X - a[0], Y - a[1], Z - a[2]
+    y = px * ba[0] + py * ba[1] + pz * ba[2]
+    z = y - l2
+    x2 = (px * l2 - ba[0] * y) ** 2 + (py * l2 - ba[1] * y) ** 2 + (pz * l2 - ba[2] * y) ** 2
+    y2 = y * y * l2
+    z2 = z * z * l2
+    k = np.sign(rr) * rr * rr * x2
+    d1 = np.sqrt(x2 + z2) * il2 - r2
+    d2 = np.sqrt(x2 + y2) * il2 - r1
+    d3 = (np.sqrt(np.maximum(x2 * a2 * il2, 0)) + y * rr) * il2 - r1
+    return np.where(np.sign(z) * a2 * z2 > k, d1, np.where(np.sign(y) * a2 * y2 < k, d2, d3))
+
+
+def achsen(p, q, quer=(1, 0, 0)):
+    """Drehmatrix (Spalten = örtliche Achsen x, y, z in der Welt) für eine Form längs p -> q: örtlich y zeigt von p
+    nach q, örtlich x möglichst in Richtung quer (sonst seitlich), z steht senkrecht auf beiden."""
+    y = np.array(q, float) - np.array(p, float)
+    y /= np.linalg.norm(y)
+    x = np.array(quer, float) - y * (y @ np.array(quer, float))
+    x /= np.linalg.norm(x)
+    return np.stack([x, y, np.cross(x, y)], 1)
+
+
+class Feld:
+    """Körper als Abstandsfeld (seit 16.23, zuerst beim Wolf): ein Gerüst aus Knochenpunkten, darum runde Kegel
+    (Knochen von Gelenk zu Gelenk), Spanten für den Rumpf (je Stelle längs z: Rücken, Bauch, halbe Breite, Kiel),
+    Ellipsoide als Muskeln und spitze Kegel als Fellbüschel. Jedes Teil verschmilzt mit dem Bisherigen über seine eigene
+    Kehle k (weiches Minimum), Mulden werden weich abgezogen. Anders als bei Metaballs bleibt jede Form so groß wie
+    angegeben, und wie weich ein Übergang ist, steht am Teil. Das Gitter (Abstand h) deckt nur x >= 0 ab und wird am
+    Ende gespiegelt: Teile mit x > 0 gibt es also immer links und rechts. Marching Cubes (scikit-image) macht daraus
+    ein feines Netz, senken() glättet es leicht und senkt es auf das Dreiecksbudget."""
+
+    def __init__(self, lo, hi, h=0.004):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.h = h
+        self.lo = np.array([0.0, lo[1], lo[2]], float)
+        self.n = [int(np.ceil((hi[i] - self.lo[i]) / h)) + 1 for i in range(3)]
+        self.ax = [self.lo[i] + h * np.arange(self.n[i]) for i in range(3)]
+        self.d = np.full(self.n, 1.0, np.float32)
+
+    def _teil(self, f, lo, hi, k, weg=False, sym=False):
+        # f(X, Y, Z) -> Abstand; lo/hi: Hülle der Form. Ausgewertet wird nur im Kasten um die Form (plus Kehle).
+        rand = 1.5 * k + 4 * self.h
+        i0 = [max(0, int(np.floor((lo[i] - rand - self.lo[i]) / self.h))) for i in range(3)]
+        i1 = [min(self.n[i], int(np.ceil((hi[i] + rand - self.lo[i]) / self.h)) + 1) for i in range(3)]
+        if any(i1[i] <= i0[i] for i in range(3)):
+            return
+        sl = tuple(slice(i0[i], i1[i]) for i in range(3))
+        X = self.ax[0][sl[0]][:, None, None]
+        Y = self.ax[1][sl[1]][None, :, None]
+        Z = self.ax[2][sl[2]][None, None, :]
+        d = f(X, Y, Z)
+        if not sym and lo[0] - rand < 0:
+            # reicht über die Mitte: das Gegenstück der anderen Seite gehört hier mit hinein
+            d = smin(d, f(-X, Y, Z), k)
+        d = np.broadcast_to(d, self.d[sl].shape)
+        alt = self.d[sl]
+        self.d[sl] = (-smin(-alt, d, k) if weg else smin(alt, d, k)).astype(np.float32)
+
+    def kegel(self, a, b, ra, rb, k=0.0, fx=1.0, weg=False, flach=None):
+        """Runder Kegel von a nach b (Radius ra bzw. rb), quer (x) um den Faktor fx breiter oder schmaler; flach =
+        (Richtung, Faktor) drückt ihn in dieser Richtung flach (z. B. ein Fellbüschel, das am Körper anliegt)."""
+        a, b = np.array(a, float), np.array(b, float)
+        cx = (a[0] + b[0]) / 2
+        e = max(ra, rb) * np.array([max(1.0, fx), 1, 1])
+        if flach is not None:
+            fn = np.array(flach[0], float)
+            fn /= np.linalg.norm(fn)
+            ff = float(flach[1])
+
+        def f(X, Y, Z):
+            Xs = cx + (X - cx) / fx if fx != 1 else X
+            if flach is None:
+                return _rundkegel(Xs, Y, Z, a, b, ra, rb) * min(1.0, fx)
+            s = ((Xs - a[0]) * fn[0] + (Y - a[1]) * fn[1] + (Z - a[2]) * fn[2]) * (1 / ff - 1)
+            return _rundkegel(Xs + s * fn[0], Y + s * fn[1], Z + s * fn[2], a, b, ra, rb) * min(1.0, fx, ff)
+        self._teil(f, np.minimum(a, b) - e, np.maximum(a, b) + e, k, weg, sym=abs(a[0]) < 1e-9 and abs(b[0]) < 1e-9)
+
+    def ellipsoid(self, c, r, k=0.0, R=None, weg=False):
+        """Ellipsoid um c mit Halbachsen r (örtlich x, y, z), gedreht mit R (Spalten = örtliche Achsen)."""
+        c, r = np.array(c, float), np.array(r, float)
+        R = np.eye(3) if R is None else np.array(R, float)
+        e = np.abs(R) @ r
+
+        def f(X, Y, Z):
+            dx, dy, dz = X - c[0], Y - c[1], Z - c[2]
+            l = [R[0, i] * dx + R[1, i] * dy + R[2, i] * dz for i in range(3)]
+            k0 = np.sqrt(sum((l[i] / r[i]) ** 2 for i in range(3)))
+            k1 = np.sqrt(sum((l[i] / r[i] ** 2) ** 2 for i in range(3)))
+            return k0 * (k0 - 1) / np.maximum(k1, 1e-9)
+        sym = abs(c[0]) < 1e-9 and abs(R[0, 1]) < 1e-9 and abs(R[0, 2]) < 1e-9
+        self._teil(f, c - e, c + e, k, weg, sym)
+
+    def muskel(self, p, q, breite, tiefe, k=0.0, quer=(1, 0, 0), weg=False):
+        """Ellipsoid längs p -> q (halbe Länge = halber Abstand), quer breite (Richtung quer) und tiefe."""
+        p, q = np.array(p, float), np.array(q, float)
+        self.ellipsoid((p + q) / 2, (breite, np.linalg.norm(q - p) / 2, tiefe), k, achsen(p, q, quer), weg)
+
+    def spanten(self, st, k=0.0):
+        """Rumpf aus Spanten: st = [[z, oben, unten, halbe Breite, Kiel], ...] mit wachsendem z, dazwischen
+        Catmull-Rom. Querschnitt eine Ellipse, nach unten um den Kiel-Faktor schmaler (tiefe, schmale Brust)."""
+        S = np.array(st, float)
+        n = len(S)
+        rows = []
+        for i in range(n - 1):
+            A, B, C, D = S[max(0, i - 1)], S[i], S[i + 1], S[min(n - 1, i + 2)]
+            for t in np.linspace(0, 1, 40, endpoint=False):
+                rows.append(0.5 * (2 * B + (-A + C) * t + (2 * A - 5 * B + 4 * C - D) * t * t + (-A + 3 * B - 3 * C + D) * t ** 3))
+        rows.append(S[-1])
+        Q = np.array(rows)
+        z0, z1 = Q[0, 0], Q[-1, 0]
+
+        def f(X, Y, Z):
+            zz = Z[0, 0, :]
+            top, bot, w, kl = (np.interp(zz, Q[:, 0], Q[:, c])[None, None, :] for c in (1, 2, 3, 4))
+            cy = (top + bot) / 2
+            hh = np.maximum((top - bot) / 2, 1e-3)
+            v = (Y - cy) / hh
+            wv = np.maximum(w * (1 - (1 - kl) * sstep(0, -1, v)), 1e-3)
+            F = (X / wv) ** 2 + v ** 2 - 1
+            d = F / (2 * np.sqrt((X / wv ** 2) ** 2 + (v / hh) ** 2) + 1e-6)
+            return np.where(((zz < z0) | (zz > z1))[None, None, :], 1.0, d)
+        self._teil(f, (0, Q[:, 2].min(), z0), (Q[:, 3].max(), Q[:, 1].max(), z1), k, sym=True)
+
+    def bueschel(self, p, richtung, laenge, r, normale, k=0.02, haengen=0.2, flach=0.45):
+        """Fellbüschel: eine weiche, flache Strähne ab p in richtung, die am Körper anliegt (flach in Richtung der
+        normale) und zur Spitze hin etwas nach unten hängt."""
+        p = np.array(p, float)
+        d = np.array(richtung, float)
+        d /= np.linalg.norm(d)
+        m = p + d * laenge * 0.5 - np.array([0, haengen * 0.25 * laenge, 0])
+        e = p + d * laenge - np.array([0, haengen * laenge, 0])
+        self.kegel(p, m, r, r * 0.65, k, flach=(normale, flach))
+        self.kegel(m, e, r * 0.65, 0.004, k * 0.4, flach=(normale, flach))
+
+    def netz(self, ziel=3000, glatt=2):
+        """Nullfläche des Felds als Dreiecksnetz mit etwa ziel Dreiecken (P, T, N)."""
+        from skimage.measure import marching_cubes
+        D = np.concatenate([self.d[:0:-1], self.d], 0)
+        v, f, _, _ = marching_cubes(D, 0.0, spacing=(self.h,) * 3)
+        v = v + np.array([-self.ax[0][-1], self.lo[1], self.lo[2]])
+        vol = np.einsum('ij,ij->i', v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]])).sum() / 6
+        if vol < 0:
+            f = f[:, ::-1]
+        me = bpy.data.meshes.new('leib')
+        me.from_pydata(v.tolist(), [], f.tolist())
+        me.update()
+        obj = bpy.data.objects.new('leib', me)
+        bpy.context.scene.collection.objects.link(obj)
+        return senken(obj, ziel, glatt)
+
+
+def senken(obj, ziel, glatt):
+    """Feines Netz (Objekt) leicht glätten, auf etwa ziel Dreiecke senken; gibt (P, T, N) als numpy zurück."""
+    me = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    if glatt:
+        m = obj.modifiers.new('glatt', 'SMOOTH')
+        m.iterations = glatt
+        m.factor = 0.5
+        bpy.ops.object.modifier_apply(modifier='glatt')
+    vor = len(me.polygons)
+    m = obj.modifiers.new('senken', 'DECIMATE')
+    m.ratio = min(1.0, ziel / max(1, vor))
+    bpy.ops.object.modifier_apply(modifier='senken')
+    obj.modifiers.new('drei', 'TRIANGULATE')
+    bpy.ops.object.modifier_apply(modifier='drei')
+    me = obj.data
+    me.calc_loop_triangles()
+    nv = len(me.vertices)
+    P = np.zeros(nv * 3, np.float32)
+    me.vertices.foreach_get('co', P)
+    P = P.reshape(-1, 3)
+    T = np.zeros(len(me.loop_triangles) * 3, np.int32)
+    me.loop_triangles.foreach_get('vertices', T)
+    T = T.reshape(-1, 3)
+    return P, T, normalen(P, T)
 
 
 def normalen(P, T):

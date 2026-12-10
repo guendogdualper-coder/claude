@@ -2029,7 +2029,8 @@ function playerConfig3(p) {
 // Fellbüschel, Beine mit Gelenk und Pfoten mit Zehen, buschiger Schwanz aus Gliedern.
 // Seit 7.9: zweifarbiges Fell (Rücken dunkler, Bauch heller), Mähne als Büschelkranz, Büschel an Nacken
 // und Schwanzspitze, Tieraugen mit Glanzpunkt; Besonderheiten einzelner Arten kommen aus MON3_LOOK.
-// Seit 16.22 sind Rumpf, Hals, Kopf, Backen und Läufe ein glattes Stück aus Blender (tools/blender/vierbeiner.py).
+// Seit 16.22 sind Rumpf, Hals, Kopf, Backen und Läufe ein glattes Stück aus Blender (tools/blender/vierbeiner.py),
+// seit 16.23 bei den Hundeartigen ein eigener Wolfskörper (tools/blender/wolf.py).
 
 // schlichter Quader (12 Dreiecke) für dünne Leisten, Risse, Runen; Größe über s
 const box3 = () => geo3('box1', () => new THREE.BoxGeometry(1, 1, 1));
@@ -2060,9 +2061,11 @@ function beast3(b, o, P) {
   // zweifarbiges Fell: nach oben zeigende Flächen nehmen die dunklere Rückenfarbe an, der Bauch bleibt hell
   const back = o.back || darker(fur, 0.3);
   const coat = (x) => Object.assign({ top: back, topK: o.backK || 0.55, shade: 0.25 }, x);
-  // Blender-Körper (seit 16.22): wolf (schlank, auch Katzen), drache (normal), baer, braunbaer (mit Buckel); die alten
-  // Teile dafür werfen nur noch ihren groben Schatten (AS), Bauch, Socken und Backen sind Farbmasken
-  const blName = boar ? null : lean ? (len === 0.44 ? 'wolf' : null)
+  // Blender-Körper (seit 16.22): katze (schlank), drache (normal), baer, braunbaer (mit Buckel); seit 16.23 haben die
+  // Hundeartigen einen eigenen: wolf (tools/blender/wolf.py, aus einem Knochengerüst mit Muskeln und Fell gebaut: tiefe
+  // Brust, schmale Taille, gewinkelte Läufe, Backenbart und Fellhosen). Die alten Teile dafür werfen nur noch ihren
+  // groben Schatten (AS), Bauch, Socken und Backen sind Farbmasken
+  const blName = boar ? null : lean ? (len === 0.44 ? (o.cat ? 'katze' : 'wolf') : null)
     : bulky ? (len === 0.5 && !o.hump ? 'baer' : len === 0.44 && o.hump ? 'braunbaer' : null) : len === 0.44 ? 'drache' : null;
   const bl = blName && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN
     ? blenderGeo3(blName, { fell: fur, bauch: belly, dunkel: o.socks || dark, hell: lighter(fur, 0.1) }) : null;

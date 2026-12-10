@@ -1,6 +1,7 @@
 # Vierbeiner (beast3, js/drei-figuren.js): Rumpf, Hals, Kopf, Backen und Läufe als EIN glattes Stück (seit 16.22).
 # Vier Körper decken alle Vierbeiner ab, die beast3 baut:
-#   wolf      schlank (lean/cat): Hunde, Wölfe, Füchse, Hyänen, Schakale, Katzen, Knochenhund
+#   katze     schlank (cat): Katzen, Luchse, Panther, Sturmgreif (bis 16.22 hieß er wolf und galt auch für die
+#             Hundeartigen; die haben seit 16.23 einen eigenen Körper aus tools/blender/wolf.py)
 #   drache    normal: Drachen, Wyrme, Raidkristall
 #   baer      wuchtig, Leib 0,5 lang: Eisbär, Nachtbär, Frostbär
 #   braunbaer wuchtig, Leib 0,44 lang, mit Schulterbuckel: Braunbär, Kohlenbär
@@ -105,7 +106,7 @@ def bau(name, art, L, buckel=False, ziel=2400):
     speichern(name, P, T, bi, bw8, {'bauch': bauch, 'dunkel': np.clip(dunkel, 0, 1), 'hell': hell, 'ao': A})
 
 
-bau('wolf', 'lean', 0.44, ziel=2400)
+bau('katze', 'lean', 0.44, ziel=2400)
 bau('drache', 'normal', 0.44, ziel=2600)
 bau('baer', 'bulky', 0.5, ziel=2600)
 bau('braunbaer', 'bulky', 0.44, buckel=True, ziel=2600)
