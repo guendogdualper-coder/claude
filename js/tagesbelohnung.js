@@ -451,6 +451,9 @@ function renderDaily() {
     // Werbung doppelt (seit 15.72)
     '.daily-claims { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 2px 0 4px; }' +
     '.daily-claims .daily-claim { margin: 0; }' +
+    // seit 16.15: Die Abholen-Knöpfe kleben unten im Fenster, auch wenn die Kacheln (kleiner Bildschirm) nicht ganz passen
+    '#dailyBody .daily-claims { position: sticky; bottom: 0; z-index: 2; padding-top: 6px;' +
+    ' background: linear-gradient(rgba(24, 19, 14, 0), rgba(24, 19, 14, 0.97) 40%); }' +
     '.daily-ad { display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 0 14px rgba(255, 196, 60, 0.45); }' +
     '.daily-adplay { padding: 1px 6px; border-radius: 4px; background: rgba(40, 20, 0, 0.35); font-weight: 800; font-size: 0.92em; }' +
     '.daily-adhint { margin: 2px 0 6px; text-align: center; }' +
@@ -459,6 +462,20 @@ function renderDaily() {
     ' font-size: 10.5px; line-height: 16px; color: #2a1a04; background: linear-gradient(180deg, #ffe58a, #ffb93a); }' +
     '.daily-x2.on { color: #0e2a0c; background: linear-gradient(180deg, #b9ff9a, #5fd85a); }' +
     '@media (max-width: 900px) { .daily-rows li { font-size: 9.5px; gap: 2px; } .daily-tile .daily-rows img { width: 15px; height: 15px; } .daily-tile .daily-main { width: 30px; height: 30px; } .daily-tile.big .daily-main { width: 36px; height: 36px; } }' +
-    '@media (max-width: 700px) { .daily-rows li { font-size: 10.5px; } }';
+    '@media (max-width: 700px) { .daily-rows li { font-size: 10.5px; } }' +
+    // Handy quer (seit 16.15): alles mit den Knöpfen ohne Bildlauf im Fenster
+    '@media (orientation: landscape) and (max-height: 520px) {' +
+    ' #dailyBody > p:first-child { font-size: 13px; line-height: 1.35; }' +
+    ' .daily-band { margin: 0; font-size: 11px; }' +
+    ' .daily-grid { gap: 5px; margin: 2px 0 4px; }' +
+    ' .daily-tile { gap: 2px; padding: 5px 3px 6px; }' +
+    ' .daily-claims { gap: 8px; margin: 0; }' +
+    ' .daily-claims .daily-claim { min-width: 0; padding: 7px 16px; }' +
+    ' #dailyBody .daily-adhint { margin: 0; font-size: 11.5px; } }' +
+    // Kleine Handys quer (iPhone SE, 8): sieben Spalten statt vier, sonst stehen die Knöpfe weit unter dem Rand
+    '@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {' +
+    ' .daily-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }' +
+    ' .daily-tile.big { grid-column: auto; }' +
+    ' .daily-rows li { font-size: 9.5px; gap: 2px; } }';
   (document.head || document.documentElement).appendChild(css);
 })();

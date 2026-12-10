@@ -31,6 +31,12 @@
 html, body { height: 100%; }
 /* seit 13.75: das Dokument selbst nie verschiebbar (iOS meldet beim Start der App quer die Höhe manchmal zu klein) */
 html { overflow: hidden; overscroll-behavior: none; }
+/* seit 16.15: iOS vergrößert Schrift im Querformat sonst von selbst (in breiten Absätzen etwa 1,4-fach) – die Fenster
+   füllten dadurch den ganzen Bildschirm und die Knöpfe unten fielen heraus. Nur iOS (nur dort gibt es
+   -webkit-touch-callout), damit eine größere Schrift aus den Android-Einstellungen weiter wirkt. */
+@supports (-webkit-touch-callout: none) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+}
 
 body {
   margin: 0;
@@ -866,6 +872,14 @@ kbd {
   .class-card small { display: none; }
   .field input { padding: 7px 10px; }
   .panel { max-height: calc(100% - 16px); }
+  /* seit 16.15: Fenster kompakter – flachere Kopfzeile, weniger Rand, etwas kleinere Schrift */
+  .panel-head h2 { font-size: 17px; }
+  .panel-head .close { margin: -9px -8px -9px 0; font-size: 26px; }
+  .panel-body { padding: 10px 12px; gap: 9px; font-size: 14px; }
+  .panel-body h3 { margin-top: 3px; font-size: 15px; }
+  /* :where() hält die Regel schwach – Knöpfe mit eigener Größe (Schmieden, Aufträge …) behalten ihre */
+  :where(.panel) .btn { padding: 8px 14px; font-size: 14px; }
+  .panel .hint-text { font-size: 12px; }
   .banner { top: 14%; }
   .banner strong { font-size: 24px; }
   .banner span { font-size: 12px; }
@@ -2870,6 +2884,10 @@ body.aiming canvas { cursor: crosshair; }
 }
 @media (max-width: 700px) {
   #panelInv .inv-layout { grid-template-columns: 1fr; }
+}
+/* seit 16.15: Kleine Handys quer (iPhone SE, 8): Figur und Tasche nebeneinander – untereinander lag die Tasche ganz unter dem Rand */
+@media (orientation: landscape) and (max-height: 520px) {
+  #panelInv .inv-layout { grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
 }
 .store-box h3 .mini-btn { font: 600 12px/1.2 var(--font-body, inherit); letter-spacing: 0; text-transform: none; padding: 4px 10px; }
 @media (orientation: landscape) and (max-height: 520px) {
