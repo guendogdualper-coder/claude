@@ -2029,6 +2029,7 @@ function playerConfig3(p) {
 // Fellbüschel, Beine mit Gelenk und Pfoten mit Zehen, buschiger Schwanz aus Gliedern.
 // Seit 7.9: zweifarbiges Fell (Rücken dunkler, Bauch heller), Mähne als Büschelkranz, Büschel an Nacken
 // und Schwanzspitze, Tieraugen mit Glanzpunkt; Besonderheiten einzelner Arten kommen aus MON3_LOOK.
+// Seit 16.22 sind Rumpf, Hals, Kopf, Backen und Läufe ein glattes Stück aus Blender (tools/blender/vierbeiner.py).
 
 // schlichter Quader (12 Dreiecke) für dünne Leisten, Risse, Runen; Größe über s
 const box3 = () => geo3('box1', () => new THREE.BoxGeometry(1, 1, 1));
@@ -2059,6 +2060,14 @@ function beast3(b, o, P) {
   // zweifarbiges Fell: nach oben zeigende Flächen nehmen die dunklere Rückenfarbe an, der Bauch bleibt hell
   const back = o.back || darker(fur, 0.3);
   const coat = (x) => Object.assign({ top: back, topK: o.backK || 0.55, shade: 0.25 }, x);
+  // Blender-Körper (seit 16.22): wolf (schlank, auch Katzen), drache (normal), baer, braunbaer (mit Buckel); die alten
+  // Teile dafür werfen nur noch ihren groben Schatten (AS), Bauch, Socken und Backen sind Farbmasken
+  const blName = boar ? null : lean ? (len === 0.44 ? 'wolf' : null)
+    : bulky ? (len === 0.5 && !o.hump ? 'baer' : len === 0.44 && o.hump ? 'braunbaer' : null) : len === 0.44 ? 'drache' : null;
+  const bl = blName && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN
+    ? blenderGeo3(blName, { fell: fur, bauch: belly, dunkel: o.socks || dark, hell: lighter(fur, 0.1) }) : null;
+  const AS = bl ? (geo, color, x) => shadowPart(b, geo, partMatrix(x), P ? Object.assign({ parent: P }, x) : x) : A;
+  if (bl) A(bl, null, coat({ bone: BQ.body, noShadow: true }));
   const rig = rigOf([
     [[0, 0, 0], -1], [[0, bodyY, 0], 0], [[0, bodyY + 0.16, len + 0.18], 1],
     [[0.15, bodyY - 0.05, len * 0.62], 1], [[-0.15, bodyY - 0.05, len * 0.62], 1], [[0.15, bodyY - 0.05, -len * 0.62], 1], [[-0.15, bodyY - 0.05, -len * 0.62], 1],
@@ -2080,19 +2089,20 @@ function beast3(b, o, P) {
     [L * 0.8, bodyY + 0.11, 0.14 * bw, 0.15 * bw, 0.16 * bw],
     [L * 0.9, bodyY + 0.13, 0.05 * bw, 0.05 * bw, 0.05 * bw]
   ];
-  A(loft3(torso), fur, coat({ bone: BQ.body }));
+  AS(loft3(torso), fur, coat({ bone: BQ.body }));
   // heller Bauch und Brust: dieselbe Form etwas schmaler, ragt nur unten heraus
-  A(loft3(torso.map(([z, y, rx, ru, rd]) => [z * 0.97, y - 0.012, rx * 0.8, ru * 0.55, rd * 1.0])), belly, { bone: BQ.body });
+  if (!bl) A(loft3(torso.map(([z, y, rx, ru, rd]) => [z * 0.97, y - 0.012, rx * 0.8, ru * 0.55, rd * 1.0])), belly, { bone: BQ.body });
   // Schulterbuckel (Braunbär): die breiteste und höchste Stelle von oben
-  if (o.hump) A(ball(12), fur, coat({ bone: BQ.body, p: [0, bodyY + 0.2 * bw, len * 0.36], s: [0.2 * bw, 0.14, 0.24], topK: 0.7 }));
+  if (o.hump) (blName === 'braunbaer' ? AS : A)(ball(12), fur, coat({ bone: BQ.body, p: [0, bodyY + 0.2 * bw, len * 0.36], s: [0.2 * bw, 0.14, 0.24], topK: 0.7 }));
   // Fellzeichnung: dunkler Sattel (Schakal), Tupfen (Hyäne, Luchs), Streifen (Glutkatze)
   if (o.saddleFur) A(ball(12), o.saddleFur, { bone: BQ.body, p: [0, bodyY + 0.1, -len * 0.05], s: [0.17 * bw, 0.16, len * 0.66], top: lighter(o.saddleFur, 0.25), topK: 0.3 });
   if (o.spots) for (let k = 0; k < 16; k++) {
-    // Tupfen verstreut auf Flanken und Rücken (fest gestreut, damit jedes Tier gleich aussieht)
+    // Tupfen verstreut auf Flanken und Rücken (fest gestreut, damit jedes Tier gleich aussieht); beim Blender-Körper
+    // gut einen Zentimeter weiter außen, sonst verschwinden die unteren in den weich angesetzten Schultern und Keulen
     const sx = k % 2 ? 1 : -1;
     const z = len * (0.6 - ((k * 37) % 13) / 13 * 1.25);
     const up = ((k * 53) % 7) / 7;
-    A(sphere3(0.036 + (k % 3) * 0.008, 6, 4), o.spots, { bone: BQ.body, p: [sx * (0.2 - up * 0.08) * bw, bodyY - 0.04 + up * 0.22, z], s: [0.5, 1, 1.1] });
+    A(sphere3(0.036 + (k % 3) * 0.008, 6, 4), o.spots, { bone: BQ.body, p: [sx * ((0.2 - up * 0.08) * bw + (bl ? 0.012 : 0)), bodyY - 0.04 + up * 0.22, z], s: [0.5, 1, 1.1] });
   }
   // Querstreifen über den Rücken (Bögen um die Körperachse, von Flanke zu Flanke)
   if (o.stripes) for (let k = 0; k < 6; k++) A(torus3((0.25 - Math.abs(k - 2) * 0.008) * bw, 0.018, Math.PI * 0.9, 4, 12), o.stripes, { bone: BQ.body, p: [0, bodyY + 0.01, len * (0.35 - k * 0.17)], r: [0, 0, Math.PI * 0.05], mat: o.glowStripes ? 'glow' : 'lit', noShadow: true });
@@ -2138,17 +2148,17 @@ function beast3(b, o, P) {
     // ein durchgehender Lauf (seit 13.2): oben kräftig (Schulter bzw. Keule), zum Gelenk schlank, dann der
     // dünne Mittelfuß; hinten mit deutlicher Keule
     const thigh = front ? 0.075 : 0.095;
-    A(tubeProfile3([[x, top[1] + 0.06, z + (front ? 0.02 : -0.03)], top, mid, paw], [thigh * thick, 0.065 * thick, 0.04 * thick, 0.031 * thick], 14, 10), fur, coat({ bone, shade: 0.15 }));
+    AS(tubeProfile3([[x, top[1] + 0.06, z + (front ? 0.02 : -0.03)], top, mid, paw], [thigh * thick, 0.065 * thick, 0.04 * thick, 0.031 * thick], 14, 10), fur, coat({ bone, shade: 0.15 }));
     // Socken: der untere Lauf in der Pfotenfarbe
-    A(tubeProfile3([mid, paw], [0.042 * thick, 0.033 * thick], 6, 10), sock, { bone });
+    if (!bl) A(tubeProfile3([mid, paw], [0.042 * thick, 0.033 * thick], 6, 10), sock, { bone });
     // Pfote: kompakt und nach vorn gestreckt, mit vier kleinen dunklen Krallen
     const pw = (o.bigPaws ? 0.055 : 0.044) * thick;
     A(ball(14), sock, { bone, p: [paw[0], 0.03, paw[2] + 0.018], s: [pw, 0.03, pw * 1.35], top: lighter(sock, 0.08), topK: 0.4 });
     for (const dx of [-0.6, -0.2, 0.2, 0.6]) pointAt3(A, horn3(0.026, 0.008, 4), '#1a120c', [paw[0] + dx * pw, 0.016, paw[2] + 0.018 + pw * 1.2], [0, -0.35, 1], { bone, noShadow: true });
   }
   // Hals und Kopf
-  seg([0, bodyY + 0.05, len * 0.55], [0, hp[1] - 0.04, hp[2] - 0.08], 0.15 * bw, 0.12 * bw, fur, { bone: BQ.neck, top: back, topK: 0.5 });
-  A(ball(14), fur, { bone: BQ.head, p: hp, s: [0.18 * bw, 0.17 * bw, 0.18], shade: 0.15, top: back, topK: 0.4 });
+  limbBetween(AS, [0, bodyY + 0.05, len * 0.55], [0, hp[1] - 0.04, hp[2] - 0.08], 0.15 * bw, 0.12 * bw, fur, { bone: BQ.neck, top: back, topK: 0.5 });
+  AS(ball(14), fur, { bone: BQ.head, p: hp, s: [0.18 * bw, 0.17 * bw, 0.18], shade: 0.15, top: back, topK: 0.4 });
   // Schnauze: oben spitz zulaufend, Unterkiefer dunkler, schwarze Nase
   const muz = o.cat ? 0.12 : bulky ? 0.17 : boar ? 0.2 : o.muzzle || 0.26;
   A(lathe3('muzzle' + muz, [[0, 0], [0.085, 0.02], [0.08, muz * 0.6], [0.055, muz], [0, muz + 0.005]], 12), o.snout || lighter(fur, 0.12), { bone: BQ.head, p: [0, hp[1] - 0.03, hp[2] + 0.08], r: [Math.PI / 2, 0, 0], s: [1.05 * bw, 1, 0.82], top: o.snout ? null : back, topK: 0.3 });
@@ -2191,7 +2201,7 @@ function beast3(b, o, P) {
     A(sphere3(1, 6, 4), '#ffffff', { bone: BQ.head, p: [ep[0] - sx * 0.004, ep[1] + 0.008, ep[2] + 0.02], s: 0.0065, mat: 'glow' });
     if (o.angry) A(box3(), darker(fur, 0.35), { bone: BQ.head, p: [ep[0], ep[1] + 0.03, ep[2] - 0.002], r: [0, sx * 0.35, sx * 0.4], s: [0.075, 0.016, 0.03] });
     // Backenfell (beim Luchs ein heller Backenbart aus zwei Büscheln)
-    if (!boar) A(ball(10), lighter(fur, 0.1), { bone: BQ.head, p: [sx * 0.13 * bw, hp[1] - 0.045, hp[2] + 0.02], s: [0.07 * bw, 0.075, 0.09] });
+    if (!boar && !bl) A(ball(10), lighter(fur, 0.1), { bone: BQ.head, p: [sx * 0.13 * bw, hp[1] - 0.045, hp[2] + 0.02], s: [0.07 * bw, 0.075, 0.09] });
     if (o.beard) tuft(0.13, 0.05, o.beard, [sx * 0.14 * bw, hp[1] - 0.09, hp[2] + 0.04], [sx, -0.7, -0.2], { bone: BQ.head });
     if (o.fangs) A(horn3(0.07, 0.018, 5), '#f4ecd8', { bone: BQ.head, p: [sx * 0.035, hp[1] - 0.09, hp[2] + 0.13 + muz * 0.6], r: [Math.PI, 0, 0], shine: 0.4 });
     if (o.tusk) A(horn3(boar ? 0.22 : 0.16, boar ? 0.04 : 0.03, 6), '#f4ecd8', { bone: BQ.head, p: [sx * 0.07, hp[1] - 0.07, hp[2] + 0.1 + muz * 0.7], r: [-0.7, 0, -sx * 0.45], shine: 0.4 });

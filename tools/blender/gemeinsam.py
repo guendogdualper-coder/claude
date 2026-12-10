@@ -17,6 +17,37 @@ def sichtbar(s):
     return math.sqrt(1 - (THR / s) ** (1 / 3))
 
 
+def kette_anteil(h, s, R):
+    """Sichtbarer Querschnitt einer langen, dichten Kette (Abstand h) aus Formen mit Einfluss R längs der Kette, als
+    Anteil des Einflusses quer. Das Feld der Kette ist s/h·R·32/35·c^3,5 (c = 1 - Abstand²/Einfluss²); es erreicht
+    die Schwelle bei c0, sichtbar bleibt sqrt(1 - c0). Nachgerechnet gegen die Summe der Einzelfelder: gleich auf
+    vier Stellen, auch zwischen zwei Formen (keine Wellen)."""
+    c0 = (THR * h * 35 / (32 * s * R)) ** (2 / 7)
+    return math.sqrt(max(1e-6, 1 - c0))
+
+
+def catmull_rom(punkte, n=40):
+    """Dichte Punkte auf einer Kurve wie THREE.CatmullRomCurve3 im Spiel (zentripetal, Enden gespiegelt) und die
+    Bogenlänge bis zu jedem Punkt."""
+    P = [np.array(p, float) for p in punkte]
+    Q = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]
+    out = []
+    for i in range(1, len(Q) - 2):
+        p0, p1, p2, p3 = Q[i - 1], Q[i], Q[i + 1], Q[i + 2]
+        d0, d1, d2 = (float(np.sum((b - a) ** 2)) ** 0.25 for a, b in ((p0, p1), (p1, p2), (p2, p3)))
+        if d1 < 1e-4:
+            d1 = 1.0
+        d0 = d0 if d0 >= 1e-4 else d1
+        d2 = d2 if d2 >= 1e-4 else d1
+        t1 = ((p1 - p0) / d0 - (p2 - p0) / (d0 + d1) + (p2 - p1) / d1) * d1
+        t2 = ((p2 - p1) / d1 - (p3 - p1) / (d1 + d2) + (p3 - p2) / d2) * d1
+        for t in np.linspace(0, 1, n, endpoint=False):
+            out.append(p1 + t1 * t + (-3 * p1 + 3 * p2 - 2 * t1 - t2) * t * t + (2 * p1 - 2 * p2 + t1 + t2) * t ** 3)
+    out.append(P[-1])
+    out = np.array(out)
+    return out, np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(out, axis=0), axis=1))])
+
+
 class Formen:
     """Metaball-Sammlung; E() setzt eine Ellipsoid-Form mit sichtbaren Halbachsen semi (wie bei einer einzelnen Form)."""
 
@@ -82,6 +113,54 @@ class Formen:
             p = [float(np.interp(u * bogen[-1], bogen, fein[:, c])) for c in range(3)]
             r = r0 + (r1 - r0) * u
             self.E(p, (r, r, r), s)
+
+    def form(self, co, groesse, s):
+        """Eine Form mit Einflussradien groesse (ohne Umrechnung auf den sichtbaren Radius)."""
+        el = self.mb.elements.new(type='ELLIPSOID')
+        el.co = co
+        el.radius = 1.0
+        el.size_x, el.size_y, el.size_z = groesse
+        el.stiffness = s
+
+    def roehre(self, punkte, radien, s=5.0):
+        """Röhre wie tubeProfile3 im Spiel: Kurve durch die Punkte, Radius stückweise linear über gleiche Anteile der
+        Bogenlänge. Dicht gesetzte Kugeln, so groß, dass die sichtbare Röhre genau diese Radien hat (kette_anteil)."""
+        fein, bogen = catmull_rom(punkte)
+        Lg = bogen[-1]
+        n = max(2, math.ceil(Lg / (0.35 * min(radien))) + 1)
+        h = Lg / (n - 1)
+        rq = np.array(radien, float)
+        for k in range(n):
+            u = k / (n - 1)
+            p = [float(np.interp(u * Lg, bogen, fein[:, c])) for c in range(3)]
+            r = float(np.interp(u, np.linspace(0, 1, len(rq)), rq))
+            lo, hi = r, 4 * r
+            for _ in range(50):
+                R = (lo + hi) / 2
+                lo, hi = (R, hi) if R * kette_anteil(h, s, R) < r else (lo, R)
+            self.form(p, (R, R, R), s)
+
+    def rumpf(self, stationen, s=3.0, h=0.012, rz=0.07):
+        """Leib wie loft3 im Spiel. stationen: [z, y, rx, ru, rd] (Mitte, halbe Breite, Höhe nach oben und unten),
+        dazwischen Catmull-Rom über die Stationen wie im Spiel. Dichte Kette von Ellipsoiden längs z (Abstand h,
+        Einfluss rz längs), quer so groß, dass der sichtbare Querschnitt den Stationen entspricht."""
+        S = np.array(stationen, float)
+        n = len(S)
+        rows = []
+        for i in range(n - 1):
+            A, B, C, D = S[max(0, i - 1)], S[i], S[i + 1], S[min(n - 1, i + 2)]
+            for t in np.linspace(0, 1, 40, endpoint=False):
+                rows.append(0.5 * (2 * B + (-A + C) * t + (2 * A - 5 * B + 4 * C - D) * t * t + (-A + 3 * B - 3 * C + D) * t ** 3))
+        rows.append(S[-1])
+        R = np.array(rows)
+        R[:, 2:] = np.maximum(R[:, 2:], 0.002)
+        z0, z1 = R[0, 0], R[-1, 0]
+        m = max(2, math.ceil((z1 - z0) / h) + 1)
+        k = kette_anteil((z1 - z0) / (m - 1), s, rz)
+        for j in range(m):
+            z = z0 + (z1 - z0) * j / (m - 1)
+            y, rx, ru, rd = (float(np.interp(z, R[:, 0], R[:, q])) for q in (1, 2, 3, 4))
+            self.form((0, y + (ru - rd) / 2, z), (rx / k, (ru + rd) / 2 / k, rz), s)
 
     def netz(self, ziel=2600, glatt=3):
         """Metaballs zu einem Dreiecksnetz mit etwa ziel Dreiecken; gibt (P, T, N) als numpy zurück."""
