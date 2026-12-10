@@ -280,5 +280,5 @@ Sieben Ideen, einzeln umgesetzt, die kleinen zuerst:
 | Haustier-Expeditionen: Haustier 1, 4 oder 8 Stunden losschicken, auch offline | klein bis mittel | 16.08, `docs/haustier-expeditionen.md` |
 | Meisterprüfung je Weg: schwere Solo-Prüfung, Waffen-Aussehen und Titel | mittel | 16.09, `docs/meisterpruefung.md` |
 | Boss-Ansturm: alle Endbosse hintereinander auf Zeit, Wochen-Bestenliste je Klasse | mittel | 16.10, `docs/boss-ansturm.md` |
-| Ruf bei den vier Lagern: Rezepte, Aussehen-Teile, ein Haustier und Titel | mittel | offen |
+| Ruf bei den vier Lagern: Rezepte, Aussehen-Teile, ein Haustier und Titel | mittel | 16.11, `docs/ruf-lager.md` |
 | Eigenes Zuhause: Haus mit Garten, Trophäen, Rüstungsständer, Angelteich, Besuch von Freunden | groß | offen |

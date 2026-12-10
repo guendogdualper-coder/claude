@@ -901,6 +901,8 @@ function e80Faerben(item, dyeId) {
   const p = game.player;
   if (!e80CanDye(item)) return { error: 'Färben geht nur bei Ewig-Ausrüstung (Stufe 80) ohne Set.' };
   if (dyeId != null && !e80Has(E80_DYES, dyeId)) return { error: 'Diese Farbe gibt es nicht.' };
+  // seit 16.11: Färbungen der vier Lager erst mit Ruf „Geschätzt“ (ruf.js)
+  if (dyeId && E80_DYES[dyeId].ruf && typeof rufFarbeFrei === 'function' && !rufFarbeFrei(p, E80_DYES[dyeId])) return { error: rufFarbeGrund(E80_DYES[dyeId]) + '.' };
   if ((item.dye || null) === (dyeId || null)) return { error: 'Das Teil hat diese Farbe schon.' };
   if (p.gold < E80.dye.gold) return { error: `Dir fehlen ${(E80.dye.gold - p.gold).toLocaleString('de-DE')} Gold.` };
   p.gold -= E80.dye.gold;
@@ -1103,13 +1105,18 @@ function e80DyeHtml(item, p) {
   const pick = e80Ui.dye || cur;
   const prev = Object.assign({}, item);
   if (pick === 'keine') delete prev.dye; else prev.dye = pick;
-  const btn = (id, name, c, m) => `<button type="button" data-e80dye="${id}" class="${pick === id ? 'on' : ''}"><i style="background:${c};border-color:${m}"></i><span>${name}${cur === id ? ' ✓' : ''}</span></button>`;
+  // seit 16.11: Färbungen der vier Lager (ruf.js) erst mit Ruf „Geschätzt“ – ansehen geht immer, färben erst dann
+  const zu = (D) => !!(D && D.ruf && typeof rufFarbeFrei === 'function' && !rufFarbeFrei(p, D));
+  const btn = (id, name, c, m, D) => `<button type="button" data-e80dye="${id}" class="${pick === id ? 'on' : ''}"><i style="background:${c};border-color:${m}"></i><span>${name}${cur === id ? ' ✓' : ''}${zu(D) ? ' 🔒' : ''}</span></button>`;
   const F = e80Fam(item);
   const base = F ? [F.c, F.m] : ['#ece6f0', '#bcb8d0'];
-  const list = btn('keine', 'Ursprünglich', base[0], base[1]) + Object.entries(E80_DYES).map(([id, D]) => btn(id, D.name, D.c, D.m)).join('');
-  const ok = p.gold >= E80.dye.gold && pick !== cur;
+  const list = btn('keine', 'Ursprünglich', base[0], base[1]) + Object.entries(E80_DYES).map(([id, D]) => btn(id, D.name, D.c, D.m, D)).join('');
+  const Dp = pick !== 'keine' && e80Has(E80_DYES, pick) ? E80_DYES[pick] : null;
+  const gesperrt = zu(Dp);
+  const ok = p.gold >= E80.dye.gold && pick !== cur && !gesperrt;
   return `<div class="e80-prev"><img src="${itemIconUrl(prev)}" alt=""><p class="hint-text">Nur fürs Aussehen – an der Figur, im Symbol und bei den Mitspielern. Die Werte bleiben gleich.</p></div>` +
     `<div class="e80-dyes">${list}</div>` +
+    (gesperrt ? `<p class="hint-text">${rufFarbeGrund(Dp)}</p>` : '') +
     `<div class="smith-costs">${e80Chip(lootIconUrl('gold'), e80Fmt(E80.dye.gold) + ' Gold', 'du hast ' + e80Fmt(p.gold), p.gold >= E80.dye.gold)}</div>` +
     `<div class="e80-row"><button type="button" class="btn btn-primary" data-e80dyego="1" ${ok ? '' : 'disabled'}>Färben</button></div>`;
 }

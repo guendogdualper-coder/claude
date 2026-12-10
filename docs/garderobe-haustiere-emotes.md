@@ -108,6 +108,7 @@ Modellteile mit Zeichentrick-Schattierung und Umriss); die Mini-Bosse nehmen Bil
 | Pilzling | watschelt | Totenmoor, Schwarzmoor, Nagadschungel (14 Tage Serie) |
 | Wolkenschaf | schwebt | Himmelsterrassen, Donnerklamm (Erfolg „Tierfreund“) |
 | sieben Mini-Bosse | wie ihr Boss | nur genau dieser Boss (neu in 15.90) |
+| Sonnenlöwenjunges | läuft, Mähne | Ruf „Verbündet“ bei allen vier Lagern (neu in 16.11, `docs/ruf-lager.md`) |
 
 Die Vergaben über Erfolge, Tagesserie, Winterfest und Boss-Zufall (bis 15.89) gibt es nicht mehr. Die Erfolge
 Tierfreund (5 Tiere, 15 Punkte) und Tierflüsterer (alle Tiere, seit 15.90 also 17, 40 Punkte, Titel „Tierflüsterer“)

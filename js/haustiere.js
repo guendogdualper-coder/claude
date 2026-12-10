@@ -153,6 +153,37 @@ const HST_ART2D = {
     dot(ctx, 7.3, -9.8, 0.8, 0.95, '#1e1410');
     dot(ctx, 7.5, -10.1, 0.3, 0.3, '#ffffff');
   },
+  sonnenjunges(ctx, f) {
+    const s = hstSchritt(f);
+    const fur = '#d0962e';
+    const cream = '#f6e4bc';
+    const mane = '#b05a26';
+    const paw = '#e2c088';
+    const tw = f === 5 ? -1.2 : 0; // Schnuppern: Schwanz hoch
+    const bein = (x, ph, dark) => {
+      const xx = x + s * ph * 1.3;
+      const up = hstHub(f, ph) * 0.8;
+      box(ctx, xx, -4.6 - up, 2.2, 4.4, 0.9, dark ? darker(fur, 0.18) : fur);
+      box(ctx, xx - 0.1, -1.5 - up, 2.4, 1.5, 0.7, paw);
+    };
+    bein(-5.2, 1, true);
+    bein(2.8, -1, true);
+    poly(ctx, [[-5.8, -6.6], [-10.4, -9.8 + tw], [-11.1, -9 + tw], [-6.2, -5.2]], fur);
+    oval(ctx, -11.4, -10.1 + tw, 1.6, 1.7, mane);
+    oval(ctx, -0.8, -6.2, 6.4, 3.6, fur);
+    oval(ctx, 1.2, -4.6, 4, 1.6, cream);
+    bein(-3.4, -1, false);
+    bein(4.4, 1, false);
+    oval(ctx, 5.4, -9.4, 5, 4.7, mane);
+    oval(ctx, 4.4, -13.1, 1.5, 1.5, fur);
+    oval(ctx, 7.8, -13.2, 1.5, 1.5, fur);
+    oval(ctx, 7.8, -13.2, 0.8, 0.8, cream);
+    oval(ctx, 6.4, -9.4, 3.9, 3.5, fur);
+    oval(ctx, 9.1, -8.2, 2.2, 1.6, cream);
+    dot(ctx, 11, -8.7, 0.8, 0.7, '#6a3a28');
+    dot(ctx, 7.7, -10.2, 0.8, 0.95, '#2a1a10');
+    dot(ctx, 7.9, -10.5, 0.3, 0.3, '#ffffff');
+  },
   glutsalamander(ctx, f) {
     // seit 15.89 etwas höher auf gespreizten Beinen mit Füßen (vorher lag er fast flach)
     const s = hstSchritt(f);
@@ -416,6 +447,37 @@ const HST_BAU3 = {
     A(ball(8), cream, { bone: HB.tail, p: [0, 0.295, -0.3], s: [0.034, 0.034, 0.04] });
     return { rig, height: 0.38 * HST.K3, family: 'pet', blob: 0.3 * HST.K3 };
   },
+  sonnenjunges(b) {
+    // seit 16.11 (ruf.js): ein junger Sonnenlöwe – runder Kopf mit kurzer Schnauze, runde Ohren, ein Kranz aus
+    // Mähnenflaum um das Gesicht (wie eine kleine Sonne), dünner Schwanz mit dunkler Quaste, helle Pfoten
+    const A = hstAdder(b);
+    const fur = '#d0962e';
+    const cream = '#f6e4bc';
+    const mane = '#b05a26';
+    const paw = '#e2c088';
+    const rig = hstRig({ by: 0.18, head: [0, 0.26, 0.13], lx: 0.047, ly: 0.145, lzf: 0.08, lzb: -0.08, tail: [0, 0.2, -0.13] });
+    A(ball(12), fur, { bone: HB.body, p: [0, 0.18, 0], s: [0.078, 0.078, 0.14], top: darker(fur, 0.12), topK: 0.5 });
+    A(ball(10), cream, { bone: HB.body, p: [0, 0.155, 0.06], s: [0.055, 0.05, 0.07] });
+    for (const [bn, x, z] of [[HB.vl, 0.047, 0.08], [HB.vr, -0.047, 0.08], [HB.hl, 0.047, -0.08], [HB.hr, -0.047, -0.08]]) {
+      A(limb3(0.125, 0.026, 0.023, 7), fur, { bone: bn, p: [x, 0.145, z] });
+      A(ball(6), paw, { bone: bn, p: [x, 0.022, z + 0.008], s: [0.028, 0.022, 0.034] });
+    }
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      A(ball(6), mane, { bone: HB.head, p: [Math.cos(a) * 0.074, 0.27 + Math.sin(a) * 0.068, 0.112], s: [0.033, 0.033, 0.03] });
+    }
+    A(ball(12), fur, { bone: HB.head, p: [0, 0.27, 0.145], s: [0.08, 0.074, 0.074] });
+    A(ball(10), cream, { bone: HB.head, p: [0, 0.248, 0.205], s: [0.042, 0.032, 0.03] });
+    A(sphere3(0.013, 6, 4), '#6a3a28', { bone: HB.head, p: [0, 0.262, 0.234] });
+    for (const sx of [-1, 1]) {
+      A(sphere3(0.014, 6, 4), '#2a1a10', { bone: HB.head, p: [sx * 0.032, 0.285, 0.205] });
+      A(ball(8), fur, { bone: HB.ohr, p: [sx * 0.058, 0.335, 0.13], s: [0.028, 0.028, 0.014] });
+      A(ball(6), cream, { bone: HB.ohr, p: [sx * 0.058, 0.333, 0.14], s: [0.016, 0.016, 0.008] });
+    }
+    A(tube3([[0, 0.2, -0.13], [0, 0.23, -0.22], [0, 0.3, -0.27]], 0.018, 0.013, 10, 6), fur, { bone: HB.tail });
+    A(ball(8), mane, { bone: HB.tail, p: [0, 0.31, -0.28], s: [0.03, 0.034, 0.03] });
+    return { rig, height: 0.38 * HST.K3, family: 'pet', blob: 0.3 * HST.K3 };
+  },
   glutsalamander(b) {
     // seit 15.89 ein Stück höher auf den gespreizten Beinen (vorher lag der Bauch fast am Boden)
     const A = hstAdder(b);
@@ -550,7 +612,9 @@ const HAUSTIERE = [
   { id: 'mini_varnhal', name: 'Mini-Varnhal', art: 'mini', mini: { typ: 'wb_kristall', h2: 24, h3: 0.7 }, text: 'Klirrt bei jedem Schritt wie ein Sack voller Kristalle.', fund: { art: 'boss', typ: 'wb_kristall', chance: 1 / 12, sicher: 30 }, schatten: 10, bonus: 'stein', max: 0.1, schritt: 28 },
   { id: 'mini_aurun', name: 'Mini-Aurun', art: 'mini', mini: { typ: 'wb_hain', h2: 22, h3: 0.62 }, text: 'Ein kleiner Seelenschemen, der im Dunkeln sanft schimmert.', fund: { art: 'boss', typ: 'wb_hain', chance: 1 / 12, sicher: 30 }, schatten: 8, bonus: 'boss', max: 0.08, schritt: 28 },
   { id: 'mini_morvath', name: 'Mini-Morvath', art: 'mini', mini: { typ: 'wb_riff', h2: 20, h3: 0.56 }, text: 'Kneift nur, wenn man ihn auf den Rücken dreht.', fund: { art: 'boss', typ: 'wb_riff', chance: 1 / 12, sicher: 30 }, schatten: 11, bonus: 'abwehr', max: 0.09, schritt: 26 },
-  { id: 'mini_helyra', name: 'Mini-Helyra', art: 'mini', mini: { typ: 'wb_sonne', h2: 24, h3: 0.7 }, text: 'Strahlt wie die Mittagssonne – auch um Mitternacht.', fund: { art: 'boss', typ: 'wb_sonne', chance: 1 / 12, sicher: 30 }, schatten: 10, bonus: 'boss', max: 0.1, schritt: 28 }
+  { id: 'mini_helyra', name: 'Mini-Helyra', art: 'mini', mini: { typ: 'wb_sonne', h2: 24, h3: 0.7 }, text: 'Strahlt wie die Mittagssonne – auch um Mitternacht.', fund: { art: 'boss', typ: 'wb_sonne', chance: 1 / 12, sicher: 30 }, schatten: 10, bonus: 'boss', max: 0.1, schritt: 28 },
+  // seit 16.11 (ruf.js): Geschenk der vier Lager für „Verbündet“ bei allen vier (fund.art 'ruf': kein Fund von Monstern)
+  { id: 'sonnenjunges', name: 'Sonnenlöwenjunges', art: 'lauf', text: 'Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.', fund: { art: 'ruf', chance: 0, sicher: 1 }, schatten: 9, bonus: 'gold', max: 0.1, schritt: 32 }
 ];
 // ohne Prototyp: Kennungen von Mitspielern wie „constructor“ finden hier nichts
 const HST_BY_ID = Object.assign(Object.create(null), Object.fromEntries(HAUSTIERE.map((d) => [d.id, d])));
@@ -1620,7 +1684,7 @@ if (typeof showInspect === 'function') {
 // nicht gefundene Tiere (<id>-d.webp); gleich im 2D- und 3D-Modus. Vorher kleine 2D-Bilder aus der Spielwelt (für die
 // Mini-Bosse das verkleinerte 2D-Bild des Bosses: kaum zu erkennen). Ein Tier ohne fertiges Bild bekommt weiter das
 // gebackene 2D-Bild (hstBildGebacken).
-const HST_BILD_DATEI = new Set(['igelchen', 'fuchsjunges', 'eulenkueken', 'laternenkaefer', 'kristallgeist', 'schneehase', 'pilzling', 'glutsalamander', 'mondmotte', 'wolkenschaf', 'mini_ignar', 'mini_tarkon', 'mini_morrak', 'mini_varnhal', 'mini_aurun', 'mini_morvath', 'mini_helyra']);
+const HST_BILD_DATEI = new Set(['igelchen', 'fuchsjunges', 'eulenkueken', 'laternenkaefer', 'kristallgeist', 'schneehase', 'pilzling', 'glutsalamander', 'mondmotte', 'wolkenschaf', 'mini_ignar', 'mini_tarkon', 'mini_morrak', 'mini_varnhal', 'mini_aurun', 'mini_morvath', 'mini_helyra', 'sonnenjunges']);
 function hstBildUrl(D, dunkel) {
   if (HST_BILD_DATEI.has(D.id)) return `bilder/haustiere/${D.id}${dunkel ? '-d' : ''}.webp`;
   return hstBildGebacken(D, dunkel);
@@ -1705,6 +1769,7 @@ function hstKarteStufe(p, D) {
 function hstOrt(D) {
   const F = D.fund;
   if (!F) return ['Von Anfang an dabei'];
+  if (F.art === 'ruf') return ['Ruf: Verbündet bei allen vier Lagern'];
   if (F.art === 'boss') return [typeof MONSTER_TYPES !== 'undefined' && MONSTER_TYPES[F.typ] ? MONSTER_TYPES[F.typ].name : F.typ];
   if (F.art === 'stein') return ['Seelensteine'];
   if (F.art === 'nacht') return ['Monster bei Nacht'];
@@ -1714,6 +1779,9 @@ function hstOrt(D) {
     return z ? z.name : id;
   });
 }
+// Geschenk der vier Lager (ruf.js): wie viele schon „Verbündet“ sind
+const hstRufZeile = (p) => (typeof rufZahl === 'function' && typeof RUF_LAGER !== 'undefined'
+  ? `<small class="hst-glueck"><span>Lager verbündet</span> <b>${rufZahl(p, 3)} / ${RUF_LAGER.length}</b></small>` : '');
 const hstJe = (F) => (F.art === 'boss' ? 'je Sieg' : F.art === 'stein' ? 'je Seelenstein' : 'je Monster');
 const hstChance = (c) => (c * 100).toLocaleString('de-DE', { maximumFractionDigits: c < 0.001 ? 3 : c < 0.01 ? 2 : 1 }) + ' %';
 function hstKarte(p, h, D, aktiv, neu) {
@@ -1726,7 +1794,8 @@ function hstKarte(p, h, D, aktiv, neu) {
   s += hat ? hstKarteStufe(p, D) : `<span class="hst-bonus"><span>${HST_BONI[D.bonus].name}</span> <span>bis</span> <b>${hstWertText(D, D.max)}</b></span>`;
   if (hat) s += `<small>${D.text}</small>`;
   s += `<small class="hst-quelle"><span>Fundort:</span> ${hstOrt(D).map((t) => `<span>${t}</span>`).join(' · ')}</small>`;
-  if (!hat && F) {
+  if (!hat && F && F.art === 'ruf') s += hstRufZeile(p);
+  else if (!hat && F) {
     const g = Math.floor(+h.gl[D.id] || 0);
     s += `<small class="hst-glueck"><span>Chance</span> <b>${hstChance(F.chance)}</b> <span>${hstJe(F)}</span> · ` +
       `<span>Glück</span> <b>${g.toLocaleString('de-DE')} / ${F.sicher.toLocaleString('de-DE')}</b></small>`;
@@ -1751,7 +1820,8 @@ function hstSteckbrief(p, h, aktiv) {
   s += hat ? hstKarteStufe(p, D) : `<span class="hst-bonus"><span>${B.name}</span> <span>bis</span> <b>${hstWertText(D, D.max)}</b></span>`;
   s += `<small class="hst-wirkt">${B.pvp ? 'Wirkt nur, solange das Tier gerufen ist – nur im offenen Kampf der Seiten, nicht im Duell und nicht in der Turnierarena.' : 'Wirkt nur, solange das Tier gerufen ist – nur gegen Monster, nie gegen Spieler.'}</small>`;
   s += `<small class="hst-quelle"><span>Fundort:</span> ${hstOrt(D).map((t) => `<span>${t}</span>`).join(' · ')}</small>`;
-  if (!hat && F) {
+  if (!hat && F && F.art === 'ruf') s += hstRufZeile(p);
+  else if (!hat && F) {
     const g = Math.floor(+h.gl[D.id] || 0);
     s += `<small class="hst-glueck"><span>Chance</span> <b>${hstChance(F.chance)}</b> <span>${hstJe(F)}</span> · ` +
       `<span>Glück</span> <b>${g.toLocaleString('de-DE')} / ${F.sicher.toLocaleString('de-DE')}</b></small>`;

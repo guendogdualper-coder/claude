@@ -151,6 +151,8 @@ function kochKochen(id, mal = 1) {
   const K = kochState(p);
   if (!kochFeuerNah(p)) return 'Dafür brauchst du eine Kochstelle oder ein Lagerfeuer.';
   if (kochStufe(K.xp) < R.stufe) return `Erst ab Kochstufe ${R.stufe}.`;
+  // seit 16.11: Rezepte der vier Lager erst mit Ruf „Bekannt“ (ruf.js)
+  if (R.ruf && typeof rufRezeptFrei === 'function' && !rufRezeptFrei(p, R)) return rufRezeptGrund(R) + '.';
   let n = 0;
   const st0 = kochStufe(K.xp);
   for (let k = 0; k < mal; k++) {
@@ -462,7 +464,8 @@ function kochRender(npc, msg) {
   const pct = st >= KOCH_MAX_STUFE ? 100 : Math.max(0, Math.min(100, ((K.xp - von) / Math.max(1, bis - von)) * 100));
   const aktiv = K.mahlT > 0 ? KOCH_BY_ID[K.mahl] : null;
   const karten = KOCH_REZEPTE.map((R) => {
-    const zu = st < R.stufe;
+    const rufZu = !!(R.ruf && typeof rufRezeptFrei === 'function' && !rufRezeptFrei(p, R));
+    const zu = st < R.stufe || rufZu;
     const oft = zu ? 0 : kochWieOft(p, R);
     const vorrat = fangN(p, R.id);
     const zut = R.zut.map(([art, was, n]) => {
@@ -471,7 +474,7 @@ function kochRender(npc, msg) {
       return `<span class="koch-z${hab >= n ? ' ok' : ''}"><span>${n} × ${name}</span> <small>(${anDe(hab)})</small></span>`;
     }).join('');
     return `<div class="koch-r${zu ? ' zu' : ''}"><img src="${fangIconUrl(R.id)}" alt=""><div class="koch-r-text"><b style="color:${fangFarbe(FANG[R.id])}">${R.name}</b>` +
-      `<small>${zu ? `ab Kochstufe ${R.stufe}` : kochWirkungText(R.w)}</small><div class="koch-zut">${zut}</div></div>` +
+      `<small>${rufZu ? rufRezeptGrund(R) : zu ? `ab Kochstufe ${R.stufe}` : kochWirkungText(R.w)}</small><div class="koch-zut">${zut}</div></div>` +
       `<div class="koch-r-knopf"><button type="button" class="mini-btn primary" data-koch="${R.id}" data-n="1" ${oft ? '' : 'disabled'}>Kochen</button>` +
       (oft > 1 ? `<button type="button" class="mini-btn" data-koch="${R.id}" data-n="${Math.min(5, oft)}">${Math.min(5, oft)}×</button>` : '') +
       (vorrat ? `<button type="button" class="mini-btn" data-kessen="${R.id}">Essen <small>(${anDe(vorrat)})</small></button>` : '') + '</div></div>';
@@ -808,7 +811,7 @@ const kochZahl = (p, k) => (p.koch && Number.isFinite(p.koch[k]) ? p.koch[k] : 0
 anErfolgeEintragen([
   { id: 'koch1', kat: 'Angeln & Kochen', name: 'Erstes Gericht', text: 'Koche ein Gericht', need: 1, val: (p) => kochZahl(p, 'n'), pts: 5 },
   { id: 'koch2', kat: 'Angeln & Kochen', name: 'Feldkoch', text: 'Koche {n} Gerichte', need: 100, val: (p) => kochZahl(p, 'n'), pts: 15 },
-  { id: 'kochrezepte', kat: 'Angeln & Kochen', name: 'Feinschmecker', text: 'Koche jedes Rezept einmal', need: KOCH_REZEPTE.length, val: (p) => (p.koch && p.koch.rez ? KOCH_REZEPTE.filter((R) => p.koch.rez[R.id]).length : 0), pts: 25, titel: 'Feinschmecker' },
+  { id: 'kochrezepte', kat: 'Angeln & Kochen', name: 'Feinschmecker', text: 'Koche jedes Rezept einmal', need: KOCH_REZEPTE.length, val: (p) => (p.koch && p.koch.rez ? KOCH_REZEPTE.filter((R) => !R.ruf && p.koch.rez[R.id]).length : 0), pts: 25, titel: 'Feinschmecker' },
   { id: 'kochstufe100', kat: 'Angeln & Kochen', name: 'Küchenmeister', text: 'Erreiche Kochstufe {n}', need: 100, val: (p) => kochStufe(kochZahl(p, 'xp')), pts: 40, titel: 'Küchenmeister' },
   { id: 'lagerfeuer', kat: 'Angeln & Kochen', name: 'Am Lagerfeuer', text: 'Entzünde {n} Lagerfeuer', need: 10, val: (p) => kochZahl(p, 'feuer'), pts: 10 }
 ]);

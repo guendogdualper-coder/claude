@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v438';
+const VERSION = 'seelenstein-v439';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -216,6 +216,7 @@ const FILES = [
   'js/expeditionen.js', // seit 16.08: Haustier-Expeditionen
   'js/meisterpruefung.js', // seit 16.09: Meisterprüfung je Weg
   'js/bossansturm.js', // seit 16.10: Boss-Ansturm
+  'js/ruf.js', // seit 16.11: Ruf bei den vier Lagern
   'js/peerjs.min.js',
   'js/nativ.js',
   'js/spiel.js',
@@ -243,7 +244,7 @@ const FILES = [
   // seit 15.93: Porträts der Haustiere aus ihren 3D-Modellen (tools/haustier-bilder.js), je Tier mit dunkler Silhouette
   ...['igelchen', 'fuchsjunges', 'eulenkueken', 'laternenkaefer', 'kristallgeist', 'schneehase', 'pilzling', 'glutsalamander',
     'mondmotte', 'wolkenschaf', 'mini_ignar', 'mini_tarkon', 'mini_morrak', 'mini_varnhal', 'mini_aurun', 'mini_morvath',
-    'mini_helyra'].flatMap((id) => [`bilder/haustiere/${id}.webp`, `bilder/haustiere/${id}-d.webp`])
+    'mini_helyra', 'sonnenjunges'].flatMap((id) => [`bilder/haustiere/${id}.webp`, `bilder/haustiere/${id}-d.webp`])
 ];
 
 self.addEventListener('install', (e) => {
