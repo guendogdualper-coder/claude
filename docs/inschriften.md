@@ -8,7 +8,7 @@ Vorbeigehen; manche treffen genau im richtigen Moment.
 | Art | Wo | Inhalt |
 |---|---|---|
 | Grabstein | vor jeder Stadt, bevorzugt an einem Weg (Kazehana: drei nebeneinander in den Sonnenwiesen; Dunkelwald, Schlangental, Seelenhain, Ödland und Totenmoor: zwei; sonst einer) – zusammen 26 | fester Spruch je Stein: „Hier ruht“, Name, wer sie oder er war, ein Satz |
-| Zettelpfahl | in jeder Stadt einer, in Kazehana zwei (Totenmoor keiner: das Pfahldorf hat keinen freien Platz) – zusammen 19 | jedes Lesen ein anderer Gedanke aus 47; erst wenn alle gefunden sind, wiederholen sie sich |
+| Zettelpfahl | in jeder Stadt einer, in Kazehana zwei (Totenmoor keiner: das Pfahldorf hat keinen freien Platz) – zusammen 19 | jedes Lesen ein anderer Gedanke aus 58 (seit 16.18; 16.17: 47); erst wenn alle gefunden sind, wiederholen sie sich |
 
 - **Lesen:** antippen oder anklicken (bis 3,2 Kacheln sofort, sonst läuft die Figur bis vor den Stein und liest dann),
   am PC auch **F** (Sprechen) oder der Knopf **Lesen** (Handy: über dem Sprechen-Knopf; PC: unten in der Mitte mit
@@ -16,7 +16,8 @@ Vorbeigehen; manche treffen genau im richtigen Moment.
 - **Karte:** Grabstein als Steintafel mit rundem Kopf, Zettel als Pergament mit roter Nadel. Die Zeilen blenden
   nacheinander ein (Kopf, Name, Satz, Unterschrift, Zähler). Schließen: antippen/klicken, Esc, F oder weggehen
   (mehr als 3,4 Kacheln).
-- **Zähler:** „Grabsteine gelesen: n von 26“ und „Gedanken gefunden: n von 47“.
+- **Zähler:** „Grabsteine gelesen: n von 26“ und „Gedanken gefunden: n von 58“ (die Zahl folgt der Liste).
+- **Seit 16.18:** elf weitere Gedanken über die Liebe (Nummern 47–57), alle eigene Sätze, keine bekannten Zitate.
 - **Hinweis:** Über Ungelesenem steigen ab und zu ein paar Lichtpunkte auf (runde Teilchen, kein Bodenzeichen).
 - **Ladebild-Tipp:** „Vor jeder Stadt steht ein Grabstein, in jeder Stadt ein Zettelpfahl …“.
 

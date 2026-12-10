@@ -91,7 +91,19 @@ const INS_GEDANKEN = [
   'Wer nie zurückblickt, sieht nicht, wie weit er schon gekommen ist.',
   'Das Herz vergisst nicht. Es lernt nur, leiser zu erinnern.',
   'Nicht jede Frage braucht heute eine Antwort. Manche beantwortet der Weg.',
-  'Vielleicht ist dieser Satz genau der, den du heute gebraucht hast. Wenn nicht, gib ihn jemandem, der ihn braucht.'
+  'Vielleicht ist dieser Satz genau der, den du heute gebraucht hast. Wenn nicht, gib ihn jemandem, der ihn braucht.',
+  // seit 16.18: elf weitere über die Liebe (Nummern 47–57; eigene Sätze, keine bekannten Zitate)
+  'Er hat ihr nie gesagt, dass er sie liebt. Er hat nur fünfzig Winter lang den Schnee vor ihrer Tür geräumt.',
+  'Liebe ist nicht der große Schwur. Sie ist der Tee, der schon fertig ist, wenn du heimkommst.',
+  'Echte Liebe ist leise. Sie ist die Hand, die nachts die Decke über dich zieht, ohne dich zu wecken.',
+  'Liebe ist, wenn du jemandem dein dunkelstes Zimmer zeigst und er eine Kerze mitbringt.',
+  'Ich liebe dich nicht, weil du mich glücklich machst. Ich liebe dich, weil ich bei dir traurig sein darf.',
+  'Liebe erkennt man selten an dem, was jemand sagt. Eher an dem, was er sich merkt.',
+  'Die schönsten Liebesgeschichten haben kein Lied. Nur zwei Paar Stiefel, die jeden Abend nebeneinander an der Tür stehen.',
+  'Wie groß eine Liebe ist, zeigt nicht der erste Frühling, sondern wer nach dem dritten Winter noch da ist.',
+  'Zwei Becher auf dem Tisch. Einer wird nicht mehr warm.',
+  'Wahre Liebe fragt nicht nach der Ewigkeit. Sie fragt, ob du heute schon gegessen hast.',
+  'Die erste Liebe vergisst man nicht. Nur den Menschen, der man damals war.'
 ];
 const INS_SIG = ['eine Reisende', 'jemand, der hier war', 'ohne Namen', 'für dich', 'ein Fremder', 'eine, die blieb', 'einer, der ging', 'aus dem Norden', 'M.', 'gefunden, nicht geschrieben'];
 

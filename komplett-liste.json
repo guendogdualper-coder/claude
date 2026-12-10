@@ -1,13 +1,13 @@
 {
   "hinweis": "Von tools/komplett-liste.js geschrieben (nicht von Hand ändern): alle Spieldateien mit [Bytes, SHA-256 (16 Zeichen)] für den Komplett-Download (js/komplett-download.js, docs/komplett-download.md); eine 1 dahinter: speichert der Service Worker selbst. Bei jedem Release nach dem Erhöhen der Versionen neu erzeugen.",
-  "version": "16.17",
-  "sw": "seelenstein-v445",
+  "version": "16.18",
+  "sw": "seelenstein-v446",
   "stand": "dd3eee74f0c81756",
   "speicher": {
     "klang": "seelenstein-klang-1",
     "daten": "seelenstein-daten-1"
   },
-  "bytes": 57357608,
+  "bytes": 57359057,
   "laden": 45913709,
   "dateien": {
     "bilder/drache-blau.webp": [14160,"c6a5adcc72403cdb"],
@@ -99,7 +99,7 @@
     "icons/icon-192.png": [43330,"9d27dae7958d2bd8",1],
     "icons/icon-512.png": [223211,"1f4ed2a86b7dc0d7",1],
     "icons/icon-maskable-512.png": [223211,"1f4ed2a86b7dc0d7"],
-    "index.html": [309362,"d85b56dfbcf9ac7b",1],
+    "index.html": [309627,"7a950c2c393ba2a2",1],
     "js/aderlass.js": [29153,"4469ed37655a058e",1],
     "js/aelvyr.js": [62059,"59f908c079a65158",1],
     "js/angeln.js": [121956,"f2f3a8098569c9e7",1],
@@ -177,7 +177,7 @@
     "js/herausforderung.js": [105035,"0526979fd263de6f",1],
     "js/hoellenthron.js": [29844,"3abaac55e4a49d36",1],
     "js/hud-layout.js": [6544,"66b44df4b2c50899",1],
-    "js/inschriften.js": [36818,"8a244a4f98315b8a",1],
+    "js/inschriften.js": [38002,"ddac91b2e2f05d53",1],
     "js/instanzen.js": [60541,"77cb6cd9510b0cff",1],
     "js/instanzen82.js": [39664,"8e6713a6b84a9151",1],
     "js/interaktion.js": [52842,"dfb2de0d0249c25a",1],
@@ -254,7 +254,7 @@
     "js/seiten.js": [26924,"6b2e35536c2613a5",1],
     "js/seltenheit.js": [19896,"651f7b9ff2badd80",1],
     "js/sozial-freischalten.js": [14722,"34379e92ae92a556",1],
-    "js/spiel.js": [22371,"b6ca99cd9f171ce6",1],
+    "js/spiel.js": [22371,"ac50ec33912d75ee",1],
     "js/spieler.js": [71146,"52d8aec92339e869",1],
     "js/spielerschutz.js": [28035,"511a0990a6a04ac3",1],
     "js/sprache.js": [14273,"b71f8bd869f0ea5b",1],
