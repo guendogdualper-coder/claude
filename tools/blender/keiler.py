@@ -77,4 +77,4 @@ bi, bw8 = gewichte(W, {'body': 1, 'head': 2, 'legFL': 3, 'legFR': 4, 'legBL': 5,
 # Farbmasken: Bauch (nach unten zeigend, nicht an den Beinen), Unterbein dunkel, AO
 bauch = np.clip((-N[:, 1] - 0.1) / 0.55, 0, 1) * (1 - np.clip(legsum * 1.5, 0, 1)) * (y > 0.2)
 dunkel = sstep(0.24, 0.13, y)
-speichern('keiler', P, T, bi, bw8, [bauch, dunkel, A])
+speichern('keiler', P, T, bi, bw8, {'bauch': bauch, 'dunkel': dunkel, 'ao': A})

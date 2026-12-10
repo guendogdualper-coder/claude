@@ -38,7 +38,7 @@ function boar3(b, o) {
   ];
   // seit 16.19: Rumpf, Nacken, Kopf und Beine als ein glattes Stück aus Blender (js/blender-modelle.js) mit eigenen
   // Knochengewichten; die ersetzten Grundformen (L) werfen nur noch ihren Schatten wie bisher
-  const bl = typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN ? blenderGeo3('keiler', fur, o.belly || lighter(fur, 0.15), dark) : null;
+  const bl = typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN ? blenderGeo3('keiler', { fell: fur, bauch: o.belly || lighter(fur, 0.15), dunkel: dark }) : null;
   const L = bl ? (geo, color, x) => shadowPart(b, geo, partMatrix(x), x) : A;
   if (bl) A(bl, null, { bone: BQ.body, top: darker(fur, 0.3), topK: 0.55, noShadow: true });
   L(loft3(torso), fur, Object.assign({ bone: BQ.body }, coat));
@@ -193,22 +193,28 @@ function deer3(b, o) {
   ]);
   const bw = ibex ? 1.12 : 1;
   const coat = { top: darker(fur, 0.25), topK: 0.5, shade: 0.25 };
+  // seit 16.20 Rumpf, Hals, Kopf und Läufe als ein glattes Stück aus Blender (tools/blender/hirsch.py, Masken für Bauch,
+  // dunkle Hinterläufe und den hellen Spiegel); die alten Teile dafür werfen nur noch ihren groben Schatten
+  const bl = typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN ? blenderGeo3(ibex ? 'steinbock' : 'hirsch', { fell: fur, bauch: o.belly || '#f0e6d4', dunkel: dark, hell: '#f4ece0' }) : null;
+  const L = bl ? (geo, color, x) => shadowPart(b, geo, partMatrix(x), x) : A;
+  // shade wie beim alten Rumpf: nach unten dunkler, Läufe am dunkelsten
+  if (bl) A(bl, null, { bone: BQ.body, top: darker(fur, 0.25), topK: 0.5, shade: 0.22, noShadow: true });
   // seit 13.2 ein glatter Leib aus einem Stück: tiefe Brust, schlanke Flanke, runde Keule
   const torso = [
     [-0.47, bodyY + 0.03, 0.04, 0.04, 0.04], [-0.39, bodyY + 0.03, 0.14 * bw, 0.17, 0.16], [-0.2, bodyY + 0.02, 0.17 * bw, 0.2, 0.18],
     [0.0, bodyY, 0.16 * bw, 0.19, 0.15], [0.2, bodyY + 0.03, 0.18 * bw, 0.22, 0.21], [0.32, bodyY + 0.07, 0.14 * bw, 0.17, 0.16], [0.4, bodyY + 0.12, 0.05, 0.05, 0.05]
   ];
-  A(loft3(torso), fur, Object.assign({ bone: BQ.body }, coat));
-  A(loft3(torso.map(([z, y, rx, ru, rd]) => [z * 0.95, y - 0.012, rx * 0.78, ru * 0.5, rd])), o.belly || '#f0e6d4', { bone: BQ.body });
+  L(loft3(torso), fur, Object.assign({ bone: BQ.body }, coat));
+  L(loft3(torso.map(([z, y, rx, ru, rd]) => [z * 0.95, y - 0.012, rx * 0.78, ru * 0.5, rd])), o.belly || '#f0e6d4', { bone: BQ.body });
   // heller Spiegel am Hinterteil
-  A(ball(10), '#f4ece0', { bone: BQ.body, p: [0, bodyY + 0.04, -0.43], s: [0.1, 0.12, 0.05] });
+  if (!bl) A(ball(10), '#f4ece0', { bone: BQ.body, p: [0, bodyY + 0.04, -0.43], s: [0.1, 0.12, 0.05] });
   // Hals schräg nach oben, Halsmähne
-  seg([0, bodyY + 0.08, 0.28], [0, bodyY + 0.4, 0.44], 0.11, 0.075, fur, { bone: BQ.neck, shade: 0.2 });
+  limbBetween(L, [0, bodyY + 0.08, 0.28], [0, bodyY + 0.4, 0.44], 0.11, 0.075, fur, { bone: BQ.neck, shade: 0.2 });
   for (let k = 0; k < 5; k++) A(horn3(0.12, 0.04, 5), o.mane || dark, { bone: BQ.neck, p: [0, bodyY + 0.06 + k * 0.06, 0.36 + k * 0.025], r: [Math.PI - 0.5, 0, 0] });
   // Kopf: schmaler Schädel, lange Schnauze schräg nach unten
   const hc = [0, bodyY + 0.46, 0.5];
-  A(ball(14), fur, { bone: BQ.head, p: hc, s: [0.1, 0.1, 0.12], shade: 0.2 });
-  A(lathe3('deersnout', [[0, 0], [0.075, 0.02], [0.07, 0.1], [0.05, 0.19], [0, 0.2]], 12), lighter(fur, 0.05), { bone: BQ.head, p: [0, hc[1] - 0.01, hc[2] + 0.04], r: [Math.PI / 2 + 0.55, 0, 0], s: [1, 1, 0.85] });
+  L(ball(14), fur, { bone: BQ.head, p: hc, s: [0.1, 0.1, 0.12], shade: 0.2 });
+  L(lathe3('deersnout', [[0, 0], [0.075, 0.02], [0.07, 0.1], [0.05, 0.19], [0, 0.2]], 12), lighter(fur, 0.05), { bone: BQ.head, p: [0, hc[1] - 0.01, hc[2] + 0.04], r: [Math.PI / 2 + 0.55, 0, 0], s: [1, 1, 0.85] });
   A(ball(8), '#140c08', { bone: BQ.head, p: [0, hc[1] - 0.11, hc[2] + 0.2], s: [0.035, 0.028, 0.025], shine: 0.9 });
   A(roundBox(0.06, 0.015, 0.1, 0.006), lighter(fur, 0.1), { bone: BQ_JAW, p: [0, hc[1] - 0.1, hc[2] + 0.12], r: [0.5, 0, 0] });
   if (ibex) A(horn3(0.16, 0.035, 5), o.beard || dark, { bone: BQ_JAW, p: [0, hc[1] - 0.12, hc[2] + 0.12], r: [Math.PI - 0.2, 0, 0] });
@@ -254,8 +260,8 @@ function deer3(b, o) {
     const mid = [sx * 0.11 * bw, legLen * 0.48, z0 + (sz > 0 ? 0.02 : -0.08)];
     const foot = [sx * 0.11 * bw, 0.07, z0 + (sz > 0 ? 0.0 : -0.02)];
     // ein durchgehender, schlanker Lauf (seit 13.2), hinten mit kräftiger Keule
-    A(tubeProfile3([[top[0], top[1] + 0.07, top[2]], top, mid, foot], [sz < 0 ? 0.1 : 0.075, 0.055, 0.032, 0.027], 14, 10), fur, { bone, shade: 0.15, top: darker(fur, 0.25), topK: 0.5 });
-    A(tubeProfile3([mid, foot], [0.034, 0.029], 6, 10), sz > 0 ? fur : dark, { bone });
+    L(tubeProfile3([[top[0], top[1] + 0.07, top[2]], top, mid, foot], [sz < 0 ? 0.1 : 0.075, 0.055, 0.032, 0.027], 14, 10), fur, { bone, shade: 0.15, top: darker(fur, 0.25), topK: 0.5 });
+    L(tubeProfile3([mid, foot], [0.034, 0.029], 6, 10), sz > 0 ? fur : dark, { bone });
     hooves3(A, bone, foot[0], foot[2], '#241a14');
   }
   seg([0, bodyY + 0.08, -0.42], [0, bodyY + 0.04, -0.5], 0.035, 0.02, fur, { bone: BQ.tail });

@@ -42,11 +42,14 @@ class Formen:
         return el
 
     def glied(self, a, b, r0, r1, s=6.0, n=4, flach=1.0):
-        """Kette von n Formen von a nach b (Radius r0 bis r1), z. B. Beine, Schwänze, Hälse."""
+        """Kette von n Formen von a nach b (Radius r0 bis r1), z. B. Beine, Schwänze, Hälse. Mindestens so viele Formen,
+        dass ihr Abstand unter 0,8 Radien bleibt: weiter auseinander wird die Röhre wellig wie eine Perlenkette
+        (bei fünf Formen am Unterlauf des Hirschs etwa 16 %, dicht gesetzt 1 bis 3 %)."""
         a, b = Vector(a), Vector(b)
         d = b - a
         q = d.normalized().to_track_quat('Z', 'Y')
         L = d.length
+        n = max(n, math.ceil(L / (0.8 * min(r0, r1))))
         for k in range(n):
             t = (k + 0.5) / n
             r = r0 + (r1 - r0) * t
@@ -149,12 +152,13 @@ def gewichte(W, knochen):
 
 
 def speichern(name, P, T, bi, bw8, masken):
-    """masken: Liste von Arrays 0..1 je Ecke (z. B. Bauch, dunkel, AO)."""
+    """masken: Name -> Array 0..1 je Ecke, in der Reihenfolge, in der das Spiel mischt. Namen: bauch (helle Unterseite),
+    dunkel, hell (z. B. Spiegel am Hinterteil) mischen zur Farbe gleichen Namens; ao dunkelt am Ende ab."""
     os.makedirs(AUS, exist_ok=True)
-    mask = np.stack(masken, 1)
+    mask = np.stack(list(masken.values()), 1)
     data = {'n': int(len(P)), 'tris': int(len(T)), 'pos': np.round(P, 5).flatten().tolist(), 'idx': T.flatten().tolist(),
             'bi': bi.flatten().tolist(), 'bw': bw8.flatten().tolist(), 'mask': np.round(mask, 3).flatten().tolist(),
-            'kanaele': len(masken)}
+            'kanaele': list(masken.keys())}
     with open(os.path.join(AUS, name + '.json'), 'w') as f:
         json.dump(data, f)
     b0, b1 = P.min(0), P.max(0)

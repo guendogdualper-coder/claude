@@ -4,7 +4,7 @@ import base64, glob, json, os, sys, tempfile
 import numpy as np
 
 AUS = os.environ.get('BLENDER_AUS', os.path.join(tempfile.gettempdir(), 'blender-modelle'))
-ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'js', 'blender-modelle.js')
+ZIEL = os.environ.get('BLENDER_ZIEL') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'js', 'blender-modelle.js')
 A, B = '// --- Daten (tools/blender/nach-js.py) ---\n', '// --- Ende der Daten ---\n'
 b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 teile = []
@@ -15,8 +15,9 @@ for f in sorted(glob.glob(os.path.join(AUS, '*.json'))):
     idx = np.array(d['idx']).astype('<u2')
     assert d['n'] < 65536 and len(pos) == d['n'] * 3 and len(idx) == d['tris'] * 3
     mask = np.round(np.clip(np.array(d['mask']), 0, 1) * 255).astype(np.uint8)
-    teile.append("  %s: {\n    n: %d,\n    pos: '%s',\n    idx: '%s',\n    bi: '%s',\n    bw: '%s',\n    mask: '%s'\n  }" % (
-        name, d['n'], b64(pos), b64(idx), b64(np.array(d['bi'], np.uint8)), b64(np.array(d['bw'], np.uint8)), b64(mask)))
+    k = ','.join(d['kanaele']) if isinstance(d.get('kanaele'), list) else 'bauch,dunkel,ao'
+    teile.append("  %s: {\n    n: %d,\n    k: '%s',\n    pos: '%s',\n    idx: '%s',\n    bi: '%s',\n    bw: '%s',\n    mask: '%s'\n  }" % (
+        name, d['n'], k, b64(pos), b64(idx), b64(np.array(d['bi'], np.uint8)), b64(np.array(d['bw'], np.uint8)), b64(mask)))
     print(name, d['n'], 'Ecken', d['tris'], 'Dreiecke')
 if not teile:
     sys.exit('keine Modelle in ' + AUS)
