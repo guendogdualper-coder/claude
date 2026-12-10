@@ -279,6 +279,6 @@ Sieben Ideen, einzeln umgesetzt, die kleinen zuerst:
 | Schatzkarten: Kartenfetzen von Stufe-80-Monstern, Stelle finden, Truhe ausgraben (Wächter, selten ein Gewölbe) | eher klein | 16.07, `docs/schatzkarten.md` |
 | Haustier-Expeditionen: Haustier 1, 4 oder 8 Stunden losschicken, auch offline | klein bis mittel | 16.08, `docs/haustier-expeditionen.md` |
 | Meisterprüfung je Weg: schwere Solo-Prüfung, Waffen-Aussehen und Titel | mittel | 16.09, `docs/meisterpruefung.md` |
-| Boss-Ansturm: alle Endbosse hintereinander auf Zeit, Wochen-Bestenliste je Klasse | mittel | offen |
+| Boss-Ansturm: alle Endbosse hintereinander auf Zeit, Wochen-Bestenliste je Klasse | mittel | 16.10, `docs/boss-ansturm.md` |
 | Ruf bei den vier Lagern: Rezepte, Aussehen-Teile, ein Haustier und Titel | mittel | offen |
 | Eigenes Zuhause: Haus mit Garten, Trophäen, Rüstungsständer, Angelteich, Besuch von Freunden | groß | offen |

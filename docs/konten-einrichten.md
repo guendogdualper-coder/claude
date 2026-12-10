@@ -386,3 +386,46 @@ Knopfdruck. Einmalig einzurichten:
 
 Ohne das Secret tut der Workflow nichts (er endet grün mit einem Hinweis).
 
+
+## Boss-Ansturm: Wochenbestenliste (seit 16.10)
+
+Der Reiter **Boss-Ansturm** im Fenster **Bestenliste** zeigt die schnellsten Zeiten der Woche (Montag bis Sonntag, Weltzeit)
+je Klasse, getrennt **allein** und **in der Gruppe** (docs/boss-ansturm.md). Die Einträge liegen unter
+`ansturm/<Woche>/<klasse>_<a|g>/<uid>_<platz>` als `{ name, t, n, lv, path, at }`: Woche als Jahr und Kalenderwoche
+(z. B. `202650`), `a` allein, `g` Gruppe, `t` die Zeit in Sekunden, `n` wie viele mitgekämpft haben. Das Spiel schreibt
+einen Eintrag nur bei einer neuen eigenen Wochenbestzeit und nur angemeldet.
+
+**Die Regeln müssen dafür neu eingespielt werden** (wie bei der Bestenliste oben: Inhalt von `docs/firebase-regeln.json`
+in der Firebase-Konsole unter **Realtime Database → Regeln** einfügen → **Veröffentlichen**). Bis dahin zeigt der Reiter
+die Spieler im eigenen Kanal und die eigenen Charaktere auf dem Gerät; das Spiel läuft normal weiter. Neu ist nur dieser
+Teil:
+
+```json
+"ansturm": {
+  ".read": true,
+  "$woche": {
+    "$liste": {
+      ".indexOn": ["t"],
+      "$id": {
+        ".write": "auth != null && $id.beginsWith(auth.uid + '_') && $id.length === auth.uid.length + 2 && $woche.matches(/^20[0-9]{4}$/) && $liste.matches(/^(krieger|ninja|schamane|nekromant|magier)_(a|g)$/)",
+        ".validate": "newData.hasChildren(['name', 't', 'n', 'lv', 'at'])",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+        "t": { ".validate": "newData.isNumber() && newData.val() >= 120 && newData.val() <= 3600" },
+        "n": { ".validate": "newData.isNumber() && (($liste.endsWith('_a') && newData.val() === 1) || ($liste.endsWith('_g') && newData.val() >= 2 && newData.val() <= 3))" },
+        "lv": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 80" },
+        "path": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9" },
+        "at": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
+```
+
+- Lesen darf jeder (auch ohne Anmeldung). Sichtbar sind Charaktername, Stufe, Weg, Zeit und Gruppengröße.
+- Schreiben darf jedes Konto nur unter dem eigenen uid-Präfix, nur in gültige Wochen und Listen und nur Zeiten zwischen
+  2 und 60 Minuten.
+- `.indexOn` ist nötig, weil das Spiel mit `orderBy="t"` und `limitToFirst=50` abfragt.
+- Die Zeit misst das Spiel selbst; wer die Schnittstelle fälscht, kann trotzdem eine falsche Zeit (ab 2 Minuten)
+  eintragen. Solche Einträge in der Konsole unter `ansturm` löschen. Alte Wochen kann man dort ebenfalls löschen
+  (das Spiel liest nur die laufende).

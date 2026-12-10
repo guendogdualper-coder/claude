@@ -79,6 +79,25 @@
         "$other": { ".validate": false }
       }
     },
+    "ansturm": {
+      ".read": true,
+      "$woche": {
+        "$liste": {
+          ".indexOn": ["t"],
+          "$id": {
+            ".write": "auth != null && $id.beginsWith(auth.uid + '_') && $id.length === auth.uid.length + 2 && $woche.matches(/^20[0-9]{4}$/) && $liste.matches(/^(krieger|ninja|schamane|nekromant|magier)_(a|g)$/)",
+            ".validate": "newData.hasChildren(['name', 't', 'n', 'lv', 'at'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+            "t": { ".validate": "newData.isNumber() && newData.val() >= 120 && newData.val() <= 3600" },
+            "n": { ".validate": "newData.isNumber() && (($liste.endsWith('_a') && newData.val() === 1) || ($liste.endsWith('_g') && newData.val() >= 2 && newData.val() <= 3))" },
+            "lv": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 80" },
+            "path": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9" },
+            "at": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
     "meldezeit": {
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && (!newData.exists() || !data.exists() || data.val() < now - 60000)",
