@@ -61,6 +61,28 @@ class Formen:
             el.stiffness = s
             el.rotation = q
 
+    def kette(self, punkte, radien, s=6.0):
+        """Glatte Röhre entlang einer Kurve durch die Punkte (Catmull-Rom), z. B. ein Rüssel: Kugeln im Abstand unter
+        0,8 Radien, der Radius läuft nach der Bogenlänge von radien[0] nach radien[1]. Anders als mehrere glied()
+        hintereinander gibt es an den Stützpunkten keine Beulen."""
+        P = np.array(punkte, float)
+        Q = np.concatenate([[2 * P[0] - P[1]], P, [2 * P[-1] - P[-2]]])
+        fein = []
+        for i in range(1, len(Q) - 2):
+            p0, p1, p2, p3 = Q[i - 1], Q[i], Q[i + 1], Q[i + 2]
+            for t in np.linspace(0, 1, 40, endpoint=False):
+                fein.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        fein.append(P[-1])
+        fein = np.array(fein)
+        bogen = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fein, axis=0), axis=1))])
+        r0, r1 = radien
+        n = max(2, math.ceil(bogen[-1] / (0.8 * min(r0, r1))) + 1)
+        for k in range(n):
+            u = k / (n - 1)
+            p = [float(np.interp(u * bogen[-1], bogen, fein[:, c])) for c in range(3)]
+            r = r0 + (r1 - r0) * u
+            self.E(p, (r, r, r), s)
+
     def netz(self, ziel=2600, glatt=3):
         """Metaballs zu einem Dreiecksnetz mit etwa ziel Dreiecken; gibt (P, T, N) als numpy zurück."""
         deps = bpy.context.evaluated_depsgraph_get()

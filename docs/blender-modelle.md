@@ -9,6 +9,11 @@ Seit 16.20 gilt das auch für Hirsch, Donnerbock und Nachthirsch: Rumpf, Hals, K
 sind ein Stück, vorher waren es 13 Teile. Geweih, Hörner, Bart, Ohren, Augen, Nase, Halsmähne, Hufe und Schwanz
 bleiben im Code.
 
+Seit 16.21 auch Mammut und Nachtmammut: Rumpf mit Buckel, Nacken, Kopf mit Stirnkuppel, Rüssel und Säulenbeine sind
+ein Stück. Der Zottelrock ist jetzt Teil des Körpers: 24 spitz zulaufende Strähnen, die weich in den Leib übergehen.
+Vorher hingen dort 18 Kegel, dazu 16 an den Beinen. Stoßzähne, Ohren, Augen, Rüsselspitze, Fußsohlen, Zehennägel
+und Schwanz bleiben im Code.
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13). Ein Blender-MCP oder eine
@@ -24,6 +29,9 @@ grafische Oberfläche braucht es nicht.
   - `speichern`: Ausgabe als JSON.
 - `tools/blender/keiler.py` baut das Wildschwein. Maße und Gelenke stammen aus dem alten Modell (`boar3`), damit die
   alten Teile weiter passen.
+- `tools/blender/mammut.py` baut das Mammut. Der Rüssel ist eine glatte Röhre (`kette`, eine Kurve durch die Punkte
+  des alten Schlauchs) und hängt weiter am Kiefer-Glied. Am Ansatz geht er weich in den Kopf über, die Gewichte
+  wechseln dort vom Kopf zum Kiefer.
 - `tools/blender/hirsch.py` baut zwei Körper aus denselben Formen: `hirsch` (lange Läufe) und `steinbock` (kürzere
   Läufe, breiter) für den Donnerbock. Maße und Gelenke stammen aus `deer3`. Die Hinterläufe haben ein Sprunggelenk,
   die Vorderläufe ein Knie.
@@ -34,6 +42,7 @@ Aufruf:
 ```
 python tools/blender/keiler.py         # Python mit bpy
 python tools/blender/hirsch.py
+python tools/blender/mammut.py
 python3 tools/blender/nach-js.py
 ```
 
@@ -47,7 +56,8 @@ Formen ergeben dieselben Daten.
 - **Knochen:** Jede Ecke hat eigene Knochengewichte (`skinIndex`/`skinWeight`). `mergeParts` übernimmt sie, deshalb
   biegen sich Beine und Kopf weich mit.
 - **Farben:** Die Eckenfarben entstehen je Tierart aus Masken. Ihre Namen stehen je Modell in `k`: Beim Keiler sind es
-  Bauch, Unterbein (`dunkel`) und AO, beim Hirsch zusätzlich der helle Spiegel am Hinterteil (`hell`). Jede Maske
+  Bauch, Unterbein (`dunkel`) und AO, beim Hirsch zusätzlich der helle Spiegel am Hinterteil (`hell`), beim Mammut
+  die Zottelfarbe (`zottel`: Buckel, Stirnkuppel, Rock, Unterbeine). Jede Maske
   mischt zur Farbe gleichen Namens, AO dunkelt am Ende ab. So bekommen Dornenkeiler, Schattenkeiler und Glutkeiler
   denselben Körper in ihren Farben, ebenso Hirsch und Nachthirsch.
 - **Ersetzte Grundformen:** Sie werfen weiter nur ihren Schatten (gleiches Schattenbild). Die kleinen Fellbüschel an
@@ -62,6 +72,9 @@ Dreiecke je Tier (ganzes Modell mit allen Teilen, vorher → nachher):
 | Hirsch | 16.20 | 7488 → 6322 | 4698 → 4186 |
 | Donnerbock | 16.20 | 7368 → 6202 | 5064 → 4552 |
 | Nachthirsch | 16.20 | 7584 → 6418 | 4758 → 4246 |
+| Mammut, Nachtmammut | 16.21 | 6942 → 5506 | 4708 → 4676 |
+
+Das Mammut-Netz hat 3000 statt 2600 Dreiecke, weil der Zottelrock dazugehört.
 
 ## Neues Tier
 

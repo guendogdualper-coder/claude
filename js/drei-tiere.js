@@ -132,19 +132,24 @@ function mammoth3(b, o) {
     [[0, bodyY + 0.05, -0.45], 1], [[0.1, bodyY, 0], 1], [[-0.1, bodyY, 0], 1], [[0, bodyY + 0.1, 0.32], 1],
     [[0, bodyY - 0.02, 0.56], 2]
   ]);
-  A(ball(16), fur, { bone: BQ.body, p: [0, bodyY + 0.1, 0.12], s: [0.32, 0.36, 0.32], shade: 0.3, top: shag, topK: 0.55 });
-  A(ball(16), fur, { bone: BQ.body, p: [0, bodyY, -0.18], s: [0.3, 0.3, 0.32], shade: 0.3, top: shag, topK: 0.55 });
+  // seit 16.21 Rumpf mit Buckel, Kopf mit Stirnkuppel, Rüssel und Säulenbeine als ein glattes Stück aus Blender
+  // (tools/blender/mammut.py, Zottelfarbe als Maske); die alten Teile dafür werfen nur noch ihren groben Schatten
+  const bl = typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN ? blenderGeo3('mammut', { fell: fur, zottel: shag }) : null;
+  const L = bl ? (geo, color, x) => shadowPart(b, geo, partMatrix(x), x) : A;
+  if (bl) A(bl, null, { bone: BQ.body, top: shag, topK: 0.55, shade: 0.25, noShadow: true });
+  L(ball(16), fur, { bone: BQ.body, p: [0, bodyY + 0.1, 0.12], s: [0.32, 0.36, 0.32], shade: 0.3, top: shag, topK: 0.55 });
+  L(ball(16), fur, { bone: BQ.body, p: [0, bodyY, -0.18], s: [0.3, 0.3, 0.32], shade: 0.3, top: shag, topK: 0.55 });
   // Buckel und Nackenfell
-  A(ball(12), shag, { bone: BQ.body, p: [0, bodyY + 0.36, 0.12], s: [0.18, 0.14, 0.2] });
-  // Zottelfell hängt wie ein Rock an den Flanken
-  for (let k = 0; k < 18; k++) {
+  L(ball(12), shag, { bone: BQ.body, p: [0, bodyY + 0.36, 0.12], s: [0.18, 0.14, 0.2] });
+  // Zottelfell hängt wie ein Rock an den Flanken (beim Blender-Körper Strähnen im Netz, ebenso die Beinzotteln)
+  for (let k = 0; !bl && k < 18; k++) {
     const a = (k / 18) * Math.PI * 2;
     A(horn3(0.24, 0.06, 5), k % 2 ? shag : fur, { bone: BQ.body, p: [Math.cos(a) * 0.28, bodyY - 0.04, -0.04 + Math.sin(a) * 0.36], r: [Math.PI + Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25] });
   }
   // Kopf mit hoher Stirnkuppel, kleinen Ohren, Augen
   const hc = [0, bodyY + 0.24, 0.54];
-  A(ball(14), fur, { bone: BQ.head, p: hc, s: [0.2, 0.26, 0.2], shade: 0.2 });
-  A(ball(12), shag, { bone: BQ.head, p: [0, hc[1] + 0.22, hc[2] - 0.03], s: [0.15, 0.14, 0.15] });
+  L(ball(14), fur, { bone: BQ.head, p: hc, s: [0.2, 0.26, 0.2], shade: 0.2 });
+  L(ball(12), shag, { bone: BQ.head, p: [0, hc[1] + 0.22, hc[2] - 0.03], s: [0.15, 0.14, 0.15] });
   for (const sx of [-1, 1]) {
     A(ball(10), shag, { bone: BQ.head, p: [sx * 0.19, hc[1] + 0.04, hc[2] - 0.06], s: [0.05, 0.1, 0.08] });
     A(ball(10), '#140c08', { bone: BQ.head, p: [sx * 0.13, hc[1] + 0.05, hc[2] + 0.16], s: [0.034, 0.026, 0.024], shine: 0.9 });
@@ -160,16 +165,16 @@ function mammoth3(b, o) {
   }
   // Rüssel (seit 12.7.1 ein weicher Schlauch statt Gliedern): hängt am Kiefer-Glied, unten leicht nach vorn eingerollt
   const tr = [[0, hc[1] - 0.02, hc[2] + 0.13], [0, hc[1] - 0.16, hc[2] + 0.22], [0, hc[1] - 0.32, hc[2] + 0.26], [0, hc[1] - 0.46, hc[2] + 0.24], [0, hc[1] - 0.55, hc[2] + 0.28], [0, hc[1] - 0.56, hc[2] + 0.35]];
-  A(tube3(tr, 0.085, 0.032, 24, 12), fur, { bone: BQ_JAW, shade: 0.2 });
+  L(tube3(tr, 0.085, 0.032, 24, 12), fur, { bone: BQ_JAW, shade: 0.2 });
   A(ball(10), darker(fur, 0.25), { bone: BQ_JAW, p: tr[tr.length - 1], s: [0.034, 0.03, 0.03] });
   // Säulenbeine mit breiten Fußplatten
   for (const [bone, sx, sz] of [[BQ.legFL, 1, 1], [BQ.legFR, -1, 1], [BQ.legBL, 1, -1], [BQ.legBR, -1, -1]]) {
     const z0 = sz > 0 ? 0.22 : -0.26;
-    seg([sx * 0.17, bodyY - 0.1, z0], [sx * 0.17, legLen * 0.45, z0], 0.11, 0.1, fur, { bone, shade: 0.2 });
-    seg([sx * 0.17, legLen * 0.45, z0], [sx * 0.17, 0.08, z0], 0.1, 0.1, shag, { bone });
+    limbBetween(L, [sx * 0.17, bodyY - 0.1, z0], [sx * 0.17, legLen * 0.45, z0], 0.11, 0.1, fur, { bone, shade: 0.2 });
+    limbBetween(L, [sx * 0.17, legLen * 0.45, z0], [sx * 0.17, 0.08, z0], 0.1, 0.1, shag, { bone });
     A(cyl3(0.11, 0.12, 0.08, 14), '#3a2e28', { bone, p: [sx * 0.17, 0.04, z0] });
     for (const dx of [-0.05, 0, 0.05]) A(sphere3(0.025, 6, 4), '#d8d0c0', { bone, p: [sx * 0.17 + dx, 0.04, z0 + 0.11] });
-    for (let k = 0; k < 4; k++) A(horn3(0.12, 0.04, 4), shag, { bone, p: [sx * 0.17 + Math.cos(k * 1.6) * 0.1, legLen * 0.7, z0 + Math.sin(k * 1.6) * 0.1], r: [Math.PI, 0, 0] });
+    for (let k = 0; !bl && k < 4; k++) A(horn3(0.12, 0.04, 4), shag, { bone, p: [sx * 0.17 + Math.cos(k * 1.6) * 0.1, legLen * 0.7, z0 + Math.sin(k * 1.6) * 0.1], r: [Math.PI, 0, 0] });
   }
   seg([0, bodyY + 0.06, -0.46], [0, bodyY - 0.2, -0.52], 0.03, 0.02, fur, { bone: BQ.tail });
   A(horn3(0.08, 0.035, 5), shag, { bone: BQ.tail, p: [0, bodyY - 0.2, -0.52], r: [Math.PI, 0, 0] });
