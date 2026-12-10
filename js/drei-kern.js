@@ -846,6 +846,17 @@ function mergeFinish(r, skinned, keepArrays) {
 // --- Einrichten --------------------------------------------------------------------------------
 
 // Zeichner für eine Zeichenfläche anlegen (beim Start und nach einem verlorenen Grafikkontext, v3CtxRebuild)
+function v3SoftShoulder() {
+  const k = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+  const ch = THREE.ShaderChunk.tonemapping_pars_fragment;
+  if (ch.indexOf(k) < 0) return;
+  THREE.ShaderChunk.tonemapping_pars_fragment = ch.replace(k, `vec3 CustomToneMapping( vec3 color ) {
+	vec3 pc = min(color, vec3(0.76)) + 0.24 * (1.0 - exp(-max(color - 0.76, 0.0) / 0.24));
+	float m = max(max(color.r, color.g), max(color.b, 0.0001));
+	float mt = min(m, 0.76) + 0.24 * (1.0 - exp(-max(m - 0.76, 0.0) / 0.24));
+	return mix(pc, color * (mt / m), 0.5);
+}`);
+}
 function v3MakeRenderer(canvas) {
   // Kantenglättung (MSAA) nur am PC und auf Bildschirmen mit niedriger Pixeldichte: auf Handys mit 2–3facher
   // Dichte sieht man kaum Treppen, die Glättung kostet dort aber viel Grafikleistung (seit 9.9)
@@ -859,6 +870,13 @@ function v3MakeRenderer(canvas) {
   // (getProgramInfoLog/getProgramParameter) – das waren im Kampf bis zu 30 % der Rechenzeit und spürbare Hänger.
   gl.debug.checkShaderErrors = false;
   gl.shadowMap.enabled = true;
+  // seit 16.12 (Grafik-Überarbeitung G3): weiche Schulter statt hartem Abschneiden. Sonne und Himmelslicht zusammen hellen
+  // Flächen auf das 1,3- bis 1,5-Fache auf; ohne Tonwertkurve brannten helle Farben (Putz, Statuen, Haut, Schnee) zu
+  // flachem Weiß aus und kräftige Farben kippten ins Grelle. Bis 0,76 bleibt alles unverändert, darüber läuft es weich
+  // gegen 1 – halb je Kanal (helle Stellen etwas entsättigt), halb über den hellsten Kanal (Farbton bleibt, z. B. warmer
+  // Sand). Wenige Rechenschritte, alle Grafikstufen.
+  v3SoftShoulder();
+  gl.toneMapping = THREE.CustomToneMapping;
   // weiche Schatten (viele Proben) nur am PC; Handys nehmen die einfache Filterung
   gl.shadowMap.type = IS_PC ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   // seit Wärme 2 (3D-Szene Niedrig): Auf „Niedrig“ schaltet v3UpdateLights das eine Punktlicht ab, wenn keine Lampe in
@@ -1133,6 +1151,9 @@ const MOOD3 = {
   // Dungeons und Riss-Dungeons: seit Version 6.1 deutlich heller, damit man Monster und Boden gut erkennt
   dungeon: { sky: '#2a2232', sun: '#f0e4ff', sunI: 0.9, hemi: '#d8d0f0', ground: '#5a4a5a', hemiI: 0.78, near: 20, far: 46 }
 };
+// seit 16.12 (G3): Himmelslicht (Hemisphäre) −14 %, Sonne +4 % – das flache Füll-Licht machte alles gleich hell, die
+// Sonne gibt die Richtung. Gilt für alle Gebiete und Instanzen (Faktoren auf MOOD3).
+const LIGHT3 = { sun: 1.04, hemi: 0.86 };
 const moodState = { sky: new THREE.Color('#a8d4ec'), sun: new THREE.Color('#fff0d4'), hemi: new THREE.Color('#e4f2ff'), ground: new THREE.Color('#6a7a48'), sunI: 0.95, hemiI: 0.62, near: 30, far: 64 };
 const _mc = new THREE.Color();
 
@@ -1176,10 +1197,10 @@ function v3UpdateMood(dt, x, y) {
     V3.camera.updateProjectionMatrix();
   }
   V3.sun.color.copy(s.sun);
-  V3.sun.intensity = s.sunI;
+  V3.sun.intensity = s.sunI * LIGHT3.sun;
   V3.hemi.color.copy(s.hemi);
   V3.hemi.groundColor.copy(s.ground);
-  V3.hemi.intensity = s.hemiI;
+  V3.hemi.intensity = s.hemiI * LIGHT3.hemi;
   // Tag und Nacht (seit 13.8, tag-nacht.js)
   if (typeof v3NightMood === 'function') v3NightMood(zone);
 }
@@ -1602,13 +1623,43 @@ const CHUNK3 = 16;
 const SUB3 = 2;
 let groundRGB = null;
 
+// seit 16.12 (Grafik-Überarbeitung G2, docs/grafik-ueberarbeitung.md): eigene 3D-Abstufung der Bodenfarben. Unter
+// Sonne und Himmelslicht (zusammen etwa das 1,4-Fache) wurde das Gras grell limettengrün und die goldene Wiese der
+// Himmelsterrassen verwaschen gelb. Jetzt: Pflanzenböden weniger satt, helle Stufen gelber und wärmer, dunkle Stufen
+// kühler (Farbton ±6°) – Variation über die Farbtemperatur statt nur über die Helligkeit. 2D bleibt unverändert
+// (GROUND_SHADES speist beide; 2D folgt erst in G10).
+const GROUND3_GRADE = {
+  0: { sat: 0.86, lum: 0.97, hue: 12 }, // Gras, Wiese, Wald, Sumpf, Nachtgras, Dünengras
+  1: { sat: 0.9, lum: 0.97, hue: 8 }, // Weg, Höhle
+  2: { sat: 1, lum: 0.97, hue: 6 }, // Sand
+  3: { sat: 0.88, lum: 0.98, hue: 0 }, // Pflaster, Steinplatten
+  4: { sat: 1, lum: 1, hue: -10 }, // Schnee, Eis: dunkle Stufen bläulicher
+  5: { sat: 0.95, lum: 1, hue: 4 } // Asche, Basalt, Kristall, dunkle Erde
+};
+const _gh = {};
 function groundColorsRGB() {
   if (groundRGB) return groundRGB;
-  groundRGB = GROUND_PALETTE.map((row) => row.map((hex) => {
+  groundRGB = GROUND_PALETTE.map((row, g) => row.map((hex, si) => {
     _c.set(hex);
+    let cls = SOIL3[g];
+    // goldenes Gras (Himmelsterrassen): satt bleiben, aber deutlich weniger hell
+    const gold = typeof GROUND.GOLDGRAS === 'number' && g === GROUND.GOLDGRAS;
+    const G = GROUND3_GRADE[cls];
+    if (G && !LIQUID.has(g)) {
+      _c.getHSL(_gh);
+      const t = row.length > 1 ? si / (row.length - 1) : 0.5;
+      const hue = _gh.h + ((0.5 - t) * G.hue) / 360;
+      _c.setHSL(((hue % 1) + 1) % 1, Math.min(1, _gh.s * (gold ? 1 : G.sat)), _gh.l * (gold ? 0.86 : G.lum));
+    }
     return [_c.r, _c.g, _c.b];
   }));
   return groundRGB;
+}
+// Bodenfarbe für 3D-Teile, die zum Boden passen sollen (Hügel am Fuß, Erdhügel der Risse)
+function ground3Hex(g, si) {
+  const row = groundColorsRGB()[g] || groundColorsRGB()[GROUND.GRASS];
+  const c = row[Math.max(0, Math.min(row.length - 1, si))];
+  return '#' + _c.setRGB(c[0], c[1], c[2]).getHexString();
 }
 
 // Bodenart für die Feinstruktur im Shader (seit 7.9): 0 Gras, 1 Weg, 2 Sand, 3 Pflaster, 4 Schnee, 5 Asche
@@ -1749,6 +1800,9 @@ function caveRock3(x, y, out) {
 
 function tileSample(x, y, out) {
   const w = game.world;
+  // seit 16.12 (G1): ov = 1, wenn die Kachel eine Auflage ist (Weg, Platz, Sand, Schnee auf anderem Grund);
+  // ur/ug/ub ist dann die Farbe des Bodens darunter (wie im 2D-Boden: unter dem Weg liegt der Boden der Zone)
+  out.ov = 0;
   // Hinter dem Rand der Map: Boden der nächsten Randkachel als ansteigende Böschung (ohne Wasser und Lava)
   const H = V3.home;
   if (H && !H.dungeon) {
@@ -1767,6 +1821,7 @@ function tileSample(x, y, out) {
     }
     if (d > 0) {
       tileSample(Math.max(H.x0, Math.min(H.x1 - 1, x)), Math.max(H.y0, Math.min(H.y1 - 1, y)), out);
+      out.ov = 0;
       out.h = bermH3(d);
       out.wet = 0;
       out.hot = 0;
@@ -1818,22 +1873,32 @@ function tileSample(x, y, out) {
   const c = pal[g][g === GROUND.PATH || g === GROUND.PLAZA || g === GROUND.FLAGSTONE ? Math.min(7, (w.shade[i] >> 6) + 3) : w.shade[i] >> 5];
   out.r = c[0]; out.g = c[1]; out.b = c[2];
   out.soil = SOIL3[g] == null ? -1 : SOIL3[g];
+  if (out.soil >= 1 && out.soil <= 4) {
+    const zg = GROUND[ZONES[w.zoneIdx[i]].ground];
+    if (zg != null && zg !== g && pal[zg] && !LIQUID.has(zg)) {
+      const u = pal[zg][w.shade[i] >> 5];
+      out.ov = 1;
+      out.ur = u[0]; out.ug = u[1]; out.ub = u[2];
+    }
+  }
   // seit 15.20: Waldboden im dichten Wald der Kartenformen (Dunkelwald, Aschewald) – unter dem geschlossenen
   // Kronendach dunkel, zum Waldrand hin heller
   const dn = typeof formDense3 === 'function' ? formDense3(i) : 0;
   if (dn) {
     const k = dn === 1 ? 0.55 : dn === 2 ? 0.66 : 0.84;
     out.r *= k * 0.96; out.g *= k; out.b *= k * 0.9;
+    if (out.ov) { out.ur *= k * 0.96; out.ug *= k; out.ub *= k * 0.9; }
   }
   return out;
 }
 
 // Bodenstruktur als gemalte Texturen (seit 7.9 je Kanal ein Muster) und Pflastersteine.
-// Feinstruktur, 256 × 256, direkt in ein Feld gemalt (ohne Zeichenfläche, darum schnell und ohne Nähte):
-//   r: feines Rauschen (Grasflecken, Kiesel; wie bis 7.8)
-//   g: Grasstriche, hell und dunkel
-//   b: Kies (helle Punkte) und Trittspuren (dunkle Sohlen) für Wege
-//   a: Risse (dunkle Linien) für Asche und Glitzerpunkte (hell) für Schnee
+// Feinstruktur, 256 × 256, direkt in ein Feld gemalt (ohne Zeichenfläche, darum schnell und ohne Nähte).
+// Seit 16.12 (Grafik-Überarbeitung G1) klare Formen statt weicher Flecken:
+//   r: Farbtupfer in drei Tonstufen mit klarer Kante (Pinselrichtung)
+//   g: Grasbüschel (dunkler Ansatz, helle Spitze)
+//   b: Kiesel in Gruppen mit Licht- und Schattenseite, dazu Trittspuren (dunkle Sohlen) für Wege
+//   a: Risse verschiedener Breite mit Lücken, helle Splitter (Asche, Basalt) und Glitzerpunkte (Schnee)
 // Dazu ein weiches Großrauschen (64 × 64) für Farbflecken über viele Kacheln.
 let groundTex = null;
 const GTEX3 = 256;
@@ -1880,89 +1945,157 @@ function groundTextures() {
   const N = GTEX3;
   const f = new Float32Array(N * N * 4).fill(128);
   const rnd = mulberry32(99);
-  for (let i = 0; i < 900; i++) {
-    const v = 100 + Math.floor(rnd() * 60);
-    const s = 1 + rnd() * 3;
-    texBlot(f, 0, rnd() * N, rnd() * N, s * 2, s * 1.2, rnd() * 3, v, 0.5);
+  // seit 16.12 (Grafik-Überarbeitung G1, docs/grafik-ueberarbeitung.md): gemalt statt gerechnet. Vorher weiche Flecken,
+  // gleich verteilte Striche und ein Gitter aus gleich großen Risszellen – auf großen Flächen las sich das wie ein
+  // Rauschfilter. Jetzt klare Formen in wenigen Tonstufen, wie mit dem Pinsel gesetzt.
+  // r: Farbtupfer in drei Stufen (96, 128, 160) mit klarer Kante, länglich in einer gemeinsamen Pinselrichtung (± 25°)
+  const brush = -0.35;
+  for (let i = 0; i < 760; i++) {
+    const v = rnd() < 0.5 ? (rnd() < 0.6 ? 96 : 112) : rnd() < 0.6 ? 160 : 144;
+    const len = 3 + rnd() * 7;
+    texBlot(f, 0, rnd() * N, rnd() * N, len, len * (0.35 + rnd() * 0.25), brush + (rnd() - 0.5) * 0.9, v, 1);
   }
+  // ein Teil der Tupfer wieder neutral übermalt: so entstehen ruhige Stellen zwischen den Gruppen
+  for (let i = 0; i < 160; i++) {
+    const len = 6 + rnd() * 10;
+    texBlot(f, 0, rnd() * N, rnd() * N, len, len * 0.55, brush + (rnd() - 0.5) * 0.6, 128, 1);
+  }
+  // Pflaster: Steine verschieden breit, leicht versetzt, Lichtkante rechts unten, Schattenkante links oben (Sonne)
   const cob = newCanvas(128, 128);
   const cx = cob.getContext('2d');
-  cx.fillStyle = '#5c5c5c';
+  cx.fillStyle = '#585858';
   cx.fillRect(0, 0, 128, 128);
   for (let row = 0; row < 8; row++) {
-    for (let col = 0; col < 8; col++) {
-      const ox = col * 16 + (row % 2) * 8;
-      const oy = row * 16;
-      const v = 150 + Math.floor(rnd() * 50);
-      for (const sx of [0, -128]) {
+    // Breiten so strecken, dass die Reihe genau 128 Bildpunkte lang ist (nahtlos kachelbar)
+    const ws = [];
+    let sum = 0;
+    while (sum < 120) {
+      const w0 = 12 + rnd() * 7;
+      ws.push(w0);
+      sum += w0;
+    }
+    let x = (row % 2) * 7 - 4 + rnd() * 3;
+    for (const w0 of ws) {
+      const sw = (w0 * 128) / sum;
+      const oy = row * 16 + (rnd() - 0.5) * 1.4;
+      const v = 140 + Math.floor(rnd() * 60);
+      const rr = 3 + rnd() * 2.5;
+      for (const sx of [0, -128, 128]) {
+        const bx = x + sx + 1.3;
+        const by = oy + 1.3;
+        const bw = sw - 2.4;
+        cx.fillStyle = `rgb(${v - 34},${v - 34},${v - 34})`;
+        cx.beginPath();
+        cx.roundRect(bx, by, bw, 13.4, rr);
+        cx.fill();
         cx.fillStyle = `rgb(${v},${v},${v})`;
         cx.beginPath();
-        cx.roundRect(ox + sx + 1.2, oy + 1.2, 13.6, 13.6, 4.5);
+        cx.roundRect(bx + 0.9, by + 0.9, bw - 0.9, 12.5, rr);
         cx.fill();
-        cx.fillStyle = 'rgba(255,255,255,0.18)';
-        cx.fillRect(ox + sx + 4, oy + 3, 7, 2);
+        cx.fillStyle = `rgba(255,255,255,0.16)`;
+        cx.beginPath();
+        cx.roundRect(bx + 3, by + 8.6, bw - 5, 2.4, 1.2);
+        cx.fill();
       }
+      x += sw;
     }
   }
   const r2 = mulberry32(7);
-  for (let i = 0; i < 1500; i++) {
-    const px = r2() * N;
-    const py = r2() * N;
-    const a = -Math.PI / 2 + (r2() - 0.5) * 1.2;
-    const len = 3 + r2() * 5;
-    const v = r2() < 0.55 ? 160 + Math.floor(r2() * 60) : 60 + Math.floor(r2() * 40);
-    texLine(f, 1, px, py, px + Math.cos(a) * len, py + Math.sin(a) * len, 1 + r2() * 0.8, v);
+  // g: Grasbüschel – 3 bis 5 Halme fächern von einem Ansatz, dunkler Ansatz, helle Spitze; die Halme zeigen im Bild
+  // nach oben (vom Betrachter weg), leicht im Wind geneigt. Dazwischen bleibt Platz (keine gleichmäßige Fläche).
+  for (let t = 0; t < 520; t++) {
+    const bx = r2() * N;
+    const by = r2() * N;
+    const n = 3 + Math.floor(r2() * 3);
+    const lean = 0.18 + (r2() - 0.5) * 0.3;
+    const big = 0.75 + r2() * 0.6;
+    for (let k = 0; k < n; k++) {
+      const a = -Math.PI / 2 + lean + (k / (n - 1) - 0.5) * (0.7 + r2() * 0.4);
+      const len = (4 + r2() * 5) * big;
+      const mx = bx + Math.cos(a) * len * 0.45;
+      const my = by + Math.sin(a) * len * 0.45;
+      texLine(f, 1, bx, by, mx, my, 1.35, 78 + Math.floor(r2() * 18));
+      texLine(f, 1, mx, my, bx + Math.cos(a) * len, by + Math.sin(a) * len, 0.95, 176 + Math.floor(r2() * 44));
+    }
   }
-  // Trittspuren: kurze Fährten aus abwechselnd linken und rechten Sohlen
+  // b: Kiesel in Gruppen (Schatten links oben, Körper, Lichtpunkt rechts unten) und wenige Trittspuren
   for (let t = 0; t < 16; t++) {
     let px = r2() * N;
     let py = r2() * N;
     const a = r2() * Math.PI * 2;
     for (let k = 0; k < 4; k++) {
       const side = k % 2 ? 1 : -1;
-      texBlot(f, 2, px - Math.sin(a) * side * 4, py + Math.cos(a) * side * 4, 6, 3.4, a, 70 + Math.floor(r2() * 25), 1);
+      texBlot(f, 2, px - Math.sin(a) * side * 4, py + Math.cos(a) * side * 4, 5.5, 3.1, a, 74 + Math.floor(r2() * 22), 0.9);
       px += Math.cos(a) * 15;
       py += Math.sin(a) * 15;
     }
   }
-  for (let i = 0; i < 650; i++) {
-    const px = r2() * N;
-    const py = r2() * N;
-    const s = 0.8 + r2() * 1.8;
-    const v = 170 + Math.floor(r2() * 70);
-    texBlot(f, 2, px + 0.5, py + 0.8, s, s * 0.75, 0, 100, 1);
-    texBlot(f, 2, px, py, s, s * 0.75, 0, v, 1);
+  for (let g = 0; g < 70; g++) {
+    const gx = r2() * N;
+    const gy = r2() * N;
+    const n = 3 + Math.floor(r2() * 9);
+    for (let i = 0; i < n; i++) {
+      const px = gx + (r2() - 0.5) * 22;
+      const py = gy + (r2() - 0.5) * 22;
+      const s = 0.9 + r2() * 2.2;
+      const a = r2() * Math.PI;
+      texBlot(f, 2, px - s * 0.45, py - s * 0.5, s * 1.05, s * 0.8, a, 84, 1);
+      texBlot(f, 2, px, py, s, s * 0.74, a, 160 + Math.floor(r2() * 46), 1);
+      texBlot(f, 2, px + s * 0.3, py + s * 0.28, s * 0.42, s * 0.32, a, 236, 1);
+    }
   }
-  // Risse: Kanten zwischen unregelmäßigen Zellen (je Zelle eines 6 × 6-Gitters ein Punkt; geprüft werden
-  // nur die Nachbarzellen), dazu helle Glitzerpunkte
-  const G = 6;
+  // a: Risse für Asche, Basalt und dunkle Erde – Zellen eines 9 × 9-Gitters, aber jede Kante eigen: verschieden breit,
+  // ein gutes Viertel fehlt ganz (blinde Enden), dazu helle kantige Splitter und wenige Glitzerpunkte für Schnee
+  const G = 9;
   const cell = N / G;
-  const seeds = Array.from({ length: G * G }, (_, k) => [((k % G) + 0.15 + r2() * 0.7) * cell, (Math.floor(k / G) + 0.15 + r2() * 0.7) * cell]);
+  const seeds = Array.from({ length: G * G }, (_, k) => [((k % G) + 0.1 + r2() * 0.8) * cell, (Math.floor(k / G) + 0.1 + r2() * 0.8) * cell]);
+  const pairH = (p, q) => {
+    const a = Math.min(p, q);
+    const b = Math.max(p, q);
+    let h = (a * 374761393 + b * 668265263) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    return (h % 1000) / 1000;
+  };
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       let d1 = 1e9;
       let d2 = 1e9;
+      let i1 = 0;
+      let i2 = 0;
       const gx = Math.floor(x / cell);
       const gy = Math.floor(y / cell);
       for (let oy = -1; oy <= 1; oy++) {
         for (let ox = -1; ox <= 1; ox++) {
-          const s = seeds[((gy + oy + G) % G) * G + ((gx + ox + G) % G)];
+          const si = ((gy + oy + G) % G) * G + ((gx + ox + G) % G);
+          const s = seeds[si];
           let dx = Math.abs(x - s[0]);
           let dy = Math.abs(y - s[1]);
           if (dx > N / 2) dx = N - dx;
           if (dy > N / 2) dy = N - dy;
           const d = dx * dx + dy * dy;
           if (d < d1) {
-            d2 = d1;
-            d1 = d;
-          } else if (d < d2) d2 = d;
+            d2 = d1; i2 = i1;
+            d1 = d; i1 = si;
+          } else if (d < d2) {
+            d2 = d; i2 = si;
+          }
         }
       }
-      const e = Math.sqrt(d2) - Math.sqrt(d1) + (f[(y * N + x) * 4] - 128) * 0.04;
-      f[(y * N + x) * 4 + 3] = e < 1.1 ? 50 : e < 2.2 ? 100 : 128;
+      const h = pairH(i1, i2);
+      const e = Math.sqrt(d2) - Math.sqrt(d1) + (f[(y * N + x) * 4] - 128) * 0.02;
+      const wd = 0.5 + h * 1.9;
+      const k = (y * N + x) * 4 + 3;
+      if (h < 0.27) f[k] = 128;
+      else f[k] = e < wd * 0.55 ? 40 : e < wd ? 86 : 128;
     }
   }
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < 260; i++) {
+    const px = r2() * N;
+    const py = r2() * N;
+    const s = 0.8 + r2() * 1.6;
+    texBlot(f, 3, px, py, s * 1.4, s * 0.7, r2() * Math.PI, 172, 1);
+  }
+  for (let i = 0; i < 420; i++) {
     const k = (Math.floor(r2() * (N - 1)) * N + Math.floor(r2() * (N - 1))) * 4 + 3;
     for (const o of [0, 4, N * 4, N * 4 + 4]) if (f[k + o] === 128) f[k + o] = 255;
   }
@@ -1972,7 +2105,8 @@ function groundTextures() {
   detail.generateMipmaps = true;
   detail.minFilter = THREE.LinearMipmapLinearFilter;
   detail.magFilter = THREE.LinearFilter;
-  // Großrauschen: zwei Lagen weich verblendeter Zufallswerte, nahtlos kachelbar
+  // Großrauschen: zwei Lagen weich verblendeter Zufallswerte, nahtlos kachelbar. Der Shader stuft es seit 16.12 in
+  // drei Flächen mit klarer Kante (hell = wärmer, dunkel = kühler) statt es weich zu verrechnen.
   const M = 64;
   const macroData = new Uint8Array(M * M * 4);
   const lattice = (n) => {
@@ -2056,7 +2190,7 @@ function groundVertex3(sh, tex) {
   sh.uniforms.uCut = CUT3_UNIFORMS.uCut;
   sh.uniforms.uCutP = CUT3_UNIFORMS.uCutP;
   sh.vertexShader = sh.vertexShader
-    .replace('void main() {', 'attribute vec4 soil;\nattribute vec3 soil2;\nvarying vec4 vSoil;\nvarying vec3 vSoil2;\nvarying vec3 vGW;\nuniform vec4 uCut;\nuniform vec4 uCutP;\nvoid main() {')
+    .replace('void main() {', 'attribute vec4 soil;\nattribute vec3 soil2;\nattribute vec3 under;\nvarying vec4 vSoil;\nvarying vec3 vSoil2;\nvarying vec3 vUnder;\nvarying vec3 vGW;\nuniform vec4 uCut;\nuniform vec4 uCutP;\nvoid main() {')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
 	if (uCutP.x > 0.0 && transformed.y > 0.14) {
 		vec2 cRel = (modelMatrix * vec4(transformed, 1.0)).xz - uCut.xy;
@@ -2068,9 +2202,10 @@ function groundVertex3(sh, tex) {
 	}
 	vSoil = soil;
 	vSoil2 = soil2;
+	vUnder = under;
 	vGW = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
 }
-const GROUND3_FRAG_HEAD = 'uniform sampler2D tNoise;\nuniform sampler2D tCobble;\nuniform sampler2D tMacro;\nvarying vec4 vSoil;\nvarying vec3 vSoil2;\nvarying vec3 vGW;\nvoid main() {';
+const GROUND3_FRAG_HEAD = 'uniform sampler2D tNoise;\nuniform sampler2D tCobble;\nuniform sampler2D tMacro;\nvarying vec4 vSoil;\nvarying vec3 vSoil2;\nvarying vec3 vUnder;\nvarying vec3 vGW;\nvoid main() {';
 function groundMat() {
   return mat3('ground', () => {
     const tex = groundTextures();
@@ -2083,22 +2218,45 @@ function groundMat() {
 	vec4 d1 = texture2D(tNoise, vGW.xz * 0.21);
 	vec4 d2 = texture2D(tNoise, vGW.xz * 0.053);
 	float mac = texture2D(tMacro, vGW.xz * 0.011).r;
-	float nz = d1.r * 0.6 + d2.r * 0.4;
-	diffuseColor.rgb *= 0.86 + nz * 0.28;
-	diffuseColor.rgb *= mix(vec3(0.86, 0.91, 0.92), vec3(1.1, 1.07, 0.95), mac);
-	diffuseColor.rgb *= 1.0 + (d1.g - 0.5) * 0.4 * vSoil.x;
-	float pebble = max(d1.b - 0.5, 0.0) * 2.0;
-	float tread = max(0.5 - d1.b, 0.0) * 2.0 * smoothstep(0.35, 0.65, d2.r + mac * 0.3);
-	diffuseColor.rgb *= 1.0 + (pebble * 0.4 - tread * 0.32) * vSoil.y;
-	float rip = sin(dot(vGW.xz, vec2(2.4, 5.1)) + d2.r * 7.0 + mac * 10.0);
-	diffuseColor.rgb *= 1.0 + rip * 0.075 * vSoil.z;
-	diffuseColor.rgb *= 1.0 - max(0.5 - d1.a, 0.0) * (0.3 + 0.6 * d2.r) * vSoil2.y;
-	diffuseColor.rgb *= 1.0 - 0.26 * vSoil2.x;
+	float ow = clamp(vSoil.y + vSoil.z + vSoil.w + vSoil2.x, 0.0, 1.0);
+	float en = (d2.r - 0.5) * 0.3 + (d1.r - 0.5) * 0.12 + (mac - 0.5) * 0.22;
+	float ot = smoothstep(0.45, 0.55, ow + en);
+	float orim = smoothstep(0.27, 0.45, ow + en) * (1.0 - ot);
+	vec3 otop = clamp(vUnder + (diffuseColor.rgb - vUnder) / max(ow, 0.15), 0.0, 1.0);
+	diffuseColor.rgb = mix(vUnder * (1.0 - 0.14 * orim), otop, ot);
+	float oinv = ot / max(ow, 0.001);
+	float bk = (1.0 - ot) / max(1.0 - ow, 0.001);
+	float sGrass = clamp(vSoil.x * bk, 0.0, 1.0);
+	float sAsh = clamp(vSoil2.y * bk, 0.0, 1.0);
+	float sPath = clamp(vSoil.y * oinv, 0.0, 1.0);
+	float sSand = clamp(vSoil.z * oinv, 0.0, 1.0);
+	float sPlaza = clamp(vSoil.w * oinv, 0.0, 1.0);
+	float sSnow = clamp(vSoil2.x * oinv, 0.0, 1.0);
+	float dab = (d1.r - 0.5) * 0.6 + (d2.r - 0.5) * 0.5;
+	diffuseColor.rgb *= vec3(1.0) + dab * vec3(0.85, 0.7, 0.36);
+	float mq = mac + (d2.r - 0.5) * 0.16;
+	float ms = smoothstep(0.38, 0.45, mq) * 0.5 + smoothstep(0.6, 0.67, mq) * 0.5;
+	diffuseColor.rgb *= mix(vec3(0.9, 0.93, 0.96), vec3(1.06, 1.04, 0.95), ms);
+	float gr = (d1.g - 0.5) + (d2.g - 0.5) * 0.45;
+	diffuseColor.rgb *= vec3(1.0) + gr * vec3(0.5, 0.42, 0.22) * sGrass;
+	float pebble = max(d1.b - 0.5, 0.0) * 2.0 + max(d2.b - 0.62, 0.0) * 1.4;
+	float pdark = max(0.5 - d1.b, 0.0) * 2.0;
+	diffuseColor.rgb *= vec3(1.0) + (pebble * vec3(0.3, 0.28, 0.22) - pdark * vec3(0.3, 0.31, 0.26)) * sPath;
+	float rp = fract(dot(vGW.xz, vec2(0.55, 1.2)) + d2.r * 0.8 + mac * 7.0);
+	float crest = smoothstep(0.55, 0.66, rp) * (1.0 - smoothstep(0.7, 0.74, rp));
+	float lee = smoothstep(0.74, 0.78, rp) * (1.0 - smoothstep(0.84, 0.98, rp));
+	float brk = smoothstep(0.42, 0.5, d2.r * 0.7 + mac * 0.5 + d1.r * 0.15);
+	diffuseColor.rgb *= vec3(1.0) + (crest * vec3(0.1, 0.09, 0.05) - lee * vec3(0.1, 0.11, 0.06)) * brk * sSand;
+	float ckm = smoothstep(0.3, 0.62, mac + (d2.r - 0.5) * 0.3);
+	float ck = min(1.0, smoothstep(0.45, 0.22, d1.a) * (0.35 + 0.4 * ckm) + smoothstep(0.45, 0.22, d2.a) * (0.2 + 0.8 * ckm));
+	float chip = smoothstep(0.62, 0.7, d1.a) * (1.0 - step(0.99, d1.a));
+	diffuseColor.rgb *= vec3(1.0) - ck * vec3(0.42, 0.44, 0.36) * sAsh + chip * 0.16 * sAsh;
+	diffuseColor.rgb *= 1.0 - 0.26 * sSnow;
 	float cb = texture2D(tCobble, vGW.xz * 0.5).r;
-	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.62 + cb * 0.62), smoothstep(0.35, 0.75, vSoil.w));`)
+	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.62 + cb * 0.62), sPlaza);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-	float spark = max(d1.a - 0.5, 0.0) * 2.0 * smoothstep(0.2, 0.6, fract(dot(vGW.xz, vec2(1.7, 2.9)) + dot(normalize(vViewPosition), vec3(6.0, 9.0, 4.0))));
-	totalEmissiveRadiance += spark * vSoil2.x * 1.2;
+	float spark = max(d1.a - 0.5, 0.0) * 2.0 * step(0.99, d1.a) * smoothstep(0.2, 0.6, fract(dot(vGW.xz, vec2(1.7, 2.9)) + dot(normalize(vViewPosition), vec3(6.0, 9.0, 4.0))));
+	totalEmissiveRadiance += spark * sSnow * 1.2;
 	totalEmissiveRadiance += vec3(1.0, 0.34, 0.07) * vSoil2.z * vSoil2.z * (0.3 + 0.16 * d2.g);`);
     };
     m.customProgramCacheKey = () => 'ground';
@@ -2130,11 +2288,19 @@ function groundLowMat(fade) {
 	vec4 d1 = texture2D(tNoise, vGW.xz * 0.21);
 	float mac = texture2D(tMacro, vGW.xz * 0.011).r;
 	float cb = texture2D(tCobble, vGW.xz * 0.5).r;
-	float tread = max(0.5 - d1.b, 0.0) * 2.0 * smoothstep(0.35, 0.65, mac * 1.3);
-	diffuseColor.rgb *= (0.86 + (d1.r * 0.6 + mac * 0.4) * 0.28) * mix(vec3(0.86, 0.91, 0.92), vec3(1.1, 1.07, 0.95), mac)
-		* (1.0 + (d1.g - 0.5) * 0.4 * vSoil.x) * (1.0 + (max(d1.b - 0.5, 0.0) * 0.8 - tread * 0.32) * vSoil.y)
-		* (1.0 - max(0.5 - d1.a, 0.0) * (0.3 + 0.6 * mac) * vSoil2.y) * (1.0 - 0.26 * vSoil2.x);
-	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.62 + cb * 0.62), smoothstep(0.35, 0.75, vSoil.w));`)
+	float ow = clamp(vSoil.y + vSoil.z + vSoil.w + vSoil2.x, 0.0, 1.0);
+	float en = (d1.r - 0.5) * 0.24 + (mac - 0.5) * 0.3;
+	float ot = smoothstep(0.45, 0.55, ow + en);
+	float orim = smoothstep(0.27, 0.45, ow + en) * (1.0 - ot);
+	diffuseColor.rgb = mix(vUnder * (1.0 - 0.14 * orim), clamp(vUnder + (diffuseColor.rgb - vUnder) / max(ow, 0.15), 0.0, 1.0), ot);
+	float oinv = ot / max(ow, 0.001);
+	float bk = (1.0 - ot) / max(1.0 - ow, 0.001);
+	float ms = smoothstep(0.38, 0.45, mac) * 0.5 + smoothstep(0.6, 0.67, mac) * 0.5;
+	diffuseColor.rgb *= (vec3(1.0) + (d1.r - 0.5) * vec3(0.95, 0.8, 0.4)) * mix(vec3(0.9, 0.93, 0.96), vec3(1.06, 1.04, 0.95), ms)
+		* (vec3(1.0) + (d1.g - 0.5) * vec3(0.5, 0.42, 0.22) * clamp(vSoil.x * bk, 0.0, 1.0))
+		* (1.0 + (max(d1.b - 0.5, 0.0) * 0.6 - max(0.5 - d1.b, 0.0) * 0.6) * clamp(vSoil.y * oinv, 0.0, 1.0))
+		* (1.0 - smoothstep(0.45, 0.22, d1.a) * (0.2 + 0.25 * smoothstep(0.3, 0.62, mac)) * clamp(vSoil2.y * bk, 0.0, 1.0)) * (1.0 - 0.26 * clamp(vSoil2.x * oinv, 0.0, 1.0));
+	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.62 + cb * 0.62), clamp(vSoil.w * oinv, 0.0, 1.0));`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 	totalEmissiveRadiance += vec3(1.0, 0.34, 0.07) * vSoil2.z * vSoil2.z * (0.3 + 0.16 * mac);`);
     };
@@ -2158,6 +2324,7 @@ function v3WarmGround() {
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -50, 0, 0.01, -50, 0, 0, -50, 0.01]), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array([0, 127, 0, 0, 127, 0, 0, 127, 0]), 3, true));
   g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(9), 3, true));
+  g.setAttribute('under', new THREE.BufferAttribute(new Uint8Array(9), 3, true));
   g.setAttribute('soil', new THREE.BufferAttribute(new Uint8Array(12), 4, true));
   g.setAttribute('soil2', new THREE.BufferAttribute(new Uint8Array(9), 3, true));
   const meshes = [groundLowMat(false), groundLowMat(true)].map((mat) => {
@@ -2452,12 +2619,17 @@ function* terrainJob(cx, cy) {
   const ts = Array.from({ length: 6 }, () => new Float32Array(span * span));
   const tw = new Float32Array(span * span);
   const tl = new Float32Array(span * span);
+  // seit 16.12 (G1): Farbe des Bodens unter Weg, Platz, Sand und Schnee (sonst die Kachelfarbe selbst)
+  const ur = new Float32Array(span * span);
+  const ug = new Float32Array(span * span);
+  const ub = new Float32Array(span * span);
   const tmp = {};
   for (let ty = 0; ty < span; ty++) {
     for (let tx = 0; tx < span; tx++) {
       tileSample(x0 + tx - 1, y0 + ty - 1, tmp);
       const k = ty * span + tx;
       tr[k] = tmp.r; tg[k] = tmp.g; tb[k] = tmp.b; th[k] = tmp.h; tw[k] = tmp.wet; tl[k] = tmp.hot;
+      if (tmp.ov) { ur[k] = tmp.ur; ug[k] = tmp.ug; ub[k] = tmp.ub; } else { ur[k] = tmp.r; ug[k] = tmp.g; ub[k] = tmp.b; }
       if (tmp.soil >= 0) ts[tmp.soil][k] = 1;
     }
   }
@@ -2469,8 +2641,18 @@ function* terrainJob(cx, cy) {
   const tIdx = (tx, ty) => (Math.max(y0 - 1, Math.min(y0 + CHUNK3, ty)) - y0 + 1) * span + (Math.max(x0 - 1, Math.min(x0 + CHUNK3, tx)) - x0 + 1);
   const pos = new Float32Array(n * n * 3);
   const col = new Uint8Array(n * n * 3);
+  const und = new Uint8Array(n * n * 3);
   const soil = new Uint8Array(n * n * 4);
   const soil2 = new Uint8Array(n * n * 3); // Schnee, Asche, seit 13.85 Hitze am Lavaufer (Glühen im Boden)
+  // seit 16.12 (G1): Farbe, Grund und Bodenart je Ecke aus vier versetzten Proben gemittelt (etwa eine Kachel breit).
+  // Der Shader schneidet die Übergänge danach scharf; ohne die Mittelung folgten die Kanten als Treppe dem Kachelraster.
+  const sIdx = new Int32Array(16);
+  const sW = new Float32Array(16);
+  const smix = (arr) => {
+    let t = 0;
+    for (let k = 0; k < 16; k++) t += arr[sIdx[k]] * sW[k];
+    return t;
+  };
   let rowT = performance.now();
   for (let j = -1; j <= n; j++) {
     for (let i = -1; i <= n; i++) {
@@ -2496,6 +2678,19 @@ function* terrainJob(cx, cy) {
       hgt[(j + 1) * m + (i + 1)] = h;
       if (i < 0 || j < 0 || i >= n || j >= n) continue;
       const v = j * n + i;
+      let q = 0;
+      for (let o = 0; o < 4; o++) {
+        const sfx = vx + (o & 1 ? 0.38 : -0.38) - 0.5;
+        const sfy = vy + (o & 2 ? 0.38 : -0.38) - 0.5;
+        const sx = Math.floor(sfx);
+        const sy = Math.floor(sfy);
+        const bx = sfx - sx;
+        const by = sfy - sy;
+        sIdx[q] = tIdx(sx, sy); sW[q++] = (1 - bx) * (1 - by) * 0.25;
+        sIdx[q] = tIdx(sx + 1, sy); sW[q++] = bx * (1 - by) * 0.25;
+        sIdx[q] = tIdx(sx, sy + 1); sW[q++] = (1 - bx) * by * 0.25;
+        sIdx[q] = tIdx(sx + 1, sy + 1); sW[q++] = bx * by * 0.25;
+      }
       pos[v * 3] = vx;
       pos[v * 3 + 1] = h;
       pos[v * 3 + 2] = vy;
@@ -2517,15 +2712,18 @@ function* terrainJob(cx, cy) {
       // Ufer: nasser Boden ist dunkler und etwas kühler, neben Lava verkohlt er
       const wet = Math.max(0, Math.min(1, (mix(tw) - 0.18) * 3));
       const hot = Math.max(0, Math.min(1, (mix(tl) - 0.12) * 2.2));
-      const cr = mix(tr) * lift * (1 - dark) * (1 - wet * 0.34) * (1 - hot * 0.3);
-      const cg = mix(tg) * lift * (1 - dark * 0.95) * (1 - wet * 0.3) * (1 - hot * 0.5);
-      const cb = mix(tb) * lift * (1 - dark * 0.7) * (1 - wet * 0.18) * (1 - hot * 0.55);
-      col[v * 3] = Math.min(255, cr * 255);
-      col[v * 3 + 1] = Math.min(255, cg * 255);
-      col[v * 3 + 2] = Math.min(255, cb * 255);
-      for (let c = 0; c < 4; c++) soil[v * 4 + c] = Math.round(mix(ts[c]) * 255);
-      soil2[v * 3] = Math.round(mix(ts[4]) * 255);
-      soil2[v * 3 + 1] = Math.round(mix(ts[5]) * 255);
+      const fr = lift * (1 - dark) * (1 - wet * 0.34) * (1 - hot * 0.3);
+      const fg = lift * (1 - dark * 0.95) * (1 - wet * 0.3) * (1 - hot * 0.5);
+      const fb = lift * (1 - dark * 0.7) * (1 - wet * 0.18) * (1 - hot * 0.55);
+      col[v * 3] = Math.min(255, smix(tr) * fr * 255);
+      col[v * 3 + 1] = Math.min(255, smix(tg) * fg * 255);
+      col[v * 3 + 2] = Math.min(255, smix(tb) * fb * 255);
+      und[v * 3] = Math.min(255, smix(ur) * fr * 255);
+      und[v * 3 + 1] = Math.min(255, smix(ug) * fg * 255);
+      und[v * 3 + 2] = Math.min(255, smix(ub) * fb * 255);
+      for (let c = 0; c < 4; c++) soil[v * 4 + c] = Math.round(smix(ts[c]) * 255);
+      soil2[v * 3] = Math.round(smix(ts[4]) * 255);
+      soil2[v * 3 + 1] = Math.round(smix(ts[5]) * 255);
       soil2[v * 3 + 2] = Math.round(hot * 255);
     }
     // seit 14.38 nach Rechenzeit statt alle sechs Reihen (auf langsamen Geräten dauerten sechs Reihen zu lang)
@@ -2564,6 +2762,7 @@ function* terrainJob(cx, cy) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  g.setAttribute('under', new THREE.BufferAttribute(und, 3, true));
   g.setAttribute('soil', new THREE.BufferAttribute(soil, 4, true));
   g.setAttribute('soil2', new THREE.BufferAttribute(soil2, 3, true));
   g.setIndex(new THREE.BufferAttribute(idx, 1));

@@ -2396,7 +2396,8 @@ const DECO_COLORS = {
 function decoSoil(style) {
   const z = ZONES.find((zz) => zz.id === style);
   const g = z && GROUND[z.ground] != null ? GROUND[z.ground] : GROUND.GRASS;
-  return GROUND_PALETTE[g][4];
+  // seit 16.12: dieselbe 3D-Abstufung wie der Boden (groundColorsRGB), sonst stach der Hügel grell aus dem Boden
+  return ground3Hex(g, 4);
 }
 
 // Größe je Art beim Setzen: die Vorlagen bleiben in Kachelmaß (Prüfung: nichts unter dem Boden, nichts über

@@ -4833,7 +4833,7 @@ function buildRift3(b, d, ground) {
   const rnd = mulberry32(17 + d.id.length * 31 + d.id.charCodeAt(0));
   // Erdhügel; oben die Farbe des Bodens ringsum (Gras, Schnee, Sand, Asche)
   // (dunkler als die Bodenfarbe: die Zeichentrick-Beleuchtung hellt Oberseiten stärker auf als der Boden-Shader)
-  const turf = darker(GROUND_PALETTE[ground] ? GROUND_PALETTE[ground][2] : '#5a8a3a', 0.16);
+  const turf = darker(GROUND_PALETTE[ground] ? ground3Hex(ground, 2) : '#5a8a3a', 0.16);
   A(lathe3('riftmound3', [[0.98, -0.02], [0.92, 0.05], [0.8, 0.11], [0.5, 0.16], [0, 0.17]], 22), '#5a4434', { top: turf, topK: 0.9, shade: 0.15, ao: 0, noShadow: true });
   // Steinring: 9 glatte Steine und der Schlussstein oben, unten drei schwere Sockelsteine im Hügel
   for (let i = 1; i < 10; i++) {
