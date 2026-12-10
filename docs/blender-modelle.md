@@ -39,6 +39,15 @@ hinten an der Keule. Die Gelenke passen zu `beast3`, deshalb sitzen Pfoten, Ohre
 Mähnen und Schmuck weiter an ihrer Stelle. Rumpfbreite und Rückenlinie bleiben nah an den alten Maßen, damit Tupfen,
 Rippen, Sattel, Rückenzacken und Halskrausen weiter aufliegen. Die Katzen behalten den Körper aus 16.22.
 
+Seit 16.24 baut `wolf3` (`js/drei-wolf.js`) die Hundeartigen ganz ohne die Code-Teile von `beast3`. `wolf.py` schreibt
+dafür ein Skelett mit 27 Knochen mit (`x.skelett`: Ruheposition und Elternknochen, dazu `x.anker` und `x.gelenke`),
+und jede Ecke der Hülle hängt mit Gewichten an bis zu vier Knochen: Läufe mit Oberarm, Unterarm und Pfote bzw.
+Oberschenkel, Unterschenkel und Pfote, Hals, Kopf, Kiefer, Rute in drei Gliedern, Ohren, Lider und Brustkorb. Dazu
+kommen drei Teilmodelle: `wolfauge` (mandelförmige Scheibe mit Iris, Ring, Pupille und Lidrand als Masken),
+`wolfkiefer` und `wolfschatten` (eine gröbere Fassung der Hülle, `Feld.netz(weitere=…)`). Farbmasken: Sattel, Mähne,
+Bauch, Schnauze, Gesicht, Socken, Ohren, Rutenspitze. Die Arten verformt `wolf3` beim Laden (Schnauze, Ohren, Rute,
+Mähne); den Gang rechnet `wolfAnim3` mit Zwei-Knochen-IK aus festen Pfotenpunkten.
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13), für `Feld` zusätzlich
@@ -76,7 +85,8 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
   Stationen und Läufen des alten Modells. Welcher Körper passt, wählt `beast3` nach Statur (schlank, normal,
   wuchtig), Leibeslänge, Buckel und Katze oder Hund; passt keiner, bleibt das alte Modell.
 - `tools/blender/wolf.py` baut den Wolf aus Gerüst, Muskeln und Fell (`Feld`). Mit `GERUEST=datei.json` schreibt es
-  zusätzlich die Gerüstpunkte und Knochenlinien, etwa für eine Skizze.
+  zusätzlich die Gerüstpunkte und Knochenlinien, etwa für eine Skizze. Seit 16.24 entstehen dabei auch `wolfauge`,
+`wolfkiefer` und `wolfschatten`, und `wolf` trägt das Skelett als Zusatzdaten (`speichern(…, extra=…)`).
 - `tools/blender/nach-js.py` schreibt alle Modelle kompakt (Base64) in den Datenblock von `js/blender-modelle.js`.
 
 Aufruf:

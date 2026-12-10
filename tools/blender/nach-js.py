@@ -16,8 +16,11 @@ for f in sorted(glob.glob(os.path.join(AUS, '*.json'))):
     assert d['n'] < 65536 and len(pos) == d['n'] * 3 and len(idx) == d['tris'] * 3
     mask = np.round(np.clip(np.array(d['mask']), 0, 1) * 255).astype(np.uint8)
     k = ','.join(d['kanaele']) if isinstance(d.get('kanaele'), list) else 'bauch,dunkel,ao'
-    teile.append("  %s: {\n    n: %d,\n    k: '%s',\n    pos: '%s',\n    idx: '%s',\n    bi: '%s',\n    bw: '%s',\n    mask: '%s'\n  }" % (
-        name, d['n'], k, b64(pos), b64(idx), b64(np.array(d['bi'], np.uint8)), b64(np.array(d['bw'], np.uint8)), b64(mask)))
+    # extra (seit 16.24, Wolf): Gelenke, Knochen und Ankerpunkte als JSON, gerundet auf 0,1 mm
+    rund = lambda v: round(v, 4) if isinstance(v, float) else [rund(w) for w in v] if isinstance(v, list) else {q: rund(w) for q, w in v.items()} if isinstance(v, dict) else v
+    x = (",\n    x: " + json.dumps(rund(d['extra']), separators=(',', ':'), ensure_ascii=False)) if d.get('extra') else ''
+    teile.append("  %s: {\n    n: %d,\n    k: '%s',\n    pos: '%s',\n    idx: '%s',\n    bi: '%s',\n    bw: '%s',\n    mask: '%s'%s\n  }" % (
+        name, d['n'], k, b64(pos), b64(idx), b64(np.array(d['bi'], np.uint8)), b64(np.array(d['bw'], np.uint8)), b64(mask), x))
     print(name, d['n'], 'Ecken', d['tris'], 'Dreiecke')
 if not teile:
     sys.exit('keine Modelle in ' + AUS)

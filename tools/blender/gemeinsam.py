@@ -322,8 +322,9 @@ class Feld:
         self.kegel(p, m, r, r * 0.65, k, flach=(normale, flach))
         self.kegel(m, e, r * 0.65, 0.004, k * 0.4, flach=(normale, flach))
 
-    def netz(self, ziel=3000, glatt=2):
-        """Nullfläche des Felds als Dreiecksnetz mit etwa ziel Dreiecken (P, T, N)."""
+    def netz(self, ziel=3000, glatt=2, weitere=()):
+        """Nullfläche des Felds als Dreiecksnetz mit etwa ziel Dreiecken (P, T, N). Mit weitere (Dreieckszahlen) kommen
+        zusätzlich gröbere Fassungen desselben Netzes zurück (z. B. ein Schattenmodell): dann eine Liste [(P, T, N), …]."""
         from skimage.measure import marching_cubes
         D = np.concatenate([self.d[:0:-1], self.d], 0)
         v, f, _, _ = marching_cubes(D, 0.0, spacing=(self.h,) * 3)
@@ -336,7 +337,21 @@ class Feld:
         me.update()
         obj = bpy.data.objects.new('leib', me)
         bpy.context.scene.collection.objects.link(obj)
-        return senken(obj, ziel, glatt)
+        kopien = []
+        for z in weitere:
+            k = obj.copy()
+            k.data = obj.data.copy()
+            bpy.context.scene.collection.objects.link(k)
+            kopien.append((k, z))
+        haupt = senken(obj, ziel, glatt)
+        if not weitere:
+            return haupt
+        out = [haupt]
+        for k, z in kopien:
+            for o in bpy.context.selected_objects:
+                o.select_set(False)
+            out.append(senken(k, z, glatt))
+        return out
 
 
 def senken(obj, ziel, glatt):
@@ -425,7 +440,7 @@ def gewichte(W, knochen):
     return bi, bw8
 
 
-def speichern(name, P, T, bi, bw8, masken):
+def speichern(name, P, T, bi, bw8, masken, extra=None):
     """masken: Name -> Array 0..1 je Ecke, in der Reihenfolge, in der das Spiel mischt. Namen: bauch (helle Unterseite),
     dunkel, hell (z. B. Spiegel am Hinterteil) mischen zur Farbe gleichen Namens; ao dunkelt am Ende ab."""
     os.makedirs(AUS, exist_ok=True)
@@ -433,6 +448,8 @@ def speichern(name, P, T, bi, bw8, masken):
     data = {'n': int(len(P)), 'tris': int(len(T)), 'pos': np.round(P, 5).flatten().tolist(), 'idx': T.flatten().tolist(),
             'bi': bi.flatten().tolist(), 'bw': bw8.flatten().tolist(), 'mask': np.round(mask, 3).flatten().tolist(),
             'kanaele': list(masken.keys())}
+    if extra:
+        data['extra'] = extra
     with open(os.path.join(AUS, name + '.json'), 'w') as f:
         json.dump(data, f)
     b0, b1 = P.min(0), P.max(0)

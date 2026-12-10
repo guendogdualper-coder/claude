@@ -2044,6 +2044,9 @@ function pointAt3(A, geo, color, p, d, o = {}) {
 }
 
 function beast3(b, o, P) {
+  // Hundeartige (seit 16.24): eigener Körper mit Skelett, echten Augen und Gang (drei-wolf.js)
+  if (o.lean && !o.cat && !o.wings && !o.tusk && (o.long || 0.44) === 0.44 && !P && typeof wolf3 === 'function'
+    && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN && BLENDER3.wolf && BLENDER3.wolf.x) return wolf3(b, o, P);
   const A = adder(b, P);
   const seg = (a, z, r1, r2, color, x) => limbBetween(A, a, z, r1, r2, color, x);
   const tuft = (len, r, color, p, d, x) => pointAt3(A, horn3(len, r, 5), color, p, d, Object.assign({ noShadow: true }, x));
@@ -2061,11 +2064,10 @@ function beast3(b, o, P) {
   // zweifarbiges Fell: nach oben zeigende Flächen nehmen die dunklere Rückenfarbe an, der Bauch bleibt hell
   const back = o.back || darker(fur, 0.3);
   const coat = (x) => Object.assign({ top: back, topK: o.backK || 0.55, shade: 0.25 }, x);
-  // Blender-Körper (seit 16.22): katze (schlank), drache (normal), baer, braunbaer (mit Buckel); seit 16.23 haben die
-  // Hundeartigen einen eigenen: wolf (tools/blender/wolf.py, aus einem Knochengerüst mit Muskeln und Fell gebaut: tiefe
-  // Brust, schmale Taille, gewinkelte Läufe, Backenbart und Fellhosen). Die alten Teile dafür werfen nur noch ihren
-  // groben Schatten (AS), Bauch, Socken und Backen sind Farbmasken
-  const blName = boar ? null : lean ? (len === 0.44 ? (o.cat ? 'katze' : 'wolf') : null)
+  // Blender-Körper (seit 16.22): katze (schlank), drache (normal), baer, braunbaer (mit Buckel). Die Hundeartigen haben
+  // seit 16.24 einen ganz eigenen Bau (wolf3, oben). Die alten Teile dafür werfen nur noch ihren groben Schatten (AS),
+  // Bauch, Socken und Backen sind Farbmasken
+  const blName = boar ? null : lean ? (len === 0.44 && o.cat ? 'katze' : null)
     : bulky ? (len === 0.5 && !o.hump ? 'baer' : len === 0.44 && o.hump ? 'braunbaer' : null) : len === 0.44 ? 'drache' : null;
   const bl = blName && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN
     ? blenderGeo3(blName, { fell: fur, bauch: belly, dunkel: o.socks || dark, hell: lighter(fur, 0.1) }) : null;
@@ -3891,7 +3893,8 @@ function monsterFlair3(b, res, id, def) {
   const nSpikes = Math.round(2 + tier * 6);
   const o = def ? def.o || {} : {};
   const boar = !!o.tusk && !o.wings && o.small;
-  if (res.family === 'beast' && !res.custom) {
+  if (res.family === 'beast' && res.wolf && typeof wolfFlair3 === 'function') wolfFlair3(A, res, t, th, tier, elite, spikeMat, spikeCol, nSpikes);
+  else if (res.family === 'beast' && !res.custom) {
     const { bodyY, len, bw, hp } = res;
     const topY = bodyY + 0.21 * bw;
     // Rückenstacheln bzw. Eiskristalle / Glutzacken
@@ -5492,15 +5495,22 @@ function boneHound3(b, al) {
   });
   const A = adder(b);
   const { hp, bodyY, len, bw } = res;
+  // seit 16.24 auf dem Wolfskörper (drei-wolf.js): Ohren gehören zur Hülle, Spitzen und Rune liegen auf dem Rücken
+  const W = res.wolf;
+  const ruecken = (z, y0) => (W ? W.sattel(0, z) : [BQ.body, [0, y0, z]]);
   // spitze Knochenohren statt Fellohren
-  for (const sx of [-1, 1]) A(horn3(0.15, 0.045, 5), '#c8c0a6', { bone: BQ.head, p: [sx * 0.1, hp[1] + 0.12, hp[2] - 0.05], r: [-0.35, 0, -sx * 0.4], s: [1, 1, 0.6] });
+  if (!W) for (const sx of [-1, 1]) A(horn3(0.15, 0.045, 5), '#c8c0a6', { bone: BQ.head, p: [sx * 0.1, hp[1] + 0.12, hp[2] - 0.05], r: [-0.35, 0, -sx * 0.4], s: [1, 1, 0.6] });
   // Mähnenspitzen in Rangfarbe (Seelenhunde)
-  if (tip) for (let k = 0; k < 4; k++) A(horn3(0.08, 0.03, 4), tip, { bone: BQ.body, p: [0, bodyY + 0.36 * bw - k * 0.02, len * (0.15 - k * 0.24)], r: [-0.5, 0, 0], mat: 'glow', noShadow: true });
+  if (tip) for (let k = 0; k < 4; k++) {
+    const [bone, p] = ruecken(len * (0.15 - k * 0.24), bodyY + 0.36 * bw - k * 0.02);
+    A(horn3(0.08, 0.03, 4), tip, { bone, p: W ? [p[0], p[1] - 0.01, p[2]] : p, r: [-0.5, 0, 0], mat: 'glow', noShadow: true });
+  }
   // Alpha: leuchtende Rune auf dem Rücken
   if (al.alpha) {
-    const ry = bodyY + 0.22 * bw;
-    A(torus3(0.11, 0.014, Math.PI * 2, 3, 16), '#e0ffd0', { bone: BQ.body, p: [0, ry, -len * 0.1], r: [Math.PI / 2, 0, 0], mat: 'glow', noShadow: true });
-    for (const a of [0, Math.PI / 3, -Math.PI / 3]) A(box3(), '#e0ffd0', { bone: BQ.body, p: [0, ry + 0.005, -len * 0.1], r: [0, a, 0], s: [0.016, 0.01, 0.17], mat: 'glow', noShadow: true });
+    const [bone, p] = ruecken(-len * 0.1, bodyY + 0.22 * bw);
+    const ry = W ? p[1] + 0.004 : p[1];
+    A(torus3(0.11, 0.014, Math.PI * 2, 3, 16), '#e0ffd0', { bone, p: [0, ry, -len * 0.1], r: [Math.PI / 2, 0, 0], mat: 'glow', noShadow: true });
+    for (const a of [0, Math.PI / 3, -Math.PI / 3]) A(box3(), '#e0ffd0', { bone, p: [0, ry + 0.005, -len * 0.1], r: [0, a, 0], s: [0.016, 0.01, 0.17], mat: 'glow', noShadow: true });
   }
   return Object.assign(res, { family: 'beast', style: 'bite', blob: 0.5, scale: 1.0 });
 }
@@ -8033,6 +8043,9 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
     B[BH.wingR].rotation.y = 0.3 + Math.sin(t * 6) * 0.3;
     B[BH.tail].rotation.y = Math.sin(t * 3) * 0.3;
     B[BH.cape].rotation.x = moving ? 0.4 : 0.1;
+  } else if (a.model.wolf && typeof wolfAnim3 === 'function') {
+    // Hundeartige (seit 16.24): Schritt, Trab und Galopp mit Zwei-Knochen-IK, Stand, Biss (drei-wolf.js)
+    wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash);
   } else if (fam === 'beast' || fam === 'horse') {
     if (moving) {
       B[BQ.legFL].rotation.x = Math.sin(w) * 0.6;
@@ -8075,7 +8088,8 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
     else if (e.stun > 0) mat.emissive.setRGB(0.2, 0.18, 0.02);
     else mat.emissive.setRGB(0, 0, 0);
   }
-  if (posed) creatureAttackPose(a, B, fam, a.model.style, wind, atk, t, flash > 0);
+  if (posed && a.model.wolf && typeof wolfTint3 === 'function') wolfTint3(a, wind, t, flash > 0);
+  else if (posed) creatureAttackPose(a, B, fam, a.model.style, wind, atk, t, flash > 0);
   // Klingenbogen (seit 15.52): weiß aufblitzen und vom Krieger weg rucken
   if (e.kbHitAt != null && typeof kbMonFx3 === 'function') kbMonFx3(a, e);
   // Oger: Keule nach der fertigen Haltung ausrichten (brocken3d.js)
