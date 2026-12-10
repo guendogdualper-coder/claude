@@ -44,33 +44,33 @@ if (typeof npcModelDef === 'function') {
 
 // --- 2. Statuen und Zierbrunnen ----------------------------------------------------------------------------------
 // je Map: stone (Stein), dark (Sockel unten), accent (Beschläge), liquid (Wasser), glow (Wasser leuchtet),
-// orb (Kugel der Weisen)
+// orb (Kugel der Weisen), glatt (seit 16.14: Eis, Kristall, Mondstein – ohne Verwitterung im 3D-Material)
 const STADT_LOOK = {
-  1: { stone: '#ece6d8', dark: '#b8b0a0', accent: '#d8b04a', liquid: '#4a9ad0', orb: '#9fe8ff' },
-  2: { stone: '#e0bc84', dark: '#b08a58', accent: '#3ac0b0', liquid: '#3ab8c8', orb: '#7ff0e0' },
+  1: { stone: '#a69e8e', dark: '#7c766a', accent: '#c8a24a', liquid: '#4a9ad0', orb: '#9fe8ff' },
+  2: { stone: '#cba676', dark: '#9c7a50', accent: '#3ac0b0', liquid: '#3ab8c8', orb: '#7ff0e0' },
   3: { stone: '#9a9aa2', dark: '#6a6a72', accent: '#b8803a', liquid: '#4a8ab8', orb: '#9fd0ff' },
   4: { stone: '#9aa48a', dark: '#6a7a5a', accent: '#a8803a', liquid: '#3a8a8a', orb: '#a8ffb0' },
   5: { stone: '#c8865a', dark: '#8a5a3a', accent: '#d8a04a', liquid: '#4a90b8', orb: '#ffcf7a' },
   6: { stone: '#a49c92', dark: '#6e6860', accent: '#8a8e96', liquid: '#5a8aa8', orb: '#ff9a6a' },
-  7: { stone: '#e4eef6', dark: '#a8bcd0', accent: '#a8c8e8', liquid: '#8fd8ff', glow: true, orb: '#cfefff' },
+  7: { stone: '#e4eef6', dark: '#a8bcd0', accent: '#a8c8e8', liquid: '#8fd8ff', glow: true, orb: '#cfefff', glatt: true },
   8: { stone: '#7a8274', dark: '#4a5248', accent: '#8aa86a', liquid: '#7aff9a', glow: true, orb: '#9affb8' },
   9: { stone: '#4a4240', dark: '#2a2422', accent: '#e8a03a', liquid: '#ff7a2a', glow: true, orb: '#ffb04a' },
-  10: { stone: '#dcd8f4', dark: '#9a94c0', accent: '#b8a8ff', liquid: '#b89aff', glow: true, orb: '#e0d4ff' },
+  10: { stone: '#dcd8f4', dark: '#9a94c0', accent: '#b8a8ff', liquid: '#b89aff', glow: true, orb: '#e0d4ff', glatt: true },
   11: { stone: '#a8acc8', dark: '#6a6e8a', accent: '#c8ccec', liquid: '#9a8aff', glow: true, orb: '#c8b8ff' },
   12: { stone: '#6a605a', dark: '#3a3430', accent: '#d8703a', liquid: '#ff8a4a', glow: true, orb: '#ff9a5a' },
-  13: { stone: '#e2d6b8', dark: '#a89a78', accent: '#a8803a', liquid: '#4a9aa8', orb: '#ffe0a0' },
+  13: { stone: '#b0a484', dark: '#8e8266', accent: '#a8803a', liquid: '#4a9aa8', orb: '#ffe0a0' },
   14: { stone: '#7a4642', dark: '#4a2624', accent: '#d8a04a', liquid: '#e8324a', glow: true, orb: '#ff6a7a' },
   15: { stone: '#98aac8', dark: '#5a6a8a', accent: '#c8d8f0', liquid: '#7ab8ff', glow: true, orb: '#bfe0ff' },
   16: { stone: '#5a6068', dark: '#363a40', accent: '#5ae0c0', liquid: '#4af0c8', glow: true, orb: '#8affe0' },
-  17: { stone: '#c4cee0', dark: '#7c88a4', accent: '#e8eefc', liquid: '#9fc8ff', glow: true, orb: '#dcecff' }, // Seelenwacht: Mondstein, silberblau
+  17: { stone: '#c4cee0', dark: '#7c88a4', accent: '#e8eefc', liquid: '#9fc8ff', glow: true, orb: '#dcecff', glatt: true }, // Seelenwacht: Mondstein, silberblau
   18: { stone: '#b8beb8', dark: '#6a7470', accent: '#e8e0c8', liquid: '#86a49a', orb: '#ffe0a0' }, // Leuchtwacht: Küstenstein, graugrün
-  19: { stone: '#ece6d8', dark: '#b4a888', accent: '#e8b84a', liquid: '#8ad0f0', glow: true, orb: '#fff0b0' } // Sonnenhof: weißer Stein, Gold
+  19: { stone: '#b2a890', dark: '#887e68', accent: '#d8a84a', liquid: '#8ad0f0', glow: true, orb: '#fff0b0' } // Sonnenhof: heller Stein, Gold
 };
 const stadtLook = (id) => STADT_LOOK[id] || STADT_LOOK[1];
-const spRoof = (L, v) => [L.stone, L.dark, L.accent, L.liquid, L.glow ? 1 : 0, L.orb, v || ''].join('|');
+const spRoof = (L, v) => [L.stone, L.dark, L.accent, L.liquid, L.glow ? 1 : 0, L.orb, v || '', L.glatt ? 1 : 0].join('|');
 const spParse = (roof) => {
-  const [stone, dark, accent, liquid, glow, orb, v] = String(roof || '').split('|');
-  return { stone: stone || '#ece6d8', dark: dark || '#b8b0a0', accent: accent || '#d8b04a', liquid: liquid || '#4a9ad0', glow: glow === '1', orb: orb || '#9fe8ff', v: v || 'held' };
+  const [stone, dark, accent, liquid, glow, orb, v, glatt] = String(roof || '').split('|');
+  return { stone: stone || '#ece6d8', dark: dark || '#b8b0a0', accent: accent || '#d8b04a', liquid: liquid || '#4a9ad0', glow: glow === '1', orb: orb || '#9fe8ff', v: v || 'held', glatt: glatt === '1' };
 };
 
 // Sockel: drei Stufen, Block mit Rahmen und Inschrifttafel vorn, Kugeln an den Ecken; Oberkante bei y = 1.3
@@ -199,12 +199,20 @@ function spFountain(b, M, L) {
 }
 
 if (typeof PROP3 !== 'undefined') {
+  // seit 16.14 (Grafik-Überarbeitung G7): verwitterter Stein im Gebäude-Material (bauWrap3 mit BAU3_STATUE,
+  // drei-welt.js: Flecken, Regenspuren, Moos oben); Beschläge, Kugel und Wasser bleiben, wie sie sind. Die hellen
+  // Steine sind gedeckter (Kalkstein statt Weiß). Eis, Kristall und Mondstein (glatt) bleiben ohne Muster.
+  const spB = (b, L) => (typeof bauWrap3 === 'function' && !L.glatt ? bauWrap3(b, BAU3_STATUE) : b);
   PROP3.statue = (b, M, pr) => {
     const L = spParse(pr.roof);
-    spPlinth(b, M, L);
-    if (L.v === 'weise') spSage(b, M, L); else spHero(b, M, L);
+    const B = spB(b, L);
+    spPlinth(B, M, L);
+    if (L.v === 'weise') spSage(B, M, L); else spHero(B, M, L);
   };
-  PROP3.zierbrunnen = (b, M, pr) => spFountain(b, M, spParse(pr.roof));
+  PROP3.zierbrunnen = (b, M, pr) => {
+    const L = spParse(pr.roof);
+    spFountain(spB(b, L), M, L);
+  };
 }
 if (typeof PROP_CASTER3 !== 'undefined') {
   PROP_CASTER3.statue = [1.4, 0.75, 0.35];

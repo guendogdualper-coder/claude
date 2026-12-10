@@ -3203,20 +3203,26 @@ Object.assign(NPC_ICONS, {
   }
 });
 
-// Symbole über den Köpfen (seit 12.0 einheitlich): runde Plakette mit Goldrand, Grundfarbe der Rolle und einem
+// Symbole über den Köpfen (seit 12.0 einheitlich): runde Plakette mit Metallrand, Grundfarbe der Rolle und einem
 // klaren Bild – Trank, gekreuzte Schwerter, Brustpanzer, Hammer und Amboss, Truhe, Schriftrolle, Kompass,
-// Bogen, Kessel, Buch, Hufeisen
+// Bogen, Kessel, Buch, Hufeisen. Seit 16.14 (Grafik-Überarbeitung G9) flach wie eine bemalte Holz- oder
+// Emailplakette: kein Kugelverlauf und kein Glanzfleck mehr, matter Bronzerand mit eingetiefter Innenlinie.
 function npcBadge(ctx, color, pic) {
-  dot(ctx, 0, 0.8, 12.6, 12.6, 'rgba(0,0,0,0.35)');
-  const g = ctx.createRadialGradient(-3, -4, 1, 0, 0, 12);
-  g.addColorStop(0, lighter(color, 0.25));
-  g.addColorStop(1, darker(color, 0.35));
+  dot(ctx, 0, 0.8, 12.6, 12.6, 'rgba(0,0,0,0.3)');
+  const g = ctx.createLinearGradient(0, -11.4, 0, 11.4);
+  g.addColorStop(0, darker(color, 0.04));
+  g.addColorStop(1, darker(color, 0.2));
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(0, 0, 11.4, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#e8c878';
+  ctx.strokeStyle = '#b8955a';
   ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.strokeStyle = darker(color, 0.45);
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.arc(0, 0, 10.1, 0, Math.PI * 2);
   ctx.stroke();
   ctx.strokeStyle = 'rgba(40,24,8,0.8)';
   ctx.lineWidth = 0.8;
@@ -3226,11 +3232,6 @@ function npcBadge(ctx, color, pic) {
   ctx.save();
   pic(ctx);
   ctx.restore();
-  // Glanz oben links
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  ctx.beginPath();
-  ctx.ellipse(-3.5, -6, 5.5, 2.6, -0.4, 0, Math.PI * 2);
-  ctx.fill();
 }
 const badgeArc = (ctx, color, w, r, a0, a1, x = 0, y = 0) => {
   ctx.strokeStyle = color;

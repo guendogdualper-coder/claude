@@ -10,6 +10,113 @@ const FROST_ROCK3 = '#3e4a5c';
 function worldLitMat() {
   return mat3('worldLit', () => addFade(toonMat(), 0.45));
 }
+// Gebäude (seit 16.14, Grafik-Überarbeitung G7): Dächer und Stein/Putz bekommen ihr Muster im Shader statt einfarbiger
+// Flächen. Die Teile liegen im eigenen Mesh 'bau'; welche Art sie sind, steht in ihrem Glanzwert (in der Welt sonst
+// ungenutzt): BAU3_ROOF = Dachziegel, BAU3_STONE = Stein und Putz, BAU3_STATUE = verwitterter Stein (Statuen, Brunnen).
+//   Ziegel: Rinnen längs des Hangs (0,24 breit), Reihen quer dazu (0,19 im Grundriss, auch auf flachen Dachteilen
+//   gleich weit; Richtung = Hauptachse der Flächennormale, Häuser stehen achsparallel), jede zweite Reihe um einen
+//   halben Ziegel versetzt (sonst liest es sich als Karopapier), Schattenkante unter der oberen Reihe; jeder Ziegel
+//   mit eigenem Ton, einzelne deutlich heller oder dunkler; Moos in großen Flecken (nicht auf hellen Dächern). Im
+//   Mittel bleibt die Dachfarbe gleich; wird ein Ziegel kleiner als etwa zwei Bildpunkte, läuft das Muster aus
+//   (fwidth) – kein Flimmern in der Ferne.
+//   Stein/Putz: Flecken in zwei Größen, unten ein Schmutzsaum mit unruhiger Kante (nur an senkrechten Flächen).
+//   Statuen: etwas entsättigt, kräftige Flecken, senkrechte Regenspuren an den Seiten, Moos und Schmutz auf den
+//   Oberseiten – heller Stein liest sich sonst im Licht als weißes Plastik.
+// Grafik „Niedrig“ nimmt für 'bau' das einfache Material (worldMesh).
+const BAU3_ROOF = 0.62;
+const BAU3_STONE = 0.42;
+const BAU3_STATUE = 0.52;
+const bauRoof3 = (o) => Object.assign({ mat: 'bau', shine: BAU3_ROOF }, o);
+const bauStone3 = (o) => Object.assign({ mat: 'bau', shine: BAU3_STONE }, o);
+// Teile ohne eigenes Material und ohne Glanz werden Stein der Art t (Statuen, Brunnen: Beschläge und Wasser bleiben,
+// wie sie sind)
+const bauWrap3 = (b, t = BAU3_STONE) => ({ add: (g, c, o = {}) => b.add(g, c, o.mat || o.shine ? o : Object.assign({ mat: 'bau', shine: t }, o)) });
+const BAU3_FRAG_HEAD = `varying float vBauT;
+varying vec3 vBauW;
+varying vec3 vBauN;
+float bauH3(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float bauN3(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(bauH3(i), bauH3(i + vec2(1.0, 0.0)), f.x), mix(bauH3(i + vec2(0.0, 1.0)), bauH3(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+`;
+const BAU3_FRAG = `
+	{
+		vec3 bn = normalize(vBauN);
+		float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+		if (abs(vBauT - ${BAU3_ROOF.toFixed(2)}) < 0.06) {
+			float hl = length(bn.xz);
+			vec2 hz = abs(bn.x) > abs(bn.z) ? vec2(sign(bn.x), 0.0) : vec2(0.0, sign(bn.z));
+			float u = dot(vBauW.xz, vec2(-hz.y, hz.x)) / 0.24;
+			float v = -dot(vBauW.xz, hz) / 0.19;
+#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
+			vec2 fw = fwidth(vec2(u, v));
+#else
+			vec2 fw = vec2(length(vViewPosition) * 0.012);
+#endif
+			float aa = (1.0 - smoothstep(0.3, 0.75, max(fw.x, fw.y))) * smoothstep(0.012, 0.04, hl) * smoothstep(0.2, 0.4, bn.y);
+			float row = floor(v);
+			float us = u + 0.5 * mod(row, 2.0);
+			vec2 c = vec2(floor(us), row);
+			float h = bauH3(c);
+			float h2 = bauH3(c + 17.0);
+			float fu = fract(us);
+			float fv = fract(v);
+			float k = 0.93 + 0.1 * sin(fu * 3.14159);
+			k *= mix(1.0, 0.74, smoothstep(0.76, 1.0, fv)) * (1.0 + 0.08 * (1.0 - smoothstep(0.0, 0.14, fv)));
+			k *= 0.95 + 0.1 * h;
+			k *= h2 > 0.95 ? 0.8 : (h2 < 0.05 ? 1.12 : 1.0);
+#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
+			// Grat: wo die Richtung der Reihen wechselt (Ecken von Walm- und Pagodendach), eine schmale dunkle Linie
+			float gd = abs(bn.x) - abs(bn.z);
+			k *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 2.5 * fwidth(gd), abs(gd)));
+#endif
+			vec3 tc = vec3(k / 0.95) * vec3(1.0 + 0.06 * (h2 - 0.5), 1.0, 1.0 - 0.06 * (h2 - 0.5));
+			float mo = smoothstep(0.58, 0.85, bauN3(vBauW.xz * 0.8 + 3.1)) * 0.45 * (1.0 - smoothstep(0.5, 0.85, lum));
+			tc *= mix(vec3(1.0), vec3(0.8, 0.88, 0.7), mo);
+			diffuseColor.rgb *= mix(vec3(1.0), tc, aa);
+		} else if (abs(vBauT - ${BAU3_STONE.toFixed(2)}) < 0.06) {
+			float n1 = bauN3(vec2(vBauW.x + vBauW.z, vBauW.y) * 2.2 + bn.xz * 5.0);
+			float n2 = bauN3(vec2(vBauW.x - vBauW.z, vBauW.y) * 6.5);
+			float k = 0.915 + 0.11 * n1 + 0.065 * n2;
+			float sh = 0.52 + 0.18 * bauN3(vec2(vBauW.x + vBauW.z, 1.7) * 1.8);
+			float seam = (1.0 - smoothstep(sh - 0.24, sh, vBauW.y)) * (1.0 - smoothstep(0.5, 0.8, abs(bn.y)));
+			diffuseColor.rgb *= k * mix(vec3(1.0), vec3(0.78, 0.81, 0.7), seam);
+		} else if (abs(vBauT - ${BAU3_STATUE.toFixed(2)}) < 0.04) {
+			diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), 0.3);
+			float n1 = bauN3(vec2(vBauW.x + vBauW.z, vBauW.y) * 3.2 + bn.xz * 4.0);
+			float n2 = bauN3(vec2(vBauW.x - vBauW.z, vBauW.y) * 9.0 + 7.3);
+			float k = 0.8 + 0.24 * n1 + 0.1 * n2;
+			float side = 1.0 - smoothstep(0.45, 0.75, abs(bn.y));
+			float streak = bauN3(vec2((vBauW.x + vBauW.z) * 9.0 + bn.x * 3.0, vBauW.y * 0.7));
+			k *= 1.0 - side * 0.16 * smoothstep(0.45, 0.85, streak);
+			float up = smoothstep(0.55, 0.9, bn.y);
+			float mo = up * smoothstep(0.5, 0.8, bauN3(vBauW.xz * 2.6 + 1.7)) * 0.6;
+			diffuseColor.rgb *= k * mix(vec3(1.0), vec3(0.66, 0.74, 0.52), mo);
+		}
+	}`;
+function worldBauMat() {
+  return mat3('worldBau', () => {
+    const m = toonMat();
+    m.extensions = { derivatives: true };
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('void main() {', 'attribute float shine;\nvarying float vBauT;\nvarying vec3 vBauW;\nvarying vec3 vBauN;\nvoid main() {\n\tvBauT = shine;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvBauW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvBauN = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {', BAU3_FRAG_HEAD + 'void main() {')
+        .replace('#include <color_fragment>', '#include <color_fragment>' + BAU3_FRAG);
+    };
+    m.customProgramCacheKey = () => 'bau1';
+    return addFade(m, 0.45);
+  });
+}
 function worldGlowMat() {
   return mat3('worldGlow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
 }
@@ -65,8 +172,8 @@ function wallLineAt(x, y, ln) {
 // dabei gerade. Nur für Steinmauer (ohne Art) und Stützmauer ('terrasse'); gibt false zurück, wenn die Kachel eine
 // Kreuzung ist oder allein steht (dann das bisherige Stück).
 const WALL_SWEEP = {
-  stein: [[0.31, 0, 0.4, '#7a746a', 0.3, null], [0.21, 0.36, 1.26, '#dccaa4', 0.15, null], [0.37, 1.24, 1.4, WALL3_ROOF, 0, 0.15], [0.13, 1.38, 1.47, '#566074', 0, 0.2]],
-  terrasse: [[0.35, 0, 0.5, '#8a8a92', 0.3, 0.1], [0.37, 0.48, 0.58, '#f4f8fc', 0, null]]
+  stein: [[0.31, 0, 0.4, '#7a746a', 0.3, null, 's'], [0.21, 0.36, 1.26, '#dccaa4', 0.15, null, 's'], [0.37, 1.24, 1.4, WALL3_ROOF, 0, 0.15, 'r'], [0.13, 1.38, 1.47, '#566074', 0, 0.2]],
+  terrasse: [[0.35, 0, 0.5, '#8a8a92', 0.3, 0.1, 's'], [0.37, 0.48, 0.58, '#f4f8fc', 0, null]]
 };
 function wallSweep3(b, w, x, y, i) {
   const style = WALL_STYLE.get(i);
@@ -141,7 +248,8 @@ function wallSweep3(b, w, x, y, i) {
     tz /= tl;
     P.push([px, pz, -tz, tx]);
   }
-  for (const [hw, y0, y1, col, shade, top] of prof) {
+  // art (seit 16.14): 's' Stein/Putz, 'r' Dach – Muster im Gebäude-Material (worldBauMat)
+  for (const [hw, y0, y1, col, shade, top, art] of prof) {
     const pos = [];
     const idx = [];
     // drei Bänder (links, rechts, oben) mit eigenen Ecken: weich entlang der Mauer, hart an den Kanten
@@ -172,7 +280,8 @@ function wallSweep3(b, w, x, y, i) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    b.add(g, col, top != null ? { shade, top: lighter(col, top), topK: 0.5 } : { shade });
+    const o = top != null ? { shade, top: lighter(col, top), topK: 0.5 } : { shade };
+    b.add(g, col, art === 's' ? bauStone3(o) : art === 'r' ? bauRoof3(o) : o);
   }
   return true;
 }
@@ -422,9 +531,9 @@ const WORLD3 = {
   // Dorfmauer je Kachel: Steinsockel, Putzwand mit Balken, kleines Ziegeldach obenauf
   wall(b, x, z, vertical) {
     const M = placeAt(x, z, vertical ? Math.PI / 2 : 0);
-    b.add(wbox(1.06, 0.4, 0.62, 0.08), '#7a746a', { parent: M, p: [0, 0.2, 0], shade: 0.3 });
-    b.add(wbox(1.06, 0.92, 0.42, 0.05), '#dccaa4', { parent: M, p: [0, 0.82, 0], shade: 0.15 });
-    b.add(wbox(1.12, 0.16, 0.72, 0.06), WALL3_ROOF, { parent: M, p: [0, 1.32, 0], top: lighter(WALL3_ROOF, 0.15), topK: 0.5 });
+    b.add(wbox(1.06, 0.4, 0.62, 0.08), '#7a746a', bauStone3({ parent: M, p: [0, 0.2, 0], shade: 0.3 }));
+    b.add(wbox(1.06, 0.92, 0.42, 0.05), '#dccaa4', bauStone3({ parent: M, p: [0, 0.82, 0], shade: 0.15 }));
+    b.add(wbox(1.12, 0.16, 0.72, 0.06), WALL3_ROOF, bauRoof3({ parent: M, p: [0, 1.32, 0], top: lighter(WALL3_ROOF, 0.15), topK: 0.5 }));
     // seit 15.29 ein First auf dem Dach (wie bei der geschwungenen Mauer, wallSweep3)
     b.add(wbox(1.12, 0.09, 0.26, 0.03), '#566074', { parent: M, p: [0, 1.425, 0], top: lighter('#566074', 0.2), topK: 0.5 });
   },
@@ -707,24 +816,24 @@ function house3Roof(b, M, L, color, cx, cz, W, D, ry, wallC) {
   const form = L.roof || 'pagode';
   const dark = darker(color, 0.4);
   if (form === 'pagode') {
-    b.add(roofGeo(W + 0.9, D + 0.8, 1.35, 0.42), color, { parent: M, p: [cx, ry - 0.06, cz], shade: 0.25, top: lighter(color, 0.18), topK: 0.6 });
+    b.add(roofGeo(W + 0.9, D + 0.8, 1.35, 0.42), color, bauRoof3({ parent: M, p: [cx, ry - 0.06, cz], shade: 0.25, top: lighter(color, 0.18), topK: 0.6 }));
     b.add(wbox(Math.max(0.6, W - D + 0.6), 0.16, 0.2, 0.07), dark, { parent: M, p: [cx, ry + 1.25, cz] });
     for (const sx of [-1, 1]) b.add(horn3(0.32, 0.07, 8), dark, { parent: M, p: [cx + sx * Math.max(0.3, (W - D) / 2 + 0.3), ry + 1.25, cz], r: [0, 0, -sx * 0.7] });
     return 1.3;
   }
   if (form === 'walm') {
-    b.add(roofGeo(W + 0.7, D + 0.7, 1.15, 0.02), color, { parent: M, p: [cx, ry - 0.05, cz], shade: 0.25, top: lighter(color, 0.15), topK: 0.6 });
+    b.add(roofGeo(W + 0.7, D + 0.7, 1.15, 0.02), color, bauRoof3({ parent: M, p: [cx, ry - 0.05, cz], shade: 0.25, top: lighter(color, 0.15), topK: 0.6 }));
     b.add(wbox(Math.max(0.4, W - D + 0.3), 0.12, 0.16, 0.05), dark, { parent: M, p: [cx, ry + 1.08, cz] });
     return 1.1;
   }
   if (form === 'flach') {
-    b.add(wbox(W + 0.2, 0.18, D + 0.2, 0.05), lighter(wallC.face, 0.05), { parent: M, p: [cx, ry + 0.06, cz], shade: 0.2 });
+    b.add(wbox(W + 0.2, 0.18, D + 0.2, 0.05), lighter(wallC.face, 0.05), bauStone3({ parent: M, p: [cx, ry + 0.06, cz], shade: 0.2 }));
     b.add(wbox(W - 0.1, 0.04, D - 0.1, 0.02), color, { parent: M, p: [cx, ry + 0.16, cz], mat: 'detail' });
-    for (const sz of [-1, 1]) b.add(tinyBox(W + 0.24, 0.2, 0.12), wallC.face, { parent: M, p: [cx, ry + 0.25, cz + sz * (D / 2 + 0.04)] });
-    for (const sx of [-1, 1]) b.add(tinyBox(0.12, 0.2, D + 0.24), wallC.face, { parent: M, p: [cx + sx * (W / 2 + 0.04), ry + 0.25, cz] });
+    for (const sz of [-1, 1]) b.add(tinyBox(W + 0.24, 0.2, 0.12), wallC.face, bauStone3({ parent: M, p: [cx, ry + 0.25, cz + sz * (D / 2 + 0.04)] }));
+    for (const sx of [-1, 1]) b.add(tinyBox(0.12, 0.2, D + 0.24), wallC.face, bauStone3({ parent: M, p: [cx + sx * (W / 2 + 0.04), ry + 0.25, cz] }));
     // Balkenköpfe unter der Dachkante und ein kleiner Aufbau
     for (let k = 0; k < Math.floor(W / 0.7); k++) b.add(tinyBox(0.09, 0.09, 0.22), wallC.trim, { parent: M, p: [cx - W / 2 + 0.45 + k * 0.7, ry - 0.08, cz + D / 2 + 0.02] });
-    b.add(wbox(0.9, 0.4, 0.7, 0.05), wallC.face, { parent: M, p: [cx + W * 0.22, ry + 0.35, cz - D * 0.18], shade: 0.2 });
+    b.add(wbox(0.9, 0.4, 0.7, 0.05), wallC.face, bauStone3({ parent: M, p: [cx + W * 0.22, ry + 0.35, cz - D * 0.18], shade: 0.2 }));
     return 0.5;
   }
   // Satteldach: Giebel in Wandfarbe, zwei Dachflächen mit Überstand, First. 'sattel': First quer (längs x),
@@ -734,7 +843,7 @@ function house3Roof(b, M, L, color, cx, cz, W, D, ry, wallC) {
   const span = front ? W : D;
   const rise = Math.min(1.25, 0.45 + span * 0.24);
   const RM = M.clone().multiply(placeAt(cx, cz, front ? -Math.PI / 2 : 0, 1, ry));
-  b.add(prismGeo(), wallC.face, { parent: RM, s: [len - 0.5, rise, span - 0.7], shade: 0.15 });
+  b.add(prismGeo(), wallC.face, bauStone3({ parent: RM, s: [len - 0.5, rise, span - 0.7], shade: 0.15 }));
   if (L.wall === 'fachwerk' || L.wall === 'holz') {
     // Balken im Giebeldreieck (beide Enden)
     for (const sx of [-1, 1]) {
@@ -750,16 +859,10 @@ function house3Roof(b, M, L, color, cx, cz, W, D, ry, wallC) {
   for (const sz of [-1, 1]) {
     const zc = sz * half / 2;
     const yc = rise - Math.tan(a) * half / 2;
-    b.add(wbox(len + 0.6, 0.11, Ls + 0.04, 0.04), color, {
+    // seit 16.14 ohne die drei aufgesetzten Ziegelleisten: die Ziegel zeichnet das Gebäude-Material (worldBauMat)
+    b.add(wbox(len + 0.6, 0.11, Ls + 0.04, 0.04), color, bauRoof3({
       parent: RM, p: [0, yc + Math.cos(a) * 0.06, zc + sz * Math.sin(a) * 0.06], r: [sz * a, 0, 0], shade: 0.15, top: lighter(color, 0.15), topK: 0.6
-    });
-    // Ziegelreihen quer über die Dachfläche
-    for (let k = 1; k <= 3; k++) {
-      const t = k / 4;
-      b.add(tinyBox(len + 0.58, 0.03, 0.06), darker(color, 0.22), {
-        parent: RM, p: [0, rise - Math.tan(a) * half * t + Math.cos(a) * 0.125, sz * (half * t + Math.sin(a) * 0.125)], r: [sz * a, 0, 0]
-      });
-    }
+    }));
   }
   b.add(wbox(len + 0.66, 0.12, 0.18, 0.04), dark, { parent: RM, p: [0, rise + 0.07, 0] });
   return rise;
@@ -771,7 +874,7 @@ function house3Chimney(b, M, L, cx, cz, W, D, ry, rise) {
   const x = front ? cx + (-W * 0.2) : cx + L.chimney * W * 0.75;
   const z = front ? cz + L.chimney * D * 0.7 : cz - D * 0.18;
   const h = rise + 0.55;
-  b.add(wbox(0.34, h, 0.34, 0.04), '#8a8276', { parent: M, p: [x, ry - 0.1 + h / 2, z], shade: 0.25 });
+  b.add(wbox(0.34, h, 0.34, 0.04), '#8a8276', bauStone3({ parent: M, p: [x, ry - 0.1 + h / 2, z], shade: 0.25 }));
   b.add(tinyBox(0.42, 0.08, 0.42), '#5e584f', { parent: M, p: [x, ry - 0.1 + h, z] });
   b.add(tinyBox(0.2, 0.04, 0.2), '#2a2420', { parent: M, p: [x, ry - 0.05 + h, z] });
 }
@@ -812,8 +915,7 @@ function house3Face(b, M, L, wallC, x0, x1, z, wh) {
     for (let k = 0; k < Math.floor((x1 - x0) / 0.9); k++) b.add(tinyBox(0.3, 0.12, 0.03), k % 2 ? '#948c80' : '#b4ac9e', { parent: M, p: [x0 + 0.6 + k * 0.9, y0 + 0.25 + ((k * 37) % 5) * wh * 0.15, z + 0.01] });
     return;
   }
-  // Lehm: dunkler Streifen am Fuß
-  b.add(tinyBox(x1 - x0, 0.18, 0.03), darker(wallC.face, 0.18), { parent: M, p: [(x0 + x1) / 2, y0 + 0.09, z + 0.005] });
+  // Lehm: der dunkle Streifen am Fuß kommt seit 16.14 aus dem Gebäude-Material (Schmutzsaum mit unruhiger Kante)
 }
 // Tür: zweiflüglig (Fachwerk wie bisher), Brettertür, Scheunentor (tor)
 function house3Door(b, M, L, wallC, x, z) {
@@ -874,8 +976,8 @@ function house3Closed(b, h) {
   const wallW = mW - 0.5;
   const wallD = D - 0.7;
   const wh = 1.55 * (L.tall || 1);
-  b.add(wbox(mW - 0.2, 0.3, D - 0.35, 0.08), C.base, { parent: M, p: [mx, 0.15, 0], shade: 0.3 });
-  b.add(wbox(wallW, wh, wallD, L.wall === 'lehm' ? 0.12 : 0.06), C.face, { parent: M, p: [mx, 0.3 + wh / 2, 0], shade: 0.18 });
+  b.add(wbox(mW - 0.2, 0.3, D - 0.35, 0.08), C.base, bauStone3({ parent: M, p: [mx, 0.15, 0], shade: 0.3 }));
+  b.add(wbox(wallW, wh, wallD, L.wall === 'lehm' ? 0.12 : 0.06), C.face, bauStone3({ parent: M, p: [mx, 0.3 + wh / 2, 0], shade: 0.18 }));
   const fz = wallD / 2;
   house3Face(b, M, L, C, mx - wallW / 2, mx + wallW / 2, fz, wh);
   if ((L.wall || 'fachwerk') === 'fachwerk') {
@@ -903,10 +1005,10 @@ function house3Closed(b, h) {
     const sx = L.annex === 'e' ? 1 : -1;
     const ax = sx * (W / 2 - aw / 2);
     const ah = wh * 0.62;
-    b.add(wbox(aw - 0.1, 0.22, D - 0.6, 0.05), C.base, { parent: M, p: [ax, 0.11, 0], shade: 0.3 });
-    b.add(wbox(aw - 0.25, ah, D - 1.0, 0.04), L.wall === 'lehm' ? C.face : '#8a6440', { parent: M, p: [ax, 0.22 + ah / 2, -0.05], shade: 0.2 });
+    b.add(wbox(aw - 0.1, 0.22, D - 0.6, 0.05), C.base, bauStone3({ parent: M, p: [ax, 0.11, 0], shade: 0.3 }));
+    b.add(wbox(aw - 0.25, ah, D - 1.0, 0.04), L.wall === 'lehm' ? C.face : '#8a6440', bauStone3({ parent: M, p: [ax, 0.22 + ah / 2, -0.05], shade: 0.2 }));
     for (let y = 0.4; y < ah; y += 0.24) b.add(tinyBox(aw - 0.25, 0.022, 0.03), '#5a3a22', { parent: M, p: [ax, y, D / 2 - 0.54] });
-    b.add(wbox(aw + 0.2, 0.09, D - 0.3, 0.03), h.roof, { parent: M, p: [ax + sx * 0.05, 0.22 + ah + 0.18, 0], r: [0, 0, -sx * 0.3], shade: 0.15, top: lighter(h.roof, 0.15), topK: 0.5 });
+    b.add(wbox(aw + 0.2, 0.09, D - 0.3, 0.03), h.roof, bauRoof3({ parent: M, p: [ax + sx * 0.05, 0.22 + ah + 0.18, 0], r: [0, 0, -sx * 0.3], shade: 0.15, top: lighter(h.roof, 0.15), topK: 0.5 }));
     for (const [x, y] of [[-0.2, 0.12], [0.1, 0.12], [-0.05, 0.3]]) b.add(cyl3(0.09, 0.09, 0.55, 7), '#7a5434', { parent: M, p: [ax + x, y, D / 2 - 0.2], r: [Math.PI / 2, 0, 0], shade: 0.15 });
   }
 }
@@ -1010,12 +1112,12 @@ function house3Open(b, S, h) {
   b.add(wbox(W - 1.1, 0.06, D - 1.1, 0.02), HOUSE3_FLOOR, { parent: M, p: [0, 0.03, 0], top: lighter(HOUSE3_FLOOR, 0.08), topK: 0.5 });
   for (let x = -W / 2 + 0.95; x < W / 2 - 0.6; x += 0.42) b.add(tinyBox(0.02, 0.01, D - 1.2), darker(HOUSE3_FLOOR, 0.3), { parent: M, p: [x, 0.062, 0], mat: 'detail' });
   // Sockel rundum (vorn mit Lücke für die Tür), Rückwand, Seitenwände, Mauerkrone
-  b.add(wbox(W - 0.35, 0.3, t + 0.15, 0.06), C.base, { parent: M, p: [0, 0.15, zb], shade: 0.3 });
-  for (const x of [xl, xr]) b.add(wbox(t + 0.15, 0.3, D - 0.35, 0.06), C.base, { parent: M, p: [x, 0.15, 0], shade: 0.3 });
-  for (const [a, c] of [[-W / 2 + 0.2, d0], [d1, W / 2 - 0.2]]) if (c - a > 0.1) b.add(wbox(c - a, 0.3, t + 0.15, 0.06), C.base, { parent: M, p: [(a + c) / 2, 0.15, zf], shade: 0.3 });
+  b.add(wbox(W - 0.35, 0.3, t + 0.15, 0.06), C.base, bauStone3({ parent: M, p: [0, 0.15, zb], shade: 0.3 }));
+  for (const x of [xl, xr]) b.add(wbox(t + 0.15, 0.3, D - 0.35, 0.06), C.base, bauStone3({ parent: M, p: [x, 0.15, 0], shade: 0.3 }));
+  for (const [a, c] of [[-W / 2 + 0.2, d0], [d1, W / 2 - 0.2]]) if (c - a > 0.1) b.add(wbox(c - a, 0.3, t + 0.15, 0.06), C.base, bauStone3({ parent: M, p: [(a + c) / 2, 0.15, zf], shade: 0.3 }));
   b.add(wbox(2.2, 0.06, t + 0.3, 0.02), '#8a8478', { parent: M, p: [(d0 + d1) / 2, 0.03, zf + 0.05] });
-  b.add(wbox(W - 0.5, wh - 0.3, t, 0.05), C.face, { parent: M, p: [0, 0.3 + (wh - 0.3) / 2, zb], shade: 0.15 });
-  for (const x of [xl, xr]) b.add(wbox(t, wh - 0.3, D - 0.5, 0.05), C.face, { parent: M, p: [x, 0.3 + (wh - 0.3) / 2, 0], shade: 0.15 });
+  b.add(wbox(W - 0.5, wh - 0.3, t, 0.05), C.face, bauStone3({ parent: M, p: [0, 0.3 + (wh - 0.3) / 2, zb], shade: 0.15 }));
+  for (const x of [xl, xr]) b.add(wbox(t, wh - 0.3, D - 0.5, 0.05), C.face, bauStone3({ parent: M, p: [x, 0.3 + (wh - 0.3) / 2, 0], shade: 0.15 }));
   b.add(tinyBox(W - 0.42, 0.1, t + 0.08), C.trim, { parent: M, p: [0, wh, zb] });
   for (const x of [xl, xr]) b.add(tinyBox(t + 0.08, 0.1, D - 0.42), C.trim, { parent: M, p: [x, wh, 0] });
   // innen: heller Putz, zwei Fenster in der Rückwand, Balken an der Decke der Wände
@@ -1031,12 +1133,12 @@ function house3Open(b, S, h) {
   const fz = zf + t / 2;
   for (const [a, c] of [[-W / 2 + 0.25, d0], [d1, W / 2 - 0.25]]) {
     if (c - a < 0.1) continue;
-    S.add(wbox(c - a, wh - 0.3, t, 0.05), C.face, { parent: M, p: [(a + c) / 2, 0.3 + (wh - 0.3) / 2, zf], shade: 0.15 });
+    S.add(wbox(c - a, wh - 0.3, t, 0.05), C.face, bauStone3({ parent: M, p: [(a + c) / 2, 0.3 + (wh - 0.3) / 2, zf], shade: 0.15 }));
     house3Face(S, M, L, C, a + 0.08, c - 0.08, fz, wh - 0.3);
     const n = Math.round((c - a) / 1.1);
     for (let k = 0; k < n; k++) house3Window(S, M, L, C, a + ((c - a) * (k + 0.5)) / n, 0.3 + wh * 0.58, fz + 0.03, 0.5, h.roof);
   }
-  S.add(wbox(d1 - d0, wh - 1.55, t, 0.04), C.face, { parent: M, p: [(d0 + d1) / 2, 1.55 + (wh - 1.55) / 2, zf] });
+  S.add(wbox(d1 - d0, wh - 1.55, t, 0.04), C.face, bauStone3({ parent: M, p: [(d0 + d1) / 2, 1.55 + (wh - 1.55) / 2, zf] }));
   S.add(tinyBox(d1 - d0 + 0.2, 0.12, t + 0.1), C.trim, { parent: M, p: [(d0 + d1) / 2, 1.52, zf] });
   for (const x of [d0 + 0.05, d1 - 0.05]) S.add(wbox(0.12, 1.55, t + 0.06, 0.03), C.trim, { parent: M, p: [x, 0.78, zf] });
   S.add(tinyBox(W - 0.42, 0.1, t + 0.08), C.trim, { parent: M, p: [0, wh, zf] });
@@ -1329,7 +1431,7 @@ const STAND3 = {
     b.add(wbox(0.4, 1.2, 0.4, 0.04), '#6e685e', { parent: M, p: [-0.65, 2.3, -0.25], shade: 0.3 });
     // Dach über der Werkstatt
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(wbox(0.1, 1.95, 0.1, 0.03), ST3.woodD, { parent: M, p: [sx * 1.12, 0.98, sz * 0.47] });
-    b.add(roofGeo(2.7, 1.5, 0.5, 0.22), '#5a3a2e', { parent: M, p: [0.35, 1.95, 0], s: [0.7, 1, 1], shade: 0.2, top: lighter('#5a3a2e', 0.15), topK: 0.6 });
+    b.add(roofGeo(2.7, 1.5, 0.5, 0.22), '#5a3a2e', bauRoof3({ parent: M, p: [0.35, 1.95, 0], s: [0.7, 1, 1], shade: 0.2, top: lighter('#5a3a2e', 0.15), topK: 0.6 }));
     // Amboss auf dem Klotz, Hammer darauf
     b.add(lathe3('stump', [[0.22, 0], [0.2, 0.25], [0, 0.26]], 12), '#6b4a2e', { parent: M, p: [0.45, 0.08, 0.2], s: [1.2, 1.5, 1.2], shade: 0.3 });
     b.add(wbox(0.6, 0.16, 0.24, 0.04), '#4e535c', { parent: M, p: [0.45, 0.54, 0.2], shine: 0.8, top: '#7a808a', topK: 0.6 });
@@ -1371,7 +1473,7 @@ const STAND3 = {
     b.add(wbox(2.44, 0.08, 1.15, 0.03), '#7a5a3a', { parent: M, p: [0, 0.04, 0], shade: 0.2 });
     for (const sx of [-1, 1]) b.add(wbox(0.12, 1.85, 0.12, 0.03), ST3.woodD, { parent: M, p: [sx * 0.75, 0.93, -0.3] });
     b.add(wbox(1.5, 1.0, 0.08, 0.03), ST3.wood, { parent: M, p: [0, 1.15, -0.28], shade: 0.15 });
-    b.add(roofGeo(1.9, 0.55, 0.32, 0.12), '#7c3a2c', { parent: M, p: [0, 1.82, -0.3], shade: 0.2 });
+    b.add(roofGeo(1.9, 0.55, 0.32, 0.12), '#7c3a2c', bauRoof3({ parent: M, p: [0, 1.82, -0.3], shade: 0.2 }));
     const notes = [[-0.5, 1.4], [-0.15, 1.36], [0.22, 1.42], [0.52, 1.35], [-0.42, 0.95], [-0.05, 0.92], [0.35, 0.96]];
     notes.forEach(([x, y], k) => {
       b.add(tinyBox(0.24, 0.3, 0.02), k % 3 ? ST3.paper : '#f6ecc8', { parent: M, p: [x, y, -0.23], r: [0, 0, (k % 3 - 1) * 0.08] });
@@ -1486,7 +1588,7 @@ const PROP3 = {
     b.add(new THREE.CircleGeometry(0.37, 18).rotateX(-Math.PI / 2), '#3a7aa0', { parent: M, p: [0, 0.3, 0] });
     for (const sx of [-1, 1]) b.add(wbox(0.1, 1.1, 0.1, 0.03), '#5a3a22', { parent: M, p: [sx * 0.42, 0.6, 0] });
     b.add(limb3(0.95, 0.04, 0.04, 6), '#6b4a2e', { parent: M, p: [-0.47, 1.0, 0], r: [0, 0, Math.PI / 2] });
-    b.add(roofGeo(1.25, 0.8, 0.42, 0.18), '#7c3a2c', { parent: M, p: [0, 1.1, 0], shade: 0.2 });
+    b.add(roofGeo(1.25, 0.8, 0.42, 0.18), '#7c3a2c', bauRoof3({ parent: M, p: [0, 1.1, 0], shade: 0.2 }));
     b.add(lathe3('bucket', [[0.08, 0], [0.1, 0.16], [0, 0.17]], 10), '#6b4a2e', { parent: M, p: [0, 0.6, 0] });
   },
   lantern(b, M) {
@@ -1494,7 +1596,7 @@ const PROP3 = {
     b.add(wbox(0.18, 0.55, 0.18, 0.05), '#9a9488', { parent: M, p: [0, 0.43, 0] });
     b.add(wbox(0.42, 0.1, 0.42, 0.04), '#8a8478', { parent: M, p: [0, 0.74, 0] });
     b.add(wbox(0.28, 0.26, 0.28, 0.05), '#ffd27a', { parent: M, p: [0, 0.92, 0], mat: 'glow' });
-    b.add(roofGeo(0.62, 0.62, 0.3, 0.1), '#7a746a', { parent: M, p: [0, 1.04, 0] });
+    b.add(roofGeo(0.62, 0.62, 0.3, 0.1), '#7a746a', bauRoof3({ parent: M, p: [0, 1.04, 0] }));
     b.add(sphere3(0.06, 8, 6), '#7a746a', { parent: M, p: [0, 1.36, 0] });
   },
   barrel(b, M) {
@@ -1518,7 +1620,7 @@ const PROP3 = {
         b.add(tinyBox(0.05, 0.24, 0.05), '#5a3a22', { parent: M, p: [Math.cos(a) * 0.68 - Math.sin(a) * j * 0.3, 2.2, Math.sin(a) * 0.68 + Math.cos(a) * j * 0.3] });
       }
     }
-    b.add(roofGeo(1.9, 1.9, 0.85, 0.32), '#7c3a2c', { parent: M, p: [0, 2.3, 0], shade: 0.2, top: lighter('#7c3a2c', 0.15), topK: 0.6 });
+    b.add(roofGeo(1.9, 1.9, 0.85, 0.32), '#7c3a2c', bauRoof3({ parent: M, p: [0, 2.3, 0], shade: 0.2, top: lighter('#7c3a2c', 0.15), topK: 0.6 }));
     b.add(sphere3(0.09, 8, 6), '#c9a35a', { parent: M, p: [0, 3.2, 0] });
     for (const sx of [-1, 1]) b.add(sphere3(0.1, 8, 6), '#ff6a3a', { parent: M, p: [sx * 0.78, 2.05, 0.78], s: [1, 1.3, 1], mat: 'glow' });
   },
@@ -1529,7 +1631,7 @@ const PROP3 = {
     }
     b.add(wbox(4.4, 0.22, 0.32, 0.08), '#9a2f2a', { parent: M, p: [0, 2.5, 0] });
     b.add(wbox(4.0, 0.16, 0.24, 0.06), '#7a2420', { parent: M, p: [0, 2.15, 0] });
-    b.add(roofGeo(5.2, 0.95, 0.55, 0.3), WALL3_ROOF, { parent: M, p: [0, 2.6, 0], shade: 0.2, top: lighter(WALL3_ROOF, 0.15), topK: 0.6 });
+    b.add(roofGeo(5.2, 0.95, 0.55, 0.3), WALL3_ROOF, bauRoof3({ parent: M, p: [0, 2.6, 0], shade: 0.2, top: lighter(WALL3_ROOF, 0.15), topK: 0.6 }));
     b.add(wbox(3.3, 0.14, 0.18, 0.06), darker(WALL3_ROOF, 0.35), { parent: M, p: [0, 3.12, 0] });
     b.add(wbox(1.15, 0.45, 0.08, 0.04), '#2a1c14', { parent: M, p: [0, 2.33, 0.18] });
     b.add(wbox(1.0, 0.33, 0.06, 0.03), '#c9a35a', { parent: M, p: [0, 2.33, 0.21] });
@@ -1599,7 +1701,7 @@ const PROP3 = {
   board(b, M) {
     for (const sx of [-1, 1]) b.add(wbox(0.09, 1.1, 0.09, 0.03), '#5a3a22', { parent: M, p: [sx * 0.45, 0.55, 0] });
     b.add(wbox(1.05, 0.66, 0.07, 0.03), '#8a6a44', { parent: M, p: [0, 0.75, 0.03] });
-    b.add(roofGeo(1.3, 0.35, 0.22, 0.08), '#7c3a2c', { parent: M, p: [0, 1.1, 0] });
+    b.add(roofGeo(1.3, 0.35, 0.22, 0.08), '#7c3a2c', bauRoof3({ parent: M, p: [0, 1.1, 0] }));
     for (const [x, y, c] of [[-0.3, 0.88, '#efe6cc'], [0.02, 0.86, '#f3e2b0'], [0.3, 0.9, '#efe6cc'], [-0.18, 0.6, '#f3e2b0'], [0.15, 0.62, '#efe6cc']]) {
       b.add(tinyBox(0.2, 0.24, 0.02), c, { parent: M, p: [x, y, 0.08] });
     }
@@ -3477,7 +3579,7 @@ function* objectJob(cx, cy) {
     bakeAt(Math.floor(px), Math.floor(py)).addTemplate(tplProp(pr), placeAt(px, py - back, pr.rot || 0));
   }
   const group = new THREE.Group();
-  for (const key of ['lit', 'detail', 'glow', 'glowWin', 'grass', 'aura']) {
+  for (const key of ['lit', 'bau', 'detail', 'glow', 'glowWin', 'grass', 'aura']) {
     const lists = bakes.map((b) => b.lists[key] || []);
     const total = lists.reduce((n, l) => n + partTris3(l), 0);
     if (!total) continue;
@@ -3490,7 +3592,7 @@ function* objectJob(cx, cy) {
   // Dach und Vorderwand begehbarer Häuser (seit 13.91): je Haus eine Gruppe, v3SyncHouses blendet sie aus
   for (const { h, shell } of shells) {
     const sg = new THREE.Group();
-    for (const key of ['lit', 'detail', 'glow', 'glowWin']) {
+    for (const key of ['lit', 'bau', 'detail', 'glow', 'glowWin']) {
       const list = shell.lists[key];
       if (list && list.length) worldMesh(sg, key, yield* mergePartsSteps(list, false, false, 3), lowGfx);
     }
@@ -3518,12 +3620,15 @@ function worldMesh(group, key, geo, lowGfx) {
     group.add(new THREE.Mesh(geo, worldLitMat()));
     return;
   }
-  if (key === 'lit') {
-    // Schatten der Welt sind in den Boden gebacken; hier nur empfangen (z. B. von Figuren)
-    const m = new THREE.Mesh(geo, worldLitMat());
+  if (key === 'lit' || key === 'bau') {
+    // Schatten der Welt sind in den Boden gebacken; hier nur empfangen (z. B. von Figuren). 'bau': Dächer, Stein und
+    // Putz mit Muster (seit 16.14), auf „Niedrig“ mit dem einfachen Material
+    const m = new THREE.Mesh(geo, key === 'bau' && !lowGfx ? worldBauMat() : worldLitMat());
     m.receiveShadow = true;
     group.add(m);
-    if (!lowGfx) group.add(new THREE.Mesh(geo, mat3('worldOutline', () => outlineMat(0.022, false))));
+    // Umriss seit 16.14 mit derselben Durchsicht (G8.4): sonst blieb im freien Kreis um die Figur die schwarze Hülle
+    // stehen – der dunkle Fleck über der Figur unter einem Torbalken oder Dach
+    if (!lowGfx) group.add(new THREE.Mesh(geo, mat3('worldOutline', () => addFade(outlineMat(0.022, false), 0.45))));
   } else if (key === 'glow') group.add(new THREE.Mesh(geo, worldGlowMat()));
   else if (key === 'detail') {
     // Kleinteile des Schmucks (seit 8.4): wie 'lit', aber ohne Umriss und ohne Wind

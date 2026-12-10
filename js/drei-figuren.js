@@ -500,7 +500,7 @@ function face3(A0, hb, hc, hr, o) {
       const sy = (narrow ? 0.5 : 1) * (man ? 0.72 : o.oval ? 0.8 : 1);
       const ew = man ? 0.85 : 1;
       A(ball(12), '#fbf8f2', { bone: hb, p: [ex, eyeY, ez], s: [hr * 0.18 * ew, hr * 0.25 * sy, hr * 0.08] });
-      A(ball(12), iris, { bone: hb, p: [ex - sx * hr * 0.01, eyeY - hr * 0.03 * sy, ez + hr * 0.03], s: [hr * 0.14 * ew * (man ? 0.82 : 1), hr * 0.2 * sy, hr * 0.06], shine: 0.6 });
+      A(ball(12), iris, { bone: hb, p: [ex - sx * hr * 0.01, eyeY - hr * 0.03 * sy, ez + hr * 0.03], s: [hr * 0.14 * ew * (man ? 0.82 : 1), hr * 0.2 * sy, hr * 0.06], shine: 0.9 });
       A(ball(10), lighter(iris, 0.35), { bone: hb, p: [ex - sx * hr * 0.01, eyeY - hr * 0.1 * sy, ez + hr * 0.055], s: [hr * 0.09, hr * 0.08 * sy, hr * 0.03] });
       A(ball(10), '#140c08', { bone: hb, p: [ex - sx * hr * 0.01, eyeY - hr * 0.01 * sy, ez + hr * 0.07], s: [hr * 0.07, hr * 0.11 * sy, hr * 0.03] });
       A(sphere3(1, 8, 6), '#ffffff', { bone: hb, p: [ex - sx * hr * 0.05, eyeY + hr * 0.07 * sy, ez + hr * 0.1], s: [hr * 0.055, hr * 0.06 * sy, hr * 0.025], mat: 'glow' });
@@ -600,9 +600,9 @@ function hairRing3(A, hb, hc, hr, n, yk, rk, a0, a1, len, thick, out, color, rnd
 }
 
 // Glanzband quer über den Hinterkopf, liegt auf der Haarkappe, ohne Umriss (seit 8.4 statt einer hellen Kappe,
-// die von hinten wie eine kahle Stelle aussah)
+// die von hinten wie eine kahle Stelle aussah); seit 16.14 (G9) nur noch hellere Strähne ohne Glanzpunkt
 function shineBand3(A, hb, hc, hr, color) {
-  A(torus3(+(hr * 0.93).toFixed(3), +(hr * 0.045).toFixed(3), Math.PI * 0.9, 4, 14), lighter(color, 0.22), { bone: hb, p: [hc[0], hc[1] + hr * 0.545, hc[2] - hr * 0.213], r: [Math.PI / 2 - 0.3, 0, -Math.PI * 0.95], shine: 0.6, ao: 0, mat: 'face' });
+  A(torus3(+(hr * 0.93).toFixed(3), +(hr * 0.045).toFixed(3), Math.PI * 0.9, 4, 14), lighter(color, 0.22), { bone: hb, p: [hc[0], hc[1] + hr * 0.545, hc[2] - hr * 0.213], r: [Math.PI / 2 - 0.3, 0, -Math.PI * 0.95], ao: 0, mat: 'face' });
 }
 
 function hair3(A, hb, hc, hr, style, color, covered, rnd) {
@@ -3975,19 +3975,16 @@ function monsterFlair3(b, res, id, def) {
     else for (const sx of [-1, 1]) A(horn3(0.06, 0.012, 4), '#f4ecd8', { bone: 1, p: [sx * 0.04, 0.46, 0.66], r: [Math.PI, 0, 0], shine: 0.5 });
     if (th.acc !== 'sand') themeAcc3(A, th, [[3, [Math.sin(2.7) * 0.08, 0.245, 0.42 - 3 * 0.16], 0.8], [5, [Math.sin(4.5) * 0.08, 0.235, 0.42 - 5 * 0.16], 0.7]]);
   }
-  // Leuchtkreis am Boden unter starken Monstern (seit 15.90 nicht bei den Mini-Bossen der Haustiere: b.ohneKreis)
-  if (elite && !b.ohneKreis) A(torus3(0.42, 0.018, Math.PI * 2, 4, 28), th.glow, { bone: 0, p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], mat: 'aura' });
-  // Endbosse: Krone aus Hörnern, schwebende Runensteine, doppelter Runenring
+  // Leuchtkreis am Boden unter starken Monstern: seit 16.14 weg (Grafik-Überarbeitung G8.3 – keine Bodenkreise;
+  // starke Monster zeigen sich an Rüstung, Stacheln und Größe)
+  // Endbosse: Krone aus Hörnern und schwebende Runensteine (Runen und Doppelring am Boden seit 16.14 weg, G8.3)
   if (t.raid) {
     const col = t.boss.color;
     const top = res.height || 1;
     for (let k = 0; k < 7; k++) {
       const a = (k / 7) * Math.PI * 2;
       A(sphere3(0.05, 8, 6), col, { bone: 0, p: [Math.cos(a) * 0.7, top * 0.6 + (k % 2) * 0.15, Math.sin(a) * 0.7], mat: 'glow' });
-      A(box3(), col, { bone: 0, p: [Math.cos(a) * 0.62, 0.04, Math.sin(a) * 0.62], r: [-Math.PI / 2, 0, a], mat: 'glow', s: [0.06, 0.12, 0.02] });
     }
-    A(torus3(0.62, 0.02, Math.PI * 2, 4, 36), col, { bone: 0, p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], mat: 'aura' });
-    A(torus3(0.75, 0.012, Math.PI * 2, 4, 36), col, { bone: 0, p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], mat: 'glow' });
     const headBone = res.family === 'beast' ? BQ.head : res.family === 'human' ? BH.head : 1;
     const hp = res.crownAt || res.family === 'beast' ? res.crownAt || [0, res.bodyY + 0.33, (o.long || 0.44) + 0.14] : res.family === 'human' ? [res.hc[0], res.hc[1] + res.hr * 0.95, res.hc[2]] : [0, top * 0.95, 0.2];
     for (let k = -2; k <= 2; k++) A(horn3(0.16 - Math.abs(k) * 0.025, 0.035, 6), '#ffd34d', { bone: headBone, p: [hp[0] + k * 0.06, hp[1], hp[2] - Math.abs(k) * 0.02], r: [-0.2, 0, -k * 0.25], mat: 'glow' });
@@ -5395,7 +5392,8 @@ function buildStone3(b, st) {
     const a = i * 1.3;
     A(ball(10), darker(L.base, 0.4), { bone: 2, p: [Math.sin(a) * 0.75, 0.45 + (i % 3) * 0.25, Math.cos(a) * 0.75], s: [0.22, 0.14, 0.22], mat: 'aura' });
   }
-  A(geo3('stglow', () => new THREE.CircleGeometry(1.15, 32).rotateX(-Math.PI / 2)), L.glow, { bone: 0, p: [0, 0.03, 0], mat: 'aura' });
+  // (leuchtende Scheibe am Boden seit 16.14 weg, Grafik-Überarbeitung G8.3: sah als Ellipse unter der Säule wie ein
+  // Fehler aus)
   return { rig, height: y0 + H + 0.05, family: 'stone' };
 }
 
@@ -7917,17 +7915,8 @@ function syncMonster3(m, dt) {
   lodPick3(a);
   // Höllenkaiser: eigene Aura (hoellenthron.js)
   if (a.model.teufel && typeof teufelAura3 === 'function') teufelAura3(a, m);
-  // Bosse stehen in einem pulsierenden Schein (seit 14.82 nicht mehr die mit eigenem Modell aus bosse3d.js: kein
-  // Bodenring, ihre Dauereffekte zeigen sie selbst)
-  // (Weltbosse ohne Bodenring)
-  if (m.type.boss && !a.model.boss3 && !m.type.weltboss) {
-    if (!a.aura) {
-      a.aura = groundRing(new THREE.Color(m.type.boss.color), false);
-      a.group.add(a.aura);
-    }
-    a.aura.scale.setScalar((1.4 + 0.1 * Math.sin(game.time * 3)) / a.model.scale);
-    a.aura.material.opacity = 0.3 + 0.12 * Math.sin(game.time * 3);
-  }
+  // (Der pulsierende Schein am Boden unter Bossen ist seit 16.14 weg – Grafik-Überarbeitung G8.3, keine leuchtenden
+  // Ellipsen am Boden. Bosse mit eigenem Modell und Weltbosse hatten ihn schon vorher nicht.)
 }
 
 function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {

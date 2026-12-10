@@ -679,7 +679,75 @@ Schulterblick (Sonnenwiesen, Dunkelwald, Kazehana):
 - Shader auf Niedrig, Mittel und Plus fehlerfrei übersetzt. Smoke-Tests 3D (normal, Schulter) und 2D: je 17 von 17
   Gegnern besiegt, keine Seitenfehler.
 
+### 16.14 – Gebäude, Störendes, Figuren (G7, G8.2–8.4, G9)
+
+Links 16.13, rechts 16.14, jeweils 3D Mittel, feste Kamera. Oben Kazehana, unten Sonnenwiesen (Figur unter dem
+Tor):
+
+![Vorher-Nachher 1](grafik-ueberarbeitung/vorher-nachher-16-14-1.jpg)
+
+Ausschnitte, doppelt vergrößert: Statue, Dach, Tor über der Figur, Symbole über den Köpfen:
+
+![Vorher-Nachher Ausschnitte](grafik-ueberarbeitung/vorher-nachher-16-14-2.jpg)
+
+Schulterblick (Kazehana, Sonnenwiesen):
+
+![Vorher-Nachher Schulterblick](grafik-ueberarbeitung/vorher-nachher-16-14-schulter.jpg)
+
+**Umgesetzt.**
+- **Gebäude-Material (G7):**
+  - Dächer, Stein und Putz liegen in einem eigenen Mesh je Block mit eigenem Shader (`worldBauMat`, drei-welt.js).
+  - Welche Art ein Teil ist, steht in seinem Glanzwert, den die Welt sonst nicht nutzt: `BAU3_ROOF`, `BAU3_STONE`,
+    `BAU3_STATUE`.
+  - Auf Niedrig nehmen diese Teile das einfache Material.
+- **Dächer (G7.1):**
+  - Ziegel sind Rinnen längs des Hangs mit Reihen quer dazu. Jede Reihe hat unten eine Schattenkante, und jede
+    zweite ist um einen halben Ziegel versetzt.
+  - Jeder Ziegel hat einen eigenen Ton, einzelne sind deutlich heller oder dunkler. Auf dunklen Dächern wächst Moos
+    in großen Flecken. An den Graten von Walm- und Pagodendächern läuft eine dunkle Linie.
+  - Die Reihen folgen der Hauptachse der Dachfläche, auch auf den fast flachen Teilen an der Traufe.
+  - Wird ein Ziegel kleiner als etwa zwei Bildpunkte, läuft das Muster aus. So flimmert es in der Ferne nicht.
+  - Die drei Ziegelleisten aus Geometrie je Satteldachseite sind weg, weil das Muster sie ersetzt.
+- **Putz und Stein (G7.2):**
+  - Gilt für Wände, Sockel, Schornsteine, Anbauten, Stadtmauern und Torhäuser.
+  - Die Flächen haben Flecken in zwei Größen und unten einen Schmutzsaum mit unruhiger Kante, nur an senkrechten
+    Flächen.
+  - Der alte Schmutzstreifen aus Geometrie an Lehmwänden ist weg.
+- **Statuen und Brunnen (G7.3):**
+  - Sie sind aus verwittertem Stein statt weiß: gedecktere Farben (Kazehana, Sahra, Sonnenhof und andere), leicht
+    entsättigt.
+  - Dazu kommen kräftige Flecken, senkrechte Regenspuren an den Seiten sowie Moos und Schmutz auf den Oberseiten.
+  - Eis, Kristall und Mondstein bleiben glatt (`glatt` in `STADT_LOOK`).
+- **Durchsicht (G8.2, G8.4):**
+  - Ein 4 × 4-Bayer-Raster ersetzt das 2 × 2-Schachbrett. Um die Figur ist alles frei, nach außen fallen immer
+    weniger Bildpunkte weg.
+  - Der Umriss der Welt wird jetzt mit ausgeblendet. Vorher blieb im Raster die schwarze Umrisshülle stehen; daher
+    kam der dunkle Balken über der Figur unter Toren und Dächern.
+- **Leuchtende Ellipsen (G8.3):**
+  - Weg sind: die Leuchtscheibe unter Seelensteinen, der Leuchtring unter starken Monstern, die Runen und der
+    Doppelring unter Endbossen und der pulsierende Schein unter Bossen.
+  - Es bleiben Zielring und Markierung eigener Begleiter, weil sie Spielinformation sind.
+- **Figuren (G9.1, G9.3):**
+  - Glanzpunkte gibt es erst ab Metallstärke: unter 0,4 keine, ab 0,85 volle. Haare, Haut, Stoff und Leder sind
+    matt; Metall, Edelsteine und Augen glänzen.
+  - Das helle Band im Haar ist nur noch eine hellere Strähne ohne Glanzpunkt.
+  - Das Randlicht ist schwächer: 0,3 statt 0,42.
+- **Symbole (G9.2):**
+  - Die Plaketten über den NPCs sind flach wie eine bemalte Holz- oder Emailplakette: kein Kugelverlauf, kein
+    Glanzfleck, ein matter Bronzerand mit eingetiefter Innenlinie.
+  - Das gilt in 2D und 3D.
+- **Nicht umgesetzt:**
+  - Maserung im Fachwerk: Sie ist aus der Spielkamera kleiner als ein Bildpunkt.
+  - Dächer nahe der Kamera abdunkeln (G7.4): Mit Ziegelmuster steht keine einfarbige Fläche mehr am Bildrand.
+
+**Gemessen.**
+- Bildzeit auf Mittel an fünf Orten (Summe der Mediane): 16.13 1.666 ms; 16.14 1.668 ms und 1.656 ms in zwei
+  Läufen. Das ist kein messbarer Unterschied.
+- Kazehana hat die meisten Gebäude: 406 ms → 408 bzw. 416 ms (+0,5 bis +2,5 %).
+- Zeichenaufrufe in Kazehana: 126 → 141–144, weil jeder Block ein Gebäude-Mesh mit Umriss dazubekommt.
+- Bauzeit je Block (Dinge): Kazehana 5,6 → 5,1 ms, Sonnenwiesen 4,0 → 3,9 ms.
+- Shader auf Niedrig, Mittel und Plus fehlerfrei übersetzt.
+- Smoke-Tests 3D (normal, Schulter) und 2D: je 17 von 17 Gegnern besiegt, keine Seitenfehler.
+
 **Noch offen.**
-- 16.14: Gebäude, Dächer und Statuen (G7), Durchsicht-Raster, leuchtende Ellipsen und Torbalken (G8), Figuren und
-  Symbole (G9).
 - 16.15: 2D (G10), Moor- und Dungeon-Dunst (G11).

@@ -93,7 +93,10 @@ function toonRamp() {
 }
 
 // Für Figuren: Randlicht an den Kanten (warm auf der Sonnenseite) und kleine Glanzpunkte auf
-// Metall, Augen und Haaren (Eckenwert "shine"). Kostet fast nichts, macht sie deutlich plastischer.
+// Metall, Augen und Edelsteinen (Eckenwert "shine"). Kostet fast nichts, macht sie deutlich plastischer.
+// Seit 16.14 (Grafik-Überarbeitung G9): Randlicht schwächer (0,3 statt 0,42 – die weiche Schulter aus 16.12 hellt
+// schon auf), und Glanzpunkte erst ab Metallstärke: unter 0,4 gar keiner (Haare, Haut, Stoff, Leder), ab 0,85 voll.
+// Vorher glänzten auch Haare und Haut leicht – das wirkte lackiert.
 function addRimShine(mat) {
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
@@ -107,9 +110,9 @@ function addRimShine(mat) {
 	#if NUM_DIR_LIGHTS > 0
 		vec3 ldir = directionalLights[0].direction;
 		float facing = clamp(dot(normal, ldir) * 0.5 + 0.5, 0.0, 1.0);
-		outgoingLight += rim * mix(vec3(0.22, 0.24, 0.42), vec3(0.95, 0.78, 0.55), facing) * 0.42 * (0.4 + 0.6 * diffuseColor.rgb);
+		outgoingLight += rim * mix(vec3(0.22, 0.24, 0.42), vec3(0.95, 0.78, 0.55), facing) * 0.3 * (0.4 + 0.6 * diffuseColor.rgb);
 		vec3 hv = normalize(ldir + vdir);
-		float sp = smoothstep(0.86, 0.93, dot(normal, hv)) * vShine;
+		float sp = smoothstep(0.86, 0.93, dot(normal, hv)) * smoothstep(0.4, 0.85, vShine);
 		outgoingLight += sp * vec3(1.0, 0.97, 0.9) * 0.75;
 	#endif
 	#include <output_fragment>`);
@@ -120,6 +123,9 @@ function addRimShine(mat) {
 
 // Objekte zwischen Kamera und Spieler werden in einem kleinen Kreis um ihn durchsichtig gerastert,
 // damit man hinter Bäumen, Dächern und Mauern sieht, wo man steht (wie im 2D-Spiel).
+// Seit 16.14 (Grafik-Überarbeitung G8.2, G8.4) mit 4 × 4-Bayer-Raster statt hartem 2 × 2-Schachbrett: um die Figur ist
+// alles frei (auch der Balken eines Tors, unter dem man steht), nach außen fallen immer weniger Bildpunkte weg – ein
+// weicher Rand statt eines Kreises voller Schachbrettmuster.
 const FADE_UNIFORM = { value: V3.fadeScreen };
 function addFade(mat, minHeight) {
   const prev = mat.onBeforeCompile;
@@ -133,7 +139,14 @@ function addFade(mat, minHeight) {
       .replace('void main() {', `uniform vec4 uFade;\nvarying float vFadeY;\nvoid main() {
 	if (uFade.z > 0.0 && vFadeY > ${minHeight.toFixed(2)} && gl_FragCoord.z < uFade.w) {
 		vec2 fd = gl_FragCoord.xy - uFade.xy;
-		if (dot(fd, fd) < uFade.z * uFade.z && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;
+		float fr = dot(fd, fd) / (uFade.z * uFade.z);
+		if (fr < 1.0) {
+			vec2 bq = mod(floor(gl_FragCoord.xy), 4.0);
+			vec2 bh = floor(bq * 0.5);
+			vec2 bl = bq - 2.0 * bh;
+			float by = fract(dot(bh, vec2(0.5, bh.y * 0.75))) * 0.25 + fract(dot(bl, vec2(0.5, bl.y * 0.75)));
+			if (by < 1.0 - smoothstep(0.45, 1.0, sqrt(fr))) discard;
+		}
 	}`);
   };
   const key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
