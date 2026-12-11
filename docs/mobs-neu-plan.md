@@ -20,7 +20,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 | Hirsche (`hirsch3`) | 3 | bis 16.27 altes Gerüst aus zwölf Knochen, Körper aus einem Guss (16.20), Beine ohne Gelenke | seit 16.28 fertig: Rothirsch mit Geweih (Augsprosse, Eissprosse, Mittelsprosse, Krone) und hellem Spiegel, Steinbock gedrungen mit Knotenhörnern und Kinnbart, nickender Schritt, hoher Trab, Galopp, Äsen im Stand, Geweihstoß bzw. Aufsteigen mit Hornschlag als Angriff |
 | Mammuts (`mammut3`) | 2 | bis 16.28 wie Katzen, Körper aus einem Guss (16.21), Beine ohne Gelenke | seit 16.29 fertig: Säulenbeine mit Fußpolster und Nägeln, Schulterhöcker, Kuppe mit Haarschopf, Zottelrock, Rüssel mit vier Gliedern und Greiffinger, gedrehte Stoßzähne, seitliche Fußfolge auch beim Verfolgen (kein Galopp), Grasrupfen und Wittern im Stand, Trompeten und Stoßzahnschlag als Angriff |
 | Drachen (`flugdrache3`) | 11 | bis 16.29 wie Katzen, Flügel ohne Gelenke schwingen gleichmäßig | seit 16.30 fertig: langer Hals im S-Bogen, Schlitzpupillen, Bauchplatten und Kamm, Flügel mit Ober- und Unterarm, drei Fingern und Flughaut, die sich wie ein Fächer anlegt; Schritt, Trab und Galopp mit halb offenen, mitschwingenden Flügeln; Aufbäumen mit ausgebreiteten Flügeln, dann Feueratem bzw. Biss als Angriff; die Drachenbosse kommen mit den Bossen, die Greifen folgen |
-| Menschenartige (`humanoid3`, `golem3`) | 86 | Beine und Arme je ein Stab, ±0,6 bzw. ±0,45 rad | kein Knie, kein Ellbogen, Füße rutschen; Brocken haben seit 15.32 einen eigenen schweren Gang |
+| Menschenartige (`humanoid3`, `golem3`) | 86 | bis 16.30 Beine und Arme je ein Stab, ±0,6 bzw. ±0,45 rad, Füße rutschen | seit 16.31 fertig für Menschen, Orks und Skelette (32 Arten und die zwei Rissherren; die übrigen Bosse haben eigene Modelle): Knie, Fuß und Ellbogen, Zwei-Knochen-IK, Füße bleiben im Stand liegen und rollen über Ferse und Ballen ab, Gehen und Laufen mit eigenem Takt, Arme im Gegenschwung, Augen mit Lid und Blinzeln; Orks breiter, gebeugt, mit Hauern und Bernsteinaugen; Skelette aus Knochen (Rippen, Becken, Wirbel, Schädel mit klapperndem Kiefer) und ruckendem Gang; Dämonen, Brocken und Golems folgen |
 | Geister (`ghost3`) | 23 | schweben, Arme schwingen | eher Augen und Form als Gang |
 | Spinnen (`spider3`) | 11 | acht Beine drehen nur vor und zurück | Beine heben nicht ab, keine Schrittfolge |
 | Skorpione, Krabben (`scorpion3`) | 7 | wie Spinnen | dazu Schwanz und Scheren steif |
@@ -35,7 +35,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 2. **Bären** (16.26 fertig), **Keiler** (16.27 fertig), **Hirsche** (16.28 fertig), **Mammuts** (16.29 fertig) – Vierbeiner-System mit eigenen Fußfolgen und
    Gewichten.
 3. **Drachen** (16.30 fertig, die Greifen folgen) – Vierbeiner mit Flügeln (Flügel mit Ober-, Unterarm und Fingern), dazu die Greifen.
-4. **Menschenartige** – Knie, Fuß und Ellbogen, Zwei-Knochen-IK für Beine, Gegenschwung der Arme, Augen.
+4. **Menschenartige** (16.31 Menschen, Orks und Skelette fertig; Dämonen, Brocken und Golems folgen) – Knie, Fuß und Ellbogen, Zwei-Knochen-IK für Beine, Gegenschwung der Arme, Augen.
 5. **Spinnen und Skorpione** – Beine mit drei Gliedern, Schrittfolge in zwei Vierergruppen.
 6. **Schlangen und Nagas** – Welle, die nach hinten läuft, ruhiger Kopf.
 7. **Geister** – Augen, Form, Schweben.
