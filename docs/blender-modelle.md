@@ -57,6 +57,18 @@ Zotteln um Gesicht, Hals und Brust, Gesicht und Ohren bleiben frei). Der Name is
 gehen mit. Im Spiel baut `katze3` (`js/drei-katze.js`) die Arten (Ohren, Stummelrute und Backenbart des Luchses,
 Tupfen, Streifen, Mähne, Schlitz- oder runde Pupille); den Gang rechnet `wolfAnim3` mit dem Katzenprofil `KATZE3_PR`.
 
+Seit 16.26 haben auch die Bären diesen Bau, in zwei Körpern aus `tools/blender/baer.py`: `waldbaer` (Braunbär mit
+Schulterbuckel, kurzem dickem Hals, breitem Kopf mit Stirnabsatz) für Braunbär und Kohlenbär, `eisbaer` (ohne Buckel,
+Kruppe am höchsten, langer Hals, langer schmaler Kopf, größere Pfoten) für Eisbär, Nachtbär und Firnbär; je dazu
+`…auge`, `…kiefer` und `…schatten`. Beide sind Sohlengänger: Ellbogen dicht am Leib, kurzer Mittelfuß, die ganze
+Hintersohle liegt auf, fünf Zehen je Pfote (als Anker `zehenV` und `zehenH` für die Krallen). Kaumuskeln
+(`unterbacke`) und Backen decken den hinteren Unterkiefer, die Oberkante des Kiefers steckt überall in der Oberlippe,
+damit beim geschlossenen Maul kein Spalt bleibt. Masken: Rücken, Bauch, Schnauze, dunkle Läufe, helle Haarspitzen am
+Buckel (nur Braunbär), Ohren, Maul, Schwarz (Nase, Lippenrand, Lidrand, Ballen). Im Spiel baut `baer3`
+(`js/drei-baer.js`) die Arten mit kleinen Augen und Lid, Eckzähnen, die erst beim offenen Maul zu sehen sind, und
+Krallen je Zehe; den Gang rechnet `wolfAnim3` mit dem Bärenprofil `BAER3_PR`. Die alten Körper `baer` und
+`braunbaer` aus `vierbeiner.py` sind damit entfallen.
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13), für `Feld` zusätzlich
@@ -90,10 +102,12 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
 - `tools/blender/hirsch.py` baut zwei Körper aus denselben Formen: `hirsch` (lange Läufe) und `steinbock` (kürzere
   Läufe, breiter) für den Donnerbock. Maße und Gelenke stammen aus `deer3`. Die Hinterläufe haben ein Sprunggelenk,
   die Vorderläufe ein Knie.
-- `tools/blender/vierbeiner.py` baut die vier Körper für `beast3` (`katze`, `drache`, `baer`, `braunbaer`) aus den
-  Stationen und Läufen des alten Modells. Welcher Körper passt, wählt `beast3` nach Statur (schlank, normal,
-  wuchtig), Leibeslänge, Buckel und Katze oder Hund; passt keiner, bleibt das alte Modell. `katze` tragen seit 16.25
-  nur noch die Greifen.
+- `tools/blender/vierbeiner.py` baut die Körper für `beast3` (`katze`, `drache`; bis 16.25 auch `baer` und
+  `braunbaer`) aus den Stationen und Läufen des alten Modells. Welcher Körper passt, wählt `beast3` nach Statur
+  (schlank oder normal), Leibeslänge und Katze oder Hund; passt keiner, bleibt das alte Modell. `katze` tragen seit
+  16.25 nur noch die Greifen.
+- `tools/blender/baer.py` baut die Bären (`waldbaer`, `eisbaer` und ihre Teile, siehe oben) nach dem Muster von
+  `katze.py`; `ARTEN=waldbaer` baut nur eine Art, `GERUEST=datei.json` schreibt Gerüst und Knochen für Skizzen.
 - `tools/blender/tier.py` enthält, was alle Vierbeiner mit Skelett teilen: Knochennummern (`KN`), Gewichte aus
   Läufen, Rute, Ohren, Kopf, Hals, Becken und Brust (`gewichte_tier`), Augenscheiben (`augen`) und das Skelett für
   das Spiel (`skelett`).

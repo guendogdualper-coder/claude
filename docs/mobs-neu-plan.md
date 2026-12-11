@@ -1,7 +1,8 @@
 # Plan: alle Monster neu (Körper, Augen, Gang)
 
 Seit 16.24 haben die Hundeartigen ein Skelett mit Gelenken, echte Augen und einen Gang mit festen Pfoten
-(`js/drei-wolf.js`, Auftrag in `docs/wolf-neu-prompt.md`), seit 16.25 auch die Katzen (`js/drei-katze.js`). Dieser
+(`js/drei-wolf.js`, Auftrag in `docs/wolf-neu-prompt.md`), seit 16.25 auch die Katzen (`js/drei-katze.js`), seit
+16.26 die Bären (`js/drei-baer.js`). Dieser
 Plan überträgt das auf alle übrigen Monster, eine Bauart nach der anderen. Jede Bauart wird eine eigene Version:
 Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 
@@ -13,7 +14,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 |---|---:|---|---|
 | Hundeartige (`wolf3`) | 28 | Zwei-Knochen-IK, Schritt/Trab/Galopp | seit 16.24 fertig |
 | Katzen (`katze3`) | 13 | bis 16.24 jedes Bein ein steifer Stab, ±0,6 rad Pendel | seit 16.25 fertig: Skelett des Wolfs, eigenes Gangprofil (Schleichen, Rotationsgalopp, Sprung); die Greifen (Katzen mit Flügeln) kommen mit den Drachen |
-| Bären (`beast3`, bulky) | 5 | wie Katzen | dazu passt der Pendelgang nicht zum schweren Sohlengänger |
+| Bären (`baer3`) | 5 | bis 16.25 wie Katzen, der Pendelgang passte nicht zum schweren Sohlengänger | seit 16.26 fertig: zwei Körper (Braunbär mit Buckel, Eisbär mit langem Hals und Kopf), Sohlengang, schneller Schritt statt Trab, schwerer Galopp, Aufrichten als Angriff; die Bärenbosse (Ursus, Brakkur, Bjarki) kommen mit den Bossen |
 | Keiler, Hirsche, Mammuts (eigene Blender-Körper) | 10 | wie Katzen | Körper aus einem Guss (16.19–16.21), aber Beine ohne Gelenke |
 | Drachen (`beast3`, Flügel) | 11 | wie Katzen, Flügel schwingen gleichmäßig | Beine wie oben, Flügel ohne Gelenke |
 | Menschenartige (`humanoid3`, `golem3`) | 86 | Beine und Arme je ein Stab, ±0,6 bzw. ±0,45 rad | kein Knie, kein Ellbogen, Füße rutschen; Brocken haben seit 15.32 einen eigenen schweren Gang |
@@ -28,7 +29,8 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 
 1. **Katzen** (16.25 fertig) – am nächsten am Wolf: gleiche Knochen, anderer Körper (runder Kopf, kurze Schnauze,
    lange Rute, Schlitzpupillen), Schleichen und Ansprung.
-2. **Bären, Keiler, Hirsche, Mammuts** – Vierbeiner-System mit eigenen Fußfolgen und Gewichten.
+2. **Bären** (16.26 fertig), dann **Keiler, Hirsche, Mammuts** – Vierbeiner-System mit eigenen Fußfolgen und
+   Gewichten.
 3. **Drachen** – Vierbeiner mit Flügeln (Flügel mit Ober-, Unterarm und Fingern), dazu die Greifen.
 4. **Menschenartige** – Knie, Fuß und Ellbogen, Zwei-Knochen-IK für Beine, Gegenschwung der Arme, Augen.
 5. **Spinnen und Skorpione** – Beine mit drei Gliedern, Schrittfolge in zwei Vierergruppen.
@@ -42,8 +44,8 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
   Skelett und Ankerpunkte als Zusatzdaten (`x`), dazu eigene Augen- und Kieferstücke. Was Wolf und Katze teilen,
   steht seit 16.25 in `tools/blender/tier.py`, damit jede weitere Art nur ihre Form beschreibt.
 - **Spiel** (`js/drei-wolf.js` und Nachfolger): Skelett aus den Zusatzdaten, Zwei-Knochen-IK mit festen Pfoten,
-  Fußfolge, Schrittlänge und Haltung je Art als Profil (`WOLF3_PR`, `KATZE3_PR`), Augen mit Lid (blinzeln),
-  Verhalten im Stand.
+  Fußfolge, Schrittlänge und Haltung je Art als Profil (`WOLF3_PR`, `KATZE3_PR`, `BAER3_PR`), Augen mit Lid
+  (blinzeln), Verhalten im Stand.
 - **Vorbilder**: echte Tiere (Gangstudien, Anatomie), nie andere Spiele.
 
 ## 4. Abnahme je Version

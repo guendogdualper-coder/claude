@@ -2048,6 +2048,9 @@ function beast3(b, o, P) {
   // Greifen (Katzen mit Flügeln) bleiben auf dem alten Bau
   if (o.cat && !o.wings && !P && typeof katze3 === 'function'
     && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN && BLENDER3.raubkatze && BLENDER3.raubkatze.x) return katze3(b, o, P);
+  // Bären (seit 16.26): Braun- und Eisbär mit eigenem Körper, Augen und Sohlengang auf demselben Skelett (drei-baer.js)
+  if (o.bulky && !o.tusk && !o.wings && !P && typeof baer3 === 'function' && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN
+    && BLENDER3.waldbaer && BLENDER3.waldbaer.x && BLENDER3.eisbaer && BLENDER3.eisbaer.x) return baer3(b, o, P);
   // Hundeartige (seit 16.24): eigener Körper mit Skelett, echten Augen und Gang (drei-wolf.js)
   if (o.lean && !o.cat && !o.wings && !o.tusk && (o.long || 0.44) === 0.44 && !P && typeof wolf3 === 'function'
     && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN && BLENDER3.wolf && BLENDER3.wolf.x) return wolf3(b, o, P);
@@ -2068,11 +2071,10 @@ function beast3(b, o, P) {
   // zweifarbiges Fell: nach oben zeigende Flächen nehmen die dunklere Rückenfarbe an, der Bauch bleibt hell
   const back = o.back || darker(fur, 0.3);
   const coat = (x) => Object.assign({ top: back, topK: o.backK || 0.55, shade: 0.25 }, x);
-  // Blender-Körper (seit 16.22): katze (schlank), drache (normal), baer, braunbaer (mit Buckel). Die Hundeartigen haben
-  // seit 16.24 einen ganz eigenen Bau (wolf3, oben). Die alten Teile dafür werfen nur noch ihren groben Schatten (AS),
-  // Bauch, Socken und Backen sind Farbmasken
-  const blName = boar ? null : lean ? (len === 0.44 && o.cat ? 'katze' : null)
-    : bulky ? (len === 0.5 && !o.hump ? 'baer' : len === 0.44 && o.hump ? 'braunbaer' : null) : len === 0.44 ? 'drache' : null;
+  // Blender-Körper (seit 16.22): katze (schlank, nur noch der Greif) und drache (normal). Hundeartige (16.24), Katzen
+  // (16.25) und Bären (16.26) haben einen ganz eigenen Bau (oben). Die alten Teile dafür werfen nur noch ihren groben
+  // Schatten (AS), Bauch, Socken und Backen sind Farbmasken
+  const blName = boar || bulky ? null : lean ? (len === 0.44 && o.cat ? 'katze' : null) : len === 0.44 ? 'drache' : null;
   const bl = blName && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN
     ? blenderGeo3(blName, { fell: fur, bauch: belly, dunkel: o.socks || dark, hell: lighter(fur, 0.1) }) : null;
   const AS = bl ? (geo, color, x) => shadowPart(b, geo, partMatrix(x), P ? Object.assign({ parent: P }, x) : x) : A;
@@ -2102,7 +2104,7 @@ function beast3(b, o, P) {
   // heller Bauch und Brust: dieselbe Form etwas schmaler, ragt nur unten heraus
   if (!bl) A(loft3(torso.map(([z, y, rx, ru, rd]) => [z * 0.97, y - 0.012, rx * 0.8, ru * 0.55, rd * 1.0])), belly, { bone: BQ.body });
   // Schulterbuckel (Braunbär): die breiteste und höchste Stelle von oben
-  if (o.hump) (blName === 'braunbaer' ? AS : A)(ball(12), fur, coat({ bone: BQ.body, p: [0, bodyY + 0.2 * bw, len * 0.36], s: [0.2 * bw, 0.14, 0.24], topK: 0.7 }));
+  if (o.hump) A(ball(12), fur, coat({ bone: BQ.body, p: [0, bodyY + 0.2 * bw, len * 0.36], s: [0.2 * bw, 0.14, 0.24], topK: 0.7 }));
   // Fellzeichnung: dunkler Sattel (Schakal), Tupfen (Hyäne, Luchs), Streifen (Glutkatze)
   if (o.saddleFur) A(ball(12), o.saddleFur, { bone: BQ.body, p: [0, bodyY + 0.1, -len * 0.05], s: [0.17 * bw, 0.16, len * 0.66], top: lighter(o.saddleFur, 0.25), topK: 0.3 });
   if (o.spots) for (let k = 0; k < 16; k++) {
