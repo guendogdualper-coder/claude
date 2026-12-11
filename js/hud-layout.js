@@ -47,11 +47,56 @@ const hudLayout = {
       el.style.translate = d && (d.x || d.y) ? `${Math.round(d.x || 0)}px ${Math.round(d.y || 0)}px` : '';
       el.style.scale = d && d.s && d.s !== 1 ? String(d.s) : '';
     }
+    if (!this.editing) this.fitAll();
+  },
+  // seit 16.32: Eine gespeicherte Verschiebung darf kein Teil aus dem Bild schieben. Ändert sich die Grundposition (die
+  // Bossleiste rückte in 16.00 auf dem Handy quer 42 px nach oben) oder der Bildschirm, rutschte ein Teil sonst über den
+  // Rand – von der Bossleiste blieben dann nur die Zahlen, Name und Balken lagen oberhalb des Bildschirms.
+  fit(id) {
+    if (this.editing) return;
+    const part = HUD_PARTS.find((q) => q[0] === id);
+    const el = part && this.el(part[1]);
+    const d = this.data[id];
+    if (!el || el.hidden || !d || (!d.x && !d.y)) return;
+    const x = Math.round(d.x || 0);
+    const y = Math.round(d.y || 0);
+    el.style.translate = `${x}px ${y}px`;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const m = 4;
+    const dx = r.left < m ? m - r.left : r.right > W - m ? Math.max(m - r.left, W - m - r.right) : 0;
+    const dy = r.top < m ? m - r.top : r.bottom > H - m ? Math.max(m - r.top, H - m - r.bottom) : 0;
+    if (dx || dy) el.style.translate = `${Math.round(x + dx)}px ${Math.round(y + dy)}px`;
+  },
+  fitAll() {
+    for (const [id] of HUD_PARTS) this.fit(id);
+  },
+  // Teile, die erst später erscheinen (Bossleiste, Ziel, Gruppe), beim Sichtbarwerden einpassen, dazu bei Größenwechseln
+  watch() {
+    if (this.watching) return;
+    this.watching = true;
+    if (typeof MutationObserver === 'function') {
+      const mo = new MutationObserver((list) => {
+        for (const m of list) if (!m.target.hidden && m.target.dataset.hudfit) this.fit(m.target.dataset.hudfit);
+      });
+      for (const [id, sel] of HUD_PARTS) {
+        const el = this.el(sel);
+        if (!el) continue;
+        el.dataset.hudfit = id;
+        mo.observe(el, { attributes: true, attributeFilter: ['hidden'] });
+      }
+    }
+    const later = () => setTimeout(() => this.fitAll(), 250);
+    window.addEventListener('resize', later);
+    window.addEventListener('orientationchange', later);
   },
   // beim Spielstart und wenn das Gerät auf Touch wechselt
   init() {
     this.load();
     this.apply();
+    this.watch();
   },
   reset() {
     this.data = {};
@@ -117,6 +162,7 @@ const hudLayout = {
     if (typeof partyHud === 'function') partyHud(true);
     if ($('hudEditBar')) $('hudEditBar').remove();
     this.save();
+    this.fitAll();
     // Ziel, Gruppe und Bossleiste zeigt die Oberfläche beim nächsten Bild wieder richtig an
     ui.cache = {};
   },

@@ -157,7 +157,12 @@ function wgFlame3(m, inf, rise, fl) {
 function cap3(r, thetaLen, phiStart = 0, phiLen = Math.PI * 2, ws = 16, hs = 8) {
   ws = lodSeg3(ws, 5);
   hs = lodSeg3(hs, 3);
-  return geo3(`cap${r},${thetaLen},${phiStart},${phiLen},${ws}`, () => new THREE.SphereGeometry(r, ws, hs, phiStart, phiLen, 0, thetaLen));
+  return geo3(`cap${r},${thetaLen},${phiStart},${phiLen},${ws}`, () => {
+    const g = new THREE.SphereGeometry(r, ws, hs, phiStart, phiLen, 0, thetaLen);
+    // offene Schale (Innenseite bei Monstern, Bake3.add)
+    if (thetaLen < Math.PI - 1e-4 || phiLen < Math.PI * 2 - 1e-4) g.userData.open = true;
+    return g;
+  });
 }
 function torus3(r, t, arc = Math.PI * 2, rs = 5, ts = 16) {
   rs = lodSeg3(rs, 3);
@@ -267,6 +272,8 @@ const ball = (seg = 10) => sphere3(1, seg, Math.max(5, Math.round(seg * 0.7)));
 // Fläche umdrehen (Innenseite eines Umhangs, einer Kapuze)
 function flipGeo(g) {
   const out = g.clone();
+  // seit 16.32 ohne die Kennzeichen der Vorlage: keine zweite Innenseite (open) und keine ungedrehte volle Fassung (full)
+  out.userData = {};
   const I = out.index.array;
   for (let i = 0; i < I.length; i += 3) {
     const t = I[i + 1];
@@ -1340,7 +1347,9 @@ function humanoid3(b, c, P) {
     } else if (c.knochen) {
       skelettArm3(A, ab, sh, wrist, sx, J, c.knochen);
     } else if (c.wideSleeves) {
-      A(lathe3('sleeve2', [[0.05, 0], [0.09, -0.08], [0.13, -0.22], [0.16, -0.29], [0.15, -0.31], [0, -0.311]], 14), c.sleeve || c.torso, { bone: ab, p: sh, shade: 0.2 });
+      // seit 16.32 Profil von unten nach oben (wie lathe3 es erwartet): vorher lief es von oben nach unten, der ganze Ärmel
+      // war „auf links gedreht“ – Flächen und Boden zeigten nach innen, im Angriff sah man von vorn ins Schwarze
+      A(lathe3('sleeve3', [[0, -0.311], [0.15, -0.31], [0.16, -0.29], [0.13, -0.22], [0.09, -0.08], [0.05, 0]], 14), c.sleeve || c.torso, { bone: ab, p: sh, shade: 0.2 });
       if (c.cuff) A(torus3(0.155, 0.018, Math.PI * 2, 4, 16), c.cuff, { bone: ab, p: [sh[0], sh[1] - 0.29, sh[2]], r: [Math.PI / 2, 0, 0], shine: 0.6 });
     } else {
       // seit 15.46 (Spielfiguren): gewachsener Arm mit Schultermuskel, Bizeps, Ellbogen und Unterarm statt einer Walze
@@ -3224,6 +3233,9 @@ function serpent3(b, o, naga) {
   for (let k = 0; k < segs; k++) list.push([[Math.sin(k * 0.9) * 0.08, 0.13, 0.42 - k * 0.16], k === 0 ? 0 : k]);
   const rig = rigOf(list);
   A(serpentBody(o, segs), null, { shade: 0.15, shine: 0.35 });
+  // seit 16.32: runder Abschluss vorn – die Leibröhre ist offen; hob die Schlange zum Biss den Kopf, sah man von vorn in
+  // ein schwarzes Loch unter dem Hals (bei Nagas unter dem Oberkörper)
+  A(ball(12), o.body, { bone: 1, p: [0, 0.13, 0.42], s: [0.111, 0.095, 0.111], shade: 0.15, shine: 0.35 });
   if (o.rattle) for (let k = 0; k < 4; k++) A(ball(8), k % 2 ? '#c8b080' : '#e8d0a0', { bone: segs, p: [Math.sin(segs * 0.9) * 0.08, 0.14, 0.42 - segs * 0.16 - 0.04 - k * 0.05], s: [0.05 - k * 0.007, 0.036 - k * 0.003, 0.032], shine: 0.5 });
   if (naga) {
     // Oberkörper mit Rüstung, Kopf mit Haaren, Kopfputz und Waffe
@@ -6256,6 +6268,8 @@ function monModelKey3(m) {
 }
 
 function monsterBuild(b, typeId, v) {
+  // seit 16.32: offene Schalen, Röhren und Drehkörper bekommen eine dunklere Innenseite (Bake3.add)
+  b.autoInner = 0.6;
   const r = buildMonster3(b, typeId, v > 0 ? v : 0);
   r.blob = r.family === 'beast' ? 0.5 : r.family === 'spider' ? 0.6 : 0.45;
   return r;

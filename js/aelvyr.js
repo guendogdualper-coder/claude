@@ -158,8 +158,8 @@ function aelSheet3(key, sx, ni, nj, pt, wt, col, top, lift = 0) {
 function aelSkin3(key, geo, fn) {
   return geo3('ael:skin:' + key, () => {
     const g = geo.clone();
-    // keine volle Fassung mitnehmen (lodBig3 würde sie ohne Gewichte einsetzen)
-    g.userData = {};
+    // keine volle Fassung mitnehmen (lodBig3 würde sie ohne Gewichte einsetzen); offene Formen bleiben offen (Innenseite)
+    g.userData = geo.userData && geo.userData.open ? { open: true } : {};
     const P = g.attributes.position;
     const si = [], sw = [];
     for (let i = 0; i < P.count; i++) aelPushW3(si, sw, fn(P.getX(i), P.getY(i), P.getZ(i)));

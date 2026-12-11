@@ -186,13 +186,19 @@ function bsBipBody3(id, A, J, P, o) {
     const mid = (a, b, k, dx = 0) => [(a[0] + b[0]) * k + dx * sx, (a[1] + b[1]) * k, (a[2] + b[2]) * k];
     if (!o.noArms) {
       const pts = [Q.S, mid(Q.S, Q.E, 0.5, 0.02), Q.E, mid(Q.E, Q.W, 0.5), Q.W];
-      A(bsSkin3(id + ':arm' + sx + GEO3_LOD, tubeProfile3(pts, ar, 20, 12), bsChain3([[ub, Q.S], [fb, Q.E], [hb, Q.W], [hb, Q.Hd]])), o.armCol || C.skin, skin);
+      // ohne Innenseite: oben schließt die Schulterkappe, unten die Hand
+      A(bsSkin3(id + ':arm' + sx + GEO3_LOD, tubeProfile3(pts, ar, 20, 12), bsChain3([[ub, Q.S], [fb, Q.E], [hb, Q.W], [hb, Q.Hd]])), o.armCol || C.skin, Object.assign({ inner: 0 }, skin));
+      // seit 16.32: runde Schulterkappe – die Röhre ist oben offen, und bei breiten Schultern (Riesen) ragt ihr Ende aus dem
+      // Leib: von schräg oben sah man hinein und durch die Schulter hindurch
+      A(ball(14), o.armCol || C.skin, Object.assign({ bone: ub, p: Q.S, s: [ar[0], ar[0], ar[0]] }, skin));
     }
     if (!o.noLegs) {
       const [tb, sb, fb2] = bsLegB3(sx);
       const lr = o.leg || [0.17, 0.15, 0.11, 0.1, 0.075];
       const pts = [Q.H, mid(Q.H, Q.K, 0.5, 0.01), Q.K, mid(Q.K, Q.A, 0.5), Q.A];
-      A(bsSkin3(id + ':bein' + sx + GEO3_LOD, tubeProfile3(pts, lr, 20, 12), bsChain3([[tb, Q.H], [sb, Q.K], [fb2, Q.A], [fb2, Q.T]])), o.legCol || C.skin, skin);
+      // ohne Innenseite: oben schließt die Hüftkappe (im Ausfallschritt ragte das offene Röhrenende aus dem Leib), unten der Fuß
+      A(bsSkin3(id + ':bein' + sx + GEO3_LOD, tubeProfile3(pts, lr, 20, 12), bsChain3([[tb, Q.H], [sb, Q.K], [fb2, Q.A], [fb2, Q.T]])), o.legCol || C.skin, Object.assign({ inner: 0 }, skin));
+      A(ball(14), o.legCol || C.skin, Object.assign({ bone: tb, p: Q.H, s: [lr[0], lr[0], lr[0]] }, skin));
     }
   }
 }

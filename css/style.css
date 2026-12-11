@@ -4048,3 +4048,36 @@ body.skv-open .hover-tip { display: none !important; }
     opacity: 0.92;
   }
 }
+
+/* --- Version 16.32: Charakterauswahl auf dem Handy quer ohne Scrollen ---------------------------------
+   Vorher ragte der Inhalt des Startfensters im Querformat gut 200 px über den Bildschirm, die Spielen-Knöpfe lagen
+   darunter. Jetzt: Titel und Untertitel in einer Zeile, Konto-Zeile mit kleinen Knöpfen, flachere Karten (Bild 44 px,
+   Name, Klasse, Stufe, Spielen), Links und Version klein darunter – alles passt ab etwa 360 px Höhe ins Bild. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .start-card { padding: 8px 16px 8px; gap: 4px; }
+  .start-head { display: flex; align-items: baseline; gap: 12px; padding-right: 150px; min-height: 30px; }
+  .start-head h1 { flex: none; font-size: 1.6rem; }
+  .start-head p { margin: 0; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lang-pick { font-size: 12px; }
+  .lang-pick select { padding: 3px 6px; }
+  .account-box { margin: 0; padding: 4px 8px; }
+  .acc-row { gap: 8px; }
+  .account-box .btn, .account-box .acc-del { padding: 4px 12px; font-size: 13px; }
+  .char-select h2 { margin: 0 0 4px; font-size: 14px; }
+  .char-slots { gap: 6px; }
+  .char-slot { min-height: 0; gap: 2px; padding: 5px 6px 6px; }
+  .char-pic { width: 44px; height: 44px; }
+  .char-info { gap: 0; font-size: 11px; line-height: 1.25; }
+  .char-info strong { font-size: 13px; }
+  .char-play { margin-top: 4px; padding: 5px 4px; font-size: 14px; }
+  .char-del { top: 2px; right: 4px; }
+  .char-slot .char-fix { width: 24px; height: 24px; font-size: 15px; line-height: 24px; }
+  .char-new { font-size: 24px; }
+  .start-links { margin-top: 0; gap: 6px; }
+  .start-links .btn { flex: 1 1 160px; padding: 5px 10px; font-size: 13px; }
+  .install-box { margin-top: 0; gap: 4px; }
+  .install-box .btn { padding: 5px 12px; font-size: 13px; }
+  .install-help p { margin: 2px 0; font-size: 12px; }
+  .version { font-size: 10.5px; }
+  .legal-links { margin-top: 0; font-size: 11px; }
+}

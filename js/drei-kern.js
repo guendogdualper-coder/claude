@@ -401,6 +401,8 @@ function tubeProfile3(pts, radii, seg = 18, rad = 10, t0 = 0, t1 = 1, flat = 1) 
       }
     }
     g.computeVertexNormals();
+    // beide Enden offen (Innenseite bei Monstern, Bake3.add)
+    g.userData.open = true;
     return g;
   });
 }
@@ -566,6 +568,27 @@ function partMatrix(o) {
   return new THREE.Matrix4().compose(_v1, _q, _v2);
 }
 
+// umgedrehte Kopie einer Form (Innenseite), je Form einmal gebaut; ohne Index (unindizierte Formen) keine
+const INNER3 = new WeakMap();
+function innerGeo3(g) {
+  if (!g.index) return null;
+  let f = INNER3.get(g);
+  if (!f) {
+    f = g.clone();
+    f.userData = {};
+    const I = f.index.array;
+    for (let i = 0; i + 2 < I.length; i += 3) {
+      const t = I[i + 1];
+      I[i + 1] = I[i + 2];
+      I[i + 2] = t;
+    }
+    const N = f.attributes.normal;
+    if (N) for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i));
+    INNER3.set(g, f);
+  }
+  return f;
+}
+
 class Bake3 {
   constructor(skinned = false) {
     this.skinned = skinned;
@@ -582,6 +605,22 @@ class Bake3 {
       geo, color, m, bone: o.bone || 0, shade: o.shade || 0, parent: o.parent || null,
       top: o.top ? new THREE.Color(o.top) : null, topK: o.topK == null ? 0.5 : o.topK, shine: o.shine || 0, ao: o.ao == null ? 0.22 : o.ao
     });
+    // seit 16.32: Innenseite für offene Schalen (Schulterpanzer und Helme aus Kugelschalen, Ärmel und Glieder aus Röhren,
+    // offene Drehkörper). Ohne sie sah man in die Schale hinein und durch das Modell: hob ein Boss den Arm, stand unter
+    // dem Schulterpanzer ein schwarzes Loch, die Schultern des Nachtriesen wirkten durchsichtig. Die Innenseite ist eine
+    // umgedrehte Kopie in dunklerer Farbe (o.inner = Helligkeit; bei Monstern von selbst für offene Formen, autoInner).
+    // winzige Teile (Nieten, Finger) nicht: ihre Öffnung sieht man nicht, die Innenseite kostete nur Dreiecke
+    let inner = o.inner != null ? o.inner : this.autoInner && key === 'lit' && geo.userData && geo.userData.open ? this.autoInner : 0;
+    if (inner && o.inner == null) {
+      if (!geo.boundingSphere) geo.computeBoundingSphere();
+      if (geo.boundingSphere.radius * m.getMaxScaleOnAxis() * (o.parent ? o.parent.getMaxScaleOnAxis() : 1) < 0.07) inner = 0;
+    }
+    const ig = inner ? innerGeo3(geo) : null;
+    if (ig) {
+      this.lists[key].push({
+        geo: ig, color, m, bone: o.bone || 0, shade: o.shade || 0, parent: o.parent || null, top: null, topK: 0.5, shine: 0, ao: 0, dim: inner
+      });
+    }
     // seit 14.51: shadowExact – das Teil wirft seinen Schatten mit der echten Form (Drachenflügel: die grobe Ellipse
     // um die gewölbte Haut gab ovale Flecken statt Flügeln)
     if (this.skinned && key === 'lit' && o.shadowExact) {
@@ -774,6 +813,7 @@ function* mergeRawSteps(list, skinned, slice) {
       // weiche Verdunkelung: nach unten zeigende Flächen und der untere Teil eines Teils
       let k = it.shade ? 1 - it.shade * (1 - (ly - minY) / span) : 1;
       if (it.ao) k *= 1 - it.ao * Math.max(0, -_v2.y);
+      if (it.dim) k *= it.dim;
       let r = VC ? VC.getX(i) : _c.r;
       let gg = VC ? VC.getY(i) : _c.g;
       let bb = VC ? VC.getZ(i) : _c.b;
