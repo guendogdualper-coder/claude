@@ -7,7 +7,7 @@ im Code: Augen, Ohren, Hauer, Borstenkamm, Hufe und Schwanz. Ziel ist, dass die 
 
 Seit 16.20 gilt das auch für Hirsch, Donnerbock und Nachthirsch: Rumpf, Hals, Kopf mit Schnauze und die vier Läufe
 sind ein Stück, vorher waren es 13 Teile. Geweih, Hörner, Bart, Ohren, Augen, Nase, Halsmähne, Hufe und Schwanz
-bleiben im Code.
+bleiben im Code. Seit 16.28 haben sie einen ganz neuen Körper mit Skelett (siehe unten).
 
 Seit 16.21 auch Mammut und Nachtmammut: Rumpf mit Buckel, Nacken, Kopf mit Stirnkuppel, Rüssel und Säulenbeine sind
 ein Stück. Der Zottelrock ist jetzt Teil des Körpers: 24 spitz zulaufende Strähnen, die weich in den Leib übergehen.
@@ -80,6 +80,19 @@ Spiel baut `keiler3` (`js/drei-keiler.js`) die Arten mit Hauern an den Ankern `h
 `hauerOben`, einem Borstenkamm aus feinen Borsten und Dornen und Moos bei Dornen- und Glutkeiler; den Gang rechnet
 `wolfAnim3` mit dem Keilerprofil `KEILER3_PR`.
 
+Seit 16.28 haben auch Hirsch, Nachthirsch und Donnerbock diesen Bau: `rothirsch` und `alpenbock` aus
+`tools/blender/hirsch.py` (bis 16.27 Körper aus Metaballs, `hirsch` und `steinbock`), je mit Auge, Kiefer und
+Schatten. Der Rothirsch hat lange, dünne Läufe auf zwei spitzen Hufen mit Afterklauen, eine tiefe, schmale Brust, einen
+aufgezogenen Bauch und einen langen Hals mit Brunftmähne (Büschel an der Kehle). Am langen Kopf reichen die Backen
+hinten bis unter den Unterkiefer; die Maulspalte liegt so nur vorn (Anker `mund`). Dazu kommen große Augen mit
+Voraugendrüse, große Ohren mit Muschel und ein kurzer Wedel im hellen Spiegel (Masken `spiegel`, `rand`). Der
+Steinbock ist gedrungen: kürzere, kräftigere Läufe (`dicke`), dicker Hals, kurzer Kopf, kleine spitze Ohren, Kinnbart
+am Unterkiefer, dunkle Brust (`maehne`) und dunkle Streifen vorn an den Läufen (`streifen`). Geweih und Hörner setzt
+`hirsch3` (`js/drei-hirsch.js`) an den Anker `rose`. Den Gang rechnet `wolfAnim3` mit `HIRSCH3_PR` bzw.
+`STEINBOCK3_PR`: Äsen im Stand, Ohrenspiel, Wedelzucken; der Hirsch senkt zum Angriff das Geweih und scharrt, der
+Steinbock steigt auf und schlägt mit den Hörnern zu. Im Kampf äsen Hirsch und Steinbock nicht und der Keiler wühlt
+nicht (seit 16.28).
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13), für `Feld` zusätzlich
@@ -110,9 +123,9 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
 - `tools/blender/mammut.py` baut das Mammut. Der Rüssel ist eine glatte Röhre (`kette`, eine Kurve durch die Punkte
   des alten Schlauchs) und hängt weiter am Kiefer-Glied. Am Ansatz geht er weich in den Kopf über, die Gewichte
   wechseln dort vom Kopf zum Kiefer.
-- `tools/blender/hirsch.py` baut zwei Körper aus denselben Formen: `hirsch` (lange Läufe) und `steinbock` (kürzere
-  Läufe, breiter) für den Donnerbock. Maße und Gelenke stammen aus `deer3`. Die Hinterläufe haben ein Sprunggelenk,
-  die Vorderläufe ein Knie.
+- `tools/blender/hirsch.py` baut seit 16.28 Rothirsch und Steinbock (`rothirsch`, `alpenbock` und ihre Teile, siehe
+  oben) nach dem Muster von `keiler.py`; `ARTEN=rothirsch` baut nur eine Art. Bis 16.27 entstanden dort `hirsch` und
+  `steinbock` aus Metaballs in den Maßen von `deer3`.
 - `tools/blender/vierbeiner.py` baut die Körper für `beast3` (`katze`, `drache`; bis 16.25 auch `baer` und
   `braunbaer`) aus den Stationen und Läufen des alten Modells. Welcher Körper passt, wählt `beast3` nach Statur
   (schlank oder normal), Leibeslänge und Katze oder Hund; passt keiner, bleibt das alte Modell. `katze` tragen seit
@@ -131,7 +144,7 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
 Aufruf:
 
 ```
-python tools/blender/hirsch.py         # Python mit bpy
+python tools/blender/hirsch.py         # Python mit bpy und scikit-image
 python tools/blender/mammut.py
 python tools/blender/vierbeiner.py
 python tools/blender/wolf.py           # braucht zusätzlich scikit-image
@@ -151,7 +164,8 @@ Formen ergeben dieselben Daten.
 - **Knochen:** Jede Ecke hat eigene Knochengewichte (`skinIndex`/`skinWeight`). `mergeParts` übernimmt sie, deshalb
   biegen sich Beine und Kopf weich mit.
 - **Farben:** Die Eckenfarben entstehen je Tierart aus Masken. Ihre Namen stehen je Modell in `k`: Beim alten Keiler (bis
-  16.26) waren es Bauch, Unterbein (`dunkel`) und AO, beim Hirsch zusätzlich der helle Spiegel am Hinterteil (`hell`), beim Mammut
+  16.26) waren es Bauch, Unterbein (`dunkel`) und AO, beim alten Hirsch (bis 16.27) zusätzlich der helle Spiegel am
+  Hinterteil (`hell`), beim Mammut
   die Zottelfarbe (`zottel`: Buckel, Stirnkuppel, Rock, Unterbeine), bei den Vierbeinern Bauch, Socken (`dunkel`)
   und helle Backen (`hell`); beim Wolf gehören Brust und Kehle zum Bauch, der Backenbart zu den Backen. Jede Maske
   mischt zur Farbe gleichen Namens, AO dunkelt am Ende ab. So bekommen Dornenkeiler, Schattenkeiler und Glutkeiler
@@ -190,7 +204,7 @@ trotzdem rund 850 Dreiecke leichter.
 ## Neues Tier
 
 1. Das alte Modell lesen: Rig, Maße, welche Teile bleiben.
-2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `hirsch.py` (Metaballs) oder `wolf.py` (Gerüst und
+2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `mammut.py` (Metaballs) oder `wolf.py` (Gerüst und
    Abstandsfeld, für klarere Anatomie) anlegen: Formen setzen, `netz`, `ao`, Gewichte zu den Knochen des Rigs,
    Masken.
 3. `nach-js.py` ausführen.

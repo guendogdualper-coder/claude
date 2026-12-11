@@ -347,10 +347,11 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const kt = !!pr.katze;
   const bk = !!pr.baer;
   const kr = !!pr.keiler;
+  const hi = !!pr.hirsch, sb = !!pr.steinbock;
   const sk = pr.sk;
   const s = a.wolf3 || (a.wolf3 = {
     ph: typeof e.id === 'number' ? (e.id * 0.618) % 1 : 0, v: 0, g: 0, m: 0, blink: 1 + Math.random() * 4, bl: 0,
-    ohr: 2 + Math.random() * 4, ohrT: 0, ohrS: 1, seed: Math.random() * 50, rz: 2 + Math.random() * 4, rzT: 0
+    ohr: 2 + Math.random() * 4, ohrT: 0, ohrS: 1, seed: Math.random() * 50, rz: 2 + Math.random() * 4, rzT: 0, kf: 0
   });
   const step = frozen ? 0 : Math.min(0.1, Math.max(0, dt));
   const sc = a.group.scale.x || 1;
@@ -399,6 +400,11 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   ny += ruhe * 0.4 * um;
   hy += ruhe * 0.2 * um;
   const sniff = ruhe * wolfS3(0.75, 0.95, Math.sin(t * 0.23 + sd * 3));
+  // seit 16.28: im Kampf (verfolgt ein Ziel, holt aus, greift an) äst und wühlt kein Tier – rasch heraus, langsam
+  // wieder hinein; vorher senkte der Keiler beim Angriff den wühlenden Kopf noch tiefer
+  const kz = e.state === 'chase' || atk > 0 || wind > 0 ? 1 : 0;
+  s.kf += (kz - s.kf) * Math.min(1, step * (kz > s.kf ? 8 : 0.5));
+  const frei = 1 - s.kf;
   // Bär und Keiler: im Gang nickt der Kopf mit jedem Vordertritt
   if (pr.nicken) nx += m * mx(pr.nicken) * (0.5 + 0.5 * Math.cos(2 * TAU * (ph - 0.25)));
   let wuehl = 0;
@@ -410,7 +416,7 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   } else if (kr) {
     // Keiler: wühlt im Stand mit der Rüsselscheibe im Boden – vorn tiefer, Kopf ganz unten, schiebt und ruckt, kaut
     // dabei; zwischendurch hebt er den Kopf und sieht sich um
-    wuehl = ruhe * wolfS3(0.3, 0.7, Math.sin(t * 0.19 + sd * 3));
+    wuehl = ruhe * frei * wolfS3(0.3, 0.7, Math.sin(t * 0.19 + sd * 3));
     body.rotation.x += 0.08 * wuehl;
     body.position.y -= 0.018 * wuehl;
     nx += wuehl * (0.46 + 0.05 * Math.sin(t * 6.5));
@@ -418,6 +424,18 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     ny += wuehl * (0.1 * Math.sin(t * 1.7 + sd) - 0.4 * um);
     hy -= wuehl * 0.2 * um;
     jx += wuehl * 0.06 * Math.max(0, Math.sin(t * 8));
+  } else if (hi || sb) {
+    // Hirsch und Steinbock: äsen im Stand – vorn etwas tiefer, der Hals tief bis ins Gras, rupfen und kauen; dazwischen
+    // heben sie den Kopf, sichern mit erhobenem Kopf und sehen sich um; auch mit erhobenem Kopf kauen sie langsam
+    wuehl = ruhe * frei * wolfS3(0.25, 0.65, Math.sin(t * 0.16 + sd * 3));
+    const sich = ruhe * (1 - wuehl) * wolfS3(0.6, 0.9, Math.sin(t * 0.27 + sd));
+    body.rotation.x += 0.2 * wuehl;
+    body.position.y -= 0.03 * wuehl;
+    nx += wuehl * (1.12 + 0.05 * Math.sin(t * 4.5)) - 0.2 * sich;
+    hx += wuehl * (-0.22 + 0.07 * Math.sin(t * 4.5 + 1)) + 0.06 * sich;
+    ny += wuehl * (0.08 * Math.sin(t * 0.9 + sd) - 0.35 * um);
+    hy -= wuehl * 0.15 * um;
+    jx += (0.35 * ruhe + 0.65 * wuehl) * 0.05 * Math.max(0, Math.sin(t * (4 + 5 * wuehl)));
   } else {
     nx += sniff * 0.36 * pr.schnueffeln;
     hx += sniff * (0.14 + 0.04 * Math.sin(t * 17)) * pr.schnueffeln;
@@ -430,7 +448,7 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const ag = pr.angriff;
   // Bär: richtet sich beim Ausholen auf (der Leib kippt um die Hinterpfoten nach oben), hebt die Pranken und reißt das
   // Maul auf, dann krachen Leib und Pranken nach vorn; aufrecht bleibt bis in den Schlag hinein
-  const rise = bk ? (wk > 0 ? wk : atk > 0 ? Math.max(0, 1 - p * 2.6) : 0) : 0;
+  const rise = bk || sb ? (wk > 0 ? wk : atk > 0 ? Math.max(0, 1 - p * (bk ? 2.6 : 2.3)) : 0) : 0;
   if (bk && (rise > 0 || hit > 0)) {
     const th = 0.6 * rise;
     body.rotation.x += -th + 0.1 * hit;
@@ -440,6 +458,29 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     hx += -0.08 * wk + 0.12 * hit;
     const snap = p > 0 && p < 0.4 ? Math.sin((p / 0.4) * Math.PI) : 0;
     jx = Math.max(jx, 0.5 * wk, 0.85 * snap);
+  }
+  if (sb && (rise > 0 || hit > 0)) {
+    // Steinbock: steigt beim Ausholen auf die Hinterläufe, den Kopf eingezogen (die Hörner zeigen nach vorn), und lässt
+    // sich dann mit dem ganzen Gewicht nach vorn fallen – die Hörner krachen von oben auf das Ziel
+    const th = 0.72 * rise;
+    const fall = hit * (1 - rise);
+    body.rotation.x += -th + 0.14 * fall;
+    body.position.y += 0.3 * Math.sin(th) - 0.03 * fall;
+    body.position.z += -0.05 * rise + 0.24 * hit;
+    nx += 0.3 * rise + 0.4 * fall;
+    hx += 0.8 * rise + 0.35 * fall;
+    jx = Math.max(jx, 0.12 * wk);
+  }
+  if (hi && (wk > 0 || hit > 0)) {
+    // Hirsch: senkt beim Ausholen das Geweih nach vorn und scharrt mit einem Vorderlauf; dann stürmt er vor und reißt
+    // das Geweih nach oben
+    const stoss = p > 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (p - 0.1) / 0.45))) : 0;
+    const tief = Math.max(wk, hit * (1 - stoss));
+    body.position.z += -0.05 * wk + 0.3 * hit;
+    body.rotation.x += 0.1 * tief - 0.08 * stoss;
+    nx += 0.75 * tief - 0.3 * stoss;
+    hx += 0.55 * tief - 0.45 * stoss;
+    jx = Math.max(jx, 0.1 * stoss);
   }
   if (kr && (wk > 0 || hit > 0)) {
     // Keiler: senkt beim Ausholen den Kopf, wetzt die Hauer (der Kiefer klappert) und stemmt sich zurück; dann stürmt er
@@ -455,7 +496,7 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     ny += 0.28 * toss * seite;
     jx = Math.max(jx, wk * 0.1 * (0.5 + 0.5 * Math.sin(t * 40)), 0.3 * toss);
   }
-  if (!bk && !kr && (wk > 0 || hit > 0)) {
+  if (!bk && !kr && !hi && !sb && (wk > 0 || hit > 0)) {
     body.position.y += -ag.duck * wk + ag.hoch * hit;
     body.position.z += -ag.zurueck * wk + ag.vor * hit;
     body.rotation.x += ag.neigA * wk - ag.neigS * hit;
@@ -504,6 +545,21 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     tail.rotation.z += (ruhe * (0.28 + 0.22 * wuehl) + m * 0.1) * Math.sin(tw);
     B[21].rotation.z += (ruhe * 0.22 + m * 0.08) * Math.sin(tw - 0.8);
     B[22].rotation.z += (ruhe * 0.25 + m * 0.1) * Math.sin(tw - 1.6);
+  } else if (hi || sb) {
+    // Wedel: kurz und meist angelegt; zuckt ab und zu hoch (Fliegen, Unruhe), im Galopp und beim Angriff aufgestellt
+    if (step > 0) {
+      s.rz -= step;
+      if (s.rz < 0) {
+        s.rz = 1.5 + Math.random() * 4;
+        s.rzT = 0.4;
+      }
+      if (s.rzT > 0) s.rzT -= step;
+    }
+    const zr = s.rzT > 0 ? Math.sin((s.rzT / 0.4) * Math.PI) : 0;
+    const auf = Math.max(wk, hit);
+    tail.rotation.x += m * mix(0.05, 0.25, 0.9) + 0.7 * zr + 0.8 * auf;
+    tail.rotation.z += 0.25 * zr * Math.sin(t * 22);
+    B[21].rotation.x += 0.3 * zr + m * k2 * 0.2;
   } else {
     // Rute: hängt im Stand, im Trab etwas gehoben, im Galopp gestreckt; pendelt mit der Hüfte, die Glieder folgen nach
     const tw = m > 0.3 ? TAU * ph : t * 1.4 + sd;
@@ -530,6 +586,12 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   B[24].rotation.x += -0.7 * flach - (s.ohrS < 0 ? zuck : 0);
   B[23].rotation.z -= 0.3 * flach;
   B[24].rotation.z += 0.3 * flach;
+  if (hi || sb) {
+    // Hirsch und Steinbock: die Ohren drehen sich im Stand einzeln nach den Geräuschen
+    const lw = ruhe * (1 - flach);
+    B[23].rotation.y += lw * 0.4 * Math.sin(t * 0.53 + sd);
+    B[24].rotation.y -= lw * 0.4 * Math.sin(t * 0.41 + sd * 1.7);
+  }
   if (W.floppy) {
     B[24].rotation.x += 0.35;
     B[24].rotation.z += 1.25;
@@ -592,6 +654,19 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       py += 0.4 * rise + 0.06 * hit * (1 - rise);
       pz += 0.05 * rise + 0.3 * hit;
       a3 += 1.1 * rise - 0.25 * hit;
+    }
+    // Steinbock aufgestiegen: Vorderläufe angezogen, im Fallen nach vorn gestreckt; Hirsch scharrt beim Ausholen mit
+    // dem linken Vorderlauf
+    if (L.front && sb && (rise > 0 || hit > 0)) {
+      py += 0.28 * rise;
+      pz += 0.03 * rise + 0.22 * hit;
+      a3 += 1.25 * rise - 0.15 * hit * (1 - rise);
+    }
+    if (L.front && hi && wk > 0 && L.sx > 0) {
+      const sch = Math.sin(t * 8);
+      pz -= 0.07 * wk * sch;
+      py += 0.04 * wk * Math.max(0, -Math.cos(t * 8));
+      a3 += 0.4 * wk * Math.max(0, sch);
     }
     const Inv = L.front ? Ib : Ih;
     const up = B[L.up];

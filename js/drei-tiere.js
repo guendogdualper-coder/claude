@@ -189,6 +189,9 @@ function mammoth3(b, o) {
 
 // Hirsch (Geweih) und Donnerbock (Steinbock mit geriffelten Hörnern und Bart)
 function deer3(b, o) {
+  // seit 16.28 Hirsch und Steinbock mit eigenem Körper, Skelett und Gang (js/drei-hirsch.js)
+  const hm = o.ibex ? 'alpenbock' : 'rothirsch';
+  if (typeof hirsch3 === 'function' && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN && BLENDER3[hm] && BLENDER3[hm].x) return hirsch3(b, o);
   const A = adder(b, null);
   const seg = (a, z, r1, r2, color, x) => limbBetween(A, a, z, r1, r2, color, x);
   const fur = o.fur;
@@ -286,7 +289,7 @@ const MON3_BUILD = {
   wildschwein: (b) => boar3(b, { fur: '#4e3a2c', belly: '#6a5444', bristle: '#2a1e16', snout: '#b88a7a', eye: '#ff6a2a', iris: '#4a2412' }),
   dornenkeiler: (b) => boar3(b, { fur: '#4a3a26', belly: '#6a5a3a', bristle: '#2a2416', snout: '#a88a6a', eye: '#c8ff6a', thorns: '#6a8a3a', moss: '#5a7a2e', tusk: '#e8e0b8' }),
   mammut: (b) => mammoth3(b, { fur: '#7a5a42', shag: '#5a4030', eye: '#9fe8ff' }),
-  hirsch: (b) => deer3(b, { fur: '#9a6a3e', mane: '#6a4a2a', antler: '#e0d0b0' }),
+  hirsch: (b) => deer3(b, { fur: '#9a6a3e', mane: '#6a4a2a', antler: '#e0d0b0', iris: '#3a2412' }),
   donnerbock: (b) => deer3(b, { fur: '#8a8a92', mane: '#5a5a66', ibex: true, horn: '#6a6458', beard: '#4a4a52', eye: '#9fd0ff', spark: '#9fd0ff' })
 };
 
