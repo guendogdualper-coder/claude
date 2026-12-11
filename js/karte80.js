@@ -340,7 +340,7 @@ if (typeof MON3_LOOK !== 'undefined') {
     splitterspinne: { legs: 1.12, glowMark: true, speckle: '#9fd8ff', venom: '#cfe4ff' },
     abgrundgeist: { longFingers: true },
     sternenschemen: { iceFingers: '#e8f0ff' },
-    kristallwyrm: { coins: null, tailBlade: '#2a2a5a' }
+    kristallwyrm: { coins: null, tailBlade: '#2a2a5a', drache: 'kristall' }
   });
 }
 if (typeof ATTACK_STYLE !== 'undefined') {

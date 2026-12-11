@@ -104,6 +104,25 @@ kein Galopp), die Säulenbeine knicken wenig (`knick`). Im Stand pendelt der Rü
 Spitze einrollen, zum Maul, kauen) und wittert mit gehobener Spitze, die Ohren fächeln. Zum Angriff hebt es den
 Rüssel, spreizt die Ohren und trompetet, dann stürmt es vor und reißt die Stoßzähne hoch.
 
+Seit 16.30 auch die Drachen: Feuerdrache, Drachenbrut, Kristallwyrm, Sonnenwyrm und alle, die wie sie aussehen
+(Aschedrache, Aschebrut, Leerenwyrmling, Vexor und die Riss-Eliten; die Drachenbosse mit eigenem Modell bleiben).
+`flugdrache` aus `tools/blender/drache.py` (bis 16.29 der Körper `drache` aus `vierbeiner.py` mit Stäben als Flügeln),
+mit Auge, Kiefer und Schatten. Das Auge hat eine Schlitzpupille (`augen(…, spalt=…)` in `tier.py`). Langer Hals im
+S-Bogen, Schuppenflecken (`flecken`), Bauchplatten mit Fugen (`bauch`, `fuge`), ein Kamm vom Kopf bis zur
+Schwanzspitze (`kamm`) und Krallen. Die Flügel sind ein eigenes Netz `flugdrachefluegel`: Oberarm, Unterarm und drei
+Finger als Röhren mit Knöcheln und Daumenkralle, dazwischen die Flughaut als dünne Doppelschicht mit Rand (Masken
+`unten`, `adern`, `saum`, `arm`, `kralle`). Das Skelett hat dafür 35 Knochen (8/9 Oberarm, 27/28 Unterarm, 29–34 die
+Finger). Modelliert ist der Flügel ausgebreitet; die angelegte Haltung steht als Drehung je Flügelknochen in
+`x.falten` und ist im Spiel die Ruhelage (`restQ`, `resetBones`). Die Gewichte der Haut sind harmonisch (Laplace über
+das ebene Hautnetz, jede Strebe hält ihren Knochen) und nach dem Winkel ausgeglichen, den zwei Knochen beim Falten
+gegeneinander drehen: Die Haut schiebt sich wie ein Fächer zusammen. Mit Gewichten nach dem Abstand klappte beim
+Anlegen gut ein Viertel der Haut um, die Umrisshülle stand dort als schwarzer Fleck vor dem Flügel. Hörner, Zähne,
+Nasenhorn, Schwanzspitze (Schaufel oder Klinge), Kristalle und Strahlenkranz setzt `flugdrache3`
+(`js/drei-flugdrache.js`) je Art (`drache: 'feuer' | 'brut' | 'kristall' | 'sonne'` in `MON3_LOOK`). Den Gang rechnet
+`wolfAnim3` mit `FLUGDRACHE3_PR` (Schritt, Trab, Galopp); im Lauf öffnen sich die Flügel halb und schwingen mit, im
+Stand streckt der Drache sie ab und zu. Zum Angriff bäumt er sich auf, breitet die Flügel ganz aus und hebt sie, dann
+speit er Feuer (Kiefer weit offen) oder beißt (Brut).
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13), für `Feld` zusätzlich
@@ -134,11 +153,14 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
 - `tools/blender/mammut.py` baut seit 16.29 das Wollmammut (`wollmammut` und seine Teile, siehe oben) nach dem
   Muster von `hirsch.py`; bis 16.28 entstand dort der Körper `mammut` aus Metaballs, mit dem Rüssel als glatter Röhre
   am Kiefer-Glied.
+- `tools/blender/drache.py` baut seit 16.30 den Flugdrachen (`flugdrache` und seine Teile, siehe oben) nach dem
+  Muster von `mammut.py`, dazu die Flügel als eigenes Netz: Umriss und Streben in der Ebene der Haut, Dreiecke mit
+  `scipy` (Delaunay), die Faltung je Knochen (`faltung`) und die Hautgewichte (Laplace mit `scipy.sparse`).
 - `tools/blender/hirsch.py` baut seit 16.28 Rothirsch und Steinbock (`rothirsch`, `alpenbock` und ihre Teile, siehe
   oben) nach dem Muster von `keiler.py`; `ARTEN=rothirsch` baut nur eine Art. Bis 16.27 entstanden dort `hirsch` und
   `steinbock` aus Metaballs in den Maßen von `deer3`.
 - `tools/blender/vierbeiner.py` baut die Körper für `beast3` (`katze`, `drache`; bis 16.25 auch `baer` und
-  `braunbaer`) aus den Stationen und Läufen des alten Modells. Welcher Körper passt, wählt `beast3` nach Statur
+  `braunbaer`; die Drachen tragen seit 16.30 `flugdrache`) aus den Stationen und Läufen des alten Modells. Welcher Körper passt, wählt `beast3` nach Statur
   (schlank oder normal), Leibeslänge und Katze oder Hund; passt keiner, bleibt das alte Modell. `katze` tragen seit
   16.25 nur noch die Greifen.
 - `tools/blender/baer.py` baut die Bären (`waldbaer`, `eisbaer` und ihre Teile, siehe oben) nach dem Muster von
@@ -157,6 +179,7 @@ Aufruf:
 ```
 python tools/blender/hirsch.py         # Python mit bpy und scikit-image
 python tools/blender/mammut.py         # seit 16.29 ebenso mit scikit-image
+python tools/blender/drache.py         # seit 16.30 ebenso, dazu scipy
 python tools/blender/vierbeiner.py
 python tools/blender/wolf.py           # braucht zusätzlich scikit-image
 python tools/blender/katze.py          # katze, baer und keiler ebenso mit scikit-image
@@ -216,7 +239,8 @@ trotzdem rund 850 Dreiecke leichter.
 ## Neues Tier
 
 1. Das alte Modell lesen: Rig, Maße, welche Teile bleiben.
-2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `wolf.py`, `hirsch.py` oder `mammut.py` (Gerüst
+2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `wolf.py`, `hirsch.py`, `mammut.py` oder, mit
+   Flügeln, `drache.py` (Gerüst
    und Abstandsfeld, für klarere Anatomie) anlegen: Formen setzen, `netz`, `ao`, Gewichte zu den Knochen des Rigs,
    Masken.
 3. `nach-js.py` ausführen.

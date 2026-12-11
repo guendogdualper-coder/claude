@@ -349,6 +349,7 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const kr = !!pr.keiler;
   const hi = !!pr.hirsch, sb = !!pr.steinbock;
   const mm = !!pr.mammut;
+  const dr = !!pr.drache;
   const sk = pr.sk;
   const s = a.wolf3 || (a.wolf3 = {
     ph: typeof e.id === 'number' ? (e.id * 0.618) % 1 : 0, v: 0, g: 0, m: 0, blink: 1 + Math.random() * 4, bl: 0,
@@ -465,6 +466,16 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     rx[3] -= (0.65 + 0.15 * Math.sin(t * 6)) * witt;
     nx -= 0.08 * witt;
     ny += ruhe * 0.1 * Math.sin(t * 0.37 + sd);
+  } else if (dr) {
+    // Drache: der lange Hals pendelt im Stand langsam hin und her, der Kopf gegenläufig (ein S); ab und zu reckt er den
+    // Kopf hoch, wittert und lässt den Kiefer spielen
+    const sw = Math.sin(t * 0.45 + sd);
+    ny += ruhe * 0.2 * sw;
+    hy -= ruhe * 0.24 * sw;
+    const reck = ruhe * frei * wolfS3(0.6, 0.92, Math.sin(t * 0.21 + sd * 2));
+    nx -= 0.24 * reck;
+    hx += 0.14 * reck + 0.05 * reck * Math.sin(t * 7);
+    jx += 0.06 * reck * Math.max(0, Math.sin(t * 5));
   } else {
     nx += sniff * 0.36 * pr.schnueffeln;
     hx += sniff * (0.14 + 0.04 * Math.sin(t * 17)) * pr.schnueffeln;
@@ -541,7 +552,22 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     for (let i = 0; i < 4; i++) rx[i] += tr[i] * hoch + te[i] * tief + (i === 3 ? 0.12 * hoch * Math.sin(t * 9) : 0);
     jx = Math.max(jx, 0.16 * hoch);
   }
-  if (!bk && !kr && !hi && !sb && !mm && (wk > 0 || hit > 0)) {
+  // Drache: steigt beim Ausholen auf die Hinterläufe, reckt den Hals zurück und hoch (die Flügel gehen ganz auf, siehe
+  // unten); im Stoß kommt er herunter, stößt Hals und Kopf vor und reißt das Maul auf – lange zum Feuerstoß, kurz zum
+  // Biss (Brut)
+  const steig = dr ? (wk > 0 ? wk : atk > 0 ? Math.max(0, 1 - p * 2.2) : 0) : 0;
+  if (dr && (steig > 0 || hit > 0)) {
+    const feuer = a.model.style === 'breath';
+    const vor = p > 0 ? Math.sin(Math.PI * Math.min(1, p / 0.7)) : 0;
+    body.rotation.x += -0.3 * steig + 0.05 * hit;
+    body.position.y += 0.09 * steig;
+    body.position.z += -0.06 * steig + 0.16 * hit;
+    nx += -0.5 * steig + 0.6 * vor;
+    hx += -0.18 * steig + (feuer ? 0.02 : 0.2) * vor;
+    const maul = feuer ? (p > 0.05 && p < 0.8 ? 0.62 + 0.06 * Math.sin(t * 30) : 0) : p > 0 && p < 0.35 ? 0.85 * Math.sin((p / 0.35) * Math.PI) : 0;
+    jx = Math.max(jx, 0.25 * wk, maul);
+  }
+  if (!bk && !kr && !hi && !sb && !mm && !dr && (wk > 0 || hit > 0)) {
     body.position.y += -ag.duck * wk + ag.hoch * hit;
     body.position.z += -ag.zurueck * wk + ag.vor * hit;
     body.rotation.x += ag.neigA * wk - ag.neigS * hit;
@@ -617,6 +643,17 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     const auf = Math.max(wk, hit);
     tail.rotation.x += m * 0.15 + 0.6 * auf;
     tail.rotation.z += (ruhe * 0.25 + m * 0.15) * Math.sin(t * (2.2 + 1.5 * m) + sd);
+  } else if (dr) {
+    // Drachenschwanz: eine langsame Welle läuft zur Spitze (im Stand weit, im Lauf kürzer und schneller), im Lauf
+    // etwas gehoben; beim Ausholen und im Stoß peitscht die Spitze
+    const tw = t * (1.1 + 1.6 * m) + sd;
+    const lash = Math.max(wk, hit) * 0.25 * Math.sin(t * 9);
+    tail.rotation.x += m * mix(0.06, 0.16, 0.3) + 0.1 * Math.max(wk, hit);
+    B[21].rotation.x += m * 0.04;
+    B[22].rotation.x += 0.04 + m * 0.04;
+    tail.rotation.z += (ruhe * 0.12 + m * 0.07) * Math.sin(tw) + lash * 0.5;
+    B[21].rotation.z += (ruhe * 0.16 + m * 0.09) * Math.sin(tw - 1.0) + lash * 0.8;
+    B[22].rotation.z += (ruhe * 0.2 + m * 0.11) * Math.sin(tw - 2.0) + lash;
   } else {
     // Rute: hängt im Stand, im Trab etwas gehoben, im Galopp gestreckt; pendelt mit der Hüfte, die Glieder folgen nach
     const tw = m > 0.3 ? TAU * ph : t * 1.4 + sd;
@@ -674,6 +711,32 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     if (s.bl > 0) s.bl -= step;
   }
   B[25].scale.y = (1 - (s.bl > 0 ? 0.88 * Math.sin((s.bl / bd) * Math.PI) : 0)) * (1 - 0.2 * wk);
+  // Flügel der Drachen (seit 16.30, drei-flugdrache.js): in Ruhe angelegt; im Stand strecken sie sich ab und zu (halb
+  // offen, zwei langsame Schläge), im Trab und Galopp halb offen und mit dem Schritt schlagend; beim Ausholen ganz
+  // offen und gehoben, im Stoß ein kräftiger Schlag nach unten, danach legen sie sich wieder an
+  if (dr) {
+    if (s.fs == null) {
+      s.fs = 3 + Math.random() * 8;
+      s.fsT = 0;
+    }
+    if (step > 0) {
+      s.fs -= step;
+      if (s.fs < 0) {
+        s.fs = 8 + Math.random() * 9;
+        s.fsT = 2.8;
+      }
+      if (s.fsT > 0) s.fsT -= step;
+    }
+    const u = s.fsT > 0 ? 1 - s.fsT / 2.8 : 0;
+    const streck = ruhe * frei * (s.fsT > 0 ? wolfS3(0, 0.25, u) * (1 - wolfS3(0.72, 1, u)) : 0);
+    const lauf = m * (0.3 * k1 + 0.3 * k2);
+    const schl = p > 0 ? Math.sin(Math.PI * Math.min(1, p / 0.45)) : 0;
+    const auf = Math.max(0.75 * streck, lauf, steig, hit);
+    const hochW = 0.3 * streck + 0.55 * steig + 0.15 * lauf + m * 0.02 * Math.sin(2 * TAU * ph);
+    const schlag = 0.28 * streck * Math.sin(u * 2 * TAU) + 0.3 * lauf * Math.sin(TAU * ph) + schl * hit;
+    const nach = -0.3 * streck * Math.cos(u * 2 * TAU) - 0.3 * lauf * Math.cos(TAU * ph) + 0.25 * schl;
+    flugdracheFluegel3(a, B, auf, hochW, schlag, nach, 0.1 * steig);
+  }
   // Läufe: Pfote im Figurenraum (Boden y = 0) und Winkel des Mittelfußes, dann Zwei-Knochen-IK im Raum des
   // Elternknochens (Rumpf für die Vorder-, Hüfte für die Hinterläufe)
   const M0 = _wolfM3[0].compose(B[0].position, B[0].quaternion, B[0].scale);
@@ -729,6 +792,12 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       py += 0.28 * rise;
       pz += 0.03 * rise + 0.22 * hit;
       a3 += 1.25 * rise - 0.15 * hit * (1 - rise);
+    }
+    // Drache aufgestiegen: Vorderläufe angezogen, im Stoß nach vorn auf den Boden
+    if (L.front && dr && (steig > 0 || hit > 0)) {
+      py += 0.2 * steig;
+      pz += 0.04 * steig + 0.12 * hit;
+      a3 += 0.9 * steig - 0.2 * hit;
     }
     if (L.front && hi && wk > 0 && L.sx > 0) {
       const sch = Math.sin(t * 8);

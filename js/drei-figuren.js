@@ -2054,6 +2054,9 @@ function beast3(b, o, P) {
   // Hundeartige (seit 16.24): eigener Körper mit Skelett, echten Augen und Gang (drei-wolf.js)
   if (o.lean && !o.cat && !o.wings && !o.tusk && (o.long || 0.44) === 0.44 && !P && typeof wolf3 === 'function'
     && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN && BLENDER3.wolf && BLENDER3.wolf.x) return wolf3(b, o, P);
+  // Flugdrachen (seit 16.30): eigener Körper mit Flügelknochen, Augen und Gang (drei-flugdrache.js)
+  if (o.wings && !o.cat && !P && typeof flugdrache3 === 'function' && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN
+    && BLENDER3.flugdrache && BLENDER3.flugdrache.x && BLENDER3.flugdrachefluegel) return flugdrache3(b, o, P);
   const A = adder(b, P);
   const seg = (a, z, r1, r2, color, x) => limbBetween(A, a, z, r1, r2, color, x);
   const tuft = (len, r, color, p, d, x) => pointAt3(A, horn3(len, r, 5), color, p, d, Object.assign({ noShadow: true }, x));
@@ -3811,6 +3814,8 @@ function buildMonster3(b, id, v = 0) {
   res.scale = (def ? def.scale : 1) * 1.15 * (t && t.raid ? t.raid.scale : 1) * (own && t.scale3 ? t.scale3 : 1) * (t && t.lookScale ? t.lookScale : 1);
   // eigene Großmodelle mit fester Grundgröße (Abaddor, zweite Form etwas größer)
   if (res.ownScale) res.scale = res.ownScale * (t && t.raid ? t.raid.scale : 1);
+  // Körper mit anderem Grundmaß als das alte Gerüst (Flugdrachen seit 16.30: langer Hals und Schwanz)
+  if (res.scaleK) res.scale *= res.scaleK;
   return res;
 }
 
@@ -6639,6 +6644,9 @@ function resetBones(a) {
   }
   // Köpfe leicht zur Kamera geneigt, damit man die Gesichter sieht
   if (a.model.family === 'human') B[BH.head].rotation.x = -0.24;
+  // Flugdrachen (seit 16.30): die Flügel ruhen angelegt – die Faltstellung ist die Ruhelage ihrer Knochen
+  const RQ = a.model.restQ;
+  if (RQ) for (let k = 0; k < RQ.length; k++) B[RQ[k][0]].quaternion.copy(RQ[k][1]);
 }
 
 // --- Eigene Animationen der Krieger-Attacken (seit 8.3) ------------------------------------------------
@@ -8384,8 +8392,11 @@ function tod3Pose(a, e, d) {
     tod3Rot(B[BQ.neck], 0.2 * rest, 0, 0);
     if (m.jaw && B[11]) B[11].rotation.x += 0.3 * rest;
     tod3Rot(B[BQ.tail], 0.25 * k, 0, -d.side * 0.3 * rest);
-    tod3Rot(B[BQ.wingL], 0, 0, 0.45 * mid - d.side * 0.3 * rest);
-    tod3Rot(B[BQ.wingR], 0, 0, -0.45 * mid - d.side * 0.3 * rest);
+    // die Flügel der Flugdrachen bleiben angelegt (ihre Ruhelage), die alten Platten flattern noch einmal
+    if (!m.restQ) {
+      tod3Rot(B[BQ.wingL], 0, 0, 0.45 * mid - d.side * 0.3 * rest);
+      tod3Rot(B[BQ.wingR], 0, 0, -0.45 * mid - d.side * 0.3 * rest);
+    }
   } else if (d.kind === 'splay' && m.family === 'spider') {
     // Spinne (seit 15.96): bäumt sich auf, kippt mit einem kleinen Satz über die Seite auf den Rücken und krümmt die
     // Beine zuckend nach innen – so liegt eine tote Spinne. Vorher sackte sie nur ein wenig ab und stand mit leicht

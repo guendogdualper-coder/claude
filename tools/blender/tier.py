@@ -165,12 +165,13 @@ def treffer(P, T, N, o, d):
     return o + d * t[i], n / np.linalg.norm(n)
 
 
-def augen(P, T, N, punkt, AN, AU, AV, masse, name, knochen=25, oben=0.85, unten=0.85):
+def augen(P, T, N, punkt, AN, AU, AV, masse, name, knochen=25, oben=0.85, unten=0.85, spalt=None):
     """Augen als eigene Scheiben, genau auf die Hülle gelegt (Strahl längs der Blickrichtung AN): Öffnung mandelförmig
     (halbe Länge a längs AU, halbe Höhe b längs AV; oben/unten wie weit die Lider wölben), Iris zum Rand dunkler,
     runde Pupille, dunkle Augenwinkel und Lidrand. Ringe mit doppelten Ecken geben scharfe Kanten zwischen Pupille, Iris
     und Lidrand; der äußerste Ring liegt unter der Hülle, so endet das Auge sauber im Fell. Masken: iris, dunkel,
-    schwarz, lid (bei bösem Blick ein gesenktes Oberlid innen). Gibt die Augenmitte (linke Seite) zurück."""
+    schwarz, lid (bei bösem Blick ein gesenktes Oberlid innen). spalt = (quer, hoch): die Pupille als Schlitz (Echsen,
+    Drachen), quer schmaler und hoch gestreckt. Gibt die Augenmitte (linke Seite) zurück."""
     AUGE_A, AUGE_B, IRIS, PUPILLE, KR = masse
 
     def mandel(U, V):
@@ -226,6 +227,14 @@ def augen(P, T, N, punkt, AN, AU, AV, masse, name, knochen=25, oben=0.85, unten=
             else:
                 rho = min(rr, 0.93 * R)
             u, v = rho * np.cos(phi), rho * np.sin(phi)
+            if spalt is not None and art in ('pu', 'ii', 'im'):
+                pu, pv = PUPILLE * spalt[0] * np.cos(phi), min(PUPILLE * spalt[1], 0.8 * IRIS) * np.sin(phi)
+                if art == 'im':
+                    rho = (np.hypot(pu, pv) + IRIS * 0.86) / 2
+                    u, v = rho * np.cos(phi), rho * np.sin(phi)
+                else:
+                    u, v = pu, pv
+                    rho = np.hypot(u, v)
             PA.append(lage(u, v, art, rho, rr == 'r1.0'))
             MA.append(MASKE[art] + (deckel(u, v),))
     nr = len(RINGE)

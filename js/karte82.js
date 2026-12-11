@@ -553,7 +553,7 @@ if (typeof MON3_LOOK !== 'undefined') {
   Object.assign(MON3_LOOK, {
     brandungsnaga: { crownHorns: false },
     sonnenloewe: {},
-    sonnenwyrm: { coins: null, tailBlade: '#c8962a' }
+    sonnenwyrm: { coins: null, tailBlade: '#c8962a', drache: 'sonne' }
   });
 }
 if (typeof ATTACK_STYLE !== 'undefined') {
