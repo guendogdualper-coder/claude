@@ -17,6 +17,9 @@ function hooves3(A, bone, x, z, color) {
 }
 
 function boar3(b, o) {
+  // Keiler (seit 16.27): eigener Körper mit Skelett, Augen, Hauern und Gang wie Wolf, Katze und Bär (drei-keiler.js);
+  // der alte Bau unten bleibt nur für den Fall, dass die Blender-Modelle fehlen
+  if (typeof keiler3 === 'function' && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN && BLENDER3.eber && BLENDER3.eber.x) return keiler3(b, o);
   const A = adder(b, null);
   const seg = (a, z, r1, r2, color, x) => limbBetween(A, a, z, r1, r2, color, x);
   const fur = o.fur;
@@ -280,7 +283,7 @@ function deer3(b, o) {
 
 // Eigene Bauweise je Monster (alles andere kommt aus den 2D-Zeichnungen)
 const MON3_BUILD = {
-  wildschwein: (b) => boar3(b, { fur: '#4e3a2c', belly: '#6a5444', bristle: '#2a1e16', snout: '#b88a7a', eye: '#ff6a2a' }),
+  wildschwein: (b) => boar3(b, { fur: '#4e3a2c', belly: '#6a5444', bristle: '#2a1e16', snout: '#b88a7a', eye: '#ff6a2a', iris: '#4a2412' }),
   dornenkeiler: (b) => boar3(b, { fur: '#4a3a26', belly: '#6a5a3a', bristle: '#2a2416', snout: '#a88a6a', eye: '#c8ff6a', thorns: '#6a8a3a', moss: '#5a7a2e', tusk: '#e8e0b8' }),
   mammut: (b) => mammoth3(b, { fur: '#7a5a42', shag: '#5a4030', eye: '#9fe8ff' }),
   hirsch: (b) => deer3(b, { fur: '#9a6a3e', mane: '#6a4a2a', antler: '#e0d0b0' }),

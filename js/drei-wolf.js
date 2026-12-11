@@ -346,6 +346,7 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const pr = W.pr || WOLF3_PR;
   const kt = !!pr.katze;
   const bk = !!pr.baer;
+  const kr = !!pr.keiler;
   const sk = pr.sk;
   const s = a.wolf3 || (a.wolf3 = {
     ph: typeof e.id === 'number' ? (e.id * 0.618) % 1 : 0, v: 0, g: 0, m: 0, blink: 1 + Math.random() * 4, bl: 0,
@@ -398,12 +399,25 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   ny += ruhe * 0.4 * um;
   hy += ruhe * 0.2 * um;
   const sniff = ruhe * wolfS3(0.75, 0.95, Math.sin(t * 0.23 + sd * 3));
+  // Bär und Keiler: im Gang nickt der Kopf mit jedem Vordertritt
+  if (pr.nicken) nx += m * mx(pr.nicken) * (0.5 + 0.5 * Math.cos(2 * TAU * (ph - 0.25)));
+  let wuehl = 0;
   if (bk) {
-    // Bär: wittert mit erhobener Nase, pendelt im Stand langsam mit dem Kopf; im Gang nickt der Kopf mit jedem Vordertritt
+    // Bär: wittert mit erhobener Nase, pendelt im Stand langsam mit dem Kopf
     nx -= sniff * 0.14;
     hx -= sniff * (0.22 + 0.04 * Math.sin(t * 15));
     ny += ruhe * (1 - sniff) * 0.12 * Math.sin(t * 0.8 + sd);
-    nx += m * mx(pr.nicken) * (0.5 + 0.5 * Math.cos(2 * TAU * (ph - 0.25)));
+  } else if (kr) {
+    // Keiler: wühlt im Stand mit der Rüsselscheibe im Boden – vorn tiefer, Kopf ganz unten, schiebt und ruckt, kaut
+    // dabei; zwischendurch hebt er den Kopf und sieht sich um
+    wuehl = ruhe * wolfS3(0.3, 0.7, Math.sin(t * 0.19 + sd * 3));
+    body.rotation.x += 0.08 * wuehl;
+    body.position.y -= 0.018 * wuehl;
+    nx += wuehl * (0.46 + 0.05 * Math.sin(t * 6.5));
+    hx += wuehl * (0.34 + 0.07 * Math.sin(t * 6.5 + 1));
+    ny += wuehl * (0.1 * Math.sin(t * 1.7 + sd) - 0.4 * um);
+    hy -= wuehl * 0.2 * um;
+    jx += wuehl * 0.06 * Math.max(0, Math.sin(t * 8));
   } else {
     nx += sniff * 0.36 * pr.schnueffeln;
     hx += sniff * (0.14 + 0.04 * Math.sin(t * 17)) * pr.schnueffeln;
@@ -427,7 +441,21 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     const snap = p > 0 && p < 0.4 ? Math.sin((p / 0.4) * Math.PI) : 0;
     jx = Math.max(jx, 0.5 * wk, 0.85 * snap);
   }
-  if (!bk && (wk > 0 || hit > 0)) {
+  if (kr && (wk > 0 || hit > 0)) {
+    // Keiler: senkt beim Ausholen den Kopf, wetzt die Hauer (der Kiefer klappert) und stemmt sich zurück; dann stürmt er
+    // mit tiefem Kopf vor und reißt am Ende den Kopf hoch und zur Seite – der Hauerschlag
+    const toss = p > 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (p - 0.12) / 0.42))) : 0;
+    const tief = Math.max(wk, hit * (1 - toss));
+    const seite = Math.sin(sd * 7.3) > 0 ? 1 : -1;
+    body.position.z += -0.06 * wk + 0.24 * hit;
+    body.position.y -= 0.02 * wk;
+    body.rotation.x += 0.08 * tief - 0.1 * toss;
+    nx += 0.3 * tief - 0.5 * toss;
+    hx += 0.16 * tief - 0.3 * toss;
+    ny += 0.28 * toss * seite;
+    jx = Math.max(jx, wk * 0.1 * (0.5 + 0.5 * Math.sin(t * 40)), 0.3 * toss);
+  }
+  if (!bk && !kr && (wk > 0 || hit > 0)) {
     body.position.y += -ag.duck * wk + ag.hoch * hit;
     body.position.z += -ag.zurueck * wk + ag.vor * hit;
     body.rotation.x += ag.neigA * wk - ag.neigS * hit;
@@ -466,6 +494,16 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     tail.rotation.z += (m * 0.06 + ruhe * 0.08) * Math.sin(tw) + lash;
     B[21].rotation.z += (m * 0.08 + ruhe * 0.1) * Math.sin(tw - 0.9) + lash * 0.8;
     B[22].rotation.z += (m * 0.1 + ruhe * 0.12) * Math.sin(tw - 1.8) + lash * 0.6 + zr;
+  } else if (kr) {
+    // Keiler: der dünne Schwanz hängt und schlägt im Stand hin und her (beim Wühlen heftiger); im Trab etwas gehoben,
+    // im Galopp und beim Angriff steil aufgestellt
+    const tw = t * (5.5 + 2.5 * wuehl) + sd;
+    const auf = Math.max(wk, hit);
+    tail.rotation.x += m * mix(0.1, 0.5, 1.7) + 1.5 * auf * (1 - m * k2);
+    B[21].rotation.x += m * k2 * 0.2 + 0.25 * auf;
+    tail.rotation.z += (ruhe * (0.28 + 0.22 * wuehl) + m * 0.1) * Math.sin(tw);
+    B[21].rotation.z += (ruhe * 0.22 + m * 0.08) * Math.sin(tw - 0.8);
+    B[22].rotation.z += (ruhe * 0.25 + m * 0.1) * Math.sin(tw - 1.6);
   } else {
     // Rute: hängt im Stand, im Trab etwas gehoben, im Galopp gestreckt; pendelt mit der Hüfte, die Glieder folgen nach
     const tw = m > 0.3 ? TAU * ph : t * 1.4 + sd;

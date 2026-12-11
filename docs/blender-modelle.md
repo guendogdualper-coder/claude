@@ -69,6 +69,17 @@ Buckel (nur Braunbär), Ohren, Maul, Schwarz (Nase, Lippenrand, Lidrand, Ballen)
 Krallen je Zehe; den Gang rechnet `wolfAnim3` mit dem Bärenprofil `BAER3_PR`. Die alten Körper `baer` und
 `braunbaer` aus `vierbeiner.py` sind damit entfallen.
 
+Seit 16.27 hat auch der Keiler diesen Bau: `eber` aus `tools/blender/keiler.py` (bis 16.26 ein Körper aus Metaballs,
+`keiler`) mit `eberauge`, `eberkiefer` und `eberschatten`. Keilform: Der Widerrist mit dem Borstenkamm ist die
+höchste Stelle, der Rücken fällt zur schmaleren Kruppe ab, der Leib ist seitlich schmal, die Brust tief. Der lange
+Keilkopf sitzt tief an den Schultern, vorn eine flache, schräg gestellte Rüsselscheibe mit zwei Nasenlöchern (Anker
+`scheibe`), dahinter Oberlippe, Kaumuskel und Backenborsten. Zehenspitzengänger: zwei Hufe je Fuß, dahinter höher die
+beiden Afterklauen, deshalb haben die Läufe ein Fesselgelenk mehr (`fesselV`, `fesselH`). Masken: Rücken, Kamm,
+Bauch, dunkle Läufe, Backen, Schnauze, Scheibe, Ohren, Maul, Schwarz (Nasenlöcher, Lidrand, Lippenlinie, Hufe). Im
+Spiel baut `keiler3` (`js/drei-keiler.js`) die Arten mit Hauern an den Ankern `hauerUnten` (am Kiefer) und
+`hauerOben`, einem Borstenkamm aus feinen Borsten und Dornen und Moos bei Dornen- und Glutkeiler; den Gang rechnet
+`wolfAnim3` mit dem Keilerprofil `KEILER3_PR`.
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13), für `Feld` zusätzlich
@@ -94,8 +105,8 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
   - `ao`: Umgebungsverdeckung je Ecke per Strahltest (Blenders BVH);
   - `gewichte`: bis zu vier Knochen je Ecke;
   - `speichern`: Ausgabe als JSON.
-- `tools/blender/keiler.py` baut das Wildschwein. Maße und Gelenke stammen aus dem alten Modell (`boar3`), damit die
-  alten Teile weiter passen.
+- `tools/blender/keiler.py` baut seit 16.27 den Keiler (`eber` und seine Teile, siehe oben) nach dem Muster von
+  `baer.py`; bis 16.26 entstand dort der Körper `keiler` aus Metaballs in den Maßen von `boar3`.
 - `tools/blender/mammut.py` baut das Mammut. Der Rüssel ist eine glatte Röhre (`kette`, eine Kurve durch die Punkte
   des alten Schlauchs) und hängt weiter am Kiefer-Glied. Am Ansatz geht er weich in den Kopf über, die Gewichte
   wechseln dort vom Kopf zum Kiefer.
@@ -120,12 +131,13 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
 Aufruf:
 
 ```
-python tools/blender/keiler.py         # Python mit bpy
-python tools/blender/hirsch.py
+python tools/blender/hirsch.py         # Python mit bpy
 python tools/blender/mammut.py
 python tools/blender/vierbeiner.py
 python tools/blender/wolf.py           # braucht zusätzlich scikit-image
-python tools/blender/katze.py
+python tools/blender/katze.py          # katze, baer und keiler ebenso mit scikit-image
+python tools/blender/baer.py
+python tools/blender/keiler.py
 python3 tools/blender/nach-js.py
 ```
 
@@ -138,8 +150,8 @@ Formen ergeben dieselben Daten.
 
 - **Knochen:** Jede Ecke hat eigene Knochengewichte (`skinIndex`/`skinWeight`). `mergeParts` übernimmt sie, deshalb
   biegen sich Beine und Kopf weich mit.
-- **Farben:** Die Eckenfarben entstehen je Tierart aus Masken. Ihre Namen stehen je Modell in `k`: Beim Keiler sind es
-  Bauch, Unterbein (`dunkel`) und AO, beim Hirsch zusätzlich der helle Spiegel am Hinterteil (`hell`), beim Mammut
+- **Farben:** Die Eckenfarben entstehen je Tierart aus Masken. Ihre Namen stehen je Modell in `k`: Beim alten Keiler (bis
+  16.26) waren es Bauch, Unterbein (`dunkel`) und AO, beim Hirsch zusätzlich der helle Spiegel am Hinterteil (`hell`), beim Mammut
   die Zottelfarbe (`zottel`: Buckel, Stirnkuppel, Rock, Unterbeine), bei den Vierbeinern Bauch, Socken (`dunkel`)
   und helle Backen (`hell`); beim Wolf gehören Brust und Kehle zum Bauch, der Backenbart zu den Backen. Jede Maske
   mischt zur Farbe gleichen Namens, AO dunkelt am Ende ab. So bekommen Dornenkeiler, Schattenkeiler und Glutkeiler
@@ -178,7 +190,7 @@ trotzdem rund 850 Dreiecke leichter.
 ## Neues Tier
 
 1. Das alte Modell lesen: Rig, Maße, welche Teile bleiben.
-2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `keiler.py` (Metaballs) oder `wolf.py` (Gerüst und
+2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `hirsch.py` (Metaballs) oder `wolf.py` (Gerüst und
    Abstandsfeld, für klarere Anatomie) anlegen: Formen setzen, `netz`, `ao`, Gewichte zu den Knochen des Rigs,
    Masken.
 3. `nach-js.py` ausführen.
