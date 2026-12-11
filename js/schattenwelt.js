@@ -267,7 +267,7 @@ if (typeof MON3_BUILD !== 'undefined') {
     schattenkeiler: (b) => boar3(b, { fur: '#2a2430', belly: '#3e3648', bristle: '#14101a', snout: '#6a5a7a', eye: '#9aa8ff', tusk: '#d8d4e8' }),
     glutkeiler: (b) => boar3(b, { fur: '#2a201c', belly: '#3a2e28', bristle: '#140e0c', snout: '#5a4a40', eye: '#ffb04a', thorns: '#ff6a2a', moss: '#3a2a20', tusk: '#e0d4c0' }),
     nachthirsch: (b) => deer3(b, { fur: '#34304a', mane: '#221e32', antler: '#d8d4ff', glowTips: '#c8c0ff', eye: '#bfd0ff' }),
-    nachtmammut: (b) => mammoth3(b, { fur: '#2e2a40', shag: '#1e1a2e', eye: '#9ab0ff' })
+    nachtmammut: (b) => mammoth3(b, { fur: '#2e2a40', shag: '#1e1a2e', eye: '#9ab0ff', tusk: '#cdd2e8' })
   });
 }
 // Köpfe der Menschenartigen in 3D (Kapuzen, Masken, Helme, Hörner) in eigenen Farben

@@ -9,10 +9,9 @@ Seit 16.20 gilt das auch für Hirsch, Donnerbock und Nachthirsch: Rumpf, Hals, K
 sind ein Stück, vorher waren es 13 Teile. Geweih, Hörner, Bart, Ohren, Augen, Nase, Halsmähne, Hufe und Schwanz
 bleiben im Code. Seit 16.28 haben sie einen ganz neuen Körper mit Skelett (siehe unten).
 
-Seit 16.21 auch Mammut und Nachtmammut: Rumpf mit Buckel, Nacken, Kopf mit Stirnkuppel, Rüssel und Säulenbeine sind
-ein Stück. Der Zottelrock ist jetzt Teil des Körpers: 24 spitz zulaufende Strähnen, die weich in den Leib übergehen.
-Vorher hingen dort 18 Kegel, dazu 16 an den Beinen. Stoßzähne, Ohren, Augen, Rüsselspitze, Fußsohlen, Zehennägel
-und Schwanz bleiben im Code.
+Seit 16.21 auch Mammut und Nachtmammut: Rumpf mit Buckel, Nacken, Kopf mit Stirnkuppel, Rüssel und Säulenbeine waren
+ein Stück aus Metaballs, der Zottelrock (24 spitz zulaufende Strähnen) gehörte zum Körper. Seit 16.29 haben sie einen
+ganz neuen Körper mit Skelett (siehe unten).
 
 Seit 16.21.1 liegt das Gebietszubehör (Schnee, Moos, Asche, Funken) genau auf diesen Körpern. `blenderTops3` misst an
 zwei Stellen auf dem Rücken die Höhe der Oberfläche und kippt die Flecken nach der Neigung. Vorher standen sie auf
@@ -93,6 +92,18 @@ am Unterkiefer, dunkle Brust (`maehne`) und dunkle Streifen vorn an den Läufen 
 Steinbock steigt auf und schlägt mit den Hörnern zu. Im Kampf äsen Hirsch und Steinbock nicht und der Keiler wühlt
 nicht (seit 16.28).
 
+Seit 16.29 auch Mammut und Nachtmammut: `wollmammut` aus `tools/blender/mammut.py` (bis 16.28 der Körper `mammut` aus
+Metaballs), mit Auge, Kiefer und Schatten. Säulenbeine mit Fußpolster und hellen Nägeln vorn, ein hoher
+Schulterhöcker, ein Rücken, der zum Becken abfällt, ein Kopf mit hoher Kuppe und Haarschopf, kleine Ohren und ein
+kurzer Schwanz mit Quaste. Der Zottelrock gehört zum Körper: zwei versetzte Reihen Strähnen an den Flanken, dazu
+Strähnen an Bauch und Kehle und Hosen an den Beinen (Masken `zottel`, `dunkel`, `haut`, `naegel`, `maul`, `schwarz`).
+Der Rüssel hat vier Glieder (Knochen 8, 9, 21 und 22, der Schwanz hängt dafür nur an Knochen 7) und endet in einem
+Greiffinger. Die Stoßzähne setzt `mammut3` (`js/drei-mammut.js`) als gedrehte Röhren an den Anker `stoss` im
+Zahnfach. Den Gang rechnet `wolfAnim3` mit `MAMMUT3_PR`: die seitliche Fußfolge bleibt auch beim Verfolgen (Eilschritt,
+kein Galopp), die Säulenbeine knicken wenig (`knick`). Im Stand pendelt der Rüssel, das Mammut rupft Gras (greifen,
+Spitze einrollen, zum Maul, kauen) und wittert mit gehobener Spitze, die Ohren fächeln. Zum Angriff hebt es den
+Rüssel, spreizt die Ohren und trompetet, dann stürmt es vor und reißt die Stoßzähne hoch.
+
 ## Werkzeug
 
 Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.13), für `Feld` zusätzlich
@@ -120,9 +131,9 @@ Blender läuft dabei ohne Fenster als Python-Modul (`pip install bpy`, Python 3.
   - `speichern`: Ausgabe als JSON.
 - `tools/blender/keiler.py` baut seit 16.27 den Keiler (`eber` und seine Teile, siehe oben) nach dem Muster von
   `baer.py`; bis 16.26 entstand dort der Körper `keiler` aus Metaballs in den Maßen von `boar3`.
-- `tools/blender/mammut.py` baut das Mammut. Der Rüssel ist eine glatte Röhre (`kette`, eine Kurve durch die Punkte
-  des alten Schlauchs) und hängt weiter am Kiefer-Glied. Am Ansatz geht er weich in den Kopf über, die Gewichte
-  wechseln dort vom Kopf zum Kiefer.
+- `tools/blender/mammut.py` baut seit 16.29 das Wollmammut (`wollmammut` und seine Teile, siehe oben) nach dem
+  Muster von `hirsch.py`; bis 16.28 entstand dort der Körper `mammut` aus Metaballs, mit dem Rüssel als glatter Röhre
+  am Kiefer-Glied.
 - `tools/blender/hirsch.py` baut seit 16.28 Rothirsch und Steinbock (`rothirsch`, `alpenbock` und ihre Teile, siehe
   oben) nach dem Muster von `keiler.py`; `ARTEN=rothirsch` baut nur eine Art. Bis 16.27 entstanden dort `hirsch` und
   `steinbock` aus Metaballs in den Maßen von `deer3`.
@@ -145,7 +156,7 @@ Aufruf:
 
 ```
 python tools/blender/hirsch.py         # Python mit bpy und scikit-image
-python tools/blender/mammut.py
+python tools/blender/mammut.py         # seit 16.29 ebenso mit scikit-image
 python tools/blender/vierbeiner.py
 python tools/blender/wolf.py           # braucht zusätzlich scikit-image
 python tools/blender/katze.py          # katze, baer und keiler ebenso mit scikit-image
@@ -197,15 +208,16 @@ Dreiecke je Tier (ganzes Modell mit allen Teilen, vorher → nachher):
 | Hyäne | 16.23 | 9972 → 10772 | 5186 → 5986 |
 | Hund | 16.23 | 8040 → 8840 | 4694 → 5494 |
 
-Das Mammut-Netz hat 3000 statt 2600 Dreiecke, weil der Zottelrock dazugehört. Der Katzen-Körper hat 2400, der Wolf
+Das Mammut-Netz hatte bis 16.28 3000 statt 2600 Dreiecke, weil der Zottelrock dazugehört; seit 16.29 sind es 5200
+(Rock in zwei Reihen, Rüssel mit vier Gliedern). Der Katzen-Körper hat 2400, der Wolf
 seit 16.23 3200: Muskeln und Fellbüschel brauchen 800 Dreiecke mehr. Gegenüber den Grundformen vor 16.22 bleibt er
 trotzdem rund 850 Dreiecke leichter.
 
 ## Neues Tier
 
 1. Das alte Modell lesen: Rig, Maße, welche Teile bleiben.
-2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `mammut.py` (Metaballs) oder `wolf.py` (Gerüst und
-   Abstandsfeld, für klarere Anatomie) anlegen: Formen setzen, `netz`, `ao`, Gewichte zu den Knochen des Rigs,
+2. Ein Skript `tools/blender/<name>.py` nach dem Muster von `wolf.py`, `hirsch.py` oder `mammut.py` (Gerüst
+   und Abstandsfeld, für klarere Anatomie) anlegen: Formen setzen, `netz`, `ao`, Gewichte zu den Knochen des Rigs,
    Masken.
 3. `nach-js.py` ausführen.
 4. Im Builder die ersetzten Teile auf `L` (in `beast3`: `AS`, nur Schatten) umstellen und den Blender-Körper mit `bone`, `top` und

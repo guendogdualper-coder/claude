@@ -526,7 +526,7 @@ Niedrig.
 | 16.12 | G1, G2, G3 (Schulter, Balance), G8.1 (Ziffern) | Boden und Licht sind 80 % jedes Bildes |
 | 16.13 | G3.3 und G6 (Schattenbild), G4, G5 | Formen und Komposition |
 | 16.14 | G7, G8 (Rest), G9 | Gebäude, Störendes, Figuren |
-| 16.29 | G10, G11 | 2D und Atmosphäre (16.15 und 16.16 waren Korrekturen der Handy-Fenster, 16.17 brachte Inschriften und neue Ladebilder, 16.18 weitere Sätze über die Liebe, 16.19 bis 16.22 Wildschwein, Hirsch, Mammut und alle übrigen Vierbeiner aus Blender, 16.23 ein eigener Wolfskörper aus Knochengerüst, Muskeln und Fell, siehe docs/blender-modelle.md, 16.24 der Wolf noch einmal ganz neu mit Skelett, Gelenken, Augen und Gang, siehe docs/wolf-neu-prompt.md, 16.25 die Katzen auf demselben Bau, 16.26 die Bären, 16.27 die Keiler, 16.28 Hirsche und Steinbock, siehe docs/mobs-neu-plan.md) |
+| 16.30 | G10, G11 | 2D und Atmosphäre (16.15 und 16.16 waren Korrekturen der Handy-Fenster, 16.17 brachte Inschriften und neue Ladebilder, 16.18 weitere Sätze über die Liebe, 16.19 bis 16.22 Wildschwein, Hirsch, Mammut und alle übrigen Vierbeiner aus Blender, 16.23 ein eigener Wolfskörper aus Knochengerüst, Muskeln und Fell, siehe docs/blender-modelle.md, 16.24 der Wolf noch einmal ganz neu mit Skelett, Gelenken, Augen und Gang, siehe docs/wolf-neu-prompt.md, 16.25 die Katzen auf demselben Bau, 16.26 die Bären, 16.27 die Keiler, 16.28 Hirsche und Steinbock, 16.29 die Mammuts, siehe docs/mobs-neu-plan.md) |
 
 Jede Version wird für sich fertig, getestet und mit Vorher-Nachher-Bildern gezeigt.
 
@@ -750,4 +750,4 @@ Schulterblick (Kazehana, Sonnenwiesen):
 - Smoke-Tests 3D (normal, Schulter) und 2D: je 17 von 17 Gegnern besiegt, keine Seitenfehler.
 
 **Noch offen.**
-- 16.29: 2D (G10), Moor- und Dungeon-Dunst (G11).
+- 16.30: 2D (G10), Moor- und Dungeon-Dunst (G11).

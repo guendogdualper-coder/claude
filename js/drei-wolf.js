@@ -348,6 +348,7 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const bk = !!pr.baer;
   const kr = !!pr.keiler;
   const hi = !!pr.hirsch, sb = !!pr.steinbock;
+  const mm = !!pr.mammut;
   const sk = pr.sk;
   const s = a.wolf3 || (a.wolf3 = {
     ph: typeof e.id === 'number' ? (e.id * 0.618) % 1 : 0, v: 0, g: 0, m: 0, blink: 1 + Math.random() * 4, bl: 0,
@@ -408,6 +409,8 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   // Bär und Keiler: im Gang nickt der Kopf mit jedem Vordertritt
   if (pr.nicken) nx += m * mx(pr.nicken) * (0.5 + 0.5 * Math.cos(2 * TAU * (ph - 0.25)));
   let wuehl = 0;
+  // Rüssel des Mammuts: Beugen (x, positiv nach hinten und unten eingerollt) und Seitwärts (z) je Glied 8, 9, 21, 22
+  const rx = [0, 0, 0, 0], rz = [0, 0, 0, 0];
   if (bk) {
     // Bär: wittert mit erhobener Nase, pendelt im Stand langsam mit dem Kopf
     nx -= sniff * 0.14;
@@ -436,6 +439,32 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     ny += wuehl * (0.08 * Math.sin(t * 0.9 + sd) - 0.35 * um);
     hy -= wuehl * 0.15 * um;
     jx += (0.35 * ruhe + 0.65 * wuehl) * 0.05 * Math.max(0, Math.sin(t * (4 + 5 * wuehl)));
+  } else if (mm) {
+    // Mammut: der Rüssel pendelt locker (jedes Glied etwas später), im Gang schwingt er mit dem Schritt. Im Stand rupft
+    // er Gras – greift vorn am Boden, die Spitze rollt sich um das Büschel, dann rollt er sich zum Maul ein und der
+    // Kiefer kaut; dazwischen hebt er die Spitze nach vorn und wittert
+    for (let i = 0; i < 4; i++) {
+      rx[i] += (0.04 + 0.02 * i) * Math.sin(t * 1.1 + sd - 0.7 * i) + m * (0.07 + 0.02 * i) * Math.sin(TAU * ph - 0.8 * i);
+      rz[i] += (0.05 + 0.017 * i) * Math.sin(t * 0.63 + sd * 2 - 0.8 * i) + m * 0.04 * Math.sin(TAU * ph + 1 - 0.6 * i);
+    }
+    wuehl = ruhe * frei * wolfS3(0.2, 0.6, Math.sin(t * 0.17 + sd * 3));
+    const fz = (t * 0.27 + sd) % 1;
+    const reich = wolfS3(0, 0.22, fz) * (1 - wolfS3(0.4, 0.56, fz));
+    const griff = wolfS3(0.24, 0.36, fz) * (1 - wolfS3(0.48, 0.58, fz));
+    const heb = wolfS3(0.46, 0.68, fz) * (1 - wolfS3(0.86, 1, fz));
+    rx[0] += wuehl * (-0.22 * reich - 0.2 * heb);
+    rx[1] += wuehl * (-0.12 * reich + 0.85 * heb);
+    rx[2] += wuehl * (0.35 * griff + 1.2 * heb);
+    rx[3] += wuehl * (0.25 * reich + 0.75 * griff + 1.1 * heb);
+    nx += wuehl * (0.14 * reich + 0.04 * heb);
+    jx += wuehl * heb * 0.06 * Math.max(0, Math.sin(t * 7));
+    const witt = ruhe * frei * (1 - wuehl) * wolfS3(0.7, 0.95, Math.sin(t * 0.29 + sd));
+    rx[0] -= 0.3 * witt;
+    rx[1] -= 0.4 * witt;
+    rx[2] -= 0.55 * witt;
+    rx[3] -= (0.65 + 0.15 * Math.sin(t * 6)) * witt;
+    nx -= 0.08 * witt;
+    ny += ruhe * 0.1 * Math.sin(t * 0.37 + sd);
   } else {
     nx += sniff * 0.36 * pr.schnueffeln;
     hx += sniff * (0.14 + 0.04 * Math.sin(t * 17)) * pr.schnueffeln;
@@ -496,7 +525,23 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     ny += 0.28 * toss * seite;
     jx = Math.max(jx, wk * 0.1 * (0.5 + 0.5 * Math.sin(t * 40)), 0.3 * toss);
   }
-  if (!bk && !kr && !hi && !sb && (wk > 0 || hit > 0)) {
+  // Mammut: hebt beim Ausholen Kopf und Rüssel (trompetet) und weicht etwas zurück; stürmt dann mit gesenktem Kopf
+  // vor, die Stoßzähne voran und den Rüssel eingerollt, und reißt zum Schluss den Kopf hoch und zur Seite
+  const hoch = mm ? (wk > 0 ? wk : atk > 0 ? Math.max(0, 1 - p * 3) : 0) : 0;
+  if (mm && (hoch > 0 || hit > 0)) {
+    const toss = p > 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (p - 0.15) / 0.45))) : 0;
+    const tief = hit * (1 - toss) * (1 - hoch);
+    const seite = Math.sin(sd * 7.3) > 0 ? 1 : -1;
+    body.position.z += -0.05 * wk + 0.26 * hit;
+    body.rotation.x += -0.05 * hoch + 0.06 * tief - 0.04 * toss;
+    nx += -0.3 * hoch + 0.3 * tief - 0.3 * toss;
+    hx += -0.2 * hoch + 0.12 * tief - 0.2 * toss;
+    ny += 0.3 * toss * seite;
+    const tr = [-0.7, -0.5, -0.5, -0.4], te = [0.1, 0.25, 0.4, 0.45];
+    for (let i = 0; i < 4; i++) rx[i] += tr[i] * hoch + te[i] * tief + (i === 3 ? 0.12 * hoch * Math.sin(t * 9) : 0);
+    jx = Math.max(jx, 0.16 * hoch);
+  }
+  if (!bk && !kr && !hi && !sb && !mm && (wk > 0 || hit > 0)) {
     body.position.y += -ag.duck * wk + ag.hoch * hit;
     body.position.z += -ag.zurueck * wk + ag.vor * hit;
     body.rotation.x += ag.neigA * wk - ag.neigS * hit;
@@ -515,6 +560,13 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   head.rotation.x += hx;
   head.rotation.y += hy;
   B[BQ_JAW].rotation.x += jx;
+  if (mm) {
+    const RK = [8, 9, 21, 22];
+    for (let i = 0; i < 4; i++) {
+      B[RK[i]].rotation.x += rx[i];
+      B[RK[i]].rotation.z += rz[i];
+    }
+  }
   if (kt) {
     // Rute der Katze: hängt tief, die Spitze schwingt nach oben; im Lauf etwas gehoben, im Galopp waagerecht als
     // Steuer; pendelt langsam und unabhängig vom Schritt, die Spitze zuckt ab und zu; beim Ausholen peitscht sie
@@ -560,6 +612,11 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     tail.rotation.x += m * mix(0.05, 0.25, 0.9) + 0.7 * zr + 0.8 * auf;
     tail.rotation.z += 0.25 * zr * Math.sin(t * 22);
     B[21].rotation.x += 0.3 * zr + m * k2 * 0.2;
+  } else if (mm) {
+    // Mammut: der kurze Schwanz hängt ganz an einem Knochen und schlägt mit der Quaste hin und her; im Angriff steht er ab
+    const auf = Math.max(wk, hit);
+    tail.rotation.x += m * 0.15 + 0.6 * auf;
+    tail.rotation.z += (ruhe * 0.25 + m * 0.15) * Math.sin(t * (2.2 + 1.5 * m) + sd);
   } else {
     // Rute: hängt im Stand, im Trab etwas gehoben, im Galopp gestreckt; pendelt mit der Hüfte, die Glieder folgen nach
     const tw = m > 0.3 ? TAU * ph : t * 1.4 + sd;
@@ -582,10 +639,20 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   }
   const zuck = s.ohrT > 0 ? Math.sin((s.ohrT / 0.25) * Math.PI) * 0.35 : 0;
   const flach = Math.max(wk, hit);
-  B[23].rotation.x += -0.7 * flach - (s.ohrS > 0 ? zuck : 0);
-  B[24].rotation.x += -0.7 * flach - (s.ohrS < 0 ? zuck : 0);
-  B[23].rotation.z -= 0.3 * flach;
-  B[24].rotation.z += 0.3 * flach;
+  if (mm) {
+    // Mammut: die Ohren fächeln im Stand langsam und schlagen im Gang mit; beim Angriff stehen sie weit ab
+    const ab = Math.max(hoch, 0.5 * hit);
+    const f = ruhe * 0.18 * (0.5 + 0.5 * Math.sin(t * 1.4 + sd)) + m * 0.08 * (0.5 + 0.5 * Math.sin(TAU * ph)) + 0.75 * ab;
+    B[23].rotation.y -= f + (s.ohrS > 0 ? zuck * 0.6 : 0);
+    B[24].rotation.y += f + (s.ohrS < 0 ? zuck * 0.6 : 0);
+    B[23].rotation.z -= 0.25 * ab;
+    B[24].rotation.z += 0.25 * ab;
+  } else {
+    B[23].rotation.x += -0.7 * flach - (s.ohrS > 0 ? zuck : 0);
+    B[24].rotation.x += -0.7 * flach - (s.ohrS < 0 ? zuck : 0);
+    B[23].rotation.z -= 0.3 * flach;
+    B[24].rotation.z += 0.3 * flach;
+  }
   if (hi || sb) {
     // Hirsch und Steinbock: die Ohren drehen sich im Stand einzeln nach den Geräuschen
     const lw = ruhe * (1 - flach);
@@ -615,7 +682,8 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const Ib = _wolfM3[3].copy(Mb).invert();
   const Ih = _wolfM3[4].copy(Mh).invert();
   const lift = mx(pr.lift) * sk;
-  const fold = mix(0.9, 1.45, 1.6);
+  const knick = pr.knick || 1;
+  const fold = mix(0.9, 1.45, 1.6) * knick;
   for (let i = 0; i < 4; i++) {
     const L = W.beine[i];
     const F = pr.folge;
@@ -633,7 +701,7 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       const u = f / duty;
       pz = z0 + E * (0.5 - u);
       if (pr.sohle) a3 += m * (L.front ? 0.75 * wolfS3(0.45, 1, u) - 0.08 * (1 - wolfS3(0, 0.15, u)) : 0.95 * wolfS3(0.5, 1, u) - 0.1 * (1 - wolfS3(0, 0.12, u)));
-      else a3 += m * (L.front ? 0.8 * Math.max(0, u - 0.45) - 0.12 * (1 - wolfS3(0, 0.15, u)) : 0.4 * (u - 0.35));
+      else a3 += m * knick * (L.front ? 0.8 * Math.max(0, u - 0.45) - 0.12 * (1 - wolfS3(0, 0.15, u)) : 0.4 * (u - 0.35));
     } else {
       const u = (f - duty) / (1 - duty);
       const su = u * u * (3 - 2 * u);
@@ -641,8 +709,8 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       py += m * lift * Math.sin(Math.PI * u) * (L.front ? 1 : 0.85);
       if (pr.sohle) a3 += m * (L.front ? 0.75 * (1 - wolfS3(0, 0.3, u)) + 0.85 * fold * Math.sin(Math.PI * Math.min(1, u * 1.15)) - 0.1 * wolfS3(0.75, 1, u)
         : 0.95 * (1 - su) + 0.35 * Math.sin(Math.PI * u) - 0.1 * wolfS3(0.7, 1, u));
-      else a3 += m * (L.front ? 0.44 * (1 - wolfS3(0, 0.25, u)) + fold * Math.sin(Math.PI * Math.min(1, u * 1.18)) - 0.12 * wolfS3(0.75, 1, u)
-        : 0.26 - 0.4 * su + 0.65 * Math.sin(Math.PI * u));
+      else a3 += m * (L.front ? 0.44 * knick * (1 - wolfS3(0, 0.25, u)) + fold * Math.sin(Math.PI * Math.min(1, u * 1.18)) - 0.12 * wolfS3(0.75, 1, u)
+        : knick * (0.26 - 0.4 * su + 0.65 * Math.sin(Math.PI * u)));
     }
     if (L.front && hit > 0) {
       pz += ag.pz * hit;

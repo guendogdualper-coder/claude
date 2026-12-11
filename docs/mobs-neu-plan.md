@@ -18,7 +18,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 | Bären (`baer3`) | 5 | bis 16.25 wie Katzen, der Pendelgang passte nicht zum schweren Sohlengänger | seit 16.26 fertig: zwei Körper (Braunbär mit Buckel, Eisbär mit langem Hals und Kopf), Sohlengang, schneller Schritt statt Trab, schwerer Galopp, Aufrichten als Angriff; die Bärenbosse (Ursus, Brakkur, Bjarki) kommen mit den Bossen |
 | Keiler (`keiler3`) | 4 | bis 16.26 wie Katzen, Körper aus einem Guss (16.19), Beine ohne Gelenke | seit 16.27 fertig: Keilform mit Borstenkamm, Rüsselscheibe und Hauern, zwei Hufe mit Afterklauen, Trab als Jagdgang, Wühlen im Stand, Sturm mit Hauerschlag als Angriff |
 | Hirsche (`hirsch3`) | 3 | bis 16.27 altes Gerüst aus zwölf Knochen, Körper aus einem Guss (16.20), Beine ohne Gelenke | seit 16.28 fertig: Rothirsch mit Geweih (Augsprosse, Eissprosse, Mittelsprosse, Krone) und hellem Spiegel, Steinbock gedrungen mit Knotenhörnern und Kinnbart, nickender Schritt, hoher Trab, Galopp, Äsen im Stand, Geweihstoß bzw. Aufsteigen mit Hornschlag als Angriff |
-| Mammuts (eigener Blender-Körper) | 2 | wie Katzen | Körper aus einem Guss (16.21), aber Beine ohne Gelenke |
+| Mammuts (`mammut3`) | 2 | bis 16.28 wie Katzen, Körper aus einem Guss (16.21), Beine ohne Gelenke | seit 16.29 fertig: Säulenbeine mit Fußpolster und Nägeln, Schulterhöcker, Kuppe mit Haarschopf, Zottelrock, Rüssel mit vier Gliedern und Greiffinger, gedrehte Stoßzähne, seitliche Fußfolge auch beim Verfolgen (kein Galopp), Grasrupfen und Wittern im Stand, Trompeten und Stoßzahnschlag als Angriff |
 | Drachen (`beast3`, Flügel) | 11 | wie Katzen, Flügel schwingen gleichmäßig | Beine wie oben, Flügel ohne Gelenke |
 | Menschenartige (`humanoid3`, `golem3`) | 86 | Beine und Arme je ein Stab, ±0,6 bzw. ±0,45 rad | kein Knie, kein Ellbogen, Füße rutschen; Brocken haben seit 15.32 einen eigenen schweren Gang |
 | Geister (`ghost3`) | 23 | schweben, Arme schwingen | eher Augen und Form als Gang |
@@ -32,7 +32,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 
 1. **Katzen** (16.25 fertig) – am nächsten am Wolf: gleiche Knochen, anderer Körper (runder Kopf, kurze Schnauze,
    lange Rute, Schlitzpupillen), Schleichen und Ansprung.
-2. **Bären** (16.26 fertig), **Keiler** (16.27 fertig), **Hirsche** (16.28 fertig), dann **Mammuts** – Vierbeiner-System mit eigenen Fußfolgen und
+2. **Bären** (16.26 fertig), **Keiler** (16.27 fertig), **Hirsche** (16.28 fertig), **Mammuts** (16.29 fertig) – Vierbeiner-System mit eigenen Fußfolgen und
    Gewichten.
 3. **Drachen** – Vierbeiner mit Flügeln (Flügel mit Ober-, Unterarm und Fingern), dazu die Greifen.
 4. **Menschenartige** – Knie, Fuß und Ellbogen, Zwei-Knochen-IK für Beine, Gegenschwung der Arme, Augen.
