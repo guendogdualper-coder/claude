@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Mini-Aurun: Seelenschemen aus dem Hain – schwebender, leuchtender Geist mit Kapuze, Zackenkrone, Blättern und
+       goldenen Seelenlichtern -->
+  <defs>
+    <linearGradient id="geist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f9ff"/><stop offset=".45" stop-color="#bcd2ff"/><stop offset="1" stop-color="#7d93e6" stop-opacity=".75"/>
+    </linearGradient>
+    <radialGradient id="hof" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#cfe6ff" stop-opacity=".6"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gesicht" cx=".5" cy=".4" r=".6">
+      <stop offset="0" stop-color="#2b3470"/><stop offset="1" stop-color="#0f1332"/>
+    </radialGradient>
+    <radialGradient id="auge" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9fbff"/><stop offset="1" stop-color="#3fc6ff"/>
+    </radialGradient>
+    <radialGradient id="licht" cx=".38" cy=".35" r=".65">
+      <stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd45e"/><stop offset="1" stop-color="#d98d18"/>
+    </radialGradient>
+    <radialGradient id="kern" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#9ff7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glanz" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffe9a0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="262" r="150" fill="url(#hof)"/>
+  <ellipse cx="256" cy="478" rx="92" ry="12" fill="#000" opacity=".22"/>
+  <!-- Körper mit wehendem Schweif -->
+  <path d="M256 118 C332 118 362 180 358 240 C354 300 342 338 332 368 C322 400 342 420 364 430 C334 446 302 432 292 410 C286 442 262 458 234 452 C254 436 254 418 246 404 C226 422 194 420 178 400 C202 396 212 380 204 360 C190 330 158 300 156 240 C152 180 180 118 256 118 Z" fill="url(#geist)" stroke="#2a3466" stroke-width="7" stroke-linejoin="round"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" opacity=".6">
+    <path d="M196 300 C210 340 230 360 240 396" stroke-width="5"/><path d="M314 296 C306 334 300 360 304 390" stroke-width="4"/>
+    <path d="M188 210 C186 180 196 156 214 142" stroke-width="5"/>
+  </g>
+  <circle cx="256" cy="320" r="46" fill="url(#kern)"/>
+  <!-- Arme -->
+  <g fill="url(#geist)" stroke="#2a3466" stroke-width="6" stroke-linejoin="round">
+    <path d="M172 268 C138 276 112 298 98 328 C116 318 128 322 132 334 C142 318 154 314 166 318 C160 304 166 288 176 282 Z"/>
+    <path d="M340 268 C374 276 400 298 414 328 C396 318 384 322 380 334 C370 318 358 314 346 318 C352 304 346 288 336 282 Z"/>
+  </g>
+  <!-- Zackenkrone mit Blättern -->
+  <g stroke="#2a3466" stroke-width="6" stroke-linejoin="round" fill="#f6fbff">
+    <path d="M204 146 L186 84 L226 128 Z"/><path d="M234 126 L240 56 L262 120 Z"/><path d="M270 120 L292 62 L298 130 Z"/>
+    <path d="M300 136 L334 90 L322 154 Z"/>
+  </g>
+  <g fill="#cfe6ff" opacity=".9"><path d="M196 96 L216 124 L206 126 Z"/><path d="M244 72 L254 118 L246 118 Z"/></g>
+  <g stroke="#2a3466" stroke-width="4" stroke-linejoin="round">
+    <path d="M210 146 C190 134 172 140 166 156 C186 162 200 158 210 146 Z" fill="#86d97c"/>
+    <path d="M302 146 C322 134 340 140 346 156 C326 162 312 158 302 146 Z" fill="#6fc766"/>
+    <path d="M178 152 L206 148 M334 152 L306 148" stroke="#3f8f3a" stroke-width="3"/>
+  </g>
+  <!-- Gesicht: dunkle Leere, leuchtende Augen -->
+  <ellipse cx="256" cy="214" rx="66" ry="58" fill="url(#gesicht)" stroke="#2a3466" stroke-width="6"/>
+  <path d="M196 196 C204 168 232 154 256 154 C280 154 308 168 316 196" fill="none" stroke="#e8f2ff" stroke-width="8" stroke-linecap="round" opacity=".5"/>
+  <circle cx="230" cy="212" r="26" fill="#9ff7ff" opacity=".3"/><circle cx="282" cy="212" r="26" fill="#9ff7ff" opacity=".3"/>
+  <ellipse cx="230" cy="212" rx="13" ry="17" fill="url(#auge)"/><ellipse cx="282" cy="212" rx="13" ry="17" fill="url(#auge)"/>
+  <circle cx="226" cy="205" r="4" fill="#fff"/><circle cx="278" cy="205" r="4" fill="#fff"/>
+  <path d="M244 244 Q256 254 268 244" fill="none" stroke="#9ff7ff" stroke-width="5" stroke-linecap="round"/>
+  <!-- goldene Seelenlichter -->
+  <circle cx="134" cy="182" r="30" fill="url(#glanz)"/><circle cx="388" cy="168" r="26" fill="url(#glanz)"/><circle cx="398" cy="352" r="22" fill="url(#glanz)"/>
+  <g stroke="#7a5212" stroke-width="4">
+    <circle cx="134" cy="182" r="14" fill="url(#licht)"/><circle cx="388" cy="168" r="12" fill="url(#licht)"/><circle cx="398" cy="352" r="10" fill="url(#licht)"/>
+  </g>
+  <g fill="#fff"><circle cx="129" cy="177" r="4"/><circle cx="384" cy="164" r="3.5"/><circle cx="395" cy="349" r="3"/></g>
+</svg>
