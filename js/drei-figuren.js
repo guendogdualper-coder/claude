@@ -1065,6 +1065,8 @@ function humanoid3(b, c, P) {
   // lidAt (seit 16.34, Golems): Lidknochen an eigener Stelle, weil golem3 den Kopf selbst baut
   const lidBone = c.monAuge || c.lidAt ? bones.push([c.lidAt || [0, hc[1] - hr * (c.schnauze ? -0.02 : 0.1), hc[2] + hr * 0.88], BH.head]) - 1 : -1;
   const jawBone = c.knochen ? bones.push([[0, hc[1] - hr * 0.4, hc[2] + hr * 0.05], BH.head]) - 1 : -1;
+  // seit 16.35 (Dämonen, Harpyien, Gargoyles; drei-mensch.js): weitere Knochen für Flügelgelenke und Schwanzglieder
+  const plus = c.knochenPlus ? c.knochenPlus(bones, { hipY, shY, neckY, hc, hr }) : null;
   const rig = rigOf(bones);
   const pants = c.pants || darker(c.torso, 0.2);
   const boots = c.boots || '#3a2a1c';
@@ -1092,6 +1094,8 @@ function humanoid3(b, c, P) {
     if (c.kneePads) A(ball(10), c.kneePads, { bone, p: [knee[0], knee[1], knee[2] + legR * 0.6], s: [legR * 0.9, legR * 0.85, legR * 0.6], shine: 0.6 });
     if (c.knochen) skelettFuss3(A, bone, sx * hipX, legR, c.knochen);
     else if (J && belly) brockenFuss3(A, bone, sx * hipX, legR, footZ0, footZ1, c);
+    // seit 16.35: Krallenfüße der Dämonen und Gargoyles, Vogelfüße der Harpyien (daemonFuss3 in drei-mensch.js)
+    else if (J && c.krallenFuss) c.krallenFuss(A, bone, sx * hipX, legR, sx);
     else if (J) {
       // seit 15.46: Schuh mit Form statt flachem Kasten – Fußabdruck mit schmaler Ferse und breitem Ballen, Kappe vorn
       // leicht aufgebogen (bei Roben spitz), hoher runder Spann, abgesetzte Sohle mit Rahmen und Absatz unter der Ferse;
@@ -1623,7 +1627,7 @@ function humanoid3(b, c, P) {
     }
   }
   return { rig, height: top, scale: c.figScale || 1, family: 'human', shY, hipY, shX, hc, hr, belly, weaponAxis, offhandAxis, spin: spin && spin.anim, sparkBone: spin && spin.spark != null ? spin.spark : -1, sparkOff: spin && spin.sparkOff, bowStr, joints: J,
-    lid: lidBone, kiefer: jawBone, armR, armLen, legR, hipX, bk };
+    lid: lidBone, kiefer: jawBone, armR, armLen, legR, hipX, bk, plus };
 }
 
 // Bereitschaftspose fürs Bild der Figur (seit 13.22): Waffe in der Hand, deutlich zu sehen, nie hängend.
@@ -3860,7 +3864,7 @@ function buildMonster3(b, id, v = 0) {
       const art3 = typeof menschArt3 === 'function' ? menschArt3(t, h, o) : null;
       if (art3) menschVorbau3(c, art3, t, id);
       res = humanoid3(b, c);
-      if (art3) menschNachbau3(res, art3, c);
+      if (art3) menschNachbau3(res, art3, c, b);
       // Brocken stehen vornübergebeugt mit Buckel
       if (t.shape === 'brute') {
         res.hunch = 0.2;
@@ -4260,7 +4264,8 @@ function humanFlair3(A, res, id, t, th, o) {
   // --- Dämonen: Adern in der Flügelhaut, Glutrisse, Pfeilspitze am Schwanz; Harpyie mit Schwungfedern
   if (t.shape === 'demon') {
     const wingC = o.wings || '#4a1a20';
-    for (const [sx, bone] of [[1, BH.wingL], [-1, BH.wingR]]) {
+    // (seit 16.35 bauen Dämonen, Harpyien und Gargoyles Flügel und Schwanz selbst, siehe daemonBau3 in drei-mensch.js)
+    if (!res.daemon) for (const [sx, bone] of [[1, BH.wingL], [-1, BH.wingR]]) {
       const wx = sx * 0.12;
       const root = [wx, shY - 0.02, -0.2];
       if (id === 'harpyie') {
@@ -4273,7 +4278,7 @@ function humanFlair3(A, res, id, t, th, o) {
       // brennende Flügelränder (Höllenfürst)
       if (id === 'azaroth') for (let k = 0; k < 4; k++) A(horn3(0.1, 0.03, 4), k % 2 ? '#ffb04a' : '#ff4a2a', { bone, p: [wx + sx * (0.2 + k * 0.17), shY - 0.2 + (k === 3 ? 0.18 : 0), -0.19], r: [Math.PI, 0, sx * 0.3], mat: 'glow' });
     }
-    if (id !== 'harpyie') {
+    if (id !== 'harpyie' && !res.daemon) {
       // Pfeilspitze bzw. Steinspitze am Schwanzende
       const t2 = [0, hipY + 0.05, -0.7];
       const tail = darker(skin, 0.3);
@@ -4283,7 +4288,7 @@ function humanFlair3(A, res, id, t, th, o) {
     if (id === 'gargoyle') {
       // Steinplatten auf Brust und Schultern, gemeißelte Runen in der Flügelhaut
       for (const sx of [-1, 1]) A(roundBox(0.13, 0.15, 0.04, 0.02), '#5a5a62', { bone: BH.chest, p: [sx * 0.08, hipY + 0.3, 0.17], r: [0.1, sx * 0.3, 0], top: '#7a7a82', topK: 0.4 });
-      for (const [sx, bone] of [[1, BH.wingL], [-1, BH.wingR]]) A(torus3(0.05, 0.01, Math.PI * 2, 3, 8), '#9fd0ff', { bone, p: [sx * 0.42, shY + 0.02, -0.17], mat: 'glow' });
+      if (!res.daemon) for (const [sx, bone] of [[1, BH.wingL], [-1, BH.wingR]]) A(torus3(0.05, 0.01, Math.PI * 2, 3, 8), '#9fd0ff', { bone, p: [sx * 0.42, shY + 0.02, -0.17], mat: 'glow' });
     }
     if (id === 'azaroth') {
       // Krone aus sechs gebogenen Hörnern, Feuer aus den Hufen

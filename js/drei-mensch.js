@@ -15,6 +15,11 @@
 // Golems (seit 16.34): Ellbogen und Knie als glühende Fugen zwischen den Felsbrocken (golem3); sie stampfen steif und
 // schwer – der Fuß hebt sich, schwebt und kracht flach herunter, der ganze Leib sackt beim Aufsetzen nach – und
 // schlagen mit der rechten Steinfaust gerade nach vorn
+// Dämonen, Harpyien und Gargoyles (seit 16.35): kleinerer Kopf statt Kinderkopf, Gelenke, glühende Augen mit Lid und
+// Brauenwulst (vorher schwebende Brauen), Krallenfüße; Flügel mit Gelenken nach dem Muster der Bossflügel: Arm,
+// Handgelenk mit Daumenkralle und vier Finger (Harpyien: Federflügel), die sich im Gehen auf dem Rücken falten, im
+// Stand ab und zu strecken, im Lauf halb öffnen und beim Angriff weit spreizen; der Schwanz biegt sich in drei
+// Gliedern und peitscht beim Hieb; Klauenhieb mit beiden Händen, die Harpyien schlagen beim Wurf mit den Flügeln
 
 // Gangprofile, Werte je [Gehen, Laufen]: schritt Doppelschritt (in Hüfthöhen), duty Bodenanteil je Fuß, hub Fußhub,
 // tief Hüfte tiefer, wipp Auf und Ab (Anteile der Hüfthöhe), vor Vorneigung, arm Armschwung, ell Ellbogen, dreh Drehen
@@ -50,11 +55,35 @@ const GOLEM3_PR = Object.assign({}, MENSCH3_PR, {
   arm: [0.16, 0.26], ell: [0.3, 0.55], dreh: [0.05, 0.07], kipp: [0.09, 0.07], ferse: [0.03, 0.02], ballen: [0.08, 0.1],
   spur: 1.2, stand: 1.3, lauf: [3.4, 5.0], buckel: 0.12, breit: 0.14, zeh: 0.14, wieg: 2.6, atem: 0, stampf: 1
 });
+// Dämonen: federnd und lauernd – leicht gebeugt, die Klauen etwas vom Körper, weiter Schritt im Lauf
+const DAEMON3_PR = Object.assign({}, MENSCH3_PR, {
+  schritt: [1.2, 2.2], duty: [0.58, 0.33], hub: [0.11, 0.28], tief: [0.025, 0.06], steh: 0.02, wipp: [0.035, 0.03], vor: [0.08, 0.26],
+  arm: [0.28, 0.5], ell: [0.5, 1.2], dreh: [0.13, 0.18], kipp: [0.06, 0.04], ferse: [0.12, 0.04], ballen: [0.4, 0.6],
+  spur: 0.9, stand: 1.25, lauf: [2.4, 3.6], buckel: 0.12, breit: 0.12, zeh: 0.18, wieg: 1.2, atem: 0.025
+});
+// Harpyien: kurze, hohe Schritte wie ein Vogel am Boden, kaum Armschwung
+const HARPYIE3_PR = Object.assign({}, DAEMON3_PR, {
+  schritt: [1.05, 2.0], duty: [0.55, 0.32], hub: [0.13, 0.3], tief: [0.03, 0.06], vor: [0.1, 0.3], arm: [0.2, 0.36], ell: [0.6, 1.0],
+  dreh: [0.08, 0.12], buckel: 0.08, breit: 0.08, zeh: 0.05, wieg: 1.4
+});
+// Gargoyles: schwerer und tiefer gebeugt, breite Spur
+const GARGOYLE3_PR = Object.assign({}, DAEMON3_PR, {
+  schritt: [1.05, 1.9], duty: [0.62, 0.38], hub: [0.09, 0.22], tief: [0.04, 0.07], steh: 0.035, vor: [0.08, 0.22], arm: [0.25, 0.45],
+  ell: [0.55, 1.0], dreh: [0.14, 0.18], kipp: [0.08, 0.05], buckel: 0.22, breit: 0.18, zeh: 0.22, wieg: 1.8, atem: 0
+});
+// Unterart je Bild (auch über look und raid.art): Harpyien und Lichtfalke als Vögel, Gargoyles aus Stein, sonst Dämon
+const DAEMON3_ART = { harpyie: 'vogel', nebelharpyie: 'vogel', i_lichtfalke: 'vogel', gargoyle: 'stein', schattengargoyle: 'stein' };
+function daemonArt3(t, id) {
+  return DAEMON3_ART[id] || (t.look && DAEMON3_ART[t.look]) || (t.raid && DAEMON3_ART[t.raid.art]) || 'daemon';
+}
 
-// Welche Menschenart (für buildMonster3): 'ork', 'skelett', 'mensch', 'brocken' – oder null für Dämonen, die ihren Bau
-// vorerst behalten, und Golems (eigener Bau golem3, danach menschNachbau3 mit 'golem')
+// Welche Menschenart (für buildMonster3): 'ork', 'skelett', 'mensch', 'brocken', 'daemon' (seit 16.35: Dämonen,
+// Harpyien, Gargoyles – Gestalt demon mit Flügeln) – oder null für Golems (eigener Bau golem3, danach menschNachbau3
+// mit 'golem')
 function menschArt3(t, h, o) {
-  if (!t || h.golem || o.wings || o.tail) return null;
+  if (!t || h.golem) return null;
+  if (t.shape === 'demon') return o.wings && !o.belly ? 'daemon' : null;
+  if (o.wings || o.tail) return null;
   if (t.shape === 'brute') return o.belly ? 'brocken' : null;
   if (o.belly) return null;
   if (t.shape === 'orc') return 'ork';
@@ -90,11 +119,45 @@ function menschVorbau3(c, art, t, id) {
   } else if (art === 'brocken') {
     // etwas längere Beine (vorher 0,3: unter der Hose sah man kaum ein Knie)
     c.legLen = 0.36;
+  } else if (art === 'daemon') {
+    const dk = daemonArt3(t, id);
+    const h = (typeof HEAD3 !== 'undefined' && (HEAD3[id] || (t.look && HEAD3[t.look]) || (t.raid && HEAD3[t.raid.art]))) || {};
+    c.daemonArt = dk;
+    c.feuer = !!h.flame;
+    // Flügel und Schwanz baut daemonBau3 (nach humanoid3), Harpyien bekommen statt des Schwanzes Schwanzfedern
+    c.fluegel = c.wings;
+    c.schweif = dk === 'vogel' ? null : c.tail;
+    c.wings = null;
+    c.tail = null;
+    c.flK = dk === 'vogel' ? 0.46 : dk === 'stein' ? 0.42 : 0.4;
+    // längere Beine und ein kleinerer Kopf (vorher Kinderkopf auf kurzen Beinen)
+    c.legLen = dk === 'stein' ? 0.36 : 0.38;
+    c.headR = dk === 'vogel' ? 0.27 : dk === 'stein' ? 0.29 : 0.28;
+    c.headZ = 0.03;
+    c.headForm = dk === 'vogel' ? { w: 0.94, h: 1.02, jaw: 0.9 } : dk === 'stein' ? { w: 1.08, h: 0.95, jaw: 1.2 } : { w: 1.0, h: 1.0, jaw: 1.06 };
+    c.handK = dk === 'stein' ? 1.3 : 1.15;
+    c.gloves = null;
+    if (dk === 'stein') c.bulk = 1.12;
+    if (dk === 'vogel') {
+      c.noEars = true;
+      c.pointEars = false;
+    }
+    // Augen: Dämonen und Gargoyles glühen in der Farbe ihrer Runen, Harpyien wie alle erst ab Stufe 50
+    if (dk !== 'vogel') c.augenGlut = c.runes || c.augenGlut || '#ffb04a';
+    // Vögel ohne Kopffedern im Bild bekommen einen Federkamm
+    c.kamm = dk === 'vogel' && !h.feathers;
+    c.knochenPlus = (bones, m) => daemonKnochen3(bones, m, c);
+    c.krallenFuss = (A, bone, x, legR, sx) => daemonFuss3(A, bone, x, legR, sx, c);
   }
 }
 // nach humanoid3: Gangprofil und Maße für den Gang
-function menschNachbau3(res, art, c) {
+function menschNachbau3(res, art, c, b) {
   res.mensch = art === 'ork' ? ORK3_PR : art === 'skelett' ? SKELETT3_PR : art === 'brocken' ? BROCKEN3_PR : art === 'golem' ? GOLEM3_PR : MENSCH3_PR;
+  if (art === 'daemon') {
+    res.mensch = c.daemonArt === 'vogel' ? HARPYIE3_PR : c.daemonArt === 'stein' ? GARGOYLE3_PR : DAEMON3_PR;
+    res.daemon = c.daemonArt;
+    if (b) daemonBau3(b, res, c);
+  }
   res.brocken = art === 'brocken';
   res.knochen = art === 'skelett';
   // Golems tragen keine Waffe (golem3 baut keine), auch wenn das Bild eine zeigt
@@ -123,6 +186,7 @@ function menschGesicht3(A0, hb, hc, hr, o) {
   const skin = o.skin || '#d9b896';
   const eyeY = hc[1] - hr * 0.1;
   const lid = o.lidBone >= 0 ? o.lidBone : hb;
+  if (art === 'daemon') return daemonGesicht3(A, hb, lid, hc, hr, o);
   if (art === 'skelett') {
     const hole = '#140c10';
     const glow = o.glowEyes || '#a774e0';
@@ -338,6 +402,231 @@ function skelettKopf3(A, hb, hc, hr, K, jb) {
   for (const sx of [-1, 1]) limbBetween(A, [hc[0] + sx * hr * 0.33, hc[1] - hr * 0.7, hc[2] + hr * 0.18], [hc[0] + sx * hr * 0.42, hc[1] - hr * 0.38, hc[2] + hr * 0.04], hr * 0.06, hr * 0.05, col, { bone: jaw, seg: 5 });
 }
 
+// --- Dämonen, Harpyien, Gargoyles (seit 16.35) ----------------------------------------------------------------
+// Fledermausflügel wie die der Bosse (bsWing3, bosse3d-modelle.js), auf Monstergröße verkleinert (c.flK): Handgelenk
+// vom Ansatz aus und vier Finger vom Handgelenk aus; angelegt (DAEMON3_FOLD, ähnlich BS_BAT_FOLD3) steht der Arm schräg
+// nach außen oben, sodass die Kralle am Handgelenk neben dem Kopf aufragt, und die geschlossenen Finger hängen hinter der
+// Schulter. Die Federflügel der Harpyien legen sich ebenso an (DAEMON3_VFOLD), die Schwungfedern hängen am Rücken.
+const DAEMON3_W2 = [0.85, 0.5, -0.15];
+const DAEMON3_F = [[0.8, 0.6, -0.1], [1.15, 0.0, -0.2], [0.85, -0.68, -0.25], [0.3, -1.05, -0.2]];
+const DAEMON3_FOLD = { arm: [0.55, 0.8, -0.3], armN: [1, 0.05, -0.3], bun: [0.3, -0.95, -0.2], bunN: [1, 0, -0.15], close: 0.92 };
+// Federflügel: Fächer der Hand (vom Handgelenk zu den Spitzen der Schwungfedern) und angelegt am Rücken
+const DAEMON3_VF = [[1.35, 0.25, -0.45], [1.15, -0.05, -0.55], [0.95, -0.4, -0.65], [0.75, -0.75, -0.75]];
+const DAEMON3_VFOLD = { arm: [0.35, 0.7, -0.45], armN: [1, 0, -0.1], bun: [0.15, -0.95, -0.3], bunN: [1, 0, -0.1], close: 0 };
+// Knochen (über c.knochenPlus vor rigOf): je Flügel Handgelenk und (Fledermaus) vier Finger, beim Schwanz zwei weitere
+// Glieder hinter BH.tail
+function daemonKnochen3(bones, m, c) {
+  const k = c.flK;
+  const P = { fl: [], sw: null };
+  if (c.fluegel) for (const [sx, wb] of [[1, BH.wingL], [-1, BH.wingR]]) {
+    const W1 = bones[wb][0].slice();
+    const W2 = [W1[0] + sx * DAEMON3_W2[0] * k, W1[1] + DAEMON3_W2[1] * k, W1[2] + DAEMON3_W2[2] * k];
+    const hand = bones.push([W2, wb]) - 1;
+    const fing = c.daemonArt === 'vogel' ? [] : DAEMON3_F.map(() => bones.push([W2, hand]) - 1);
+    P.fl.push({ sx, wb, hand, fing, W1, W2 });
+  }
+  if (c.schweif) {
+    const hy = m.hipY;
+    const T = [bones[BH.tail][0].slice(), [0, hy - 0.1, -0.42], [0, hy - 0.15, -0.66], [0, hy - 0.08, -0.9]];
+    const t2 = bones.push([T[1], BH.tail]) - 1;
+    const t3 = bones.push([T[2], t2]) - 1;
+    P.sw = { T, bones: [BH.tail, t2, t3] };
+  }
+  return P;
+}
+// Flügel, Schwanz bzw. Schwanzfedern (nach humanoid3, braucht den Bossbaukasten aus bosse3d.js)
+function daemonBau3(b, res, c) {
+  const P = res.plus;
+  if (!P || typeof bsSheet3 !== 'function' || typeof bsFoldQ3 !== 'function') return;
+  const A = adder(b, null);
+  const dk = c.daemonArt;
+  const k = c.flK;
+  const hy = res.hipY;
+  const wc = c.fluegel || '#4a1a20';
+  const key = 'dae:' + dk + ':' + k + ':' + hy.toFixed(3) + ':' + res.shY.toFixed(3) + ':' + wc + ':';
+  const claw = dk === 'stein' ? '#5a5a62' : '#ece2cc';
+  if (dk === 'vogel') {
+    // Federflügel wie bei der Sturmkönigin (bsFeatherWing3): Arm, Hand mit Schwungfedern, gefiederter Hinterrand
+    const tip = lighter(wc, 0.28);
+    const feB = darker(wc, 0.1);
+    const col = (u, v, s2) => (s2 > 0 ? mixColor(wc, tip, v * v) : mixColor(feB, tip, v * v * 0.8));
+    const jag = (u) => 1 - 0.13 * Math.abs(Math.sin(u * Math.PI * 8));
+    for (const f of P.fl) {
+      const { sx, wb, hand, W1, W2 } = f;
+      const kb = key + sx + ':' + wb + ',' + hand + ':';
+      const T0 = [W2[0] + sx * 1.35 * k, W2[1] + 0.25 * k, W2[2] - 0.45 * k];
+      const T1 = [W2[0] + sx * 0.75 * k, W2[1] - 0.75 * k, W2[2] - 0.75 * k];
+      const T2 = [sx * 0.14, hy + 0.1, -0.26];
+      A(tubeProfile3([W1, bsLerp3(W1, W2, 0.5), W2], [0.032, 0.027, 0.022], 10, 6), darker(wc, 0.15), { bone: wb });
+      A(tubeProfile3([W2, bsLerp3(W2, T0, 0.5), bsLerp3(W2, T0, 0.8)], [0.022, 0.016, 0.009], 10, 6), darker(wc, 0.15), { bone: hand, noShadow: true });
+      bsSheetAdd3(b, A, bsSheet3(kb + 'fo', 9, 6, (u, v) => bsLerp3(W2, bsLerp3(T0, T1, u), v * jag(u)), () => [[hand, 1]], col, 0.005), true);
+      bsSheetAdd3(b, A, bsSheet3(kb + 'fi', 9, 6, (u, v) => bsLerp3(bsLerp3(W1, W2, u), bsLerp3(T2, T1, u), v * jag(u + 0.3)),
+        (u, v) => [[BH.chest, (1 - u) * v * 0.9], [wb, (1 - u) * (1 - v * 0.9) + u * (1 - u) * 2], [hand, u * u]], col, 0.005), true);
+      // Schwungfedern über dem Hinterrand, Armfedern innen, Deckfedern am Arm
+      for (let i = 0; i < 7; i++) {
+        const E = bsLerp3(T0, T1, i / 6);
+        pointAt3(A, horn3(+(0.42 * k).toFixed(3), 0.026, 4), i % 2 ? tip : wc, bsLerp3(W2, E, 0.72), [E[0] - W2[0], E[1] - W2[1], E[2] - W2[2]], { bone: hand, s: [1, 1, 0.22], noShadow: true });
+      }
+      for (let i = 0; i < 5; i++) {
+        const u = 0.15 + i * 0.18;
+        const top = bsLerp3(W1, W2, u);
+        const bot = bsLerp3(T2, T1, u);
+        pointAt3(A, horn3(+(0.34 * k).toFixed(3), 0.022, 4), i % 2 ? wc : tip, bsLerp3(top, bot, 0.62), [bot[0] - top[0], bot[1] - top[1], bot[2] - top[2]], { bone: u < 0.5 ? wb : hand, s: [1, 1, 0.22], noShadow: true });
+      }
+      for (let i = 0; i < 6; i++) pointAt3(A, horn3(0.07, 0.022, 4), tip, bsLerp3(W1, W2, 0.1 + i * 0.16), [sx * 0.2, -0.4, -1], { bone: i < 3 ? wb : hand, s: [1, 1, 0.3], noShadow: true });
+    }
+    // Faltlage wie bei den Fledermausflügeln, nur ohne Finger
+    const f0 = P.fl[0];
+    if (f0) res.flD = bsFoldQ3(DAEMON3_W2, bsCross3(DAEMON3_W2, [0.14 - f0.W1[0], hy + 0.1 - f0.W1[1], -0.26 - f0.W1[2]]), DAEMON3_VF, DAEMON3_VFOLD);
+    // Schwanzfedern: Fächer unten am Rücken
+    for (let i = 0; i < 5; i++) {
+      const a = (i - 2) * 0.24;
+      pointAt3(A, horn3(0.3, 0.035, 4), i % 2 ? tip : wc, [0, hy + 0.04, -0.14], [Math.sin(a), -0.6, -1], { bone: BH.tail, s: [1, 1, 0.25], noShadow: true });
+    }
+  } else if (P.fl.length) {
+    const boneC = darker(wc, 0.3);
+    const edge = darker(wc, 0.4);
+    const back = lighter(wc, 0.1);
+    const mem = (u, v, s2) => (s2 > 0 ? mixColor(wc, edge, v * v) : mixColor(back, edge, v * v * 0.7));
+    for (const f of P.fl) {
+      const { sx, wb, hand, fing, W1, W2 } = f;
+      const kb = key + sx + ':' + wb + ',' + hand + ',' + fing.join(',') + ':';
+      const F = DAEMON3_F.map((d) => [W2[0] + sx * d[0] * k, W2[1] + d[1] * k, W2[2] + d[2] * k]);
+      const Bt = [sx * 0.1, hy + 0.12, W1[2] + 0.01];
+      A(tubeProfile3([W1, bsLerp3(W1, W2, 0.5), W2], [0.032, 0.027, 0.022], 10, 6), boneC, { bone: wb });
+      A(ball(8), boneC, { bone: hand, p: W2, s: 0.028 });
+      bsSpike3(A, 0.09, 0.016, claw, W2, [sx * 0.2, 1, 0.3], { bone: hand, shine: 0.5 });
+      F.forEach((T, i) => {
+        A(tubeProfile3([W2, bsLerp3(W2, T, 0.5), T], [0.02, 0.014, 0.006], 10, 5), boneC, { bone: fing[i], noShadow: true });
+        if (i < 2) bsSpike3(A, 0.05, 0.009, claw, T, [T[0] - W2[0], T[1] - W2[1], T[2] - W2[2]], { bone: fing[i] });
+      });
+      // Haut zwischen den Fingern (quer zwischen beiden gewichtet), innen zwischen Rücken, Arm und letztem Finger
+      for (let i = 0; i < 3; i++) bsSheetAdd3(b, A, bsSheet3(kb + 'fl' + i, 6, 6, (u, v) => {
+        const e = bsLerp3(F[i], F[i + 1], u);
+        return bsLerp3(W2, e, v * (1 - 0.2 * Math.sin(Math.PI * u)));
+      }, (u) => [[fing[i], 1 - u], [fing[i + 1], u]], mem, 0.004), i === 1);
+      bsSheetAdd3(b, A, bsSheet3(kb + 'fi', 8, 6, (u, v) => {
+        const top = bsLerp3(W1, W2, u);
+        const bot = bsLerp3(Bt, F[3], u);
+        return bsLerp3(top, bot, v * (1 - 0.18 * Math.sin(Math.PI * u) * v));
+      }, (u, v) => [[BH.chest, (1 - u) * v * 0.9], [wb, (1 - u) * (1 - v * 0.9) + u * (1 - u) * 2], [fing[3], u * u]], mem, 0.004), true);
+      // Feuerdämonen: glühende Adern in der Haut
+      if (c.feuer && c.runes) for (let i = 0; i < 3; i++) {
+        const e = bsLerp3(F[i], F[i + 1], 0.5);
+        A(bsSkin3(kb + 'ader' + i, tube3([W2, bsLerp3(W2, e, 0.5), bsLerp3(W2, e, 0.85)], 0.006, 0.002, 8, 4), () => [[fing[i], 0.5], [fing[i + 1], 0.5]]), c.runes, { mat: 'glow', noShadow: true });
+      }
+    }
+    // Faltlage einmal je Modell (Drehungen für Arm, Hand, Finger; rechts gespiegelt)
+    const f0 = P.fl[0];
+    res.flD = bsFoldQ3(DAEMON3_W2, bsCross3(DAEMON3_W2, [0.1 - f0.W1[0], hy + 0.12 - f0.W1[1], 0.01]), DAEMON3_F, DAEMON3_FOLD);
+  }
+  // Schwanz in drei Gliedern (Gewichte entlang der Kette), Spitze: Pfeilspitze bzw. Steinkeil
+  if (P.sw) {
+    const { T, bones: tb } = P.sw;
+    const sc = c.schweif;
+    const chain = [[tb[0], T[0]], [tb[1], T[1]], [tb[2], T[2]], [tb[2], T[3]]];
+    const pts = [[0, T[0][1] - 0.02, -0.12], T[1], T[2], T[3]];
+    A(bsSkin3(key + 'schweif:' + sc + ':' + tb.join(','), tubeProfile3(pts, [0.05, 0.04, 0.028, 0.015], 18, 8), (x, y, z) => aelChainW3(chain, x, y, z)), sc, { shade: 0.1 });
+    const tipC = darker(sc, dk === 'stein' ? 0.2 : 0.3);
+    const E = T[3];
+    pointAt3(A, horn3(dk === 'stein' ? 0.1 : 0.12, dk === 'stein' ? 0.06 : 0.05, 4), tipC, E, [E[0] - T[2][0], E[1] - T[2][1], E[2] - T[2][2]], { bone: tb[2], s: [1, 1, 0.4] });
+    for (const sx of [-1, 1]) pointAt3(A, horn3(0.09, 0.035, 4), tipC, [E[0] + sx * 0.02, E[1], E[2] + 0.03], [sx * 0.9, -0.2, 0.55], { bone: tb[2], s: [1, 1, 0.45] });
+  }
+}
+// Füße (über c.krallenFuss statt des Stiefels): Knöchel über dem Hosenende, drei Zehen nach vorn mit Krallen; Dämonen
+// und Gargoyles mit Sporn an der Ferse, Harpyien mit langen, schuppigen Vogelzehen und einer Zehe nach hinten.
+// Alles am Beinknochen: die Gelenkhaut (jointSkin3) legt es unter dem Knöchel auf den Fuß.
+function daemonFuss3(A, bone, x, legR, sx, c) {
+  const dk = c.daemonArt;
+  const L = legR / 0.082;
+  const vogel = dk === 'vogel';
+  const col = vogel ? '#d8a848' : darker(c.skin, dk === 'stein' ? 0.12 : 0.18);
+  const claw = vogel ? '#2a2018' : dk === 'stein' ? '#4a4a52' : '#ece2cc';
+  A(ball(10), col, { bone, p: [x, 0.105, 0], s: [legR * 0.9, legR * 0.95, legR * 0.9] });
+  if (!vogel) A(ball(12), col, { bone, p: [x, 0.05, 0.035 * L], s: [0.062 * L, 0.048, 0.1 * L], r: [0.25, 0, 0] });
+  const tl = (vogel ? 0.15 : dk === 'stein' ? 0.09 : 0.1) * L;
+  const tr = (vogel ? 0.014 : dk === 'stein' ? 0.026 : 0.021) * L;
+  const z0 = (vogel ? 0.01 : 0.06) * L;
+  for (const a of [-0.5, 0, 0.5]) {
+    const d = [Math.sin(a), 0, Math.cos(a)];
+    const B0 = [x + d[0] * 0.015 * L, 0.04, z0];
+    const T = [B0[0] + d[0] * tl, 0.02, B0[2] + d[2] * tl];
+    const M = [(B0[0] + T[0]) / 2, 0.042, (B0[2] + T[2]) / 2];
+    A(tubeProfile3([B0, M, T], [tr, tr * 0.85, tr * 0.6], 8, 6), col, { bone });
+    pointAt3(A, horn3(+((vogel ? 0.05 : 0.045) * L).toFixed(3), +(tr * 0.6).toFixed(3), 5), claw, T, [d[0], -0.5, d[2]], { bone, shine: 0.4 });
+  }
+  if (vogel) {
+    const B0 = [x, 0.04, 0];
+    const T = [x, 0.02, -0.08 * L];
+    A(tubeProfile3([B0, [x, 0.035, -0.04 * L], T], [tr, tr * 0.85, tr * 0.6], 8, 6), col, { bone });
+    pointAt3(A, horn3(+(0.045 * L).toFixed(3), +(tr * 0.6).toFixed(3), 5), claw, T, [0, -0.5, -1], { bone, shine: 0.4 });
+  } else pointAt3(A, horn3(+(0.05 * L).toFixed(3), +(0.012 * L).toFixed(3), 5), claw, [x, 0.05, -0.035 * L], [0, -0.45, -1], { bone, shine: 0.4 });
+}
+// Gesicht: tiefe Augenhöhlen unter einem Brauenwulst, der fest am Schädel sitzt; Augapfel, Pupille, Glanz und Oberlid
+// am Lidknochen (blinzeln). Dämonen: glühend mandelförmig mit senkrechtem Schlitz, flache Nase mit Schlitzen, breites
+// Grinsen mit Zahnreihe und zwei Fängen; Gargoyles glühend ohne Pupille mit offenem Maul und Fängen oben und unten;
+// Harpyien: runde Vogelaugen mit dunklem Streif darunter, gebogener Schnabel mit Haken, auf Wunsch ein Federkamm
+function daemonGesicht3(A, hb, lid, hc, hr, o) {
+  const dk = o.daemonArt;
+  const skin = o.skin || '#a8343f';
+  const glut = o.augenGlut;
+  const f = hr * 0.92;
+  const ey = hc[1] - hr * 0.08;
+  const vogel = dk === 'vogel';
+  for (const sx of [-1, 1]) {
+    const ex = hc[0] + sx * hr * (vogel ? 0.36 : 0.34);
+    const ez = hc[2] + f * (vogel ? 0.9 : 0.93);
+    A(ball(10), darker(skin, 0.5), { bone: hb, p: [ex, ey, ez - hr * 0.04], s: [hr * 0.19, hr * (vogel ? 0.16 : 0.13), hr * 0.08] });
+    if (vogel) {
+      const iris = glut || '#e0a020';
+      const fed = o.fluegel || skin;
+      A(ball(12), '#f2e2a8', { bone: lid, p: [ex, ey, ez], s: [hr * 0.14, hr * 0.13, hr * 0.07] });
+      A(ball(10), iris, { bone: lid, p: [ex, ey, ez + hr * 0.035], s: [hr * 0.12, hr * 0.12, hr * 0.05], mat: glut ? 'glow' : 'face', shine: 0.6 });
+      A(ball(8), '#0c0806', { bone: lid, p: [ex, ey, ez + hr * 0.07], s: [hr * 0.06, hr * 0.06, hr * 0.022] });
+      A(sphere3(1, 6, 4), '#ffffff', { bone: lid, p: [ex - sx * hr * 0.04, ey + hr * 0.04, ez + hr * 0.085], s: [hr * 0.022, hr * 0.022, hr * 0.012], mat: 'glow' });
+      A(ball(10), darker(skin, 0.12), { bone: lid, p: [ex, ey + hr * 0.075, ez + hr * 0.012], s: [hr * 0.16, hr * 0.055, hr * 0.075], r: [0, 0, sx * 0.35] });
+      A(ball(10), darker(fed, 0.05), { bone: hb, p: [ex + sx * hr * 0.03, ey + hr * 0.15, ez + hr * 0.01], s: [hr * 0.22, hr * 0.07, hr * 0.11], r: [0, 0, sx * 0.45] });
+      for (let i = 0; i < 2; i++) pointAt3(A, horn3(+(hr * (0.4 - i * 0.08)).toFixed(3), +(hr * 0.1).toFixed(3), 4), i ? lighter(fed, 0.2) : fed,
+        [hc[0] + sx * hr * 0.8, hc[1] - hr * (0.12 + i * 0.2), hc[2] + hr * (0.05 - i * 0.05)], [sx * 0.7, -0.2 - i * 0.2, -0.75], { bone: hb, s: [1, 1, 0.35] });
+    } else {
+      A(ball(12), glut, { bone: lid, p: [ex, ey, ez], s: [hr * 0.15, hr * 0.085, hr * 0.06], r: [0, 0, sx * 0.3], mat: 'glow' });
+      if (dk !== 'stein') A(roundBox(hr * 0.03, hr * 0.13, hr * 0.02, hr * 0.012), '#1a0604', { bone: lid, p: [ex - sx * hr * 0.01, ey, ez + hr * 0.055] });
+      A(sphere3(1, 6, 4), lighter(glut, 0.6), { bone: lid, p: [ex - sx * hr * 0.045, ey + hr * 0.02, ez + hr * 0.06], s: [hr * 0.02, hr * 0.02, hr * 0.01], mat: 'glow' });
+      A(ball(10), darker(skin, 0.12), { bone: lid, p: [ex, ey + hr * 0.06, ez + hr * 0.012], s: [hr * 0.17, hr * 0.05, hr * 0.07], r: [0, 0, sx * 0.42] });
+      A(ball(10), darker(skin, dk === 'stein' ? 0.1 : 0.04), { bone: hb, p: [ex + sx * hr * 0.03, ey + hr * 0.15, ez + hr * 0.01], s: [hr * 0.22, hr * 0.075, hr * 0.11], r: [0, 0, sx * 0.5] });
+    }
+  }
+  if (vogel) {
+    // Hakenschnabel mit Wachshaut an der Wurzel und dunkler Spitze, darunter der kürzere Unterschnabel
+    const bc = '#e0b040';
+    const tipP = [0, hc[1] - hr * 0.46, hc[2] + f * 1.4];
+    A(ball(10), '#c89038', { bone: hb, p: [0, hc[1] - hr * 0.06, hc[2] + f * 0.97], s: [hr * 0.17, hr * 0.12, hr * 0.1] });
+    A(tube3([[0, hc[1] - hr * 0.04, hc[2] + f * 0.92], [0, hc[1] - hr * 0.14, hc[2] + f * 1.3], tipP], hr * 0.17, hr * 0.025, 12, 8), bc, { bone: hb, shine: 0.45 });
+    A(ball(8), '#3a2a18', { bone: hb, p: tipP, s: hr * 0.035, shine: 0.5 });
+    A(horn3(+(hr * 0.34).toFixed(3), +(hr * 0.09).toFixed(3), 6), darker(bc, 0.18), { bone: hb, p: [0, hc[1] - hr * 0.3, hc[2] + f * 0.96], r: [1.8, 0, 0], s: [1, 1, 0.7] });
+    if (o.kamm) for (let i = 0; i < 3; i++) pointAt3(A, horn3(+(hr * 0.9).toFixed(3), +(hr * 0.12).toFixed(3), 4), i % 2 ? lighter(o.fluegel || skin, 0.25) : o.fluegel || skin,
+      [hc[0] + (i - 1) * hr * 0.22, hc[1] + hr * 0.75, hc[2] - hr * 0.25], [(i - 1) * 0.35, 0.8, -1], { bone: hb, s: [1, 1, 0.3] });
+    return;
+  }
+  // Nase flach mit zwei Schlitzen
+  A(ball(8), darker(skin, 0.08), { bone: hb, p: [hc[0], hc[1] - hr * 0.24, hc[2] + f * 1.0], s: [hr * 0.11, hr * 0.08, hr * 0.07] });
+  for (const sx of [-1, 1]) A(roundBox(hr * 0.045, hr * 0.02, hr * 0.02, hr * 0.008), darker(skin, 0.6), { bone: hb, p: [hc[0] + sx * hr * 0.05, hc[1] - hr * 0.27, hc[2] + f * 1.06], r: [0, 0, -sx * 0.5] });
+  const my = hc[1] - hr * 0.47;
+  const mz = hc[2] + f * 0.95;
+  if (dk === 'stein') {
+    A(ball(10), '#1a0c0a', { bone: hb, p: [0, my - hr * 0.03, mz - hr * 0.02], s: [hr * 0.24, hr * 0.11, hr * 0.09] });
+    for (const sx of [-1, 1]) {
+      A(horn3(+(hr * 0.16).toFixed(3), +(hr * 0.04).toFixed(3), 5), '#e8e0d0', { bone: hb, p: [sx * hr * 0.13, my + hr * 0.05, mz + hr * 0.04], r: [Math.PI, 0, 0] });
+      A(horn3(+(hr * 0.12).toFixed(3), +(hr * 0.035).toFixed(3), 5), '#e8e0d0', { bone: hb, p: [sx * hr * 0.17, my - hr * 0.1, mz + hr * 0.02] });
+    }
+    return;
+  }
+  A(roundBox(hr * 0.36, hr * 0.045, hr * 0.05, hr * 0.02), '#2a0a0a', { bone: hb, p: [0, my, mz] });
+  for (const sx of [-1, 1]) A(roundBox(hr * 0.12, hr * 0.04, hr * 0.045, hr * 0.016), '#2a0a0a', { bone: hb, p: [sx * hr * 0.2, my + hr * 0.035, mz - hr * 0.02], r: [0, -sx * 0.3, sx * 0.45] });
+  for (let i = -2; i <= 2; i++) A(horn3(+(hr * 0.05).toFixed(3), +(hr * 0.018).toFixed(3), 4), '#f0e6d0', { bone: hb, p: [i * hr * 0.055, my + hr * 0.02, mz + hr * 0.035], r: [Math.PI, 0, 0] });
+  for (const sx of [-1, 1]) A(horn3(+(hr * 0.13).toFixed(3), +(hr * 0.03).toFixed(3), 5), '#f4ecd8', { bone: hb, p: [sx * hr * 0.15, my + hr * 0.03, mz + hr * 0.025], r: [Math.PI - 0.12, 0, sx * 0.1], shine: 0.4 });
+}
+
 // --- Gang ------------------------------------------------------------------------------------------------------
 // Fuß abrollen: Versatz des Knöchels (z, y), wenn der Fuß um die Ferse (Spitze hoch, a) bzw. um den Ballen (Ferse
 // hoch, p) kippt; hl, bl Abstand von Ferse und Ballen zum Knöchel, ay Knöchelhöhe. Ferse bzw. Ballen bleiben dabei
@@ -403,7 +692,9 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const brk = !!M.brocken;
   // Golems: Steinfaust mit kurzem, schwerem Schritt vor
   const gol = !!M.golem;
-  const lungeK = st === 'shoot' ? 0.03 : st === 'cast' ? 0.12 : brk ? (st === 'charge' ? 0.62 : st === 'claw' ? 0.3 : 0.16) : gol ? 0.24 : 0.35;
+  // Dämonen, Harpyien, Gargoyles: Klauenhieb mit Satz nach vorn
+  const dae = M.daemon;
+  const lungeK = st === 'shoot' ? 0.03 : st === 'cast' ? 0.12 : brk ? (st === 'charge' ? 0.62 : st === 'claw' ? 0.3 : 0.16) : gol ? 0.24 : dae ? 0.42 : 0.35;
   const sack = brk && atk > 0 ? (st === 'charge' ? 0.02 : st === 'claw' ? 0.04 : 0.11) * hit : gol && atk > 0 ? 0.045 * hit : 0;
   const hipZ = (0.05 * g * m + lungeK * hit - (brk && st === 'charge' ? 0.1 : 0.04) * w * (atk > 0 ? 0 : 1)) * hy;
   // Füße: im Stand fest auf dem Boden (gleiten mit dem Tempo nach hinten), Auftreten mit der Ferse, Abrollen über den
@@ -600,6 +891,21 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       elR = mix(elR, mix(1.1, 0.2, sch), K);
       cr.x += mix(-0.35, 0.55, sch) * K;
       hd.x += mix(0.25, -0.38, sch) * K;
+    } else if (dae && st === 'claw') {
+      // Klauenhieb (Dämonen, Gargoyles): rechte Klaue hoch über die Schulter, der Leib dreht zurück, die linke lauert
+      // seitlich – dann schräg von oben quer vor dem Körper durch, die linke Klaue gleich hinterher
+      const s1 = sstep3(0, 0.6, sch);
+      const s2 = sstep3(0.3, 1, sch);
+      armR.x = mix(armR.x, mix(-2.5, -0.35, s1), K);
+      armR.z = mix(armR.z, mix(-0.7, 0.55, s1), K);
+      elR = mix(elR, mix(1.3, 0.3, s1), K);
+      armL.x = mix(armL.x, mix(-0.9, -1.3, s2), K);
+      armL.z = mix(armL.z, mix(0.6, -0.35, s2), K);
+      elL = mix(elL, mix(1.4, 0.35, s2), K);
+      cr.y += mix(-0.55, 0.5, sch) * K;
+      cr.x += mix(-0.15, 0.32, sch) * K;
+      hd.y -= mix(-0.35, 0.3, sch) * K;
+      hd.x += mix(0.1, -0.1, sch) * K;
     } else if (gol) {
       // Steinfaust (Golems): rechte Faust weit zurück, der Leib dreht mit, die linke deckt vor der Brust – dann mit dem
       // ganzen Gewicht gerade nach vorn gestoßen, der Leib dreht durch, die linke Faust geht zurück
@@ -693,4 +999,80 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     const ch = sstep3(0.78, 0.96, Math.sin(t * 0.61 + sd * 2.3));
     B[M.kiefer].rotation.x = 0.03 + 0.22 * ch * Math.abs(Math.sin(t * 24)) + 0.05 * m * Math.abs(Math.sin(TAU * ph * 2)) + 0.4 * (atk > 0 ? hit : w);
   }
+  if (dae) daemonGlieder3(B, M, s, t, step, m, g, ruhe, kampf, w, sch, atk, flash, ph, st);
+}
+// Flügel und Schwanz der Dämonen, Harpyien und Gargoyles (seit 16.35). Flügel: im Stand angelegt mit leisem Atmen,
+// alle paar Sekunden gestreckt mit zwei, drei Schlägen; im Gehen angelegt, im Laufen halb offen mit einem Schlag je
+// Schritt; beim Ausholen weit gespreizt und hoch, beim Hieb ein Abschlag nach vorn (Harpyien beim Wurf kräftiger); bei
+// Treffern zucken sie auf. Die Hand folgt dem Arm etwas später. Fledermausflügel drehen zwischen der ausgebreiteten
+// und der angelegten Lage (flD, wie die Bossflügel), Federflügel mit festen Winkeln. Der Schwanz pendelt in drei
+// Gliedern (jedes etwas später), hebt sich im Kampf und peitscht beim Hieb zur Seite; Schwanzfedern wippen.
+let _daeQ3 = null;
+function daemonGlieder3(B, M, s, t, step, m, g, ruhe, kampf, w, sch, atk, flash, ph, st) {
+  const P = M.plus;
+  if (!P) return;
+  const Q = _daeQ3 || (_daeQ3 = { a: new THREE.Quaternion(), b: new THREE.Quaternion(), i: new THREE.Quaternion(), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) });
+  const TAU = Math.PI * 2;
+  const mix = (x0, x1, k) => x0 + (x1 - x0) * k;
+  const sd = s.seed;
+  const cast = st === 'cast';
+  const sp = (t + sd * 3.1) / 8.3;
+  const sn = Math.floor(sp);
+  const ss = (sp - sn) * 8.3;
+  const sh = Math.sin(sn * 78.233 + sd * 12.9898) * 43758.5453;
+  const streck = sh - Math.floor(sh) > 0.45 ? sstep3(0.2, 0.9, ss) * (1 - sstep3(2.4, 3.2, ss)) * ruhe * (1 - kampf) : 0;
+  const atm = Math.sin(t * 1.6 + sd);
+  let open = 0.04 + 0.03 * atm * ruhe + 0.95 * streck + 0.4 * g * m;
+  let fA = streck * 0.35 * Math.sin((ss - 0.6) * 5.5) + g * m * 0.3 * Math.sin(TAU * ph * 2);
+  let fY = 0;
+  if (kampf > 0) {
+    const up = cast ? 0.75 : 0.5;
+    open = mix(open, 1.08, kampf);
+    fA = mix(fA, atk > 0 ? mix(up, cast ? -0.6 : -0.35, sch) : up * w, kampf);
+    fY = (atk > 0 ? mix(0.25, cast ? -0.6 : -0.3, sch) : 0.25 * w) * kampf;
+  }
+  open = Math.max(0, Math.min(1.1, open + 0.3 * flash));
+  const fold = Math.max(0, Math.min(1, 1 - open));
+  const over = Math.max(0, open - 1);
+  // Hand folgt dem Arm (geglättet); im Aufschlag halb eingeklappt
+  if (s.fH == null) {
+    s.fH = fA;
+    s.fA0 = fA;
+  }
+  if (step > 0) s.fH += (fA - s.fH) * Math.min(1, step * 9);
+  const fH = (s.fH - fA) * 0.9;
+  const vA = step > 0 ? (fA - s.fA0) / step : 0;
+  s.fA0 = fA;
+  const upF = Math.max(0, Math.min(0.6, vA * 0.08));
+  for (const f of P.fl) {
+    const si = f.sx > 0 ? 0 : 1;
+    const sx = f.sx;
+    const wb = B[f.wb];
+    const hb = B[f.hand];
+    if (!wb || !hb) continue;
+    if (!M.flD) continue;
+    const D = M.flD;
+    Q.a.copy(Q.i).slerp(D.qA[si], fold);
+    Q.b.setFromAxisAngle(Q.z, sx * (fA + 0.25 * over));
+    wb.quaternion.copy(Q.b).multiply(Q.a);
+    Q.b.setFromAxisAngle(Q.y, sx * (0.1 * fA + fY));
+    wb.quaternion.premultiply(Q.b);
+    Q.a.copy(Q.i).slerp(D.qH[si], Math.min(1, fold + 0.28 * upF));
+    Q.b.setFromAxisAngle(Q.z, sx * fH);
+    hb.quaternion.copy(Q.b).multiply(Q.a);
+    for (let i = 0; i < f.fing.length; i++) if (B[f.fing[i]]) B[f.fing[i]].quaternion.copy(Q.i).slerp(D.qF[si][i], Math.min(1, fold + 0.35 * upF));
+  }
+  if (P.sw) {
+    const tb = P.sw.bones;
+    const peitsch = atk > 0 ? Math.sin(Math.PI * sstep3(0, 0.7, sch)) : 0;
+    for (let i = 0; i < 3; i++) {
+      const r = B[tb[i]] && B[tb[i]].rotation;
+      if (!r) continue;
+      const d = i * 0.9;
+      const amp = 1 + i * 0.35;
+      r.y = amp * (0.2 * ruhe * Math.sin(t * 1.3 + sd - d) + 0.14 * m * Math.sin(TAU * ph + 0.6 - d * 0.6)) + (0.6 + 0.4 * i) * (0.55 * peitsch - 0.3 * w * kampf);
+      r.x = (i ? 0.22 : 0.3) * kampf + (i ? 0 : 0.08 * m) + 0.05 * Math.sin(t * 1.1 + sd - d);
+      r.z = 0;
+    }
+  } else if (B[BH.tail]) B[BH.tail].rotation.set(0.1 * m * Math.sin(TAU * ph * 2) - 0.15 * kampf, 0.12 * ruhe * Math.sin(t * 1.2 + sd) + 0.1 * m * Math.sin(TAU * ph), 0);
 }
