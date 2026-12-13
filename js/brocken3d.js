@@ -19,6 +19,9 @@
 //    geht als Gegengewicht nach vorn), dann fährt sie in einem Bogen über den Kopf vor ihm in den Boden; er geht dabei
 //    in die Knie, hält kurz und zieht die Keule außen herum wieder nach hinten.
 // Form und Größe der Figuren bleiben, wie sie sind.
+// Seit 16.33 laufen die Brocken mit Gelenken über menschGang3 (drei-mensch.js); von hier nutzen sie noch BROCKEN3 und
+// ogerKeule3. brockenGang3 und ogerSchlag3 braucht derzeit kein Modell mehr, sie bleiben als Rückfall für Brocken, die
+// ohne Gelenke gebaut werden.
 
 const BROCKEN3 = { stand: [-0.55, -0.62, -0.45], gang: [-0.18, -0.62, -0.76] };
 const _bkQ = new THREE.Quaternion();
@@ -104,7 +107,8 @@ function ogerKeule3(a, B, d) {
   _bkH.add(_bkT);
   _bkQ.multiply(chest.quaternion).multiply(arm.quaternion);
   _bkH.applyQuaternion(hips.quaternion).add(hips.position);
-  _bkT.copy(a.rest[BH.handR]).applyQuaternion(_bkQ);
+  // (seit 16.33 die aktuelle Lage der Hand: mit Ellbogen führt bendArm3 sie um das Gelenk, sonst gleich der Ruhelage)
+  _bkT.copy(B[BH.handR].position).applyQuaternion(_bkQ);
   _bkH.add(_bkT);
   const yMin = (0.035 + (a.brHupf || 0) - _bkH.y) / len;
   if ((a.brBoden || d.y < yMin) && yMin > -0.98 && yMin < 0.2) {

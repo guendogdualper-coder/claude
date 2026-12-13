@@ -906,8 +906,11 @@ function organLimb3(key, len, R, rings, seg = 10) {
     return g;
   });
 }
-// Bein von der Hüfte bis zum Knöchel (t 0,54 = Knie): Oberschenkel voll, Kniescheibe vorn, Wade hinten, schlanke Fessel
+// Bein von der Hüfte bis zum Knöchel (t 0,54 = Knie): Oberschenkel voll, Kniescheibe vorn, Wade hinten, schlanke Fessel;
+// b (Brocken, seit 16.33, Knie bei t 0,58): wuchtiger Oberschenkel, dicke Wade, kräftiger Knöchel
 const LEG3_RINGS = {
+  b: [[-0.08, 1.0, 0, 1.04], [0, 1.1, 0.01, 1.06], [0.15, 1.16, 0.04, 1.08], [0.35, 1.06, 0.05, 1.04], [0.5, 0.94, 0.04, 1.0], [0.58, 0.92, 0.1, 0.98],
+    [0.66, 0.97, -0.04, 1.0], [0.75, 1.02, -0.1, 1.02], [0.86, 0.92, -0.05, 1.0], [0.96, 0.82, 0, 1.0], [1.04, 0.8, 0, 1.0]],
   m: [[-0.06, 0.94, 0, 1], [0, 1.06, 0.01, 1], [0.13, 1.12, 0.05, 1.02], [0.3, 1.03, 0.05, 1], [0.46, 0.88, 0.03, 0.98], [0.54, 0.85, 0.1, 0.96],
     [0.62, 0.9, -0.04, 1], [0.7, 0.96, -0.1, 1], [0.82, 0.84, -0.05, 1], [0.95, 0.72, 0, 1], [1.03, 0.7, 0, 1]],
   f: [[-0.06, 1.0, 0, 1], [0, 1.16, 0.01, 1], [0.13, 1.2, 0.05, 1.03], [0.3, 1.06, 0.05, 1], [0.46, 0.86, 0.03, 0.98], [0.54, 0.8, 0.08, 0.96],
@@ -1011,7 +1014,8 @@ function humanoid3(b, c, P) {
   const shK = fem ? 0.9 : man ? 1.1 : 1;
   const hipK = fem ? 1.16 : man ? 0.92 : 1;
   const armK = fem ? 0.86 : man ? 1.12 : 1;
-  const legLen = belly ? 0.3 : c.legLen || 0.34;
+  // (Brocken mit Gelenken seit 16.33 etwas längere Beine, damit man Knie und Schritt sieht)
+  const legLen = belly ? c.legLen || 0.3 : c.legLen || 0.34;
   const hipX = (belly ? 0.16 : 0.105) * bk * hipK;
   const legR = (belly ? 0.12 : 0.082) * bk;
   const hipY = legLen + 0.06;
@@ -1043,8 +1047,9 @@ function humanoid3(b, c, P) {
     [[0.12, shY - 0.02, -0.18], 2], [[-0.12, shY - 0.02, -0.18], 2]
   ];
   // seit 15.46 (Spielfiguren): Unterarme, Schienbeine und Füße als eigene Gelenke (joints3), direkt hinter den 14
-  // seit 16.31 auch für menschenartige Monster (c.gel: Menschen, Orks, Skelette; drei-mensch.js)
-  const J = (c.oval || c.gel) && !belly ? joints3(bones, { shX, shY, armLen, hipX, hipY, legLen }) : null;
+  // seit 16.31 auch für menschenartige Monster (c.gel: Menschen, Orks, Skelette; drei-mensch.js), seit 16.33 auch für
+  // die Brocken mit Bauch (Oger, Yetis, Trolle, Ghule, Minotauren, Riesen)
+  const J = c.gel || (c.oval && !belly) ? joints3(bones, { shX, shY, armLen, hipX, hipY, legLen }) : null;
   if (J) {
     J.fem = fem;
     J.robe = !!c.robe;
@@ -1056,7 +1061,8 @@ function humanoid3(b, c, P) {
   const bowStr = c.weapon && c.weapon.kind === 'bow' ? bowStringBones3(c.weapon.tier, handR, bones) : null;
   // seit 16.31 (menschenartige Monster): eigener Knochen für die Augen (Blinzeln: in der Höhe gestaucht), bei Skeletten
   // einer für den Unterkiefer (klappert, öffnet sich im Angriff)
-  const lidBone = c.monAuge ? bones.push([[0, hc[1] - hr * 0.1, hc[2] + hr * 0.88], BH.head]) - 1 : -1;
+  // (Minotauren: Augen höher über der Schnauze)
+  const lidBone = c.monAuge ? bones.push([[0, hc[1] - hr * (c.schnauze ? -0.02 : 0.1), hc[2] + hr * 0.88], BH.head]) - 1 : -1;
   const jawBone = c.knochen ? bones.push([[0, hc[1] - hr * 0.4, hc[2] + hr * 0.05], BH.head]) - 1 : -1;
   const rig = rigOf(bones);
   const pants = c.pants || darker(c.torso, 0.2);
@@ -1067,7 +1073,7 @@ function humanoid3(b, c, P) {
   const bootNew = c.bootDetail != null && !belly;
   const footZ0 = bootNew ? -legR * 0.95 : -legR * 1.05;
   // seit 15.04: Füße der Spielfiguren länger (c.oval)
-  const footZ1 = bootNew ? legR * (c.robe ? (c.oval ? 3.6 : 3.3) : c.oval ? 3.2 : 2.7) : J ? legR * (c.robe ? 3.3 : 2.9) : legR * 2.05;
+  const footZ1 = bootNew ? legR * (c.robe ? (c.oval ? 3.6 : 3.3) : c.oval ? 3.2 : 2.7) : J ? legR * (c.robe ? 3.3 : belly ? 2.3 : 2.9) : legR * 2.05;
   // Schuhform der Spielfiguren (seit 15.46, auch für Stufenmerkmale wie die leuchtende Sohle in gearBoots3)
   const shoeP = J ? { heel: bootNew ? 0.022 : 0.012, spring: c.robe ? 0.03 : 0.015, soleT: bootNew ? 0.024 : 0.018, point: !!c.robe } : null;
   for (const [sx, bone] of [[1, BH.legL], [-1, BH.legR]]) {
@@ -1076,7 +1082,7 @@ function humanoid3(b, c, P) {
     const ankle = [sx * hipX, 0.1, 0];
     // seit 15.46 (Spielfiguren): ein gewachsenes Bein statt zweier Walzen – voller Oberschenkel, Kniescheibe, Wade
     if (c.knochen) skelettBein3(A, bone, sx, J, { hipX, hipY }, c.knochen);
-    else if (J) A(organLimb3(fem ? 'legF' : 'legM', hipY - 0.1, legR, LEG3_RINGS[fem ? 'f' : 'm']), pants, { bone, p: top, shade: 0.12 });
+    else if (J) A(organLimb3(belly ? 'legB' : fem ? 'legF' : 'legM', hipY - 0.1, legR, LEG3_RINGS[belly ? 'b' : fem ? 'f' : 'm']), pants, { bone, p: top, shade: 0.12 });
     else {
       // seit 14.53: Frauen mit runderen Oberschenkeln und schlankeren Waden
       seg(top, knee, legR * (fem ? 1.14 : 1), legR * (fem ? 0.86 : 0.9), pants, { bone, shade: 0.12 });
@@ -1084,6 +1090,7 @@ function humanoid3(b, c, P) {
     }
     if (c.kneePads) A(ball(10), c.kneePads, { bone, p: [knee[0], knee[1], knee[2] + legR * 0.6], s: [legR * 0.9, legR * 0.85, legR * 0.6], shine: 0.6 });
     if (c.knochen) skelettFuss3(A, bone, sx * hipX, legR, c.knochen);
+    else if (J && belly) brockenFuss3(A, bone, sx * hipX, legR, footZ0, footZ1, c);
     else if (J) {
       // seit 15.46: Schuh mit Form statt flachem Kasten – Fußabdruck mit schmaler Ferse und breitem Ballen, Kappe vorn
       // leicht aufgebogen (bei Roben spitz), hoher runder Spann, abgesetzte Sohle mit Rahmen und Absatz unter der Ferse;
@@ -1490,7 +1497,7 @@ function humanoid3(b, c, P) {
   face3(A, hb, hc, hr, Object.assign({ hairColor: c.hair ? c.hair.color : null, lidBone, jawBone }, c));
   if (c.beard && c.beardGlow) A(ball(12), c.beard, { bone: hb, p: [hc[0], hc[1] - hr * 0.62, hc[2] + hr * 0.42], s: [hr * 0.64, hr * 0.52, hr * 0.44], shade: 0.2, mat: 'glow' });
   else if (c.beard) beard3(A, hb, hc, hr, c.beard, c.beardKind, c.rnd || mulberry32(5));
-  if (c.tusks && c.monAuge !== 'ork') for (const sx of [-1, 1]) A(horn3(hr * 0.34, hr * 0.085, 6), '#f4ecd8', { bone: hb, p: [hc[0] + sx * hr * 0.3, hc[1] - hr * 0.6, hc[2] + hr * 0.78], r: [-0.25, 0, sx * 0.15], shine: 0.4 });
+  if (c.tusks && c.monAuge !== 'ork' && c.monAuge !== 'brocken') for (const sx of [-1, 1]) A(horn3(hr * 0.34, hr * 0.085, 6), '#f4ecd8', { bone: hb, p: [hc[0] + sx * hr * 0.3, hc[1] - hr * 0.6, hc[2] + hr * 0.78], r: [-0.25, 0, sx * 0.15], shine: 0.4 });
   if (c.hair) hair3(A, hb, hc, hr, c.hair.style, c.hair.color, typeof c.covered === 'string' ? c.covered : !!c.covered, c.rnd);
   // Magierin (seit 8.6): langer Zopf unter der Hutkrempe vorn über die linke Schulter
   if (c.braid && c.braidFront) {
@@ -3811,7 +3818,7 @@ function buildMonster3(b, id, v = 0) {
         cape: o.cape, wings: o.wings, tail: o.tail ? o.skin : null, claws: o.claws, cracks: o.cracks || h.cracks, runes: o.runes, necklace: o.necklace,
         tattered: o.tattered, weapon: o.weapon ? { kind: o.weapon, tier: 2 } : null, eyeColor: h.bone ? '#a774e0' : '#c8302a', angry: true, blush: false,
         tusks: h.tusks || h.orc, pointEars: h.ears || h.orc, brow: h.brow || h.orc, quiver: h.quiver, covered: !!(h.hood || h.helmet || h.hat), noEars: !!h.hood,
-        beard: h.beard, beardGlow: h.beardGlow, crown: h.crown
+        beard: h.beard, beardGlow: h.beardGlow, crown: h.crown, schnauze: !!h.snout
       };
       if (h.bone) c.glowEyes = o.runes || '#a774e0';
       if (h.golem) {

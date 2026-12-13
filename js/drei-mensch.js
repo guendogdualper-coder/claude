@@ -9,16 +9,20 @@
 // – eigener Gang (menschGang3): Die Füße stehen beim Auftreten fest (Zwei-Knochen-IK), rollen über Ferse und Ballen ab;
 //   Gehen und Laufen je nach Tempo, die Hüfte dreht und kippt, Schultern und Arme schwingen dagegen; Angriffe mit
 //   Ausfallschritt, Ellbogen und Handgelenk
+// Brocken (seit 16.33): Oger, Yetis, Trolle, Ghule, Minotauren und Riesen behalten ihren Bauch, bekommen aber dieselben
+// Gelenke, Augen mit Lid, nackte Füße mit Zehen (Minotauren Hufe) und einen schweren, breitbeinigen Gang mit festen
+// Füßen; jede Art greift auf ihre Weise an: Fausthammer, Keule, Klaue, Hörnerstoß
 
 // Gangprofile, Werte je [Gehen, Laufen]: schritt Doppelschritt (in Hüfthöhen), duty Bodenanteil je Fuß, hub Fußhub,
 // tief Hüfte tiefer, wipp Auf und Ab (Anteile der Hüfthöhe), vor Vorneigung, arm Armschwung, ell Ellbogen, dreh Drehen
 // und kipp Kippen der Hüfte (rad), ferse Spitze hoch beim Auftreten, ballen Ferse hoch beim Abstoßen. Dazu spur und
 // stand Fußabstand im Gang und im Stand (Anteil der Hüftbreite), lauf Übergang zum Laufen (Hüfthöhen je Sekunde),
-// buckel Grundneigung, breit Arme abgespreizt, zeh Fußspitzen auswärts, zack ruckartig (Skelette)
+// buckel Grundneigung, breit Arme abgespreizt, zeh Fußspitzen auswärts, zack ruckartig (Skelette), wieg seitliches
+// Wiegen über dem Standbein (Vielfaches), atem Atmen im Stand (rad)
 const MENSCH3_PR = {
   schritt: [1.25, 2.05], duty: [0.6, 0.34], hub: [0.1, 0.26], tief: [0, 0.035], steh: 0.004, wipp: [0.03, 0.025], vor: [0.04, 0.2],
   arm: [0.34, 0.62], ell: [0.25, 1.25], dreh: [0.11, 0.17], kipp: [0.05, 0.03], ferse: [0.22, 0.06], ballen: [0.38, 0.55],
-  spur: 0.8, stand: 1.05, lauf: [2.7, 3.9], buckel: 0, breit: 0.03, zeh: 0.1, zack: 0
+  spur: 0.8, stand: 1.05, lauf: [2.7, 3.9], buckel: 0, breit: 0.03, zeh: 0.1, zack: 0, wieg: 1, atem: 0.018
 };
 const ORK3_PR = Object.assign({}, MENSCH3_PR, {
   schritt: [1.15, 1.95], duty: [0.62, 0.37], hub: [0.09, 0.22], tief: [0.025, 0.06], steh: 0.022, wipp: [0.035, 0.03], vor: [0.06, 0.24],
@@ -28,11 +32,20 @@ const SKELETT3_PR = Object.assign({}, MENSCH3_PR, {
   schritt: [1.2, 2.0], hub: [0.12, 0.26], tief: [0.008, 0.04], steh: 0.006, vor: [0.08, 0.22], arm: [0.42, 0.7], ell: [0.12, 0.9], dreh: [0.15, 0.22],
   kipp: [0.08, 0.05], zeh: 0.16, zack: 1
 });
+// Brocken: kurze, schwere Schritte mit viel Bodenzeit, breite Spur, tiefe Hüfte, wiegen über dem Standbein, gebeugt
+// mit abgespreizten Armen; laufen erst spät
+const BROCKEN3_PR = Object.assign({}, MENSCH3_PR, {
+  schritt: [1.0, 1.75], duty: [0.64, 0.42], hub: [0.08, 0.2], tief: [0.03, 0.07], steh: 0.03, wipp: [0.05, 0.035], vor: [0.06, 0.2],
+  arm: [0.3, 0.5], ell: [0.32, 0.95], dreh: [0.17, 0.22], kipp: [0.1, 0.06], ferse: [0.16, 0.05], ballen: [0.3, 0.45],
+  spur: 1.2, stand: 1.4, lauf: [2.2, 3.4], buckel: 0.2, breit: 0.2, zeh: 0.22, wieg: 2.2, atem: 0.035
+});
 
-// Welche Menschenart (für buildMonster3): 'ork', 'skelett', 'mensch' – oder null für Brocken, Dämonen und Golems, die
+// Welche Menschenart (für buildMonster3): 'ork', 'skelett', 'mensch', 'brocken' – oder null für Dämonen und Golems, die
 // ihren Bau vorerst behalten
 function menschArt3(t, h, o) {
-  if (!t || o.belly || h.golem || o.wings || o.tail) return null;
+  if (!t || h.golem || o.wings || o.tail) return null;
+  if (t.shape === 'brute') return o.belly ? 'brocken' : null;
+  if (o.belly) return null;
   if (t.shape === 'orc') return 'ork';
   if (t.shape !== 'humanoid') return null;
   return h.bone ? 'skelett' : 'mensch';
@@ -63,11 +76,15 @@ function menschVorbau3(c, art, t, id) {
     c.straps = null;
     c.belt = null;
     c.pouch = false;
+  } else if (art === 'brocken') {
+    // etwas längere Beine (vorher 0,3: unter der Hose sah man kaum ein Knie)
+    c.legLen = 0.36;
   }
 }
 // nach humanoid3: Gangprofil und Maße für den Gang
 function menschNachbau3(res, art, c) {
-  res.mensch = art === 'ork' ? ORK3_PR : art === 'skelett' ? SKELETT3_PR : MENSCH3_PR;
+  res.mensch = art === 'ork' ? ORK3_PR : art === 'skelett' ? SKELETT3_PR : art === 'brocken' ? BROCKEN3_PR : MENSCH3_PR;
+  res.brocken = art === 'brocken';
   res.knochen = art === 'skelett';
   res.wkind = c.weapon ? c.weapon.kind : null;
   res.footK = (res.legR || 0.082) / 0.082;
@@ -84,6 +101,9 @@ function menschHaut3(b, J) {
 // Augen mit Lid: Augapfel, Iris, Pupille, Glanz und Oberlid sitzen am Lidknochen (o.lidBone), der zum Blinzeln in der
 // Höhe gestaucht wird; Augenhöhle, Unterlid und Braue bleiben am Kopf. Menschen: grimmig schräges Oberlid; Orks:
 // gelbliche Augäpfel mit Bernstein-Iris tief unter dem Brauenwulst, flache breite Nase, breiter Mund mit Unterbiss;
+// Brocken (seit 16.33) ebenso, mit runder Pupille, noch breiterer Nase und Maul, Hauern nur bei Ogern und Trollen
+// (o.tusks), unter dem Bart der Riesen kein Mund; Minotauren (o.schnauze) mit Augen weiter oben und außen über der
+// Schnauze, ohne Nase und Mund;
 // Skelette: dunkle Augenhöhlen mit glühendem Punkt, Nasenloch, Zahnreihen oben (Kopf) und unten (Unterkiefer)
 function menschGesicht3(A0, hb, hc, hr, o) {
   const A = (g, col, oo) => A0(g, col, oo.mat ? oo : Object.assign(oo, { mat: 'face' }));
@@ -112,49 +132,90 @@ function menschGesicht3(A0, hb, hc, hr, o) {
     return;
   }
   const ork = art === 'ork';
+  const brk = art === 'brocken';
+  const wild = ork || brk;
+  const sn = brk && !!o.schnauze;
   const ink = '#1a120c';
   const glut = o.augenGlut;
-  const iris = glut || (ork ? '#d8901c' : o.eyeColor || '#5a3a1a');
-  const brow = ork ? darker(skin, 0.45) : o.browColor || darker(o.hairColor || '#3a2418', 0.25);
+  const iris = glut || (ork ? '#d8901c' : brk ? '#c8541e' : o.eyeColor || '#5a3a1a');
+  const brow = wild ? darker(skin, 0.45) : o.browColor || darker(o.hairColor || '#3a2418', 0.25);
   const f = hr * 0.92;
+  const ey = eyeY + (sn ? hr * 0.12 : 0);
   for (const sx of [-1, 1]) {
-    const ex = hc[0] + sx * hr * (ork ? 0.36 : 0.35);
-    const ez = hc[2] + f * (ork ? 0.9 : 0.95);
-    // Augenhöhle: dunklere Haut ums Auge (Tiefe), bei Orks tief unter dem Wulst
-    A(ball(10), darker(skin, ork ? 0.42 : 0.2), { bone: hb, p: [ex, eyeY + hr * 0.01, ez - hr * 0.035], s: [hr * 0.2, hr * 0.15, hr * 0.07] });
-    A(ball(12), ork ? '#e4d49a' : '#f2ece0', { bone: lid, p: [ex, eyeY, ez], s: [hr * 0.15, hr * 0.105, hr * 0.07] });
-    A(ball(10), iris, { bone: lid, p: [ex - sx * hr * 0.012, eyeY - hr * 0.008, ez + hr * 0.045], s: [hr * 0.088, hr * 0.088, hr * 0.04], shine: 0.5, mat: glut ? 'glow' : 'face' });
-    if (!glut) A(ball(8), '#0c0806', { bone: lid, p: [ex - sx * hr * 0.012, eyeY - hr * 0.008, ez + hr * 0.07], s: [hr * (ork ? 0.026 : 0.036), hr * (ork ? 0.052 : 0.04), hr * 0.02] });
-    A(sphere3(1, 6, 4), '#ffffff', { bone: lid, p: [ex - sx * hr * 0.04, eyeY + hr * 0.03, ez + hr * 0.085], s: [hr * 0.022, hr * 0.022, hr * 0.012], mat: 'glow' });
+    const ex = hc[0] + sx * hr * (sn ? 0.44 : brk ? 0.33 : ork ? 0.36 : 0.35);
+    const ez = hc[2] + f * (sn ? 0.9 : brk ? 0.94 : ork ? 0.9 : 0.95);
+    // Augenhöhle: dunklere Haut ums Auge (Tiefe), bei Orks und Brocken tief unter dem Wulst
+    A(ball(10), darker(skin, wild ? 0.42 : 0.2), { bone: hb, p: [ex, ey + hr * 0.01, ez - hr * 0.035], s: [hr * 0.2, hr * 0.15, hr * (brk ? 0.09 : 0.07)] });
+    A(ball(12), ork ? '#e4d49a' : brk ? '#e6d2a0' : '#f2ece0', { bone: lid, p: [ex, ey, ez], s: [hr * 0.15, hr * 0.105, hr * 0.07] });
+    A(ball(10), iris, { bone: lid, p: [ex - sx * hr * 0.012, ey - hr * 0.008, ez + hr * 0.045], s: [hr * 0.088, hr * 0.088, hr * 0.04], shine: 0.5, mat: glut ? 'glow' : 'face' });
+    if (!glut) A(ball(8), '#0c0806', { bone: lid, p: [ex - sx * hr * 0.012, ey - hr * 0.008, ez + hr * 0.07], s: [hr * (ork ? 0.026 : brk ? 0.034 : 0.036), hr * (ork ? 0.052 : brk ? 0.034 : 0.04), hr * 0.02] });
+    A(sphere3(1, 6, 4), '#ffffff', { bone: lid, p: [ex - sx * hr * 0.04, ey + hr * 0.03, ez + hr * 0.085], s: [hr * 0.022, hr * 0.022, hr * 0.012], mat: 'glow' });
     // Oberlid: Haut über dem oberen Drittel, zur Nase hin tiefer (grimmig), mit dunkler Lidkante
-    A(ball(10), darker(skin, 0.08), { bone: lid, p: [ex, eyeY + hr * 0.075, ez + hr * 0.012], s: [hr * 0.165, hr * 0.06, hr * 0.075], r: [0, 0, sx * 0.3] });
-    A(roundBox(hr * 0.3, hr * 0.032, hr * 0.04, hr * 0.015), ink, { bone: lid, p: [ex, eyeY + hr * 0.04, ez + hr * 0.052], r: [0, 0, sx * 0.3] });
-    A(roundBox(hr * 0.2, hr * 0.02, hr * 0.03, hr * 0.01), darker(skin, 0.3), { bone: hb, p: [ex, eyeY - hr * 0.1, ez + hr * 0.035] });
-    // Braue schräg zur Nase (zornig); unter dem Orkwulst nur ein dunkler Schatten
-    A(roundBox(hr * 0.3, hr * (ork ? 0.05 : 0.06), hr * 0.06, hr * 0.025), brow, { bone: hb, p: [ex + sx * hr * 0.01, eyeY + hr * (ork ? 0.17 : 0.21), ez + hr * (ork ? 0.05 : 0.01)], r: [0, 0, sx * 0.4] });
+    A(ball(10), darker(skin, 0.08), { bone: lid, p: [ex, ey + hr * 0.075, ez + hr * 0.012], s: [hr * 0.165, hr * 0.06, hr * 0.075], r: [0, 0, sx * 0.3] });
+    A(roundBox(hr * 0.3, hr * 0.032, hr * 0.04, hr * 0.015), ink, { bone: lid, p: [ex, ey + hr * 0.04, ez + hr * 0.052], r: [0, 0, sx * 0.3] });
+    A(roundBox(hr * 0.2, hr * 0.02, hr * 0.03, hr * 0.01), darker(skin, 0.3), { bone: hb, p: [ex, ey - hr * 0.1, ez + hr * 0.035] });
+    // Braue schräg zur Nase (zornig); unter dem Wulst der Orks und Brocken nur ein dunkler Schatten
+    A(roundBox(hr * 0.3, hr * (wild ? 0.05 : 0.06), hr * 0.06, hr * 0.025), brow, { bone: hb, p: [ex + sx * hr * 0.01, ey + hr * (wild ? 0.17 : 0.21), ez + hr * (wild ? 0.05 : 0.01)], r: [0, 0, sx * 0.4] });
   }
-  if (!o.noNose) {
-    if (ork) {
-      A(ball(10), darker(skin, 0.1), { bone: hb, p: [hc[0], hc[1] - hr * 0.27, hc[2] + f * 0.98], s: [hr * 0.17, hr * 0.1, hr * 0.1] });
-      for (const sx of [-1, 1]) A(sphere3(1, 6, 4), darker(skin, 0.5), { bone: hb, p: [hc[0] + sx * hr * 0.07, hc[1] - hr * 0.32, hc[2] + f * 1.04], s: [hr * 0.035, hr * 0.025, hr * 0.02] });
+  if (!o.noNose && !sn) {
+    if (wild) {
+      // flache breite Nase; Brocken noch breiter, mit Nasenrücken
+      const nk = brk ? 1.2 : 1;
+      A(ball(10), darker(skin, 0.1), { bone: hb, p: [hc[0], hc[1] - hr * 0.27, hc[2] + f * 0.98], s: [hr * 0.17 * nk, hr * 0.1 * nk, hr * 0.1 * nk] });
+      for (const sx of [-1, 1]) A(sphere3(1, 6, 4), darker(skin, 0.5), { bone: hb, p: [hc[0] + sx * hr * 0.07 * nk, hc[1] - hr * (brk ? 0.35 : 0.32), hc[2] + f * (brk ? 1.08 : 1.04)], s: [hr * 0.035, hr * 0.025, hr * 0.02] });
+      if (brk) A(ball(8), darker(skin, 0.06), { bone: hb, p: [hc[0], hc[1] - hr * 0.14, hc[2] + f * 0.97], s: [hr * 0.08, hr * 0.12, hr * 0.08] });
     } else {
       A(ball(8), darker(skin, 0.08), { bone: hb, p: [hc[0], hc[1] - hr * 0.2, hc[2] + f * 1.01], s: [hr * 0.065, hr * 0.13, hr * 0.07] });
       A(sphere3(hr * 0.065, 8, 6), darker(skin, 0.13), { bone: hb, p: [hc[0], hc[1] - hr * 0.29, hc[2] + f * 1.03] });
     }
   }
-  if (!o.noMouth) {
-    if (ork) {
+  if (!o.noMouth && !sn && !(brk && o.beard)) {
+    if (wild) {
       // breiter Mund, vorgeschobener Unterkiefer mit Zahnreihe vor der Oberlippe
-      A(roundBox(hr * 0.5, hr * 0.06, hr * 0.06, hr * 0.03), '#2a0e0c', { bone: hb, p: [hc[0], hc[1] - hr * 0.46, hc[2] + f * 0.97] });
-      A(ball(10), skin, { bone: hb, p: [hc[0], hc[1] - hr * 0.56, hc[2] + f * 0.9], s: [hr * 0.36, hr * 0.12, hr * 0.14] });
-      for (const k of [-1, 1]) A(horn3(hr * 0.08, hr * 0.03, 4), '#efe4c4', { bone: hb, p: [hc[0] + k * hr * 0.07, hc[1] - hr * 0.5, hc[2] + f * 1.0], r: [0.1, 0, 0] });
-      // Hauer: aus den Ecken des Unterkiefers nach oben, etwas vor und auswärts
-      for (const sx of [-1, 1]) A(horn3(hr * 0.27, hr * 0.075, 6), '#f4ecd8', { bone: hb, p: [hc[0] + sx * hr * 0.21, hc[1] - hr * 0.55, hc[2] + f * 0.9 + hr * 0.07], r: [0.22, 0, -sx * 0.22], shine: 0.4 });
+      const mk = brk ? 1.15 : 1;
+      A(roundBox(hr * 0.5 * mk, hr * 0.06, hr * 0.06, hr * 0.03), '#2a0e0c', { bone: hb, p: [hc[0], hc[1] - hr * 0.46, hc[2] + f * 0.97] });
+      A(ball(10), skin, { bone: hb, p: [hc[0], hc[1] - hr * 0.56, hc[2] + f * 0.9], s: [hr * 0.36 * mk, hr * 0.12, hr * 0.14] });
+      for (const k of brk ? [-1.5, -0.5, 0.5, 1.5] : [-1, 1]) A(horn3(hr * 0.08, hr * 0.03, 4), '#efe4c4', { bone: hb, p: [hc[0] + k * hr * (brk ? 0.09 : 0.07), hc[1] - hr * 0.5, hc[2] + f * 1.0], r: [0.1, 0, 0] });
+      // Hauer: aus den Ecken des Unterkiefers nach oben, etwas vor und auswärts (Brocken: nur Oger und Trolle, größer)
+      const tk = brk ? 1.3 : 1;
+      if (ork || o.tusks) for (const sx of [-1, 1]) A(horn3(hr * 0.27 * tk, hr * 0.075 * tk, 6), '#f4ecd8', { bone: hb, p: [hc[0] + sx * hr * 0.21 * mk, hc[1] - hr * 0.55, hc[2] + f * 0.9 + hr * 0.07], r: [0.22, 0, -sx * 0.22], shine: 0.4 });
     } else {
       A(roundBox(hr * 0.2, hr * 0.035, hr * 0.04, hr * 0.016), '#4a1a14', { bone: hb, p: [hc[0], hc[1] - hr * 0.45, hc[2] + f * 0.97], r: [0, 0, 0] });
       for (const sx of [-1, 1]) A(roundBox(hr * 0.06, hr * 0.03, hr * 0.03, hr * 0.012), '#4a1a14', { bone: hb, p: [hc[0] + sx * hr * 0.11, hc[1] - hr * 0.47, hc[2] + f * 0.955], r: [0, 0, sx * 0.5] });
     }
   }
+}
+
+// Fuß der Brocken (seit 16.33, vorher ein Stiefelkasten): nackter, breiter Fuß in der Farbe der Hände, vier dicke Zehen
+// mit Nägeln (mit Krallen: spitz), um den Knöchel ein Fußlappen in der Stiefelfarbe; Minotauren (c.schnauze) stehen auf
+// gespaltenen Hufen mit Fellkranz. Alles am Fußknochen bzw. (Lappen) zwischen Fuß und Schienbein.
+function brockenFuss3(A, bone, x, legR, z0, z1, c) {
+  const k = legR / 0.12;
+  const fl = z1 - z0;
+  const fz = (z0 + z1) / 2;
+  const sx = x >= 0 ? 1 : -1;
+  const wrap = c.boots || '#3a2a1c';
+  if (c.schnauze) {
+    A(shoeGeo3({ len: fl * 0.8, w: legR * 2.05, back: 0.1 * k, toe: 0.08 * k, spring: 0, heel: 0, point: false }), wrap, { bone, p: [x, 0, fz - fl * 0.06], top: lighter(wrap, 0.14), topK: 0.4, shine: 0.5 });
+    A(roundBox(0.014 * k, 0.075 * k, fl * 0.3, 0.005), darker(wrap, 0.7), { bone, p: [x, 0.04 * k, z1 - fl * 0.24] });
+    A(torus3(legR * 0.9, 0.026 * k, Math.PI * 2, 4, 12), c.skin, { bone, p: [x, 0.11 * k, 0], r: [Math.PI / 2, 0, 0], shade: 0.2 });
+    return;
+  }
+  const sk = c.gloves || c.skin;
+  A(shoeGeo3({ len: fl * 0.94, w: legR * 2.05, back: 0.088 * k, toe: 0.05 * k, spring: 0.006, heel: 0, point: false }), sk, { bone, p: [x, 0, fz - fl * 0.03], shade: 0.12 });
+  // Zehen von innen (großer Zeh) nach außen, im Bogen nach hinten
+  const nail = c.claws ? '#f0e6cc' : lighter(sk, 0.22);
+  for (let i = 0; i < 4; i++) {
+    const big = i === 0;
+    const tx = x - sx * legR * (0.62 - i * 0.4);
+    const tz = z1 - legR * (0.2 + i * 0.07 + (big ? 0 : 0.04));
+    const r = legR * (big ? 0.27 : 0.21 - i * 0.012);
+    A(ball(8), sk, { bone, p: [tx, r * 0.85, tz], s: [r, r * 0.85, r * 1.2], shade: 0.1 });
+    if (c.claws) A(horn3(r * 0.9, r * 0.32, 5), nail, { bone, p: [tx, r * 0.75, tz + r * 1.05], r: [Math.PI / 2 + 0.35, 0, 0], shine: 0.5 });
+    else A(ball(6), nail, { bone, p: [tx, r * 1.25, tz + r * 0.62], s: [r * 0.55, r * 0.22, r * 0.45], r: [0.5, 0, 0], shine: 0.4 });
+  }
+  // Fußlappen: zwei Wickel um den Knöchel, der obere etwas schräg
+  for (let j = 0; j < 2; j++) A(torus3(legR * (0.92 - j * 0.04), 0.022 * k, Math.PI * 2, 4, 12), j ? darker(wrap, 0.15) : wrap, { bone, p: [x, (0.1 + j * 0.045) * k, -0.004], r: [Math.PI / 2 + (j ? 0.18 : -0.08), 0, 0], shade: 0.2 });
 }
 
 // --- Skelett ---------------------------------------------------------------------------------------------------
@@ -324,9 +385,13 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const wg = Math.sin(t * 0.43 + sd * 1.7);
   const yaw = -mx(pr.dreh) * m * Math.cos(TAU * ph);
   const roll = mx(pr.kipp) * m * c1 + 0.045 * wg * ruhe;
-  const swayX = ((0.03 * (1 - g) + 0.012 * g) * m * c1 + 0.016 * wg * ruhe) * hy;
-  const lungeK = st === 'shoot' ? 0.03 : st === 'cast' ? 0.12 : 0.35;
-  const hipZ = (0.05 * g * m + lungeK * hit - 0.04 * w * (atk > 0 ? 0 : 1)) * hy;
+  const swayX = ((0.03 * (1 - g) + 0.012 * g) * m * c1 * pr.wieg + 0.016 * wg * ruhe) * hy;
+  // Brocken: Fausthammer und Keule kaum Ausfall, dafür geben die Knie beim Aufschlag nach (sack); der Hörnerstoß
+  // springt weit vor
+  const brk = !!M.brocken;
+  const lungeK = st === 'shoot' ? 0.03 : st === 'cast' ? 0.12 : brk ? (st === 'charge' ? 0.62 : st === 'claw' ? 0.3 : 0.16) : 0.35;
+  const sack = brk && atk > 0 ? (st === 'charge' ? 0.02 : st === 'claw' ? 0.04 : 0.11) * hit : 0;
+  const hipZ = (0.05 * g * m + lungeK * hit - (brk && st === 'charge' ? 0.1 : 0.04) * w * (atk > 0 ? 0 : 1)) * hy;
   // Füße: im Stand fest auf dem Boden (gleiten mit dem Tempo nach hinten), Auftreten mit der Ferse, Abrollen über den
   // Ballen; im Schwung ein Bogen nach vorn, der beim Laufen früh hoch geht (Ferse zum Gesäß) und vor dem Aufsetzen
   // mit dem Boden mitläuft
@@ -377,7 +442,7 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   // Hüfthöhe: gewünscht (im Gehen oben über dem Standbein, im Laufen unten), aber nie höher, als die Standbeine reichen
   const reach = 0.997 * L;
   const bobA = (pr.wipp[0] * (1 - g) - pr.wipp[1] * g) * m;
-  let hY = hy * (1 - mx(pr.tief) * m - pr.steh * ruhe - 0.055 * kampf * ruhe + bobA * Math.cos(2 * TAU * (ph - duty / 2)));
+  let hY = hy * (1 - mx(pr.tief) * m - pr.steh * ruhe - 0.055 * kampf * ruhe - sack + bobA * Math.cos(2 * TAU * (ph - duty / 2)));
   for (let i = 0; i < 2; i++) {
     const f = F[i];
     if (!f.stand) continue;
@@ -402,7 +467,7 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const head = B[BH.head];
   const lean = mx(pr.vor) * m + pr.buckel;
   const cr = chest.rotation;
-  cr.set(lean + 0.018 * atm * ruhe, -yaw * 1.6, -roll * 0.75);
+  cr.set(lean + pr.atem * atm * ruhe, -yaw * 1.6, -roll * 0.75);
   // Kopf hält den Blick; im Stand schaut er alle paar Sekunden zur Seite
   const gp = (t + sd * 7.3) / 4.7;
   const gn = Math.floor(gp);
@@ -420,7 +485,9 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const kind = M.wkind;
   const staff = kind === 'skullstaff' || kind === 'staff';
   const bow = kind === 'bow';
-  const wK = !kind ? 1 : staff ? 0.3 : 0.6;
+  // Oger: der Keulenarm geht kaum mit, die Keule schleift (ogerKeule3)
+  const ogre = !!M.ogre;
+  const wK = !kind ? 1 : staff ? 0.3 : ogre ? 0.2 : 0.6;
   const swA = mx(pr.arm) * m;
   const aw = Math.cos(TAU * (ph - 0.05));
   const abd = pr.breit + 0.035 + 0.04 * g * m + 0.01 * atm * ruhe;
@@ -430,6 +497,11 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   let elL = elB + 0.4 * (1 - g) * m * Math.max(0, -aw) + 0.15 * ruhe;
   let elR = elB + 0.4 * (1 - g) * m * Math.max(0, aw) * wK + (kind ? 0.2 : 0.15 * ruhe) + (staff ? 0.25 : 0);
   let keepR = staff ? 1 : kind ? 0.5 : 0;
+  if (ogre) {
+    armR.x += 0.1;
+    elR = 0.12 + 0.08 * m;
+    keepR = 0;
+  }
   // Klinge im Stand und Gehen schräg nach vorn oben (bei den Spielfiguren flacher)
   if (kind && !staff && !bow) handR.x += (IDLE_WRIST3[kind] || 0) * 0.55 * (1 - kampf);
   if (kampf > 0) {
@@ -455,6 +527,53 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       elL = mix(elL, mix(1.35, 0.08, sch), K);
       cr.x += mix(-0.14, 0.2, sch) * K;
       hd.x += mix(-0.12, 0.05, sch) * K;
+    } else if (brk && ogre) {
+      // Keule: wuchtet sie hinter den Kopf (Oberkörper lehnt zurück, die freie Hand geht als Gegengewicht vor) – dann
+      // im Bogen über den Kopf vor ihm in den Boden, die Knie geben nach; die Richtung der Keule folgt unten
+      armR.x = mix(armR.x, mix(-2.9, -0.6, sch), K);
+      armR.z = mix(armR.z, mix(-0.3, -0.06, sch), K);
+      elR = mix(elR, mix(0.85, 0.12, sch), K);
+      armL.x = mix(armL.x, mix(-0.95, 0.3, sch), K);
+      armL.z = mix(armL.z, 0.32, K);
+      elL = mix(elL, mix(0.7, 0.35, sch), K);
+      cr.x += mix(-0.32, 0.5, sch) * K;
+      cr.y += mix(-0.38, 0.45, sch) * K;
+      hd.x += mix(0.2, -0.32, sch) * K;
+    } else if (brk && st === 'claw') {
+      // Klaue (Ghule): rechte Pranke weit nach hinten außen, der Oberkörper dreht mit – dann quer vor dem Körper durch,
+      // die linke Hand kommt schon nach
+      armR.x = mix(armR.x, mix(0.45, -1.35, sch), K);
+      armR.z = mix(armR.z, mix(-0.95, 0.5, sch), K);
+      elR = mix(elR, mix(1.15, 0.35, sch), K);
+      armL.x = mix(armL.x, mix(-0.85, -0.35, sch), K);
+      armL.z = mix(armL.z, mix(0.45, 0.3, sch), K);
+      elL = mix(elL, mix(0.9, 1.25, sch), K);
+      cr.y += mix(-0.55, 0.6, sch) * K;
+      cr.x += mix(-0.05, 0.3, sch) * K;
+      hd.y -= mix(-0.35, 0.4, sch) * K;
+    } else if (brk && st === 'charge') {
+      // Hörnerstoß (Minotauren): Kopf tief, Hörner nach vorn, Arme zurück – dann mit einem Satz vor und den Kopf
+      // hochreißen
+      const toss = sstep3(0.35, 1, sch);
+      armL.x = mix(armL.x, mix(0.55, 0.15, sch), K);
+      armR.x = mix(armR.x, mix(0.55, 0.15, sch), K);
+      armL.z = mix(armL.z, 0.42, K);
+      armR.z = mix(armR.z, -0.42, K);
+      elL = mix(elL, 0.85, K);
+      elR = mix(elR, 0.85, K);
+      cr.x += mix(0.42, 0.3, sch) * K;
+      hd.x += (0.6 - 0.85 * toss) * K;
+    } else if (brk) {
+      // Fausthammer (Yetis, Trolle, Riesen): beide Fäuste über den Kopf, Oberkörper zurück – dann mit ganzem Gewicht vor
+      // dem Körper in den Boden, die Knie geben nach
+      armL.x = mix(armL.x, mix(-3.0, -0.85, sch), K);
+      armR.x = mix(armR.x, mix(-3.0, -0.85, sch), K);
+      armL.z = mix(armL.z, mix(-0.42, -0.28, sch), K);
+      armR.z = mix(armR.z, mix(0.42, 0.28, sch), K);
+      elL = mix(elL, mix(1.1, 0.2, sch), K);
+      elR = mix(elR, mix(1.1, 0.2, sch), K);
+      cr.x += mix(-0.35, 0.55, sch) * K;
+      hd.x += mix(0.25, -0.38, sch) * K;
     } else {
       // Hieb: Waffe hoch hinter den Kopf, Ellbogen tief gebeugt, rechte Schulter zurück – dann mit gestrecktem Arm
       // über den Kopf nach vorn unten durch, Oberkörper dreht und neigt sich mit, die linke Hand schwingt zurück
@@ -494,6 +613,26 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   }
   bendArm3(a, 0, elL, 0);
   bendArm3(a, 1, elR, keepR);
+  // Keule der Oger: Richtung im Raum der Figur (ogerKeule3 stellt danach das Handgelenk) – im Stand ruht ihr Kopf neben
+  // dem Fuß, im Gehen schleift sie hinterher und hüpft dabei über den Boden; im Schlag fährt sie von hinter dem Kopf
+  // (147°) im Bogen über ihn vor ihm in den Boden (−46°) und wird danach außen herum zurückgezogen
+  if (ogre && typeof BROCKEN3 !== 'undefined') {
+    const d = a.brDir || (a.brDir = new THREE.Vector3());
+    const S = BROCKEN3.stand;
+    const G = BROCKEN3.gang;
+    d.set(mix(S[0], G[0], m), mix(S[1], G[1], m), mix(S[2], G[2], m)).normalize();
+    a.brBoden = kampf < 0.15;
+    a.brHupf = a.brBoden ? Math.max(0, Math.sin(2 * TAU * ph + 0.6)) * 0.05 * m : 0;
+    if (kampf > 0) {
+      const ret = atk > 0 ? sstep3(0.55, 1, pA) : 0;
+      const th = (147 - 193 * sch) * Math.PI / 180;
+      const tx = -0.08 - 0.75 * Math.sin(Math.PI * ret);
+      const ty = Math.sin(th);
+      const tz = Math.cos(th);
+      const l = Math.hypot(tx, ty, tz) || 1;
+      d.set(mix(d.x, tx / l, kampf), mix(d.y, ty / l, kampf), mix(d.z, tz / l, kampf)).normalize();
+    }
+  }
   // Umhang hängt senkrecht, der Saum folgt der Hüfte, weht im Lauf
   const cape = B[BH.cape].rotation;
   cape.set(-lean + 0.1 + (0.22 + 0.38 * g) * m + 0.035 * Math.sin(t * 7.3 + sd) * m + 0.01 * atm * ruhe, yaw * 1.6, roll * 0.75);
