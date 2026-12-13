@@ -1062,7 +1062,8 @@ function humanoid3(b, c, P) {
   // seit 16.31 (menschenartige Monster): eigener Knochen für die Augen (Blinzeln: in der Höhe gestaucht), bei Skeletten
   // einer für den Unterkiefer (klappert, öffnet sich im Angriff)
   // (Minotauren: Augen höher über der Schnauze)
-  const lidBone = c.monAuge ? bones.push([[0, hc[1] - hr * (c.schnauze ? -0.02 : 0.1), hc[2] + hr * 0.88], BH.head]) - 1 : -1;
+  // lidAt (seit 16.34, Golems): Lidknochen an eigener Stelle, weil golem3 den Kopf selbst baut
+  const lidBone = c.monAuge || c.lidAt ? bones.push([c.lidAt || [0, hc[1] - hr * (c.schnauze ? -0.02 : 0.1), hc[2] + hr * 0.88], BH.head]) - 1 : -1;
   const jawBone = c.knochen ? bones.push([[0, hc[1] - hr * 0.4, hc[2] + hr * 0.05], BH.head]) - 1 : -1;
   const rig = rigOf(bones);
   const pants = c.pants || darker(c.torso, 0.2);
@@ -3329,6 +3330,9 @@ function serpent3(b, o, naga) {
 // glänzende Eisblöcke (Eisgolem). Zwischen den Blöcken sieht man die Fugen – ein leuchtender Kern aus Lava,
 // Schmiedeglut oder Eislicht –, dazu ein Kernkristall in der Brust, Glutrisse, Augenschlitze und Mundspalt.
 // Das Skelett kommt aus der menschlichen Gestalt mit Bauch, damit Gehen und Hiebe gleich bleiben.
+// Seit 16.34 mit Gelenken (joints3): Unterarm, Schienbein und Fuß hängen an eigenen Knochen und biegen sich als ganze
+// Brocken; Ober- und Unterarm bzw. Schenkel und Schienbein enden rund im Gelenk, dort glüht der Kern als Fuge. Dazu
+// etwas längere Beine und ein eigener, stampfender Gang (GOLEM3_PR in drei-mensch.js).
 // Felsbrocken für Golems (seit 15.35): unregelmäßig, rundum geschlossen (rockGeo der Welt ist unten flach), mit
 // weichen Normalen, damit der Umriss der Figur dicht bleibt. v wählt eine von fünf Formen.
 function golemFels3(v) {
@@ -3350,8 +3354,11 @@ function golemFels3(v) {
 }
 function golem3(b, c) {
   const A = adder(b, null);
-  const res = humanoid3(new Bake3(true), Object.assign({}, c, { belly: true }));
+  // Augenhöhe vorab (Maße wie humanoid3 mit Bauch): dort sitzt der Lidknochen, um den die Augen beim Blinzeln schließen
+  const legLen = 0.36;
+  const res = humanoid3(new Bake3(true), Object.assign({}, c, { belly: true, gel: true, legLen, lidAt: [0, legLen + 0.06 + 0.48 + 0.29, 0.255] }));
   const { hipY, shY } = res;
+  const J = res.joints;
   const L = c.look || {};
   const style = L.golemStyle || 'blocks';
   const rock = c.skin;
@@ -3375,7 +3382,8 @@ function golem3(b, c) {
   // Rumpf: Brustmasse, Buckel, Becken – eine zusammenhängende Gestalt, vorn zwei Brustplatten mit glühender Fuge
   B(rock, BH.chest, [0, hipY + 0.26, 0.0], [0.33, 0.29, 0.25], [0.1, 0, 0.04], 1);
   B(lighter(rock, 0.04), BH.chest, [0, shY - 0.05, -0.05], [0.36, 0.17, 0.22], [-0.12, 0.3, -0.03], 2);
-  B(legRock, BH.hips, [0, hipY - 0.03, 0], [0.27, 0.16, 0.22], [0, 0.5, 0.03], 0);
+  // Becken (seit 16.34 höher und flacher: vorher verdeckte es die Oberschenkel bis zum Knie)
+  B(legRock, BH.hips, [0, hipY + 0.01, 0], [0.27, 0.135, 0.22], [0, 0.5, 0.03], 0);
   core(BH.chest, [0, hipY + 0.27, 0.2], [0.045, 0.19, 0.09]);
   B(darker(rock, 0.07), BH.chest, [-0.15, hipY + 0.31, 0.19], [0.15, 0.15, 0.09], [0.15, 0.25, 0.12], 3);
   B(darker(rock, 0.04), BH.chest, [0.15, hipY + 0.31, 0.19], [0.15, 0.15, 0.09], [0.15, -0.25, -0.12], 4);
@@ -3388,33 +3396,46 @@ function golem3(b, c) {
   B(rock, BH.head, hc, [0.165, 0.15, 0.16], [0.1, 0.4, 0], 2);
   B(darker(rock, 0.1), BH.head, [0, hc[1] + 0.085, hc[2] + 0.08], [0.17, 0.05, 0.11], [0.35, 0, 0], 1);
   B(darker(rock, 0.06), BH.head, [0, hc[1] - 0.115, hc[2] + 0.07], [0.12, 0.055, 0.11], [-0.15, 0, 0], 3);
-  for (const sx of [-1, 1]) A(ball(8), glow, { bone: BH.head, p: [sx * 0.07, hc[1] + 0.02, hc[2] + 0.165], r: [0, 0, sx * 0.25], mat: 'glow', s: [0.045, 0.02, 0.03] });
+  // Augen (seit 16.34): dunkle Höhlen unter dem Stirnwulst, darin glühende Schlitze mit hellem Kern; Schlitz und Kern
+  // sitzen am Lidknochen und schließen sich ab und zu (Blinzeln in menschGang3), bei Treffern kneifen sie
+  const lid = res.lid >= 0 ? res.lid : BH.head;
+  for (const sx of [-1, 1]) {
+    A(ball(8), darker(rock, 0.62), { bone: BH.head, p: [sx * 0.07, hc[1] + 0.018, hc[2] + 0.148], r: [0, 0, sx * 0.25], mat: 'face', s: [0.062, 0.036, 0.034] });
+    A(ball(8), glow, { bone: lid, p: [sx * 0.07, hc[1] + 0.02, hc[2] + 0.165], r: [0, 0, sx * 0.25], mat: 'glow', s: [0.045, 0.02, 0.03] });
+    A(ball(6), lighter(glow, 0.5), { bone: lid, p: [sx * 0.069, hc[1] + 0.02, hc[2] + 0.19], mat: 'glow', s: [0.015, 0.008, 0.01] });
+  }
   A(ball(8), glow, { bone: BH.head, p: [0, hc[1] - 0.06, hc[2] + 0.165], mat: 'glow', s: [0.065, 0.014, 0.03] });
-  for (const [sx, ab, hb, lb] of [[1, BH.armL, BH.handL, BH.legL], [-1, BH.armR, BH.handR, BH.legR]]) {
+  for (const [i, sx, ab, hb, lb] of [[0, 1, BH.armL, BH.handL, BH.legL], [1, -1, BH.armR, BH.handR, BH.legR]]) {
     const x = sx * 0.45;
+    // Knochen für Unterarm, Schienbein und Fuß (ohne Gelenke wie früher am Arm- bzw. Beinknochen)
+    const fb = J ? J.fore[i] : ab;
+    const sb = J ? J.shin[i] : lb;
+    const fu = J ? J.foot[i] : lb;
+    const eY = J ? J.elbowY : shY - 0.28;
+    const kY = J ? J.kneeY : 0.2;
     // Schulterbrocken greift in den Rumpf; Oberarm verjüngt sich zum Ellbogen, der Unterarm wird zur Faust hin schwer
     B(rock, ab, [x - sx * 0.03, shY + 0.02, 0], [0.19, 0.15, 0.19], [0.2, sx * 0.6, -sx * 0.3], sx > 0 ? 0 : 3);
-    limb([x, shY - 0.05, 0], [x + sx * 0.01, shY - 0.27, 0.02], 0.105, 0.075, darker(rock, 0.05), ab);
-    core(ab, [x + sx * 0.01, shY - 0.28, 0.02], [0.065, 0.045, 0.065]);
-    limb([x + sx * 0.01, shY - 0.29, 0.025], [x, shY - 0.5, 0.05], 0.08, 0.125, rock, ab);
+    limb([x, shY - 0.05, 0], [x + sx * 0.01, eY + 0.025, 0.01], 0.105, 0.078, darker(rock, 0.05), ab);
+    core(fb, [x + sx * 0.01, eY, 0.01], [0.084, 0.07, 0.084]);
+    limb([x + sx * 0.01, eY - 0.025, 0.012], [x, shY - 0.5, 0.05], 0.082, 0.125, rock, fb);
     B(fistRock, hb, [x, shY - 0.58, 0.07], [0.15, 0.13, 0.16], [0.2, sx * 0.4, sx * 0.1], sx > 0 ? 4 : 1);
     for (let k = -1; k <= 1; k++) B(darker(fistRock, 0.1), hb, [x + k * 0.075, shY - 0.63, 0.19], [0.045, 0.055, 0.055], [0.3, k, 0], k + 1);
     B(darker(fistRock, 0.07), hb, [x - sx * 0.12, shY - 0.56, 0.13], [0.045, 0.06, 0.055], [0, 0, sx * 0.5], 2);
     // Beine: schwerer Schenkel, Kniegelenk, Schienbein zum Fuß hin breiter, flacher Fußbrocken
     const lx = sx * 0.17;
-    limb([lx, hipY - 0.02, 0], [lx, 0.21, 0.01], 0.13, 0.085, legRock, lb);
-    core(lb, [lx, 0.2, 0.01], [0.075, 0.04, 0.075]);
-    limb([lx, 0.19, 0.01], [lx, 0.07, 0.02], 0.085, 0.12, darker(legRock, 0.06), lb);
-    B(footRock, lb, [lx, 0.055, 0.06], [0.14, 0.07, 0.2], [0, sx * 0.15, 0], sx > 0 ? 2 : 0);
+    limb([lx, hipY - 0.02, 0], [lx, kY + 0.025, 0.01], 0.13, 0.088, legRock, lb);
+    core(sb, [lx, kY, 0.01], [0.094, 0.07, 0.094]);
+    limb([lx, kY - 0.025, 0.01], [lx, 0.07, 0.02], 0.09, 0.12, darker(legRock, 0.06), sb);
+    B(footRock, fu, [lx, 0.055, 0.06], [0.14, 0.07, 0.2], [0, sx * 0.15, 0], sx > 0 ? 2 : 0);
     // Auflagen je Art
     if (ice) {
       // Eis: Zacken wachsen aus Schultern und Unterarmen
       for (const [dx, dz, h, rz] of [[0.02, -0.06, 0.26, 0.35], [0.1, 0.05, 0.19, 0.7], [-0.06, 0.07, 0.15, 0.1]]) A(horn3(h, 0.06, 5), '#e8f6ff', { bone: ab, p: [x + sx * dx, shY + 0.14, dz], r: [0, 0, -sx * rz], shine: 1, top: '#ffffff', topK: 0.6 });
-      A(horn3(0.16, 0.045, 5), '#e8f6ff', { bone: ab, p: [x + sx * 0.12, shY - 0.4, 0.02], r: [0, 0, -sx * 1.2], shine: 1 });
+      A(horn3(0.16, 0.045, 5), '#e8f6ff', { bone: fb, p: [x + sx * 0.12, shY - 0.4, 0.02], r: [0, 0, -sx * 1.2], shine: 1 });
     } else if (style !== 'crust') {
       // Stein: flache Platten auf Schulter und Unterarm, wie geschichtetes Gestein
       B(lighter(rock, 0.08), ab, [x + sx * 0.01, shY + 0.13, 0], [0.16, 0.05, 0.17], [0, sx * 0.3, -sx * 0.3], 1);
-      B(lighter(rock, 0.05), ab, [x + sx * 0.08, shY - 0.42, 0.05], [0.06, 0.1, 0.11], [0, 0, sx * 0.1], 3);
+      B(lighter(rock, 0.05), fb, [x + sx * 0.08, shY - 0.42, 0.05], [0.06, 0.1, 0.11], [0, 0, sx * 0.1], 3);
     }
   }
   if (ice) for (const [x, y, z, h] of [[-0.14, 0.52, -0.2, 0.28], [0.1, 0.56, -0.24, 0.34], [0.26, 0.46, -0.16, 0.2]]) A(horn3(h, 0.07, 5), '#e8f6ff', { bone: BH.chest, p: [x, hipY + y, z], r: [-0.5, 0, -x], shine: 1, top: '#ffffff', topK: 0.6 });
@@ -3429,7 +3450,7 @@ function golem3(b, c) {
       A(box3(), glow, { bone: lb, p: [sx * 0.2, hipY - 0.1, 0.1], r: [0, 0, sx * 0.5], s: [0.022, 0.14, 0.022], mat: 'glow' });
     }
   }
-  if (style === 'crust') for (const sx of [-1, 1]) for (const [y, bone] of [[shY - 0.3, sx > 0 ? BH.armL : BH.armR], [shY - 0.68, sx > 0 ? BH.handL : BH.handR]]) A(horn3(0.1, 0.03, 4), glow, { bone, p: [sx * 0.5, y, -0.02], r: [Math.PI, 0, 0], mat: 'glow' });
+  if (style === 'crust') for (const sx of [-1, 1]) for (const [y, bone] of [[shY - 0.3, J ? J.fore[sx > 0 ? 0 : 1] : sx > 0 ? BH.armL : BH.armR], [shY - 0.68, sx > 0 ? BH.handL : BH.handR]]) A(horn3(0.1, 0.03, 4), glow, { bone, p: [sx * 0.5, y, -0.02], r: [Math.PI, 0, 0], mat: 'glow' });
   if (ice) for (const [x, y, z, s2] of [[-0.12, 0.34, 0.25, 0.05], [0.14, 0.18, 0.24, 0.04], [0.05, 0.42, -0.25, 0.05]]) A(ball(8), '#5a6a78', { bone: BH.chest, p: [x, hipY + y, z], s: s2 });
   // Titanenkönig: geschmiedete Stachelpanzer auf den Schultern, eingemeißelte Runen
   if (L.forge) for (const [sx, ab] of [[1, BH.armL], [-1, BH.armR]]) {
@@ -3438,7 +3459,8 @@ function golem3(b, c) {
     A(torus3(0.05, 0.01, Math.PI * 2, 3, 8), glow, { bone: ab, p: [sx * 0.6, shY - 0.2, 0.06], r: [0, sx * Math.PI / 2, 0], mat: 'glow' });
   }
   if (c.crown) for (let k = -2; k <= 2; k++) A(horn3(0.16, 0.04, 5), c.crown, { bone: BH.head, p: [k * 0.08, hc[1] + 0.16, hc[2] - 0.02], mat: 'glow' });
-  return { rig: res.rig, height: shY + 0.45, family: 'human', shY, hipY, shX: res.shX, hc, hr: 0.21, belly: true, golem: true };
+  return { rig: res.rig, height: shY + 0.45, family: 'human', shY, hipY, shX: res.shX, hc, hr: 0.21, belly: true, golem: true, joints: J,
+    legR: res.legR, hipX: res.hipX, armLen: res.armLen, armR: res.armR, bk: res.bk, lid: res.lid };
 }
 
 // --- Monsterfarben aus den 2D-Zeichnungen auslesen ---------------------------------------------------
@@ -3823,6 +3845,8 @@ function buildMonster3(b, id, v = 0) {
       if (h.bone) c.glowEyes = o.runes || '#a774e0';
       if (h.golem) {
         res = golem3(b, Object.assign(c, { cracks: o.cracks || h.cracks, look: o }));
+        // seit 16.34: Gang mit festen, stampfenden Füßen und Faustschlag (drei-mensch.js)
+        if (res.joints && typeof menschNachbau3 === 'function') menschNachbau3(res, 'golem', c);
         break;
       }
       // Kopf aus dem Baukasten (seit 8.4): Haare, Kopfbedeckung, Bart und Augen je Variante

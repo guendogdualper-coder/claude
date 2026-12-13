@@ -12,13 +12,17 @@
 // Brocken (seit 16.33): Oger, Yetis, Trolle, Ghule, Minotauren und Riesen behalten ihren Bauch, bekommen aber dieselben
 // Gelenke, Augen mit Lid, nackte Füße mit Zehen (Minotauren Hufe) und einen schweren, breitbeinigen Gang mit festen
 // Füßen; jede Art greift auf ihre Weise an: Fausthammer, Keule, Klaue, Hörnerstoß
+// Golems (seit 16.34): Ellbogen und Knie als glühende Fugen zwischen den Felsbrocken (golem3); sie stampfen steif und
+// schwer – der Fuß hebt sich, schwebt und kracht flach herunter, der ganze Leib sackt beim Aufsetzen nach – und
+// schlagen mit der rechten Steinfaust gerade nach vorn
 
 // Gangprofile, Werte je [Gehen, Laufen]: schritt Doppelschritt (in Hüfthöhen), duty Bodenanteil je Fuß, hub Fußhub,
 // tief Hüfte tiefer, wipp Auf und Ab (Anteile der Hüfthöhe), vor Vorneigung, arm Armschwung, ell Ellbogen, dreh Drehen
 // und kipp Kippen der Hüfte (rad), ferse Spitze hoch beim Auftreten, ballen Ferse hoch beim Abstoßen. Dazu spur und
 // stand Fußabstand im Gang und im Stand (Anteil der Hüftbreite), lauf Übergang zum Laufen (Hüfthöhen je Sekunde),
 // buckel Grundneigung, breit Arme abgespreizt, zeh Fußspitzen auswärts, zack ruckartig (Skelette), wieg seitliches
-// Wiegen über dem Standbein (Vielfaches), atem Atmen im Stand (rad)
+// Wiegen über dem Standbein (Vielfaches), atem Atmen im Stand (rad), stampf Stampfen (Golems: Fuß spät und schnell
+// herunter, Leib sackt beim Aufsetzen)
 const MENSCH3_PR = {
   schritt: [1.25, 2.05], duty: [0.6, 0.34], hub: [0.1, 0.26], tief: [0, 0.035], steh: 0.004, wipp: [0.03, 0.025], vor: [0.04, 0.2],
   arm: [0.34, 0.62], ell: [0.25, 1.25], dreh: [0.11, 0.17], kipp: [0.05, 0.03], ferse: [0.22, 0.06], ballen: [0.38, 0.55],
@@ -39,9 +43,16 @@ const BROCKEN3_PR = Object.assign({}, MENSCH3_PR, {
   arm: [0.3, 0.5], ell: [0.32, 0.95], dreh: [0.17, 0.22], kipp: [0.1, 0.06], ferse: [0.16, 0.05], ballen: [0.3, 0.45],
   spur: 1.2, stand: 1.4, lauf: [2.2, 3.4], buckel: 0.2, breit: 0.2, zeh: 0.22, wieg: 2.2, atem: 0.035
 });
+// Golems: steif aus Stein – kaum Drehen in der Hüfte, schweres Wiegen von einem Bein aufs andere, flache Füße ohne
+// Abrollen, die Arme hängen schwer und schwingen wenig; sie atmen nicht und laufen nie richtig
+const GOLEM3_PR = Object.assign({}, MENSCH3_PR, {
+  schritt: [1.0, 1.45], duty: [0.64, 0.5], hub: [0.12, 0.16], tief: [0.035, 0.06], steh: 0.012, wipp: [0.015, 0.015], vor: [0.03, 0.08],
+  arm: [0.16, 0.26], ell: [0.3, 0.55], dreh: [0.05, 0.07], kipp: [0.09, 0.07], ferse: [0.03, 0.02], ballen: [0.08, 0.1],
+  spur: 1.2, stand: 1.3, lauf: [3.4, 5.0], buckel: 0.12, breit: 0.14, zeh: 0.14, wieg: 2.6, atem: 0, stampf: 1
+});
 
-// Welche Menschenart (für buildMonster3): 'ork', 'skelett', 'mensch', 'brocken' – oder null für Dämonen und Golems, die
-// ihren Bau vorerst behalten
+// Welche Menschenart (für buildMonster3): 'ork', 'skelett', 'mensch', 'brocken' – oder null für Dämonen, die ihren Bau
+// vorerst behalten, und Golems (eigener Bau golem3, danach menschNachbau3 mit 'golem')
 function menschArt3(t, h, o) {
   if (!t || h.golem || o.wings || o.tail) return null;
   if (t.shape === 'brute') return o.belly ? 'brocken' : null;
@@ -83,10 +94,11 @@ function menschVorbau3(c, art, t, id) {
 }
 // nach humanoid3: Gangprofil und Maße für den Gang
 function menschNachbau3(res, art, c) {
-  res.mensch = art === 'ork' ? ORK3_PR : art === 'skelett' ? SKELETT3_PR : art === 'brocken' ? BROCKEN3_PR : MENSCH3_PR;
+  res.mensch = art === 'ork' ? ORK3_PR : art === 'skelett' ? SKELETT3_PR : art === 'brocken' ? BROCKEN3_PR : art === 'golem' ? GOLEM3_PR : MENSCH3_PR;
   res.brocken = art === 'brocken';
   res.knochen = art === 'skelett';
-  res.wkind = c.weapon ? c.weapon.kind : null;
+  // Golems tragen keine Waffe (golem3 baut keine), auch wenn das Bild eine zeigt
+  res.wkind = c.weapon && art !== 'golem' ? c.weapon.kind : null;
   res.footK = (res.legR || 0.082) / 0.082;
 }
 // nach dem Monster-Schmuck: was monsterFlair3 an Arme, Beine und Brust gehängt hat (Armschienen, Bemalung, Stacheln),
@@ -389,8 +401,10 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   // Brocken: Fausthammer und Keule kaum Ausfall, dafür geben die Knie beim Aufschlag nach (sack); der Hörnerstoß
   // springt weit vor
   const brk = !!M.brocken;
-  const lungeK = st === 'shoot' ? 0.03 : st === 'cast' ? 0.12 : brk ? (st === 'charge' ? 0.62 : st === 'claw' ? 0.3 : 0.16) : 0.35;
-  const sack = brk && atk > 0 ? (st === 'charge' ? 0.02 : st === 'claw' ? 0.04 : 0.11) * hit : 0;
+  // Golems: Steinfaust mit kurzem, schwerem Schritt vor
+  const gol = !!M.golem;
+  const lungeK = st === 'shoot' ? 0.03 : st === 'cast' ? 0.12 : brk ? (st === 'charge' ? 0.62 : st === 'claw' ? 0.3 : 0.16) : gol ? 0.24 : 0.35;
+  const sack = brk && atk > 0 ? (st === 'charge' ? 0.02 : st === 'claw' ? 0.04 : 0.11) * hit : gol && atk > 0 ? 0.045 * hit : 0;
   const hipZ = (0.05 * g * m + lungeK * hit - (brk && st === 'charge' ? 0.1 : 0.04) * w * (atk > 0 ? 0 : 1)) * hy;
   // Füße: im Stand fest auf dem Boden (gleiten mit dem Tempo nach hinten), Auftreten mit der Ferse, Abrollen über den
   // Ballen; im Schwung ein Bogen nach vorn, der beim Laufen früh hoch geht (Ferse zum Gesäß) und vor dem Aufsetzen
@@ -426,11 +440,14 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       const o1 = menschRoll3(a0, 0, hl, bl, ay);
       const z0 = -E / 2 + o0[0] * cw;
       const z1 = E / 2 + o1[0] * cw;
-      const q2 = q * q;
-      const q3 = q2 * q;
+      // Stampfen (Golems): der Fuß ist früh vorn, schwebt und kracht zum Schluss fast senkrecht herunter
+      const qz = pr.stampf ? Math.min(1, q / 0.78) : q;
+      const q2 = qz * qz;
+      const q3 = q2 * qz;
       f.x += (o0[0] * (1 - 3 * q2 + 2 * q3) + o1[0] * (3 * q2 - 2 * q3)) * sw;
-      f.z = (2 * q3 - 3 * q2 + 1) * z0 + (q3 - 2 * q2 + q) * tan + (3 * q2 - 2 * q3) * z1 + (q3 - q2) * tan;
-      f.y = ay + o0[1] * (1 - q) + o1[1] * q + H * Math.sin(Math.PI * Math.pow(q, 1 - 0.3 * g));
+      f.z = (2 * q3 - 3 * q2 + 1) * z0 + (q3 - 2 * q2 + qz) * tan + (3 * q2 - 2 * q3) * z1 + (q3 - q2) * tan;
+      const lift = pr.stampf ? sstep3(0, 0.38, q) * (q > 0.7 ? 1 - Math.pow((q - 0.7) / 0.3, 2) : 1) : Math.sin(Math.PI * Math.pow(q, 1 - 0.3 * g));
+      f.y = ay + o0[1] * (1 - q) + o1[1] * q + H * lift;
       f.pit = p0 * (1 - sstep3(0, 0.45, q)) + (0.2 + 0.4 * g) * m * Math.sin(Math.PI * sstep3(0, 0.7, q)) * (1 - sstep3(0.5, 0.85, q)) - a0 * sstep3(0.55, 1, q);
       f.stand = m < 0.5;
     }
@@ -439,10 +456,19 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     f.x += sx * 0.05 * kampf * ruhe * hy;
     F.push(f);
   }
+  // Stoß beim Aufsetzen (Golems): kurz nach dem Aufsetzen eines Fußes sackt der Leib nach, Brust, Kopf und Arme rucken
+  let stoss = 0;
+  if (pr.stampf && m > 0.02) {
+    for (let i = 0; i < 2; i++) {
+      const z = ((ph + i * 0.5) % 1) / 0.035;
+      stoss += z * Math.exp(1 - z);
+    }
+    stoss *= pr.stampf * m;
+  }
   // Hüfthöhe: gewünscht (im Gehen oben über dem Standbein, im Laufen unten), aber nie höher, als die Standbeine reichen
   const reach = 0.997 * L;
   const bobA = (pr.wipp[0] * (1 - g) - pr.wipp[1] * g) * m;
-  let hY = hy * (1 - mx(pr.tief) * m - pr.steh * ruhe - 0.055 * kampf * ruhe - sack + bobA * Math.cos(2 * TAU * (ph - duty / 2)));
+  let hY = hy * (1 - mx(pr.tief) * m - pr.steh * ruhe - 0.055 * kampf * ruhe - sack - 0.04 * stoss + bobA * Math.cos(2 * TAU * (ph - duty / 2)));
   for (let i = 0; i < 2; i++) {
     const f = F[i];
     if (!f.stand) continue;
@@ -467,7 +493,7 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const head = B[BH.head];
   const lean = mx(pr.vor) * m + pr.buckel;
   const cr = chest.rotation;
-  cr.set(lean + pr.atem * atm * ruhe, -yaw * 1.6, -roll * 0.75);
+  cr.set(lean + pr.atem * atm * ruhe + 0.05 * stoss, -yaw * 1.6, -roll * 0.75);
   // Kopf hält den Blick; im Stand schaut er alle paar Sekunden zur Seite
   const gp = (t + sd * 7.3) / 4.7;
   const gn = Math.floor(gp);
@@ -476,7 +502,7 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const gd = (gh - Math.floor(gh)) * 2 - 1;
   const glance = Math.abs(gd) > 0.25 ? gd * 0.55 * sstep3(0.2, 0.7, gs) * (1 - sstep3(1.9, 2.5, gs)) * ruhe * (1 - kampf) : 0;
   const hd = head.rotation;
-  hd.set(hd.x - lean * 0.75 - 0.012 * atm * ruhe, hd.y + yaw * 0.5 + glance, hd.z + roll * 0.3 - glance * 0.1);
+  hd.set(hd.x - lean * 0.75 - 0.012 * atm * ruhe + 0.05 * stoss, hd.y + yaw * 0.5 + glance, hd.z + roll * 0.3 - glance * 0.1);
   // Arme schwingen gegen die Beine (Waffenarm weniger, Stab kaum), Ellbogen beugen sich beim Vorschwingen, im Lauf
   // angewinkelt; sie hängen trotz Vorneigung senkrecht
   const armL = B[BH.armL].rotation;
@@ -491,9 +517,9 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
   const swA = mx(pr.arm) * m;
   const aw = Math.cos(TAU * (ph - 0.05));
   const abd = pr.breit + 0.035 + 0.04 * g * m + 0.01 * atm * ruhe;
-  armL.set(-lean + swA * aw, 0, abd);
-  armR.set(-lean - swA * aw * wK, 0, -abd);
-  const elB = mx(pr.ell) * (0.5 + 0.5 * m);
+  armL.set(-lean + swA * aw, 0, abd + 0.035 * stoss);
+  armR.set(-lean - swA * aw * wK, 0, -abd - 0.035 * stoss);
+  const elB = mx(pr.ell) * (0.5 + 0.5 * m) + 0.1 * stoss;
   let elL = elB + 0.4 * (1 - g) * m * Math.max(0, -aw) + 0.15 * ruhe;
   let elR = elB + 0.4 * (1 - g) * m * Math.max(0, aw) * wK + (kind ? 0.2 : 0.15 * ruhe) + (staff ? 0.25 : 0);
   let keepR = staff ? 1 : kind ? 0.5 : 0;
@@ -574,6 +600,19 @@ function menschGang3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
       elR = mix(elR, mix(1.1, 0.2, sch), K);
       cr.x += mix(-0.35, 0.55, sch) * K;
       hd.x += mix(0.25, -0.38, sch) * K;
+    } else if (gol) {
+      // Steinfaust (Golems): rechte Faust weit zurück, der Leib dreht mit, die linke deckt vor der Brust – dann mit dem
+      // ganzen Gewicht gerade nach vorn gestoßen, der Leib dreht durch, die linke Faust geht zurück
+      armR.x = mix(armR.x, mix(0.7, -1.45, sch), K);
+      armR.z = mix(armR.z, mix(-0.4, -0.02, sch), K);
+      elR = mix(elR, mix(1.55, 0.1, sch), K);
+      armL.x = mix(armL.x, mix(-1.05, 0.35, sch), K);
+      armL.z = mix(armL.z, mix(0.15, 0.3, sch), K);
+      elL = mix(elL, mix(1.35, 0.45, sch), K);
+      cr.y += mix(-0.6, 0.55, sch) * K;
+      cr.x += mix(-0.1, 0.3, sch) * K;
+      hd.y -= mix(-0.4, 0.35, sch) * K;
+      hd.x += mix(0.05, -0.12, sch) * K;
     } else {
       // Hieb: Waffe hoch hinter den Kopf, Ellbogen tief gebeugt, rechte Schulter zurück – dann mit gestrecktem Arm
       // über den Kopf nach vorn unten durch, Oberkörper dreht und neigt sich mit, die linke Hand schwingt zurück
