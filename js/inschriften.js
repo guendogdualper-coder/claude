@@ -2,7 +2,8 @@
 // Glück, Hass, Abschied und Hoffnung stehen. Antippen oder anklicken (nah dran: sofort lesen, sonst hinlaufen), am PC
 // auch F (Sprechen) oder der Knopf „Lesen“. Es öffnet sich eine Karte mit dem Satz.
 // - Grabsteine: fester Spruch je Stein (Name, wer sie oder er war, ein Satz). Kazehana hat vor der Stadt drei Steine
-//   nebeneinander, jede andere Karte einen, die frühen Karten zwei.
+//   nebeneinander, jede andere Karte einen, die frühen Karten zwei. Seit 16.35.1 steht am Frostgipfel zusätzlich ein
+//   Paar Steine nebeneinander (INS_PAAR, erst sie, 39 Jahre später er).
 // - Zettelpfähle: Kazehana zwei, jede andere Stadt einen. Jedes Lesen zeigt einen anderen Gedanken aus INS_GEDANKEN –
 //   erst wenn alle gefunden sind, wiederholen sie sich.
 // - Platz: wie der Stadtschmuck (stadtschmuck.js spFree, Ringsuche wie spSites) aus der fertigen Welt berechnet, ohne Zufall – alle
@@ -41,6 +42,14 @@ const INS_GRAB = [
   { n: 'Jorin Kaltwasser', r: 'Bruder', t: 'Er hat seinem Bruder nie verziehen. Am Ende wusste keiner von beiden mehr, weshalb.' },
   { n: 'Isa Morgenrot', r: 'Malerin', t: 'Sie malte nur Sonnenaufgänge. Weil sie die Nächte kannte.' },
   { n: 'Halvar Steinbart', r: 'Bergmann', t: 'Vierzig Jahre unter der Erde, damit seine Kinder im Licht leben konnten.', k: 5 }
+];
+
+// seit 16.35.1: zwei Steine nebeneinander am Frostgipfel (eigene Liste: die Sprüche aller anderen Steine bleiben, wie sie
+// waren). Erst liest man ihren Stein, dann seinen.
+const INS_PAAR_KARTE = 7;
+const INS_PAAR = [
+  { n: 'Liv Wintermond', r: 'gestorben im Jahr 312', t: 'Ich warte am Tor auf dich.' },
+  { n: 'Aren Wintermond', r: 'gestorben im Jahr 351', t: 'Entschuldige. Jetzt bin ich da.' }
 ];
 
 // Gedanken auf den Zetteln
@@ -220,7 +229,9 @@ if (typeof generateWorld === 'function' && typeof spFree === 'function') {
       };
       const grab = (t, x, y, v, n) => {
         w.props.push({ type: 'grabstein', roof: v, x: x * TILE, y: y * TILE, rot: 0 });
-        list.push({ id: 'g' + list.filter((s) => s.art === 'grab').length, art: 'grab', map: t.id, x: x * TILE, y: y * TILE, n });
+        const e = { id: 'g' + list.filter((s) => s.art === 'grab').length, art: 'grab', map: t.id, x: x * TILE, y: y * TILE, n };
+        list.push(e);
+        return e;
       };
       const used = [];
       const VAR = ['a', 'b', 'c'];
@@ -254,6 +265,13 @@ if (typeof generateWorld === 'function' && typeof spFree === 'function') {
           list.push({ id: 'z' + z++, art: 'zettel', map: t.id, x: at.x * TILE, y: at.y * TILE });
         }
       }
+      // das Paar am Frostgipfel ganz zum Schluss: alle älteren Steine und Pfähle behalten Platz und Nummer
+      const tp = towns.find((q) => q.id === INS_PAAR_KARTE);
+      const at = tp && insGrabPlatz(w, tp, 1.9, used, insRng(tp.id * 7919 + 977), sperre);
+      if (at) {
+        used.push(at);
+        INS_PAAR.forEach((e, i) => { grab(tp, at.x + (i ? 0.75 : -0.75), at.y, 'b', -1).p = i; });
+      }
     } catch (e) {
       console.warn('Inschriften: Platz nicht gefunden', e);
     }
@@ -271,7 +289,7 @@ function inschriftLesen(s) {
   if (typeof faceTowards === 'function') faceTowards(s.x, s.y);
   let inhalt;
   if (s.art === 'grab') {
-    const e = INS_GRAB[s.n] || INS_GRAB[0];
+    const e = (s.p != null ? INS_PAAR[s.p] : INS_GRAB[s.n]) || INS_GRAB[0];
     if (!d.g.includes(s.id)) d.g.push(s.id);
     const alle = insList().filter((q) => q.art === 'grab').length;
     inhalt = { art: 'grab', kopf: 'Hier ruht', name: e.n, rolle: e.r, satz: e.t, fuss: `Grabsteine gelesen: ${d.g.length} von ${alle}` };
