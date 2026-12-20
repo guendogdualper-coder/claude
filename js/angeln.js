@@ -35,7 +35,8 @@ const ANGELN = {
     { name: 'Mondsilberrute', level: 75, stufe: 65, preis: 900000, biss: 0.7, zone: 0.12, selten: 1.5, schatz: 0.015, lava: true,
       griff: '#1e2440', rute: '#c8d4e8', ring: '#9fd8ff', spitze: '#e8f6ff', rolle: '#e8eef8', glut: '#9fd8ff', g3: '#1e2440', r3: '#c8d4e8' }
   ],
-  wurf: { dauer: 0.62, los: 0.24, min: 1.6, max: 4.2 },
+  wurf: { dauer: 0.95, los: 0.5, min: 1.6, max: 4.2 }, // ausholen, innehalten, vorschwingen; bei „los“ fliegt die Pose
+  fangZeit: 1.5,        // so lange hängt der Fang an der Schnur, bevor er in der Tasche ist
   warten: [5, 13],      // Sekunden bis zum Biss (vor Angel und Angelstufe)
   biss: 1.25,           // so lange lässt sich anschlagen (+0,08 je Angelstufe der Rute)
   stufeK: 0.7,          // Angelstufe = 1 + √(Erfahrung / stufeK), höchstens 100
@@ -239,17 +240,26 @@ const fangIcons = new Map();
 function fangIconUrl(id) {
   let u = fangIcons.get(id);
   if (u) return u;
-  const d = fangDef(id);
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  try {
-    (FANG_KUNST[d && d.form] || anFischKunst)(g, d || { c: ['#888', '#666', '#aaa', '#777', '#999'], form: 'normal' });
-  } catch (err) { anFehler(err); }
-  u = c.toDataURL();
+  u = anFangLeinwand(id).toDataURL();
   fangIcons.set(id, u);
   return u;
 }
+// Bild des Fangs als Leinwand (Symbol im Vorrat, Fang an der Schnur in 2D und 3D), je Art einmal
+const AN_LEINWAND = new Map();
+function anFangLeinwand(id) {
+  let c = AN_LEINWAND.get(id);
+  if (c) return c;
+  const d = fangDef(id);
+  c = document.createElement('canvas');
+  c.width = c.height = 64;
+  try {
+    (FANG_KUNST[d && d.form] || anFischKunst)(c.getContext('2d'), d || { c: ['#888', '#666', '#aaa', '#777', '#999'], form: 'normal' });
+  } catch (err) { anFehler(err); }
+  AN_LEINWAND.set(id, c);
+  return c;
+}
+// was am Haken hängt: eigener Fang oder der eines Mitspielers (Netzfeld anf)
+const anFangVon = (e, v) => fangDef(e === game.player ? AN.fisch && AN.fisch.id : v && v.fang);
 // kleine Hilfen für die Symbole
 function anHash(s) {
   let h = 2166136261;
@@ -642,10 +652,9 @@ function anStart() {
   p.facing = { x: Math.cos(z.ang), y: Math.sin(z.ang) };
   if (typeof input !== 'undefined') input.walkTo = null;
   game.target = null;
-  Object.assign(AN, { phase: 'wurf', t0: game.time, start: game.time, x0: p.x, y0: p.y, ziel: z, fisch: null, drill: null, hold: false, zuck: [], hatGezuckt: 0 });
+  Object.assign(AN, { phase: 'wurf', t0: game.time, start: game.time, x0: p.x, y0: p.y, ziel: z, fisch: null, drill: null, hold: false, zuck: [], hatGezuckt: 0, schwung: false });
   AN.seq = (AN.seq + 1) % 1000;
   anTonVorladen();
-  anTon('schwung_leicht', { x: p.x, y: p.y, vol: 0.45, rate: 1.15 }, 'item');
   anHudZeigen();
   return true;
 }
@@ -723,6 +732,9 @@ function anDrillTick(dt) {
   if (t >= D.next) {
     D.stoss = D.kraft * (0.7 + Math.random() * 0.6);
     D.stossBis = t + 0.28;
+    // der Fisch schlägt: Spritzer an der Schnur
+    const dp = anDrillPunkt(game.player, anVis(game.player), _anD);
+    anSpritzer(dp.x, dp.y, AN.ziel.g, 0.55);
     D.next = t + D.takt * (0.6 + Math.random() * 0.9);
   }
   let v = AN.hold ? D.auf : -D.ab;
@@ -775,11 +787,12 @@ function anBiss() {
 }
 function anEntkommen(text, riss) {
   const p = game.player;
+  const dp = AN.phase === 'drill' ? anDrillPunkt(p, anVis(p), { x: 0, y: 0 }) : AN.ziel;
   AN.phase = 'weg';
   AN.t0 = game.time;
   AN.hold = false;
   if (riss) anTon('block', { x: p.x, y: p.y, vol: 0.35, rate: 1.45 }, 'item');
-  else anSpritzer(AN.ziel.x, AN.ziel.y, AN.ziel.g, 0.6);
+  else anSpritzer(dp.x, dp.y, AN.ziel.g, 0.6);
   anMeldung(text);
 }
 function anEnde(text) {
@@ -796,6 +809,7 @@ function anGefangen() {
   const S = anState(p);
   const f = AN.fisch;
   const z = AN.ziel;
+  const dp = anDrillPunkt(p, anVis(p), { x: 0, y: 0 });
   AN.phase = 'fang';
   AN.t0 = game.time;
   AN.hold = false;
@@ -833,11 +847,8 @@ function anGefangen() {
   S.xp += xp;
   if (f.art !== 'schatz' && typeof ui !== 'undefined') ui.loot(f.name, 1, fangIconUrl(f.id), fangFarbe(f));
   if (typeof addText === 'function') addText(p.x, feetY(p) - 64, zeile, 'other');
-  // der Fang fliegt aus dem Wasser zur Figur
-  try {
-    if (typeof lootImg === 'function' && typeof addEffect === 'function') addEffect({ type: 'lootfly', x: z.x, y: z.y - 6, img: lootImg(fangIconUrl(f.id)), dur: 0.75, arc: 70 });
-  } catch (err) { anFehler(err); }
-  anSpritzer(z.x, z.y, z.g, 1.2);
+  // der Fang kommt aus dem Wasser und hängt an der Schnur (anSchnur2d, anFx3), bis er in der Tasche ist
+  anSpritzer(dp.x, dp.y, z.g, 1.2);
   anTon(f.art === 'schatz' || f.art === 'ware' ? 'gold' : 'beute', { x: p.x, y: p.y, vol: 0.45 }, 'item');
   if (banner && typeof ui !== 'undefined') ui.banner(banner[0], banner[1]);
   if (f.r >= 3 && typeof sfx !== 'undefined' && sfx.success) { try { sfx.success(); } catch (err) { /* ohne Ton */ } }
@@ -896,6 +907,11 @@ function anTick(dt) {
   const fenster = typeof ui !== 'undefined' && ui.anyPanelOpen();
   switch (AN.phase) {
     case 'wurf':
+      // der Schwung ist erst beim Vorschwingen zu hören (vorher holt die Figur aus)
+      if (!AN.schwung && age >= ANGELN.wurf.dauer * 0.36) {
+        AN.schwung = true;
+        anTon('schwung_leicht', { x: p.x, y: p.y, vol: 0.45, rate: 1.15 }, 'item');
+      }
       if (age >= ANGELN.wurf.dauer) {
         AN.phase = 'warten';
         AN.t0 = game.time;
@@ -921,7 +937,7 @@ function anTick(dt) {
       else anDrillTick(dt);
       break;
     case 'fang':
-      if (age > 0.9) anEnde(null);
+      if (age > ANGELN.fangZeit) anEnde(null);
       break;
     case 'weg':
       if (age > 0.7) anEnde(null);
@@ -953,7 +969,7 @@ function anVis(e) {
   if (!v) return null;
   v.age = game.time - v.t0;
   // Netzstand zu alt (Mitspieler weg, Verbindung hängt): nichts zeigen
-  if (v.ph === 'fang' && v.age > 1.2) return null;
+  if (v.ph === 'fang' && v.age > ANGELN.fangZeit + 0.3) return null;
   if (v.ph === 'weg' && v.age > 1) return null;
   return v;
 }
@@ -1209,21 +1225,41 @@ function anRuteArt(g, tier) {
 function anRuteSprite(tier) {
   return getSprite('angel2d:' + tier, AN_ROD2D.bounds, (g) => anRuteArt(g, tier));
 }
-// Grundwinkel der Angel je Blickrichtung (Figur schaut nach rechts bzw. zum Betrachter, Bogenmaß)
+// Grundwinkel der Angel je Blickrichtung (Figur schaut nach rechts bzw. zum Betrachter, Bogenmaß; kleiner = Spitze
+// höher). Seit 16.36 wie in 3D: weit ausholen, innehalten, vorschwingen; Anschlag mit Ruck, im Drill beim Einholen
+// pumpen (zieht), beim Fang die Rute hoch, bis er in der Tasche ist; beim Fehlschlag sinkt sie.
 const AN_WINKEL = { side: -0.62, down: 1.2, up: -1.32 };
-function anWinkel2d(v, dir) {
+function anWinkel2d(v, dir, zieht) {
   const base = AN_WINKEL[dir];
   const a = v.age;
-  const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  const t = game.time;
+  const T = v.T || 0;
   switch (v.ph) {
-    case 'wurf':
-      if (a < 0.12) return base - 1.9 * ease(a / 0.12);
-      if (a < 0.3) return base - 1.9 + 2.25 * ease((a - 0.12) / 0.18);
-      return base + 0.35 - 0.35 * ease((a - 0.3) / 0.3);
-    case 'warten': return base + 0.03 * Math.sin(game.time * 1.3) + (v.zuckt ? 0.08 : 0);
-    case 'biss': return base + 0.1 * Math.sin(game.time * 34);
-    case 'drill': return base - 0.45 - 0.2 * (v.T || 0) + 0.06 * Math.sin(game.time * 22) * (v.T || 0);
-    case 'fang': return base - 0.95 * ease(a / 0.35);
+    case 'wurf': {
+      // mit Blick nach oben holt die Figur über die rechte Schulter zum Betrachter hin aus (andere Drehrichtung)
+      const sw = dir === 'up' ? -1 : 1;
+      const u = a / ANGELN.wurf.dauer;
+      const los = ANGELN.wurf.los / ANGELN.wurf.dauer;
+      if (u < 0.3) return base - 1.9 * sw * an3Glatt(u / 0.3);
+      if (u < 0.36) return base - 1.9 * sw;
+      if (u < los) {
+        const k = (u - 0.36) / (los - 0.36);
+        return base + (2.3 * k * k - 1.9) * sw;
+      }
+      return base + 0.4 * sw * (1 - an3Glatt((u - los) / (1 - los)));
+    }
+    case 'warten': return base + 0.03 * Math.sin(t * 1.3) + (v.zuckt ? 0.08 : 0);
+    case 'biss': return base + 0.12 * Math.max(0, Math.sin(t * 17));
+    case 'drill': {
+      const ziel = base - 0.45 - 0.2 * T + 0.06 * Math.sin(t * 22) * T - (zieht ? 0.1 * Math.sin(t * 9) : 0);
+      if (a < 0.1) return base - 0.85 * an3Glatt(a / 0.1);
+      return a < 0.45 ? base - 0.85 + (ziel - base + 0.85) * an3Glatt((a - 0.1) / 0.35) : ziel;
+    }
+    case 'fang':
+      if (a < 0.3) return base - 0.55 - 0.5 * an3Glatt(a / 0.3);
+      if (a < AN3_HALT) return base - 1.05 + 0.03 * Math.sin(t * 3.2);
+      return base - 1.05 + 1.05 * an3Glatt((a - AN3_HALT) / (ANGELN.fangZeit - AN3_HALT));
+    case 'weg': return base + 0.32 * an3Glatt(a / 0.45);
     default: return base + 0.1;
   }
 }
@@ -1232,7 +1268,7 @@ function anRute2d(ctx, p, v, dir) {
   const flip = dir === 'side' && p.facing.x < 0;
   const gs = typeof lookSize === 'function' ? lookSize(p.look) : 1;
   const hand = handPosition(dir, 0, 'right');
-  const ang = anWinkel2d(v, dir);
+  const ang = anWinkel2d(v, dir, v.ph === 'drill' && p === game.player && AN.hold);
   const L = AN_ROD2D.len;
   ctx.save();
   if ((p === game.player && game.stats && game.stats.invisible) || (p.remote && p.invisible)) ctx.globalAlpha *= 0.35;
@@ -1288,19 +1324,43 @@ const _anH = { x: 0, y: 0 };
 function anSchnur2d(ctx, p, v) {
   if (!Number.isFinite(v.tipX)) return;
   const t = game.time;
-  // wo die Pose ist (Wurf: im Bogen unterwegs; Drill: der Fisch zieht hin und her und kommt näher)
+  // wo die Pose ist (Wurf: erst an der Spitze, dann im Bogen unterwegs; Drill: der Fisch zieht hin und her und kommt
+  // näher; Fang: er hängt an der Schnur)
   let wx = v.bx;
   let wy = v.by;
   let lift = 0;
   let unter = false;
   if (v.ph === 'wurf') {
     const u = (v.age - ANGELN.wurf.los) / (ANGELN.wurf.dauer - ANGELN.wurf.los);
-    if (u <= 0) return;
+    if (u <= 0 || v.l0s !== v.seq) {
+      // bis zum Loslassen hängt die Pose an der Spitze und schwingt mit
+      v.l0x = v.tipX + Math.sin(t * 7) * 1.2;
+      v.l0y = v.tipY + 8;
+      v.l0s = v.seq;
+    }
+    if (u <= 0) {
+      anLinie2d(ctx, v.tipX, v.tipY, v.l0x, v.l0y, 0);
+      anPose2d(ctx, v.l0x, v.l0y, v, false);
+      return;
+    }
     const k = Math.min(1, u);
     anBodenPunkt(ctx, v.bx, v.by, _anB);
-    const x = v.tipX + (_anB.x - v.tipX) * k;
-    const y = v.tipY + (_anB.y - v.tipY) * k - Math.sin(k * Math.PI) * 26;
+    const x = v.l0x + (_anB.x - v.l0x) * k;
+    const y = v.l0y + (_anB.y - v.l0y) * k - Math.sin(k * Math.PI) * 30;
     anLinie2d(ctx, v.tipX, v.tipY, x, y, 2);
+    anPose2d(ctx, x, y, v, false);
+    return;
+  }
+  if (v.ph === 'fang') { anFang2d(ctx, p, v); return; }
+  if (v.ph === 'weg') {
+    // die Schnur fliegt zurück an die Spitze (aus dem Drill: von dort, wo der Fisch zuletzt war)
+    const k = Math.min(1, v.age / 0.35);
+    if (k >= 1) return;
+    const dz = v.dps === v.seq && Number.isFinite(v.dpx);
+    anBodenPunkt(ctx, dz ? v.dpx : v.bx, dz ? v.dpy : v.by, _anB);
+    const x = _anB.x + (v.tipX - _anB.x) * k;
+    const y = _anB.y + (v.tipY - _anB.y) * k - Math.sin(k * Math.PI) * 14;
+    anLinie2d(ctx, v.tipX, v.tipY, x, y, 1);
     anPose2d(ctx, x, y, v, false);
     return;
   }
@@ -1308,16 +1368,12 @@ function anSchnur2d(ctx, p, v) {
     anDrillPunkt(p, v, _anD);
     wx = _anD.x;
     wy = _anD.y;
+    v.dpx = wx;
+    v.dpy = wy;
+    v.dps = v.seq;
     unter = true;
   } else if (v.ph === 'biss') {
     unter = Math.sin(t * 16) > -0.3;
-  } else if (v.ph === 'fang' || v.ph === 'weg') {
-    const k = Math.min(1, v.age / 0.35);
-    anBodenPunkt(ctx, v.bx, v.by, _anB);
-    const x = _anB.x + (v.tipX - _anB.x) * k;
-    const y = _anB.y + (v.tipY - _anB.y) * k - Math.sin(k * Math.PI) * 14;
-    if (k < 1) { anLinie2d(ctx, v.tipX, v.tipY, x, y, 1); anPose2d(ctx, x, y, v, false); }
-    return;
   } else {
     lift = Math.sin(t * 3.1) * 0.8 + (v.zuckt ? 1.6 : 0);
   }
@@ -1329,13 +1385,77 @@ function anSchnur2d(ctx, p, v) {
     ctx.beginPath(); ctx.ellipse(_anH.x, _anH.y, 8.5, 5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#123a5a';
     ctx.beginPath(); ctx.ellipse(_anH.x, _anH.y + 0.4, 6.8, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (v.ph === 'drill') {
+    // Schatten des Fangs unter der Oberfläche, vom Angler weg; Fische schlagen mit dem Schwanz
+    const fd = anFangVon(p, v);
+    const fisch = !fd || fd.art === 'fisch';
+    const dx = wx - p.x;
+    const dy = wy - feetY(p);
+    const dl = Math.hypot(dx, dy) || 1;
+    ctx.save();
+    ctx.fillStyle = v.g === GROUND.LAVA ? 'rgba(42,18,8,0.5)' : 'rgba(11,30,44,0.32)';
+    ctx.translate(_anB.x + (dx / dl) * 5, _anB.y + (dy / dl) * 3 + 1.5);
+    ctx.rotate(Math.atan2(dy, dx) + (fisch ? 0.35 * Math.sin(t * 11) : 0));
+    ctx.beginPath(); ctx.ellipse(0, 0, fisch ? 7.5 : 5, fisch ? 2.4 : 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
-  anLinie2d(ctx, v.tipX, v.tipY, _anB.x, _anB.y + lift, v.ph === 'warten' ? 12 : 2);
+  anLinie2d(ctx, v.tipX, v.tipY, _anB.x, _anB.y + lift, v.ph === 'warten' ? 12 : v.ph === 'drill' ? 4 * Math.pow(1 - (v.T || 0), 2) : 2);
   if (unter) {
     // Schnur taucht ein: kleine Wellenkämme statt der Pose
     ctx.fillStyle = v.g === GROUND.LAVA ? 'rgba(255,190,90,0.9)' : 'rgba(240,250,255,0.85)';
     for (let k = 0; k < 3; k++) { const a = t * 9 + k * 2.1; ctx.fillRect(_anB.x + Math.cos(a) * 3.2 - 0.8, _anB.y + Math.sin(a) * 1.4, 1.6, 1.1); }
   } else anPose2d(ctx, _anB.x, _anB.y + lift, v, true);
+}
+// Fang an der Schnur (2D): im Bogen aus dem Wasser unter die Spitze, pendelt aus, tropft, dann in die Tasche
+function anFang2d(ctx, p, v) {
+  const a = v.age;
+  const t = game.time;
+  const hang = 15;
+  let x;
+  let y;
+  let fk = 1;
+  if (a < 0.35) {
+    const k = an3Glatt(a / 0.35);
+    const dz = v.dps === v.seq && Number.isFinite(v.dpx);
+    anBodenPunkt(ctx, dz ? v.dpx : v.bx, dz ? v.dpy : v.by, _anB);
+    x = _anB.x + (v.tipX - _anB.x) * k;
+    y = _anB.y + (v.tipY + hang - _anB.y) * k - Math.sin(k * Math.PI) * 18;
+  } else if (a < AN3_HALT) {
+    const w = a - 0.35;
+    const ph = 0.3 * Math.sin(w * 5.5) * Math.exp(-w * 1.6);
+    x = v.tipX + Math.sin(ph) * hang;
+    y = v.tipY + Math.cos(ph) * hang;
+  } else {
+    // in die Tasche an der Hüfte
+    const k = an3Glatt((a - AN3_HALT) / Math.max(0.05, ANGELN.fangZeit - AN3_HALT));
+    const tx = p.x;
+    const ty = feetY(p) - 12;
+    x = v.tipX + (tx - v.tipX) * k;
+    y = v.tipY + hang + (ty - v.tipY - hang) * k;
+    fk = 1 - k;
+  }
+  if (a < AN3_HALT) anLinie2d(ctx, v.tipX, v.tipY, x, y, 0);
+  const fd = anFangVon(p, v);
+  if (!fd || fk < 0.03) return;
+  const fisch = fd.art === 'fisch';
+  const S = (fisch ? 16 : 13) * (0.35 + 0.65 * fk);
+  ctx.save();
+  ctx.translate(x, y + S * 0.42);
+  ctx.rotate((fisch ? -Math.PI / 2 : 0) + (fisch ? 0.38 * Math.sin(t * 17) * Math.max(0, 1 - a) : 0) + (a < AN3_HALT ? 0.12 * Math.sin(t * 4) : 0));
+  ctx.drawImage(anFangLeinwand(fd.id), -S / 2, -S / 2, S, S);
+  ctx.restore();
+  if (a < 0.95) {
+    // Tropfen
+    ctx.save();
+    const ga = ctx.globalAlpha;
+    ctx.fillStyle = v.g === GROUND.LAVA ? '#ffc070' : '#d6efff';
+    for (let k = 0; k < 3; k++) {
+      const ph = (t * 1.9 + k / 3) % 1;
+      ctx.globalAlpha = ga * 0.85 * (1 - ph) * (1 - a / 0.95);
+      ctx.fillRect(x + Math.sin(k * 2.4) * 3 - 0.6, y + S * 0.8 + ph * 10, 1.2, 1.6);
+    }
+    ctx.restore();
+  }
 }
 function anLinie2d(ctx, x0, y0, x1, y1, sag) {
   const pix = typeof PIX !== 'undefined' && PIX.inWorld;
@@ -1382,28 +1502,49 @@ if (typeof drawPlayer === 'function') {
   };
 }
 
-// --- 3D: Angel im Modell, Haltung, Schnur, Pose, Tropfen ------------------------------------------------------------
+// --- 3D: Angel im Modell, Haltung, Schnur, Pose, Fang -------------------------------------------------------------
 // Beim Angeln wird die Figur mit der Angel statt der Waffe gebaut (eigener Modellschlüssel, beim zweiten Mal aus dem
 // Vorrat). Die Angel: Griff, sich verjüngende Rute, Ringe, ab der Eschenrute eine Rolle, glühende Ringe ab Glutfaser.
+// Seit 16.36 neu bewegt (Spielerwunsch: „die Animation beim Angeln ist nicht wirklich gut“):
+// - Beide Hände halten den Griff mittig vor dem Bauch, rechts oben, links darunter (die Arme der Figuren sind kurz, die
+//   Schultern breit: nur dort treffen sich die Hände). Die Arme sind über Schulter und Ellbogen an den Griff gelöst
+//   (anArmIK3); Griff und Richtung der Rute liegen je Phase im Raum der Brust (AN3_K, anZiel3) und gehen weich
+//   ineinander über (anHaltung3).
+// - Wurf: über die rechte Schulter ausholen, kurz innehalten, vorschwingen; die Pose hängt bis zum Loslassen an der
+//   Spitze und fliegt dann im hohen Bogen. Warten mit Atmen, Biss vorgebeugt, Anschlag mit Ruck nach hinten, Drill
+//   zurückgelehnt mit gebeugten Knien, zum Fisch gedreht, beim Einholen pumpend, bei zu viel Spannung zitternd; Fang:
+//   Rute hoch, der Fang hängt an der Schnur; Fehlschlag: Schultern sinken.
+// - Im Modell steckt nur der Griff mit dem dicken Ende der Rute (AN3_STEIF), den Rest zeichnet anFx3 als Kurve: sie
+//   biegt sich zum Zug der Schnur (Spannung im Drill, Gewicht des Fangs) und federt nach (anFeder3: Peitschen beim
+//   Wurf, Zurückschnellen beim Fehlschlag).
+// - Im Drill zieht der Schatten des Fangs unter der Oberfläche; beim Fang hängt das Bild des Fangs (wie im Vorrat) an
+//   der Schnur, zappelt, tropft und wandert dann in die Tasche (statt des fliegenden Symbols bis 16.35).
 const AN3_LEN = 1.35;
+const AN3_STEIF = 0.42;
+const AN3_R = (y) => 0.016 - 0.01 * (y - 0.08) / (AN3_LEN - 0.08);
 if (typeof WEAPON_HOLD !== 'undefined') {
-  // angel: vorgestreckter Arm, Rute schräg nach vorn oben · angelr: aufrecht in der Hand (Fischerin)
+  // angel: Rute aus der Hand nach vorn (die Haltung richtet die Hand aus) · angelr: aufrecht in der Hand (Fischerin)
   WEAPON_HOLD.angel = [1.685, 0, 0];
   WEAPON_HOLD.angelr = [0.3, 0, 0.12];
 }
 if (typeof WEAPON_LEN3 !== 'undefined') { WEAPON_LEN3.angel = AN3_LEN; WEAPON_LEN3.angelr = AN3_LEN; }
-function anRute3(W, tier) {
+// kurz: nur Griff, Rolle und das dicke Ende der Rute (den biegsamen Rest zeichnet anFx3)
+function anRute3(W, tier, kurz) {
   const R = ANGELN.ruten[Math.max(0, Math.min(ANGELN.ruten.length - 1, tier | 0))];
   const L = AN3_LEN;
   W(limb3(0.27, 0.024, 0.027, 7), R.g3, { p: [0, 0.1, 0] });
   W(sphere3(0.03, 7, 5), R.g3, { p: [0, -0.17, 0] });
-  W(limb3(+(L - 0.08).toFixed(2), 0.006, 0.016, 6), R.r3, { p: [0, L, 0] });
-  const ringMat = R.glut ? { mat: 'glow' } : { shine: 0.8 };
-  for (const u of [0.38, 0.62, 0.84]) W(torus3(0.017, 0.0045, Math.PI * 2, 3, 8), R.ring, Object.assign({ p: [0, u * L, 0.018], r: [0, Math.PI / 2, 0] }, ringMat));
   if (R.rolle) {
     W(cyl3(0.042, 0.042, 0.03, 10), R.rolle, { p: [0, 0.03, 0.06], r: [0, 0, Math.PI / 2], shine: 0.9 });
     W(limb3(0.05, 0.009, 0.009, 5), R.rolle, { p: [0, 0.03, 0.06], r: [Math.PI / 2, 0, 0] });
   }
+  if (kurz) {
+    W(limb3(AN3_STEIF - 0.08, +AN3_R(AN3_STEIF).toFixed(4), 0.016, 6), R.r3, { p: [0, AN3_STEIF, 0] });
+    return;
+  }
+  W(limb3(+(L - 0.08).toFixed(2), 0.006, 0.016, 6), R.r3, { p: [0, L, 0] });
+  const ringMat = R.glut ? { mat: 'glow' } : { shine: 0.8 };
+  for (const u of [0.38, 0.62, 0.84]) W(torus3(0.017, 0.0045, Math.PI * 2, 3, 8), R.ring, Object.assign({ p: [0, u * L, 0.018], r: [0, Math.PI / 2, 0] }, ringMat));
   W(sphere3(0.014, 6, 4), R.spitze, Object.assign({ p: [0, L, 0] }, R.glut ? { mat: 'glow' } : {}));
 }
 if (typeof weapon3 === 'function') {
@@ -1411,7 +1552,7 @@ if (typeof weapon3 === 'function') {
   // eslint-disable-next-line no-global-assign
   weapon3 = function (A, kind, tier, bone, at, rot) {
     if (kind !== 'angel' && kind !== 'angelr') return _anWeapon3.apply(this, arguments);
-    anRute3(framed(A, partFrame(at, rot), bone), tier);
+    anRute3(framed(A, partFrame(at, rot), bone), tier, kind === 'angel');
   };
 }
 if (typeof playerKey3 === 'function') {
@@ -1438,7 +1579,222 @@ if (typeof playerConfig3 === 'function') {
     return c;
   };
 }
-// Haltung: nach der übrigen Bewegung (syncPlayer3) die Arme an die Angel
+
+// Haltungen je Phase im Raum der Brust (x zur linken Seite der Figur, y hoch, z nach vorn; Einheiten der Figur):
+// Griff (gx, gy, gz), Rute nach oben (pitch, über π/2 nach hinten), Ebene der Rute zur rechten Schulter gekippt (roll),
+// zur Seite gedreht (yaw, + nach links), Oberkörper vor (lean) und gedreht (twist, + nach links), Kniebeuge (drop),
+// Blick nach unten (head), breiter Stand (st 0–1)
+const AN3_K = {
+  grund: { gx: -0.03, gy: -0.1, gz: 0.2, pitch: 0.62, roll: 0, yaw: 0, lean: 0.03, twist: 0, drop: 0, head: 0.1, st: 0 },
+  hoch: { gx: -0.13, gy: 0.13, gz: 0.04, pitch: 1.95, roll: 0.5, yaw: 0, lean: -0.08, twist: -0.38, drop: 0.01, head: -0.06, st: 0.5 },
+  vor: { gx: 0, gy: -0.02, gz: 0.29, pitch: 0.28, roll: 0, yaw: 0.04, lean: 0.13, twist: 0.16, drop: 0.02, head: 0.12, st: 0.5 },
+  biss: { gx: -0.03, gy: -0.08, gz: 0.22, pitch: 0.5, roll: 0, yaw: 0, lean: 0.1, twist: 0, drop: 0.012, head: 0.2, st: 0.2 },
+  ruck: { gx: -0.02, gy: 0.02, gz: 0.13, pitch: 1.38, roll: 0.1, yaw: 0, lean: -0.3, twist: 0, drop: 0.03, head: 0.02, st: 1 },
+  drill: { gx: -0.02, gy: -0.05, gz: 0.14, pitch: 1.0, roll: 0.08, yaw: 0, lean: -0.16, twist: 0, drop: 0.045, head: 0.12, st: 1 },
+  fang: { gx: -0.02, gy: 0.1, gz: 0.12, pitch: 1.36, roll: 0.05, yaw: 0, lean: -0.12, twist: 0, drop: 0.02, head: -0.12, st: 0.6 },
+  weg: { gx: -0.03, gy: -0.17, gz: 0.19, pitch: 0.3, roll: 0, yaw: 0, lean: 0.2, twist: 0, drop: 0.01, head: 0.32, st: 0 }
+};
+const AN3_KEYS = Object.keys(AN3_K.grund);
+// Fang: so lange hält die Figur ihn hoch, danach wandert er in die Tasche (bis ANGELN.fangZeit)
+const AN3_HALT = 1.12;
+function an3Mix(o, A, B, k) {
+  for (const n of AN3_KEYS) o[n] = A[n] + (B[n] - A[n]) * k;
+}
+const an3Glatt = (x) => {
+  const u = Math.max(0, Math.min(1, x));
+  return u * u * (3 - 2 * u);
+};
+// Zielhaltung je Phase (o.rate: wie schnell die Haltung folgt, 1/s)
+function anZiel3(o, v, t, s) {
+  const K = AN3_K;
+  o.rate = 12;
+  switch (v.ph) {
+    case 'wurf': {
+      const D = ANGELN.wurf.dauer;
+      const u = v.age / D;
+      const los = ANGELN.wurf.los / D;
+      o.rate = 40;
+      if (u < 0.3) an3Mix(o, K.grund, K.hoch, an3Glatt(u / 0.3));
+      else if (u < 0.36) an3Mix(o, K.hoch, K.hoch, 0);
+      else if (u < los) {
+        const k = (u - 0.36) / (los - 0.36);
+        an3Mix(o, K.hoch, K.vor, k * k);
+      } else an3Mix(o, K.vor, K.grund, an3Glatt((u - los) / (1 - los)));
+      break;
+    }
+    case 'warten':
+      an3Mix(o, K.grund, K.grund, 0);
+      o.pitch += 0.025 * Math.sin(t * 1.3) - (v.zuckt ? 0.07 : 0);
+      o.lean += v.zuckt ? 0.05 : 0;
+      break;
+    case 'biss':
+      an3Mix(o, K.biss, K.biss, 0);
+      o.pitch -= 0.09 * Math.max(0, Math.sin(t * 17));
+      o.rate = 20;
+      break;
+    case 'drill': {
+      const T = v.T || 0;
+      if (v.age < 0.14) {
+        an3Mix(o, K.biss, K.ruck, an3Glatt(v.age / 0.1));
+        o.rate = 45;
+        break;
+      }
+      an3Mix(o, K.ruck, K.drill, an3Glatt((v.age - 0.14) / 0.35));
+      o.pitch += 0.22 * T;
+      o.lean -= 0.14 * T;
+      // Einholen: pumpen (eigene Figur: Knopf gedrückt, Mitspieler: Spannung steigt)
+      const z = s.zieht;
+      o.pitch += 0.08 * Math.sin(t * 9) * z;
+      o.gz += 0.025 * Math.sin(t * 9) * z;
+      o.lean -= 0.05 * z;
+      // zu straff: die Arme zittern
+      if (T > 0.85) o.pitch += 0.035 * Math.sin(t * 47) * (T - 0.85) / 0.15;
+      // zum Fisch drehen
+      o.yaw += s.fy * 0.7;
+      o.twist += s.fy * 0.45;
+      o.rate = 14;
+      break;
+    }
+    case 'fang': {
+      const a = v.age;
+      if (a < 0.35) an3Mix(o, K.drill, K.fang, an3Glatt(a / 0.3));
+      else if (a < AN3_HALT) {
+        an3Mix(o, K.fang, K.fang, 0);
+        o.pitch += 0.03 * Math.sin(t * 3.2);
+        o.lean += 0.06 * an3Glatt((a - 0.35) / 0.4);
+      } else an3Mix(o, K.fang, K.grund, an3Glatt((a - AN3_HALT) / (ANGELN.fangZeit - AN3_HALT)));
+      o.rate = 18;
+      break;
+    }
+    case 'weg':
+      an3Mix(o, K.drill, K.weg, an3Glatt(v.age / 0.45));
+      o.rate = 10;
+      break;
+    default:
+      an3Mix(o, K.grund, K.grund, 0);
+  }
+}
+// Arm side (0 links, 1 rechts) so stellen, dass das Handgelenk bei W (Raum der Brust) liegt: Oberarm aus der Schulter,
+// Ellbogen zur Polrichtung pole, Unterarm über bendArm3 (Hand behält ihre Richtung, die setzt anHaltung3)
+const _an3v1 = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3v2 = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3v3 = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3v4 = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3v5 = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3v6 = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3m = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null;
+function anArmIK3(a, side, W, pole) {
+  const J = a.model.joints;
+  const B = a.bones;
+  const ai = side ? BH.armR : BH.armL;
+  const fi = J.fore[side];
+  const hi = side ? BH.handR : BH.handL;
+  const l1 = a.rest[fi].length();
+  const l2 = _an3v1.copy(a.rest[hi]).sub(a.rest[fi]).length();
+  const v = _an3v2.copy(W).sub(B[ai].position);
+  const d = Math.max(Math.abs(l1 - l2) + 0.03, Math.min((l1 + l2) * 0.995, v.length()));
+  v.normalize();
+  const al = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+  const w = _an3v3.copy(pole).addScaledVector(v, -pole.dot(v)).normalize();
+  const u = _an3v4.copy(v).multiplyScalar(Math.cos(al)).addScaledVector(w, Math.sin(al));
+  const f = _an3v5.copy(v).multiplyScalar(d).addScaledVector(u, -l1).normalize();
+  const ang = Math.max(0.01, Math.acos(Math.max(-1, Math.min(1, u.dot(f)))));
+  const Z = _an3v6.copy(f).addScaledVector(u, -f.dot(u));
+  if (Z.lengthSq() < 1e-8) Z.copy(w);
+  Z.normalize();
+  const Y = u.negate();
+  const X = _an3v1.crossVectors(Y, Z);
+  _an3m.makeBasis(X, Y, Z);
+  B[ai].quaternion.setFromRotationMatrix(_an3m);
+  B[fi].rotation.set(0, 0, 0);
+  bendArm3(a, side, ang, 1);
+}
+// Rute im Raum der Hand (WEAPON_HOLD.angel) und Lage des Griffs zum Handgelenk (Bindungshaltung der Figuren)
+const AN3_HAND_INV = typeof THREE !== 'undefined' ? new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, Math.cos(1.685), Math.sin(1.685)), new THREE.Vector3(0, Math.sin(1.685), -Math.cos(1.685))).transpose() : null;
+const AN3_GRIFF = typeof THREE !== 'undefined' ? new THREE.Vector3(0, -0.038, 0.02) : null;
+const _an3Z = { rate: 12 };
+const _an3D = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3X = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3U = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3G = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3W = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3O = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3P = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3qH = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
+const _an3qA = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
+function anHaltung3(a, p, v) {
+  const J = a.model.joints;
+  const B = a.bones;
+  const t = game.time;
+  let s = a.anH;
+  // neu beginnen beim ersten Mal und nach einer Pause (neuer Wurf nach dem letzten Fang)
+  const neu = !s || t - s.t > 0.25 || t < s.t;
+  if (neu) s = a.anH = { t, zieht: 0, lastT: v.T || 0, fy: 0 };
+  const dt = Math.max(0, Math.min(0.1, t - s.t));
+  s.t = t;
+  // Einholen und Zug zur Seite (nur im Drill)
+  const zieht = v.ph === 'drill' && (p === game.player ? AN.hold : (v.T || 0) > s.lastT + 0.0005) ? 1 : 0;
+  s.lastT = v.T || 0;
+  s.zieht += (zieht - s.zieht) * Math.min(1, dt * 8);
+  let fy = 0;
+  if (v.ph === 'drill') {
+    anDrillPunkt(p, v, _anD);
+    const dx = _anD.x - p.x;
+    const dy = _anD.y - feetY(p);
+    const f = p.facing || { x: 0, y: 1 };
+    fy = Math.max(-0.6, Math.min(0.6, -Math.atan2(f.x * dy - f.y * dx, Math.max(1, f.x * dx + f.y * dy))));
+  }
+  s.fy += (fy - s.fy) * Math.min(1, dt * 4);
+  anZiel3(_an3Z, v, t, s);
+  const kk = neu ? 1 : 1 - Math.exp(-dt * _an3Z.rate);
+  for (const n of AN3_KEYS) s[n] = neu ? _an3Z[n] : s[n] + (_an3Z[n] - s[n]) * kk;
+  const hips = B[BH.hips];
+  const chest = B[BH.chest];
+  // ohne Gelenke (ältere Modelle): nur die Arme heben wie bis 16.35
+  if (!J || !J.fore) {
+    const arm = -0.3 - s.pitch;
+    B[BH.armR].rotation.set(arm, 0, -0.1);
+    B[BH.armL].rotation.set(Math.min(-0.5, arm * 0.85), 0, 0.42);
+    chest.rotation.x += s.lean;
+    a.group.updateMatrixWorld(true);
+    return;
+  }
+  // Knie beugen und breiter stehen: Hüfte senken, Füße neu stellen (unter Roben enger)
+  hips.position.y -= s.drop;
+  const kS = Math.min(1, Math.max(s.st, s.drop / 0.03));
+  if (kS > 0.01) {
+    const r = J.robe ? 0.4 : 1;
+    const hx = J.hipX + (0.03 + 0.05 * s.st) * r;
+    legIK3(a, 0, hx, J.ankleY, (0.03 + 0.08 * s.st) * r, kS);
+    legIK3(a, 1, -hx, J.ankleY, (-0.01 - 0.07 * s.st) * r, kS);
+    footFlat3(a, 0, 0.25, 0, kS);
+    footFlat3(a, 1, -0.25, 0, kS);
+  }
+  chest.rotation.x += s.lean;
+  chest.rotation.y += s.twist;
+  B[BH.head].rotation.x += s.head - s.lean * 0.6;
+  // Rute und Hände im Raum der Brust: Richtung D (in der Ebene vorn/oben, um roll zur rechten Seite gekippt, dann um
+  // yaw gedreht), Griff G, beide Hände gleich ausgerichtet (Rute entlang D)
+  const sp = Math.sin(s.pitch);
+  const dx = -sp * Math.sin(s.roll);
+  const dz = Math.cos(s.pitch);
+  const D = _an3D.set(dx * Math.cos(s.yaw) + dz * Math.sin(s.yaw), sp * Math.cos(s.roll), dz * Math.cos(s.yaw) - dx * Math.sin(s.yaw));
+  const X = _an3X.set(1, 0, 0).addScaledVector(D, -D.x).normalize();
+  const U = _an3U.crossVectors(D, X);
+  _an3m.makeBasis(X, D, U).multiply(AN3_HAND_INV);
+  _an3qH.setFromRotationMatrix(_an3m);
+  const G = _an3G.set(s.gx, s.gy, s.gz);
+  const off = _an3O.copy(AN3_GRIFF).applyQuaternion(_an3qH);
+  // Ellbogen nach außen und unten, bei hohen Händen nach vorn
+  const pz = -0.15 + 0.5 * an3Glatt((s.gy + 0.05) / 0.2);
+  anArmIK3(a, 1, _an3W.copy(G).sub(off), _an3P.set(-0.8, -0.55, pz));
+  anArmIK3(a, 0, _an3W.copy(G).addScaledVector(D, -0.115).sub(off), _an3P.set(0.8, -0.55, pz));
+  B[BH.handR].quaternion.copy(_an3qA.copy(B[BH.armR].quaternion).invert().multiply(_an3qH));
+  B[BH.handL].quaternion.copy(_an3qA.copy(B[BH.armL].quaternion).invert().multiply(_an3qH));
+  // Lage der Knochen gleich neu rechnen: Rute und Schnur (anFx3, weaponAxis3) beginnen sonst an der alten Haltung
+  a.group.updateMatrixWorld(true);
+}
+// Haltung: nach der übrigen Bewegung (syncPlayer3, auch Atmen und Stand aus life3) die Figur an die Angel
 if (typeof syncPlayer3 === 'function') {
   const _anSyncPlayer3 = syncPlayer3;
   // eslint-disable-next-line no-global-assign
@@ -1448,26 +1804,7 @@ if (typeof syncPlayer3 === 'function') {
     if (!v) return;
     const a = typeof actors3 !== 'undefined' ? actors3.get(entityKey(p)) : null;
     if (!a || !a.bones || !a.modelKey || a.modelKey.indexOf('|angel') < 0) return;
-    const B = a.bones;
-    const t = game.time;
-    const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
-    let arm = -0.9;
-    let brust = 0;
-    if (v.ph === 'wurf') {
-      const g = v.age;
-      arm = g < 0.12 ? -0.9 - 1.8 * ease(g / 0.12) : g < 0.3 ? -2.7 + 2.15 * ease((g - 0.12) / 0.18) : -0.55 - 0.35 * ease((g - 0.3) / 0.3);
-      brust = g < 0.3 ? 0.12 : 0;
-    } else if (v.ph === 'warten') arm = -0.9 + 0.03 * Math.sin(t * 1.3) - (v.zuckt ? 0.06 : 0);
-    else if (v.ph === 'biss') arm = -0.95 + 0.06 * Math.sin(t * 30);
-    else if (v.ph === 'drill') { arm = -1.15 - 0.3 * (v.T || 0) + 0.05 * Math.sin(t * 18) * (v.T || 0); brust = -0.14; }
-    else if (v.ph === 'fang') arm = -0.9 - 0.85 * ease(v.age / 0.35);
-    B[BH.armR].rotation.set(arm, 0, -0.1);
-    B[BH.handR].rotation.set(0, 0, 0);
-    B[BH.armL].rotation.set(Math.min(-0.5, arm * 0.85), 0, 0.42);
-    B[BH.handL].rotation.set(0, 0, 0);
-    B[BH.chest].rotation.x += brust;
-    // Lage der Knochen gleich neu rechnen: die Schnur (anFx3, weaponAxis3) beginnt sonst an der Spitze der alten Haltung
-    a.group.updateMatrixWorld(true);
+    try { anHaltung3(a, p, v); } catch (err) { anFehler(err); }
   };
 }
 // Höhe der Oberfläche (Einheiten) an einer Stelle: wie die Flüssigkeiten in drei-kern.js, Eis liegt auf dem Boden
@@ -1478,11 +1815,65 @@ function anOberflaeche3(g) {
   const L = LIQUID3[kind];
   return L && L.level != null ? L.level : -0.14;
 }
+// Feder der Rute je Figur: x1 Biegung in der Wurfebene (+ nach oben/hinten), x2 zur Seite; Ziel t1, t2
+function anFeder3(F, t1, t2, dt) {
+  const n = dt > 0.02 ? 2 : 1;
+  const h = dt / n;
+  for (let i = 0; i < n; i++) {
+    F.v1 += (190 * (t1 - F.x1) - 15 * F.v1) * h;
+    F.v2 += (190 * (t2 - F.x2) - 15 * F.v2) * h;
+    F.x1 += F.v1 * h;
+    F.x2 += F.v2 * h;
+  }
+}
+// Bild des Fangs als Textur (dasselbe Bild wie im Vorrat, anFangLeinwand), je Art einmal
+const AN3_TEX = new Map();
+function anFangTex3(id) {
+  let tx = AN3_TEX.get(id);
+  if (!tx) {
+    tx = new THREE.CanvasTexture(anFangLeinwand(id));
+    AN3_TEX.set(id, tx);
+  }
+  return tx;
+}
+// Fang an der Schnur: eigenes Bild aus dem Effekt-Vorrat (fx3Release legt es wie alle Teile zurück)
+function anFangBild3(h, id) {
+  const pool = FX3.pools.anFang || (FX3.pools.anFang = []);
+  let o = pool.pop();
+  if (!o) {
+    o = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false }));
+    o.userData.kind = 'anFang';
+    o.renderOrder = 5;
+    o.castShadow = false;
+    FX3.group.add(o);
+  }
+  o.visible = true;
+  const tx = anFangTex3(id);
+  if (o.material.map !== tx) {
+    o.material.map = tx;
+    o.material.needsUpdate = true;
+  }
+  o.material.color.setScalar(1 - 0.45 * (V3.nightK || 0));
+  o.material.opacity = 1;
+  h.parts.push(o);
+  return o;
+}
 const _an3b = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
 const _an3t = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
 const _an3a = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
 const _an3c = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3d = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3f = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3qb = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3qs = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3E = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3Q = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _an3Y = typeof THREE !== 'undefined' ? new THREE.Vector3(0, 1, 0) : null;
+const _an3Pts = [];
+if (typeof THREE !== 'undefined') for (let i = 0; i <= 8; i++) _an3Pts.push(new THREE.Vector3());
 const _an3Liste = [];
+// Ringe der Rute auf dem biegsamen Teil (Anteil 0–1) und Fangzeit der Mitspieler
+const AN3_RINGE = [0.38, 0.62, 0.84].map((u) => (u * AN3_LEN - AN3_STEIF) / (AN3_LEN - AN3_STEIF));
 function anFx3(h) {
   if (typeof V3 === 'undefined' || !V3.on || typeof fx3Take !== 'function') return;
   _an3Liste.length = 0;
@@ -1494,54 +1885,189 @@ function anFx3(h) {
     const v = !e.riding && !e.dead ? anVis(e) : null;
     if (!v || (typeof v3InView === 'function' && !v3InView(e.x, e.y, 260))) continue;
     if (typeof weaponAxis3 !== 'function' || !weaponAxis3(e, _an3b, _an3t)) continue;
-    const surf = anOberflaeche3(v.g);
-    // Pose: im Wurf im Bogen, im Drill unter Wasser (der Fisch zieht), beim Fang zurück zur Spitze
-    let px = v.bx * U3;
-    let pz = v.by * U3;
-    let py = surf + 0.02;
-    let unter = false;
-    let zeig = true;
-    if (v.ph === 'wurf') {
-      const u = (v.age - ANGELN.wurf.los) / (ANGELN.wurf.dauer - ANGELN.wurf.los);
-      if (u <= 0) continue;
-      const k = Math.min(1, u);
-      px = _an3t.x + (px - _an3t.x) * k;
-      pz = _an3t.z + (pz - _an3t.z) * k;
-      py = _an3t.y + (py - _an3t.y) * k + Math.sin(k * Math.PI) * 0.6;
-    } else if (v.ph === 'warten') py += Math.sin(t * 3.1) * 0.012 - (v.zuckt ? 0.03 : 0);
-    else if (v.ph === 'biss') { py -= 0.05 + 0.03 * Math.sin(t * 16); unter = Math.sin(t * 16) > -0.3; }
-    else if (v.ph === 'drill') {
-      anDrillPunkt(e, v, _anD);
-      px = _anD.x * U3;
-      pz = _anD.y * U3;
-      unter = true;
-    } else {
-      const k = Math.min(1, v.age / 0.35);
-      if (k >= 1) zeig = false;
-      px += (_an3t.x - px) * k;
-      pz += (_an3t.z - pz) * k;
-      py += (_an3t.y - py) * k;
+    const a = actors3.get(entityKey(e));
+    if (!a) continue;
+    let F = a.anF;
+    if (!F || t - F.t > 0.25 || t < F.t) F = a.anF = { t, x1: 0, v1: 0, x2: 0, v2: 0, pf: null, ph: '', seq: -1, l0: new THREE.Vector3(), fa: new THREE.Vector3(), E: new THREE.Vector3(), hatE: false, hatL0: false };
+    const dt = Math.max(0, Math.min(0.05, t - F.t));
+    F.t = t;
+    if (F.ph !== v.ph || F.seq !== v.seq) {
+      // Fang beginnt dort, wo die Schnur zuletzt ins Wasser ging
+      if (v.ph === 'fang') F.fa.copy(F.hatE ? F.E : _an3t);
+      if (v.ph === 'wurf') { F.hatL0 = false; F.hatE = false; }
+      F.ph = v.ph;
+      F.seq = v.seq;
     }
-    if (!zeig) continue;
+    const surf = anOberflaeche3(v.g);
+    const Lw = _an3b.distanceTo(_an3t);
+    const sc = Lw / (AN3_LEN - 0.02);
+    const d = _an3d.subVectors(_an3t, _an3b).divideScalar(Lw);
+    // Wurfebene: vorn waagrecht (Blick der Figur) und oben; Winkel der Rute darin und seine Änderung
+    const fw = _an3f.set(0, 0, 1).applyQuaternion(a.group.quaternion);
+    fw.y = 0;
+    if (fw.lengthSq() < 1e-6) fw.set(0, 0, 1);
+    fw.normalize();
+    const pf = Math.atan2(d.y, d.dot(fw));
+    const om = F.pf == null || dt <= 0 ? 0 : (pf - F.pf) / dt;
+    F.pf = pf;
+    const qb = _an3qb.copy(fw).multiplyScalar(-Math.sin(pf)).addScaledVector(_an3Y, Math.cos(pf));
+    qb.addScaledVector(d, -qb.dot(d)).normalize();
+    const qs = _an3qs.crossVectors(d, qb);
+    // Biegung: zum Zug der Schnur (letztes Bild) und Nachschwingen beim Schwenken
+    let tb = 0;
+    if (v.ph === 'warten') tb = 0.1 + (v.zuckt ? 0.18 : 0);
+    else if (v.ph === 'biss') tb = 0.2 + 0.25 * Math.max(0, Math.sin(t * 17));
+    else if (v.ph === 'drill') tb = 0.22 + 0.72 * (v.T || 0) + 0.05 * Math.sin(t * 23) * (v.T || 0);
+    else if (v.ph === 'fang') tb = v.age < AN3_HALT ? 0.34 : 0.34 * (1 - an3Glatt((v.age - AN3_HALT) / 0.3));
+    let t1 = 0;
+    let t2 = 0;
+    if (tb > 0) {
+      const pull = _an3Q.copy(F.hatE ? F.E : _an3c.copy(_an3t).addScaledVector(_an3Y, -1)).sub(_an3t);
+      pull.addScaledVector(d, -pull.dot(d));
+      if (pull.lengthSq() < 1e-8) pull.copy(qb).negate();
+      pull.normalize();
+      t1 = tb * pull.dot(qb);
+      t2 = tb * pull.dot(qs);
+    }
+    const lag = v.ph === 'wurf' || v.ph === 'weg' ? 0.045 : 0.03;
+    t1 += Math.max(-0.75, Math.min(0.75, -lag * om));
+    anFeder3(F, t1, t2, dt);
+    // Rute: biegsamer Teil ab AN3_STEIF als Kurve (Winkel wächst zur Spitze hin)
+    const R = ANGELN.ruten[Math.max(0, Math.min(ANGELN.ruten.length - 1, v.tier | 0))];
+    const bv = _an3a.copy(qb).multiplyScalar(F.x1).addScaledVector(qs, F.x2);
+    const beta = Math.min(1.4, bv.length());
+    if (beta > 1e-4) bv.divideScalar(bv.length());
+    const N = low ? 5 : 8;
+    const Lf = (AN3_LEN - AN3_STEIF) * sc;
+    const P = _an3Pts;
+    P[0].copy(_an3b).addScaledVector(d, (AN3_STEIF - 0.02) * sc);
+    for (let i = 1; i <= N; i++) {
+      const sg = (i - 0.5) / N;
+      const th = beta * Math.pow(sg, 1.5);
+      P[i].copy(P[i - 1]).addScaledVector(d, Math.cos(th) * Lf / N).addScaledVector(bv, beta > 1e-4 ? Math.sin(th) * Lf / N : 0);
+    }
+    for (let i = 1; i <= N; i++) {
+      const sg = (i - 0.5) / N;
+      const r = AN3_R(AN3_STEIF + (AN3_LEN - AN3_STEIF) * sg) * sc;
+      const sgm = fx3Take(h, 'bone');
+      fx3Segment(sgm, P[i - 1], P[i], r);
+      fx3Color(sgm, R.r3, 1);
+    }
+    for (const u of AN3_RINGE) {
+      const x = u * N;
+      const i = Math.min(N - 1, Math.floor(x));
+      const ring = fx3Take(h, 'ball');
+      ring.position.copy(P[i]).lerp(P[i + 1], x - i);
+      ring.scale.setScalar(0.017 * sc);
+      ring.quaternion.identity();
+      fx3Color(ring, R.ring, 1);
+    }
+    const tip = P[N];
+    const sp = fx3Take(h, 'ball');
+    sp.position.copy(tip);
+    sp.scale.setScalar(0.016 * sc);
+    sp.quaternion.identity();
+    fx3Color(sp, R.spitze, 1);
+    // Ende der Schnur: Pose, Fisch im Wasser oder der Fang
+    const E = _an3E;
+    const ziel = _an3c.set(v.bx * U3, surf + 0.02, v.by * U3);
+    let unter = false;
+    let pose = true;
+    let sag = 0.03;
+    let fang = null;
+    let fk = 1;
+    let schnur = true;
+    switch (v.ph) {
+      case 'wurf': {
+        const u = (v.age - ANGELN.wurf.los) / (ANGELN.wurf.dauer - ANGELN.wurf.los);
+        if (u <= 0 || !F.hatL0) {
+          // bis zum Loslassen hängt die Pose an der Spitze und schwingt mit
+          E.copy(tip).addScaledVector(_an3Y, -0.24 * sc);
+          if (u <= 0) {
+            F.l0.copy(E);
+            F.hatL0 = true;
+          }
+        }
+        if (u > 0) {
+          const k = Math.min(1, u);
+          const bogen = 0.45 + 0.1 * F.l0.distanceTo(ziel);
+          E.copy(F.l0).lerp(ziel, k).addScaledVector(_an3Y, Math.sin(k * Math.PI) * bogen);
+        }
+        sag = 0.05;
+        break;
+      }
+      case 'warten':
+        E.copy(ziel);
+        E.y += Math.sin(t * 3.1) * 0.012 - (v.zuckt ? 0.03 : 0);
+        sag = 0.22;
+        break;
+      case 'biss':
+        E.copy(ziel);
+        E.y -= 0.05 + 0.03 * Math.sin(t * 16);
+        unter = Math.sin(t * 16) > -0.3;
+        sag = 0.06;
+        break;
+      case 'drill':
+        anDrillPunkt(e, v, _anD);
+        E.set(_anD.x * U3, surf + 0.01, _anD.y * U3);
+        unter = true;
+        sag = 0.12 * Math.pow(1 - (v.T || 0), 2);
+        break;
+      case 'fang': {
+        const ag = v.age;
+        fang = anFangVon(e, v);
+        const hang = 0.36 * sc;
+        pose = false;
+        sag = 0;
+        if (ag < 0.35) {
+          // aus dem Wasser im Bogen unter die Spitze
+          const k = an3Glatt(ag / 0.35);
+          E.copy(F.fa).lerp(_an3Q.copy(tip).addScaledVector(_an3Y, -hang), k).addScaledVector(_an3Y, Math.sin(k * Math.PI) * 0.35 * sc);
+        } else if (ag < AN3_HALT) {
+          // hängt und pendelt aus
+          const w = ag - 0.35;
+          const ph = 0.3 * Math.sin(w * 5.5) * Math.exp(-w * 1.6);
+          E.copy(tip).addScaledVector(_an3Y, -hang * Math.cos(ph)).addScaledVector(qs, hang * Math.sin(ph));
+        } else {
+          // ab in die Tasche (rechte Hüfte)
+          const k = an3Glatt((ag - AN3_HALT) / Math.max(0.05, ANGELN.fangZeit - AN3_HALT));
+          a.group.localToWorld(_an3Q.set(-0.26, 0.62, 0.06));
+          E.copy(tip).addScaledVector(_an3Y, -hang).lerp(_an3Q, k);
+          fk = 1 - k;
+          schnur = false;
+        }
+        break;
+      }
+      default: {
+        // weg: die Schnur fliegt zurück an die Spitze
+        const k = Math.min(1, v.age / 0.35);
+        E.copy(F.hatE ? F.E : ziel).lerp(tip, k);
+        if (k >= 1) schnur = pose = false;
+        sag = 0.05;
+      }
+    }
+    F.E.copy(E);
+    F.hatE = true;
     // Schnur: leicht durchhängende Kurve aus kurzen Stäben
-    const n = low ? 5 : 9;
-    const sag = v.ph === 'warten' ? 0.22 : v.ph === 'wurf' ? 0.05 : 0.03;
-    let lx = _an3t.x;
-    let ly = _an3t.y;
-    let lz = _an3t.z;
-    for (let i = 1; i <= n; i++) {
-      const u = i / n;
-      const x = _an3t.x + (px - _an3t.x) * u;
-      const z = _an3t.z + (pz - _an3t.z) * u;
-      const y = _an3t.y + (py - _an3t.y) * u - sag * 4 * u * (1 - u);
-      _an3a.set(lx, ly, lz);
-      _an3c.set(x, y, z);
-      const sg = fx3Take(h, 'segN');
-      fx3Segment(sg, _an3a, _an3c, 0.0065);
-      fx3Color(sg, '#f2efe4', 0.9);
-      lx = x;
-      ly = y;
-      lz = z;
+    if (schnur) {
+      const n = low ? 5 : 9;
+      let lx = tip.x;
+      let ly = tip.y;
+      let lz = tip.z;
+      for (let i = 1; i <= n; i++) {
+        const u = i / n;
+        const x = tip.x + (E.x - tip.x) * u;
+        const z = tip.z + (E.z - tip.z) * u;
+        const y = tip.y + (E.y - tip.y) * u - sag * 4 * u * (1 - u);
+        _an3a.set(lx, ly, lz);
+        _an3Q.set(x, y, z);
+        const sg = fx3Take(h, 'segN');
+        fx3Segment(sg, _an3a, _an3Q, 0.0065);
+        fx3Color(sg, '#f2efe4', 0.9);
+        lx = x;
+        ly = y;
+        lz = z;
+      }
     }
     if (v.g === GROUND.ICE) {
       const hole = fx3Take(h, 'ball');
@@ -1550,22 +2076,53 @@ function anFx3(h) {
       hole.quaternion.identity();
       fx3Color(hole, '#123a5a', 1);
     }
-    if (!unter) {
-      const lava = v.g === GROUND.LAVA;
+    const lava = v.g === GROUND.LAVA;
+    if (pose && !unter) {
       const b1 = fx3Take(h, 'ball');
-      b1.position.set(px, py + 0.025, pz);
+      b1.position.set(E.x, E.y + 0.025, E.z);
       b1.scale.set(0.05, 0.045, 0.05);
       b1.quaternion.identity();
       fx3Color(b1, lava ? '#ffb04a' : '#e0402a', 1);
       const b2 = fx3Take(h, 'ball');
-      b2.position.set(px, py - 0.005, pz);
+      b2.position.set(E.x, E.y - 0.005, E.z);
       b2.scale.set(0.048, 0.03, 0.048);
       b2.quaternion.identity();
       fx3Color(b2, lava ? '#3a3440' : '#f4f0e6', 1);
-    } else if (typeof n3Smoke === 'function') {
+    } else if (unter && typeof n3Smoke === 'function') {
       for (let k = 0; k < (low ? 1 : 3); k++) {
-        const a = t * 9 + k * 2.1;
-        n3Smoke(h, px + Math.cos(a) * 0.1, surf + 0.03, pz + Math.sin(a) * 0.1, 0.09, v.g === GROUND.LAVA ? '#ffc070' : '#f0faff', 0.75);
+        const an = t * 9 + k * 2.1;
+        n3Smoke(h, E.x + Math.cos(an) * 0.1, surf + 0.03, E.z + Math.sin(an) * 0.1, 0.09, lava ? '#ffc070' : '#f0faff', 0.75);
+      }
+    }
+    // Drill: der Schatten des Fangs zieht unter der Oberfläche (unter Eis nicht zu sehen)
+    if (v.ph === 'drill' && v.g !== GROUND.ICE) {
+      const fd = anFangVon(e, v);
+      const fisch = !fd || fd.art === 'fisch';
+      const dx = E.x - e.x * U3;
+      const dz = E.z - feetY(e) * U3;
+      const dl = Math.hypot(dx, dz) || 1;
+      const sh = fx3Take(h, 'ball');
+      sh.position.set(E.x + (dx / dl) * 0.16 * sc, surf + 0.008, E.z + (dz / dl) * 0.16 * sc);
+      sh.scale.set((fisch ? 0.1 : 0.15) * sc, 0.004, (fisch ? 0.3 : 0.19) * sc);
+      sh.quaternion.setFromAxisAngle(_an3Y, Math.atan2(dx, dz) + (fisch ? 0.38 * Math.sin(t * 11) : 0));
+      fx3Color(sh, lava ? '#2a1208' : '#0b1e2c', lava ? 0.5 : 0.34);
+    }
+    // Fang an der Schnur: zappelt (Fische), pendelt, tropft
+    if (fang && fk > 0.02) {
+      const fisch = fang.art === 'fisch';
+      const ag = v.age;
+      const S0 = (fisch ? 0.62 : 0.5) * sc * (0.35 + 0.65 * fk);
+      const o = anFangBild3(h, fang.id);
+      o.scale.set(S0, S0, 1);
+      const zap = fisch ? 0.38 * Math.sin(t * 17) * Math.max(0, 1 - ag / 1.0) : 0;
+      o.material.rotation = (fisch ? Math.PI / 2 : 0) + zap + (ag < AN3_HALT ? 0.12 * Math.sin(t * 4) : 0);
+      o.position.copy(E).addScaledVector(_an3Y, -S0 * 0.4);
+      if (typeof n3Smoke === 'function' && ag < 0.95) {
+        for (let k = 0; k < (low ? 1 : 3); k++) {
+          const ph = (t * 1.9 + k / 3) % 1;
+          n3Smoke(h, o.position.x + Math.sin(k * 2.4) * 0.07 * sc, o.position.y - S0 * 0.3 - ph * 0.55 * sc, o.position.z + Math.cos(k * 2.4) * 0.05 * sc,
+            0.045 * sc, lava ? '#ffc070' : '#d6efff', 0.8 * (1 - ph) * (1 - ag / 0.95));
+        }
       }
     }
   }
@@ -1580,12 +2137,12 @@ function anFx3(h) {
     const col = lava ? '#ffb04a' : s.g === GROUND.BOG ? '#b8c098' : s.g === GROUND.BLUTSEE ? '#d84a4a' : '#eef8ff';
     const n = Math.round((low ? 4 : 8) * Math.min(1.4, s.k));
     for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2 + s.x * 0.01;
-      const sp = 0.35 + ((k * 37) % 10) / 22;
+      const an = (k / n) * Math.PI * 2 + s.x * 0.01;
+      const spd = 0.35 + ((k * 37) % 10) / 22;
       const vy = 1.6 + ((k * 53) % 10) / 9;
       const y = surf + vy * age - 4.6 * age * age;
       if (y < surf - 0.05) continue;
-      n3Smoke(h, s.x * U3 + Math.cos(a) * sp * age, y, s.y * U3 + Math.sin(a) * sp * age, 0.055, col, 0.85 * (1 - age / 0.65));
+      n3Smoke(h, s.x * U3 + Math.cos(an) * spd * age, y, s.y * U3 + Math.sin(an) * spd * age, 0.055, col, 0.85 * (1 - age / 0.65));
     }
   }
 }
@@ -1601,7 +2158,7 @@ function anNetZustand() {
 }
 const AN_NETZ_BODEN = typeof GROUND !== 'undefined' ? new Set([GROUND.WATER, GROUND.BOG, GROUND.LAVA, GROUND.BLUTSEE, GROUND.ICE]) : new Set();
 // fremden Zustand prüfen: nur bekannte Phasen, Angelstufen, Böden; Lage in der Welt und nah bei der Figur
-function anNetIn(rp, a) {
+function anNetIn(rp, a, anf) {
   if (!Array.isArray(a) || a.length < 5) { rp.anV = null; return; }
   // nur Zahlen 1–6 (kein Zugriff über fremde Schlüssel wie „constructor“)
   const ph = Number.isInteger(a[0]) && a[0] > 0 && a[0] < AN_PH_NAME.length ? AN_PH_NAME[a[0]] : null;
@@ -1616,12 +2173,18 @@ function anNetIn(rp, a) {
   const P = Math.max(0, Math.min(100, Number(a[6]) || 0)) / 100;
   const old = rp.anV;
   if (!old || old.seq !== seq || old.ph !== ph) {
-    rp.anV = { ph, bx, by, tier, seq, g, T, P, t0: game.time, age: 0, tipX: NaN, tipY: NaN };
-    if (ph === 'biss' || ph === 'fang' || (ph === 'warten' && (!old || old.ph === 'wurf'))) anSpritzer(bx, by, g, ph === 'warten' ? 0.45 : 1);
+    // Drillpunkt (2D) und Bild am Haken über den Wechsel der Phase behalten
+    const gleich = old && old.seq === seq;
+    rp.anV = { ph, bx, by, tier, seq, g, T, P, t0: game.time, age: 0, tipX: NaN, tipY: NaN, dpx: gleich ? old.dpx : NaN, dpy: gleich ? old.dpy : NaN, dps: gleich ? old.dps : -1 };
+    if (ph === 'fang' && gleich && old.ph === 'drill') {
+      const dp = anDrillPunkt(rp, old, _anD);
+      anSpritzer(dp.x, dp.y, g, 1.2);
+    } else if (ph === 'biss' || ph === 'fang' || (ph === 'warten' && (!old || old.ph === 'wurf'))) anSpritzer(bx, by, g, ph === 'warten' ? 0.45 : 1);
   } else {
     old.T = T;
     old.P = P;
   }
+  rp.anV.fang = (ph === 'biss' || ph === 'drill' || ph === 'fang') && fangDef(anf) ? anf : null;
 }
 if (typeof netPlayerState === 'function') {
   const _anNetState = netPlayerState;
@@ -1630,7 +2193,11 @@ if (typeof netPlayerState === 'function') {
     const s = _anNetState.apply(this, arguments);
     try {
       const a = anNetZustand();
-      if (a && s) s.an = a;
+      if (a && s) {
+        s.an = a;
+        // was am Haken hängt (Schatten im Drill, Bild beim Fang)
+        if (AN.fisch && (AN.phase === 'drill' || AN.phase === 'fang')) s.anf = AN.fisch.id;
+      }
     } catch (err) { anFehler(err); }
     return s;
   };
@@ -1640,7 +2207,7 @@ if (typeof netApplyState === 'function') {
   // eslint-disable-next-line no-global-assign
   netApplyState = function (rp, s) {
     const r = _anNetApply.apply(this, arguments);
-    try { if (rp && s) anNetIn(rp, s.an); } catch (err) { anFehler(err); }
+    try { if (rp && s) anNetIn(rp, s.an, s.anf); } catch (err) { anFehler(err); }
     return r;
   };
 }
