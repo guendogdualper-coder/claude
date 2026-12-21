@@ -96,6 +96,30 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
 - Ein Lagerfeuer gibt es im Tal nicht (nur auf den Karten der Welt); „Lagerfeuer entzünden“ zeigt dort „Zu Hause kochst
   du an der Kochstelle neben dem Garten.“
 
+## Teil 4 (16.48): Besuch aus der Gruppe
+
+- **Einladen:** Wer in einer Gruppe ist, findet im Reiter „Zuhause“ die Karte „Besuch“ (gleich unter „Dein Zuhause“):
+  wer aus der Gruppe gerade im Kanal ist, und den Knopf „Gruppe einladen“. Wer nicht zu Hause ist, sieht „Nach Hause
+  und Gruppe einladen“ und geht dabei selbst hin (mit denselben Regeln wie „Nach Hause“). Höchstens alle 10 Sekunden
+  eine Einladung.
+- **Annehmen:** Die anderen sehen oben „*Name* lädt dich zu sich nach Hause ein. Mitkommen?“ mit „Annehmen“ und
+  „Ablehnen“ (20 Sekunden lang, wie Gruppeneinladungen). Wer annimmt, kommt vor das Tor im Tal des Gastgebers; der
+  Rückweg ist wie bei „Nach Hause“ die Stelle, an der man losging. Gäste brauchen keine Mindeststufe; nicht möglich ist
+  es wie sonst mitten im Kampf, in Arena, Turm, Risslauf und Duell. Lädt gerade eine Karte, wartet die Annahme kurz.
+- **Was Gäste sehen:** die Trophäen, den Rüstungsständer (die Puppe hat den Körper der Figur des Gastgebers und trägt
+  dessen Aussehen) und den Gemüsegarten des Gastgebers; die Pflanzen wachsen weiter. Die Anzeige oben links zeigt „Zu
+  Besuch bei *Name*“ und an Sockeln, Puppe und Beeten, was dort steht („Beet 2: Möhren – reif in 30 Min.“), aber keine
+  Knöpfe zum Säen oder Ernten – das kann nur der Gastgeber. Im Hausteich angeln und an der Kochstelle kochen geht auch
+  als Gast.
+- **Gastgeber:** sieht oben links „Zu Besuch: *Namen*“ und bekommt beim Ankommen eines Gastes die Meldung „Zuhause ·
+  *Name* ist bei dir zu Besuch.“ Sät oder erntet der Gastgeber, sehen die Gäste es gleich darauf.
+- **Ende des Besuchs:** durch das Tor im Süden oder mit „Verlassen“, zurück an den eigenen Rückweg. Wer nicht mehr mit
+  dem Gastgeber in einer Gruppe ist, geht nach 8 Sekunden von selbst zurück. Nach einem Neuladen mitten im Tal geht der
+  Besuch weiter, solange der Gastgeber in der Gruppe im Kanal ist.
+- **Erfolge:** „Zu Gast“ (ein Gruppenmitglied zu Hause besuchen) und „Offene Tür“ (Besuch aus der Gruppe empfangen), je
+  5 Punkte. Im Reiter stehen die Zähler „Besuch empfangen“ und „selbst zu Gast“. Dazu die Antwort „Kann ich meine
+  Gruppe zu mir nach Hause einladen?“ im Ratgeber und ein Ladebild-Tipp.
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
@@ -109,8 +133,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   als eigener Bereich (`mapAreaAt`).
 - **Hausteich:** `anGewaesser` (angeln.js) gibt außerhalb der Karten für Wasser in einem Tal das Gewässer `teich`
   zurück; die Arten stehen in `AN_FISCHE`.
-- **Spielstand:** `p.zuhause = { ret: { x, y }, tipp: 1, n, tro, st, beet, wahl, ernten }` (Rückweg, Hinweis gezeigt,
-  Heimkehren; Trophäen und Rüstungsständer seit Teil 2, Beete seit Teil 3), in `SAVE_FIELDS`. `zhState` bereinigt alles beim Lesen.
+- **Spielstand:** `p.zuhause = { ret: { x, y }, tipp: 1, n, tro, st, beet, wahl, ernten, gast, wirt }` (Rückweg, Hinweis
+  gezeigt, Heimkehren; Trophäen und Rüstungsständer seit Teil 2, Beete seit Teil 3, Besuche seit Teil 4), in `SAVE_FIELDS`. `zhState` bereinigt alles beim Lesen.
 - **Tod im Tal** (dort gibt es keine Monster): Wiederbeleben am Rückweg (`villageSpawn`).
 
 ### Technik Teil 2
@@ -132,7 +156,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   Bart. Die Ausrüstung kommt aus `p.zuhause.st = { k: { Platz: Garderoben-Schlüssel }, at }` über `gdLies`/`gdTeil`
   (garderobe.js). 3D über `V3.extra` mit stehender Zeit, 2D über `collectScene`/`drawPlayer`, ohne `drawLabel`. Der
   Holzfuß ist das Prop `zhpuppe`.
-- **Aktualisieren:** `zhShowUpdate` (viermal je Sekunde aus `zhTick`, nur im eigenen Tal, neu gebaut nur bei
+- **Aktualisieren:** `zhShowUpdate` (viermal je Sekunde aus `zhTick`, nur im eigenen Tal – seit Teil 4 auch zu Besuch,
+  dann mit dem Stand des Gastgebers –, neu gebaut nur bei
   Änderung von Trophäen, Puppe, Klasse, Weg oder Aussehen).
 
 ### Technik Teil 3
@@ -159,6 +184,32 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   Wert von „Feinschmecker“ (`ERFOLG_BY_ID.kochrezepte.val`) lässt `garten` und `ruf` aus. `kochFeuer` ist umhüllt:
   im Tal (außerhalb der Karten) nur der Hinweis auf die Kochstelle.
 
+### Technik Teil 4
+
+- **Nachrichten** über `netSocial` (über den Host weitergereicht); `onSocial` ist für `/^zh[bfd]$/` umhüllt
+  (`zhOnSocial`): nur von Mitgliedern der eigenen Gruppe (`inMyParty`), Absender aus der Verbindung (`netSenderName`),
+  nicht von Blockierten (`isBlocked`).
+  - `zhb` Einladung (Gastgeber → Mitglied; nur von Figuren ab Stufe 10, je Gastgeber eine offene Einladung),
+  - `zhf` Bitte um den Stand (Gast → Gastgeber; beim Ankommen und alle 4 s, bis der Stand da ist),
+  - `zhd` Stand (Gastgeber → Gast): `{ tro: [Monsterart oder '' je Sockel], st: { Platz: Schlüssel } oder 0,
+    beet: [[Saatgut, Restzeit in s] oder 0 je Beet] }` – Restzeit statt Zeitpunkt, damit eine falsch gehende Uhr
+    nicht stört.
+- **Prüfung beim Gast** (`zhStandBekommen`): nur vom Gastgeber des laufenden Besuchs; Trophäen nur Endbosse aus
+  `RAID_BOSSES`/`RAID_BOSSES_SCHATTEN` (höchstens neun), Puppe nur Schlüssel, die `gdLies` für genau diesen Platz
+  annimmt, Beete nur bekanntes Saatgut (eigene Eigenschaft von `ZH.saatBy`) mit Restzeit zwischen 0 und der
+  Wachstumszeit.
+- **Gastgeber** (`zh.gaeste`: Name → pid, Zeitpunkt der Bitte, letzte Antwort, Kennung): `zhGastBittet` antwortet
+  sofort (höchstens alle 1,5 s), `zhBesuchTick` schickt jede Sekunde neu, wenn sich die Kennung (Trophäen, Schlüssel,
+  Saatgut und Zeitpunkt der Saat) geändert hat, sonst alle 30 s. Ein Gast fällt aus der Liste, wenn er nicht mehr im
+  Kanal oder in der Gruppe ist oder 10 s nach der Bitte nicht mehr im Tal steht; höchstens acht Gäste.
+- **Gast** (`zh.besuch = { name, s, pid, dat, body, ask, aus }`): `zhQuelle(p, B)` liefert `zhShowUpdate`, `zhNahe` und
+  `zhBeetNahe` den Stand des Gastgebers statt des eigenen; die Puppe (`zhPuppeFig(body, stk, s)`) bekommt Klasse, Weg,
+  Stufe und Aussehen der Figur des Gastgebers, wie sie im Kanal ankommt (`zhKoerper`). `zhBlock(p, true)` prüft ohne
+  Mindeststufe, `zhLeave` beendet den Besuch; nach dem Neuladen findet `zhBesuchTick` den Gastgeber über `zhSlotOf`
+  der Gruppenmitglieder im Kanal.
+- **Prüfung im Spiel** ohne zweiten Spieler: `net.mode` auf `host` ohne Verbindungen, eine Mitspielerin als Eintrag in
+  `net.players`, `netSocial` abgefangen, Nachrichten direkt über `onSocial` (3D und 2D).
+
 ## Die vier Teile
 
 | Teil | Inhalt | Stand |
@@ -166,4 +217,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
 | 1 | Tal mit Haus, Garten und Hausteich | 16.45 |
 | 2 | Trophäen der besiegten Endbosse als kleine Statuen auf Sockeln; Rüstungsständer mit einem gespeicherten Aussehen der eigenen Figur | 16.46 |
 | 3 | Garten: Beete bepflanzen, Kräuter und Gemüse wachsen in echter Zeit (auch offline), Ernte für das Kochen | 16.47 |
-| 4 | Besuch: Gruppenmitglieder kommen mit ins eigene Tal; der Besitzer schickt Trophäen, Ständer und Garten mit | offen |
+| 4 | Besuch: Gruppenmitglieder kommen ins eigene Tal; der Gastgeber schickt Trophäen, Ständer und Garten mit | 16.48 |

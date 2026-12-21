@@ -11,8 +11,10 @@
 //   kommt trotzdem jede an ihren eigenen Rückweg zurück.
 // - Gebaut wird beim Erzeugen der Welt (zhBuild über generateWorld), wie die Hallen der Turnierarena und die
 //   Gildenhallen: alle Täler sehen gleich aus. Was jeder selbst hineinstellt, zeigt nur das eigene Tal: seit 16.46
-//   (Teil 2) Trophäen und Rüstungsständer, seit 16.47 (Teil 3) der Gemüsegarten mit sechs Hochbeeten (unten).
-// - Spielstand: p.zuhause = { ret: { x, y } (Rückweg), tipp: 1 (Hinweis gezeigt), n: Heimkehren, tro, st (Teil 2), beet, wahl, ernten (Teil 3) }.
+//   (Teil 2) Trophäen und Rüstungsständer, seit 16.47 (Teil 3) der Gemüsegarten mit sechs Hochbeeten; seit 16.48
+//   (Teil 4) sehen das auch Gäste aus der eigenen Gruppe, die man zu sich einlädt (unten).
+// - Spielstand: p.zuhause = { ret: { x, y } (Rückweg), tipp: 1 (Hinweis gezeigt), n: Heimkehren, tro, st (Teil 2), beet, wahl, ernten (Teil 3),
+//   gast, wirt (Teil 4) }.
 
 const ZH = {
   minLevel: 10,
@@ -248,6 +250,9 @@ function zhState(p) {
   if (Z.st != null && !(typeof Z.st === 'object' && Z.st.k && typeof Z.st.k === 'object' && !Array.isArray(Z.st.k))) Z.st = null;
   // Teil 3: Beete (zhBeetPruefen)
   if (ZH.saatBy) zhBeetPruefen(Z);
+  // Teil 4: Besuche gemacht (gast) und empfangen (wirt)
+  Z.gast = Number.isInteger(Z.gast) && Z.gast >= 0 ? Math.min(Z.gast, 1e9) : 0;
+  Z.wirt = Number.isInteger(Z.wirt) && Z.wirt >= 0 ? Math.min(Z.wirt, 1e9) : 0;
   return Z;
 }
 // Rückweg: dorthin, wo man losging, sonst in die Stadt der eigenen Seite
@@ -266,9 +271,10 @@ villageSpawn = function (p) {
   return _zhVillageSpawn(p);
 };
 const zhDrin = (p) => !!p && zhSlotAt(p.x, p.y) >= 0;
-function zhBlock(p) {
+// Warum es gerade nicht nach Hause geht (gast: zu Besuch bei jemandem, dann ohne Mindeststufe), sonst ''
+function zhBlock(p, gast) {
   if (!p) return 'Einen Moment …';
-  if (p.level < ZH.minLevel) return `Dein Zuhause wartet ab Stufe ${ZH.minLevel} auf dich.`;
+  if (!gast && p.level < ZH.minLevel) return `Dein Zuhause wartet ab Stufe ${ZH.minLevel} auf dich.`;
   if (p.dead) return 'Erst wieder auf die Beine kommen.';
   if (game.pvpMatch) return 'Nicht während eines Kampfes in der Turnierarena.';
   if (game.arenaRun) return 'Nicht während eines Laufs in der Arena.';
@@ -321,12 +327,13 @@ function zhLeave() {
   if (!p || p.dead || zhSlotAt(p.x, p.y) < 0) return false;
   const at = zhReturnSpot(p);
   if (p.zuhause) p.zuhause.ret = null;
+  zh.besuch = null;
   zhWarp(at);
   return true;
 }
 
 // --- Anzeige im Tal (oben links unter der Figur): Name und „Verlassen“ -------------------------------------------------
-const zh = { el: null, key: '', portalT: 0, placeAt: 0, css: false };
+const zh = { el: null, key: '', portalT: 0, placeAt: 0, css: false, besuch: null, gaeste: new Map(), einl: new Map(), einlAt: 0 };
 function zhCss() {
   if (zh.css) return;
   zh.css = true;
@@ -346,7 +353,8 @@ function zhCss() {
     '.zh-seite .zh-knopf{margin:6px 0 2px;font-size:14px;padding:7px 16px}' +
     '.zh-seite .zh-zweit{background:linear-gradient(180deg,#e8e0cc,#bfb49a);border-color:#6a6250}' +
     '.zh-seite .zh-liste{list-style:none;margin:6px 0 0;padding:0;columns:2;column-gap:14px;font-size:13px}' +
-    '.zh-seite .zh-liste li{margin:2px 0;break-inside:avoid}.zh-seite .zh-ja{color:#ffe6a0}.zh-seite .zh-nein{opacity:.6}';
+    '.zh-seite .zh-liste li{margin:2px 0;break-inside:avoid}.zh-seite .zh-ja{color:#ffe6a0}.zh-seite .zh-nein{opacity:.6}' +
+    '#zhHud .zh-g{color:#d8f0a8;font-size:12px;margin-top:2px}';
   document.head.appendChild(st);
 }
 function zhHudPlace(el) {
@@ -391,18 +399,23 @@ function zhHud() {
     });
     document.body.appendChild(zh.el);
   }
-  const own = zhSlotOf(p.name) === s;
-  // Teil 3: am Beet säen oder ernten
-  const beet = own && ZH.beete ? zhBeetNahe(p, s) : null;
-  const near = beet ? beet.t : own ? zhNahe(p, s) : '';
-  const wahl = beet && beet.act === 'saeen' ? ZH.saatBy[zhState(p).wahl] : null;
-  const key = [s, own, near, beet ? beet.act + beet.i : '', wahl ? wahl.id : ''].join('|');
+  // Teil 4: zu Besuch bei einem Gruppenmitglied (dessen Trophäen, Puppe und Garten, nur zum Anschauen)
+  const B = zhBesuchHier(p, s);
+  const own = !B && zhSlotOf(p.name) === s;
+  // Teil 3: am Beet säen oder ernten (Gäste sehen nur, wie weit es ist)
+  const beet = ZH.beete && (own || (B && B.dat)) ? zhBeetNahe(p, s, B) : null;
+  const near = beet ? beet.t : own || B ? zhNahe(p, s, B) : '';
+  const wahl = own && beet && beet.act === 'saeen' ? ZH.saatBy[zhState(p).wahl] : null;
+  const gaeste = own ? [...zh.gaeste.keys()] : [];
+  const key = [s, own, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id : '', gaeste.join(',')].join('|');
   if (key !== zh.key) {
     zh.key = key;
     const knopf = beet && beet.act === 'ernten' ? `<button type="button" data-zh="ernten" data-i="${beet.i}">Ernten</button>`
       : wahl ? `<button type="button" data-zh="saeen" data-i="${beet.i}">${zhEsc(wahl.name)} säen · ${wahl.kauf} Gold</button><button type="button" data-zh="garten">Saatgut</button>` : '';
-    zh.el.innerHTML = `<div class="zh-t">${own ? 'Dein Zuhause' : 'Ein stilles Tal'}</div>` +
-      `<div class="zh-l">${near ? zhEsc(near) : own ? 'Haus, Garten und Hausteich' : 'Hier wohnt jemand anderes'}</div>` +
+    const titel = own ? 'Dein Zuhause' : B ? `Zu Besuch bei ${zhEsc(B.name)}` : 'Ein stilles Tal';
+    const zeile = near ? zhEsc(near) : own ? 'Haus, Garten und Hausteich' : B ? 'Trophäen, Garten und Hausteich' : 'Hier wohnt jemand anderes';
+    zh.el.innerHTML = `<div class="zh-t">${titel}</div><div class="zh-l">${zeile}</div>` +
+      (gaeste.length ? `<div class="zh-l zh-g">Zu Besuch: ${gaeste.map(zhEsc).join(', ')}</div>` : '') +
       `<div class="zh-b">${knopf}<button type="button" data-zh="raus">Verlassen</button></div>`;
     zh.placeAt = 0;
   }
@@ -428,6 +441,7 @@ function zhTick() {
     zhMsg('Neu · Dein eigenes Zuhause · Charakterfenster → Zuhause');
   }
   if (ZH.beete) zhGartenTick();
+  zhBesuchTick();
   const s = zhSlotAt(p.x, p.y);
   if (s >= 0 && !p.dead) {
     const t = zhSpot(s, 'portal');
@@ -444,21 +458,20 @@ function zhTick() {
   zhHud();
 }
 // Was steht in der Nähe? Ein Sockel (mit oder ohne Trophäe) oder die Puppe – für die Anzeige oben links
-function zhNahe(p, s) {
-  const bosse = zhBosse();
-  const tro = zhTro(p);
+// (B: zu Besuch, dann aus dem Stand des Gastgebers)
+function zhNahe(p, s, B) {
+  const Q = zhQuelle(p, B);
   let best = '';
   let bd = 1.6 * TILE;
   zhSockel(s).forEach((k, i) => {
     const d = hyp(p.x - k.x, feetY(p) - k.y);
-    if (d < bd && bosse[i]) {
-      bd = d;
-      const n = MONSTER_TYPES[bosse[i]].name;
-      best = tro.includes(bosse[i]) ? `Trophäe: ${n}` : `Leerer Sockel – wartet auf ${n}`;
-    }
+    if (d >= bd || i >= Q.tro.length) return;
+    bd = d;
+    if (Q.tro[i]) best = `Trophäe: ${MONSTER_TYPES[Q.tro[i]].name}`;
+    else best = Q.warte ? `Leerer Sockel – wartet auf ${MONSTER_TYPES[Q.warte[i]].name}` : 'Leerer Sockel';
   });
   const pa = zhPuppeAt(s);
-  if (hyp(p.x - pa.x, feetY(p) - pa.y) < Math.min(bd, 1.6 * TILE)) best = 'Rüstungsständer – Aussehen im Reiter „Zuhause“';
+  if (hyp(p.x - pa.x, feetY(p) - pa.y) < Math.min(bd, 1.6 * TILE)) best = B ? `Rüstungsständer von ${B.name}` : 'Rüstungsständer – Aussehen im Reiter „Zuhause“';
   return best;
 }
 setInterval(() => { try { zhTick(); } catch (err) { /* nächster Takt */ } }, 250);
@@ -485,12 +498,13 @@ function zhSeiteHtml(p) {
     'ein Teich, in dem Fische beißen, die es nirgends sonst gibt.</p>' +
     fische +
     `<p class="zh-zeile"><span>Heimkehren</span> <b>${Z.n}</b></p>` +
+    (drin && zh.besuch ? `<p class="zh-zeile"><span>Gerade zu Besuch bei</span> <b>${zhEsc(zh.besuch.name)}</b></p>` : '') +
     (drin ? '<button type="button" class="zh-knopf" data-zh="raus">Zurück nach draußen</button>'
       : `<button type="button" class="zh-knopf" data-zh="heim"${why ? ' disabled' : ''}>Nach Hause</button>`) +
     (why && !drin ? `<p class="hint-text">${zhEsc(why)}</p>` : '') +
     '<p class="hint-text">Nach Hause kommst du von überall – nur nicht mitten im Kampf, in der Arena, im Turm, im Risslauf oder ' +
     'im Duell. Zurück geht es durch das Tor im Süden oder mit „Verlassen“, genau dorthin, wo du losgegangen bist.</p>' +
-    '</section>' + (ZH.beete ? zhGartenHtml(p) : '') + zhTroHtml(p) + zhStandHtml(p) + '</div>';
+    '</section>' + zhBesuchHtml(p) + (ZH.beete ? zhGartenHtml(p) : '') + zhTroHtml(p) + zhStandHtml(p) + '</div>';
 }
 function zhTroHtml(p) {
   const bosse = zhBosse();
@@ -526,7 +540,12 @@ function zhSeiteBind(root) {
     else if (b.dataset.zh === 'raus') zhLeave();
     else if (b.dataset.zh === 'anziehen') zhStandAnziehen();
     else if (b.dataset.zh === 'leeren') zhStandLeeren();
-    else if (ZH.beete && zhGartenKlick(b)) {
+    else if (b.dataset.zh === 'einladen') {
+      // wer nicht zu Hause war, ist jetzt dort (das Fenster ist dabei zugegangen)
+      zhEinladen();
+      if (typeof ui !== 'undefined' && ui.renderCharPanel && !$('panelChar').hidden) ui.renderCharPanel();
+      return;
+    } else if (ZH.beete && zhGartenKlick(b)) {
       zh.key = '';
       if (typeof ui !== 'undefined' && ui.renderCharPanel) ui.renderCharPanel();
       return;
@@ -547,8 +566,9 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       '„Zuhause“ mit <b>Nach Hause</b> – von überall, nur nicht mitten im Kampf, in der Arena, im Turm, im Risslauf oder im Duell. ' +
       'Zurück geht es durch das Tor im Süden oder mit „Verlassen“, genau an die Stelle, an der du losgegangen bist. ' +
       'Im <b>Trophäenhof</b> steht für jeden besiegten Endboss eine Bronzestatue, im Haus trägt der <b>Rüstungsständer</b> ' +
-      'das Aussehen, das du ihm im Reiter „Zuhause“ anziehst, und im <b>Gemüsegarten</b> wachsen Zutaten fürs Kochen.',
-    k: 'zuhause haus heim tal eigenes garten teich hausteich nach hause wohnen trophäe trophäen statue rüstungsständer puppe gemüsegarten beete'
+      'das Aussehen, das du ihm im Reiter „Zuhause“ anziehst, und im <b>Gemüsegarten</b> wachsen Zutaten fürs Kochen. ' +
+      'Bist du in einer Gruppe, lädst du die anderen dort mit <b>Gruppe einladen</b> zu dir ein.',
+    k: 'zuhause haus heim tal eigenes garten teich hausteich nach hause wohnen trophäe trophäen statue rüstungsständer puppe gemüsegarten beete besuch einladen'
   });
 }
 if (typeof MAPLOAD_TIPPS !== 'undefined') {
@@ -649,20 +669,20 @@ function zhStandLeeren() {
   zhMsg('Rüstungsständer · Die Puppe ist wieder leer.');
   saveGame();
 }
-// Die Puppe als Spielerfigur ohne Gesicht (look.puppe): Klasse, Weg und Körper der Figur, Ausrüstung aus den Schlüsseln
-function zhPuppeFig(p, s) {
-  const Z = zhState(p);
+// Die Puppe als Spielerfigur ohne Gesicht (look.puppe): Klasse, Weg und Körper der Figur body (beim Besuch die des
+// Gastgebers), Ausrüstung aus den Schlüsseln stk ({ Platz: Schlüssel } oder null)
+function zhPuppeFig(body, stk, s) {
   const at = zhPuppeAt(s);
   const eq = {};
-  if (Z.st && Z.st.k && zhGdOk()) {
+  if (stk && zhGdOk()) {
     for (const sl of GD_SLOTS) {
-      const L = gdLies(Z.st.k[sl]);
+      const L = gdLies(stk[sl]);
       if (L && L.s === sl) eq[sl] = gdTeil(L);
     }
   }
-  const look = Object.assign({}, p.look || {}, { hair: 5, bart: 0, mark: 0, helm: 1, puppe: 1 });
+  const look = Object.assign({}, body.look || {}, { hair: 5, bart: 0, mark: 0, helm: 1, puppe: 1 });
   return {
-    remote: true, zhPuppe: true, peerId: 'zh-puppe', name: '', classId: p.classId, path: p.path, level: p.level, look, equipment: eq,
+    remote: true, zhPuppe: true, peerId: 'zh-puppe', name: '', classId: body.classId, path: body.path, level: body.level, look, equipment: eq,
     buffs: [], x: at.x, y: at.y - 11 * 0.8, tx: at.x, ty: at.y, r: 11, facing: { x: 0, y: 1 }, moving: false, hp: 1, maxHp: 1, dead: false,
     swing: 0, swingDur: 0.3, swingKind: 'combo', combo: 0, spin: 0, riding: false, horseTier: 1, seq: 0, say: '', sayUntil: 0, guild: '', gs: 0, rk: 0
   };
@@ -673,26 +693,26 @@ function zhPuppeFig(p, s) {
 function zhShowUpdate() {
   const p = game.player;
   const s = p && game.running && !p.dead ? zhSlotAt(p.x, p.y) : -1;
-  if (s < 0 || zhSlotOf(p.name) !== s) {
+  // Teil 4: zu Besuch zeigt das Tal, was der Gastgeber geschickt hat
+  const B = s >= 0 ? zhBesuchHier(p, s) : null;
+  if (s < 0 || (!B && zhSlotOf(p.name) !== s)) {
     zh.show = null;
     zh.showKey = '';
     return;
   }
-  const Z = zhState(p);
-  const bosse = zhBosse();
-  const tro = zhTro(p);
+  const Q = zhQuelle(p, B);
   // Teil 3: je Beet Saatgut und Stufe
   const now = Date.now();
-  const beete = ZH.beete ? Z.beet.map((b) => (b ? b.c + ':' + zhBeetStand(b, now).stufe : '')) : [];
-  const key = [s, bosse.join(','), tro.join(','), JSON.stringify(Z.st || null), p.classId, p.path, JSON.stringify(p.look || {}), beete.join(',')].join('|');
+  const beete = ZH.beete ? Q.beet.map((b) => (b ? b.c + ':' + zhBeetStand(b, now).stufe : '')) : [];
+  const key = [s, B ? B.name : '', Q.tro.join(','), JSON.stringify(Q.st || null), Q.body.classId, Q.body.path, JSON.stringify(Q.body.look || {}), beete.join(',')].join('|');
   if (key === zh.showKey && zh.show) return;
   zh.showKey = key;
   const sock = zhSockel(s);
   const items = [];
   const ex3 = [];
-  bosse.forEach((id, i) => {
-    if (!tro.includes(id)) return;
+  Q.tro.forEach((id, i) => {
     const k = sock[i];
+    if (!id || !k) return;
     items.push({ worldObj: 'zhtro', typeId: id, x: k.x, y: k.y + 1 });
     ex3.push({ zhTro: id, x: k.x, y: k.y, rot: k.rot, r: 11 });
   });
@@ -703,7 +723,7 @@ function zhShowUpdate() {
     items.push({ worldObj: 'zhpfl', pfl, x: B.x, y: B.y + 1, y0: B.y - 2 });
     ex3.push({ zhPfl: pfl, x: B.x, y: B.y, r: 11 });
   });
-  const fig = zhPuppeFig(p, s);
+  const fig = zhPuppeFig(Q.body, Q.st, s);
   ex3.push(fig);
   zh.show = { s, items, fig, ex3 };
 }
@@ -1083,8 +1103,8 @@ function zhAllesSaeen(cid) {
   return n > 1 ? `Gesät · ${c.name} in ${n} Beeten – reif in ${zhDauerText(c.min * 60000)}` : last;
 }
 // Am Beet: welches ist nah, und was ist zu tun (für die Anzeige oben links)
-function zhBeetNahe(p, s) {
-  const Z = zhState(p);
+function zhBeetNahe(p, s, B) {
+  const beet = B ? (B.dat ? B.dat.beet : []) : zhState(p).beet;
   const fy = feetY(p);
   let best = -1;
   let bd = 1e9;
@@ -1096,10 +1116,10 @@ function zhBeetNahe(p, s) {
     if (d < bd) { bd = d; best = i; }
   }
   if (best < 0 || bd > 0.9 * TILE) return null;
-  const b = Z.beet[best];
-  if (!b) return { i: best, t: `Beet ${best + 1} ist frei`, act: 'saeen' };
+  const b = beet[best];
+  if (!b) return { i: best, t: `Beet ${best + 1} ist frei`, act: B ? '' : 'saeen' };
   const S = zhBeetStand(b);
-  if (S.reif) return { i: best, t: `Beet ${best + 1}: ${S.c.name} sind reif`, act: 'ernten' };
+  if (S.reif) return { i: best, t: `Beet ${best + 1}: ${S.c.name} sind reif`, act: B ? '' : 'ernten' };
   return { i: best, t: `Beet ${best + 1}: ${S.c.name} – reif in ${zhDauerText(S.rest)}`, act: '' };
 }
 // Reiter „Zuhause“ öffnen und zum Garten blättern
@@ -1124,7 +1144,7 @@ if (typeof kochFeuer === 'function') {
   kochFeuer = function () {
     const p = game.player;
     if (p && zhDrin(p) && !(typeof mapOfTile === 'function' && mapOfTile(Math.floor(p.x / TILE), Math.floor(p.y / TILE)))) {
-      if (typeof addText === 'function') addText(p.x, feetY(p) - 70, 'Zu Hause kochst du an der Kochstelle neben dem Garten.', 'info');
+      if (typeof addText === 'function') addText(p.x, feetY(p) - 70, `${zh.besuch ? 'Hier' : 'Zu Hause'} kochst du an der Kochstelle neben dem Garten.`, 'info');
       return false;
     }
     return _zhKochFeuer.apply(this, arguments);
@@ -1492,4 +1512,353 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
 }
 if (typeof MAPLOAD_TIPPS !== 'undefined') {
   MAPLOAD_TIPPS.push(['', () => 'Im Gemüsegarten deines Zuhauses wächst alles weiter, auch wenn du gerade nicht spielst.', ZH.minLevel]);
+}
+
+// === Teil 4 (seit 16.48): Besuch aus der eigenen Gruppe =================================================================
+// Wer in einer Gruppe ist, lädt die Mitglieder im Kanal zu sich nach Hause ein (Reiter „Zuhause“ → „Gruppe einladen“;
+// wer nicht schon zu Hause ist, geht dabei selbst hin). Die anderen bekommen eine Einladung; wer annimmt, kommt ins Tal
+// des Gastgebers – wie bei „Nach Hause“ mit eigenem Rückweg, aber ohne Mindeststufe. Dort zeigt das Tal, was der
+// Gastgeber mitschickt: Trophäen, Rüstungsständer (mit dessen Figur als Körper) und Gemüsegarten. Gäste dürfen schauen,
+// im Hausteich angeln und an der Kochstelle kochen; säen und ernten kann nur der Gastgeber. Wer nicht mehr in derselben
+// Gruppe ist, geht nach kurzer Zeit zurück.
+// Nachrichten (netSocial, nur zwischen Mitgliedern derselben Gruppe; Absender aus der Verbindung, netSenderName):
+//   zhb  Einladung (Gastgeber → Mitglied)
+//   zhf  Bitte um den Stand (Gast → Gastgeber; beim Ankommen und bis der Stand da ist)
+//   zhd  Stand (Gastgeber → Gast): { tro: [Monsterart oder '' je Sockel], st: { Platz: Garderoben-Schlüssel } oder 0,
+//        beet: [[Saatgut, Restzeit in s] oder 0 je Beet] } – beim Gast geprüft (nur Endbosse, gültige Schlüssel und
+//        Saaten). Neu geschickt, sobald sich beim Gastgeber etwas ändert, sonst alle 30 s.
+// zh.besuch = { name, s, pid, dat, body, ask, aus } beim Gast; zh.gaeste = Map(Name → { pid, at, ans, sig }) beim
+// Gastgeber: wer um den Stand gebeten hat und noch im Tal ist.
+// Zeiten in ms: warte (Gast fragt erneut, solange kein Stand da ist), neu (Stand spätestens wieder), frist (so lange
+// zählt ein Gast auch ohne Position im Tal), gruppe (so lange bleibt ein Gast nach dem Ende der Gruppe), einladen
+// (Abstand zwischen zwei Einladungen).
+ZH.besuch = { warte: 4000, neu: 30000, frist: 10000, gruppe: 8000, einladen: 10000 };
+
+// Mitglieder der eigenen Gruppe im Kanal (ohne einen selbst)
+function zhGruppeOnline() {
+  const p = game.player;
+  const party = game.party;
+  if (!p || !party || !Array.isArray(party.members) || typeof netOnline !== 'function' || !netOnline() || typeof onlinePlayer !== 'function') return [];
+  const out = [];
+  for (const n of party.members) {
+    if (n === p.name) continue;
+    const on = onlinePlayer(n);
+    if (on) out.push({ name: n, pid: on.pid, rp: on.rp });
+  }
+  return out;
+}
+const zhInGruppe = (name) => typeof inMyParty === 'function' && inMyParty(name);
+// Zu Besuch in diesem Tal? (zh.besuch, sonst null)
+function zhBesuchHier(p, s) {
+  const B = zh.besuch;
+  return B && p && s >= 0 && B.s === s ? B : null;
+}
+// Körper der Puppe beim Besuch: die Figur des Gastgebers, wie sie im Kanal ankommt (dort schon geprüft, netz.js)
+function zhKoerper(rp, alt) {
+  if (!rp) return alt || { classId: 'krieger', path: null, level: 1, look: {} };
+  return {
+    classId: typeof CLASSES !== 'undefined' && CLASSES[rp.classId] ? rp.classId : 'krieger',
+    path: rp.path ?? null, level: rp.level || 1, look: rp.look && typeof rp.look === 'object' ? rp.look : {}
+  };
+}
+// Was im Tal steht: das eigene (Spielstand) oder beim Besuch (B) das, was der Gastgeber geschickt hat.
+// tro: je Sockel Monsterart oder '', warte: je Sockel der Boss, auf den er wartet (nur das eigene), st: Schlüssel der
+// Puppe oder null, beet: je Beet { c, t } oder null, body: Figur für die Puppe
+function zhQuelle(p, B) {
+  if (B) {
+    const D = B.dat;
+    return { tro: D ? D.tro : [], warte: null, st: D ? D.st : null, beet: D ? D.beet : [], body: B.body };
+  }
+  const Z = zhState(p);
+  const bosse = zhBosse();
+  const tro = zhTro(p);
+  return { tro: bosse.map((id) => (tro.includes(id) ? id : '')), warte: bosse, st: Z.st ? Z.st.k : null, beet: ZH.beete ? Z.beet : [], body: p };
+}
+
+// --- Gastgeber ---------------------------------------------------------------------------------------------------------
+// Stand für Gäste (zhd) und eine Kennung ohne die weiterlaufenden Restzeiten (neu schicken nur bei Änderungen)
+function zhBesuchStand(p) {
+  const Q = zhQuelle(p, null);
+  const now = Date.now();
+  const st = Q.st ? Object.assign({}, Q.st) : 0;
+  return {
+    d: { k: 'zhd', tro: Q.tro, st, beet: Q.beet.map((b) => (b ? [b.c, Math.round(zhBeetStand(b, now).rest / 1000)] : 0)) },
+    sig: JSON.stringify([Q.tro, st, Q.beet.map((b) => (b ? b.c + ':' + b.t : 0))])
+  };
+}
+function zhStandSenden(g, S) {
+  S = S || zhBesuchStand(game.player);
+  netSocial(g.pid, S.d);
+  g.sig = S.sig;
+  g.ans = Date.now();
+}
+// Einladen: selbst nach Hause (wenn nötig) und allen aus der Gruppe im Kanal eine Einladung schicken
+function zhEinladen() {
+  const p = game.player;
+  if (!p) return false;
+  const mit = zhGruppeOnline();
+  if (!mit.length) {
+    zhMsg('Gerade ist niemand aus deiner Gruppe im Kanal.', 'warn');
+    return false;
+  }
+  const now = Date.now();
+  if (now - zh.einlAt < ZH.besuch.einladen) {
+    zhMsg('Die Einladung ist gerade erst unterwegs.', 'warn');
+    return false;
+  }
+  // wer selbst irgendwo zu Gast ist, geht zuerst nach Hause
+  if (zh.besuch) {
+    zh.besuch = null;
+    zh.showKey = '';
+  }
+  if (zhSlotAt(p.x, p.y) !== zhSlotOf(p.name) && !zhEnter()) return false;
+  zh.einlAt = now;
+  for (const m of mit) netSocial(m.pid, { k: 'zhb' });
+  zhMsg(`Zuhause · Einladung an ${mit.map((m) => m.name).join(', ')} geschickt.`, 'level');
+  return true;
+}
+// Ein Gast bittet um den Stand (beim Ankommen): merken, zählen und gleich schicken
+function zhGastBittet(pid, name) {
+  const p = game.player;
+  if (p.level < ZH.minLevel) return;
+  const now = Date.now();
+  let g = zh.gaeste.get(name);
+  if (g && now - g.ans < 1500) return;
+  if (!g) {
+    if (zh.gaeste.size >= 8) return;
+    g = { pid, at: now, ans: 0, sig: '' };
+    zh.gaeste.set(name, g);
+    zhState(p).wirt++;
+    zhMsg(`Zuhause · ${name} ist bei dir zu Besuch.`, 'level');
+    zh.key = '';
+  }
+  g.pid = pid;
+  zhStandSenden(g);
+}
+
+// --- Gast --------------------------------------------------------------------------------------------------------------
+function zhEinladungBekommen(pid, name) {
+  const p = game.player;
+  const on = onlinePlayer(name);
+  if (!on || (on.rp.level || 1) < ZH.minLevel) return;
+  const now = Date.now();
+  // je Gastgeber höchstens eine offene Einladung (sie läuft nach 20 s ab, inviteToast)
+  const alt = zh.einl.get(name);
+  if (alt && now - alt < 21000) return;
+  if (zh.besuch && zh.besuch.name === name && zhSlotAt(p.x, p.y) === zh.besuch.s) return;
+  zh.einl.set(name, now);
+  const zu = () => zh.einl.delete(name);
+  // angenommen, während eine Karte lädt: kurz warten statt „Einen Moment …“
+  const los = (n) => {
+    if (typeof MAPLOAD !== 'undefined' && MAPLOAD.on && n < 40) setTimeout(() => los(n + 1), 250);
+    else zhBesuchen(name);
+  };
+  if (typeof inviteToast === 'function') {
+    inviteToast(`<b>${zhEsc(name)}</b> lädt dich zu sich nach Hause ein. Mitkommen?`, () => {
+      zu();
+      los(0);
+    }, zu);
+  }
+  zhMsg(`${name} lädt dich zu sich nach Hause ein.`, 'level');
+}
+// Annehmen: ins Tal des Gastgebers (Rückweg wie bei „Nach Hause“)
+function zhBesuchen(name) {
+  const p = game.player;
+  const why = zhBlock(p, true);
+  if (why) {
+    zhMsg(why, 'warn');
+    return false;
+  }
+  const on = onlinePlayer(name);
+  if (!on || !zhInGruppe(name)) {
+    zhMsg(`${name} ist nicht mehr mit dir in einer Gruppe im Kanal.`, 'warn');
+    return false;
+  }
+  const s = zhSlotOf(name);
+  const Z = zhState(p);
+  if (zhSlotAt(p.x, p.y) < 0) Z.ret = { x: Math.round(p.x), y: Math.round(p.y) };
+  Z.gast++;
+  zh.besuch = { name, s, pid: on.pid, dat: null, body: zhKoerper(on.rp), ask: 0, aus: 0 };
+  zh.showKey = '';
+  zh.key = '';
+  zhWarp(zhSpot(s, 'entry'));
+  ui.banner('Zu Besuch', `bei ${name}`);
+  zhMsg(`Zu Besuch bei ${name} · Im Hausteich darfst du angeln, an der Kochstelle kochen · Hinaus geht es durch das Tor im Süden`);
+  zhBesuchFragen();
+  return true;
+}
+function zhBesuchFragen() {
+  const B = zh.besuch;
+  if (!B) return;
+  B.ask = Date.now();
+  const on = onlinePlayer(B.name);
+  if (!on) return;
+  B.pid = on.pid;
+  netSocial(on.pid, { k: 'zhf' });
+}
+// Stand vom Gastgeber: nur von dem, bei dem man zu Besuch ist, und nur, was es im eigenen Spiel gibt
+const zhIstEndboss = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MONSTER_TYPES, id) &&
+  ((typeof RAID_BOSSES !== 'undefined' && RAID_BOSSES.includes(id)) || (typeof RAID_BOSSES_SCHATTEN !== 'undefined' && RAID_BOSSES_SCHATTEN.includes(id)));
+function zhStandBekommen(pid, name, d) {
+  const B = zh.besuch;
+  if (!B || B.name !== name) return;
+  const tro = (Array.isArray(d.tro) ? d.tro.slice(0, 9) : []).map((id) => (zhIstEndboss(id) ? id : ''));
+  const st = {};
+  if (d.st && typeof d.st === 'object' && !Array.isArray(d.st) && zhGdOk()) {
+    for (const sl of GD_SLOTS) {
+      const L = gdLies(d.st[sl]);
+      if (L && L.s === sl) st[sl] = L.key;
+    }
+  }
+  const now = Date.now();
+  const beet = [];
+  if (ZH.beete) {
+    for (let i = 0; i < ZH.beete.n; i++) {
+      const e = Array.isArray(d.beet) ? d.beet[i] : 0;
+      const c = Array.isArray(e) && typeof e[0] === 'string' && Object.prototype.hasOwnProperty.call(ZH.saatBy, e[0]) ? ZH.saatBy[e[0]] : null;
+      if (!c || !Number.isFinite(e[1])) {
+        beet.push(null);
+        continue;
+      }
+      // Restzeit statt Zeitpunkt: so stört keine falsch gehende Uhr
+      const dauer = c.min * 60000;
+      beet.push({ c: c.id, t: now - (dauer - Math.max(0, Math.min(dauer, e[1] * 1000))) });
+    }
+  }
+  const on = onlinePlayer(name);
+  B.pid = pid;
+  B.body = zhKoerper(on && on.rp, B.body);
+  B.dat = { tro, st: Object.keys(st).length ? st : null, beet, at: now };
+  zh.showKey = '';
+  zh.key = '';
+}
+
+// --- Viermal je Sekunde (aus zhTick) -----------------------------------------------------------------------------------
+function zhBesuchTick() {
+  const p = game.player;
+  if (!p || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on)) return;
+  const now = Date.now();
+  const online = typeof netOnline === 'function' && netOnline();
+  const s = zhSlotAt(p.x, p.y);
+  // Gast nach einem Neuladen im Tal eines Gruppenmitglieds: der Besuch geht weiter
+  if (!zh.besuch && s >= 0 && s !== zhSlotOf(p.name) && online && now - (zh.suchAt || 0) > 1000) {
+    zh.suchAt = now;
+    const h = zhGruppeOnline().find((m) => zhSlotOf(m.name) === s);
+    if (h) zh.besuch = { name: h.name, s, pid: h.pid, dat: null, body: zhKoerper(h.rp), ask: 0, aus: 0 };
+  }
+  const B = zh.besuch;
+  if (B) {
+    if (s !== B.s) {
+      zh.besuch = null;
+      zh.showKey = '';
+    } else if (!zhInGruppe(B.name)) {
+      // nicht mehr in derselben Gruppe: nach kurzer Zeit zurück nach draußen
+      if (!B.aus) B.aus = now;
+      else if (now - B.aus > ZH.besuch.gruppe) {
+        zhMsg(`Du bist nicht mehr mit ${B.name} in einer Gruppe – zurück nach draußen.`, 'warn');
+        zhLeave();
+      }
+    } else {
+      B.aus = 0;
+      const due = B.dat ? 2 * ZH.besuch.neu : ZH.besuch.warte;
+      if (online && now - B.ask > due && (!B.dat || now - B.dat.at > due)) zhBesuchFragen();
+    }
+  }
+  // Gastgeber: Gäste im eigenen Tal bekommen Änderungen sofort, sonst alle 30 s den Stand
+  if (!zh.gaeste.size) return;
+  if (!online) {
+    zh.gaeste.clear();
+    zh.key = '';
+    return;
+  }
+  if (now - (zh.gastAt || 0) < 1000) return;
+  zh.gastAt = now;
+  const own = zhSlotOf(p.name);
+  let S = null;
+  for (const [name, g] of [...zh.gaeste]) {
+    const on = onlinePlayer(name);
+    const rp = on && on.rp;
+    if (!rp || !zhInGruppe(name) || (now - g.at > ZH.besuch.frist && zhSlotAt(rp.x, rp.y) !== own)) {
+      zh.gaeste.delete(name);
+      zh.key = '';
+      continue;
+    }
+    g.pid = on.pid;
+    S = S || zhBesuchStand(p);
+    if (S.sig !== g.sig || now - g.ans > ZH.besuch.neu) zhStandSenden(g, S);
+  }
+}
+
+// --- Nachrichten -------------------------------------------------------------------------------------------------------
+function zhOnSocial(pid, d) {
+  const p = game.player;
+  if (!p || !game.running || (typeof WAECHTER !== 'undefined' && WAECHTER)) return;
+  const name = typeof netSenderName === 'function' ? netSenderName(pid) : '';
+  if (!name || name === p.name || !zhInGruppe(name)) return;
+  if (typeof isBlocked === 'function' && isBlocked(name)) return;
+  if (d.k === 'zhb') zhEinladungBekommen(pid, name);
+  else if (d.k === 'zhf') zhGastBittet(pid, name);
+  else zhStandBekommen(pid, name, d);
+}
+if (typeof onSocial === 'function') {
+  const _zhOnSocial = onSocial;
+  // eslint-disable-next-line no-global-assign
+  onSocial = function (pid, d) {
+    if (d && typeof d.k === 'string' && /^zh[bfd]$/.test(d.k)) {
+      try {
+        zhOnSocial(pid, d);
+      } catch (e) {
+        console.warn('Zuhause:', e);
+      }
+      return;
+    }
+    return _zhOnSocial(pid, d);
+  };
+}
+
+// --- Reiter „Zuhause“: Karte „Besuch“ ----------------------------------------------------------------------------------
+function zhBesuchHtml(p) {
+  const Z = zhState(p);
+  const party = !!(game.party && Array.isArray(game.party.members) && game.party.members.length > 1);
+  const mit = zhGruppeOnline();
+  const gaeste = [...zh.gaeste.keys()];
+  const daheim = !zh.besuch && zhSlotAt(p.x, p.y) === zhSlotOf(p.name);
+  const why = daheim ? '' : zhBlock(p);
+  let teil;
+  if (!party) teil = '<p class="hint-text">Bist du in einer Gruppe, kannst du die anderen hierher einladen.</p>';
+  else if (!mit.length) teil = '<p class="hint-text">Gerade ist niemand aus deiner Gruppe im Kanal.</p>';
+  else {
+    teil = `<p class="zh-zeile"><span>Aus deiner Gruppe im Kanal</span> <b>${mit.map((m) => zhEsc(m.name)).join(', ')}</b></p>` +
+      `<button type="button" class="zh-knopf" data-zh="einladen"${why ? ' disabled' : ''}>${daheim ? 'Gruppe einladen' : 'Nach Hause und Gruppe einladen'}</button>` +
+      (why ? `<p class="hint-text">${zhEsc(why)}</p>` : '');
+  }
+  return '<section class="zh-karte zh-besuch"><h3>Besuch</h3>' +
+    '<p>Lade deine Gruppe zu dir nach Hause ein. Wer annimmt, kommt in dein Tal und sieht deine Trophäen, deinen ' +
+    'Rüstungsständer und deinen Gemüsegarten. Angeln und kochen dürfen Gäste auch – säen und ernten kannst nur du.</p>' +
+    (gaeste.length ? `<p class="zh-zeile"><span>Gerade zu Besuch</span> <b>${gaeste.map(zhEsc).join(', ')}</b></p>` : '') +
+    teil +
+    `<p class="zh-zeile"><span>Besuch empfangen</span> <b>${Z.wirt}</b> · <span>selbst zu Gast</span> <b>${Z.gast}</b></p>` +
+    '</section>';
+}
+
+// --- Erfolge, Ratgeber, Ladebild-Tipp ----------------------------------------------------------------------------------
+if (typeof anErfolgeEintragen === 'function') {
+  anErfolgeEintragen([
+    { id: 'zhgast', kat: 'Endgame', name: 'Zu Gast', text: 'Besuche ein Gruppenmitglied zu Hause', need: 1, val: (p) => (p.zuhause && Number.isFinite(p.zuhause.gast) ? p.zuhause.gast : 0), pts: 5 },
+    { id: 'zhtuer', kat: 'Endgame', name: 'Offene Tür', text: 'Empfange Besuch aus deiner Gruppe in deinem Zuhause', need: 1, val: (p) => (p.zuhause && Number.isFinite(p.zuhause.wirt) ? p.zuhause.wirt : 0), pts: 5 }
+  ]);
+}
+if (typeof RATGEBER_WISSEN !== 'undefined') {
+  RATGEBER_WISSEN.push({
+    c: 'karten', q: 'Kann ich meine Gruppe zu mir nach Hause einladen?',
+    a: () => 'Ja – alle aus deiner Gruppe, die gerade im Kanal sind. Im Charakterfenster unter „Zuhause“ tippst du auf ' +
+      '<b>Gruppe einladen</b>: Du gehst nach Hause, und die anderen bekommen eine Einladung. Wer annimmt, kommt in dein Tal ' +
+      'und sieht deine Trophäen, deinen Rüstungsständer und deinen Gemüsegarten. Gäste dürfen im Hausteich angeln und an der ' +
+      'Kochstelle kochen; säen und ernten kannst nur du. Zurück geht es für alle durch das Tor im Süden oder mit „Verlassen“ – ' +
+      'genau dorthin, wo jede und jeder losgegangen ist.',
+    k: 'besuch besuchen einladen einladung gast gäste gruppe zuhause zeigen freunde mitnehmen'
+  });
+}
+if (typeof MAPLOAD_TIPPS !== 'undefined') {
+  MAPLOAD_TIPPS.push(['', () => 'In einer Gruppe kannst du die anderen zu dir nach Hause einladen – Charakterfenster → Zuhause → Gruppe einladen.', ZH.minLevel]);
 }
