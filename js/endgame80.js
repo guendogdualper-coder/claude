@@ -1186,7 +1186,7 @@ if (typeof NPC3 !== 'undefined') {
   NPC3[E80.npc.id] = {
     skin: '#e8c4a0', robe: '#1e2a48', torso: '#1e2a48', sleeve: '#1e2a48', pants: '#2a2018', boots: '#2a2018',
     hemTrim: '#e8c46a', cuff: '#e8c46a', collar: '#e8c46a', apron: '#6b4a2e', belt: '#3a2618',
-    hair: { style: 5, color: '#3a3030' }, haarkranz: '#4a4040', beard: '#3a3030', headR: 0.3, weapon: { kind: 'club', tier: 0 }, eyeShape: 3
+    hair: { style: 5, color: '#3a3030' }, haarkranz: '#4a4040', beard: '#3a3030', weapon: { kind: 'club', tier: 0 }, eyeShape: 3
   };
 }
 if (typeof NPC_TALK_LABEL !== 'undefined') NPC_TALK_LABEL[E80.npc.id] = 'Veredeln';

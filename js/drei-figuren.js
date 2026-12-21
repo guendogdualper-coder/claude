@@ -492,6 +492,51 @@ function haarkranzGeo3(key) {
     return g;
   });
 }
+// Vollbart (seit 16.39.4, Köpfe aus Schnitten): statt Grundkugel und sieben spitzer Strähnen (von vorn wie eine
+// Zahnreihe) eine weiche Bartmasse auf Wangen, Kiefer und Kinn. Sie liegt auf der Kopffläche (headPoint3) und wird
+// von einem Punkt im Unterkiefer aus nach außen gedrückt: an den Rändern (Koteletten, unter dem Mund) läuft sie flach
+// in die Haut aus, am Kiefer ist sie dicker, unter dem Kinn hängt sie mit runder, leicht welliger Unterkante.
+// kind 'long' reicht weiter herab (vorn am längsten), 'mustache' ist nur ein Kinnbart unter der Unterlippe.
+function bartGeo3(key, kind) {
+  const NU = lodSeg3(24, 10);
+  const NV = lodSeg3(12, 6);
+  return geo3(`bart${key},${kind || ''},${NU},${NV}`, () => {
+    const kinn = kind === 'mustache';
+    const T = kinn ? 0.55 : 1.5;
+    const lang = kind === 'long' ? 0.3 : 0;
+    const rows = HEAD_ROWS3[key];
+    const yBot = rows[rows.length - 1][0] + 0.002;
+    const c = [0, -0.25, 0.12];
+    const glatt = (e0, e1, x) => {
+      const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    };
+    const pos = [];
+    for (let i = 0; i <= NU; i++) {
+      const th = -T + (2 * T * i) / NU;
+      const at = Math.abs(th);
+      // Bartlinie: vorn knapp unter der Unterlippe, an den Wangen bis unter die Wangenknochen, Koteletten bis zum Ohr
+      const yTop = kinn ? -0.6 : -0.56 + 0.5 * glatt(0.25, 1.4, at);
+      const rand = Math.min(1, (T - at) / 0.25);
+      const vorn = Math.cos(Math.min(at, Math.PI / 2));
+      for (let j = 0; j <= NV; j++) {
+        const v = j / NV;
+        const p = headPoint3(key, headRowAt3(key, yTop + (yBot - yTop) * v), th);
+        let t = (kinn ? 0.02 + 0.06 * v + 0.07 * vorn * v * v : 0.03 + 0.09 * v + (0.05 + lang) * vorn * v * v) * Math.min(1, v * 4) * rand;
+        t *= 1 + 0.08 * Math.sin(th * 7 + 0.6) * v * v;
+        pos.push(c[0] + (p[0] - c[0]) * (1 + t), c[1] + (p[1] - c[1]) * (1 + t), c[2] + (p[2] - c[2]) * (1 + t));
+      }
+    }
+    const idx = [];
+    const at = (i, j) => i * (NV + 1) + j;
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) idx.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+}
 // Schnitt an der Stelle s (0 … Zahl der Schnitte − 1), glatt zwischen den Stützstellen (Catmull-Rom)
 function headRow3(rows, s) {
   const i = Math.max(0, Math.min(rows.length - 2, Math.floor(s)));
@@ -849,6 +894,8 @@ function lock(A, hb, base, len, r, rot, color) {
 // Größe eine neue an): spitz von p aus in Richtung d, wie pointAt3, aber mit fester Breitseite – o.flat < 1
 // macht sie flach, breit entlang o.w (sonst quer). Strähnen werfen keinen Schatten (Schattenmodell bleibt klein).
 const strandGeo3 = () => lathe3('strand1', [[0, 0], [0.25, 0.05], [0.21, 0.4], [0.11, 0.75], [0, 1]], 6);
+// mit runder Spitze (seit 16.39.4, Bärte der Köpfe aus Schnitten): Schnurrbart und Kinnbart enden weich statt spitz
+const strandRundGeo3 = () => lathe3('strand2', [[0, 0], [0.2, 0.04], [0.25, 0.28], [0.23, 0.6], [0.18, 0.82], [0.1, 0.95], [0, 1]], 8);
 const _sx3 = new THREE.Vector3();
 const _sy3 = new THREE.Vector3();
 const _sz3 = new THREE.Vector3();
@@ -863,7 +910,7 @@ function strand3(A, hb, p, d, len, r, color, o = {}) {
   const k = r / 0.25;
   const m = new THREE.Matrix4().makeBasis(_sx3.multiplyScalar(k), _sy3.multiplyScalar(len), _sz3.multiplyScalar(k * (o.flat || 1)));
   m.setPosition(p[0], p[1], p[2]);
-  A(strandGeo3(), color, { bone: hb, m, shade: 0.2, shine: o.shine == null ? 0.25 : o.shine, noShadow: true });
+  A(o.rund ? strandRundGeo3() : strandGeo3(), color, { bone: hb, m, shade: 0.2, shine: o.shine == null ? 0.25 : o.shine, noShadow: true });
 }
 
 // Strähnenkranz: n Strähnen rund um den Kopf zwischen den Winkeln a0 … a1 (0 vorn, + linke Seite) in Höhe yk
@@ -3936,36 +3983,46 @@ function monMask3(A, hb, hc, hr, col, knot) {
 
 // Bart aus Strähnen (seit 8.4 statt einer Kugel): Grundform am Kinn, Strähnen laufen nach unten spitz zu,
 // Schnurrbart; kind 'long' lang, 'short' kurz, 'braid' mit zwei geflochtenen Zöpfen
-// oval (seit 16.37, Spielerköpfe): Vollbart liegt auf dem breiteren Kiefer (Strähnen auf der Fläche, headFrontZ3)
+// oval (Köpfe aus Schnitten, Schlüssel aus headKey3): seit 16.39.4 eine weiche Bartmasse auf Wangen, Kiefer und Kinn
+// (bartGeo3) mit Schnurrbart, Kinnbart und Zopfenden mit runden Spitzen – die spitzen Strähnen wirkten wie Zähne
 function beard3(A, hb, hc, hr, col, kind, rnd, oval) {
   const [x, y, z] = hc;
+  const rund = !!oval;
   if (kind === 'mustache') {
     // Schnurrbart: zwei geschwungene Strähnen über dem Mund und ein kleiner Kinnbart
     for (const sx of [-1, 1]) {
-      strand3(A, hb, [x + sx * hr * 0.04, y - hr * 0.3, z + hr * 0.98], [sx, -0.35, 0.05], hr * 0.42, hr * 0.1, col, { w: [0, 1, 0], flat: 0.7 });
-      strand3(A, hb, [x + sx * hr * 0.4, y - hr * 0.38, z + hr * 0.88], [sx * 0.4, -1, 0], hr * 0.22, hr * 0.07, darker(col, 0.05), { flat: 0.7 });
+      if (rund) strand3(A, hb, [x + sx * hr * 0.05, y - hr * 0.33, z + hr * 0.97], [sx, -0.95, 0.08], hr * 0.34, hr * 0.11, col, { w: [0, 1, 0], flat: 0.7, rund });
+      else {
+        strand3(A, hb, [x + sx * hr * 0.04, y - hr * 0.3, z + hr * 0.98], [sx, -0.35, 0.05], hr * 0.42, hr * 0.1, col, { w: [0, 1, 0], flat: 0.7 });
+        strand3(A, hb, [x + sx * hr * 0.4, y - hr * 0.38, z + hr * 0.88], [sx * 0.4, -1, 0], hr * 0.22, hr * 0.07, darker(col, 0.05), { flat: 0.7 });
+      }
     }
-    strand3(A, hb, [x, y - hr * 0.62, z + hr * 0.86], [0, -1, 0.2], hr * 0.3, hr * 0.12, col, { flat: 0.7 });
+    if (rund) A(bartGeo3(oval, kind), col, { bone: hb, p: hc, s: [hr, hr, hr], shade: 0.2, shine: 0.2, noShadow: true });
+    else strand3(A, hb, [x, y - hr * 0.62, z + hr * 0.86], [0, -1, 0.2], hr * 0.3, hr * 0.12, col, { flat: 0.7 });
     return;
   }
-  if (oval) A(ball(12), col, { bone: hb, p: [x, y - hr * 0.62, z + hr * 0.4], s: [hr * 0.68, hr * 0.44, hr * 0.57], shade: 0.2 });
-  else A(ball(12), col, { bone: hb, p: [x, y - hr * 0.55, z + hr * 0.45], s: [hr * 0.72, hr * 0.42, hr * 0.5], shade: 0.2 });
+  if (oval) {
+    // seit 16.39.4: weiche Bartmasse (bartGeo3) und ein Schnurrbart mit runden Enden statt Kugel und spitzer Strähnen
+    A(bartGeo3(oval, kind), col, { bone: hb, p: hc, s: [hr, hr, hr], shade: 0.2, shine: 0.2, noShadow: true });
+    for (const sx of [-1, 1]) strand3(A, hb, [x + sx * hr * 0.05, y - hr * 0.33, z + hr * 0.97], [sx, -1.1, 0.08], hr * 0.3, hr * 0.105, darker(col, 0.05), { w: [0, 1, 0], flat: 0.7, rund: true });
+  } else A(ball(12), col, { bone: hb, p: [x, y - hr * 0.55, z + hr * 0.45], s: [hr * 0.72, hr * 0.42, hr * 0.5], shade: 0.2 });
   const L = kind === 'long' ? 0.78 : kind === 'braid' ? 0.34 : 0.44;
-  for (let k = 0; k < 7; k++) {
+  if (!oval) for (let k = 0; k < 7; k++) {
     const u = k / 6 - 0.5;
     const by = 0.5 + (0.5 - Math.abs(u)) * 0.15;
-    const bz = oval ? headFrontZ3(oval, -by, u * 1.25) + 0.05 : 0.72 - Math.abs(u) * 0.4;
-    strand3(A, hb, [x + u * hr * (oval ? 1.25 : 1.1), y - hr * by, z + hr * bz], [-u * 0.35, -1, 0.25], hr * L * (1 - Math.abs(u) * 0.6) * (0.9 + rnd() * 0.2), hr * 0.14, k % 2 ? col : darker(col, 0.08), { flat: 0.7 });
+    const bz = 0.72 - Math.abs(u) * 0.4;
+    strand3(A, hb, [x + u * hr * 1.1, y - hr * by, z + hr * bz], [-u * 0.35, -1, 0.25], hr * L * (1 - Math.abs(u) * 0.6) * (0.9 + rnd() * 0.2), hr * 0.14, k % 2 ? col : darker(col, 0.08), { flat: 0.7 });
   }
-  for (const sx of [-1, 1]) strand3(A, hb, [x + sx * hr * 0.05, y - hr * 0.34, z + hr * 0.97], [sx, -0.45, 0.1], hr * 0.34, hr * 0.075, darker(col, 0.05), { w: [0, 1, 0], flat: 0.7 });
+  if (!oval) for (const sx of [-1, 1]) strand3(A, hb, [x + sx * hr * 0.05, y - hr * 0.34, z + hr * 0.97], [sx, -0.45, 0.1], hr * 0.34, hr * 0.075, darker(col, 0.05), { w: [0, 1, 0], flat: 0.7 });
   if (kind === 'braid') for (const sx of [-1, 1]) {
-    let p = [x + sx * hr * 0.22, y - hr * 0.8, z + hr * 0.62];
+    // Köpfe aus Schnitten: die Zöpfe hängen vorn über der Bartmasse (vorher steckten sie in der Brust)
+    let p = rund ? [x + sx * hr * 0.17, y - hr * 0.93, z + hr * 0.8] : [x + sx * hr * 0.22, y - hr * 0.8, z + hr * 0.62];
     for (let k = 0; k < 3; k++) {
-      p = [p[0], p[1] - hr * 0.17, p[2] - hr * 0.02];
+      p = [p[0], p[1] - hr * (rund ? 0.15 : 0.17), p[2] + hr * (rund ? 0.03 : -0.02)];
       A(ball(8), k % 2 ? col : darker(col, 0.12), { bone: hb, p, s: [hr * 0.11, hr * 0.13, hr * 0.11], shine: 0.25 });
     }
     A(torus3(+(hr * 0.08).toFixed(3), +(hr * 0.03).toFixed(3), Math.PI * 2, 3, 8), '#c9a35a', { bone: hb, p: [p[0], p[1] - hr * 0.1, p[2]], r: [Math.PI / 2, 0, 0], shine: 1 });
-    strand3(A, hb, [p[0], p[1] - hr * 0.1, p[2]], [0, -1, 0.05], hr * 0.22, hr * 0.1, col);
+    strand3(A, hb, [p[0], p[1] - hr * 0.1, p[2]], [0, -1, 0.05], hr * 0.22, hr * 0.1, col, { rund });
   }
 }
 
@@ -4686,7 +4743,7 @@ function npcModelDef(id) {
 
 // Körperbau und Kopfform der Bewohner (seit 15.38): vorher hatten alle dieselbe Figur mit Kugelkopf. bulk = kräftiger,
 // legLen = längere/kürzere Beine, scale = Größe, headForm siehe humanoid3, male/female = Schultern, Hüften, Gesicht.
-// headR (seit 16.39.2): Kopfgröße statt 0,33 – die Glatzköpfe (Schmied, Mönch, Veredler) mit kleinerem, natürlichem Kopf
+// headR (seit 16.39.2): eigene Kopfgröße statt der Vorgabe aus buildNpc3 (seit 16.39.4: 0,29) – der Schmied 0,28
 const NPC_FORM = {
   haendler: { female: true, headForm: { w: 0.97, h: 0.97 }, scale: 0.97 },
   schmied: { male: true, bulk: 1.22, legLen: 0.32, headR: 0.28 },
@@ -4703,7 +4760,7 @@ const NPC_FORM = {
   bauer: { male: true, bulk: 1.05, headForm: { w: 1.02 } },
   kind: { headForm: { w: 1.08, h: 0.97, jaw: 1.06 } },
   alte: { female: true, bulk: 0.95, legLen: 0.3, headForm: { w: 0.98, h: 1.0 } },
-  moench: { male: true, bulk: 1.06, headR: 0.3, headForm: { w: 0.97, h: 1.05 } }
+  moench: { male: true, bulk: 1.06, headForm: { w: 0.97, h: 1.05 } }
 };
 function buildNpc3(b, id) {
   const c = npcModelDef(id);
@@ -4714,6 +4771,9 @@ function buildNpc3(b, id) {
     Object.assign(c, form);
     c.scale = groesse;
   }
+  // seit 16.39.4: Bewohner mit kleinerem Kopf (0,29 statt 0,33, etwa so groß wie bei den Spielfiguren), das Kind mit
+  // etwas größerem; eigene Werte (Schmied 0,28) bleiben
+  if (c.headR == null) c.headR = id === 'kind' ? 0.32 : 0.29;
   const hats = [];
   if (c.hat) hats.push((A, hb, hc, hr) => {
     if (c.hatCone) A(horn3(hr * 0.8, hr * 1.7, 14), c.hat, { bone: hb, p: [hc[0], hc[1] + hr * 0.45, hc[2]], shade: 0.25 });
