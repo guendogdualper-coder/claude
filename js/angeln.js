@@ -616,7 +616,9 @@ function anKann(p) {
   const S = anState(p);
   if (S.rute < 0) return { ok: false, why: 'Du hast keine Angel. Die Fischerin in jeder Stadt und jedem Lager verkauft welche.' };
   if (game.duel || game.trade) return { ok: false, why: 'Jetzt nicht.' };
-  if (!mapOfTile(Math.floor(p.x / TILE), Math.floor(p.y / TILE))) return { ok: false, why: 'Hier gibt es nichts zu angeln.' };
+  // seit 16.48.1 auch im eigenen Zuhause (Hausteich): das Tal liegt außerhalb der Weltkarten
+  const daheim = typeof zhSlotAt === 'function' && zhSlotAt(p.x, p.y) >= 0;
+  if (!daheim && !mapOfTile(Math.floor(p.x / TILE), Math.floor(p.y / TILE))) return { ok: false, why: 'Hier gibt es nichts zu angeln.' };
   if (game.time - (p.lastCombat || -99) < ANGELN.kampf) return { ok: false, why: 'Nicht mitten im Kampf.' };
   const z = anZiel(p);
   if (!z) return { ok: false, why: 'Hier ist kein Wasser in Wurfweite.' };

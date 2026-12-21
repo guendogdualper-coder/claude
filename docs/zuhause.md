@@ -132,7 +132,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   Schmuck als Props. Eigenes Gebiet `zuhause` (Zone, Stimmung `MOOD3.zuhause`, grüner Felsrand), auf der kleinen Karte
   als eigener Bereich (`mapAreaAt`).
 - **Hausteich:** `anGewaesser` (angeln.js) gibt außerhalb der Karten für Wasser in einem Tal das Gewässer `teich`
-  zurück; die Arten stehen in `AN_FISCHE`.
+  zurück; die Arten stehen in `AN_FISCHE`. Seit 16.48.1 lässt auch `anKann` das Angeln im Tal zu (`zhSlotAt`);
+  vorher brach die Prüfung dort ab, weil `mapOfTile` außerhalb der Weltkarten nichts findet.
 - **Spielstand:** `p.zuhause = { ret: { x, y }, tipp: 1, n, tro, st, beet, wahl, ernten, gast, wirt }` (Rückweg, Hinweis
   gezeigt, Heimkehren; Trophäen und Rüstungsständer seit Teil 2, Beete seit Teil 3, Besuche seit Teil 4), in `SAVE_FIELDS`. `zhState` bereinigt alles beim Lesen.
 - **Tod im Tal** (dort gibt es keine Monster): Wiederbeleben am Rückweg (`villageSpawn`).
