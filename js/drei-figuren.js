@@ -169,6 +169,12 @@ function torus3(r, t, arc = Math.PI * 2, rs = 5, ts = 16) {
   ts = lodSeg3(ts, 5);
   return geo3(`to${r},${t},${arc},${rs},${ts}`, () => new THREE.TorusGeometry(r, t, rs, ts, arc));
 }
+// Bogen wie torus3, aber um +y zentriert: so bleibt er auch gestaucht (s) und gedreht spiegelgleich
+function bogenMitte3(r, t, arc, rs = 5, ts = 16) {
+  rs = lodSeg3(rs, 3);
+  ts = lodSeg3(ts, 5);
+  return geo3(`bm${r},${t},${arc},${rs},${ts}`, () => new THREE.TorusGeometry(r, t, rs, ts, arc).rotateZ(Math.PI / 2 - arc / 2));
+}
 function cyl3(r1, r2, h, seg = 14) {
   seg = lodSeg3(seg, 5);
   return geo3(`cy${r1},${r2},${h},${seg}`, () => new THREE.CylinderGeometry(r1, r2, h, seg));
@@ -398,22 +404,45 @@ function partFrame(at, rot) {
 // Seiten (Eckigkeit 3–3,5 statt 2–2,8), leicht eingezogene Schläfen, Brauenwulst, kräftigere Wangenknochen. Männer mit
 // breitem Kiefer, deutlichem Kieferwinkel und eckigem Kinn; Frauen mit schmalem V-Kiefer und spitzem Kinn. Augenhöhe und
 // Gesichtsfläche (vorn 0,9) bleiben, damit Augen, Nase und Mund weiter auf der Fläche sitzen.
+// seit 16.39: noch kantiger – Seiten flacher (Eckigkeit bis 5), Hinterkopf runder (2,6–3), Männer mit breiterem Kiefer
+// und flachem Kinn, Frauen mit schmalem V-Kiefer. Die Bewohner bekommen denselben Kopf (headKey3 passt Breite, Höhe,
+// Kiefer und Kinn an ihre headForm an) und alle das neue Gesicht aus kopfGesicht3.
 const HEAD_ROWS3 = {
   m: [
-    [0.985, 0, 0, -0.08, 2, 2], [0.955, 0.26, 0.24, -0.36, 2.3, 2.2], [0.88, 0.5, 0.48, -0.64, 2.6, 2.3], [0.75, 0.665, 0.67, -0.82, 3.0, 2.4],
-    [0.57, 0.755, 0.8, -0.92, 3.3, 2.5], [0.36, 0.785, 0.875, -0.96, 3.5, 2.6], [0.14, 0.775, 0.915, -0.96, 3.5, 2.6], [-0.06, 0.79, 0.9, -0.92, 3.3, 2.5],
-    [-0.26, 0.795, 0.905, -0.84, 3.2, 2.5], [-0.45, 0.755, 0.9, -0.7, 3.3, 2.7], [-0.62, 0.69, 0.88, -0.5, 3.4, 2.9], [-0.76, 0.565, 0.85, -0.22, 3.5, 2.6],
-    [-0.88, 0.41, 0.81, 0.08, 3.4, 2.2], [-0.975, 0.28, 0.73, 0.3, 3.0, 2], [-1.05, 0, 0.58, 0.5, 2, 2]
+    [0.975, 0, 0, -0.1, 2, 2], [0.952, 0.32, 0.29, -0.42, 2.5, 2.2], [0.875, 0.565, 0.55, -0.7, 3.1, 2.4], [0.745, 0.715, 0.72, -0.86, 3.8, 2.6],
+    [0.56, 0.785, 0.83, -0.94, 4.4, 2.7], [0.36, 0.795, 0.88, -0.96, 4.8, 2.8], [0.15, 0.78, 0.93, -0.955, 5.0, 2.8], [-0.05, 0.79, 0.895, -0.915, 4.8, 2.8],
+    [-0.25, 0.81, 0.905, -0.84, 4.6, 2.8], [-0.44, 0.775, 0.9, -0.7, 4.4, 2.9], [-0.6, 0.745, 0.885, -0.5, 4.6, 3.0], [-0.71, 0.62, 0.86, -0.26, 4.6, 2.9],
+    [-0.83, 0.46, 0.83, 0.04, 4.4, 2.6], [-0.95, 0.34, 0.78, 0.3, 4.0, 2.3], [-1.02, 0.24, 0.7, 0.44, 3.4, 2.1], [-1.06, 0, 0.6, 0.5, 2, 2]
   ],
   w: [
-    [0.98, 0, 0, -0.08, 2, 2], [0.95, 0.25, 0.24, -0.36, 2.2, 2.1], [0.87, 0.48, 0.48, -0.64, 2.4, 2.2], [0.745, 0.645, 0.67, -0.82, 2.7, 2.3],
-    [0.57, 0.735, 0.8, -0.92, 2.9, 2.4], [0.36, 0.765, 0.875, -0.95, 3.1, 2.5], [0.14, 0.765, 0.905, -0.95, 3.1, 2.5], [-0.06, 0.775, 0.9, -0.91, 3.0, 2.4],
-    [-0.26, 0.77, 0.9, -0.82, 2.9, 2.4], [-0.44, 0.69, 0.89, -0.66, 2.8, 2.5], [-0.6, 0.57, 0.865, -0.45, 2.7, 2.5], [-0.74, 0.43, 0.83, -0.17, 2.6, 2.3],
-    [-0.85, 0.28, 0.77, 0.1, 2.4, 2.1], [-0.94, 0.14, 0.67, 0.3, 2.2, 2], [-1.0, 0, 0.53, 0.5, 2, 2]
+    [0.97, 0, 0, -0.1, 2, 2], [0.947, 0.3, 0.29, -0.4, 2.3, 2.1], [0.87, 0.545, 0.54, -0.68, 2.8, 2.3], [0.74, 0.69, 0.71, -0.84, 3.3, 2.5],
+    [0.56, 0.76, 0.82, -0.925, 3.8, 2.6], [0.36, 0.77, 0.875, -0.945, 4.1, 2.7], [0.15, 0.765, 0.91, -0.945, 4.2, 2.7], [-0.05, 0.775, 0.895, -0.905, 4.1, 2.7],
+    [-0.22, 0.775, 0.9, -0.83, 4.0, 2.7], [-0.38, 0.715, 0.895, -0.69, 3.9, 2.7], [-0.52, 0.6, 0.88, -0.48, 3.8, 2.7], [-0.66, 0.45, 0.855, -0.22, 3.7, 2.6],
+    [-0.8, 0.3, 0.8, 0.06, 3.4, 2.3], [-0.91, 0.17, 0.72, 0.3, 3.0, 2.1], [-0.98, 0, 0.6, 0.48, 2, 2]
   ]
 };
 // Wangenknochen: Höhe, Breite (Höhe), Winkel von vorn, Breite (Winkel), Stärke – bei Frauen höher und voller
-const HEAD_CHEEK3 = { m: [-0.24, 0.12, 0.9, 0.26, 0.045], w: [-0.24, 0.13, 0.85, 0.3, 0.045] };
+const HEAD_CHEEK3 = { m: [-0.24, 0.12, 0.9, 0.26, 0.045], w: [-0.22, 0.12, 0.85, 0.28, 0.035] };
+// Kopfform je Figur (seit 16.39, Bewohner mit c.headForm): die Schnitte der Grundform gestreckt – w Breite, h Höhe,
+// jaw Kiefer breiter (wirkt vom Mund abwärts), chin Kinn tiefer. Eigener Schlüssel in HEAD_ROWS3, damit Haarschale,
+// Seitensträhnen, Bart und Gesicht derselben Form folgen.
+function headKey3(sex, hf) {
+  if (!hf || !(hf.w || hf.h || hf.jaw || hf.chin)) return sex;
+  const w = hf.w || 1;
+  const h = hf.h || 1;
+  const jaw = hf.jaw || 1;
+  const chin = hf.chin || 0;
+  const key = `${sex}:${w}:${h}:${jaw}:${chin}`;
+  if (!HEAD_ROWS3[key]) {
+    HEAD_ROWS3[key] = HEAD_ROWS3[sex].map(([y, a, f, b, pf, pb]) => {
+      const t = Math.min(1, Math.max(0, (-0.3 - y) / 0.4));
+      const yy = y * h - (y < -0.6 ? chin * Math.min(1, (-0.6 - y) / 0.4) : 0);
+      return [yy, a * w * (1 + (jaw - 1) * t), f, b, pf, pb];
+    });
+    HEAD_CHEEK3[key] = HEAD_CHEEK3[sex];
+  }
+  return key;
+}
 // Schnitt an der Stelle s (0 … Zahl der Schnitte − 1), glatt zwischen den Stützstellen (Catmull-Rom)
 function headRow3(rows, s) {
   const i = Math.max(0, Math.min(rows.length - 2, Math.floor(s)));
@@ -450,8 +479,8 @@ function headPoint3(sex, s, th, masked) {
 // covered (seit 16.37): unter Helm, Kapuze, Tuch oder Hut bleibt der Oberkopf in der alten Hülle (0,835 × 0,98 × 0,935),
 // auf die alle Kopfbedeckungen gebaut sind – der vollere Schädel stach sonst hinten oben durch die Kapuze
 function ovalHeadGeo3(sex, masked, covered) {
-  const NU = lodSeg3(24, 10);
-  const NV = lodSeg3(22, 10);
+  const NU = lodSeg3(28, 10);
+  const NV = lodSeg3(30, 12);
   return geo3(`ohead${sex},${masked ? 1 : 0},${covered ? 1 : 0},${NU},${NV}`, () => {
     const n = HEAD_ROWS3[sex].length - 1;
     const P = (s, th) => {
@@ -553,9 +582,112 @@ function hairShellGeo3(sex, k) {
   });
 }
 
+// Nase der Köpfe aus Schnitten (seit 16.39): Keil mit Rücken, Spitze und Flügeln, flach schattiert – eine helle und eine
+// dunkle Seite und eine Schattenkante unten wie bei einer geschnitzten Figur. Maße in Kopfradien, Wurzel bei 0.
+function noseGeo3() {
+  return geo3('nase16b', () => {
+    const B = [0, 0, -0.02];
+    const T = [0, -0.21, 0.135];
+    const U = [0, -0.255, 0.055];
+    const L = [-0.08, -0.235, 0];
+    const R = [0.08, -0.235, 0];
+    const ML = [-0.035, -0.06, -0.01];
+    const MR = [0.035, -0.06, -0.01];
+    const tris = [B, T, MR, MR, T, R, T, U, R, B, ML, T, ML, L, T, T, L, U, L, R, U];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
+// Gesicht der Köpfe aus Schnitten (seit 16.39, Spielfiguren und Bewohner): statt runder Puppenaugen mit großer Iris,
+// zwei Glanzpunkten und runden Wangenflecken mandelförmige Augen in einer leicht dunkleren Lidhöhle; das Oberlid schneidet
+// die Iris oben an (Männer mit schwerem Lid, Frauen mit Lidstrich und kleinem Schwung außen), ein Glanzpunkt. Brauen
+// mit Form (Männer kräftig und außen abfallend, Frauen ein feiner Bogen), eine kantige Nase, schmale Lippen mit Schatten
+// unter der Unterlippe; Wangenröte nur noch angedeutet. Alles sitzt auf der Kopffläche (headFrontZ3).
+function kopfGesicht3(A0, hb, hc, hr, o) {
+  const A = (g, c, oo) => A0(g, c, oo.mat ? oo : Object.assign(oo, { mat: 'face' }));
+  const k = o.kopf;
+  const man = !!o.male;
+  const fem = !!o.female;
+  const ink = '#1d140f';
+  const skin = o.skin || '#e9c6a1';
+  const shape = o.eyeShape || 0;
+  const iris = o.eyeColor || '#3a2a1a';
+  const brow = o.browColor || darker(o.hairColor || '#3a2418', 0.25);
+  const stern = shape === 3 || o.angry;
+  const narrow = shape === 1 || o.narrow;
+  const eyeY = -0.1;
+  // Punkt auf der Kopffläche (x, y in Kopfradien) plus dz nach vorn
+  const P = (x, y, dz) => [hc[0] + hr * x, hc[1] + hr * y, hc[2] + hr * (headFrontZ3(k, y, x) + dz)];
+  for (const sx of [-1, 1]) {
+    const ex = sx * 0.36;
+    const tilt = sx * (fem ? 0.12 : 0.04);
+    {
+      // Form 2 (freundlich, vorher geschlossene Bögen): offen, von den Wangen etwas schmaler gedrückt
+      const ew = man ? 0.15 : 0.165;
+      const eh = (man ? 0.09 : 0.1) * (narrow ? 0.62 : shape === 2 ? 0.8 : 1);
+      // keine Lidhöhle als eigene Kugel mehr: sie stand vor der Fläche und leuchtete im Licht wie ein geschwollener Ring
+      A(ball(12), '#f6f1e8', { bone: hb, p: P(ex, eyeY, 0.006), r: [0, 0, tilt], s: [hr * ew, hr * eh, hr * 0.03] });
+      const ih = Math.min(eh * 0.98, man ? 0.085 : 0.095);
+      A(ball(12), iris, { bone: hb, p: P(ex - sx * 0.008, eyeY + 0.006, 0.03), s: [hr * (man ? 0.082 : 0.088), hr * ih, hr * 0.04], shine: 0.6 });
+      A(ball(10), '#120a06', { bone: hb, p: P(ex - sx * 0.008, eyeY + 0.006, 0.05), s: [hr * 0.042, hr * ih * 0.55, hr * 0.03] });
+      A(sphere3(1, 8, 6), '#ffffff', { bone: hb, p: P(ex - sx * 0.032, eyeY + (man ? 0.026 : ih * 0.45), 0.07), s: [hr * 0.026, hr * 0.026, hr * 0.015], mat: 'glow' });
+      if (man) {
+        // Oberlid in Hautfarbe nur über dem oberen Fünftel (wach, nicht verschlafen), darunter der dunkle Lidrand
+        A(ball(10), skin, { bone: hb, p: P(ex, eyeY + eh * 1.05, 0.01), r: [0, 0, tilt], s: [hr * ew * 1.08, hr * eh * 0.45, hr * 0.04] });
+        A(roundBox(hr * ew * 2.05, hr * 0.034, hr * 0.03, hr * 0.014), ink, { bone: hb, p: P(ex, eyeY + eh * 0.62, 0.06), r: [0, 0, tilt + sx * 0.05] });
+      } else {
+        // Lidstrich am oberen Rand mit kleinem Schwung nach außen
+        A(bogenMitte3(hr * ew * 1.02, hr * 0.03, Math.PI * 0.86, 4, 12), ink, { bone: hb, p: P(ex, eyeY - eh * 0.12, 0.045), r: [0, 0, tilt], s: [1, (eh / ew) * 1.18, 1] });
+        A(horn3(hr * 0.09, hr * 0.026, 5), ink, { bone: hb, p: P(ex + sx * ew * 0.96, eyeY + eh * 0.22, 0.04), r: [0, 0, -sx * (Math.PI / 2 - 0.55)] });
+      }
+      // feiner Unterlidstrich; freundliche Augen mit leicht angehobenem Unterlid
+      A(bogenMitte3(hr * ew, hr * (shape === 2 ? 0.016 : 0.012), Math.PI * 0.5, 3, 8), darker(skin, 0.32), { bone: hb, p: P(ex, eyeY + eh * (shape === 2 ? 0.3 : 0.1), 0.035), r: [0, 0, Math.PI + tilt], s: [1, eh / ew, 1] });
+    }
+    // Brauen
+    if (man || stern) {
+      // kräftig: innen breiter, außen schmaler und abfallend; entschlossen innen tief
+      const inn = stern ? sx * 0.32 : sx * 0.06;
+      A(roundBox(hr * 0.2, hr * (man ? 0.075 : 0.05), hr * 0.05, hr * 0.025), stern && !man ? ink : brow, { bone: hb, p: P(ex - sx * 0.06, eyeY + (stern ? 0.19 : 0.215), 0.015), r: [0, 0, inn] });
+      A(roundBox(hr * 0.17, hr * (man ? 0.055 : 0.04), hr * 0.045, hr * 0.02), stern && !man ? ink : brow, { bone: hb, p: P(ex + sx * 0.1, eyeY + 0.215, 0.012), r: [0, 0, -sx * 0.22] });
+    } else {
+      // fein geschwungener Bogen, die höchste Stelle etwas außen
+      A(bogenMitte3(hr * 0.2, hr * 0.024, Math.PI * 0.55, 3, 10), brow, { bone: hb, p: P(ex, eyeY + 0.07, 0.012), r: [0, 0, -sx * 0.12], s: [1, 0.72, 1] });
+    }
+  }
+  // Wangenröte nur angedeutet (sonst wirkt das Gesicht wie eine Puppe)
+  if (o.blush !== false && !o.glowEyes && !o.masked) for (const sx of [-1, 1]) {
+    A(ball(8), mixColor(skin, '#f08a80', 0.17), { bone: hb, p: P(sx * 0.47, -0.32, -0.016), r: [0, sx * 0.3, 0], s: [hr * 0.1, hr * 0.042, hr * 0.022] });
+  }
+  // Nase (unter der Maske keine)
+  if (!o.noNose && !o.masked) {
+    const nk = man ? 1.18 : 0.85;
+    A(noseGeo3(), darker(skin, 0.015), { bone: hb, p: P(0, -0.02, 0), s: [hr * nk, hr * nk, hr * nk] });
+  }
+  if (!o.noMouth && !o.masked) {
+    if (man || o.angry) {
+      // schmaler Mund, darunter der Schatten der Unterlippe
+      A(roundBox(hr * (o.angry ? 0.26 : 0.21), hr * 0.03, hr * 0.03, hr * 0.012), '#5a2622', { bone: hb, p: P(0, -0.44, 0.005), r: [0, 0, 0] });
+      A(roundBox(hr * 0.12, hr * 0.028, hr * 0.02, hr * 0.01), darker(skin, 0.12), { bone: hb, p: P(0, -0.5, -0.002) });
+    } else {
+      // Oberlippe als feiner Strich, Unterlippe etwas voller, gedämpftes Rosé statt Knallrot
+      A(roundBox(hr * 0.16, hr * 0.022, hr * 0.025, hr * 0.01), '#7a3436', { bone: hb, p: P(0, -0.4, 0.008) });
+      A(ball(8), mixColor(skin, fem ? '#b04a52' : '#a8585a', 0.7), { bone: hb, p: P(0, -0.432, -0.004), s: [hr * 0.062, hr * 0.026, hr * 0.022] });
+    }
+  }
+  // Gesichtszeichen: 1 Sommersprossen, 2 Narbe, 3 Kriegsbemalung
+  if (o.mark === 1) for (const sx of [-1, 1]) for (const [dx, dy] of [[0, 0], [0.12, 0.05], [0.06, -0.08], [0.17, -0.04]]) A(sphere3(hr * 0.022, 6, 4), '#a8683a', { bone: hb, p: P(sx * (0.4 + dx), eyeY - 0.3 - dy, 0.002) });
+  if (o.mark === 2) A(roundBox(hr * 0.05, hr * 0.46, hr * 0.04, hr * 0.02), '#a8483a', { bone: hb, p: P(-0.47, eyeY - 0.08, 0.005), r: [0, 0, 0.35] });
+  if (o.mark === 3) for (const sx of [-1, 1]) for (const kk of [0, 1]) A(roundBox(hr * 0.26, hr * 0.045, hr * 0.04, hr * 0.02), '#b82a2a', { bone: hb, p: P(sx * 0.44, eyeY - 0.27 - kk * 0.12, 0.004), r: [0, sx * 0.3, 0] });
+}
+
 function face3(A0, hb, hc, hr, o) {
   // Menschenartige Monster (seit 16.31): eigene Gesichter mit Lid, Orks und Schädel (drei-mensch.js)
   if (o.monAuge && typeof menschGesicht3 === 'function') return menschGesicht3(A0, hb, hc, hr, o);
+  // Spielfiguren und Bewohner (seit 16.39): Gesicht auf dem Kopf aus Schnitten
+  if (o.kopf && !o.glowEyes && !o.beastEyes) return kopfGesicht3(A0, hb, hc, hr, o);
   // Gesichtsteile ohne Umriss (sonst kritzelige Ränder um Augen und Mund)
   const A = (g, c, oo) => A0(g, c, oo.mat ? oo : Object.assign(oo, { mat: 'face' }));
   const f = hr * 0.92;
@@ -1571,22 +1703,25 @@ function humanoid3(b, c, P) {
   // Figur: w Breite, h Höhe, jaw Kieferbreite, chin Kinn tiefer (Anteil des Kopfradius). Dicke Brocken (belly) behalten
   // ihren gedrungenen Kopf.
   const HF = c.headForm || {};
-  const hw = belly ? 1 : (c.oval ? 0.84 : 0.86) * (HF.w || 1);
+  // seit 16.39 auch die Bewohner (c.kopfNeu) mit dem Kopf aus Schnitten; ihre Kopfform (headForm) steckt in den Schnitten
+  const kopfNeu = (c.oval || c.kopfNeu) && !belly && !c.knochen;
+  const hk = kopfNeu ? headKey3(fem || c.kopfWeich ? 'w' : 'm', c.headForm) : null;
+  const hw = belly ? 1 : (kopfNeu ? 0.84 : 0.86) * (HF.w || 1);
   const hh = belly ? 0.93 : 0.98 * (HF.h || 1);
   // seit 16.04 Spielfiguren (c.oval): Kopf aus einem Stück (ovalHeadGeo3) statt Schädel-, Kiefer- und Kinnkugel
   if (c.knochen) skelettKopf3(A, hb, hc, hr, c.knochen, jawBone);
-  else if (c.oval && !belly) A(ovalHeadGeo3(fem ? 'w' : 'm', !!c.masked, !!c.covered), c.skin, { bone: hb, p: hc, s: [hr * (HF.w || 1), hr * (HF.h || 1), hr], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
+  else if (kopfNeu) A(ovalHeadGeo3(hk, !!c.masked, !!c.covered), c.skin, { bone: hb, p: hc, s: [hr, hr, hr], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
   else A(ball(18), c.skin, { bone: hb, p: hc, s: [hr * hw, hr * hh, hr * (belly ? 0.96 : 0.94)], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
   // mit Maske sitzt das Tuch auf dem Kiefer statt darin
   const jw = (c.jaw || 1) * (HF.jaw || 1);
-  if ((c.oval && !belly) || c.knochen) {
+  if (kopfNeu || c.knochen) {
     // Kiefer und Kinn sind Teil von ovalHeadGeo3 (Skelette: skelettKopf3)
   } else if (!belly) {
     A(ball(14), c.skin, { bone: hb, p: [hc[0], hc[1] - hr * 0.36, hc[2] + hr * (c.masked ? 0.07 : 0.1)], s: [hr * 0.86 * hw * jw, hr * 0.66, hr * 0.78] });
     A(ball(10), c.skin, { bone: hb, p: [hc[0], hc[1] - hr * (0.82 + (HF.chin || 0)), hc[2] + hr * 0.3], s: [hr * 0.37 * hw * jw, hr * 0.27, hr * 0.37] });
   } else A(ball(14), c.skin, { bone: hb, p: [hc[0], hc[1] - hr * 0.28 * jw, hc[2] + hr * (c.masked ? 0.08 : 0.12)], s: [hr * 0.86 * jw, hr * 0.62 * jw, hr * 0.8] });
   // seit 14.53: Männer mit kantigerem Kiefer (zwei Kieferwinkel unter den Ohren)
-  if (c.squareJaw && !c.masked && !c.oval) for (const sx of [-1, 1]) A(ball(10), c.skin, { bone: hb, p: [hc[0] + sx * hr * 0.44 * hw, hc[1] - hr * 0.46, hc[2] + hr * 0.26], s: [hr * 0.3, hr * 0.27, hr * 0.36] });
+  if (c.squareJaw && !c.masked && !kopfNeu) for (const sx of [-1, 1]) A(ball(10), c.skin, { bone: hb, p: [hc[0] + sx * hr * 0.44 * hw, hc[1] - hr * 0.46, hc[2] + hr * 0.26], s: [hr * 0.3, hr * 0.27, hr * 0.36] });
   // Ohren sitzen am (seit 15.38 schmaleren) Schädel
   if (!c.noEars) for (const sx of [-1, 1]) {
     if (c.pointEars) A(horn3(hr * 0.55, hr * 0.14, 6), c.skin, { bone: hb, p: [hc[0] + sx * hr * (hw - 0.1), hc[1], hc[2]], r: [0, 0, -sx * 1.25] });
@@ -1598,11 +1733,11 @@ function humanoid3(b, c, P) {
     A(torus3(hr * 0.07, hr * 0.022, Math.PI * 2, 4, 10), c.earrings, { bone: hb, p: [hc[0] + sx * hr * (hw + 0.02), hc[1] - hr * 0.3, hc[2]], r: [0, Math.PI / 2, 0], shine: 1 });
     A(sphere3(hr * 0.055, 8, 6), c.earrings, { bone: hb, p: [hc[0] + sx * hr * (hw + 0.02), hc[1] - hr * 0.42, hc[2]], shine: 1 });
   }
-  face3(A, hb, hc, hr, Object.assign({ hairColor: c.hair ? c.hair.color : null, lidBone, jawBone }, c));
+  face3(A, hb, hc, hr, Object.assign({ hairColor: c.hair ? c.hair.color : null, lidBone, jawBone }, c, { kopf: hk }));
   if (c.beard && c.beardGlow) A(ball(12), c.beard, { bone: hb, p: [hc[0], hc[1] - hr * 0.62, hc[2] + hr * 0.42], s: [hr * 0.64, hr * 0.52, hr * 0.44], shade: 0.2, mat: 'glow' });
-  else if (c.beard) beard3(A, hb, hc, hr, c.beard, c.beardKind, c.rnd || mulberry32(5), c.oval && !belly && !c.headForm ? 'm' : null);
+  else if (c.beard) beard3(A, hb, hc, hr, c.beard, c.beardKind, c.rnd || mulberry32(5), hk);
   if (c.tusks && c.monAuge !== 'ork' && c.monAuge !== 'brocken') for (const sx of [-1, 1]) A(horn3(hr * 0.34, hr * 0.085, 6), '#f4ecd8', { bone: hb, p: [hc[0] + sx * hr * 0.3, hc[1] - hr * 0.6, hc[2] + hr * 0.78], r: [-0.25, 0, sx * 0.15], shine: 0.4 });
-  if (c.hair) hair3(A, hb, hc, hr, c.hair.style, c.hair.color, typeof c.covered === 'string' ? c.covered : !!c.covered, c.rnd, c.oval && !belly && !c.headForm ? (fem ? 'w' : 'm') : null);
+  if (c.hair) hair3(A, hb, hc, hr, c.hair.style, c.hair.color, typeof c.covered === 'string' ? c.covered : !!c.covered, c.rnd, hk);
   // Magierin (seit 8.6): langer Zopf unter der Hutkrempe vorn über die linke Schulter
   if (c.braid && c.braidFront) {
     const pts = [[hr * 0.62, hc[1] - hr * 0.42, hc[2] - hr * 0.2], [shX * 0.78, shY + 0.06, 0.06], [shX * 0.72, shY - 0.06, 0.15], [shX * 0.66, shY - 0.18, 0.18], [shX * 0.62, shY - 0.3, 0.19], [shX * 0.6, shY - 0.41, 0.19]];
@@ -4542,6 +4677,9 @@ function buildNpc3(b, id) {
   c.headgear = (A, hb, hc, hr) => hats.forEach((f) => f(A, hb, hc, hr));
   c.covered = !!(c.helm || (c.hat && !c.hatCone));
   c.blush = id === 'kind' || id === 'jaegerin' || id === 'teleport' || id === 'haendler';
+  // seit 16.39: Kopf aus Schnitten mit Gesicht wie die Spielfiguren (das Kind mit der weicheren Form)
+  c.kopfNeu = true;
+  if (id === 'kind') c.kopfWeich = true;
   const res = humanoid3(b, c);
   res.scale = c.scale || 1;
   return res;
