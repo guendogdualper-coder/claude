@@ -2590,8 +2590,10 @@ function pointAt3(A, geo, color, p, d, o = {}) {
 }
 
 function beast3(b, o, P) {
-  // Katzen (seit 16.25): eigener Körper mit demselben Skelett, Augen und Gang wie der Wolf (drei-katze.js); die
-  // Greifen (Katzen mit Flügeln) bleiben auf dem alten Bau
+  // Greifen (seit 16.44): der Löwenkörper der Katzen mit Adlerflügeln, die Federn an eigenen Knochen (drei-greif.js)
+  if (o.cat && o.wings && !P && typeof greif3 === 'function' && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN
+    && BLENDER3.raubkatze && BLENDER3.raubkatze.x && BLENDER3.greiffluegel && BLENDER3.greiffluegel.x) return greif3(b, o, P);
+  // Katzen (seit 16.25): eigener Körper mit demselben Skelett, Augen und Gang wie der Wolf (drei-katze.js)
   if (o.cat && !o.wings && !P && typeof katze3 === 'function'
     && typeof BLENDER3_AN !== 'undefined' && BLENDER3_AN && BLENDER3.raubkatze && BLENDER3.raubkatze.x) return katze3(b, o, P);
   // Bären (seit 16.26): Braun- und Eisbär mit eigenem Körper, Augen und Sohlengang auf demselben Skelett (drei-baer.js)

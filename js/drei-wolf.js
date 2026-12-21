@@ -711,10 +711,12 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     if (s.bl > 0) s.bl -= step;
   }
   B[25].scale.y = (1 - (s.bl > 0 ? 0.88 * Math.sin((s.bl / bd) * Math.PI) : 0)) * (1 - 0.2 * wk);
-  // Flügel der Drachen (seit 16.30, drei-flugdrache.js): in Ruhe angelegt; im Stand strecken sie sich ab und zu (halb
-  // offen, zwei langsame Schläge), im Trab und Galopp halb offen und mit dem Schritt schlagend; beim Ausholen ganz
-  // offen und gehoben, im Stoß ein kräftiger Schlag nach unten, danach legen sie sich wieder an
-  if (dr) {
+  // Flügel der Drachen (seit 16.30, drei-flugdrache.js) und Greifen (seit 16.44, drei-greif.js): in Ruhe angelegt; im
+  // Stand strecken sie sich ab und zu (halb offen, zwei langsame Schläge), im Trab und Galopp halb offen und mit dem
+  // Schritt schlagend; beim Ausholen ganz offen und gehoben, im Stoß bzw. Sprung ein kräftiger Schlag nach unten,
+  // danach legen sie sich wieder an
+  const gr = !!pr.greif;
+  if (dr || gr) {
     if (s.fs == null) {
       s.fs = 3 + Math.random() * 8;
       s.fsT = 0;
@@ -729,13 +731,18 @@ function wolfAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash) {
     }
     const u = s.fsT > 0 ? 1 - s.fsT / 2.8 : 0;
     const streck = ruhe * frei * (s.fsT > 0 ? wolfS3(0, 0.25, u) * (1 - wolfS3(0.72, 1, u)) : 0);
-    const lauf = m * (0.3 * k1 + 0.3 * k2);
+    // der Greif hält sie im Schritt und Trab angelegt (halb offen stünden die Schwingen steil über dem Rücken)
+    const lauf = m * (gr ? 0.6 * k2 : 0.3 * k1 + 0.3 * k2);
     const schl = p > 0 ? Math.sin(Math.PI * Math.min(1, p / 0.45)) : 0;
-    const auf = Math.max(0.75 * streck, lauf, steig, hit);
-    const hochW = 0.3 * streck + 0.55 * steig + 0.15 * lauf + m * 0.02 * Math.sin(2 * TAU * ph);
-    const schlag = 0.28 * streck * Math.sin(u * 2 * TAU) + 0.3 * lauf * Math.sin(TAU * ph) + schl * hit;
+    // der Greif steigt nicht auf, er duckt sich zum Sprung: die Flügel gehen dabei auf und hoch
+    const st = gr ? (wk > 0 ? wk : atk > 0 ? Math.max(0, 1 - p * 1.8) : 0) : steig;
+    const auf = Math.max(0.75 * streck, lauf, st, hit);
+    // der Greif breitet sie weit und flach aus (von oben gut zu sehen), der Drache reckt sie hoch
+    const hochW = 0.3 * streck + (gr ? 0.16 : 0.55) * st + 0.15 * lauf + m * 0.02 * Math.sin(2 * TAU * ph);
+    // der Greif steht dabei auf dem Boden: sein Schlag bleibt kürzer, sonst schlügen die Spitzen auf
+    const schlag = 0.28 * streck * Math.sin(u * 2 * TAU) + 0.3 * lauf * Math.sin(TAU * ph) + (gr ? 0.55 : 1) * schl * hit;
     const nach = -0.3 * streck * Math.cos(u * 2 * TAU) - 0.3 * lauf * Math.cos(TAU * ph) + 0.25 * schl;
-    flugdracheFluegel3(a, B, auf, hochW, schlag, nach, 0.1 * steig);
+    (gr ? greifFluegel3 : flugdracheFluegel3)(a, B, auf, hochW, schlag, nach, 0.1 * st);
   }
   // Läufe: Pfote im Figurenraum (Boden y = 0) und Winkel des Mittelfußes, dann Zwei-Knochen-IK im Raum des
   // Elternknochens (Rumpf für die Vorder-, Hüfte für die Hinterläufe)

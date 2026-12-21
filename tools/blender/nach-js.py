@@ -1,6 +1,8 @@
 # Alle Blender-Modelle (JSON aus tools/blender/*.py) kompakt in js/blender-modelle.js schreiben (Block zwischen den
 # Markierungen). Lage als Int16 (mal 1/16384), Dreiecke als Uint16, Knochen/Gewichte/Masken als Bytes, alles Base64.
-import base64, glob, json, os, sys, tempfile
+# Mit BLENDER_ERGAENZEN=1 (seit 16.44) bleiben die Modelle im Block, die nicht in BLENDER_AUS liegen, erhalten; nur
+# die neu gebauten kommen hinzu bzw. werden ersetzt (sonst stünden danach nur noch diese im Block).
+import base64, glob, json, os, re, sys, tempfile
 import numpy as np
 
 AUS = os.environ.get('BLENDER_AUS', os.path.join(tempfile.gettempdir(), 'blender-modelle'))
@@ -26,6 +28,14 @@ if not teile:
     sys.exit('keine Modelle in ' + AUS)
 s = open(ZIEL, encoding='utf-8').read()
 i, j = s.index(A), s.index(B)
+if os.environ.get('BLENDER_ERGAENZEN'):
+    neu = {t.split(':', 1)[0].strip() for t in teile}
+    alt = s[i + len(A):j].split('\n', 1)[1].rsplit('\n};', 1)[0]
+    for t in re.split(r',\n  (?=\S)', alt):
+        name = t.strip().split(':', 1)[0]
+        if name not in neu:
+            teile.append('  ' + t.strip())
+    teile.sort(key=lambda t: t.strip().split(':', 1)[0])
 s = s[:i] + A + 'const BLENDER3 = {\n' + ',\n'.join(teile) + '\n};\n' + s[j:]
 open(ZIEL, 'w', encoding='utf-8').write(s)
 print('geschrieben:', os.path.normpath(ZIEL))

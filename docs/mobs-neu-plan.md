@@ -14,7 +14,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 | Bauart | Anzahl | Bewegung heute | Befund |
 |---|---:|---|---|
 | Hundeartige (`wolf3`) | 28 | Zwei-Knochen-IK, Schritt/Trab/Galopp | seit 16.24 fertig |
-| Katzen (`katze3`) | 13 | bis 16.24 jedes Bein ein steifer Stab, ±0,6 rad Pendel | seit 16.25 fertig: Skelett des Wolfs, eigenes Gangprofil (Schleichen, Rotationsgalopp, Sprung); die Greifen (Katzen mit Flügeln) kommen mit den Drachen |
+| Katzen (`katze3`) | 13 | bis 16.24 jedes Bein ein steifer Stab, ±0,6 rad Pendel | seit 16.25 fertig: Skelett des Wolfs, eigenes Gangprofil (Schleichen, Rotationsgalopp, Sprung); die Greifen (Katzen mit Flügeln) seit 16.44 fertig: Löwenkörper mit Adlerflügeln aus Blender (`greiffluegel`, je Feder ein Knochen), angelegt an der Flanke, beim Sprung weit ausgebreitet (`js/drei-greif.js`) |
 | Bären (`baer3`) | 5 | bis 16.25 wie Katzen, der Pendelgang passte nicht zum schweren Sohlengänger | seit 16.26 fertig: zwei Körper (Braunbär mit Buckel, Eisbär mit langem Hals und Kopf), Sohlengang, schneller Schritt statt Trab, schwerer Galopp, Aufrichten als Angriff; die Bärenbosse (Ursus, Brakkur, Bjarki) kommen mit den Bossen |
 | Keiler (`keiler3`) | 4 | bis 16.26 wie Katzen, Körper aus einem Guss (16.19), Beine ohne Gelenke | seit 16.27 fertig: Keilform mit Borstenkamm, Rüsselscheibe und Hauern, zwei Hufe mit Afterklauen, Trab als Jagdgang, Wühlen im Stand, Sturm mit Hauerschlag als Angriff |
 | Hirsche (`hirsch3`) | 3 | bis 16.27 altes Gerüst aus zwölf Knochen, Körper aus einem Guss (16.20), Beine ohne Gelenke | seit 16.28 fertig: Rothirsch mit Geweih (Augsprosse, Eissprosse, Mittelsprosse, Krone) und hellem Spiegel, Steinbock gedrungen mit Knotenhörnern und Kinnbart, nickender Schritt, hoher Trab, Galopp, Äsen im Stand, Geweihstoß bzw. Aufsteigen mit Hornschlag als Angriff |
@@ -34,7 +34,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
    lange Rute, Schlitzpupillen), Schleichen und Ansprung.
 2. **Bären** (16.26 fertig), **Keiler** (16.27 fertig), **Hirsche** (16.28 fertig), **Mammuts** (16.29 fertig) – Vierbeiner-System mit eigenen Fußfolgen und
    Gewichten.
-3. **Drachen** (16.30 fertig, die Greifen folgen) – Vierbeiner mit Flügeln (Flügel mit Ober-, Unterarm und Fingern), dazu die Greifen.
+3. **Drachen** (16.30 fertig, die Greifen 16.44) – Vierbeiner mit Flügeln (Flügel mit Ober-, Unterarm und Fingern), dazu die Greifen.
 4. **Menschenartige** (16.31 Menschen, Orks und Skelette fertig, 16.33 die Brocken, 16.34 die Golems, 16.35 Dämonen, Harpyien und Gargoyles) – Knie, Fuß und Ellbogen, Zwei-Knochen-IK für Beine, Gegenschwung der Arme, Augen.
 5. **Spinnen und Skorpione** (16.40 fertig) – Beine mit drei Gliedern, Schrittfolge in zwei Vierergruppen.
 6. **Schlangen und Nagas** (16.41 fertig) – Welle, die nach hinten läuft, ruhiger Kopf.

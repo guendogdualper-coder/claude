@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v480';
+const VERSION = 'seelenstein-v481';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -76,6 +76,7 @@ const FILES = [
   'js/drei-hirsch.js',
   'js/drei-mammut.js',
   'js/drei-flugdrache.js',
+  'js/drei-greif.js',
   'js/drei-mensch.js',
   'js/drei-spinne.js',
   'js/drei-schlange.js',
