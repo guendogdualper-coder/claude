@@ -596,7 +596,7 @@ function bsWard3(b, id, V) {
   const eyes = (pts, s, col = C.eye) => {
     for (const [x, y, z] of pts) for (const sx of [-1, 1]) {
       AH(ball(8), '#0a0806', { bone: hb, p: [sx * x, y, z - 0.03], s: [s * 1.5, s, s * 0.8], noShadow: true });
-      AH(ball(8), col, { bone: hb, p: [sx * x, y, z + 0.02], s: [s, s * 0.6, s * 0.5], mat: 'glow' });
+      AH(ball(8), col, { eye: 1, bone: hb, p: [sx * x, y, z + 0.02], s: [s, s * 0.6, s * 0.5], mat: 'glow' });
     }
   };
   if (head === 'troll') {
@@ -650,7 +650,7 @@ function bsWard3(b, id, V) {
   } else if (head === 'golem') {
     AH(bsFelsK3(), C.stone, { bone: hb, p: [0, 0.1, 0.05], s: [1.05, 0.9, 1.0], top: C.stoneTop, topK: 0.6, shade: 0.3 });
     AH(roundBox(1.6, 0.3, 0.5, 0.12), darker(C.stone, 0.1), { bone: hb, p: [0, 0.35, 0.72], r: [0.2, 0, 0], top: C.stoneTop });
-    for (const sx of [-1, 1]) AH(box3(), C.eye, { bone: hb, p: [sx * 0.36, 0.14, 0.95], r: [0, 0, -sx * 0.25], s: [0.38, 0.1, 0.1], mat: 'glow' });
+    for (const sx of [-1, 1]) AH(box3(), C.eye, { eye: 1, bone: hb, p: [sx * 0.36, 0.14, 0.95], r: [0, 0, -sx * 0.25], s: [0.38, 0.1, 0.1], mat: 'glow' });
     AH(bsFelsK3(), C.stone, { bone: jb, p: [0, -0.62, 0.42], s: [0.85, 0.42, 0.75], top: C.stoneTop, shade: 0.3 });
     AH(box3(), C.vein || C.eye, { bone: jb, p: [0, -0.42, 1.02], s: [0.8, 0.08, 0.08], mat: 'glow', noShadow: true });
     if (V.crest === 'gem') {
@@ -684,7 +684,7 @@ function bsWard3(b, id, V) {
     AH(ball(6), '#0a0a0a', { bone: hb, p: [0, -0.32, 0.98], s: [0.16, 0.2, 0.08], noShadow: true });
     for (const sx of [-1, 1]) {
       AH(ball(10), '#060606', { bone: hb, p: [sx * 0.36, 0.05, 0.82], s: [0.3, 0.27, 0.2], noShadow: true });
-      AH(ball(8), C.eye, { bone: hb, p: [sx * 0.36, 0.05, 0.92], s: [0.15, 0.14, 0.08], mat: 'glow' });
+      AH(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.36, 0.05, 0.92], s: [0.15, 0.14, 0.08], mat: 'glow' });
     }
   } else if (head === 'maw') {
     // Schlund: flacher Schädel mit vier Augen, darunter ein riesiges Maul mit Zahnreihen und Zunge
@@ -713,7 +713,7 @@ function bsWard3(b, id, V) {
     AH(ball(8), C.skin, { bone: hb, p: [0, 0.0, 0.92], s: [0.16, 0.24, 0.2] });
     for (const sx of [-1, 1]) {
       AH(ball(8), '#0a0806', { bone: hb, p: [sx * 0.3, 0.18, 0.8], s: [0.17, 0.09, 0.08], noShadow: true });
-      AH(ball(8), C.eye, { bone: hb, p: [sx * 0.3, 0.18, 0.86], s: [0.1, 0.06, 0.05], mat: 'glow' });
+      AH(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.3, 0.18, 0.86], s: [0.1, 0.06, 0.05], mat: 'glow' });
       AH(roundBox(0.38, 0.07, 0.1, 0.03), C.hair, { bone: hb, p: [sx * 0.3, 0.34, 0.82], r: [0, 0, -sx * 0.3], noShadow: true });
     }
     // Augenklappe, Narbe, Tuchmaske über Mund und Nase
@@ -1174,7 +1174,7 @@ function bsBeastHead3(A, hb, jb, J, C, V) {
       A(tube3([[sx * 0.05, 1.59, 1.37], [sx * 0.056, 1.5, 1.39], [sx * 0.044, 1.41, 1.36]], 0.02, 0.004, 10, 6), C.tooth, { bone: hb, shine: 0.7 });
       for (let k = 0; k < 3; k++) A(tube3([[sx * 0.07, 1.61 - k * 0.012, 1.4], [sx * 0.2, 1.615 - k * 0.02, 1.4 - k * 0.02], [sx * 0.32, 1.6 - k * 0.045, 1.35 - k * 0.05]], 0.005, 0.002, 6, 3), C.whisker || '#e8e0d0', { bone: hb, noShadow: true });
       A(ball(10), '#0a0808', { bone: hb, p: [sx * 0.095, 1.735, 1.31], s: [0.055, 0.04, 0.035], noShadow: true });
-      A(ball(8), C.eye, { bone: hb, p: [sx * 0.098, 1.735, 1.325], s: [0.045, 0.032, 0.025], r: [0, sx * 0.4, sx * 0.2], mat: 'glow' });
+      A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.098, 1.735, 1.325], s: [0.045, 0.032, 0.025], r: [0, sx * 0.4, sx * 0.2], mat: 'glow' });
       A(box3(), '#0a0808', { bone: hb, p: [sx * 0.1, 1.735, 1.345], r: [0, sx * 0.4, 0], s: [0.008, 0.05, 0.008], noShadow: true });
       A(roundBox(0.1, 0.03, 0.12, 0.012), C.furD, { bone: hb, p: [sx * 0.1, 1.775, 1.29], r: [0.2, sx * 0.3, sx * 0.4], shade: 0.2 });
       const eb = sx > 0 ? BQ3.earL : BQ3.earR;
@@ -1194,7 +1194,7 @@ function bsBeastHead3(A, hb, jb, J, C, V) {
   bsTufts3(A, [0, 1, 2].map((k) => [[(k - 1) * 0.03, 1.48, 1.38 + k * 0.02], [(k - 1) * 0.2, -1, 0.15], 0.3 - Math.abs(k - 1) * 0.06, 0.05, jb]), C.beard || C.furD, C.fur);
   for (const sx of [-1, 1]) {
     A(ball(10), '#0a0808', { bone: hb, p: [sx * 0.135, 1.765, 1.19], s: [0.045, 0.04, 0.04], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.148, 1.765, 1.2], s: [0.035, 0.03, 0.03], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.148, 1.765, 1.2], s: [0.035, 0.03, 0.03], mat: 'glow' });
     A(box3(), '#0a0808', { bone: hb, p: [sx * 0.168, 1.765, 1.205], r: [0, sx * 0.9, 0], s: [0.04, 0.008, 0.008], noShadow: true });
     const eb = sx > 0 ? BQ3.earL : BQ3.earR;
     pointAt3(A, horn3(0.2, 0.05, 5), C.fur, [sx * 0.16, 1.79, 1.04], [sx, -0.25, -0.2], { bone: eb, top: C.furTop, s: [1, 1, 0.35] });
@@ -1342,7 +1342,7 @@ MON3_BUILD.sturmhorn = (b) => bsBear3(b, 'sturmhorn', {
       A(tube3([[sx * 0.15, 1.3, 1.28], [sx * 0.26, 1.02, 1.48], [sx * 0.38, 0.76, 1.74], [sx * 0.34, 0.74, 2.02], [sx * 0.2, 0.9, 2.14]], 0.07, 0.02, 24, 9), C.tusk, { bone: hb, top: C.tuskTop, topK: 0.5, shine: 0.6 });
       A(torus3(0.075, 0.016, Math.PI * 2, 3, 12), C.frost, { bone: hb, p: [sx * 0.2, 1.17, 1.36], r: [0.6, 0, sx * 0.4], noShadow: true });
       A(ball(8), '#0c0a08', { bone: hb, p: [sx * 0.2, 1.52, 1.28], s: [0.035, 0.03, 0.03], noShadow: true });
-      A(ball(8), C.eye, { bone: hb, p: [sx * 0.205, 1.52, 1.29], s: [0.026, 0.02, 0.02], mat: 'glow' });
+      A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.205, 1.52, 1.29], s: [0.026, 0.02, 0.02], mat: 'glow' });
       const eb = sx > 0 ? BQ3.earL : BQ3.earR;
       A(ball(10), C.fur, { bone: eb, p: [sx * 0.27, 1.5, 0.98], s: [0.04, 0.16, 0.12], r: [0, 0, sx * 0.3], top: C.furTop });
     }

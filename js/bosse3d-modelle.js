@@ -85,7 +85,7 @@ function bsOrc3(b, id, V) {
   A(ball(10), darker(C.skin, 0.1), { bone: hb, p: [0, 2.04, 0.47], s: [0.055, 0.04, 0.045] });
   for (const sx of [-1, 1]) {
     A(ball(8), '#140c08', { bone: hb, p: [sx * 0.078, 2.085, 0.43], s: [0.045, 0.028, 0.03], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.078, 2.085, 0.445], s: [0.032, 0.018, 0.02], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.078, 2.085, 0.445], s: [0.032, 0.018, 0.02], mat: 'glow' });
     // Ohren
     bsSpike3(A, 0.22, 0.05, C.skin, [sx * 0.16, 2.07, 0.26], [sx, 0.4, -0.35], { bone: hb, top: C.skinTop });
     for (let k = 0; k < 2; k++) A(torus3(0.022, 0.006, Math.PI * 2, 4, 8), C.gold, { bone: hb, p: [sx * (0.22 + k * 0.035), 2.1 + k * 0.012, 0.22 - k * 0.012], r: [0, Math.PI / 2, 0], shine: 1, noShadow: true });
@@ -375,7 +375,7 @@ function bsWolf3(b, id, V) {
         bsSpike3(A, k === 3 ? 0.075 : 0.035, 0.012, C.tooth, [x * 0.9, 1.55, z - 0.02], [0, 1, 0.1], { bone: jb, seg: 4 });
       }
       A(ball(10), '#0e0c10', { bone: hb, p: [sx * 0.1, 1.715, 1.3], s: [0.05, 0.03, 0.05], noShadow: true });
-      A(ball(8), C.eye, { bone: hb, p: [sx * 0.105, 1.715, 1.315], s: [0.035, 0.016, 0.03], r: [0, sx * 0.4, sx * 0.25], mat: 'glow' });
+      A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.105, 1.715, 1.315], s: [0.035, 0.016, 0.03], r: [0, sx * 0.4, sx * 0.25], mat: 'glow' });
       A(roundBox(0.09, 0.035, 0.14, 0.015), C.furD, { bone: hb, p: [sx * 0.1, 1.755, 1.28], r: [0.25, sx * 0.3, sx * 0.3], shade: 0.2 });
       // Ohren am Ohrknochen
       const eb = ears ? (sx > 0 ? BQ3.earL : BQ3.earR) : hb;
@@ -568,7 +568,7 @@ function bsNaga3(b, id, V) {
   A(ball(8), '#2a0a10', { bone: jb, p: [0, 2.03, 0.2], s: [0.03, 0.01, 0.01], noShadow: true });
   for (const sx of [-1, 1]) {
     A(ball(8), '#0a0a0c', { bone: hb, p: [sx * 0.045, 2.12, 0.19], s: [0.032, 0.02, 0.02], r: [0, 0, sx * 0.25], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.045, 2.12, 0.2], s: [0.026, 0.011, 0.012], r: [0, 0, sx * 0.25], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.045, 2.12, 0.2], s: [0.026, 0.011, 0.012], r: [0, 0, sx * 0.25], mat: 'glow' });
     bsSpike3(A, 0.04, 0.008, C.tooth, [sx * 0.022, 2.035, 0.19], [0, -1, 0.1], { bone: hb, seg: 4 });
     for (let k = 0; k < 3; k++) A(ball(6), C.scaleTop, { bone: hb, p: [sx * (0.085 - k * 0.006), 2.1 - k * 0.025, 0.14 + k * 0.01], s: [0.018, 0.012, 0.018], noShadow: true });
   }
@@ -832,7 +832,7 @@ function bsDemon3(b, id, V) {
   A(ball(8), C.lava, { bone: jb, p: [0, 2.1, 0.27], s: [0.05, 0.015, 0.02], mat: 'glow', noShadow: true });
   for (const sx of [-1, 1]) {
     A(ball(8), '#0a0406', { bone: hb, p: [sx * 0.05, 2.18, 0.26], s: [0.035, 0.018, 0.02], r: [0, 0, sx * 0.3], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.05, 2.18, 0.27], s: [0.028, 0.012, 0.012], r: [0, 0, sx * 0.3], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.05, 2.18, 0.27], s: [0.028, 0.012, 0.012], r: [0, 0, sx * 0.3], mat: 'glow' });
     bsSpike3(A, 0.16, 0.035, C.skin, [sx * 0.11, 2.16, 0.12], [sx, 0.5, -0.5], { bone: hb, top: C.skinTop });
     bsSpike3(A, 0.05, 0.012, C.tooth, [sx * 0.03, 2.105, 0.29], [0, -1, 0.1], { bone: hb, seg: 4 });
     if (V.gargoyle) {
@@ -1066,7 +1066,7 @@ function bsGiant3(b, id, V) {
   A(roundBox(0.2, 0.08, 0.15, 0.035), C.skin, { bone: jb, p: [0, 2.04, 0.47], shade: 0.3 });
   for (const sx of [-1, 1]) {
     A(ball(8), '#0c0c10', { bone: hb, p: [sx * 0.065, 2.17, 0.53], s: [0.04, 0.025, 0.02], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.065, 2.17, 0.54], s: [0.03, 0.016, 0.012], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.065, 2.17, 0.54], s: [0.03, 0.016, 0.012], mat: 'glow' });
     A(ball(8), C.skin, { bone: hb, p: [sx * 0.15, 2.15, 0.38], s: [0.035, 0.06, 0.045], shade: 0.2 });
   }
   if (C.beard) {
@@ -1521,7 +1521,7 @@ function bsBear3(b, id, V) {
       bsSpike3(A, k === 2 ? 0.07 : 0.03, 0.013, C.tooth, [sx * (0.1 - k * 0.015), 1.27, z - 0.02], [0, 1, 0.1], { bone: jb, seg: 4 });
     }
     A(ball(8), '#0c0a08', { bone: hb, p: [sx * 0.12, 1.47, 1.28], s: [0.04, 0.03, 0.03], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.12, 1.47, 1.29], s: [0.028, 0.02, 0.02], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.12, 1.47, 1.29], s: [0.028, 0.02, 0.02], mat: 'glow' });
     A(roundBox(0.1, 0.04, 0.1, 0.02), darker(C.fur, 0.15), { bone: hb, p: [sx * 0.12, 1.51, 1.26], r: [0.2, sx * 0.2, sx * 0.25] });
     const eb = sx > 0 ? BQ3.earL : BQ3.earR;
     A(ball(10), C.fur, { bone: eb, p: [sx * J.ear[0], J.ear[1], J.ear[2]], s: [0.08, 0.08, 0.04], top: C.furTop });

@@ -177,7 +177,7 @@ function bsDrake3(b, id, V) {
     // Brauenwulst, Augen (glühende Schlitze), Nüstern
     A(roundBox(0.13, 0.05, 0.26, 0.025), C.armor, { bone: hb, p: [sx * 0.12, 2.6, 1.9], r: [0.2, sx * 0.25, sx * 0.35], top: C.armorTop, shine: 0.6 });
     A(ball(8), '#0c0606', { bone: hb, p: [sx * 0.13, 2.545, 1.97], s: [0.045, 0.028, 0.05], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.138, 2.545, 1.98], s: [0.03, 0.014, 0.042], r: [0, sx * 0.45, sx * 0.2], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.138, 2.545, 1.98], s: [0.03, 0.014, 0.042], r: [0, sx * 0.45, sx * 0.2], mat: 'glow' });
     A(ball(6), C.lava, { bone: hb, p: [sx * 0.045, 2.465, 2.4], s: [0.02, 0.014, 0.02], mat: 'glow', noShadow: true });
     // Zähne oben und unten, lange Fänge vorn
     for (let k = 6 - (V.lite ? 3 : 6); k < 6; k++) {
@@ -379,7 +379,7 @@ function bsAbaddor3(b, v) {
   for (const sx of [-1, 1]) A(roundBox(0.085, 0.025, 0.045, 0.01), C.skinD, { bone: hb, p: [sx * 0.045, hc[1] + 0.045, hc[2] + 0.11], r: [0, 0, sx * 0.4] });
   for (const sx of [-1, 1]) {
     A(ball(8), '#1a0606', { bone: hb, p: [sx * 0.046, hc[1] + 0.015, hc[2] + 0.105], s: [0.032, 0.018, 0.016], r: [0, 0, sx * 0.3], noShadow: true });
-    A(box3(), C.eye, { bone: hb, p: [sx * 0.046, hc[1] + 0.016, hc[2] + 0.118], r: [0, 0, sx * 0.3], s: [0.044, 0.012, 0.008], mat: 'glow' });
+    A(box3(), C.eye, { eye: 1, bone: hb, p: [sx * 0.046, hc[1] + 0.016, hc[2] + 0.118], r: [0, 0, sx * 0.3], s: [0.044, 0.012, 0.008], mat: 'glow' });
   }
   A(roundBox(0.065, 0.014, 0.02, 0.005), '#1a0606', { bone: jb, p: [0, hc[1] - 0.07, hc[2] + 0.11] });
   A(ball(8), C.lava, { bone: jb, p: [0, hc[1] - 0.075, hc[2] + 0.1], s: [0.04, 0.012, 0.015], mat: 'glow', noShadow: true });
@@ -504,7 +504,7 @@ function bsSorc3(b, id, V) {
   A(ball(6), darker(C.skin, 0.35), { bone: jb, p: [0, 1.995, 0.165], s: [0.025, 0.007, 0.008], noShadow: true });
   for (const sx of [-1, 1]) {
     A(ball(8), '#0a0a10', { bone: hb, p: [sx * 0.04, 2.07, 0.155], s: [0.026, 0.015, 0.015], r: [0, 0, sx * 0.15], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.04, 2.07, 0.163], s: [0.02, 0.009, 0.01], r: [0, 0, sx * 0.15], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.04, 2.07, 0.163], s: [0.02, 0.009, 0.01], r: [0, 0, sx * 0.15], mat: 'glow' });
     A(roundBox(0.05, 0.012, 0.02, 0.005), darker(C.hair, 0.1), { bone: hb, p: [sx * 0.042, 2.1, 0.155], r: [0, 0, -sx * 0.25], noShadow: true });
   }
   // seit 14.82: V.hag (Hexe Morgrah: Hakennase, Warzen, Kinn), V.mirrorFace (Ysolde: Spiegelscheibe statt Gesicht)
@@ -1280,7 +1280,7 @@ function bsHarpy3(b, id, V) {
   A(roundBox(0.085, 0.045, 0.08, 0.03), C.skin, { bone: jb, p: [0, 1.98, 0.1], r: [0.2, 0, 0], shade: 0.2 });
   for (const sx of [-1, 1]) {
     A(ball(8), '#0a0a10', { bone: hb, p: [sx * 0.038, 2.07, 0.15], s: [0.026, 0.014, 0.014], r: [0, 0, sx * 0.25], noShadow: true });
-    A(ball(8), C.eye, { bone: hb, p: [sx * 0.038, 2.07, 0.158], s: [0.02, 0.008, 0.01], r: [0, 0, sx * 0.25], mat: 'glow' });
+    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.038, 2.07, 0.158], s: [0.02, 0.008, 0.01], r: [0, 0, sx * 0.25], mat: 'glow' });
   }
   for (let k = 0; k < 13; k++) {
     const a = (k / 12 - 0.5) * 3.0;

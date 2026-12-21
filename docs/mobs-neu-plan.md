@@ -3,7 +3,7 @@
 Seit 16.24 haben die Hundeartigen ein Skelett mit Gelenken, echte Augen und einen Gang mit festen Pfoten
 (`js/drei-wolf.js`, Auftrag in `docs/wolf-neu-prompt.md`), seit 16.25 auch die Katzen (`js/drei-katze.js`), seit
 16.26 die Bären (`js/drei-baer.js`), seit 16.27 die Keiler (`js/drei-keiler.js`), seit 16.28 Hirsche und Steinbock
-(`js/drei-hirsch.js`), seit 16.40 Spinnen und Skorpione (`js/drei-spinne.js`), seit 16.41 Schlangen und Nagas (`js/drei-schlange.js`), seit 16.42 die Geister (`js/drei-geist.js`). Dieser
+(`js/drei-hirsch.js`), seit 16.40 Spinnen und Skorpione (`js/drei-spinne.js`), seit 16.41 Schlangen und Nagas (`js/drei-schlange.js`), seit 16.42 die Geister (`js/drei-geist.js`), seit 16.43 Augen mit Lid für die Bosse (`bsEyeBones3` in `js/bosse3d.js`). Dieser
 Plan überträgt das auf alle übrigen Monster, eine Bauart nach der anderen. Jede Bauart wird eine eigene Version:
 Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 
@@ -25,7 +25,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 | Spinnen (`spider3`) | 11 | bis 16.39 drehten die acht Beine nur vor und zurück, die Füße rutschten | seit 16.40 fertig (`js/drei-spinne.js`): jedes Bein aus Schenkel, Schiene und Fuß mit Knie- und Fußgelenk, Zwei-Knochen-IK, Gang in zwei Vierergruppen mit festen Füßen und Schwungbogen, Taster und Kieferklauen, Tasten mit den Vorderbeinen im Stand, Aufrichten mit erhobenen Vorderbeinen vor dem Biss; im Tod auf dem Rücken mit eingezogenen Beinen; die Spinnenbosse kommen mit den Bossen |
 | Skorpione, Krabben (`scorpion3`) | 7 | bis 16.39 wie Spinnen, Schwanz und Scheren steif | seit 16.40 fertig: Beine wie die Spinnen, flacher und weiter gespreizt; Schwanz aus sechs Gliedern, Scheren aus Oberarm, Hand und beweglichem Finger; Schnappen im Stand, Ausholen und Stachelstoß im Bogen über den Kopf; im Tod liegen Beine und Schwanz flach am Boden |
 | Schlangen, Nagas (`serpent3`) | 16 | bis 16.40 Sinuswelle quer, der ganze Leib schwenkte um den Kopf | seit 16.41 fertig (`js/drei-schlange.js`): Welle läuft beim Kriechen mit dem Tempo nach hinten, der Leib bleibt in der Spur und legt sich in Kurven in den Bogen; Hals und Kopf (Naga: Oberkörper und Kopf) an eigenen Knochen und ruhig; Unterkiefer und Zunge, Züngeln und Umschauen im Stand, Ausholen ins S und Biss mit offenem Maul; Naga wiegt den Oberkörper und stößt mit dem Dreizack zu; im Tod liegt der Kopf flach, Zunge heraus |
-| Bosse (eigene Modelle, `bossAnim3`) | 106 | eigener Bossgang seit 15.95 | zuletzt, nach Bauart der Familie |
+| Bosse (eigene Modelle, `bossAnim3`) | 111 | eigener Bossgang seit 15.95, seit 15.96 per IK mit festen Füßen (Zweibeiner, Vierbeiner, Spinnen), Augen ohne Lid | seit 16.43: jedes Auge an einem eigenen Knochen, Blinzeln, Kneifen beim Ausholen und bei Treffern, aufgerissen beim Brüllen, im Tod zu (87 Bosse; Spinnen, Liche, Schädel und Visiere ohne Lid); die fünf Rissherren mit dem Bossmodell ihrer Vorlage statt des Familienmodells |
 | Sonstige (Seelenkristall, Aelvyr) | 2 | eigene | bleiben |
 
 ## 2. Reihenfolge
@@ -39,7 +39,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 5. **Spinnen und Skorpione** (16.40 fertig) – Beine mit drei Gliedern, Schrittfolge in zwei Vierergruppen.
 6. **Schlangen und Nagas** (16.41 fertig) – Welle, die nach hinten läuft, ruhiger Kopf.
 7. **Geister** (16.42 fertig) – Augen, Form, Schweben.
-8. **Bosse** – übernehmen, was ihre Familie bekommen hat.
+8. **Bosse** (16.43: Augen mit Lid; Gang per IK mit festen Füßen schon seit 15.96) – übernehmen, was ihre Familie bekommen hat.
 
 ## 3. Gemeinsame Bausteine
 

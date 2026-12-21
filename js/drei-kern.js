@@ -603,7 +603,8 @@ class Bake3 {
     if (GEO3_LOD < 1 && geo.userData && geo.userData.full) geo = lodBig3(geo, m, o.parent);
     (this.lists[key] = this.lists[key] || []).push({
       geo, color, m, bone: o.bone || 0, shade: o.shade || 0, parent: o.parent || null,
-      top: o.top ? new THREE.Color(o.top) : null, topK: o.topK == null ? 0.5 : o.topK, shine: o.shine || 0, ao: o.ao == null ? 0.22 : o.ao
+      top: o.top ? new THREE.Color(o.top) : null, topK: o.topK == null ? 0.5 : o.topK, shine: o.shine || 0, ao: o.ao == null ? 0.22 : o.ao,
+      eye: o.eye || 0
     });
     // seit 16.32: Innenseite für offene Schalen (Schulterpanzer und Helme aus Kugelschalen, Ärmel und Glieder aus Röhren,
     // offene Drehkörper). Ohne sie sah man in die Schale hinein und durch das Modell: hob ein Boss den Arm, stand unter

@@ -4407,13 +4407,17 @@ function buildMonster3(b, id, v = 0) {
   const t = MONSTER_TYPES[id];
   // look (seit 13.0): Aussehen eines anderen Monsters, z. B. die Wächter im Höllenthron
   const artId = t && t.raid ? t.raid.art : t && t.look;
-  const own = MON3_BUILD[id] || (artId && MON3_BUILD[artId]);
+  // bossLook (seit 16.43): Kopie eines Endbosses mit eigenem Namen (Rissherren) baut dessen Bossmodell
+  const own = MON3_BUILD[id] || (t && t.bossLook && MON3_BUILD[t.bossLook]) || (artId && MON3_BUILD[artId]);
   if (!def && !own) return Object.assign(beast3(b, { fur: t.color }), { scale: 1, style: attackStyle(id) });
   const o = Object.assign({}, def ? def.o : {}, artId ? MON3_LOOK[artId] : null, MON3_LOOK[id]);
   if (def) def.o = o;
   let res;
-  if (own) res = own(b, v);
-  else switch (def.fn) {
+  if (own) {
+    res = own(b, v);
+    // seit 16.43: Augen der Endbosse an eigenen Knochen (blinzeln, bosse3d.js)
+    if (res && res.boss3 && typeof bsEyeBones3 === 'function') bsEyeBones3(b, res);
+  } else switch (def.fn) {
     case 'beastArt': {
       const dragon = !!def.wings;
       res = beast3(b, Object.assign({}, o, { wings: def.wings, horns: dragon ? '#e8dcc0' : null, glowMane: o.mane && o.glow }));

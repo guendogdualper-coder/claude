@@ -1465,9 +1465,67 @@ function bsNagaCast3(e, c, u, T, def) {
 function bossAnim3(a, e, dt, corpse = false) {
   const def = BOSS3[a.model.boss3];
   if (!def) return null;
-  if (def.kind === 'quad' || def.kind === 'drake') return bsQuadAnim3(a, e, dt, corpse);
-  if (def.kind === 'naga') return bsNagaAnim3(a, e, dt, corpse);
-  return bsBipAnim3(a, e, dt, corpse);
+  const S = def.kind === 'quad' || def.kind === 'drake' ? bsQuadAnim3(a, e, dt, corpse) : def.kind === 'naga' ? bsNagaAnim3(a, e, dt, corpse) : bsBipAnim3(a, e, dt, corpse);
+  if (a.model.eyeB) bsBlink3(a, e, corpse);
+  return S;
+}
+
+// --- Augen (seit 16.43) -------------------------------------------------------------------------------------
+// Wie bei den Familien (Augen mit Lid, drei-mensch.js): Teile mit eye: 1 (die Glutaugen) bekommen je Auge einen eigenen
+// Knochen in ihrer Mitte, Kind ihres bisherigen Knochens (Kopf); zum Blinzeln wird er in der Höhe gestaucht. Vorher
+// starrten alle Endbosse mit offenen Augen. Schädel, Spinnen, Schlangenköpfe und Helmschlitze haben keine Lider und
+// bleiben ohne. Die Knochen kommen ans Ende des Skeletts, alle anderen Nummern bleiben gleich.
+function bsEyeBones3(b, res) {
+  const v = new THREE.Vector3();
+  const made = [];
+  for (const key in b.lists) {
+    for (const it of b.lists[key]) {
+      if (!it.eye) continue;
+      v.setFromMatrixPosition(it.m);
+      if (it.parent) v.applyMatrix4(it.parent);
+      // mehrere Teile desselben Auges (Glut, Kern) teilen sich einen Knochen
+      let q = made.find((x) => x.parent === it.bone && Math.abs(x.p[0] - v.x) + Math.abs(x.p[1] - v.y) + Math.abs(x.p[2] - v.z) < 0.004);
+      if (!q) {
+        // das Skelett kann geteilt sein (alle Nagas): erst kopieren
+        if (!made.length) res.rig = res.rig.slice();
+        q = { parent: it.bone, p: [v.x, v.y, v.z], i: res.rig.length };
+        res.rig.push({ pos: q.p, parent: it.bone });
+        made.push(q);
+      }
+      it.bone = q.i;
+    }
+  }
+  if (made.length) res.eyeB = made.map((q) => q.i);
+  return res;
+}
+// Blinzeln alle 2,5–6 s für 0,16 s, ab und zu doppelt; beim Ausholen kneifen sie die Augen zusammen, bei Treffern kurz
+// fest, betäubt oder taumelnd sind sie halb zu, beim Brüllen weit aufgerissen. Im Tod erst aufgerissen (Aufbäumen),
+// dann fallen sie zu. Eingefroren: kein Blinzeln.
+function bsBlink3(a, e, corpse) {
+  const now = game.time;
+  const st = a.bsEye || (a.bsEye = { next: now + 0.5 + Math.random() * 4, t0: -9 });
+  let open = 1, wide = 0;
+  if (corpse) {
+    const u = now - (e.start || now);
+    if (u < 0.6) wide = 1;
+    else open = Math.max(0.06, 1 - (u - 0.6) / 0.5);
+  } else if (!(e.frozen > now)) {
+    if (now >= st.next) {
+      st.t0 = now;
+      st.next = now + (Math.random() < 0.18 ? 0.3 : 2.5 + Math.random() * 3.5);
+    }
+    const u = (now - st.t0) / 0.16;
+    if (u >= 0 && u < 1) open = 1 - 0.94 * Math.sin(Math.PI * u);
+    if (e.windup > 0) open = Math.min(open, 0.6);
+    if ((e.hitFlash || 0) > 0.25) open = Math.min(open, 0.3);
+    if (e.stun > 0 || (e.raid && e.raid.stagger > now)) open = Math.min(open, 0.5);
+    if (now - (e.bsRoar || -99) < 1.5) wide = 1;
+  }
+  const sy = Math.max(0.06, open) * (1 + 0.28 * wide), sx = 1 + 0.08 * wide;
+  for (const i of a.model.eyeB) {
+    const bn = a.bones[i];
+    if (bn) bn.scale.set(sx, sy, 1);
+  }
 }
 
 // --- Effekte in 3D (FX3_HOOKS, drei-fx.js) ------------------------------------------------------------------

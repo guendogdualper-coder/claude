@@ -189,7 +189,12 @@ function rlCloneType(id, base, extra) {
   MONSTER_TYPES[id] = Object.assign({}, b, { look: b.look || base }, extra);
   if (typeof MONSTER_ART !== 'undefined' && MONSTER_ART[base] && !MONSTER_ART[id]) MONSTER_ART[id] = MONSTER_ART[base];
   if (typeof MON3_LOOK !== 'undefined' && MON3_LOOK[base]) MON3_LOOK[id] = Object.assign({}, MON3_LOOK[base]);
-  if (typeof BOSS3 !== 'undefined' && BOSS3[base]) BOSS3[id] = BOSS3[base];
+  if (typeof BOSS3 !== 'undefined' && BOSS3[base]) {
+    BOSS3[id] = BOSS3[base];
+    // seit 16.43 auch das 3D-Modell des Bosses (buildMonster3, bossLook): vorher fand es über look (das 2D-Bild der
+    // Vorlage) nur das einfache Monster (Kristallwyrm, Yeti …), die Rissherren standen ohne Bossgestalt da
+    MONSTER_TYPES[id].bossLook = base;
+  }
   if (typeof MONSTER_KIND_IDS !== 'undefined' && MONSTER_KIND_IDS[base]) MONSTER_KIND_IDS[id] = MONSTER_KIND_IDS[base];
   return true;
 }
