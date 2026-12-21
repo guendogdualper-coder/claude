@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v481';
+const VERSION = 'seelenstein-v482';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -230,6 +230,7 @@ const FILES = [
   'js/meisterpruefung.js', // seit 16.09: Meisterprüfung je Weg
   'js/bossansturm.js', // seit 16.10: Boss-Ansturm
   'js/ruf.js', // seit 16.11: Ruf bei den vier Lagern
+  'js/zuhause.js', // seit 16.45: Eigenes Zuhause
   'js/peerjs.min.js',
   'js/nativ.js',
   'js/spiel.js',

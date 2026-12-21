@@ -66,7 +66,9 @@ const AN_POOLS = {
   lava: { name: 'Lava', lvl: 65 },
   seele: { name: 'Seelenhain', lvl: 80 },
   meer: { name: 'Meer der Nebelküste', lvl: 80 },
-  himmel: { name: 'Himmelsterrassen', lvl: 80 }
+  himmel: { name: 'Himmelsterrassen', lvl: 80 },
+  // seit 16.45: der Teich im eigenen Zuhause (zuhause.js)
+  teich: { name: 'Hausteich', lvl: 30 }
 };
 // Wasser (WATER) je Karte; Moor, Lava, Blutsee und Eis gelten überall gleich
 const AN_KARTE = { 1: 'see', 4: 'see', 11: 'see', 12: 'see', 2: 'warm', 13: 'warm', 5: 'warm', 3: 'warm', 6: 'warm', 9: 'warm',
@@ -134,7 +136,13 @@ const AN_FISCHE = [
   ['wolkenforelle', 'Wolkenforelle', 'himmel', 1, 'normal', ['#e8f0fa', '#a8c0e0', '#ffffff', '#c8d8f0', '#7aa0d8'], 'punkte', [0.8, 4]],
   ['himmelskoi', 'Himmelskoi', 'himmel', 2, 'hoch', ['#8ac8f0', '#4a8ad0', '#ffffff', '#c8e8ff', '#ffffff'], 'flecken', [2, 9]],
   ['goldflosser', 'Goldflosser', 'himmel', 3, 'normal', ['#ffd040', '#e09a10', '#fff4c0', '#ffe080', '#ffffff'], 'schleier', [1.5, 6]],
-  ['lichtkarpfen', 'Lichtkarpfen', 'himmel', 4, 'hoch', ['#fff8e0', '#f8e0a0', '#ffffff', '#ffe8a0', '#fff4d0'], 'leucht', [6, 20], { min: 70 }]
+  ['lichtkarpfen', 'Lichtkarpfen', 'himmel', 4, 'hoch', ['#fff8e0', '#f8e0a0', '#ffffff', '#ffe8a0', '#fff4d0'], 'leucht', [6, 20], { min: 70 }],
+  // Hausteich (seit 16.45, nur im eigenen Zuhause)
+  ['moderlieschen', 'Moderlieschen', 'teich', 0, 'normal', ['#c8d4cc', '#6a7a70', '#f0f4f0', '#b0c0b0', '#e8f4ec'], 'glanz', [0.02, 0.12]],
+  ['goldschleie', 'Goldschleie', 'teich', 1, 'hoch', ['#e0b040', '#a87a1a', '#fff0b0', '#d89a30', '#ffe080'], 'glanz', [0.4, 2.2]],
+  ['gartenkoi', 'Gartenkoi', 'teich', 2, 'hoch', ['#f4f0e8', '#e86a2a', '#ffffff', '#f0ece4', '#d8401a'], 'flecken', [1, 6]],
+  ['laternenkoi', 'Laternenkoi', 'teich', 3, 'hoch', ['#2e2e3a', '#16161e', '#c8c8d4', '#3a3a4a', '#ffd86a'], 'leucht', [2, 9], { nachtX: 2 }],
+  ['herzkoi', 'Herzenskoi', 'teich', 4, 'hoch', ['#fff4f0', '#f0c0c8', '#ffffff', '#ffd0d8', '#e83a5a'], 'flecken', [4, 14], { min: 30 }]
 ];
 for (const [id, name, pool, r, form, c, muster, kg, x] of AN_FISCHE) FANG[id] = Object.assign({ id, art: 'fisch', name, pool, r, form, c, muster, kg }, x || {});
 const AN_FISCH_LISTE = Object.values(FANG).filter((f) => f.art === 'fisch');
@@ -549,7 +557,7 @@ FANG_KUNST.opal = (g) => {
 
 // --- Gewässer finden ----------------------------------------------------------------------------------------------
 // Fischbar: Wasser, Moor, Lava, Blutsee, zugefrorene Seen (Eis) – nur auf den Karten (keine Dungeons, Arenen, Hallen),
-// nicht unter Brücken
+// nicht unter Brücken; dazu seit 16.45 der Teich im eigenen Zuhause (Gewässer „Hausteich“, zuhause.js)
 function anGewaesser(tx, ty) {
   const w = game.world;
   if (!w || tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return null;
@@ -563,7 +571,7 @@ function anGewaesser(tx, ty) {
   else if (g === GROUND.BOG) pool = 'moor';
   else if (g !== GROUND.WATER) return null;
   const wm = mapOfTile(tx, ty);
-  if (!wm) return null;
+  if (!wm) return !pool && typeof zhSlotAt === 'function' && zhSlotAt((tx + 0.5) * TILE, (ty + 0.5) * TILE) >= 0 ? { pool: 'teich', g } : null;
   return { pool: pool || AN_KARTE[wm.id] || 'see', g };
 }
 const AN_RICHTUNG = [0, 0.3, -0.3, 0.62, -0.62, 0.95, -0.95, 1.3, -1.3, 1.7, -1.7, 2.15, -2.15, 2.6, -2.6, Math.PI];
