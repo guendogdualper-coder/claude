@@ -3864,6 +3864,19 @@ function serpent3(b, o, naga) {
   const segs = 7;
   const list = [[[0, 0, 0], -1]];
   for (let k = 0; k < segs; k++) list.push([[Math.sin(k * 0.9) * 0.08, 0.13, 0.42 - k * 0.16], k === 0 ? 0 : k]);
+  // seit 16.41: Kopf und Hals (Schlange) bzw. Oberkörper und Kopf (Naga) hängen an eigenen Knochen direkt an der Wurzel.
+  // Vorher trug Knochen 1 Kopf und ganzen Leib – jede Welle des Leibs schwenkte den Kopf mit. Die Schlange bekommt dazu
+  // einen Unterkiefer und eine Zunge, die ein- und ausfährt.
+  const SG = naga ? { naga: true, rumpf: list.length, kopf: list.length + 1 } : { hals: list.length, kopf: list.length + 1, kiefer: list.length + 2, zunge: list.length + 3 };
+  if (naga) {
+    list.push([[0, 0.2, 0.42], 0]);
+    list.push([[0, 0.7, 0.46], SG.rumpf]);
+  } else {
+    list.push([[0, 0.14, 0.4], 0]);
+    list.push([[0, 0.5, 0.47], SG.hals]);
+    list.push([[0, 0.49, 0.43], SG.kopf]);
+    list.push([[0, 0.48, 0.62], SG.kopf]);
+  }
   const rig = rigOf(list);
   A(serpentBody(o, segs), null, { shade: 0.15, shine: 0.35 });
   // seit 16.32: runder Abschluss vorn – die Leibröhre ist offen; hob die Schlange zum Biss den Kopf, sah man von vorn in
@@ -3872,7 +3885,7 @@ function serpent3(b, o, naga) {
   if (o.rattle) for (let k = 0; k < 4; k++) A(ball(8), k % 2 ? '#c8b080' : '#e8d0a0', { bone: segs, p: [Math.sin(segs * 0.9) * 0.08, 0.14, 0.42 - segs * 0.16 - 0.04 - k * 0.05], s: [0.05 - k * 0.007, 0.036 - k * 0.003, 0.032], shine: 0.5 });
   if (naga) {
     // Oberkörper mit Rüstung, Kopf mit Haaren, Kopfputz und Waffe
-    const nb = 1;
+    const nb = SG.rumpf, kb = SG.kopf;
     A(lathe3('nagatorso2', [[0, 0], [0.17, 0], [0.2, 0.15], [0.19, 0.32], [0.1, 0.4], [0, 0.41]], 14), o.skin, { bone: nb, p: [0, 0.2, 0.42], shade: 0.15 });
     A(roundBox(0.4, 0.2, 0.27, 0.08), o.armor, { bone: nb, p: [0, 0.44, 0.44], top: lighter(o.armor, 0.2), topK: 0.4, shine: 0.8 });
     A(torus3(0.17, 0.02, Math.PI * 2, 4, 16), o.trim, { bone: nb, p: [0, 0.34, 0.44], r: [Math.PI / 2, 0, 0], shine: 0.8 });
@@ -3885,20 +3898,22 @@ function serpent3(b, o, naga) {
     if (o.hoods) for (let k = -2; k <= 2; k++) {
       const a = k * 0.42;
       const hp = [hc[0] + Math.sin(a) * hr * 1.5, hc[1] + Math.cos(a) * hr * 1.35 - hr * 0.2, hc[2] - hr * 0.7];
-      A(ball(10), o.body, { bone: nb, p: hp, s: [hr * 0.42, hr * 0.55, hr * 0.12], r: [0, 0, -a], top: lighter(o.body, 0.2), topK: 0.4 });
-      A(ball(8), o.belly, { bone: nb, p: [hp[0], hp[1], hp[2] + hr * 0.08], s: [hr * 0.3, hr * 0.42, hr * 0.06], r: [0, 0, -a] });
-      for (const sx of [-1, 1]) A(sphere3(hr * 0.05, 6, 4), o.eye, { bone: nb, p: [hp[0] + Math.cos(a) * sx * hr * 0.12, hp[1] + hr * 0.3, hp[2] + hr * 0.13], mat: 'glow' });
+      A(ball(10), o.body, { bone: kb, p: hp, s: [hr * 0.42, hr * 0.55, hr * 0.12], r: [0, 0, -a], top: lighter(o.body, 0.2), topK: 0.4 });
+      A(ball(8), o.belly, { bone: kb, p: [hp[0], hp[1], hp[2] + hr * 0.08], s: [hr * 0.3, hr * 0.42, hr * 0.06], r: [0, 0, -a] });
+      for (const sx of [-1, 1]) A(sphere3(hr * 0.05, 6, 4), o.eye, { bone: kb, p: [hp[0] + Math.cos(a) * sx * hr * 0.12, hp[1] + hr * 0.3, hp[2] + hr * 0.13], mat: 'glow' });
     } else if (o.hoodCrown) {
       const big = o.hoodCrown;
-      A(ball(12), o.body, { bone: nb, p: [hc[0], hc[1] + hr * 0.25 * big, hc[2] - hr * 0.55], s: [hr * 0.95 * big, hr * 0.9 * big, hr * 0.14], top: lighter(o.body, 0.2), topK: 0.4 });
-      A(ball(10), o.belly, { bone: nb, p: [hc[0], hc[1] + hr * 0.25 * big, hc[2] - hr * 0.46], s: [hr * 0.75 * big, hr * 0.72 * big, hr * 0.08] });
-      A(torus3(hr * 0.9 * big, hr * 0.05, Math.PI * 1.3, 4, 16), o.trim, { bone: nb, p: [hc[0], hc[1] + hr * 0.25 * big, hc[2] - hr * 0.48], r: [0, 0, -Math.PI * 0.15], shine: 1 });
+      A(ball(12), o.body, { bone: kb, p: [hc[0], hc[1] + hr * 0.25 * big, hc[2] - hr * 0.55], s: [hr * 0.95 * big, hr * 0.9 * big, hr * 0.14], top: lighter(o.body, 0.2), topK: 0.4 });
+      A(ball(10), o.belly, { bone: kb, p: [hc[0], hc[1] + hr * 0.25 * big, hc[2] - hr * 0.46], s: [hr * 0.75 * big, hr * 0.72 * big, hr * 0.08] });
+      A(torus3(hr * 0.9 * big, hr * 0.05, Math.PI * 1.3, 4, 16), o.trim, { bone: kb, p: [hc[0], hc[1] + hr * 0.25 * big, hc[2] - hr * 0.48], r: [0, 0, -Math.PI * 0.15], shine: 1 });
     }
-    A(ball(16), o.skin, { bone: nb, p: hc, s: [hr, hr * 0.95, hr * 0.96] });
-    face3(A, nb, hc, hr, { eyeColor: o.eye, angry: true, skin: o.skin, blush: false, hairColor: o.hair });
-    hair3(A, nb, hc, hr, 2, o.hair, false);
-    if (o.crownHorns !== false) for (let k = -2; k <= 2; k++) A(horn3(0.12 - Math.abs(k) * 0.02, 0.025, 5), '#e8c84a', { bone: nb, p: [hc[0] + k * 0.06, hc[1] + 0.24, hc[2] + 0.06], shine: 1 });
-    else A(torus3(hr * 1.02, hr * 0.06, Math.PI * 2, 4, 18), o.trim, { bone: nb, p: [hc[0], hc[1] + hr * 0.35, hc[2]], r: [Math.PI / 2 - 0.15, 0, 0], shine: 0.8 });
+    // Hals zwischen Rüstung und Kopf
+    limbBetween(A, [0, 0.6, 0.45], [0, 0.72, 0.46], 0.075, 0.065, o.skin, { bone: kb });
+    A(ball(16), o.skin, { bone: kb, p: hc, s: [hr, hr * 0.95, hr * 0.96] });
+    face3(A, kb, hc, hr, { eyeColor: o.eye, angry: true, skin: o.skin, blush: false, hairColor: o.hair });
+    hair3(A, kb, hc, hr, 2, o.hair, false);
+    if (o.crownHorns !== false) for (let k = -2; k <= 2; k++) A(horn3(0.12 - Math.abs(k) * 0.02, 0.025, 5), '#e8c84a', { bone: kb, p: [hc[0] + k * 0.06, hc[1] + 0.24, hc[2] + 0.06], shine: 1 });
+    else A(torus3(hr * 1.02, hr * 0.06, Math.PI * 2, 4, 18), o.trim, { bone: kb, p: [hc[0], hc[1] + hr * 0.35, hc[2]], r: [Math.PI / 2 - 0.15, 0, 0], shine: 0.8 });
     for (const sx of [-1, 1]) {
       limbBetween(A, [sx * 0.2, 0.58, 0.44], [sx * 0.3, 0.4, 0.6], 0.05, 0.04, o.skin, { bone: nb });
       // Armreife
@@ -3914,18 +3929,20 @@ function serpent3(b, o, naga) {
       for (const dx of [-0.05, 0, 0.05]) A(horn3(0.12, 0.02, 5), '#d9dde2', { bone: nb, p: [-0.3 + dx, 0.9, 0.62], shine: 1 });
       A(torus3(0.06, 0.012, Math.PI * 2, 3, 10), o.trim, { bone: nb, p: [-0.3, 0.88, 0.61], r: [Math.PI / 2 - 0.3, 0, 0], shine: 1, noShadow: true });
     }
-    return { rig, height: 1.12, family: 'serpent', bodyY: 0.12, naga: true };
+    return { rig, height: 1.12, family: 'serpent', bodyY: 0.12, naga: true, schlange: SG, kopfKnochen: kb, crownAt: [hc[0], hc[1] + hr * 0.95, hc[2]] };
   }
   // Kopf: aufgerichteter Hals, Schädel mit Kopfschild, Schlitzaugen mit Glanzpunkt, gespaltene Zunge, Haube.
   // Viper und Klapperschlange mit breitem Dreieckskopf, Python mit schmalem, stumpfem Kopf
-  const hb = 1;
+  const hb = SG.kopf;
   const hc = [0, 0.52, 0.5];
   const viper = o.head === 'viper';
   const hw = viper ? 1.15 : o.head === 'python' ? 0.85 : 1;
-  limbBetween(A, [0, 0.16, 0.38], [0, 0.48, 0.46], 0.12, 0.1 * Math.min(1, hw), o.body, { bone: hb });
+  limbBetween(A, [0, 0.16, 0.38], [0, 0.48, 0.46], 0.12, 0.1 * Math.min(1, hw), o.body, { bone: SG.hals });
   A(ball(14), o.body, { bone: hb, p: [0, hc[1], hc[2] - (viper ? 0.03 : 0)], s: [0.14 * hw, 0.1, viper ? 0.15 : 0.19], shine: 0.4, top: lighter(o.body, 0.12), topK: 0.4 });
   if (viper) A(ball(12), o.body, { bone: hb, p: [0, hc[1] - 0.01, hc[2] + 0.1], s: [0.1, 0.08, 0.13], shine: 0.4, top: lighter(o.body, 0.12), topK: 0.4 });
-  A(ball(12), o.belly, { bone: hb, p: [0, hc[1] - 0.05, hc[2] + 0.05], s: [0.11 * hw, 0.05, 0.16] });
+  // Unterkiefer mit hellem Kinn (klappt beim Biss auf), Gaumen dunkel
+  A(ball(12), o.belly, { bone: SG.kiefer, p: [0, hc[1] - 0.05, hc[2] + 0.05], s: [0.11 * hw, 0.05, 0.16] });
+  A(ball(10), '#5a1c1c', { bone: hb, p: [0, hc[1] - 0.03, hc[2] + 0.07], s: [0.085 * hw, 0.03, 0.13], noShadow: true });
   // Kopfschild aus großen Schuppen
   A(ball(10), lighter(o.body, 0.1), { bone: hb, p: [0, hc[1] + 0.07, hc[2] + 0.04], s: [0.075 * hw, 0.03, 0.11], shine: 0.7, noShadow: true });
   A(ball(8), o.mark, { bone: hb, p: [0, hc[1] + 0.065, hc[2] - 0.08], s: [0.06 * hw, 0.03, 0.06], noShadow: true });
@@ -3941,14 +3958,14 @@ function serpent3(b, o, naga) {
   }
   if (o.hood) {
     // Haube mit dunkler Brillenzeichnung auf der Rückseite
-    A(ball(14), o.hood, { bone: hb, p: [0, 0.4, 0.4], s: [0.32, 0.27, 0.05] });
-    A(ball(12), o.body, { bone: hb, p: [0, 0.41, 0.375], s: [0.3, 0.25, 0.04] });
-    for (const sx of [-1, 1]) A(torus3(0.05, 0.014, Math.PI * 2, 3, 10), o.mark, { bone: hb, p: [sx * 0.09, 0.45, 0.352], s: [1, 1.2, 1], noShadow: true });
-    for (let k = 0; k < 3; k++) A(box3(), o.mark, { bone: hb, p: [0, 0.3 - k * 0.05, 0.43], noShadow: true, s: [0.24 - k * 0.06, 0.012, 0.01] });
+    A(ball(14), o.hood, { bone: SG.hals, p: [0, 0.4, 0.4], s: [0.32, 0.27, 0.05] });
+    A(ball(12), o.body, { bone: SG.hals, p: [0, 0.41, 0.375], s: [0.3, 0.25, 0.04] });
+    for (const sx of [-1, 1]) A(torus3(0.05, 0.014, Math.PI * 2, 3, 10), o.mark, { bone: SG.hals, p: [sx * 0.09, 0.45, 0.352], s: [1, 1.2, 1], noShadow: true });
+    for (let k = 0; k < 3; k++) A(box3(), o.mark, { bone: SG.hals, p: [0, 0.3 - k * 0.05, 0.43], noShadow: true, s: [0.24 - k * 0.06, 0.012, 0.01] });
   }
-  for (const sx of [-1, 1]) A(box3(), '#c8302a', { bone: hb, p: [sx * 0.012, hc[1] - 0.04, hc[2] + 0.24], r: [0, sx * 0.3, 0], s: [0.012, 0.008, 0.07] });
-  A(box3(), '#c8302a', { bone: hb, p: [0, hc[1] - 0.04, hc[2] + 0.17], s: [0.014, 0.008, 0.09] });
-  return { rig, height: 0.64, family: 'serpent', bodyY: 0.12 };
+  for (const sx of [-1, 1]) A(box3(), '#c8302a', { bone: SG.zunge, p: [sx * 0.012, hc[1] - 0.04, hc[2] + 0.24], r: [0, sx * 0.3, 0], s: [0.012, 0.008, 0.07] });
+  A(box3(), '#c8302a', { bone: SG.zunge, p: [0, hc[1] - 0.04, hc[2] + 0.17], s: [0.014, 0.008, 0.09] });
+  return { rig, height: 0.64, family: 'serpent', bodyY: 0.12, schlange: SG, kopfKnochen: hb, crownAt: [0, hc[1] + 0.09, hc[2]] };
 }
 
 // Golem (seit 7.9): Steinblöcke mit Kanten (Steintitan, Titanenkönig), runde Krustenplatten (Lavagolem) oder
@@ -4710,7 +4727,7 @@ function monsterFlair3(b, res, id, def) {
     // Rückenflossen / Stacheln entlang des Körpers, Fänge
     // Nagas: Rückenkamm aus Flossenhaut; Schlangen: Fänge und Gebietszubehör auf dem Rücken
     if (res.naga) for (let k = 2; k < 7; k++) A(horn3(0.1 + 0.06 * tier - (k - 2) * 0.012, 0.06, 4), o.mark || th.spike, { bone: k, p: [Math.sin(k * 0.9) * 0.08, 0.24, 0.42 - k * 0.16], r: [-0.7, 0, 0], s: [0.25, 1, 1], shine: 0.5, noShadow: true });
-    else for (const sx of [-1, 1]) A(horn3(0.06, 0.012, 4), '#f4ecd8', { bone: 1, p: [sx * 0.04, 0.46, 0.66], r: [Math.PI, 0, 0], shine: 0.5 });
+    else for (const sx of [-1, 1]) A(horn3(0.06, 0.012, 4), '#f4ecd8', { bone: res.kopfKnochen || 1, p: [sx * 0.04, 0.46, 0.66], r: [Math.PI, 0, 0], shine: 0.5 });
     if (th.acc !== 'sand') themeAcc3(A, th, [[3, [Math.sin(2.7) * 0.08, 0.245, 0.42 - 3 * 0.16], 0.8], [5, [Math.sin(4.5) * 0.08, 0.235, 0.42 - 5 * 0.16], 0.7]]);
   }
   // Leuchtkreis am Boden unter starken Monstern: seit 16.14 weg (Grafik-Überarbeitung G8.3 – keine Bodenkreise;
@@ -4723,7 +4740,7 @@ function monsterFlair3(b, res, id, def) {
       const a = (k / 7) * Math.PI * 2;
       A(sphere3(0.05, 8, 6), col, { bone: 0, p: [Math.cos(a) * 0.7, top * 0.6 + (k % 2) * 0.15, Math.sin(a) * 0.7], mat: 'glow' });
     }
-    const headBone = res.family === 'beast' ? BQ.head : res.family === 'human' ? BH.head : 1;
+    const headBone = res.kopfKnochen != null ? res.kopfKnochen : res.family === 'beast' ? BQ.head : res.family === 'human' ? BH.head : 1;
     const hp = res.crownAt || res.family === 'beast' ? res.crownAt || [0, res.bodyY + 0.33, (o.long || 0.44) + 0.14] : res.family === 'human' ? [res.hc[0], res.hc[1] + res.hr * 0.95, res.hc[2]] : [0, top * 0.95, 0.2];
     for (let k = -2; k <= 2; k++) A(horn3(0.16 - Math.abs(k) * 0.025, 0.035, 6), '#ffd34d', { bone: headBone, p: [hp[0] + k * 0.06, hp[1], hp[2] - Math.abs(k) * 0.02], r: [-0.2, 0, -k * 0.25], mat: 'glow' });
   }
@@ -8827,6 +8844,9 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
     B[BQ.body].position.z += lunge * 0.22;
     B[BQ.wingL].rotation.z = Math.sin(t * 5) * 0.35;
     B[BQ.wingR].rotation.z = -Math.sin(t * 5) * 0.35;
+  } else if (a.model.schlange && typeof schlangeAnim3 === 'function') {
+    // Schlangen und Nagas (seit 16.41): Welle, die beim Kriechen nach hinten läuft, ruhiger Kopf (drei-schlange.js)
+    schlangeAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash);
   } else if (a.model.glied && typeof gliedAnim3 === 'function') {
     // Spinnen und Skorpione (seit 16.40): Beine mit drei Gliedern, IK mit festen Füßen, Schrittfolge in zwei
     // Vierergruppen, Stand und Angriff (drei-spinne.js)
@@ -8857,7 +8877,7 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
     else if (e.stun > 0) mat.emissive.setRGB(0.2, 0.18, 0.02);
     else mat.emissive.setRGB(0, 0, 0);
   }
-  if (posed && (a.model.wolf || a.model.mensch || (a.model.glied && typeof gliedAnim3 === 'function')) && typeof wolfTint3 === 'function') wolfTint3(a, wind, t, flash > 0);
+  if (posed && (a.model.wolf || a.model.mensch || (a.model.glied && typeof gliedAnim3 === 'function') || (a.model.schlange && typeof schlangeAnim3 === 'function')) && typeof wolfTint3 === 'function') wolfTint3(a, wind, t, flash > 0);
   else if (posed) creatureAttackPose(a, B, fam, a.model.style, wind, atk, t, flash > 0);
   // Klingenbogen (seit 15.52): weiß aufblitzen und vom Krieger weg rucken
   if (e.kbHitAt != null && typeof kbMonFx3 === 'function') kbMonFx3(a, e);
@@ -9234,8 +9254,17 @@ function tod3Pose(a, e, d) {
     // Knochen 1 trägt Kopf, Hals und die ganze Kette des Leibs: der Hals neigt sich zum Boden, Knochen 2 dreht zurück,
     // damit der Leib flach liegen bleibt (vorher hob sich der ganze Schwanz schräg in die Luft)
     const nd = m.naga ? 0.55 : 1.2;
-    if (B[1]) B[1].rotation.x = nd * k;
-    if (B[2] && !m.naga) B[2].rotation.x = -nd * k;
+    const SG = m.schlange;
+    if (SG && SG.naga) B[SG.rumpf].rotation.x = nd * k;
+    else if (SG) {
+      // seit 16.41: der Hals legt sich nach vorn auf den Boden, das Maul steht offen, die Zunge hängt heraus
+      B[SG.hals].rotation.x = 1.45 * k;
+      B[SG.kopf].rotation.x = -0.2 * k;
+      B[SG.kiefer].rotation.x = 0.3 * k;
+    } else {
+      if (B[1]) B[1].rotation.x = nd * k;
+      if (B[2] && !m.naga) B[2].rotation.x = -nd * k;
+    }
     const wr = Math.max(0, 1 - u / 1.2);
     for (let i = 2; i < B.length && i < 8; i++) B[i].rotation.y = (m.naga ? Math.sin(i * 1.3) * 0.12 * k : 0.3 * Math.sin(i * 0.85 + d.ph)) + 0.3 * wr * wr * Math.sin(u * 9 - i * 0.9);
   } else {
