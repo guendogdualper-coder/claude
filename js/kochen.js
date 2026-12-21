@@ -484,7 +484,7 @@ function kochRender(npc, msg) {
     `<div class="an-balken koch-balken"><i style="width:${pct.toFixed(1)}%"></i></div>` +
     `<p class="koch-aktiv">${aktiv ? `<img src="${fangIconUrl(aktiv.id)}" alt=""> <b>${aktiv.name}</b> <span>${kochWirkungText(aktiv.w)}</span> <small>noch ${Math.ceil(K.mahlT / 60)} min</small>` : `<span>Keine Mahlzeit aktiv. Gerichte wirken ${Math.round(KOCH.dauer / 60)} Minuten Spielzeit, immer nur eines.</span>`}</p>` +
     `<div class="koch-liste">${karten}</div>` +
-    `<p class="hint-text">Der Topf nimmt zuerst die häufigsten Fische, epische und legendäre nie. Zutaten gibt es bei der Fischerin; Wildfleisch, Frostminze und Glutpfeffer bringen Monster.</p>` +
+    `<p class="hint-text">Der Topf nimmt zuerst die häufigsten Fische, epische und legendäre nie. Zutaten gibt es bei der Fischerin; Wildfleisch, Frostminze und Glutpfeffer bringen Monster, Gemüse und Beeren wachsen im Garten deines Zuhauses.</p>` +
     `<p id="kochMsg" class="gear-msg">${msg ? anEsc(msg) : ''}</p></div>`;
   const panel = body.closest('.panel');
   if (panel) { panel.classList.remove('npc-klein'); panel.classList.add('npc-wide'); }

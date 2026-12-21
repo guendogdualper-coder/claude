@@ -11,8 +11,8 @@
 //   kommt trotzdem jede an ihren eigenen Rückweg zurück.
 // - Gebaut wird beim Erzeugen der Welt (zhBuild über generateWorld), wie die Hallen der Turnierarena und die
 //   Gildenhallen: alle Täler sehen gleich aus. Was jeder selbst hineinstellt, zeigt nur das eigene Tal: seit 16.46
-//   (Teil 2) Trophäen und Rüstungsständer (unten), Beete folgen.
-// - Spielstand: p.zuhause = { ret: { x, y } (Rückweg), tipp: 1 (Hinweis gezeigt), n: Heimkehren, tro, st (Teil 2) }.
+//   (Teil 2) Trophäen und Rüstungsständer, seit 16.47 (Teil 3) der Gemüsegarten mit sechs Hochbeeten (unten).
+// - Spielstand: p.zuhause = { ret: { x, y } (Rückweg), tipp: 1 (Hinweis gezeigt), n: Heimkehren, tro, st (Teil 2), beet, wahl, ernten (Teil 3) }.
 
 const ZH = {
   minLevel: 10,
@@ -124,6 +124,10 @@ function zhBuild(w) {
         } else if (t <= 1.36) {
           g = G.SAND;
           d = h % 7 === 0 ? DECO.PEBBLE : h % 5 === 0 ? DECO.TUFT : DECO.NONE;
+        } else if (ZH.beete && zhGemuese(dx, dy)) {
+          // Gemüsegarten (seit 16.47): Erdwege zwischen den Hochbeeten
+          g = G.PATH;
+          d = DECO.NONE;
         } else if (zhGarten(dx, dy) <= 1) {
           // Blumengarten: dichte Blumen in den Farben des Gartens
           g = G.MEADOW;
@@ -147,7 +151,7 @@ function zhBuild(w) {
     }
     // Gassen zum Teich und zum Garten
     townLane(w.ground, w.obj, w.deco, R.cx, R.cy, [[0.6, 4], [2.6, 4.9], [4.4, 4.5], [5.6, 4.1]]);
-    townLane(w.ground, w.obj, w.deco, R.cx, R.cy, [[-0.6, 1.6], [-2.8, 2.6], [-5, 2.2], [-6.6, 2.4]]);
+    townLane(w.ground, w.obj, w.deco, R.cx, R.cy, [[-0.6, 1.6], [-2.8, 2.6], [-5, 2.2], [-6.6, 2.4], [-8.4, 1.8]]);
     townLane(w.ground, w.obj, w.deco, R.cx, R.cy, [[-0.6, 12.1], [-2.4, 12.0], [-4.4, 11.8]]);
     // Haus (begehbar, Stube 'heim')
     const H = ZH.haus;
@@ -186,7 +190,7 @@ function zhBuild(w) {
     block(R.cx - 5.5, R.cy - 9.5);
     w.props.push({ type: 'barrel', fine: true, rot: 0.3, ...P(R.cx - 5.3, R.cy - 9.2) });
     w.props.push({ type: 'waesche', roof: '#9a2f2a', rot: 0.15, ...P(R.cx - 10.5, R.cy - 12.4) });
-    for (const [dx, dy, kind] of [[-2.4, -8.6, 'blumen'], [2.4, -8.6, 'blumen'], [-13.5, -1.6, 'farn'], [-10.2, 5.6, 'blumen']]) {
+    for (const [dx, dy, kind] of [[-2.4, -8.6, 'blumen'], [2.4, -8.6, 'blumen'], [-13.5, -1.6, 'farn'], [-6.4, 5.9, 'blumen']]) {
       w.props.push({ type: 'planter', roof: kind, fine: true, ...P(R.cx + dx, R.cy + dy) });
     }
     // Teil 2 (seit 16.46): neun Sockel im Trophäenhof (die Statuen setzt zhShowUpdate), Holzfuß der Puppe im Haus
@@ -197,6 +201,16 @@ function zhBuild(w) {
     const pa = zhPuppeAt(s);
     block(pa.x / TILE, pa.y / TILE);
     w.props.push({ type: 'zhpuppe', x: pa.x, y: pa.y });
+    // Teil 3 (seit 16.47): sechs Hochbeete im Gemüsegarten (die Pflanzen setzt zhShowUpdate)
+    if (ZH.beete) {
+      for (let i = 0; i < ZH.beete.n; i++) {
+        const B = zhBeetAt(s, i);
+        for (let k = 0; k < ZH.beete.breit; k++) block(B.tx + k, B.ty);
+        w.props.push({ type: 'zhbeet', x: B.x, y: B.y });
+      }
+      // daneben eine Kochstelle wie in den Städten (kochen.js): Ernte gleich zu Hause kochen
+      w.npcs.push({ id: 'kochstelle', name: 'Kochstelle', x: (R.cx + ZH.beete.herd.x) * TILE, y: (R.cy + ZH.beete.herd.y) * TILE, r: 14, silent: true });
+    }
   }
 }
 const _zhGenerateWorld = generateWorld;
@@ -232,6 +246,8 @@ function zhState(p) {
   if (!Array.isArray(Z.tro)) Z.tro = [];
   else if (Z.tro.length > 40 || Z.tro.some((id) => typeof id !== 'string' || id.length > 40)) Z.tro = Z.tro.filter((id) => typeof id === 'string' && id.length <= 40).slice(0, 40);
   if (Z.st != null && !(typeof Z.st === 'object' && Z.st.k && typeof Z.st.k === 'object' && !Array.isArray(Z.st.k))) Z.st = null;
+  // Teil 3: Beete (zhBeetPruefen)
+  if (ZH.saatBy) zhBeetPruefen(Z);
   return Z;
 }
 // Rückweg: dorthin, wo man losging, sonst in die Stadt der eigenen Seite
@@ -367,17 +383,27 @@ function zhHud() {
       if (!b) return;
       ev.stopPropagation();
       if (b.dataset.zh === 'raus') zhLeave();
+      else if (b.dataset.zh === 'garten') zhGartenOeffnen();
+      else if (ZH.beete && zhGartenKlick(b)) {
+        zh.key = '';
+        if (typeof ui !== 'undefined' && ui.charTab === 'zuhause' && !$('panelChar').hidden && ui.renderCharPanel) ui.renderCharPanel();
+      }
     });
     document.body.appendChild(zh.el);
   }
   const own = zhSlotOf(p.name) === s;
-  const near = own ? zhNahe(p, s) : '';
-  const key = [s, own, near].join('|');
+  // Teil 3: am Beet säen oder ernten
+  const beet = own && ZH.beete ? zhBeetNahe(p, s) : null;
+  const near = beet ? beet.t : own ? zhNahe(p, s) : '';
+  const wahl = beet && beet.act === 'saeen' ? ZH.saatBy[zhState(p).wahl] : null;
+  const key = [s, own, near, beet ? beet.act + beet.i : '', wahl ? wahl.id : ''].join('|');
   if (key !== zh.key) {
     zh.key = key;
+    const knopf = beet && beet.act === 'ernten' ? `<button type="button" data-zh="ernten" data-i="${beet.i}">Ernten</button>`
+      : wahl ? `<button type="button" data-zh="saeen" data-i="${beet.i}">${zhEsc(wahl.name)} säen · ${wahl.kauf} Gold</button><button type="button" data-zh="garten">Saatgut</button>` : '';
     zh.el.innerHTML = `<div class="zh-t">${own ? 'Dein Zuhause' : 'Ein stilles Tal'}</div>` +
       `<div class="zh-l">${near ? zhEsc(near) : own ? 'Haus, Garten und Hausteich' : 'Hier wohnt jemand anderes'}</div>` +
-      '<div class="zh-b"><button type="button" data-zh="raus">Verlassen</button></div>';
+      `<div class="zh-b">${knopf}<button type="button" data-zh="raus">Verlassen</button></div>`;
     zh.placeAt = 0;
   }
   if (zh.el.hidden) {
@@ -401,6 +427,7 @@ function zhTick() {
     zhState(p).tipp = 1;
     zhMsg('Neu · Dein eigenes Zuhause · Charakterfenster → Zuhause');
   }
+  if (ZH.beete) zhGartenTick();
   const s = zhSlotAt(p.x, p.y);
   if (s >= 0 && !p.dead) {
     const t = zhSpot(s, 'portal');
@@ -463,7 +490,7 @@ function zhSeiteHtml(p) {
     (why && !drin ? `<p class="hint-text">${zhEsc(why)}</p>` : '') +
     '<p class="hint-text">Nach Hause kommst du von überall – nur nicht mitten im Kampf, in der Arena, im Turm, im Risslauf oder ' +
     'im Duell. Zurück geht es durch das Tor im Süden oder mit „Verlassen“, genau dorthin, wo du losgegangen bist.</p>' +
-    '</section>' + zhTroHtml(p) + zhStandHtml(p) + '</div>';
+    '</section>' + (ZH.beete ? zhGartenHtml(p) : '') + zhTroHtml(p) + zhStandHtml(p) + '</div>';
 }
 function zhTroHtml(p) {
   const bosse = zhBosse();
@@ -499,6 +526,11 @@ function zhSeiteBind(root) {
     else if (b.dataset.zh === 'raus') zhLeave();
     else if (b.dataset.zh === 'anziehen') zhStandAnziehen();
     else if (b.dataset.zh === 'leeren') zhStandLeeren();
+    else if (ZH.beete && zhGartenKlick(b)) {
+      zh.key = '';
+      if (typeof ui !== 'undefined' && ui.renderCharPanel) ui.renderCharPanel();
+      return;
+    }
     if ((b.dataset.zh === 'anziehen' || b.dataset.zh === 'leeren') && typeof ui !== 'undefined' && ui.renderCharPanel) ui.renderCharPanel();
   }));
 }
@@ -514,9 +546,9 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       '<b>Hausteich</b>, in dem fünf Fischarten beißen, die es nirgends sonst gibt. Hin kommst du im Charakterfenster unter ' +
       '„Zuhause“ mit <b>Nach Hause</b> – von überall, nur nicht mitten im Kampf, in der Arena, im Turm, im Risslauf oder im Duell. ' +
       'Zurück geht es durch das Tor im Süden oder mit „Verlassen“, genau an die Stelle, an der du losgegangen bist. ' +
-      'Im <b>Trophäenhof</b> steht für jeden besiegten Endboss eine Bronzestatue, und im Haus trägt der <b>Rüstungsständer</b> ' +
-      'das Aussehen, das du ihm im Reiter „Zuhause“ anziehst.',
-    k: 'zuhause haus heim tal eigenes garten teich hausteich nach hause wohnen trophäe trophäen statue rüstungsständer puppe'
+      'Im <b>Trophäenhof</b> steht für jeden besiegten Endboss eine Bronzestatue, im Haus trägt der <b>Rüstungsständer</b> ' +
+      'das Aussehen, das du ihm im Reiter „Zuhause“ anziehst, und im <b>Gemüsegarten</b> wachsen Zutaten fürs Kochen.',
+    k: 'zuhause haus heim tal eigenes garten teich hausteich nach hause wohnen trophäe trophäen statue rüstungsständer puppe gemüsegarten beete'
   });
 }
 if (typeof MAPLOAD_TIPPS !== 'undefined') {
@@ -649,7 +681,10 @@ function zhShowUpdate() {
   const Z = zhState(p);
   const bosse = zhBosse();
   const tro = zhTro(p);
-  const key = [s, bosse.join(','), tro.join(','), JSON.stringify(Z.st || null), p.classId, p.path, JSON.stringify(p.look || {})].join('|');
+  // Teil 3: je Beet Saatgut und Stufe
+  const now = Date.now();
+  const beete = ZH.beete ? Z.beet.map((b) => (b ? b.c + ':' + zhBeetStand(b, now).stufe : '')) : [];
+  const key = [s, bosse.join(','), tro.join(','), JSON.stringify(Z.st || null), p.classId, p.path, JSON.stringify(p.look || {}), beete.join(',')].join('|');
   if (key === zh.showKey && zh.show) return;
   zh.showKey = key;
   const sock = zhSockel(s);
@@ -660,6 +695,13 @@ function zhShowUpdate() {
     const k = sock[i];
     items.push({ worldObj: 'zhtro', typeId: id, x: k.x, y: k.y + 1 });
     ex3.push({ zhTro: id, x: k.x, y: k.y, rot: k.rot, r: 11 });
+  });
+  beete.forEach((pfl, i) => {
+    if (!pfl) return;
+    const B = zhBeetAt(s, i);
+    // in 2D gleich nach dem Beet gezeichnet, aufrecht auf der Erde im Beet
+    items.push({ worldObj: 'zhpfl', pfl, x: B.x, y: B.y + 1, y0: B.y - 2 });
+    ex3.push({ zhPfl: pfl, x: B.x, y: B.y, r: 11 });
   });
   const fig = zhPuppeFig(p, s);
   ex3.push(fig);
@@ -874,4 +916,580 @@ if (typeof drawPlayer === 'function') {
       ctx.restore();
     }
   };
+}
+// === Teil 3 (seit 16.47): Gemüsegarten mit sechs Hochbeeten =============================================================
+// Westlich des Weges liegt statt eines Teils des Blumengartens jetzt ein Gemüsegarten: sechs Hochbeete (zwei Spalten, drei
+// Reihen, je drei Kacheln breit) auf Erdwegen. Im Reiter „Zuhause“ wählt man Saatgut und sät es für Gold in freie Beete;
+// es wächst in echter Zeit, auch wenn man nicht spielt (Zeitpunkt der Saat), und zeigt vier Stufen (Saat, Keimling, halb
+// gewachsen, reif). Reifes erntet man im Reiter oder direkt am Beet (Anzeige oben links). Die Ernte liegt als Zutat im
+// Vorrat (Angeln & Kochen): Kräuterbund wie bei der Fischerin, dazu Möhren, Zwiebeln, Kartoffeln, Sonnenbeeren und
+// Kürbisse für vier neue Gartenrezepte. Gekocht wird an der Kochstelle neben dem Garten (oder wie bisher an jeder anderen
+// Kochstelle und am Lagerfeuer). Saatgut kostet etwas mehr, als die Ernte beim Händler bringt – der Garten ist für die
+// Küche da, nicht zum Gold verdienen.
+// Spielstand: p.zuhause.beet = [{ c: Saatgut, t: Zeitpunkt der Saat (ms), m: Reife gemeldet } | null] × 6,
+// p.zuhause.wahl = zuletzt gewähltes Saatgut, p.zuhause.ernten = Zahl der Ernten.
+ZH.beete = { n: 6, spalten: [-17, -12], reihen: [0, 2, 4], breit: 3, flaeche: { x0: -18, x1: -8, y0: -1, y1: 6 }, herd: { x: -6.2, y: -0.3 } };
+// Saatgut: ernte = Zutat (FANG), n = Menge je Ernte, min = Wachstum in Minuten, kauf = Preis in Gold
+ZH.saat = [
+  { id: 'kraeuter', name: 'Kräuter', ernte: 'kraeuter', n: 3, min: 30, kauf: 60 },
+  { id: 'moehren', name: 'Möhren', ernte: 'moehre', n: 3, min: 60, kauf: 30 },
+  { id: 'zwiebeln', name: 'Zwiebeln', ernte: 'zwiebel', n: 3, min: 90, kauf: 30 },
+  { id: 'kartoffeln', name: 'Kartoffeln', ernte: 'kartoffel', n: 4, min: 120, kauf: 40 },
+  { id: 'beeren', name: 'Sonnenbeeren', ernte: 'sonnenbeere', n: 4, min: 240, kauf: 150 },
+  { id: 'kuerbis', name: 'Kürbisse', ernte: 'kuerbis', n: 3, min: 360, kauf: 110 }
+];
+ZH.saatBy = {};
+for (const c of ZH.saat) ZH.saatBy[c.id] = c;
+// neue Zutaten (Vorrat, angeln.js) und vier Gartenrezepte (kochen.js)
+if (typeof FANG !== 'undefined') {
+  const her = 'Aus dem eigenen Garten (Zuhause → Gemüsegarten).';
+  Object.assign(FANG, {
+    moehre: { id: 'moehre', art: 'zutat', name: 'Möhre', form: 'moehre', r: 0, preis: 8, text: 'Knackig und süß. ' + her },
+    zwiebel: { id: 'zwiebel', art: 'zutat', name: 'Zwiebel', form: 'zwiebel', r: 0, preis: 8, text: 'Treibt einem die Tränen in die Augen. ' + her },
+    kartoffel: { id: 'kartoffel', art: 'zutat', name: 'Kartoffel', form: 'kartoffel', r: 0, preis: 8, text: 'Mehlig kochend. ' + her },
+    sonnenbeere: { id: 'sonnenbeere', art: 'zutat', name: 'Sonnenbeeren', form: 'beere', r: 2, preis: 30, text: 'Süß und warm wie ein Sommertag. ' + her },
+    kuerbis: { id: 'kuerbis', art: 'zutat', name: 'Kürbis', form: 'kuerbis', r: 1, preis: 30, text: 'Schwer, rund und leuchtend orange. ' + her }
+  });
+}
+if (typeof KOCH_REZEPTE !== 'undefined' && typeof KOCH_BY_ID !== 'undefined' && typeof FANG !== 'undefined') {
+  for (const R of [
+    { id: 'gemuesesuppe', name: 'Gemüsesuppe', stufe: 12, garten: 1, zut: [['zutat', 'moehre', 1], ['zutat', 'zwiebel', 1], ['zutat', 'kraeuter', 1]], w: { regen: 0.003, hp: 0.02 }, form: 'schale', c: ['#e8a040', '#6ab04a'] },
+    { id: 'ofenfisch', name: 'Ofenfisch mit Kartoffeln', stufe: 32, garten: 1, zut: [['fisch', 'alle', 1], ['zutat', 'kartoffel', 2], ['zutat', 'butter', 1]], w: { hp: 0.03, xp: 0.03 }, form: 'teller', c: ['#d8a060', '#f0d890'] },
+    { id: 'kuerbiseintopf', name: 'Kürbiseintopf', stufe: 50, garten: 1, zut: [['zutat', 'kuerbis', 1], ['zutat', 'zwiebel', 1], ['zutat', 'wildfleisch', 1]], w: { hp: 0.04, def: 0.03 }, form: 'topf', c: ['#e87a2a', '#f0c050'] },
+    { id: 'sonnenkuchen', name: 'Sonnenbeerenkuchen', stufe: 70, garten: 1, zut: [['zutat', 'sonnenbeere', 2], ['zutat', 'butter', 1], ['zutat', 'fladenbrot', 1]], w: { xp: 0.05, regen: 0.003 }, form: 'kuchen', c: ['#f0d8a0', '#ffb52a'] }
+  ]) {
+    if (KOCH_BY_ID[R.id]) continue;
+    KOCH_REZEPTE.push(R);
+    KOCH_BY_ID[R.id] = R;
+    // Verkaufswert unter den Kosten von Saat und Zutaten: Gartengerichte sind zum Essen da, nicht zum Verkaufen (der Garten
+    // wächst auch ohne Spielen – sonst wäre er eine Goldquelle)
+    FANG[R.id] = { id: R.id, art: 'mahl', name: R.name, form: R.form, c: R.c, r: R.stufe < 15 ? 1 : R.stufe < 40 ? 2 : R.stufe < 70 ? 3 : 4, preis: Math.round(15 + R.stufe * 1.5) };
+  }
+  // in der Küche nach Kochstufe (die Rezepte der Lager, ruf.js, rücken damit an ihre Stelle bei 60)
+  KOCH_REZEPTE.sort((a, b) => a.stufe - b.stufe);
+  // „Feinschmecker“ (kochen.js) zählt weiter nur die neun Grundrezepte
+  const E = typeof ERFOLG_BY_ID !== 'undefined' ? ERFOLG_BY_ID.kochrezepte : null;
+  if (E) E.val = (p) => (p.koch && p.koch.rez ? KOCH_REZEPTE.filter((R) => !R.ruf && !R.garten && p.koch.rez[R.id]).length : 0);
+}
+if (typeof anErfolgeEintragen === 'function') {
+  anErfolgeEintragen([
+    { id: 'zhgarten1', kat: 'Angeln & Kochen', name: 'Erste Ernte', text: 'Ernte ein Beet in deinem Gemüsegarten', need: 1, val: (p) => (p.zuhause && Number.isFinite(p.zuhause.ernten) ? p.zuhause.ernten : 0), pts: 5 },
+    { id: 'zhgarten2', kat: 'Angeln & Kochen', name: 'Grüner Daumen', text: 'Ernte {n} Beete in deinem Gemüsegarten', need: 100, val: (p) => (p.zuhause && Number.isFinite(p.zuhause.ernten) ? p.zuhause.ernten : 0), pts: 15, titel: 'Grüner Daumen' },
+    { id: 'zhkueche', kat: 'Angeln & Kochen', name: 'Aus eigenem Anbau', text: 'Koche jedes der vier Gartenrezepte einmal', need: 4, val: (p) => (p.koch && p.koch.rez && typeof KOCH_REZEPTE !== 'undefined' ? KOCH_REZEPTE.filter((R) => R.garten && p.koch.rez[R.id]).length : 0), pts: 10 }
+  ]);
+}
+
+// --- Beete, Zustand, Säen und Ernten ----------------------------------------------------------------------------------
+// Lage eines Beets: linke obere Kachel (tx, ty) und Mitte in Pixeln
+function zhBeetAt(s, i) {
+  const R = zhRect(s);
+  const B = ZH.beete;
+  const tx = R.cx + B.spalten[i % 2];
+  const ty = R.cy + B.reihen[Math.floor(i / 2)];
+  return { tx, ty, x: (tx + B.breit / 2) * TILE, y: (ty + 0.5) * TILE };
+}
+// Gemüsegarten (Erdwege um die Beete), dx/dy wie in zhBuild (Kachelmitte ab der Mitte des Tals)
+function zhGemuese(dx, dy) {
+  const F = ZH.beete.flaeche;
+  return dx > F.x0 && dx < F.x1 && dy > F.y0 && dy < F.y1;
+}
+// Spielstand der Beete prüfen (aus zhState)
+function zhBeetPruefen(Z) {
+  const n = ZH.beete.n;
+  const alt = Array.isArray(Z.beet) ? Z.beet : [];
+  if (!Array.isArray(Z.beet) || Z.beet.length !== n) Z.beet = Array.from({ length: n }, (_, i) => alt[i] || null);
+  const now = Date.now();
+  for (let i = 0; i < n; i++) {
+    const b = Z.beet[i];
+    if (!b) { Z.beet[i] = null; continue; }
+    if (typeof b !== 'object' || !ZH.saatBy[b.c] || !Number.isFinite(b.t)) { Z.beet[i] = null; continue; }
+    // Uhr zurückgestellt: die Saat beginnt jetzt (sonst wüchse sie nie)
+    if (b.t > now + 60000) b.t = now;
+  }
+  if (!ZH.saatBy[Z.wahl]) Z.wahl = 'moehren';
+  Z.ernten = Number.isInteger(Z.ernten) && Z.ernten >= 0 ? Math.min(Z.ernten, 1e9) : 0;
+}
+// Stand eines Beets: Anteil gewachsen, Stufe 0–3 (Saat, Keimling, halb, reif), Restzeit in ms
+function zhBeetStand(b, now = Date.now()) {
+  const c = ZH.saatBy[b.c];
+  const dauer = c.min * 60000;
+  const t = Math.max(0, Math.min(dauer, now - b.t));
+  const k = t / dauer;
+  return { c, k, reif: k >= 1, stufe: k >= 1 ? 3 : k >= 0.55 ? 2 : k >= 0.2 ? 1 : 0, rest: dauer - t };
+}
+function zhDauerText(ms) {
+  const m = Math.ceil(ms / 60000);
+  if (m < 1) return 'unter 1 Min.';
+  if (m < 60) return `${m} Min.`;
+  const h = Math.floor(m / 60);
+  return `${h} Std.` + (m % 60 ? ` ${m % 60} Min.` : '');
+}
+function zhSaeen(i, cid) {
+  const p = game.player;
+  if (!p) return '';
+  const Z = zhState(p);
+  const c = ZH.saatBy[cid];
+  if (!c || !(i >= 0 && i < ZH.beete.n)) return '';
+  if (Z.beet[i]) return `In Beet ${i + 1} wächst schon etwas.`;
+  if (!(p.gold >= c.kauf)) return 'Dafür reicht dein Gold nicht.';
+  p.gold -= c.kauf;
+  Z.beet[i] = { c: c.id, t: Date.now() };
+  Z.wahl = c.id;
+  zh.showKey = '';
+  zh.key = '';
+  if (typeof anTon === 'function') anTon('gold', { vol: 0.3 }, 'coin');
+  if (typeof saveGame === 'function') saveGame();
+  return `Gesät · ${c.name} in Beet ${i + 1} – reif in ${zhDauerText(c.min * 60000)}`;
+}
+function zhErnten(i) {
+  const p = game.player;
+  if (!p) return '';
+  const Z = zhState(p);
+  const b = Z.beet[i];
+  if (!b) return '';
+  const S = zhBeetStand(b);
+  if (!S.reif) return '';
+  // ab und zu eine gute Ernte: eins mehr
+  const gut = Math.random() < 0.2;
+  const n = S.c.n + (gut ? 1 : 0);
+  if (typeof fangAdd === 'function') fangAdd(p, S.c.ernte, n);
+  Z.beet[i] = null;
+  Z.ernten++;
+  zh.showKey = '';
+  zh.key = '';
+  if (typeof anTon === 'function') anTon('beute', { vol: 0.35 }, 'item');
+  if (typeof saveGame === 'function') saveGame();
+  const d = typeof fangDef === 'function' ? fangDef(S.c.ernte) : null;
+  return `Geerntet · ${n} × ${d ? d.name : S.c.name}${gut ? ' – eine gute Ernte!' : ''}`;
+}
+// Alles Reife ernten bzw. alle freien Beete mit dem gewählten Saatgut besäen; gibt die Meldungen zurück
+function zhAllesErnten() {
+  const Z = zhState(game.player);
+  const out = [];
+  for (let i = 0; i < ZH.beete.n; i++) if (Z.beet[i] && zhBeetStand(Z.beet[i]).reif) out.push(zhErnten(i));
+  return out.filter(Boolean);
+}
+function zhAllesSaeen(cid) {
+  const Z = zhState(game.player);
+  let n = 0;
+  let last = '';
+  for (let i = 0; i < ZH.beete.n; i++) {
+    if (Z.beet[i]) continue;
+    last = zhSaeen(i, cid);
+    if (!Z.beet[i]) break;
+    n++;
+  }
+  const c = ZH.saatBy[cid];
+  return n > 1 ? `Gesät · ${c.name} in ${n} Beeten – reif in ${zhDauerText(c.min * 60000)}` : last;
+}
+// Am Beet: welches ist nah, und was ist zu tun (für die Anzeige oben links)
+function zhBeetNahe(p, s) {
+  const Z = zhState(p);
+  const fy = feetY(p);
+  let best = -1;
+  let bd = 1e9;
+  for (let i = 0; i < ZH.beete.n; i++) {
+    const B = zhBeetAt(s, i);
+    const dx = Math.max(0, Math.abs(p.x - B.x) - (ZH.beete.breit / 2) * TILE);
+    const dy = Math.max(0, Math.abs(fy - B.y) - 0.5 * TILE);
+    const d = hyp(dx, dy);
+    if (d < bd) { bd = d; best = i; }
+  }
+  if (best < 0 || bd > 0.9 * TILE) return null;
+  const b = Z.beet[best];
+  if (!b) return { i: best, t: `Beet ${best + 1} ist frei`, act: 'saeen' };
+  const S = zhBeetStand(b);
+  if (S.reif) return { i: best, t: `Beet ${best + 1}: ${S.c.name} sind reif`, act: 'ernten' };
+  return { i: best, t: `Beet ${best + 1}: ${S.c.name} – reif in ${zhDauerText(S.rest)}`, act: '' };
+}
+// Reiter „Zuhause“ öffnen und zum Garten blättern
+function zhGartenOeffnen() {
+  if (typeof ui === 'undefined') return;
+  ui.charTab = 'zuhause';
+  const pc = document.getElementById('panelChar');
+  if (pc && pc.hidden && typeof ui.toggle === 'function') ui.toggle('panelChar');
+  else if (ui.renderCharPanel) ui.renderCharPanel();
+  // so weit blättern, dass die Karte unter der (mitlaufenden) Reiterleiste beginnt
+  const body = document.getElementById('charBody');
+  const el = body && body.querySelector('.zh-garten');
+  if (!el) return;
+  const nav = body.querySelector('.char-tabs');
+  const off = nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0;
+  body.scrollTop = Math.max(0, el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - off - 6);
+}
+// Im eigenen Tal steht eine Kochstelle: dort statt eines Lagerfeuers (das es nur auf den Karten der Welt gibt)
+if (typeof kochFeuer === 'function') {
+  const _zhKochFeuer = kochFeuer;
+  // eslint-disable-next-line no-global-assign
+  kochFeuer = function () {
+    const p = game.player;
+    if (p && zhDrin(p) && !(typeof mapOfTile === 'function' && mapOfTile(Math.floor(p.x / TILE), Math.floor(p.y / TILE)))) {
+      if (typeof addText === 'function') addText(p.x, feetY(p) - 70, 'Zu Hause kochst du an der Kochstelle neben dem Garten.', 'info');
+      return false;
+    }
+    return _zhKochFeuer.apply(this, arguments);
+  };
+}
+// Jede Sekunde (aus zhTick): reif gewordene Beete melden, offene Restzeiten im Reiter weiterzählen
+const ZH_GARTEN = { at: 0 };
+function zhGartenTick() {
+  const p = game.player;
+  const now = Date.now();
+  if (!p || !game.running || now - ZH_GARTEN.at < 1000) return;
+  ZH_GARTEN.at = now;
+  if (p.level < ZH.minLevel || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on)) return;
+  const Z = zhState(p);
+  const neu = [];
+  for (let i = 0; i < ZH.beete.n; i++) {
+    const b = Z.beet[i];
+    if (b && !b.m && zhBeetStand(b, now).reif) {
+      b.m = 1;
+      neu.push(i);
+    }
+  }
+  if (neu.length === 1) zhMsg(`Dein Garten · ${ZH.saatBy[Z.beet[neu[0]].c].name} in Beet ${neu[0] + 1} sind reif.`, 'level');
+  else if (neu.length > 1) zhMsg(`Dein Garten · ${neu.length} Beete sind reif.`, 'level');
+  // offener Reiter: Restzeiten und Balken weiterzählen, bei neuer Reife neu zeichnen
+  const seite = document.querySelector('#panelChar .zh-garten');
+  if (!seite || seite.closest('[hidden]')) return;
+  let neuZeichnen = neu.length > 0;
+  seite.querySelectorAll('[data-zh-rest]').forEach((el) => {
+    const b = Z.beet[Number(el.dataset.zhRest)];
+    if (!b) { neuZeichnen = true; return; }
+    const S = zhBeetStand(b, now);
+    if (S.reif) { neuZeichnen = true; return; }
+    el.textContent = zhDauerText(S.rest);
+    const bar = el.parentNode && el.parentNode.querySelector('.zh-bar > i');
+    if (bar) bar.style.width = (S.k * 100).toFixed(1) + '%';
+  });
+  if (neuZeichnen && typeof ui !== 'undefined' && ui.charTab === 'zuhause' && ui.renderCharPanel) ui.renderCharPanel();
+}
+// Karte „Gemüsegarten“ im Reiter
+function zhGartenHtml(p) {
+  zhGartenCss();
+  const Z = zhState(p);
+  const now = Date.now();
+  const C = ZH.saatBy[Z.wahl];
+  const icon = (id) => (typeof fangIconUrl === 'function' ? `<img src="${fangIconUrl(id)}" alt="">` : '');
+  const chips = ZH.saat.map((c) => `<button type="button" class="zh-saat${c.id === C.id ? ' an' : ''}" data-zh="wahl" data-c="${c.id}">${icon(c.ernte)}` +
+    `<span><b>${zhEsc(c.name)}</b><small>${zhDauerText(c.min * 60000)} · ${c.kauf} Gold</small></span></button>`).join('');
+  let frei = 0;
+  let reif = 0;
+  const rows = Z.beet.map((b, i) => {
+    if (!b) {
+      frei++;
+      return `<li class="zh-beet"><b>Beet ${i + 1}</b><span class="zh-leer">frei</span>` +
+        `<button type="button" class="zh-mini" data-zh="saeen" data-i="${i}" ${p.gold >= C.kauf ? '' : 'disabled'}>${zhEsc(C.name)} säen</button></li>`;
+    }
+    const S = zhBeetStand(b, now);
+    if (S.reif) {
+      reif++;
+      return `<li class="zh-beet zh-reif"><b>Beet ${i + 1}</b>${icon(S.c.ernte)}<span>${zhEsc(S.c.name)} – reif</span>` +
+        `<button type="button" class="zh-mini" data-zh="ernten" data-i="${i}">Ernten</button></li>`;
+    }
+    return `<li class="zh-beet"><b>Beet ${i + 1}</b>${icon(S.c.ernte)}<span>${zhEsc(S.c.name)}</span>` +
+      `<i class="zh-bar"><i style="width:${(S.k * 100).toFixed(1)}%"></i></i><small data-zh-rest="${i}">${zhDauerText(S.rest)}</small></li>`;
+  }).join('');
+  const kosten = Math.min(frei, Math.floor(p.gold / C.kauf));
+  return '<section class="zh-karte zh-garten"><h3>Gemüsegarten</h3>' +
+    '<p>Sechs Hochbeete neben dem Haus. Was du säst, wächst in echter Zeit weiter – auch wenn du gerade nicht spielst. ' +
+    'Reifes erntest du hier oder direkt am Beet; die Ernte liegt im Vorrat (Angeln &amp; Kochen).</p>' +
+    `<div class="zh-saaten">${chips}</div><ul class="zh-beete">${rows}</ul>` +
+    (reif ? '<button type="button" class="zh-knopf" data-zh="alleernten">Alles ernten</button> ' : '') +
+    (frei ? `<button type="button" class="zh-knopf zh-zweit" data-zh="allesaeen" ${kosten ? '' : 'disabled'}>${frei > 1 ? `Alle freien Beete: ${zhEsc(C.name)}` : `${zhEsc(C.name)} säen`} (${(kosten || 1) * C.kauf} Gold)</button>` : '') +
+    '<p class="hint-text">Gekocht wird an der Kochstelle neben dem Garten – oder an jeder anderen Kochstelle und an deinem Lagerfeuer. ' +
+    'Nur mit Gemüse aus dem Garten: Gemüsesuppe, Ofenfisch mit Kartoffeln, Kürbiseintopf und Sonnenbeerenkuchen.</p>' +
+    `<p class="zh-gmsg">${zh.gmsg && Date.now() - zh.gmsg.at < 8000 ? zhEsc(zh.gmsg.t) : ''}</p></section>`;
+}
+function zhGartenKlick(b) {
+  const z = b.dataset.zh;
+  const p = game.player;
+  if (!p) return false;
+  let m = '';
+  if (z === 'wahl') {
+    const Z = zhState(p);
+    if (ZH.saatBy[b.dataset.c]) Z.wahl = b.dataset.c;
+  } else if (z === 'saeen') m = zhSaeen(Number(b.dataset.i), zhState(p).wahl);
+  else if (z === 'ernten') m = zhErnten(Number(b.dataset.i));
+  else if (z === 'alleernten') m = zhAllesErnten().join(' · ');
+  else if (z === 'allesaeen') m = zhAllesSaeen(zhState(p).wahl);
+  else return false;
+  zh.gmsg = m ? { t: m, at: Date.now() } : null;
+  if (m) zhMsg(m, /^(Gesät|Geerntet)/.test(m) ? 'level' : 'warn');
+  return true;
+}
+
+// --- Bilder: Zutaten (Vorrat) ------------------------------------------------------------------------------------------
+if (typeof FANG_KUNST !== 'undefined' && typeof anOval === 'function' && typeof anPoly === 'function') {
+  const U = typeof AN_UMRISS !== 'undefined' ? AN_UMRISS : '#2a1a10';
+  FANG_KUNST.moehre = (g) => {
+    for (const [x, y, a] of [[25, 38, -0.45], [39, 36, -0.15]]) {
+      g.save(); g.translate(x, y); g.rotate(a);
+      for (const k of [-0.55, 0, 0.55]) { g.save(); g.translate(0, -13); g.rotate(k); anOval(g, 0, -7, 2.4, 8, '#5aa83a', 'rgba(20,50,10,0.6)', 0.8); g.restore(); }
+      g.beginPath(); g.moveTo(-5.5, -13); g.quadraticCurveTo(-4.5, 4, 0, 17); g.quadraticCurveTo(4.5, 4, 5.5, -13); g.closePath();
+      g.fillStyle = '#f0832a'; g.fill(); g.strokeStyle = U; g.lineWidth = 1.2; g.stroke();
+      g.strokeStyle = 'rgba(150,60,10,0.55)'; g.lineWidth = 0.9;
+      for (const yy of [-6, 0, 6]) { g.beginPath(); g.moveTo(-3, yy); g.lineTo(1, yy + 1); g.stroke(); }
+      g.restore();
+    }
+  };
+  FANG_KUNST.zwiebel = (g) => {
+    for (const [x, y, s] of [[23, 41, 0.8], [38, 38, 1]]) {
+      g.save(); g.translate(x, y); g.scale(s, s);
+      g.beginPath(); g.moveTo(0, -17); g.quadraticCurveTo(13, -6, 11, 4); g.quadraticCurveTo(8, 13, 0, 13); g.quadraticCurveTo(-8, 13, -11, 4); g.quadraticCurveTo(-13, -6, 0, -17); g.closePath();
+      g.fillStyle = '#d8a04a'; g.fill(); g.strokeStyle = U; g.lineWidth = 1.3; g.stroke();
+      g.strokeStyle = 'rgba(120,70,20,0.5)'; g.lineWidth = 0.9;
+      for (const k of [-5, 0, 5]) { g.beginPath(); g.moveTo(k * 0.3, -14); g.quadraticCurveTo(k * 1.6, 0, k * 0.8, 12); g.stroke(); }
+      anPoly(g, [[-2, -16], [2, -16], [1.2, -24], [-1.2, -24]], '#7ab04a', U, 0.8);
+      g.restore();
+    }
+  };
+  FANG_KUNST.kartoffel = (g) => {
+    anOval(g, 25, 38, 13, 10, '#c8a060', U, 1.3);
+    anOval(g, 40, 31, 12, 9, '#d4ae6c', U, 1.3);
+    anOval(g, 22, 35, 5, 3, 'rgba(255,240,200,0.35)');
+    for (const [x, y] of [[20, 37], [29, 42], [36, 29], [45, 33]]) anOval(g, x, y, 1.4, 1, '#7a5a2a');
+  };
+  FANG_KUNST.beere = (g) => {
+    anOval(g, 22, 24, 9, 5, '#4f8f3a', 'rgba(20,50,10,0.6)', 0.9);
+    anOval(g, 42, 22, 8, 4.5, '#5aa040', 'rgba(20,50,10,0.6)', 0.9);
+    for (const [x, y, r] of [[26, 36, 7], [38, 34, 7], [32, 46, 7], [20, 46, 6], [44, 46, 6]]) {
+      anOval(g, x, y, r, r, '#ffb52a', U, 1.1);
+      anOval(g, x - r * 0.3, y - r * 0.35, r * 0.32, r * 0.26, '#fff0b0');
+    }
+  };
+  FANG_KUNST.kuerbis = (g) => {
+    anOval(g, 32, 39, 24, 17, '#e8822a', U, 1.4);
+    g.strokeStyle = 'rgba(150,60,10,0.55)'; g.lineWidth = 1.2;
+    for (const k of [-14, -6, 6, 14]) { g.beginPath(); g.moveTo(32 + k * 0.4, 23); g.quadraticCurveTo(32 + k * 1.15, 39, 32 + k * 0.4, 55); g.stroke(); }
+    anOval(g, 23, 33, 5, 3.5, 'rgba(255,225,160,0.45)');
+    anPoly(g, [[29, 24], [35, 24], [37, 13], [33, 12]], '#6a7a2a', U, 1);
+  };
+  FANG_KUNST.kuchen = (g, d) => {
+    anOval(g, 32, 47, 27, 9, '#e8e4dc', U, 1.2);
+    g.beginPath(); g.moveTo(11, 31); g.lineTo(11, 42); g.quadraticCurveTo(32, 51, 53, 42); g.lineTo(53, 31); g.closePath();
+    g.fillStyle = '#c88a48'; g.fill(); g.strokeStyle = U; g.lineWidth = 1.2; g.stroke();
+    anOval(g, 32, 31, 21, 7.5, d.c[0], U, 1.2);
+    for (const [x, y] of [[23, 30], [31, 28], [40, 30], [29, 33], [37, 33], [45, 32]]) anOval(g, x, y, 2.8, 2.3, d.c[1], U, 0.6);
+  };
+}
+
+// --- 2D: Hochbeet (Schmuck) und Pflanzen (in der Szene, Stufe je Beet) -------------------------------------------------
+if (typeof PROP_ART !== 'undefined') {
+  PROP_ART.zhbeet = (ctx) => {
+    const holz = '#8a6038';
+    box(ctx, -48, 6, 96, 9, 1.5, darker(holz, 0.22));
+    box(ctx, -48, -15, 96, 22, 2, holz);
+    box(ctx, -44, -11.5, 88, 16, 1.5, '#4a3222');
+    for (const x of [-30, -14, 2, 18, 34]) box(ctx, x - 6, -9.5, 12, 1.4, 0.6, '#3a2618');
+    for (const x of [-48, 43]) box(ctx, x, -16, 5, 30, 1, darker(holz, 0.12));
+    box(ctx, -48, -15, 96, 2, 1, lighter(holz, 0.14));
+  };
+  PROP_BOUNDS.zhbeet = { x: -51, y: -19, w: 102, h: 36 };
+}
+// Pflanzen eines Beets: drei Stück nebeneinander, Stufe 0–3
+const ZH_PFL2D = {
+  kraeuter(ctx, x, f) {
+    for (const [dx, dy, r, c] of [[0, -5, 5, '#4f8f3a'], [-4, -3, 4, '#6ab04a'], [4, -3, 4, '#5a9a3a'], [-2, -8, 3.5, '#6ab04a'], [3, -8, 3.2, '#3f7a30']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.9, c);
+  },
+  moehren(ctx, x, f, st) {
+    for (const a of [-0.7, -0.35, 0, 0.35, 0.7]) {
+      ctx.save(); ctx.translate(x, -1); ctx.rotate(a);
+      oval(ctx, 0, -6 * f, 1.6, 6.5 * f, a ? '#5aa83a' : '#6ab84a');
+      ctx.restore();
+    }
+    if (st === 3) oval(ctx, x, 0, 3.2, 2, '#f0832a');
+  },
+  zwiebeln(ctx, x, f, st) {
+    ctx.save();
+    ctx.strokeStyle = '#6aa84a';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    for (const a of [-0.35, -0.1, 0.15, 0.38]) { ctx.beginPath(); ctx.moveTo(x, -1); ctx.lineTo(x + Math.sin(a) * 13 * f, -1 - Math.cos(a) * 14 * f); ctx.stroke(); }
+    ctx.restore();
+    if (st >= 2) oval(ctx, x, -1, 4 * f, 3.2 * f, '#d8a04a');
+  },
+  kartoffeln(ctx, x, f, st) {
+    for (const [dx, dy, r, c] of [[0, -5, 6.5, '#4a8a3a'], [-5, -3, 5, '#5a9a40'], [5, -3, 5, '#3f7a30'], [0, -10, 4.5, '#5a9a40']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.8, c);
+    if (st === 3) for (const [dx, dy] of [[-3, -11], [3, -10], [0, -13]]) { oval(ctx, x + dx, dy, 1.6, 1.6, '#f4f0ff'); oval(ctx, x + dx, dy, 0.6, 0.6, '#ffd34d'); }
+  },
+  beeren(ctx, x, f, st) {
+    for (const [dx, dy, r, c] of [[0, -6, 6.5, '#3f7a30'], [-5, -4, 5, '#4f8f3a'], [5, -4, 5, '#356a28'], [0, -11, 4.5, '#4f8f3a']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.85, c);
+    if (st >= 2) for (const [dx, dy] of [[-4, -6], [3, -8], [5, -3], [-1, -11], [-6, -2], [1, -4]]) oval(ctx, x + dx * f, dy * f, 1.5, 1.5, st === 3 ? '#ffb52a' : '#a8c050');
+  },
+  kuerbis(ctx, x, f, st) {
+    for (const [dx, dy, rx, c] of [[-6, -3, 6, '#4f8f3a'], [6, -4, 6, '#3f7a30'], [0, -7, 5, '#5a9a40']]) oval(ctx, x + dx * f, dy * f, rx * f, rx * f * 0.6, c);
+    if (st === 3) { oval(ctx, x, -3, 8, 6, '#e8822a'); oval(ctx, x - 2.5, -5, 2.4, 1.6, 'rgba(255,225,160,0.5)'); box(ctx, x - 1, -10, 2, 3, 0.5, '#6a7a2a'); }
+    else if (st === 2) oval(ctx, x, -2, 4.5, 3.5, '#b8b040');
+  }
+};
+function zhPflanzeArt(cid, st) {
+  return (ctx) => {
+    for (const x of [-30, 0, 30]) {
+      // Saatreihe: kleine Erdhügel
+      oval(ctx, x, 0, 8, 2.6, '#5a3c26');
+      oval(ctx, x, -0.8, 6, 1.6, '#6a4a30');
+      if (st === 0) continue;
+      if (st === 1) {
+        // Keimling: zwei kleine Blätter
+        oval(ctx, x - 2.4, -3, 2.6, 1.5, '#6ab84a');
+        oval(ctx, x + 2.4, -3.4, 2.6, 1.5, '#5aa83a');
+        box(ctx, x - 0.5, -3, 1, 3, 0.4, '#4a8a3a');
+        continue;
+      }
+      ZH_PFL2D[cid](ctx, x, st === 3 ? 1 : 0.62, st);
+    }
+  };
+}
+const ZH_PFL2D_BOUNDS = { x: -46, y: -24, w: 92, h: 30 };
+function zhPflanzeSprite(pfl) {
+  const [cid, st] = pfl.split(':');
+  if (!ZH_PFL2D[cid]) return null;
+  return getSprite('zhpfl:' + pfl, ZH_PFL2D_BOUNDS, zhPflanzeArt(cid, +st));
+}
+
+// --- 3D: Hochbeet (Schmuck) und Pflanzen (feste Figuren über V3.extra wie die Statuen) ----------------------------------
+if (typeof PROP3 !== 'undefined') {
+  PROP3.zhbeet = function (b, M) {
+    const holz = '#8a6038';
+    // eine Viertelkachel nach Süden: Schmuck steht in 3D um so viel nördlich seines Ankers, das Beet genau auf seinen Kacheln
+    const z = 0.25;
+    for (const sz of [-1, 1]) b.add(wbox(2.92, 0.24, 0.12, 0.02), holz, { parent: M, p: [0, 0.12, z + sz * 0.42], shade: 0.25 });
+    for (const sx of [-1, 1]) b.add(wbox(0.12, 0.24, 0.96, 0.02), holz, { parent: M, p: [sx * 1.4, 0.12, z], shade: 0.25 });
+    b.add(wbox(2.7, 0.18, 0.74, 0.02), '#4a3222', { parent: M, p: [0, 0.09, z] });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(wbox(0.15, 0.3, 0.15, 0.02), darker(holz, 0.16), { parent: M, p: [sx * 1.4, 0.15, z + sz * 0.42] });
+  };
+}
+if (typeof PROP_CASTER3 !== 'undefined') PROP_CASTER3.zhbeet = [0.25, 0.75, 0.15];
+const ZH_BEET3_Y = 0.18;
+const ZH_PFL3 = {
+  kraeuter(A, x, f) {
+    for (const [dx, dz, r, c] of [[0, 0, 0.13, '#4f8f3a'], [0.11, 0.06, 0.1, '#6ab04a'], [-0.11, 0.05, 0.1, '#5a9a3a'], [0.05, -0.09, 0.1, '#3f7a30'], [-0.06, -0.08, 0.09, '#6ab04a'], [0, 0.02, 0.08, '#78c058']]) {
+      A(sphere3(1, 8, 6), c, { bone: 0, p: [x + dx * f * 1.4, r * f * (dx || dz ? 1.1 : 1.9), dz * f * 1.4], s: [r * f * 1.3, r * f * 1.5, r * f * 1.3] });
+    }
+  },
+  moehren(A, x, f, st) {
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      A(horn3(0.32 * f, 0.04 * f, 5), k % 2 ? '#5aa83a' : '#6ab84a', { bone: 0, p: [x, 0, 0], r: [Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45] });
+    }
+    if (st === 3) A(cyl3(0.055, 0.04, 0.07, 8), '#f0832a', { bone: 0, p: [x, 0.02, 0] });
+  },
+  zwiebeln(A, x, f, st) {
+    for (const [dx, dz] of [[0.05, 0.02], [-0.05, 0.03], [0.02, -0.05], [-0.03, -0.03]]) limbBetween(A, [x, 0.02, 0], [x + dx * 2.2 * f, 0.42 * f, dz * 2.2 * f], 0.018, 0.012, '#6aa84a', { bone: 0, seg: 5 });
+    if (st >= 2) A(sphere3(0.075 * f, 9, 7), '#d09048', { bone: 0, p: [x, 0.035, 0], s: [1, 0.85, 1] });
+  },
+  kartoffeln(A, x, f, st) {
+    for (const [dx, dy, dz, r, c] of [[0, 0.13, 0, 0.14, '#4a8a3a'], [0.12, 0.08, 0.05, 0.11, '#5a9a40'], [-0.12, 0.08, 0.04, 0.11, '#3f7a30'], [0.02, 0.09, -0.1, 0.11, '#5a9a40'], [0, 0.22, 0, 0.09, '#4a8a3a']]) {
+      A(sphere3(1, 8, 6), c, { bone: 0, p: [x + dx * f, dy * f, dz * f], s: [r * f * 1.2, r * f, r * f * 1.2] });
+    }
+    if (st === 3) for (const [dx, dz] of [[0.06, 0.04], [-0.07, 0.02], [0, -0.06]]) A(sphere3(0.03, 6, 4), '#f4f0ff', { bone: 0, p: [x + dx, 0.3, dz], mat: 'face' });
+  },
+  beeren(A, x, f, st) {
+    for (const [dx, dy, dz, r, c] of [[0, 0.15, 0, 0.15, '#3f7a30'], [0.13, 0.1, 0.04, 0.12, '#4f8f3a'], [-0.13, 0.1, 0.03, 0.12, '#356a28'], [0, 0.1, -0.11, 0.11, '#4f8f3a']]) {
+      A(sphere3(1, 8, 6), c, { bone: 0, p: [x + dx * f, dy * f, dz * f], s: [r * f * 1.15, r * f, r * f * 1.15] });
+    }
+    if (st >= 2) {
+      for (let k = 0; k < 9; k++) {
+        const a = k * 2.4;
+        A(sphere3(st === 3 ? 0.046 : 0.034, 7, 5), st === 3 ? '#ff9a1a' : '#a8c050', { bone: 0, p: [x + Math.cos(a) * 0.17 * f, (0.11 + (k % 3) * 0.06) * f, Math.sin(a) * 0.15 * f + 0.04], mat: 'face' });
+      }
+    }
+  },
+  kuerbis(A, x, f, st) {
+    for (const [dx, dz, r, c] of [[-0.16, 0.02, 0.15, '#4f8f3a'], [0.16, -0.03, 0.15, '#3f7a30'], [0, -0.14, 0.13, '#5a9a40']]) {
+      A(sphere3(1, 9, 6), c, { bone: 0, p: [x + dx * f, 0.05, dz * f], s: [r * f * 1.2, r * 0.32, r * f * 1.2] });
+    }
+    if (st === 3) {
+      A(sphere3(0.17, 14, 10), '#e8822a', { bone: 0, p: [x, 0.11, 0.05], s: [1.08, 0.74, 1] });
+      A(cyl3(0.018, 0.026, 0.07, 6), '#6a7a2a', { bone: 0, p: [x, 0.25, 0.05] });
+    } else if (st === 2) A(sphere3(0.09, 10, 7), '#b8b040', { bone: 0, p: [x, 0.06, 0.04], s: [1.05, 0.78, 1] });
+  }
+};
+function zhPflanzeBuild3(b, cid, st) {
+  const A = adder(b, null);
+  const rig = rigOf([[[0, 0, 0], -1]]);
+  for (const x of [-0.92, 0, 0.92]) {
+    A(sphere3(1, 8, 5), '#3a2618', { bone: 0, p: [x, 0, 0], s: [0.2, 0.05, 0.13] });
+    if (st === 0) continue;
+    if (st === 1) {
+      for (const sx of [-1, 1]) A(sphere3(1, 6, 4), sx < 0 ? '#6ab84a' : '#5aa83a', { bone: 0, p: [x + sx * 0.035, 0.05, 0], s: [0.04, 0.012, 0.025], r: [0, 0, sx * 0.3] });
+      A(cyl3(0.008, 0.01, 0.05, 5), '#4a8a3a', { bone: 0, p: [x, 0.025, 0] });
+      continue;
+    }
+    ZH_PFL3[cid](A, x, st === 3 ? 1 : 0.62, st);
+  }
+  return { rig, height: 0.5, family: 'pflanze', blob: 0.2, scale: 1 };
+}
+function zhPflanze3(e) {
+  const [cid, st] = e.zhPfl.split(':');
+  if (!ZH_PFL3[cid]) return;
+  const a = actorFor(entityKey(e), 'zhpfl:' + e.zhPfl, (b) => zhPflanzeBuild3(b, cid, +st), true);
+  if (!a) return;
+  resetBones(a);
+  a.group.visible = true;
+  if (a.blob) a.blob.visible = false;
+  a.group.scale.setScalar(1);
+  a.group.rotation.set(0, 0, 0);
+  a.group.position.set(e.x * U3, ZH_BEET3_Y, e.y * U3);
+}
+// Pflanzen über V3.extra wie die Statuen (zhShowUpdate); in 2D als eigenes Weltobjekt
+if (typeof syncPlayer3 === 'function') {
+  const _zhSyncPlayer3b = syncPlayer3;
+  // eslint-disable-next-line no-global-assign
+  syncPlayer3 = function (p, dt) {
+    if (p && p.zhPfl) return zhPflanze3(p);
+    return _zhSyncPlayer3b(p, dt);
+  };
+}
+if (typeof drawWorldObject === 'function') {
+  const _zhDrawWorldObjectB = drawWorldObject;
+  // eslint-disable-next-line no-global-assign
+  drawWorldObject = function (ctx, o) {
+    if (!o || o.worldObj !== 'zhpfl') return _zhDrawWorldObjectB(ctx, o);
+    const sp = zhPflanzeSprite(o.pfl);
+    if (sp) ctx.drawImage(sp.img, o.x + sp.bounds.x, o.y0 + sp.bounds.y, sp.bounds.w, sp.bounds.h);
+  };
+}
+function zhGartenCss() {
+  if (zh.gcss) return;
+  zh.gcss = true;
+  const st = document.createElement('style');
+  st.textContent =
+    '.zh-seite .zh-saaten{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}' +
+    '.zh-seite .zh-saat{display:flex;align-items:center;gap:6px;font:inherit;color:#f4ecd0;background:rgba(20,26,14,.5);' +
+    'border:1px solid rgba(214,200,140,.35);border-radius:8px;padding:3px 9px 3px 4px;cursor:pointer;text-align:left}' +
+    '.zh-seite .zh-saat:hover{filter:brightness(1.12)}.zh-seite .zh-saat img{width:28px;height:28px}' +
+    '.zh-seite .zh-saat span{display:flex;flex-direction:column;line-height:1.15}.zh-seite .zh-saat small{opacity:.75;font-size:11px}' +
+    '.zh-seite .zh-saat.an{border-color:#ffd870;background:rgba(120,96,30,.5);box-shadow:inset 0 0 0 1px #ffd870}' +
+    '.zh-seite .zh-beete{list-style:none;margin:4px 0 8px;padding:0}' +
+    '.zh-seite .zh-beet{display:flex;align-items:center;gap:8px;min-height:30px;padding:3px 6px;border-radius:7px;margin:3px 0;background:rgba(20,26,14,.35)}' +
+    '.zh-seite .zh-beet>b{min-width:50px}.zh-seite .zh-beet img{width:24px;height:24px}.zh-seite .zh-beet>span{min-width:84px}' +
+    '.zh-seite .zh-beet .zh-leer{flex:1;opacity:.6}.zh-seite .zh-reif>span{flex:1;color:#e8f8a0;font-weight:700}' +
+    '.zh-seite .zh-reif{background:rgba(110,140,40,.38)}' +
+    '.zh-seite .zh-bar{flex:1;display:block;height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden}' +
+    '.zh-seite .zh-bar>i{display:block;height:100%;background:linear-gradient(90deg,#5a9a3a,#c8e070)}' +
+    '.zh-seite .zh-beet small{min-width:72px;text-align:right;opacity:.85}' +
+    '.zh-seite .zh-mini{font:inherit;font-size:12px;font-weight:700;color:#2a2010;background:linear-gradient(180deg,#ffe9a8,#e8c060);' +
+    'border:1px solid #8a6a2a;border-radius:6px;padding:3px 9px;cursor:pointer}' +
+    '.zh-seite .zh-mini:disabled,.zh-seite .zh-knopf:disabled{opacity:.5;cursor:default}' +
+    '.zh-seite .zh-gmsg{min-height:1em;color:#ffe6a0;font-size:12px;margin:4px 0 0}';
+  document.head.appendChild(st);
+}
+// Ratgeber und Ladebild-Tipp
+if (typeof RATGEBER_WISSEN !== 'undefined') {
+  RATGEBER_WISSEN.push({
+    c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'angeln') ? 'angeln' : 'karten',
+    q: 'Wie baue ich Gemüse an?',
+    a: () => `In deinem Zuhause (ab Stufe ${ZH.minLevel}) liegt neben dem Haus ein <b>Gemüsegarten</b> mit sechs Hochbeeten. ` +
+      'Im Charakterfenster unter „Zuhause“ wählst du Saatgut und säst es für etwas Gold in freie Beete – oder direkt am Beet über die Anzeige oben links. ' +
+      'Es wächst in echter Zeit, auch wenn du nicht spielst: ' + ZH.saat.map((c) => `${c.name} ${zhDauerText(c.min * 60000)}`).join(', ') + '. ' +
+      'Reifes erntest du im Reiter oder am Beet; manchmal gibt es eine gute Ernte mit einem Stück mehr. Die Ernte liegt im Vorrat und kommt in die vier ' +
+      'Gartenrezepte <b>Gemüsesuppe</b>, <b>Ofenfisch mit Kartoffeln</b>, <b>Kürbiseintopf</b> und <b>Sonnenbeerenkuchen</b> – gekocht wird gleich ' +
+      'an der Kochstelle neben dem Garten oder an jeder anderen Kochstelle und am Lagerfeuer.',
+    k: 'garten gemüse gemuese beet beete hochbeet säen saeen saat saatgut ernten ernte möhre möhren zwiebel kartoffel kürbis sonnenbeeren kräuter anbauen pflanzen wachsen'
+  });
+}
+if (typeof MAPLOAD_TIPPS !== 'undefined') {
+  MAPLOAD_TIPPS.push(['', () => 'Im Gemüsegarten deines Zuhauses wächst alles weiter, auch wenn du gerade nicht spielst.', ZH.minLevel]);
 }

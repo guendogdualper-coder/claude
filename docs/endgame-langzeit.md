@@ -281,4 +281,4 @@ Sieben Ideen, einzeln umgesetzt, die kleinen zuerst:
 | Meisterprüfung je Weg: schwere Solo-Prüfung, Waffen-Aussehen und Titel | mittel | 16.09, `docs/meisterpruefung.md` |
 | Boss-Ansturm: alle Endbosse hintereinander auf Zeit, Wochen-Bestenliste je Klasse | mittel | 16.10, `docs/boss-ansturm.md` |
 | Ruf bei den vier Lagern: Rezepte, Aussehen-Teile, ein Haustier und Titel | mittel | 16.11, `docs/ruf-lager.md` |
-| Eigenes Zuhause: Haus mit Garten, Trophäen, Rüstungsständer, Angelteich, Besuch von Freunden | groß | 16.45 Teil 1 (Tal, Haus, Garten, Hausteich), 16.46 Teil 2 (Trophäen, Rüstungsständer), `docs/zuhause.md`; Teile 3–4 offen |
+| Eigenes Zuhause: Haus mit Garten, Trophäen, Rüstungsständer, Angelteich, Besuch von Freunden | groß | 16.45 Teil 1 (Tal, Haus, Garten, Hausteich), 16.46 Teil 2 (Trophäen, Rüstungsständer), 16.47 Teil 3 (Gemüsegarten), `docs/zuhause.md`; Teil 4 offen |

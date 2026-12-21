@@ -58,6 +58,44 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   Ratgeber.
 - Statuen und Puppe sieht nur, wer im eigenen Tal ist; Besuch kommt mit Teil 4.
 
+## Teil 3 (16.47): Gemüsegarten
+
+- **Sechs Hochbeete:** Westlich des Weges ist aus der Mitte des Blumengartens ein Gemüsegarten geworden: sechs
+  Hochbeete aus Holz (zwei Spalten, drei Reihen, je drei Kacheln breit) auf Erdwegen, ringsum bleibt ein Rand aus Blumen.
+  Die Gasse vom Weg führt bis an den Garten, gleich daneben steht eine **Kochstelle** wie in den Städten.
+- **Säen:** Im Reiter „Zuhause“ wählt man das Saatgut und sät es für Gold in ein freies Beet („Möhren säen“) oder in
+  alle freien Beete auf einmal. Direkt am Beet geht es auch: Die Anzeige oben links zeigt „Beet 3 ist frei“ mit dem
+  Knopf „Möhren säen · 30 Gold“ (gewählt ist zuletzt benutztes Saatgut) und „Saatgut“ (öffnet den Reiter).
+
+  | Saatgut | wächst | Ernte | Preis |
+  |---|---|---|---|
+  | Kräuter | 30 Min. | 3 Kräuterbund | 60 Gold |
+  | Möhren | 1 Std. | 3 Möhren | 30 Gold |
+  | Zwiebeln | 1 Std. 30 Min. | 3 Zwiebeln | 30 Gold |
+  | Kartoffeln | 2 Std. | 4 Kartoffeln | 40 Gold |
+  | Sonnenbeeren | 4 Std. | 4 Sonnenbeeren | 150 Gold |
+  | Kürbisse | 6 Std. | 3 Kürbisse | 110 Gold |
+
+- **Wachsen in echter Zeit:** gezählt ab dem Zeitpunkt der Saat, also auch, wenn man nicht spielt. Man sieht vier
+  Stufen: Saatreihe mit Erdhügeln, Keimlinge, halb gewachsen, reif (Möhren mit orangem Kopf, Zwiebeln, Kartoffelkraut
+  mit weißen Blüten, Büsche mit orangen Beeren, Kürbisse). Wird etwas reif, meldet das Spiel „Dein Garten · Möhren in
+  Beet 2 sind reif.“ (mehrere auf einmal: „… 3 Beete sind reif.“), auch unterwegs und nach dem Einloggen.
+- **Ernten:** im Reiter (je Beet oder „Alles ernten“) oder am Beet mit „Ernten“. Jedes fünfte Mal im Schnitt gibt es
+  eine gute Ernte mit einem Stück mehr. Die Ernte liegt als Zutat im Vorrat (Angeln & Kochen).
+- **Vier Gartenrezepte**, die es nur mit Gemüse aus dem Garten gibt: Gemüsesuppe (Kochstufe 12: Möhre, Zwiebel,
+  Kräuterbund; Lebensregeneration und Leben), Ofenfisch mit Kartoffeln (32: Fisch, 2 Kartoffeln, Butter; Leben und
+  Erfahrung), Kürbiseintopf (50: Kürbis, Zwiebel, Wildfleisch; Leben und Verteidigung), Sonnenbeerenkuchen (70:
+  2 Sonnenbeeren, Butter, Fladenbrot; Erfahrung und Lebensregeneration). In der Küche stehen alle Rezepte nach Kochstufe.
+- **Kein Goldbrunnen:** Saatgut kostet mehr, als die Ernte beim Händler bringt, und Gartengerichte verkaufen sich unter
+  den Kosten ihrer Zutaten. Der Garten ist für die Küche da.
+- **Erfolge:** „Erste Ernte“, „Grüner Daumen“ (100 Ernten, Titel) und „Aus eigenem Anbau“ (jedes Gartenrezept einmal).
+  „Feinschmecker“ zählt weiter nur die neun Grundrezepte.
+- **Reiter „Zuhause“:** neue Karte „Gemüsegarten“ zwischen „Dein Zuhause“ und „Trophäen“: Saatgut mit Zeit und Preis,
+  die sechs Beete mit Fortschrittsbalken und Restzeit (läuft im offenen Fenster mit), reife Beete hervorgehoben. Dazu
+  die Antwort „Wie baue ich Gemüse an?“ im Ratgeber und ein Ladebild-Tipp.
+- Ein Lagerfeuer gibt es im Tal nicht (nur auf den Karten der Welt); „Lagerfeuer entzünden“ zeigt dort „Zu Hause kochst
+  du an der Kochstelle neben dem Garten.“
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
@@ -71,8 +109,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   als eigener Bereich (`mapAreaAt`).
 - **Hausteich:** `anGewaesser` (angeln.js) gibt außerhalb der Karten für Wasser in einem Tal das Gewässer `teich`
   zurück; die Arten stehen in `AN_FISCHE`.
-- **Spielstand:** `p.zuhause = { ret: { x, y }, tipp: 1, n, tro, st }` (Rückweg, Hinweis gezeigt, Heimkehren;
-  Trophäen und Rüstungsständer seit Teil 2), in `SAVE_FIELDS`. `zhState` bereinigt alles beim Lesen.
+- **Spielstand:** `p.zuhause = { ret: { x, y }, tipp: 1, n, tro, st, beet, wahl, ernten }` (Rückweg, Hinweis gezeigt,
+  Heimkehren; Trophäen und Rüstungsständer seit Teil 2, Beete seit Teil 3), in `SAVE_FIELDS`. `zhState` bereinigt alles beim Lesen.
 - **Tod im Tal** (dort gibt es keine Monster): Wiederbeleben am Rückweg (`villageSpawn`).
 
 ### Technik Teil 2
@@ -97,11 +135,35 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
 - **Aktualisieren:** `zhShowUpdate` (viermal je Sekunde aus `zhTick`, nur im eigenen Tal, neu gebaut nur bei
   Änderung von Trophäen, Puppe, Klasse, Weg oder Aussehen).
 
+### Technik Teil 3
+
+- **Garten:** `ZH.beete` (Spalten, Reihen, Breite, Fläche der Erdwege, Lage der Kochstelle), `zhBeetAt(s, i)` (Kacheln
+  und Mitte), `zhGemuese` (Erdwege, `G.PATH`, vor dem Blumengarten). In `zhBuild`: je Beet drei blockierte Kacheln und
+  das Prop `zhbeet` (2D `PROP_ART`, 3D `PROP3` eine Viertelkachel nach Süden versetzt, kleines Schattenbild
+  `PROP_CASTER3`), die Kochstelle als NPC `kochstelle` wie in angeln.js (Kochen, Bild und 3D-Modell aus kochen.js).
+- **Saatgut und Zustand:** `ZH.saat`/`ZH.saatBy` (Ernte-Zutat, Menge, Minuten, Preis). `p.zuhause.beet` = sechs Plätze
+  `{ c, t, m }` (Saatgut, Zeitpunkt der Saat in ms, Reife gemeldet) oder `null`; `zhBeetPruefen` (aus `zhState`)
+  wirft Unbekanntes hinaus und setzt Saaten aus der Zukunft (zurückgestellte Uhr) auf jetzt. `zhBeetStand(b, now)`:
+  Anteil, Stufe (unter 20 % Saat, unter 55 % Keimling, sonst halb, ab 100 % reif), Restzeit.
+- **Säen und Ernten:** `zhSaeen`, `zhErnten` (Zutat über `fangAdd`, 20 % eins mehr, Zähler `ernten`), `zhAllesErnten`,
+  `zhAllesSaeen`, Klicks aus Reiter und Anzeige über `zhGartenKlick`. `zhBeetNahe` (Abstand der Füße zum Beet höchstens
+  0,9 Kacheln) für die Anzeige oben links.
+- **Takt:** `zhGartenTick` einmal je Sekunde aus `zhTick` (überall, nicht nur im Tal): Reife melden, im offenen Reiter
+  Restzeit und Balken (`data-zh-rest`) weiterzählen, bei neuer Reife neu zeichnen.
+- **Pflanzen:** `zhShowUpdate` nimmt Saatgut und Stufe je Beet in seinen Schlüssel. 3D über `V3.extra` (`zhPflanze3`,
+  feste Figur `zhPflanzeBuild3` je Saatgut und Stufe unter `zhpfl:<Saat>:<Stufe>`, drei Pflanzen je Beet, auf
+  Erdhöhe 0,18), 2D als `worldObj: 'zhpfl'` direkt nach dem Beet (`zhPflanzeSprite`, `ZH_PFL2D`).
+- **Küche:** Zutaten `moehre`, `zwiebel`, `kartoffel`, `sonnenbeere`, `kuerbis` in `FANG` (Bilder `FANG_KUNST`:
+  `moehre`, `zwiebel`, `kartoffel`, `beere`, `kuerbis`, dazu `kuchen` für den Kuchen). Rezepte mit `garten: 1` in
+  `KOCH_REZEPTE`/`KOCH_BY_ID` (Verkaufswert `15 + Stufe × 1,5`), danach `KOCH_REZEPTE` nach Kochstufe sortiert. Der
+  Wert von „Feinschmecker“ (`ERFOLG_BY_ID.kochrezepte.val`) lässt `garten` und `ruf` aus. `kochFeuer` ist umhüllt:
+  im Tal (außerhalb der Karten) nur der Hinweis auf die Kochstelle.
+
 ## Die vier Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
 | 1 | Tal mit Haus, Garten und Hausteich | 16.45 |
 | 2 | Trophäen der besiegten Endbosse als kleine Statuen auf Sockeln; Rüstungsständer mit einem gespeicherten Aussehen der eigenen Figur | 16.46 |
-| 3 | Garten: Beete bepflanzen, Kräuter und Gemüse wachsen in echter Zeit (auch offline), Ernte für das Kochen | offen |
+| 3 | Garten: Beete bepflanzen, Kräuter und Gemüse wachsen in echter Zeit (auch offline), Ernte für das Kochen | 16.47 |
 | 4 | Besuch: Gruppenmitglieder kommen mit ins eigene Tal; der Besitzer schickt Trophäen, Ständer und Garten mit | offen |
