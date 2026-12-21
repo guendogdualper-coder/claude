@@ -2007,7 +2007,8 @@ function humanoid3(b, c, P) {
     A(torus3(hr * 0.07, hr * 0.022, Math.PI * 2, 4, 10), c.earrings, { bone: hb, p: [hc[0] + sx * hr * (hw + 0.02), hc[1] - hr * 0.3, hc[2]], r: [0, Math.PI / 2, 0], shine: 1 });
     A(sphere3(hr * 0.055, 8, 6), c.earrings, { bone: hb, p: [hc[0] + sx * hr * (hw + 0.02), hc[1] - hr * 0.42, hc[2]], shine: 1 });
   }
-  face3(A, hb, hc, hr, Object.assign({ hairColor: c.hair ? c.hair.color : null, lidBone, jawBone }, c, { kopf: hk }));
+  // Kleiderpuppe des Rüstungsständers (seit 16.46, zuhause.js): glatter Kopf ohne Gesicht
+  if (!c.puppe) face3(A, hb, hc, hr, Object.assign({ hairColor: c.hair ? c.hair.color : null, lidBone, jawBone }, c, { kopf: hk }));
   if (c.beard && c.beardGlow) A(ball(12), c.beard, { bone: hb, p: [hc[0], hc[1] - hr * 0.62, hc[2] + hr * 0.42], s: [hr * 0.64, hr * 0.52, hr * 0.44], shade: 0.2, mat: 'glow' });
   else if (c.beard) beard3(A, hb, hc, hr, c.beard, c.beardKind, c.rnd || mulberry32(5), hk);
   if (c.tusks && c.monAuge !== 'ork' && c.monAuge !== 'brocken') for (const sx of [-1, 1]) A(horn3(hr * 0.34, hr * 0.085, 6), '#f4ecd8', { bone: hb, p: [hc[0] + sx * hr * 0.3, hc[1] - hr * 0.6, hc[2] + hr * 0.78], r: [-0.25, 0, sx * 0.15], shine: 0.4 });
@@ -2375,6 +2376,11 @@ function playerConfig3(p) {
     bootTrim: gt('b') >= 3 ? tB(TIER_METAL[gt('b')], true) : null,
     belt: gt('g') >= 0 ? tG(GEAR_LOOK.belt[gt('g')]) : '#3a2618'
   };
+  // Kleiderpuppe (seit 16.46): ohne Gesicht und Ohren (Haut aus Holz: skinOf)
+  if (ap.puppe) {
+    c.puppe = true;
+    c.noEars = true;
+  }
   // Schultern, Umhang: Grundform hier, das Merkmal der Stufe baut drei-ausruestung.js
   if (gt('s') >= 0) {
     c.pads = tS(GEAR_LOOK.plate[gt('s')], true);

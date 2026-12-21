@@ -491,6 +491,8 @@ function hHead(ctx, dir, w, o) {
 }
 
 function eyes(ctx, dir, cx, cy, o = {}) {
+  // Kleiderpuppe (seit 16.46): glatter Kopf ohne Augen, Mund und Brauen
+  if (o.puppe) return;
   const xs = dir === 'side' ? [cx + 6] : [cx - 4.2, cx + 4.2];
   if (o.style === 2 && !o.glow) {
     // fröhlich: geschlossene Bögen
@@ -2075,7 +2077,7 @@ function lookOf(L, classId) {
   return { ...DEFAULT_LOOKS[classId], ...((L && L.ap) || {}) };
 }
 function lookKey(ap) {
-  return ap ? [ap.sex, ap.hair, ap.hc, ap.skin, ap.eyes, ap.ec, ap.mark, ap.bart, ap.helm].join('.') : '';
+  return ap ? [ap.sex, ap.hair, ap.hc, ap.skin, ap.eyes, ap.ec, ap.mark, ap.bart, ap.helm].join('.') + (ap.puppe ? '.p' : '') : '';
 }
 // seit 14.53: Körpergröße in Prozent (look.gr, 90–110). Alte Spielstände ohne Wert: 100 %. Auch Werte von
 // Mitspielern (Netzfeld lk) laufen hier durch und werden begrenzt. Nur das Aussehen – Kollision und Treffer bleiben gleich.
@@ -2086,10 +2088,13 @@ function lookSizePct(look) {
   return Math.max(LOOK_SIZE.min, Math.min(LOOK_SIZE.max, Math.round(v)));
 }
 const lookSize = (look) => lookSizePct(look) / 100;
-const skinOf = (ap) => LOOKS.skin[ap.skin] || LOOKS.skin[1];
+// seit 16.46: Kleiderpuppe des Rüstungsständers im eigenen Zuhause (look.puppe, zuhause.js): Haut aus hellem Holz, kein
+// Gesicht (eyes), keine Haare und kein Bart (setzt zuhause.js im Aussehen der Puppe)
+const PUPPE_HAUT = '#cdae82';
+const skinOf = (ap) => (ap.puppe ? PUPPE_HAUT : LOOKS.skin[ap.skin] || LOOKS.skin[1]);
 const hairOf = (ap) => LOOKS.hairColor[ap.hc] || LOOKS.hairColor[0];
 function eyeOpts(ap) {
-  return { color: LOOKS.eyeColor[ap.ec] || '#21160f', style: ap.eyes, female: ap.sex === 1, male: ap.sex === 0 };
+  return { color: LOOKS.eyeColor[ap.ec] || '#21160f', style: ap.eyes, female: ap.sex === 1, male: ap.sex === 0, puppe: !!ap.puppe };
 }
 
 // Frisur. layer 'back': hinter dem Kopf (lange Haare, Zopf, Dutt von der Seite), 'front': Kappe und Rest
@@ -2451,13 +2456,13 @@ const CHARACTER_ART = {
     // Augenschlitz in der Kapuze
     if (dir === 'side') box(ctx, cx + 1.5, cy - 2, 10, 5.8, 2.6, o.skin);
     else box(ctx, cx - 8.5, cy - 2, 17, 5.8, 2.6, o.skin);
-    eyes(ctx, dir, cx, cy - 0.5, { narrow: true, color: eyeOpts(ap).color });
+    eyes(ctx, dir, cx, cy - 0.5, { narrow: true, color: eyeOpts(ap).color, puppe: !!ap.puppe });
     // Ab Stufe Nacht ein Stirnband mit Platte, ab Stufe Himmel leuchtende Augen
     if (L.h >= 4) {
       box(ctx, dir === 'side' ? cx - 1 : cx - 9, cy - 6, dir === 'side' ? 11 : 18, 2.4, 1, lookColor(A.scarf, L.h, scarf));
       if (dir === 'down') oval(ctx, cx, cy - 4.8, 1.6, 1.6, '#e8c46a');
     }
-    if (L.h >= 6) eyes(ctx, dir, cx, cy - 0.5, { narrow: true, color: L.h === 8 ? '#bff8ff' : L.h === 9 ? '#fff0fa' : '#bfe8ff', glow: L.h === 8 ? '#5ee8ff' : L.h === 9 ? '#ffb8e0' : '#9fe8ff' });
+    if (L.h >= 6 && !ap.puppe) eyes(ctx, dir, cx, cy - 0.5, { narrow: true, color: L.h === 8 ? '#bff8ff' : L.h === 9 ? '#fff0fa' : '#bfe8ff', glow: L.h === 8 ? '#5ee8ff' : L.h === 9 ? '#ffb8e0' : '#9fe8ff' });
   },
 
   schamane(ctx, dir, w, f, L = { a: -1, h: -1 }) {
