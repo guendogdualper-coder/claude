@@ -426,22 +426,69 @@ const HEAD_CHEEK3 = { m: [-0.24, 0.12, 0.9, 0.26, 0.045], w: [-0.22, 0.12, 0.85,
 // Kopfform je Figur (seit 16.39, Bewohner mit c.headForm): die Schnitte der Grundform gestreckt – w Breite, h Höhe,
 // jaw Kiefer breiter (wirkt vom Mund abwärts), chin Kinn tiefer. Eigener Schlüssel in HEAD_ROWS3, damit Haarschale,
 // Seitensträhnen, Bart und Gesicht derselben Form folgen.
-function headKey3(sex, hf) {
-  if (!hf || !(hf.w || hf.h || hf.jaw || hf.chin)) return sex;
-  const w = hf.w || 1;
-  const h = hf.h || 1;
-  const jaw = hf.jaw || 1;
-  const chin = hf.chin || 0;
-  const key = `${sex}:${w}:${h}:${jaw}:${chin}`;
+// Glatze (seit 16.39.2): ohne Haar sah man den ganzen kastenförmigen Oberkopf, von der Spielkamera schräg oben wie ein
+// Klotz. Glatzköpfe bekommen einen natürlichen Kopf: der Oberkopf über den Brauen wird zur Kugel (Seiten und
+// Hinterkopf ganz, die Stirn halb), der ganze Kopf runder (Eckigkeit vorn höchstens 3 statt bis 5, hinten 2,4), der
+// Kiefer läuft zum Kinn schmaler zu und die Wangenknochen treten weniger hervor.
+function headKey3(sex, hf, glatze) {
+  const form = !!(hf && (hf.w || hf.h || hf.jaw || hf.chin));
+  if (!form && !glatze) return sex;
+  const w = (form && hf.w) || 1; const h = (form && hf.h) || 1; const jaw = (form && hf.jaw) || 1; const chin = (form && hf.chin) || 0;
+  const key = `${sex}:${w}:${h}:${jaw}:${chin}${glatze ? ':g' : ''}`;
   if (!HEAD_ROWS3[key]) {
     HEAD_ROWS3[key] = HEAD_ROWS3[sex].map(([y, a, f, b, pf, pb]) => {
+      if (glatze) {
+        // Kugel um y 0,1 / z −0,04 mit Radius 0,86: Seiten und Hinterkopf ganz, die Stirn nur zur Hälfte
+        const g = Math.min(1, Math.max(0, (y - 0.05) / 0.3));
+        const r = Math.sqrt(Math.max(0, 0.86 ** 2 - (y - 0.1) ** 2));
+        a += (Math.min(a, r) - a) * g;
+        b += (Math.max(b, -0.04 - r) - b) * g;
+        f += (Math.min(f, -0.04 + r) - f) * 0.5 * g;
+        pf = Math.min(pf, 3) + (2.3 - Math.min(pf, 3)) * g;
+        pb = Math.min(pb, 2.4) + (2.2 - Math.min(pb, 2.4)) * g;
+        a *= 1 - 0.1 * Math.min(1, Math.max(0, (-0.45 - y) / 0.45));
+      }
       const t = Math.min(1, Math.max(0, (-0.3 - y) / 0.4));
       const yy = y * h - (y < -0.6 ? chin * Math.min(1, (-0.6 - y) / 0.4) : 0);
       return [yy, a * w * (1 + (jaw - 1) * t), f, b, pf, pb];
     });
-    HEAD_CHEEK3[key] = HEAD_CHEEK3[sex];
+    HEAD_CHEEK3[key] = glatze ? HEAD_CHEEK3[sex].map((v, i) => (i === 4 ? v * 0.5 : v)) : HEAD_CHEEK3[sex];
   }
   return key;
+}
+// Haarkranz (seit 16.39.2) für Glatzen der Bewohner: kurzes Haar an den Seiten und am Hinterkopf, oben frei. Ein Band
+// auf dem Schädel vom Haaransatz bis etwas über die Ohren (hinten höher), in der Mitte etwas aufgepolstert, an den
+// Rändern dicht an der Haut.
+function haarkranzGeo3(key) {
+  const NU = lodSeg3(18, 8);
+  const NV = lodSeg3(5, 3);
+  return geo3(`hkranz${key},${NU},${NV}`, () => {
+    const t0 = Math.PI * 0.38;
+    const t1 = Math.PI * 1.62;
+    const pos = [];
+    for (let i = 0; i <= NU; i++) {
+      const u = i / NU;
+      const th = t0 + (t1 - t0) * u;
+      const hinten = (1 - Math.cos(th)) / 2;
+      // Oberkante als Hufeisen (hinten höher) und leicht gewellt, damit sie nicht wie ein Stirnband wirkt
+      const s0 = headRowAt3(key, 0.1 + 0.2 * hinten + 0.03 * Math.sin(th * 9));
+      const s1 = headRowAt3(key, hairLine3(th));
+      for (let j = 0; j <= NV; j++) {
+        const v = j / NV;
+        const p = headPoint3(key, s0 + (s1 - s0) * v, th);
+        const m = 1.014 + 0.05 * Math.sin(Math.PI * v) * Math.min(1, Math.sin(Math.PI * u) * 3);
+        pos.push(p[0] * m, p[1] * m, p[2] * m);
+      }
+    }
+    const idx = [];
+    const at = (i, j) => i * (NV + 1) + j;
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) idx.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
 }
 // Schnitt an der Stelle s (0 … Zahl der Schnitte − 1), glatt zwischen den Stützstellen (Catmull-Rom)
 function headRow3(rows, s) {
@@ -1708,7 +1755,8 @@ function humanoid3(b, c, P) {
   const HF = c.headForm || {};
   // seit 16.39 auch die Bewohner (c.kopfNeu) mit dem Kopf aus Schnitten; ihre Kopfform (headForm) steckt in den Schnitten
   const kopfNeu = (c.oval || c.kopfNeu) && !belly && !c.knochen;
-  const hk = kopfNeu ? headKey3(fem || c.kopfWeich ? 'w' : 'm', c.headForm) : null;
+  const glatze = !!(c.hair && c.hair.style === 5) && !c.covered;
+  const hk = kopfNeu ? headKey3(fem || c.kopfWeich ? 'w' : 'm', c.headForm, glatze) : null;
   const hw = belly ? 1 : (kopfNeu ? 0.84 : 0.86) * (HF.w || 1);
   const hh = belly ? 0.93 : 0.98 * (HF.h || 1);
   // seit 16.04 Spielfiguren (c.oval): Kopf aus einem Stück (ovalHeadGeo3) statt Schädel-, Kiefer- und Kinnkugel
@@ -1741,6 +1789,7 @@ function humanoid3(b, c, P) {
   else if (c.beard) beard3(A, hb, hc, hr, c.beard, c.beardKind, c.rnd || mulberry32(5), hk);
   if (c.tusks && c.monAuge !== 'ork' && c.monAuge !== 'brocken') for (const sx of [-1, 1]) A(horn3(hr * 0.34, hr * 0.085, 6), '#f4ecd8', { bone: hb, p: [hc[0] + sx * hr * 0.3, hc[1] - hr * 0.6, hc[2] + hr * 0.78], r: [-0.25, 0, sx * 0.15], shine: 0.4 });
   if (c.hair) hair3(A, hb, hc, hr, c.hair.style, c.hair.color, typeof c.covered === 'string' ? c.covered : !!c.covered, c.rnd, hk);
+  if (c.haarkranz && glatze && hk) A(haarkranzGeo3(hk), c.haarkranz, { bone: hb, p: hc, s: [hr, hr, hr], shade: 0.2, shine: 0.2 });
   // Magierin (seit 8.6): langer Zopf unter der Hutkrempe vorn über die linke Schulter
   if (c.braid && c.braidFront) {
     const pts = [[hr * 0.62, hc[1] - hr * 0.42, hc[2] - hr * 0.2], [shX * 0.78, shY + 0.06, 0.06], [shX * 0.72, shY - 0.06, 0.15], [shX * 0.66, shY - 0.18, 0.18], [shX * 0.62, shY - 0.3, 0.19], [shX * 0.6, shY - 0.41, 0.19]];
@@ -4602,7 +4651,7 @@ function humanFlair3(A, res, id, t, th, o) {
 
 const NPC3 = {
   haendler: { skin: '#ecc9a5', robe: '#6d3f7d', torso: '#6d3f7d', hemTrim: '#e0c36a', cuff: '#e0c36a', collar: '#e0c36a', wideSleeves: true, hair: { style: 1, color: '#7a4a2a' }, apron: '#efe6cc', belt: '#c9a35a', beads: '#c9a35a' },
-  schmied: { skin: '#d9a982', torso: '#a8907a', sleeve: '#d9a982', pants: '#3b2d25', boots: '#2f2419', hair: { style: 5, color: '#2a1e18' }, beard: '#7a4a2a', apron: '#6b4a2e', weapon: { kind: 'club', tier: 0 }, belt: '#3a2618', bracer: '#5a5e66' },
+  schmied: { skin: '#d9a982', torso: '#a8907a', sleeve: '#d9a982', pants: '#3b2d25', boots: '#2f2419', hair: { style: 5, color: '#2a1e18' }, haarkranz: '#6a4228', beard: '#7a4a2a', apron: '#6b4a2e', weapon: { kind: 'club', tier: 0 }, belt: '#3a2618', bracer: '#5a5e66' },
   waffen: { skin: '#d9a982', torso: '#9a3a2a', sleeve: '#d9a982', pants: '#3b2d25', boots: '#2f2419', hair: { style: 3, color: '#2a1c14' }, band: '#c8402f', weapon: { kind: 'sword', tier: 2 }, belt: '#5a4030', straps: '#3a2618', eyeShape: 3 },
   ruestung: { skin: '#ecc9a5', torso: '#6b4a2e', pants: '#3a2c24', boots: '#2f2419', hair: { style: 4, color: '#3a2418' }, shield: 2, belt: '#c9a35a', lamellar: '#8a6a44', pads: '#8f98a3', padTrim: '#c9a35a' }
 };
@@ -4628,16 +4677,17 @@ function npcModelDef(id) {
     bauer: { hat: '#d8b86a', hatCone: true, hair: { style: 0, color: '#4a3020' } },
     kind: { hair: { style: 1, color: '#2a1c14' }, eyeShape: 2 },
     alte: { hair: { style: 1, color: '#d8d0c8' }, eyeShape: 2 },
-    moench: { hair: { style: 5, color: '#000' }, beads: '#7a3a2a', eyeShape: 2 }
+    moench: { hair: { style: 5, color: '#000' }, haarkranz: '#5a4434', beads: '#7a3a2a', eyeShape: 2 }
   }[id] || {};
   return Object.assign(c, extra);
 }
 
 // Körperbau und Kopfform der Bewohner (seit 15.38): vorher hatten alle dieselbe Figur mit Kugelkopf. bulk = kräftiger,
 // legLen = längere/kürzere Beine, scale = Größe, headForm siehe humanoid3, male/female = Schultern, Hüften, Gesicht.
+// headR (seit 16.39.2): Kopfgröße statt 0,33 – die Glatzköpfe (Schmied, Mönch, Veredler) mit kleinerem, natürlichem Kopf
 const NPC_FORM = {
   haendler: { female: true, headForm: { w: 0.97, h: 0.97 }, scale: 0.97 },
-  schmied: { male: true, bulk: 1.22, legLen: 0.32, squareJaw: true, headForm: { w: 1.06, h: 0.97, jaw: 1.14 } },
+  schmied: { male: true, bulk: 1.22, legLen: 0.32, headR: 0.28, headForm: { w: 1.0, h: 1.0, jaw: 1.04 } },
   waffen: { male: true, bulk: 1.1, squareJaw: true, headForm: { w: 0.98, h: 1.04 } },
   ruestung: { female: true, headForm: { w: 0.95, h: 1.02 } },
   stallmeister: { male: true, bulk: 1.04, legLen: 0.38, headForm: { w: 0.95, h: 1.05 } },
@@ -4651,7 +4701,7 @@ const NPC_FORM = {
   bauer: { male: true, bulk: 1.05, headForm: { w: 1.02 } },
   kind: { headForm: { w: 1.08, h: 0.97, jaw: 1.06 } },
   alte: { female: true, bulk: 0.95, legLen: 0.3, headForm: { w: 0.98, h: 1.0 } },
-  moench: { male: true, bulk: 1.06, headForm: { w: 0.97, h: 1.05 } }
+  moench: { male: true, bulk: 1.06, headR: 0.3, headForm: { w: 0.97, h: 1.05 } }
 };
 function buildNpc3(b, id) {
   const c = npcModelDef(id);
