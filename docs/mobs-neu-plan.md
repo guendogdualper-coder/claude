@@ -3,7 +3,7 @@
 Seit 16.24 haben die Hundeartigen ein Skelett mit Gelenken, echte Augen und einen Gang mit festen Pfoten
 (`js/drei-wolf.js`, Auftrag in `docs/wolf-neu-prompt.md`), seit 16.25 auch die Katzen (`js/drei-katze.js`), seit
 16.26 die Bären (`js/drei-baer.js`), seit 16.27 die Keiler (`js/drei-keiler.js`), seit 16.28 Hirsche und Steinbock
-(`js/drei-hirsch.js`). Dieser
+(`js/drei-hirsch.js`), seit 16.40 Spinnen und Skorpione (`js/drei-spinne.js`). Dieser
 Plan überträgt das auf alle übrigen Monster, eine Bauart nach der anderen. Jede Bauart wird eine eigene Version:
 Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 
@@ -22,8 +22,8 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 | Drachen (`flugdrache3`) | 11 | bis 16.29 wie Katzen, Flügel ohne Gelenke schwingen gleichmäßig | seit 16.30 fertig: langer Hals im S-Bogen, Schlitzpupillen, Bauchplatten und Kamm, Flügel mit Ober- und Unterarm, drei Fingern und Flughaut, die sich wie ein Fächer anlegt; Schritt, Trab und Galopp mit halb offenen, mitschwingenden Flügeln; Aufbäumen mit ausgebreiteten Flügeln, dann Feueratem bzw. Biss als Angriff; die Drachenbosse kommen mit den Bossen, die Greifen folgen |
 | Menschenartige (`humanoid3`, `golem3`) | 86 | bis 16.30 Beine und Arme je ein Stab, ±0,6 bzw. ±0,45 rad, Füße rutschen | seit 16.31 fertig für Menschen, Orks und Skelette (32 Arten und die zwei Rissherren; die übrigen Bosse haben eigene Modelle): Knie, Fuß und Ellbogen, Zwei-Knochen-IK, Füße bleiben im Stand liegen und rollen über Ferse und Ballen ab, Gehen und Laufen mit eigenem Takt, Arme im Gegenschwung, Augen mit Lid und Blinzeln; Orks breiter, gebeugt, mit Hauern und Bernsteinaugen; Skelette aus Knochen (Rippen, Becken, Wirbel, Schädel mit klapperndem Kiefer) und ruckendem Gang; seit 16.33 auch die 16 Brocken (Oger, Yetis, Ghule, Trolle, Minotauren, Riesen) mit Bauch, nackten Füßen mit Zehen bzw. Hufen, schwerem, breitbeinigem Gang und Angriff je Art (Fausthammer, Keule, Klaue, Hörnerstoß); seit 16.34 die 19 Golems: Ellbogen und Knie als glühende Fugen zwischen den Felsbrocken, Augen in dunklen Höhlen, die blinzeln, steifer, stampfender Gang und Steinfaust; seit 16.35 die 16 Dämonen, Harpyien und Gargoyles: Fledermausflügel mit Hand- und Fingerknochen bzw. Federflügel, die sich anlegen, strecken und im Kampf schlagen, Schwanz aus drei Gliedern, Krallen- und Vogelfüße, glühende Augen mit Lid, Reißzähne, Steinmaul, Hakenschnabel, Krallenhieb |
 | Geister (`ghost3`) | 23 | schweben, Arme schwingen | eher Augen und Form als Gang |
-| Spinnen (`spider3`) | 11 | acht Beine drehen nur vor und zurück | Beine heben nicht ab, keine Schrittfolge |
-| Skorpione, Krabben (`scorpion3`) | 7 | wie Spinnen | dazu Schwanz und Scheren steif |
+| Spinnen (`spider3`) | 11 | bis 16.39 drehten die acht Beine nur vor und zurück, die Füße rutschten | seit 16.40 fertig (`js/drei-spinne.js`): jedes Bein aus Schenkel, Schiene und Fuß mit Knie- und Fußgelenk, Zwei-Knochen-IK, Gang in zwei Vierergruppen mit festen Füßen und Schwungbogen, Taster und Kieferklauen, Tasten mit den Vorderbeinen im Stand, Aufrichten mit erhobenen Vorderbeinen vor dem Biss; im Tod auf dem Rücken mit eingezogenen Beinen; die Spinnenbosse kommen mit den Bossen |
+| Skorpione, Krabben (`scorpion3`) | 7 | bis 16.39 wie Spinnen, Schwanz und Scheren steif | seit 16.40 fertig: Beine wie die Spinnen, flacher und weiter gespreizt; Schwanz aus sechs Gliedern, Scheren aus Oberarm, Hand und beweglichem Finger; Schnappen im Stand, Ausholen und Stachelstoß im Bogen über den Kopf; im Tod liegen Beine und Schwanz flach am Boden |
 | Schlangen, Nagas (`serpent3`) | 16 | Sinuswelle quer | Welle läuft nicht nach hinten, Kopf pendelt mit |
 | Bosse (eigene Modelle, `bossAnim3`) | 106 | eigener Bossgang seit 15.95 | zuletzt, nach Bauart der Familie |
 | Sonstige (Seelenkristall, Aelvyr) | 2 | eigene | bleiben |
@@ -36,7 +36,7 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
    Gewichten.
 3. **Drachen** (16.30 fertig, die Greifen folgen) – Vierbeiner mit Flügeln (Flügel mit Ober-, Unterarm und Fingern), dazu die Greifen.
 4. **Menschenartige** (16.31 Menschen, Orks und Skelette fertig, 16.33 die Brocken, 16.34 die Golems, 16.35 Dämonen, Harpyien und Gargoyles) – Knie, Fuß und Ellbogen, Zwei-Knochen-IK für Beine, Gegenschwung der Arme, Augen.
-5. **Spinnen und Skorpione** – Beine mit drei Gliedern, Schrittfolge in zwei Vierergruppen.
+5. **Spinnen und Skorpione** (16.40 fertig) – Beine mit drei Gliedern, Schrittfolge in zwei Vierergruppen.
 6. **Schlangen und Nagas** – Welle, die nach hinten läuft, ruhiger Kopf.
 7. **Geister** – Augen, Form, Schweben.
 8. **Bosse** – übernehmen, was ihre Familie bekommen hat.

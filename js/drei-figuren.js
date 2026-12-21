@@ -3478,6 +3478,52 @@ function horseGait3(h, t, dt, moving, hz) {
 
 // Spinne (seit 7.9): glänzender Panzer mit Rillen, Haare und helle Gelenkringe an den Beinen, Augenpaare mit
 // Glanzpunkt, Gift an den Kieferklauen. o.legs / o.abd: Länge der Beine bzw. Größe des Hinterleibs je Art.
+// Beine der Gliederfüßer (seit 16.40, Spinnen und Skorpione): jedes Bein hat drei Glieder an eigenen Knochen und
+// liegt in einer senkrechten Ebene durch Hüfte und Fuß (Richtung yaw: x = sin, z = cos). In ihr stehen Knie,
+// Fußgelenk und Fuß als Abstand nach außen r und Höhe y: [r, y]. Erst kommen die Schenkel aller Beine (Eltern: Rumpf),
+// dann die Schienen, dann die Füße – so bleiben die Schenkel auf den alten Nummern. Zurück kommen je Bein die Knochen,
+// die Lage der Gelenke im Figurenraum, die Längen, die Ruhewinkel (Neigung unter die Waagrechte) und die Achse der
+// Ebene für die IK in gliedAnim3 (drei-spinne.js).
+function gliedBeine3(list, defs, parent = 1) {
+  const n = defs.length, first = list.length;
+  const P = list[parent][0];
+  const legs = defs.map((d, i) => {
+    const sy = Math.sin(d.yaw), cy = Math.cos(d.yaw);
+    const at = (q) => [d.hip[0] + q[0] * sy, q[1], d.hip[2] + q[0] * cy];
+    const knee = at(d.knee), ankle = at(d.ankle), foot = at(d.foot);
+    const hy = d.hip[1];
+    return Object.assign({}, d, {
+      up: first + i, mid: first + n + i, low: first + 2 * n + i, knee, ankle, foot,
+      hipB: [d.hip[0] - P[0], d.hip[1] - P[1], d.hip[2] - P[2]],
+      L1: Math.hypot(d.knee[0], d.knee[1] - hy), L2: Math.hypot(d.ankle[0] - d.knee[0], d.knee[1] - d.ankle[1]),
+      L3: Math.hypot(d.foot[0] - d.ankle[0], d.ankle[1] - d.foot[1]),
+      b1: Math.atan2(hy - d.knee[1], d.knee[0]), b2: Math.atan2(d.knee[1] - d.ankle[1], d.ankle[0] - d.knee[0]),
+      b3: Math.atan2(d.ankle[1] - d.foot[1], d.foot[0] - d.ankle[0]),
+      n0: new THREE.Vector3(cy, 0, -sy)
+    });
+  });
+  for (const g of legs) list.push([g.hip, parent]);
+  for (const g of legs) list.push([g.knee, g.up]);
+  for (const g of legs) list.push([g.ankle, g.mid]);
+  return legs;
+}
+// Ring um ein Glied bei a + (b − a)·u (Gelenkringe): Torus quer zur Richtung a → b
+function gliedRing3(A, a, b, u, R, r, color, o) {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
+  const p = new THREE.Vector3(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u);
+  A(torus3(R, r, Math.PI * 2, 3, 8), color, Object.assign({ m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)), noShadow: true }, o));
+}
+
+// Spinne (seit 7.9; seit 16.40 mit Gelenken): Kopfbruststück mit acht Augen, Kieferklauen und Tastern an eigenen
+// Knochen, dahinter der Hinterleib an eigenem Knochen (wippt im Lauf, atmet im Stand). Jedes Bein hat drei Glieder:
+// der Schenkel steigt von der Hüfte über den Rücken zum Knie, die Schiene fällt steil nach außen, der Fuß (Mittel- und
+// Endfuß) setzt mit einer dunklen Kralle auf. Vorher war jedes Bein ein steifes Stück an einem Knochen, das nur vor und
+// zurück pendelte. Gang, Stand und Angriff mit festen Füßen in drei-spinne.js.
+// Richtung je Beinpaar (vorwärts von der Seite gemessen) und Länge je Beinpaar: das erste und vierte Paar sind die
+// längsten, wie bei echten Spinnen
+const SPINNE3_RICHT = [0.95, 0.35, -0.3, -0.9];
+const SPINNE3_LANG = [1.22, 1.0, 0.97, 1.16];
 function spider3(b, o) {
   const A = adder(b, null);
   const legC = darker(o.body, 0.25);
@@ -3485,29 +3531,49 @@ function spider3(b, o) {
   const ab = o.abd || 1;
   const bodyY = 0.42;
   const list = [[[0, 0, 0], -1], [[0, bodyY, 0], 0], [[0, bodyY + 0.02, 0.28], 1]];
-  for (let k = 0; k < 8; k++) list.push([[(k % 2 ? -1 : 1) * 0.16, bodyY, 0.22 - Math.floor(k / 2) * 0.12], 1]);
+  // Schrittfolge in zwei Vierergruppen (L1, R2, L3, R4 gegen R1, L2, R3, L4), die hinteren Beine eine Spur früher
+  const defs = [];
+  for (let k = 0; k < 8; k++) {
+    const sx = k % 2 ? -1 : 1, row = k >> 1, f = SPINNE3_LANG[row] * L;
+    defs.push({
+      sx, row, hip: [sx * 0.13, bodyY - 0.01, 0.2 - row * 0.1], yaw: sx * (Math.PI / 2 - SPINNE3_RICHT[row]),
+      knee: [0.34 * f, bodyY + 0.26 * (0.6 + 0.4 * L)], ankle: [0.6 * f, 0.15], foot: [0.72 * f, 0.012],
+      off: ((row + (sx > 0 ? 0 : 1)) % 2) * 0.5 + row * 0.035
+    });
+  }
+  const beine = gliedBeine3(list, defs);
+  const abB = list.length;
+  list.push([[0, bodyY + 0.03, -0.1], 1]);
+  const palp = [list.length, list.length + 1];
+  for (const sx of [1, -1]) list.push([[sx * 0.075, bodyY - 0.01, 0.37], 2]);
+  const chel = [list.length, list.length + 1];
+  for (const sx of [1, -1]) list.push([[sx * 0.05, bodyY - 0.02, 0.38], 2]);
   const rig = rigOf(list);
   // Hinterleib: glänzend, oben heller, mit Querbändern und Zeichnung (leuchtet bei Höhlenspinnen)
   const az = -0.34 - (ab - 1) * 0.2;
   const markMat = o.glowMark ? 'glow' : 'lit';
-  A(ball(16), o.body, { bone: 1, p: [0, bodyY + 0.1 * ab, az], s: [0.36 * ab, 0.31 * ab, 0.43 * ab * (o.egg || 1)], shade: 0.25, shine: 0.5, top: lighter(o.body, 0.18), topK: 0.5 });
-  for (let k = 0; k < 3; k++) A(torus3((0.3 - k * 0.04) * ab, 0.025, Math.PI, 4, 12), o.mark, { bone: 1, p: [0, bodyY + 0.12 * ab, az + (0.14 - k * 0.14) * ab], r: [0, Math.PI / 2, 0], mat: markMat });
-  A(ball(10), o.mark, { bone: 1, p: [0, bodyY + 0.37 * ab, az - 0.02], s: [0.13 * ab, 0.05, 0.16 * ab], mat: markMat });
+  A(ball(16), o.body, { bone: abB, p: [0, bodyY + 0.1 * ab, az], s: [0.36 * ab, 0.31 * ab, 0.43 * ab * (o.egg || 1)], shade: 0.25, shine: 0.5, top: lighter(o.body, 0.18), topK: 0.5 });
+  for (let k = 0; k < 3; k++) A(torus3((0.3 - k * 0.04) * ab, 0.025, Math.PI, 4, 12), o.mark, { bone: abB, p: [0, bodyY + 0.12 * ab, az + (0.14 - k * 0.14) * ab], r: [0, Math.PI / 2, 0], mat: markMat });
+  A(ball(10), o.mark, { bone: abB, p: [0, bodyY + 0.37 * ab, az - 0.02], s: [0.13 * ab, 0.05, 0.16 * ab], mat: markMat });
   // Keilzeichnung bzw. Kronenmuster auf dem Rücken des Hinterleibs
-  for (let k = 0; k < 3; k++) A(roundBox(0.05 * ab, 0.02, 0.12 * ab, 0.01), o.mark, { bone: 1, p: [(k - 1) * 0.07 * ab, bodyY + 0.36 * ab - Math.abs(k - 1) * 0.03, az - 0.16 * ab - Math.abs(k - 1) * 0.04], r: [0.25, 0, (k - 1) * 0.5], mat: markMat, noShadow: true });
+  for (let k = 0; k < 3; k++) A(roundBox(0.05 * ab, 0.02, 0.12 * ab, 0.01), o.mark, { bone: abB, p: [(k - 1) * 0.07 * ab, bodyY + 0.36 * ab - Math.abs(k - 1) * 0.03, az - 0.16 * ab - Math.abs(k - 1) * 0.04], r: [0.25, 0, (k - 1) * 0.5], mat: markMat, noShadow: true });
   // Sprenkel (Giftspeierin)
   if (o.speckle) for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2;
     const u = 0.35 + ((k * 37) % 9) / 18;
-    A(sphere3(0.026, 6, 4), o.speckle, { bone: 1, p: [Math.cos(a) * 0.3 * ab * u, bodyY + 0.12 * ab + 0.28 * ab * Math.sqrt(1 - u * u), az + Math.sin(a) * 0.36 * ab * u], mat: 'glow', noShadow: true });
+    A(sphere3(0.026, 6, 4), o.speckle, { bone: abB, p: [Math.cos(a) * 0.3 * ab * u, bodyY + 0.12 * ab + 0.28 * ab * Math.sqrt(1 - u * u), az + Math.sin(a) * 0.36 * ab * u], mat: 'glow', noShadow: true });
   }
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * Math.PI * 2;
-    A(horn3(0.08, 0.016, 4), legC, { bone: 1, p: [Math.cos(a) * 0.33 * ab, bodyY + (0.12 + Math.sin(k) * 0.1) * ab, az + Math.sin(a) * 0.36 * ab], r: [Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2], noShadow: true });
+    A(horn3(0.08, 0.016, 4), legC, { bone: abB, p: [Math.cos(a) * 0.33 * ab, bodyY + (0.12 + Math.sin(k) * 0.1) * ab, az + Math.sin(a) * 0.36 * ab], r: [Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2], noShadow: true });
   }
-  // Kopfbruststück: glänzender Panzer mit Rillen, die von der Mitte ausgehen; Augenhügel, Klauen
+  // Spinnwarzen am Ende des Hinterleibs
+  for (const sx of [-1, 1]) A(sphere3(0.03, 6, 4), legC, { bone: abB, p: [sx * 0.03, bodyY + 0.02 * ab, az - 0.41 * ab * (o.egg || 1)], s: [1, 0.8, 1.4], noShadow: true });
+  // Kopfbruststück: glänzender Panzer mit Rillen, die von der Mitte ausgehen; Augenhügel
   A(ball(14), lighter(o.body, 0.08), { bone: 1, p: [0, bodyY + 0.02, 0.12], s: [0.22, 0.18, 0.24], shade: 0.2, shine: 0.6, top: lighter(o.body, 0.25), topK: 0.4 });
   for (const a of [-1.1, -0.4, 0.4, 1.1]) A(box3(), darker(o.body, 0.35), { bone: 1, p: [Math.sin(a) * 0.09, bodyY + 0.18, 0.1 + Math.cos(a) * 0.02], r: [0.15, a, 0], noShadow: true, s: [0.016, 0.012, 0.13] });
+  // Stiel zwischen Kopfbruststück und Hinterleib
+  A(ball(8), legC, { bone: abB, p: [0, bodyY + 0.03, -0.11], s: [0.08, 0.07, 0.08] });
   A(ball(12), lighter(o.body, 0.12), { bone: 2, p: [0, bodyY + 0.06, 0.32], s: [0.13, 0.11, 0.1], shine: 0.5 });
   const eyes = [[-0.05, 0.1, 1.2], [0.05, 0.1, 1.2], [-0.1, 0.07, 0.8], [0.1, 0.07, 0.8], [-0.03, 0.15, 0.7], [0.03, 0.15, 0.7], [-0.13, 0.12, 0.6], [0.13, 0.12, 0.6]];
   for (const [x, y, s] of eyes) A(sphere3(0.022 * s, 7, 5), o.eye, { bone: 2, p: [x, bodyY + y, 0.4], mat: 'glow' });
@@ -3517,53 +3583,102 @@ function spider3(b, o) {
     const a = -1.2 + (k / 5) * 2.4;
     A(horn3(0.16 - Math.abs(a) * 0.03, 0.03, 5), o.crownSpikes, { bone: 2, p: [Math.sin(a) * 0.12, bodyY + 0.13, 0.32 - Math.cos(a) * 0.04], r: [-0.4, 0, -a * 0.5], shine: 0.6 });
   }
+  // Kieferklauen mit Giftzahn und Gifttropfen (eigene Knochen: sie spreizen beim Ausholen und schlagen beim Biss zu),
+  // daneben die Taster (wie kurze Beine mit Knick, tasten im Stand)
   for (const sx of [-1, 1]) {
-    limbBetween(A, [sx * 0.05, bodyY - 0.02, 0.38], [sx * 0.04, bodyY - 0.12, 0.46], 0.03, 0.02, '#2a2018', { bone: 2 });
-    A(horn3(0.08, 0.02, 5), '#e8e0cc', { bone: 2, p: [sx * 0.04, bodyY - 0.12, 0.46], r: [Math.PI - 0.6, 0, 0], shine: 0.6 });
-    // Gifttropfen an der Klauenspitze
-    A(sphere3(0.018, 6, 4), o.venom || o.mark, { bone: 2, p: [sx * 0.04, bodyY - 0.19, 0.5], s: [1, 1.4, 1], mat: 'glow' });
+    const cb = chel[sx > 0 ? 0 : 1];
+    limbBetween(A, [sx * 0.05, bodyY - 0.02, 0.38], [sx * 0.04, bodyY - 0.12, 0.46], 0.03, 0.02, '#2a2018', { bone: cb });
+    A(horn3(0.08, 0.02, 5), '#e8e0cc', { bone: cb, p: [sx * 0.04, bodyY - 0.12, 0.46], r: [Math.PI - 0.6, 0, 0], shine: 0.6 });
+    A(sphere3(0.018, 6, 4), o.venom || o.mark, { bone: cb, p: [sx * 0.04, bodyY - 0.19, 0.5], s: [1, 1.4, 1], mat: 'glow' });
+    const pb = palp[sx > 0 ? 0 : 1];
+    const p0 = [sx * 0.075, bodyY - 0.01, 0.37], p1 = [sx * 0.11, bodyY + 0.05, 0.46], p2 = [sx * 0.115, bodyY - 0.09, 0.55];
+    limbBetween(A, p0, p1, 0.024, 0.02, legC, { bone: pb, seg: 6 });
+    A(sphere3(0.022, 6, 4), o.body, { bone: pb, p: p1 });
+    limbBetween(A, p1, p2, 0.02, 0.017, legC, { bone: pb, seg: 6 });
+    A(sphere3(0.02, 6, 4), darker(o.body, 0.1), { bone: pb, p: p2, s: [1, 1.2, 1] });
   }
-  // Beine: drei Glieder, Gelenkkugeln mit hellem Ring, Haare am Oberschenkel
+  // Beine: drei Glieder an eigenen Knochen, Gelenkkugeln mit hellem Ring, Haare am Schenkel, Stacheln an der Schiene
   const joint = o.joint || lighter(o.body, 0.35);
-  for (let k = 0; k < 8; k++) {
-    const sx = k % 2 ? -1 : 1;
-    const row = Math.floor(k / 2);
-    const z = 0.22 - row * 0.12;
-    const spread = [0.75, 0.25, -0.25, -0.75][row];
-    const knee = [sx * 0.5 * L, bodyY + 0.26 * (0.6 + 0.4 * L), z + spread * 0.42 * L];
-    const ankle = [sx * 0.7 * L, 0.16, z + spread * 0.72 * L];
-    const foot = [sx * 0.8 * L, 0.02, z + spread * 0.85 * L];
-    const th = o.legR || 1;
-    const bone = 3 + k;
-    limbBetween(A, [sx * 0.14, bodyY, z], knee, 0.048 * th, 0.04 * th, legC, { bone, seg: 6 });
-    limbBetween(A, knee, ankle, 0.04 * th, 0.03 * th, legC, { bone, seg: 6 });
-    limbBetween(A, ankle, foot, 0.03 * th, 0.015 * th, o.body, { bone, seg: 6 });
-    A(sphere3(0.045 * th, 7, 5), o.body, { bone, p: knee, shine: 0.4 });
-    A(sphere3(0.034 * th, 7, 5), legC, { bone, p: ankle });
-    A(torus3(0.036 * th, 0.012, Math.PI * 2, 3, 8), joint, { bone, p: [knee[0] * 0.92, knee[1] - 0.02, knee[2] * 0.92 + z * 0.08], r: [Math.PI / 2, 0, sx * 0.6], noShadow: true });
+  const th = o.legR || 1;
+  for (const g of beine) {
+    const { sx, up, mid, low, hip, knee, ankle, foot } = g;
+    A(sphere3(0.05 * th, 7, 5), legC, { bone: up, p: hip });
+    limbBetween(A, hip, knee, 0.05 * th, 0.042 * th, legC, { bone: up, seg: 6 });
+    A(sphere3(0.047 * th, 7, 5), o.body, { bone: mid, p: knee, shine: 0.4 });
+    gliedRing3(A, knee, ankle, 0.1, 0.04 * th, 0.012, joint, { bone: mid });
+    limbBetween(A, knee, ankle, 0.04 * th, 0.03 * th, legC, { bone: mid, seg: 6 });
+    A(sphere3(0.034 * th, 7, 5), legC, { bone: low, p: ankle });
+    gliedRing3(A, ankle, foot, 0.12, 0.03 * th, 0.009, joint, { bone: low });
+    limbBetween(A, ankle, foot, 0.03 * th, 0.015 * th, o.body, { bone: low, seg: 6 });
+    A(sphere3(0.016 * th, 6, 4), '#1a120c', { bone: low, p: foot, shine: 0.6 });
     for (const u of [0.35, 0.7]) {
-      const h = [sx * 0.14 + (knee[0] - sx * 0.14) * u, bodyY + (knee[1] - bodyY) * u + 0.03, z + (knee[2] - z) * u];
-      A(horn3(0.07 * th, 0.012, 3), legC, { bone, p: h, r: [spread * 0.4, 0, -sx * 0.5], noShadow: true });
+      const h = [hip[0] + (knee[0] - hip[0]) * u, hip[1] + (knee[1] - hip[1]) * u + 0.03, hip[2] + (knee[2] - hip[2]) * u];
+      A(horn3(0.07 * th, 0.012, 3), legC, { bone: up, p: h, r: [0, 0, -sx * 0.5], noShadow: true });
+    }
+    for (const u of [0.4, 0.75]) {
+      const h = [knee[0] + (ankle[0] - knee[0]) * u, knee[1] + (ankle[1] - knee[1]) * u, knee[2] + (ankle[2] - knee[2]) * u];
+      A(horn3(0.05 * th, 0.009, 3), legC, { bone: mid, p: h, r: [0, 0, -sx * 1.25], noShadow: true });
     }
   }
   // Eikokons und Netzfäden am Hinterleib (Spinnenkönigin)
   if (o.cocoons) for (const [x, z] of [[-0.18, -0.12], [0.16, -0.2], [0, -0.3]]) {
     const p = [x * ab, bodyY - 0.12, az + z * ab - 0.1];
-    limbBetween(A, [x * ab * 0.8, bodyY + 0.02, az + z * ab * 0.8], p, 0.006, 0.006, '#e8e8f0', { bone: 1, seg: 3, noShadow: true });
-    A(ball(8), '#ece6dc', { bone: 1, p: [p[0], p[1] - 0.05, p[2]], s: [0.05, 0.07, 0.05], shade: 0.2, noShadow: true });
+    limbBetween(A, [x * ab * 0.8, bodyY + 0.02, az + z * ab * 0.8], p, 0.006, 0.006, '#e8e8f0', { bone: abB, seg: 3, noShadow: true });
+    A(ball(8), '#ece6dc', { bone: abB, p: [p[0], p[1] - 0.05, p[2]], s: [0.05, 0.07, 0.05], shade: 0.2, noShadow: true });
   }
-  return { rig, height: bodyY + 0.45 * ab, family: 'spider', bodyY, ab, az };
+  return { rig, height: bodyY + 0.45 * ab, family: 'spider', bodyY, ab, az, glied: { art: 'spinne', beine, abd: abB, palp, chel, L } };
 }
 
-// Skorpion (seit 7.9 mit dunklen Plattenkanten, Kopfschild mit Augenpunkten, gezähnten Scheren, Ringen am
-// Schwanz und vier Beinpaaren; das vierte Paar hängt an den Knochen des dritten)
+// Skorpion (seit 7.9 mit dunklen Plattenkanten, Kopfschild mit Augenpunkten, gezähnten Scheren und Ringen am
+// Schwanz; seit 16.40 mit Gelenken): acht Beine mit drei Gliedern (gliedBeine3), der Schwanz aus fünf Gliedern und der
+// Stachelblase an einer Knochenkette (pendelt, rollt sich zum Stich ein und schnellt über den Kopf nach vorn), die
+// Scheren mit Oberarm, Hand und beweglichem Finger (spreizen, öffnen, schnappen). Vorher hingen beide Scheren an einem
+// Knochen, der Schwanz war steif, und das vierte Beinpaar hing an den Knochen des dritten. Gang und Angriff in
+// drei-spinne.js.
+const SKORPION3_RICHT = [0.62, 0.18, -0.3, -0.72];
+const SKORPION3_LANG = [0.92, 1.0, 1.06, 1.14];
 function scorpion3(b, o) {
   const A = adder(b, null);
   const bodyY = 0.3;
   const shell = darker(o.body, 0.12);
   const rim = darker(o.body, 0.4);
-  const list = [[[0, 0, 0], -1], [[0, bodyY, 0], 0], [[0, bodyY, 0.32], 1], [[0, bodyY + 0.05, -0.3], 1]];
-  for (let k = 0; k < 6; k++) list.push([[(k % 2 ? -1 : 1) * 0.16, bodyY, 0.12 - Math.floor(k / 2) * 0.14], 1]);
+  const list = [[[0, 0, 0], -1], [[0, bodyY, 0], 0]];
+  const defs = [];
+  for (let k = 0; k < 8; k++) {
+    const sx = k % 2 ? -1 : 1, row = k >> 1, f = SKORPION3_LANG[row];
+    defs.push({
+      sx, row, hip: [sx * 0.15, bodyY - 0.02, 0.12 - row * 0.12], yaw: sx * (Math.PI / 2 - SKORPION3_RICHT[row]),
+      knee: [0.24 * f, bodyY + 0.11], ankle: [0.42 * f, 0.11], foot: [0.5 * f, 0.01],
+      off: ((row + (sx > 0 ? 0 : 1)) % 2) * 0.5 + row * 0.04
+    });
+  }
+  const beine = gliedBeine3(list, defs);
+  // Schwanz: Mitte jedes Glieds P[k], Gelenke J[k] dazwischen; jedes Glied hängt am Gelenk davor
+  const P = [];
+  for (let k = 0; k < 5; k++) {
+    const a = 0.4 + k * 0.42;
+    P.push([0, bodyY + 0.06 + Math.sin(a) * 0.16 * (k + 1) * 0.55, -0.32 - Math.cos(a) * 0.14 * (k + 1) * 0.5]);
+  }
+  const blase = [0, P[4][1] + 0.06, P[4][2] + 0.08];
+  const mitte = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
+  const J = [[0, bodyY + 0.06, -0.3]];
+  for (let k = 1; k < 5; k++) J.push(mitte(P[k - 1], P[k]));
+  J.push(mitte(P[4], blase));
+  const schwanz = [];
+  for (let k = 0; k < 6; k++) {
+    schwanz.push(list.length);
+    list.push([J[k], k ? schwanz[k - 1] : 1]);
+  }
+  // Scheren je Seite: Oberarm (Schulter), Hand mit festem Finger (Ellbogen), beweglicher Finger (außen)
+  const arm = [], hand = [], finger = [];
+  for (const sx of [1, -1]) {
+    arm.push(list.length);
+    list.push([[sx * 0.15, bodyY, 0.22], 1]);
+    hand.push(list.length);
+    list.push([[sx * 0.28, bodyY + 0.04, 0.42], arm[arm.length - 1]]);
+    finger.push(list.length);
+    list.push([[sx * 0.33, bodyY + 0.06, 0.62], hand[hand.length - 1]]);
+  }
   const rig = rigOf(list);
   // Rumpf aus überlappenden Panzerplatten mit dunkler Kante und Mittelgrat
   for (let k = 0; k < 4; k++) {
@@ -3575,44 +3690,40 @@ function scorpion3(b, o) {
   A(box3(), lighter(o.body, 0.2), { bone: 1, p: [0, bodyY + 0.145, -0.02], shine: 0.6, noShadow: true, s: [0.03, 0.02, 0.5] });
   // Kopfschild mit zwei schwarzen Mittelaugen und seitlichen Augenpunkten
   A(ball(12), shell, { bone: 1, p: [0, bodyY + 0.04, 0.27], s: [0.17, 0.09, 0.1], shine: 0.5, top: lighter(o.body, 0.2), topK: 0.5 });
-  // Schwanz aus Gliedern, die nach oben einrollen, mit dunklen Ringen und leuchtendem Stachel
-  let prev = [0, bodyY + 0.06, -0.32];
+  // Schwanzglieder mit dunklen Ringen an den Gelenken, am Ende die leuchtende Blase mit dem Stachel
   for (let k = 0; k < 5; k++) {
-    const a = 0.4 + k * 0.42;
-    const next = [0, bodyY + 0.06 + Math.sin(a) * 0.16 * (k + 1) * 0.55, -0.32 - Math.cos(a) * 0.14 * (k + 1) * 0.5];
     const r = 0.1 - k * 0.008;
-    A(ball(10), k % 2 ? o.body : shell, { bone: 3, p: next, s: [r, 0.09 - k * 0.008, r], shine: 0.5, top: lighter(o.body, 0.15), topK: 0.4 });
-    A(torus3(r * 0.85, 0.012, Math.PI * 2, 3, 10), rim, { bone: 3, p: [(prev[0] + next[0]) / 2, (prev[1] + next[1]) / 2, (prev[2] + next[2]) / 2], r: [a, 0, 0], noShadow: true });
-    prev = next;
+    A(ball(10), k % 2 ? o.body : shell, { bone: schwanz[k], p: P[k], s: [r, 0.09 - k * 0.008, r], shine: 0.5, top: lighter(o.body, 0.15), topK: 0.4 });
+    gliedRing3(A, k ? P[k - 1] : J[0], P[k], 0.5, r * 0.85, 0.012, rim, { bone: schwanz[k] });
   }
-  A(ball(10), o.sting, { bone: 3, p: [0, prev[1] + 0.06, prev[2] + 0.08], s: [0.07, 0.09, 0.07], mat: 'glow' });
-  A(horn3(0.17, 0.035, 6), '#2a2018', { bone: 3, p: [0, prev[1] + 0.06, prev[2] + 0.12], r: [2.4, 0, 0], shine: 0.8 });
-  A(sphere3(0.022, 6, 4), lighter(o.sting, 0.4), { bone: 3, p: [0, prev[1] + 0.02, prev[2] + 0.25], mat: 'glow' });
-  // Scheren: Arm, Schere oben und beweglicher Finger, Zähne an der Innenkante
+  const tb = schwanz[5];
+  A(ball(10), o.sting, { bone: tb, p: blase, s: [0.07, 0.09, 0.07], mat: 'glow' });
+  A(horn3(0.17, 0.035, 6), '#2a2018', { bone: tb, p: [0, blase[1], blase[2] + 0.04], r: [2.4, 0, 0], shine: 0.8 });
+  A(sphere3(0.022, 6, 4), lighter(o.sting, 0.4), { bone: tb, p: [0, blase[1] - 0.04, blase[2] + 0.17], mat: 'glow' });
+  // Scheren: Oberarm, Gelenk, Hand mit festem Finger und Zähnen an der Innenkante, beweglicher Finger außen
   for (const sx of [-1, 1]) {
-    limbBetween(A, [sx * 0.15, bodyY, 0.22], [sx * 0.28, bodyY + 0.04, 0.42], 0.05, 0.045, o.body, { bone: 2, shine: 0.4 });
-    A(ball(12), shell, { bone: 2, p: [sx * 0.3, bodyY + 0.05, 0.56], s: [0.08, 0.06, 0.13], shine: 0.5, top: lighter(o.body, 0.2), topK: 0.4 });
-    A(horn3(0.14, 0.035, 6), o.body, { bone: 2, p: [sx * 0.33, bodyY + 0.06, 0.64], r: [Math.PI / 2, 0, -sx * 0.25], shine: 0.4 });
-    A(horn3(0.12, 0.03, 6), shell, { bone: 2, p: [sx * 0.27, bodyY + 0.03, 0.64], r: [Math.PI / 2, 0, sx * 0.3] });
-    for (let k = 0; k < 3; k++) A(horn3(0.025, 0.008, 3), '#f0e8d4', { bone: 2, p: [sx * (0.3 - k * 0.006), bodyY + 0.05, 0.67 + k * 0.03], r: [0, 0, sx * 1.4], noShadow: true });
+    const i = sx > 0 ? 0 : 1;
+    limbBetween(A, [sx * 0.15, bodyY, 0.22], [sx * 0.28, bodyY + 0.04, 0.42], 0.05, 0.045, o.body, { bone: arm[i], shine: 0.4 });
+    A(sphere3(0.05, 7, 5), shell, { bone: hand[i], p: [sx * 0.28, bodyY + 0.04, 0.42], shine: 0.4 });
+    A(ball(12), shell, { bone: hand[i], p: [sx * 0.3, bodyY + 0.05, 0.56], s: [0.08, 0.06, 0.13], shine: 0.5, top: lighter(o.body, 0.2), topK: 0.4 });
+    A(horn3(0.12, 0.03, 6), shell, { bone: hand[i], p: [sx * 0.27, bodyY + 0.03, 0.64], r: [Math.PI / 2, 0, sx * 0.3] });
+    for (let k = 0; k < 3; k++) A(horn3(0.025, 0.008, 3), '#f0e8d4', { bone: hand[i], p: [sx * (0.3 - k * 0.006), bodyY + 0.05, 0.67 + k * 0.03], r: [0, 0, sx * 1.4], noShadow: true });
+    A(horn3(0.14, 0.035, 6), o.body, { bone: finger[i], p: [sx * 0.33, bodyY + 0.06, 0.64], r: [Math.PI / 2, 0, -sx * 0.25], shine: 0.4 });
     A(sphere3(0.025, 7, 5), '#2a1a0a', { bone: 1, p: [sx * 0.04, bodyY + 0.13, 0.28], shine: 0.9 });
     for (const dz of [0, 0.025]) A(sphere3(0.012, 6, 4), '#2a1a0a', { bone: 1, p: [sx * 0.14, bodyY + 0.08, 0.3 + dz], shine: 0.9 });
   }
-  // vier Beinpaare mit dunklen Spitzen
-  for (let k = 0; k < 8; k++) {
-    const sx = k % 2 ? -1 : 1;
-    const row = Math.floor(k / 2);
-    const z = 0.12 - row * 0.12;
-    const bone = 4 + (row < 3 ? k : k - 2);
-    const fw = 1 - row * 0.45;
-    const knee = [sx * 0.36, bodyY + 0.1, z + fw * 0.12];
-    const foot = [sx * 0.52, 0.02, z + fw * 0.22];
-    limbBetween(A, [sx * 0.14, bodyY, z], knee, 0.035, 0.03, shell, { bone, seg: 6 });
-    limbBetween(A, knee, foot, 0.03, 0.016, shell, { bone, seg: 6 });
-    A(sphere3(0.034, 6, 4), o.body, { bone, p: knee, shine: 0.4 });
-    A(horn3(0.05, 0.014, 4), rim, { bone, p: foot, r: [Math.PI, 0, -sx * 0.3], noShadow: true });
+  // Beine: drei Glieder an eigenen Knochen, Gelenkkugeln, dunkle Spitzen
+  for (const g of beine) {
+    const { up, mid, low, hip, knee, ankle, foot } = g;
+    limbBetween(A, hip, knee, 0.036, 0.031, shell, { bone: up, seg: 6 });
+    A(sphere3(0.035, 6, 4), o.body, { bone: mid, p: knee, shine: 0.4 });
+    limbBetween(A, knee, ankle, 0.031, 0.024, shell, { bone: mid, seg: 6 });
+    A(sphere3(0.026, 6, 4), o.body, { bone: low, p: ankle });
+    gliedRing3(A, ankle, foot, 0.15, 0.022, 0.008, rim, { bone: low });
+    limbBetween(A, ankle, foot, 0.024, 0.013, shell, { bone: low, seg: 6 });
+    A(sphere3(0.014, 6, 4), rim, { bone: low, p: foot, noShadow: true });
   }
-  return { rig, height: bodyY + 0.9, family: 'scorpion', bodyY };
+  return { rig, height: bodyY + 0.9, family: 'scorpion', bodyY, glied: { art: 'skorpion', beine, schwanz, arm, hand, finger, L: 1 } };
 }
 
 // Geist (seit 7.9, seit 13.8 neue Gestalt): eine schwebende Gestalt statt einer runden Säule – breite Schultern,
@@ -4574,13 +4685,15 @@ function monsterFlair3(b, res, id, def) {
   } else if (res.family === 'spider') {
     const { bodyY, ab = 1, az = -0.34 } = res;
     // Dornen auf dem Hinterleib, leuchtende Zeichnung, große Kieferklauen
+    // seit 16.40 am Knochen des Hinterleibs und der Kieferklauen (gliedBeine3)
+    const G = res.glied, abB = G ? G.abd : 1;
     for (let k = 0; k < nSpikes; k++) {
       const a = -0.9 + (k / Math.max(1, nSpikes - 1)) * 1.8;
-      A(horn3(0.1 + 0.08 * tier, 0.03, 5), spikeCol, { bone: 1, p: [Math.sin(a) * 0.22 * ab, bodyY + 0.36 * ab, az + Math.cos(a) * 0.12 * ab], r: [-0.3, 0, -Math.sin(a) * 0.8], mat: spikeMat, shine: 0.5, noShadow: true });
+      A(horn3(0.1 + 0.08 * tier, 0.03, 5), spikeCol, { bone: abB, p: [Math.sin(a) * 0.22 * ab, bodyY + 0.36 * ab, az + Math.cos(a) * 0.12 * ab], r: [-0.3, 0, -Math.sin(a) * 0.8], mat: spikeMat, shine: 0.5, noShadow: true });
     }
-    A(ball(10), th.glow, { bone: 1, p: [0, bodyY + 0.385 * ab, az - 0.08], s: [0.07, 0.02, 0.1], mat: 'glow' });
-    for (const sx of [-1, 1]) A(horn3(0.13, 0.03, 6), '#1a120c', { bone: 2, p: [sx * 0.045, bodyY - 0.04, 0.42], r: [Math.PI - 0.9, 0, sx * 0.2], shine: 0.6 });
-    themeAcc3(A, th, [[1, [0.12 * ab, bodyY + 0.33 * ab, az + 0.12 * ab], ab], [1, [-0.14 * ab, bodyY + 0.3 * ab, az - 0.14 * ab], ab]], [[1, [0.1, bodyY - 0.15, az], ab]]);
+    A(ball(10), th.glow, { bone: abB, p: [0, bodyY + 0.385 * ab, az - 0.08], s: [0.07, 0.02, 0.1], mat: 'glow' });
+    for (const sx of [-1, 1]) A(horn3(0.13, 0.03, 6), '#1a120c', { bone: G ? G.chel[sx > 0 ? 0 : 1] : 2, p: [sx * 0.045, bodyY - 0.04, 0.42], r: [Math.PI - 0.9, 0, sx * 0.2], shine: 0.6 });
+    themeAcc3(A, th, [[abB, [0.12 * ab, bodyY + 0.33 * ab, az + 0.12 * ab], ab], [abB, [-0.14 * ab, bodyY + 0.3 * ab, az - 0.14 * ab], ab]], [[abB, [0.1, bodyY - 0.15, az], ab]]);
   } else if (res.family === 'scorpion') {
     const bodyY = res.bodyY;
     for (let k = 0; k < 4; k++) A(horn3(0.07 + 0.05 * tier, 0.025, 5), spikeCol, { bone: 1, p: [0, bodyY + 0.14, 0.18 - k * 0.14], r: [-0.4, 0, 0], mat: spikeMat, shine: 0.6, noShadow: true });
@@ -8714,6 +8827,10 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
     B[BQ.body].position.z += lunge * 0.22;
     B[BQ.wingL].rotation.z = Math.sin(t * 5) * 0.35;
     B[BQ.wingR].rotation.z = -Math.sin(t * 5) * 0.35;
+  } else if (a.model.glied && typeof gliedAnim3 === 'function') {
+    // Spinnen und Skorpione (seit 16.40): Beine mit drei Gliedern, IK mit festen Füßen, Schrittfolge in zwei
+    // Vierergruppen, Stand und Angriff (drei-spinne.js)
+    gliedAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash);
   } else if (fam === 'spider' || fam === 'scorpion') {
     const n = fam === 'spider' ? 8 : 6;
     const first = fam === 'spider' ? 3 : 4;
@@ -8740,7 +8857,7 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
     else if (e.stun > 0) mat.emissive.setRGB(0.2, 0.18, 0.02);
     else mat.emissive.setRGB(0, 0, 0);
   }
-  if (posed && (a.model.wolf || a.model.mensch) && typeof wolfTint3 === 'function') wolfTint3(a, wind, t, flash > 0);
+  if (posed && (a.model.wolf || a.model.mensch || (a.model.glied && typeof gliedAnim3 === 'function')) && typeof wolfTint3 === 'function') wolfTint3(a, wind, t, flash > 0);
   else if (posed) creatureAttackPose(a, B, fam, a.model.style, wind, atk, t, flash > 0);
   // Klingenbogen (seit 15.52): weiß aufblitzen und vom Krieger weg rucken
   if (e.kbHitAt != null && typeof kbMonFx3 === 'function') kbMonFx3(a, e);
@@ -8922,6 +9039,11 @@ const tod3Smooth = (x) => {
   const t = x < 0 ? 0 : x > 1 ? 1 : x;
   return t * t * (3 - 2 * t);
 };
+// Skorpion-Tod (seit 16.40): Gelenkwinkel der sechs Schwanzglieder für die flache Lage am Boden
+const SKORPION3_TOD = [-0.94, -0.57, -0.43, -0.57, -0.04, 0.72];
+const _tdQ3 = new THREE.Quaternion();
+const _tdX3 = new THREE.Vector3(1, 0, 0);
+const _tdY3 = new THREE.Vector3(0, 1, 0);
 function tod3Setup(a, e) {
   const m = a.model;
   const fam = m.family;
@@ -9047,11 +9169,20 @@ function tod3Pose(a, e, d) {
     oy = (by * (1 - Math.cos(r)) + 0.3 * by * mid) * sc;
     const tw = Math.max(0, 1 - u / 1.1);
     const curl = 1.05 * tod3Smooth(u / (T * 0.8));
+    const G = m.glied;
     for (let i = 0; i < 8; i++) {
       const lb = B[3 + i];
       if (!lb) continue;
       const sx = i % 2 ? -1 : 1;
-      lb.rotation.set(Math.sin(u * 27 + i * 1.7) * 0.25 * tw, 0, -sx * (curl + 0.12 * Math.sin(u * 19 + i) * tw));
+      const zk = Math.sin(u * 27 + i * 1.7) * 0.25 * tw;
+      if (G && G.beine[i]) {
+        // seit 16.40: Schenkel sinken, Schiene und Fuß knicken unter den Leib ein – auf dem Rücken liegend ragen die
+        // Beine also nach oben und rollen sich über dem Bauch ein
+        const g = G.beine[i];
+        lb.quaternion.setFromAxisAngle(g.n0, 0.6 * curl + zk);
+        B[g.mid].quaternion.setFromAxisAngle(g.n0, 1.0 * curl + 0.1 * Math.sin(u * 19 + i) * tw);
+        B[g.low].quaternion.setFromAxisAngle(g.n0, 0.8 * curl);
+      } else lb.rotation.set(zk, 0, -sx * (curl + 0.12 * Math.sin(u * 19 + i) * tw));
     }
     if (B[2]) B[2].rotation.x = 0.25 * k;
   } else if (d.kind === 'splay') {
@@ -9064,13 +9195,35 @@ function tod3Pose(a, e, d) {
       B[1].rotation.x = -0.12 * k;
     }
     const tw = Math.max(0, 1 - u / 0.9);
-    for (let i = 0; i < n; i++) {
-      const lb = B[first + i];
-      if (!lb) continue;
-      const sx = i % 2 ? -1 : 1;
-      lb.rotation.set(Math.sin(u * 31 + i * 1.7) * 0.22 * tw * (0.4 + k), 0, sx * (0.5 * k + 0.12 * mid));
+    const G = m.glied;
+    if (G) {
+      // seit 16.40: die Beine strecken sich flach nach außen und zucken; die Scheren sinken, der
+      // Schwanz rollt sich auf und sinkt hinter dem Leib zu Boden
+      for (let i = 0; i < G.beine.length; i++) {
+        const g = G.beine[i];
+        B[g.up].quaternion.setFromAxisAngle(g.n0, 0.1 * k + Math.sin(u * 31 + i * 1.7) * 0.2 * tw * (0.4 + k));
+        B[g.mid].quaternion.setFromAxisAngle(g.n0, -0.8 * k + 0.1 * mid);
+      }
+      // Schwanz: rollt sich ab und liegt am Ende schlaff und flach hinter dem Leib, leicht zur Seite gefallen;
+      // nur der Stachel bleibt etwas aufgebogen (Winkel je Gelenk aus der Ruhelage der Glieder berechnet)
+      for (let i = 0; i < G.schwanz.length; i++) {
+        const sb = B[G.schwanz[i]];
+        if (i) sb.rotation.x = SKORPION3_TOD[i] * k;
+        else sb.quaternion.setFromAxisAngle(_tdY3, d.side * 0.38 * k).multiply(_tdQ3.setFromAxisAngle(_tdX3, SKORPION3_TOD[0] * k));
+      }
+      for (let i = 0; i < 2; i++) {
+        B[G.arm[i]].rotation.x = 0.2 * k;
+        B[G.finger[i]].rotation.y = (i ? -1 : 1) * 0.4 * k;
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        const lb = B[first + i];
+        if (!lb) continue;
+        const sx = i % 2 ? -1 : 1;
+        lb.rotation.set(Math.sin(u * 31 + i * 1.7) * 0.22 * tw * (0.4 + k), 0, sx * (0.5 * k + 0.12 * mid));
+      }
+      if (B[3]) B[3].rotation.x = 0.7 * k;
     }
-    if (B[3]) B[3].rotation.x = 0.7 * k;
   } else if (d.kind === 'slump') {
     // Schlange: Kopf und Hals sinken nach vorn auf den Boden, der Leib windet sich noch kurz und bleibt geschwungen
     // liegen, leicht auf die Seite gedreht (Naga: ganz auf die Seite)
