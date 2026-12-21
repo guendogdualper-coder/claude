@@ -430,6 +430,45 @@ function hArms(ctx, dir, w, o) {
   }
 }
 
+// Kopfform (seit 16.39.6): statt eines Kreises ein Schädel mit Wangen, Kiefer und Kinn wie bei den 3D-Köpfen – Männer
+// (art 0) mit breiterem Kiefer und flacherem Kinn, Frauen (art 1) schmaler mit weichem, spitzerem Kinn, ohne Angabe
+// dazwischen. Von hinten dieselbe Form, von der Seite ein Profil mit Stirn, Kinn und schräger Kieferlinie.
+function kopfPfad2D(ctx, dir, cx, cy, art) {
+  const m = art === 0 ? 1 : art === 1 ? 0 : 0.5;
+  ctx.beginPath();
+  if (dir === 'side') {
+    ctx.moveTo(cx - 1, cy - 10.5);
+    ctx.bezierCurveTo(cx + 6.5, cy - 10.6, cx + 10.8, cy - 6.5, cx + 10.8, cy - 1.5);
+    ctx.bezierCurveTo(cx + 10.9, cy + 2, cx + 10.3, cy + 4.5, cx + 10.5, cy + 6.2);
+    ctx.bezierCurveTo(cx + 10.6, cy + 8.6, cx + 9.4 - (1 - m) * 0.8, cy + 10.4, cx + 7.2 - (1 - m) * 0.6, cy + 10.4);
+    ctx.bezierCurveTo(cx + 4.2, cy + 10.4, cx + 1, cy + 8.8, cx - 1.6, cy + 7.2);
+    ctx.bezierCurveTo(cx - 5, cy + 8.6, cx - 9, cy + 7, cx - 10.6, cy + 2.5);
+    ctx.bezierCurveTo(cx - 11.6, cy - 3.5, cx - 8.5, cy - 10.4, cx - 1, cy - 10.5);
+  } else {
+    const jw = 8.2 + 1.4 * m;
+    const jy = 6.2 + 0.6 * m;
+    const kw = 2.6 + 1.8 * m;
+    const ky = cy + 10.9 - 0.3 * m;
+    ctx.ellipse(cx, cy, 11, 10.5, 0, Math.PI, Math.PI * 2);
+    ctx.bezierCurveTo(cx + 11.1, cy + 2.6, cx + jw + 1.2, cy + jy - 1.2, cx + jw, cy + jy);
+    ctx.bezierCurveTo(cx + jw - 1.4, cy + jy + 2.2, cx + kw + 1.6, cy + 10.2, cx + kw, cy + 10.5);
+    ctx.quadraticCurveTo(cx, ky, cx - kw, cy + 10.5);
+    ctx.bezierCurveTo(cx - kw - 1.6, cy + 10.2, cx - jw + 1.4, cy + jy + 2.2, cx - jw, cy + jy);
+    ctx.bezierCurveTo(cx - jw - 1.2, cy + jy - 1.2, cx - 11.1, cy + 2.6, cx - 11, cy);
+  }
+  ctx.closePath();
+}
+// Kopfform der Bewohner (0 Mann, 1 Frau, 2 rund, sonst dazwischen): gilt nur während npcSprite zeichnet
+let FIG_KOPF2D = -1;
+function npcKopf2D(id) {
+  if (id === 'kind') return 2;
+  const f = (typeof NPC_FORM !== 'undefined' && NPC_FORM[id]) || {};
+  const d = (typeof NPC3 !== 'undefined' && NPC3[id]) || {};
+  if (f.female || d.female) return 1;
+  if (f.male || d.male || d.beard || d.haarkranz) return 0;
+  return -1;
+}
+
 function hHead(ctx, dir, w, o) {
   const cx = dir === 'side' ? 1.5 : 0;
   const cy = -34.5 + w.bob;
@@ -442,7 +481,9 @@ function hHead(ctx, dir, w, o) {
   };
   if (dir === 'down') { ear(cx - 10.6); ear(cx + 10.6); } else if (dir === 'side') ear(cx - 2.5);
   else { ear(cx - 10.4); ear(cx + 10.4); }
-  oval(ctx, cx, cy, 11, 10.5, skin);
+  const art = FIG_SEX2D === 0 || FIG_SEX2D === 1 ? FIG_SEX2D : FIG_KOPF2D;
+  if (art === 2) oval(ctx, cx, cy, 11, 10.5, skin);
+  else paintShape(ctx, () => kopfPfad2D(ctx, dir, cx, cy, art), skin, cx - 11, cy - 10.5, 22, 21.2);
   // kleine Nase
   if (dir === 'down') dot(ctx, cx, cy + 3.7, 0.9, 0.6, darker(skin, 0.2));
   else if (dir === 'side') poly(ctx, [[cx + 10.4, cy + 2], [cx + 12, cy + 3.6], [cx + 10.3, cy + 4.4]], skin);
@@ -3329,7 +3370,10 @@ function shieldSprite(tier) {
 }
 
 function npcSprite(id) {
-  return getSprite('n:' + id, FIGURE_BOUNDS, (ctx) => NPC_ART[id](ctx));
+  return getSprite('n:' + id, FIGURE_BOUNDS, (ctx) => {
+    FIG_KOPF2D = npcKopf2D(id);
+    try { NPC_ART[id](ctx); } finally { FIG_KOPF2D = -1; }
+  });
 }
 
 function drawSkeletonArt(ctx, w) {

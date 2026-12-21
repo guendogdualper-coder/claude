@@ -1818,9 +1818,12 @@ function tribb2Front(ctx, id, pose) {
       }
     };
   }
+  // Kopfform wie in npcSprite (seit 16.39.6: Mann, Frau oder rund)
+  if (typeof npcKopf2D === 'function') FIG_KOPF2D = npcKopf2D(id);
   try {
     NPC_ART[id](ctx);
   } finally {
+    if (typeof npcKopf2D === 'function') FIG_KOPF2D = -1;
     WALK[0] = w0;
     window.villagerArt = va;
     window.heldWeapon = hw;
@@ -1861,7 +1864,14 @@ function tribb2Back(ctx, id, pose) {
   } else ha(ctx, 'up', w, o);
   // Umhang und langes Haar liegen von hinten vorn
   if (vo && vo.behind && !TRIBB2_NOBEHIND.has(id)) vo.behind(ctx);
-  const { cx, cy } = hHead(ctx, 'up', w, o);
+  if (typeof npcKopf2D === 'function') FIG_KOPF2D = npcKopf2D(id);
+  let kopf;
+  try {
+    kopf = hHead(ctx, 'up', w, o);
+  } finally {
+    if (typeof npcKopf2D === 'function') FIG_KOPF2D = -1;
+  }
+  const { cx, cy } = kopf;
   const hair = c.hair;
   if (hair && hair.style !== 5) {
     const col = hair.color;
