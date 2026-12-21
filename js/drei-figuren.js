@@ -3726,72 +3726,7 @@ function scorpion3(b, o) {
   return { rig, height: bodyY + 0.9, family: 'scorpion', bodyY, glied: { art: 'skorpion', beine, schwanz, arm, hand, finger, L: 1 } };
 }
 
-// Geist (seit 7.9, seit 13.8 neue Gestalt): eine schwebende Gestalt statt einer runden Säule – breite Schultern,
-// schmale Taille, darunter ein zerfetzter Saum, der in einen langen, geschwungenen Nebelschweif ausläuft.
-// Spitze Kapuze mit dunklem Gesicht und glühenden Augen, Glockenärmel mit langen Krallen, durchscheinender Schleier.
-// Je Art ein Mundspalt mit Schneeflocken (Frostgeist), ein Schlundmaul (Seelenfresser) oder Frostbart und Krone (Eiskönig).
-function ghost3(b, o) {
-  const A = adder(b, null);
-  const rig = rigOf([[[0, 0, 0], -1], [[0, 0.3, 0], 0], [[0, 0.75, 0], 1], [[0, 1.05, 0], 2], [[0.27, 1.02, 0], 2], [[-0.27, 1.02, 0], 2]]);
-  const pale = lighter(o.body, 0.28);
-  const deep = darker(o.body, 0.22);
-  // Oberkörper: schmale Taille, Brust, breite Schultern (Profil von unten nach oben)
-  A(lathe3('wraith3', [[0, 0.46], [0.12, 0.48], [0.17, 0.56], [0.16, 0.68], [0.2, 0.82], [0.26, 0.94], [0.29, 1.02], [0.22, 1.09], [0.1, 1.12], [0, 1.13]], 18), o.body, { bone: 2, shade: 0.12, top: pale, topK: 0.45 });
-  // Schulterumhang: flacher Kragen, der über die Schultern fällt
-  A(lathe3('wraithcape', [[0.31, 0.9], [0.33, 0.96], [0.3, 1.04], [0.2, 1.1], [0.12, 1.12]], 16), deep, { bone: 2, shade: 0.2 });
-  // zerfetzter Saum unter der Taille: spitze Fetzen in zwei Lagen, außen durchscheinend
-  for (let k = 0; k < 14; k++) {
-    const an = (k / 14) * Math.PI * 2;
-    const len = 0.22 + ((k * 7) % 5) * 0.05;
-    A(horn3(len, 0.07, 5), k % 2 ? o.body : deep, { bone: 1, p: [Math.cos(an) * 0.15, 0.56, Math.sin(an) * 0.15], r: [Math.PI + Math.sin(an) * 0.35, 0, -Math.cos(an) * 0.35], shade: 0.1 });
-    if (k % 2) A(horn3(len * 0.8, 0.05, 4), pale, { bone: 1, p: [Math.cos(an + 0.2) * 0.2, 0.5, Math.sin(an + 0.2) * 0.2], r: [Math.PI + Math.sin(an) * 0.5, 0, -Math.cos(an) * 0.5], mat: 'aura' });
-  }
-  // Nebelschweif: läuft nach hinten unten aus und dreht sich leicht ein
-  const tail = [[0, 0.5, 0], [0.02, 0.36, -0.06], [0.06, 0.22, -0.18], [0.02, 0.12, -0.32], [-0.06, 0.1, -0.44], [-0.1, 0.16, -0.52]];
-  A(tubeProfile3(tail, [0.15, 0.12, 0.085, 0.055, 0.03, 0.006], 24, 10), o.body, { bone: 1, shade: 0.1, top: pale, topK: 0.5 });
-  A(tubeProfile3(tail, [0.19, 0.15, 0.11, 0.07, 0.04, 0.01], 24, 10), pale, { bone: 1, mat: 'aura' });
-  // Seelenfunken entlang des Schweifs
-  tail.slice(1, 5).forEach((q, k) => A(sphere3(0.022 - (k % 2) * 0.006, 6, 4), k % 2 ? o.eye : '#ffffff', { bone: 1, p: [q[0] + (k % 2 ? 0.12 : -0.12), q[1] + 0.04, q[2]], mat: 'glow' }));
-  // Kapuze: hinten rund, vorne offen, mit nach hinten gebogener Spitze; darin ein dunkles Gesicht
-  A(cap3(0.2, Math.PI * 0.62, Math.PI / 2 + 0.9, Math.PI * 2 - 1.8), o.body, { bone: 3, p: [0, 1.2, -0.01], s: [1, 1.12, 1.05], shade: 0.15, top: pale, topK: 0.35, noShadow: true });
-  A(tube3([[0, 1.36, -0.04], [0, 1.46, -0.1], [0, 1.5, -0.2], [0, 1.47, -0.28]], 0.1, 0.012, 12, 8), o.body, { bone: 3, shade: 0.15, noShadow: true });
-  A(torus3(0.17, 0.035, Math.PI * 1.1, 5, 14), deep, { bone: 3, p: [0, 1.22, 0.08], r: [0.2, 0, Math.PI * 0.95], noShadow: true });
-  A(ball(14), '#0a1220', { bone: 3, p: [0, 1.19, 0.05], s: [0.15, o.maw ? 0.2 : 0.17, 0.14], noShadow: true });
-  for (const sx of [-1, 1]) {
-    A(ball(10), o.eye, { bone: 3, p: [sx * 0.06, 1.21, 0.17], s: [0.04, 0.03, 0.02], r: [0, 0, sx * -0.35], mat: 'glow' });
-    A(ball(8), o.eye, { bone: 3, p: [sx * 0.06, 1.21, 0.165], s: [0.07, 0.055, 0.02], r: [0, 0, sx * -0.35], mat: 'aura' });
-    A(sphere3(1, 6, 4), '#ffffff', { bone: 3, p: [sx * 0.06 - 0.01, 1.22, 0.19], s: [0.012, 0.012, 0.006], mat: 'glow' });
-    // Arm mit Glockenärmel und langen Krallen
-    const bone = sx > 0 ? 4 : 5;
-    limbBetween(A, [sx * 0.27, 1.02, 0], [sx * 0.4, 0.8, 0.12], 0.07, 0.055, o.body, { bone, top: pale, topK: 0.4 });
-    A(horn3(0.22, 0.11, 10), deep, { bone, p: [sx * 0.42, 0.66, 0.15], r: [0, 0, 0], s: [1, 1, 1], shade: 0.15 });
-    A(horn3(0.24, 0.13, 10), pale, { bone, p: [sx * 0.43, 0.63, 0.15], mat: 'aura' });
-    const fingers = o.longFingers ? 0.2 : 0.14;
-    for (let k = -1; k <= 1; k++) A(horn3(fingers, 0.018, 4), o.iceFingers || pale, { bone, p: [sx * 0.43 + k * 0.025, 0.67, 0.16], r: [Math.PI + 0.25, 0, k * 0.28 + sx * 0.15], shine: o.iceFingers ? 1 : 0.3 });
-  }
-  if (o.maw) {
-    // weit offenes Schlundmaul, darin kreisen kleine Seelenlichter
-    A(ball(10), '#1a0820', { bone: 3, p: [0, 1.1, 0.14], s: [0.08, 0.09, 0.05] });
-    for (let k = 0; k < 3; k++) A(sphere3(0.018, 6, 4), k % 2 ? '#ffffff' : o.eye, { bone: 3, p: [Math.cos(k * 2.1) * 0.035, 1.1 + Math.sin(k * 2.1) * 0.035, 0.18], mat: 'glow' });
-    for (let k = -2; k <= 2; k++) A(horn3(0.035, 0.01, 3), '#e8e0f0', { bone: 3, p: [k * 0.025, 1.16, 0.17], r: [Math.PI, 0, 0], noShadow: true });
-  } else A(box3(), '#0a1220', { bone: 3, p: [0, 1.13, 0.18], s: [0.06, 0.012, 0.012] });
-  if (o.beard) {
-    // langer, wehender Bart aus Frostnebel
-    for (let k = -1; k <= 1; k++) A(horn3(0.38 - Math.abs(k) * 0.1, 0.06, 5), k ? o.beard : lighter(o.beard, 0.3), { bone: 3, p: [k * 0.05, 1.12, 0.15], r: [Math.PI - 0.35, 0, k * 0.25], mat: 'aura' });
-  }
-  if (o.snow) for (let k = 0; k < 4; k++) {
-    // Schneeflocken kreisen um den Leib
-    const an = (k / 4) * Math.PI * 2 + 0.8;
-    for (let j = 0; j < 3; j++) A(box3(), '#ffffff', { bone: 1, p: [Math.cos(an) * 0.45, 0.55 + (k % 2) * 0.25, Math.sin(an) * 0.45], r: [0, an, j * Math.PI / 3], mat: 'glow', s: [0.06, 0.012, 0.012] });
-  }
-  if (o.crown) {
-    const glow = o.crown === '#ffffff' ? 'lit' : 'glow';
-    if (o.crownRing) A(torus3(0.17, 0.035, Math.PI * 2, 4, 14), o.crown, { bone: 3, p: [0, 1.4, 0], r: [Math.PI / 2, 0, 0], mat: glow, shine: 1 });
-    for (let k = -2; k <= 2; k++) A(horn3(0.14 - Math.abs(k) * 0.025, 0.035, 6), o.crown, { bone: 3, p: [k * 0.07, 1.4, 0.05 - Math.abs(k) * 0.02], mat: glow, shine: 1 });
-    if (o.crownRing) for (let k = 0; k < 4; k++) A(horn3(0.1, 0.022, 4), '#bfe8ff', { bone: 3, p: [Math.sin(k * 1.6 + 0.8) * 0.16, 1.4, Math.cos(k * 1.6 + 0.8) * 0.16], shine: 1 });
-  }
-  return { rig, height: 1.55, family: 'ghost', bodyY: 0.45 };
-}
+// Geist: seit 16.42 in drei-geist.js (ghost3, schlanker Leib mit Schweif, Kapuze, Glutaugen, Arme mit Ellbogen)
 
 // Schlange als ein glatter, biegsamer Schlauch: jeder Eckpunkt hängt weich an zwei Gliedern,
 // Muster und hellerer Bauch als Eckenfarben. Seit 7.9 mit Bauchschuppen (Querplatten in zwei Tönen) und
@@ -4721,7 +4656,7 @@ function monsterFlair3(b, res, id, def) {
     // schwebende Seelenlichter (seit 13.8 ohne die Kettenglieder um die Taille, die von oben wie Augen wirkten)
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2;
-      A(sphere3(0.05, 8, 6), th.glow, { bone: 3, p: [Math.cos(a) * 0.45, 1.05 + k * 0.08, Math.sin(a) * 0.45], mat: 'glow' });
+      A(sphere3(0.05, 8, 6), th.glow, { bone: res.lichtKnochen || 3, p: [Math.cos(a) * 0.45, 1.05 + k * 0.08, Math.sin(a) * 0.45], mat: 'glow' });
     }
   } else if (res.family === 'serpent') {
     // Rückenflossen / Stacheln entlang des Körpers, Fänge
@@ -8775,7 +8710,7 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
   const posed = !!a.model.style;
   const lunge = atk > 0 && !posed ? Math.sin(atk * Math.PI) : 0;
   let y = 0;
-  if (fam === 'ghost') y = 0.2 + Math.sin(t * 2.5) * 0.08;
+  if (fam === 'ghost') y = a.model.geist && typeof geistAnim3 === 'function' ? 0.2 : 0.2 + Math.sin(t * 2.5) * 0.08;
   // hochgeschleudert (Felsenfaust, Sprungschlag): Bogen nach oben, dabei nach hinten kippen
   let tilt = 0;
   if (e.lift) {
@@ -8863,13 +8798,16 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
     for (let k = 1; k < B.length; k++) B[k].rotation.y = Math.sin(t * (moving ? 7 : 2.5) - k * 0.8) * (moving ? 0.25 : 0.1);
     B[1].position.z += lunge * 0.25;
     B[1].rotation.x = -lunge * 0.2;
+  } else if (a.model.geist && typeof geistAnim3 === 'function') {
+    // Geister (seit 16.42): Schweben mit nachschwingendem Schweif, wehende Fetzen, Arme mit Ellbogen (drei-geist.js)
+    geistAnim3(a, e, B, t, dt, moving, frozen, atk, wind, flash);
   } else if (fam === 'ghost') {
     B[4].rotation.z = 0.3 + Math.sin(t * 3) * 0.2 + lunge * 0.8;
     B[5].rotation.z = -0.3 - Math.sin(t * 3) * 0.2;
     B[1].position.z += lunge * 0.2;
   }
   // Leuchtende Teile (Augen, Glut, Kristalle) pulsieren
-  if (a.mats.glow) a.mats.glow.color.setScalar(0.75 + 0.25 * Math.sin(t * 4));
+  if (a.mats.glow && !(a.model.geist && typeof geistAnim3 === 'function')) a.mats.glow.color.setScalar(0.75 + 0.25 * Math.sin(t * 4));
   const mat = a.mats.lit;
   if (mat) {
     if (flash > 0) mat.emissive.setRGB(flash * 0.9, flash * 0.85, flash * 0.8);
@@ -8877,7 +8815,7 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
     else if (e.stun > 0) mat.emissive.setRGB(0.2, 0.18, 0.02);
     else mat.emissive.setRGB(0, 0, 0);
   }
-  if (posed && (a.model.wolf || a.model.mensch || (a.model.glied && typeof gliedAnim3 === 'function') || (a.model.schlange && typeof schlangeAnim3 === 'function')) && typeof wolfTint3 === 'function') wolfTint3(a, wind, t, flash > 0);
+  if (posed && (a.model.wolf || a.model.mensch || (a.model.glied && typeof gliedAnim3 === 'function') || (a.model.schlange && typeof schlangeAnim3 === 'function') || (a.model.geist && typeof geistAnim3 === 'function')) && typeof wolfTint3 === 'function') wolfTint3(a, wind, t, flash > 0);
   else if (posed) creatureAttackPose(a, B, fam, a.model.style, wind, atk, t, flash > 0);
   // Klingenbogen (seit 15.52): weiß aufblitzen und vom Krieger weg rucken
   if (e.kbHitAt != null && typeof kbMonFx3 === 'function') kbMonFx3(a, e);
@@ -9272,9 +9210,26 @@ function tod3Pose(a, e, d) {
     const f = tod3Smooth(u / T);
     oy = (0.25 + 1.1 * f) * sc;
     g.rotation.y = h + 2.4 * f * f;
-    if (B[4]) B[4].rotation.z = 0.3 + 1.1 * f;
-    if (B[5]) B[5].rotation.z = -0.3 - 1.1 * f;
-    g.scale.setScalar(sc * Math.max(0.02, 1 - f));
+    const G = m.geist;
+    if (G) {
+      // seit 16.42: reißt die Arme hoch, legt den Kopf in den Nacken, öffnet das Maul, rollt den Schweif ein und
+      // zieht sich beim Vergehen in die Länge
+      B[G.armR].rotation.z = 1.35 * f;
+      B[G.armL].rotation.z = -1.35 * f;
+      B[G.armR].rotation.x = B[G.armL].rotation.x = -0.35 * f;
+      B[G.ellR].rotation.x = B[G.ellL].rotation.x = -0.6 * f;
+      B[G.kopf].rotation.x = -0.6 * f;
+      B[G.kiefer].rotation.x = 0.45 * f;
+      for (let i = 0; i < G.schweif.length; i++) B[G.schweif[i]].rotation.x = -0.3 * f;
+      for (let i = 0; i < G.saum.length; i++) B[G.saum[i]].rotation.x = 0.25 * f * (i === 3 ? 1 : 0.5);
+      B[G.augen].scale.set(1 + 0.6 * f, 1 + 0.9 * f, 1);
+      const r = Math.max(0.02, 1 - f);
+      g.scale.set(sc * r * (1 - 0.3 * f), sc * r * (1 + 0.6 * f), sc * r * (1 - 0.3 * f));
+    } else {
+      if (B[4]) B[4].rotation.z = 0.3 + 1.1 * f;
+      if (B[5]) B[5].rotation.z = -0.3 - 1.1 * f;
+      g.scale.setScalar(sc * Math.max(0.02, 1 - f));
+    }
   }
   // Versatz um den Drehpunkt (im Rahmen der Blickrichtung) in die Welt; am Ende versinken
   g.position.set(e.x * U3 + ox * ch + oz * sh, oy - d.depth * sinkK * sinkK, e.y * U3 - ox * sh + oz * ch);
