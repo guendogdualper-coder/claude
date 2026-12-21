@@ -627,17 +627,20 @@ function kopfGesicht3(A0, hb, hc, hr, o) {
     {
       // Form 2 (freundlich, vorher geschlossene Bögen): offen, von den Wangen etwas schmaler gedrückt
       const ew = man ? 0.15 : 0.165;
-      const eh = (man ? 0.09 : 0.1) * (narrow ? 0.62 : shape === 2 ? 0.8 : 1);
+      const eh = 0.1 * (narrow ? 0.62 : shape === 2 ? 0.8 : 1);
       // keine Lidhöhle als eigene Kugel mehr: sie stand vor der Fläche und leuchtete im Licht wie ein geschwollener Ring
       A(ball(12), '#f6f1e8', { bone: hb, p: P(ex, eyeY, 0.006), r: [0, 0, tilt], s: [hr * ew, hr * eh, hr * 0.03] });
-      const ih = Math.min(eh * 0.98, man ? 0.085 : 0.095);
-      A(ball(12), iris, { bone: hb, p: P(ex - sx * 0.008, eyeY + 0.006, 0.03), s: [hr * (man ? 0.082 : 0.088), hr * ih, hr * 0.04], shine: 0.6 });
-      A(ball(10), '#120a06', { bone: hb, p: P(ex - sx * 0.008, eyeY + 0.006, 0.05), s: [hr * 0.042, hr * ih * 0.55, hr * 0.03] });
-      A(sphere3(1, 8, 6), '#ffffff', { bone: hb, p: P(ex - sx * 0.032, eyeY + (man ? 0.026 : ih * 0.45), 0.07), s: [hr * 0.026, hr * 0.026, hr * 0.015], mat: 'glow' });
+      const ih = Math.min(eh * (man ? 0.82 : 0.98), man ? 0.08 : 0.095);
+      // Männer schauen etwas nach oben (zur Spielkamera), die Iris bleibt dabei im Augenweiß
+      const iy = eyeY + (man ? 0.012 : 0.006);
+      A(ball(12), iris, { bone: hb, p: P(ex - sx * 0.008, iy, 0.03), s: [hr * (man ? 0.08 : 0.088), hr * ih, hr * 0.04], shine: 0.6 });
+      A(ball(10), '#120a06', { bone: hb, p: P(ex - sx * 0.008, iy, 0.05), s: [hr * 0.042, hr * ih * 0.55, hr * 0.03] });
+      A(sphere3(1, 8, 6), '#ffffff', { bone: hb, p: P(ex - sx * 0.032, man ? iy + ih * 0.35 : eyeY + ih * 0.45, 0.07), s: [hr * 0.026, hr * 0.026, hr * 0.015], mat: 'glow' });
       if (man) {
-        // Oberlid in Hautfarbe nur über dem oberen Fünftel (wach, nicht verschlafen), darunter der dunkle Lidrand
-        A(ball(10), skin, { bone: hb, p: P(ex, eyeY + eh * 1.05, 0.01), r: [0, 0, tilt], s: [hr * ew * 1.08, hr * eh * 0.45, hr * 0.04] });
-        A(roundBox(hr * ew * 2.05, hr * 0.034, hr * 0.03, hr * 0.014), ink, { bone: hb, p: P(ex, eyeY + eh * 0.62, 0.06), r: [0, 0, tilt + sx * 0.05] });
+        // seit 16.39.1: Oberlid als dunkler Rand entlang der Lidkante (wie bei den Frauen, nur ohne Schwung). Vorher lag ein
+        // Hautlid vor dem Auge; von der Spielkamera schräg oben deckte es die halbe Iris zu und die Augen wirkten müde.
+        // Der Rand steht weniger weit vor als die Iris, damit er sie auch von oben nicht verdeckt.
+        A(bogenMitte3(hr * ew * 1.03, hr * 0.021, Math.PI * 0.84, 4, 12), ink, { bone: hb, p: P(ex, eyeY - eh * 0.08, 0.028), r: [0, 0, tilt], s: [1, (eh / ew) * 1.1, 1] });
       } else {
         // Lidstrich am oberen Rand mit kleinem Schwung nach außen
         A(bogenMitte3(hr * ew * 1.02, hr * 0.03, Math.PI * 0.86, 4, 12), ink, { bone: hb, p: P(ex, eyeY - eh * 0.12, 0.045), r: [0, 0, tilt], s: [1, (eh / ew) * 1.18, 1] });
