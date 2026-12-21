@@ -407,12 +407,15 @@ function partFrame(at, rot) {
 // seit 16.39: noch kantiger – Seiten flacher (Eckigkeit bis 5), Hinterkopf runder (2,6–3), Männer mit breiterem Kiefer
 // und flachem Kinn, Frauen mit schmalem V-Kiefer. Die Bewohner bekommen denselben Kopf (headKey3 passt Breite, Höhe,
 // Kiefer und Kinn an ihre headForm an) und alle das neue Gesicht aus kopfGesicht3.
+// seit 16.39.3: Männerkiefer realistischer – läuft unter den Wangenknochen zum Kinn hin schmal zu (am Kieferwinkel
+// 0,6 statt 0,745 breit, vorher fast so breit wie die Wangenknochen), zum Kinn hin runder (Eckigkeit 3,2 bis 2,3 statt
+// 4,6) und das Kinn etwas weniger vorstehend.
 const HEAD_ROWS3 = {
   m: [
     [0.975, 0, 0, -0.1, 2, 2], [0.952, 0.32, 0.29, -0.42, 2.5, 2.2], [0.875, 0.565, 0.55, -0.7, 3.1, 2.4], [0.745, 0.715, 0.72, -0.86, 3.8, 2.6],
     [0.56, 0.785, 0.83, -0.94, 4.4, 2.7], [0.36, 0.795, 0.88, -0.96, 4.8, 2.8], [0.15, 0.78, 0.93, -0.955, 5.0, 2.8], [-0.05, 0.79, 0.895, -0.915, 4.8, 2.8],
-    [-0.25, 0.81, 0.905, -0.84, 4.6, 2.8], [-0.44, 0.775, 0.9, -0.7, 4.4, 2.9], [-0.6, 0.745, 0.885, -0.5, 4.6, 3.0], [-0.71, 0.62, 0.86, -0.26, 4.6, 2.9],
-    [-0.83, 0.46, 0.83, 0.04, 4.4, 2.6], [-0.95, 0.34, 0.78, 0.3, 4.0, 2.3], [-1.02, 0.24, 0.7, 0.44, 3.4, 2.1], [-1.06, 0, 0.6, 0.5, 2, 2]
+    [-0.25, 0.8, 0.905, -0.84, 4.4, 2.8], [-0.44, 0.72, 0.9, -0.7, 3.8, 2.9], [-0.6, 0.6, 0.87, -0.48, 3.2, 2.8], [-0.71, 0.5, 0.84, -0.24, 3.0, 2.6],
+    [-0.83, 0.38, 0.79, 0.04, 2.7, 2.4], [-0.95, 0.26, 0.72, 0.28, 2.5, 2.2], [-1.02, 0.16, 0.63, 0.42, 2.3, 2.1], [-1.05, 0, 0.55, 0.48, 2, 2]
   ],
   w: [
     [0.97, 0, 0, -0.1, 2, 2], [0.947, 0.3, 0.29, -0.4, 2.3, 2.1], [0.87, 0.545, 0.54, -0.68, 2.8, 2.3], [0.74, 0.69, 0.71, -0.84, 3.3, 2.5],
@@ -428,8 +431,8 @@ const HEAD_CHEEK3 = { m: [-0.24, 0.12, 0.9, 0.26, 0.045], w: [-0.22, 0.12, 0.85,
 // Seitensträhnen, Bart und Gesicht derselben Form folgen.
 // Glatze (seit 16.39.2): ohne Haar sah man den ganzen kastenförmigen Oberkopf, von der Spielkamera schräg oben wie ein
 // Klotz. Glatzköpfe bekommen einen natürlichen Kopf: der Oberkopf über den Brauen wird zur Kugel (Seiten und
-// Hinterkopf ganz, die Stirn halb), der ganze Kopf runder (Eckigkeit vorn höchstens 3 statt bis 5, hinten 2,4), der
-// Kiefer läuft zum Kinn schmaler zu und die Wangenknochen treten weniger hervor.
+// Hinterkopf ganz, die Stirn halb), der ganze Kopf runder (Eckigkeit vorn höchstens 3 statt bis 5, hinten 2,4) und die
+// Wangenknochen treten weniger hervor.
 function headKey3(sex, hf, glatze) {
   const form = !!(hf && (hf.w || hf.h || hf.jaw || hf.chin));
   if (!form && !glatze) return sex;
@@ -446,7 +449,6 @@ function headKey3(sex, hf, glatze) {
         f += (Math.min(f, -0.04 + r) - f) * 0.5 * g;
         pf = Math.min(pf, 3) + (2.3 - Math.min(pf, 3)) * g;
         pb = Math.min(pb, 2.4) + (2.2 - Math.min(pb, 2.4)) * g;
-        a *= 1 - 0.1 * Math.min(1, Math.max(0, (-0.45 - y) / 0.45));
       }
       const t = Math.min(1, Math.max(0, (-0.3 - y) / 0.4));
       const yy = y * h - (y < -0.6 ? chin * Math.min(1, (-0.6 - y) / 0.4) : 0);
@@ -3946,7 +3948,7 @@ function beard3(A, hb, hc, hr, col, kind, rnd, oval) {
     strand3(A, hb, [x, y - hr * 0.62, z + hr * 0.86], [0, -1, 0.2], hr * 0.3, hr * 0.12, col, { flat: 0.7 });
     return;
   }
-  if (oval) A(ball(12), col, { bone: hb, p: [x, y - hr * 0.62, z + hr * 0.4], s: [hr * 0.79, hr * 0.44, hr * 0.57], shade: 0.2 });
+  if (oval) A(ball(12), col, { bone: hb, p: [x, y - hr * 0.62, z + hr * 0.4], s: [hr * 0.68, hr * 0.44, hr * 0.57], shade: 0.2 });
   else A(ball(12), col, { bone: hb, p: [x, y - hr * 0.55, z + hr * 0.45], s: [hr * 0.72, hr * 0.42, hr * 0.5], shade: 0.2 });
   const L = kind === 'long' ? 0.78 : kind === 'braid' ? 0.34 : 0.44;
   for (let k = 0; k < 7; k++) {
@@ -4687,7 +4689,7 @@ function npcModelDef(id) {
 // headR (seit 16.39.2): Kopfgröße statt 0,33 – die Glatzköpfe (Schmied, Mönch, Veredler) mit kleinerem, natürlichem Kopf
 const NPC_FORM = {
   haendler: { female: true, headForm: { w: 0.97, h: 0.97 }, scale: 0.97 },
-  schmied: { male: true, bulk: 1.22, legLen: 0.32, headR: 0.28, headForm: { w: 1.0, h: 1.0, jaw: 1.04 } },
+  schmied: { male: true, bulk: 1.22, legLen: 0.32, headR: 0.28 },
   waffen: { male: true, bulk: 1.1, squareJaw: true, headForm: { w: 0.98, h: 1.04 } },
   ruestung: { female: true, headForm: { w: 0.95, h: 1.02 } },
   stallmeister: { male: true, bulk: 1.04, legLen: 0.38, headForm: { w: 0.95, h: 1.05 } },
@@ -4696,7 +4698,7 @@ const NPC_FORM = {
   teleport: { female: true, headForm: { w: 0.93, h: 1.03 } },
   alchemist: { male: true, bulk: 0.92, legLen: 0.37, headForm: { w: 0.9, h: 1.08, chin: 0.06 } },
   lehrmeister: { male: true, bulk: 0.95, headForm: { w: 0.95, h: 1.05 } },
-  lager: { male: true, bulk: 1.18, legLen: 0.32, headForm: { w: 1.07, h: 0.98, jaw: 1.18 } },
+  lager: { male: true, bulk: 1.18, legLen: 0.32, headForm: { w: 1.04, h: 0.98, jaw: 1.06 } },
   wache: { male: true, bulk: 1.12, legLen: 0.37, squareJaw: true, headForm: { w: 0.98, h: 1.02 } },
   bauer: { male: true, bulk: 1.05, headForm: { w: 1.02 } },
   kind: { headForm: { w: 1.08, h: 0.97, jaw: 1.06 } },
