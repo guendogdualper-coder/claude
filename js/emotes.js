@@ -444,7 +444,8 @@ function emPose3(a, A) {
       mix(B[BH.armR], -1.05, 0, 0.12);
       B[BH.chest].rotation.x += 0.22 * k;
       B[BH.head].rotation.x += -0.12 * k;
-      mix(B[BH.cape], 1.25, 0, 0);
+      // Umhang (seit 16.39.7): fällt am Rücken herab und liegt hinten auf dem Boden (capeSitz3), sonst wie früher
+      if (typeof capeSitz3 !== 'function' || !capeSitz3(a, k)) mix(B[BH.cape], 1.25, 0, 0);
       break;
     }
     case 'verbeugen': {

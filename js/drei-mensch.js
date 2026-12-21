@@ -134,13 +134,15 @@ function menschVorbau3(c, art, t, id) {
     c.legLen = dk === 'stein' ? 0.36 : 0.38;
     c.headR = dk === 'vogel' ? 0.27 : dk === 'stein' ? 0.29 : 0.28;
     c.headZ = 0.03;
-    c.headForm = dk === 'vogel' ? { w: 0.94, h: 1.02, jaw: 0.9 } : dk === 'stein' ? { w: 1.08, h: 0.95, jaw: 1.2 } : { w: 1.0, h: 1.0, jaw: 1.06 };
+    c.headForm = dk === 'vogel' ? { w: 0.94, h: 1.02, jaw: 0.74 } : dk === 'stein' ? { w: 1.08, h: 0.95, jaw: 1.2 } : { w: 1.0, h: 1.0, jaw: 1.06 };
     c.handK = dk === 'stein' ? 1.3 : 1.15;
     c.gloves = null;
     if (dk === 'stein') c.bulk = 1.12;
     if (dk === 'vogel') {
       c.noEars = true;
       c.pointEars = false;
+      // Gesicht im Gefieder (seit 16.39.7): eigene Farbe aus HEAD3 statt heller Menschenhaut unter dem Schnabel
+      if (h.gesicht) c.skin = h.gesicht;
     }
     // Augen: Dämonen und Gargoyles glühen in der Farbe ihrer Runen, Harpyien wie alle erst ab Stufe 50
     if (dk !== 'vogel') c.augenGlut = c.runes || c.augenGlut || '#ffb04a';
@@ -597,13 +599,21 @@ function daemonGesicht3(A, hb, lid, hc, hr, o) {
     }
   }
   if (vogel) {
-    // Hakenschnabel mit Wachshaut an der Wurzel und dunkler Spitze, darunter der kürzere Unterschnabel
+    // Schnabel (seit 16.39.7 kräftiger Greifvogelschnabel statt des dünnen Hakens, der wie eine lange gelbe Nase im
+    // Gesicht stand): breite Wurzel mit Wachshaut und Nasenlöchern zwischen den Augen, kurz und stark gebogen mit
+    // dunkler Hakenspitze, darunter der kürzere Unterschnabel; der Schnabelspalt zieht bis unter die Augen, an den
+    // Wangen liegen Federbüschel
     const bc = '#e0b040';
-    const tipP = [0, hc[1] - hr * 0.46, hc[2] + f * 1.4];
-    A(ball(10), '#c89038', { bone: hb, p: [0, hc[1] - hr * 0.06, hc[2] + f * 0.97], s: [hr * 0.17, hr * 0.12, hr * 0.1] });
-    A(tube3([[0, hc[1] - hr * 0.04, hc[2] + f * 0.92], [0, hc[1] - hr * 0.14, hc[2] + f * 1.3], tipP], hr * 0.17, hr * 0.025, 12, 8), bc, { bone: hb, shine: 0.45 });
-    A(ball(8), '#3a2a18', { bone: hb, p: tipP, s: hr * 0.035, shine: 0.5 });
-    A(horn3(+(hr * 0.34).toFixed(3), +(hr * 0.09).toFixed(3), 6), darker(bc, 0.18), { bone: hb, p: [0, hc[1] - hr * 0.3, hc[2] + f * 0.96], r: [1.8, 0, 0], s: [1, 1, 0.7] });
+    const P = (x, y, z) => [hc[0] + x * hr, hc[1] + y * hr, hc[2] + z * f];
+    A(ball(10), '#d4943a', { bone: hb, p: P(0, -0.03, 0.97), s: [hr * 0.21, hr * 0.15, hr * 0.12] });
+    for (const sx of [-1, 1]) A(sphere3(1, 6, 4), '#3a2414', { bone: hb, p: P(sx * 0.07, -0.01, 1.07), s: [hr * 0.024, hr * 0.016, hr * 0.012] });
+    const tipP = P(0, -0.4, 1.34);
+    A(tube3([P(0, -0.03, 0.92), P(0, -0.07, 1.18), P(0, -0.2, 1.37), tipP], hr * 0.2, hr * 0.028, 14, 10), bc, { bone: hb, s: [1.3, 1, 1], shine: 0.45 });
+    A(ball(8), '#3a2a18', { bone: hb, p: tipP, s: hr * 0.04, shine: 0.5 });
+    A(tube3([P(0, -0.2, 0.9), P(0, -0.27, 1.07), P(0, -0.31, 1.18)], hr * 0.11, hr * 0.03, 8, 8), darker(bc, 0.16), { bone: hb, s: [1.25, 1, 1] });
+    for (const sx of [-1, 1]) {
+      A(tube3([P(sx * 0.13, -0.21, 0.98), P(sx * 0.21, -0.18, 0.92), P(sx * 0.29, -0.12, 0.8)], hr * 0.026, hr * 0.012, 6, 5), '#5a3818', { bone: hb });
+    }
     if (o.kamm) for (let i = 0; i < 3; i++) pointAt3(A, horn3(+(hr * 0.9).toFixed(3), +(hr * 0.12).toFixed(3), 4), i % 2 ? lighter(o.fluegel || skin, 0.25) : o.fluegel || skin,
       [hc[0] + (i - 1) * hr * 0.22, hc[1] + hr * 0.75, hc[2] - hr * 0.25], [(i - 1) * 0.35, 0.8, -1], { bone: hb, s: [1, 1, 0.3] });
     return;

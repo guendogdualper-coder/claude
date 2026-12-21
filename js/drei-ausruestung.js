@@ -745,11 +745,9 @@ function gearCape3(A, g, t, color, lining, metal0, cls) {
           W(sphere3(0.008, 5, 4), VOIDGLOW3, { p: capeAt3(spec, u0 + (u1 - u0) * f, v0 + (v1 - v0) * f, -0.005), mat: 'glow' });
         }
       }
-      for (let i = 0; i <= CAPE3_SEG; i += 2) {
-        const u = i / CAPE3_SEG;
-        const v = 1 - capeEdge3(spec.edge, u, i, spec.len) / spec.len;
-        voidShard3(W, capeAt3(spec, u, v + 0.02, -0.004), [0, -1, 0], 0.035, 0.012);
-      }
+      // seit 16.39.7 direkt an den Spitzen (capeAt3 enthält den Fangsaum schon; vorher hingen die Splitter um die
+      // Tiefe der Spitze darunter – im Stand im Boden, im Sitzen und im Figurenbild als lose Punkte unter dem Saum)
+      for (let i = 0; i <= CAPE3_SEG; i += 2) voidShard3(W, capeAt3(spec, i / CAPE3_SEG, 1.01, -0.004), [0, -1, 0], 0.035, 0.012);
       for (let k = 0; k < 7; k++) {
         const a = Math.PI * (0.15 + (k / 6) * 0.7);
         voidShard3(W, [Math.cos(a) * 0.2, 0.05, -Math.sin(a) * 0.16 + 0.02], [Math.cos(a) * 0.3, 1, -Math.sin(a) * 0.5], 0.05 + (k % 2) * 0.025, 0.02);

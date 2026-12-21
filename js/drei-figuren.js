@@ -1289,6 +1289,59 @@ function joints3(bones, m) {
   bones.push([[m.hipX, ankleY, 0], J.shin[0]], [[-m.hipX, ankleY, 0], J.shin[1]]);
   return J;
 }
+// Umhang beim Sitzen (seit 16.39.7): Vorher drehte das Sitzen den ganzen Umhang um 72° nach hinten – er stand steif wie
+// ein Brett waagerecht vom Rücken ab. Jetzt hat der Umhang der Spielfiguren ein zweites Gelenk (Knick) so tief unter dem
+// Nacken, wie dieser im Sitzen über dem Boden ist: oben fällt er am Rücken herab, ab dem Knick liegt er flach hinten auf
+// dem Boden (capeSitz3). Kurze Umhänge reichen nicht bis zum Knick und hängen nur. Ecken über dem Knick bleiben am
+// Umhangknochen, darunter folgen sie dem Knick (weich gemischt, capeSkin3) – mit Saum, Borten, Perlen und Zeichen.
+const CAPE_KNICK3 = { tilt: 0.2, z: -0.335 };
+function capeKnick3(J, bones, m) {
+  J.capeTop = [0, m.shY + 0.02, -0.18];
+  J.capeY = m.shY + 0.02 - (m.shY - 0.7 * m.hipY) / Math.cos(CAPE_KNICK3.tilt);
+  J.capeLo = bones.length;
+  bones.push([[0, J.capeY, CAPE_KNICK3.z * (m.shX / 0.25)], BH.cape]);
+}
+function capeSkin3(J) {
+  return (v, si, sw, o) => skinMix3(si, sw, o, BH.cape, J.capeLo, sstep3(J.capeY + 0.05, J.capeY - 0.05, v.y));
+}
+// Sitzhaltung des Umhangs: k = wie weit die Figur schon sitzt (0 … 1). Der Umhang hängt vom Nacken so schräg nach
+// hinten, dass der Knick gerade auf dem Boden aufliegt; der Rest darunter liegt flach nach hinten (etwas angehoben,
+// damit er nicht im Boden steckt). Weil das Tuch um den Rücken gewölbt ist, wird es ab dem Knick in der Tiefe flacher
+// gedrückt – sonst steckten seine Seiten im Boden.
+const _cs3 = { v: null, w: null, m: null };
+function capeSitz3(a, k) {
+  const J = a.model && a.model.joints;
+  if (!J || J.capeLo == null || !a.bones[J.capeLo]) return false;
+  const B = a.bones;
+  const cb = B[BH.cape];
+  if (!_cs3.v) {
+    _cs3.v = new THREE.Vector3();
+    _cs3.w = new THREE.Vector3();
+    _cs3.m = new THREE.Matrix4();
+  }
+  // Neigung des Brustknochens und Höhe des Nackens über dem Boden (im Raum der Figur)
+  const cr = cb.rotation;
+  cr.set(cr.x * (1 - k), cr.y * (1 - k), cr.z * (1 - k));
+  cb.updateWorldMatrix(true, false);
+  const v = _cs3.v.setFromMatrixPosition(cb.matrixWorld);
+  a.group.worldToLocal(v);
+  const m = _cs3.m.copy(a.group.matrixWorld).invert().multiply(cb.parent.matrixWorld);
+  const d = _cs3.w.set(0, -1, 0).transformDirection(m);
+  const tau = Math.atan2(-d.z, -d.y);
+  // Knick unter dem Nacken: Länge und Winkel nach hinten (Ruhelage)
+  const r = a.rest[J.capeLo];
+  const len = Math.hypot(r.y, r.z);
+  const psi0 = Math.atan2(-r.z, -r.y);
+  const want = Math.acos(Math.max(-1, Math.min(1, (v.y - 0.03) / len)));
+  // nur nach hinten schwenken, nie nach vorn (im Stehen reicht der Knick nicht bis zum Boden)
+  const beta = Math.max(cr.x, want - psi0 - tau);
+  cr.x += (beta - cr.x) * k;
+  // Teil unter dem Knick: flach nach hinten (Welt), die Wölbung des Tuchs flacher
+  const lo = B[J.capeLo];
+  lo.rotation.x = (Math.PI / 2 + 0.04 - (tau + cr.x) - 0.1) * k;
+  lo.scale.z = 1 - 0.65 * k;
+  return true;
+}
 // zwei Knochen mischen: w Anteil von b2, der stärkere kommt auf Platz 0
 function skinMix3(si, sw, o, b1, b2, w) {
   if (w <= 0.004) return;
@@ -1500,6 +1553,7 @@ function humanoid3(b, c, P) {
   // seit 16.31 auch für menschenartige Monster (c.gel: Menschen, Orks, Skelette; drei-mensch.js), seit 16.33 auch für
   // die Brocken mit Bauch (Oger, Yetis, Trolle, Ghule, Minotauren, Riesen)
   const J = c.gel || (c.oval && !belly) ? joints3(bones, { shX, shY, armLen, hipX, hipY, legLen }) : null;
+  if (J && c.oval) capeKnick3(J, bones, { shX, shY, hipY });
   if (J) {
     J.fem = fem;
     J.robe = !!c.robe;
@@ -2078,6 +2132,7 @@ function humanoid3(b, c, P) {
     // Gelenke: Ecken an Arm- und Beinknochen nach ihrer Lage auf Unterarm, Schienbein und Fuß verteilen (auch Schatten)
     if (J) {
       const sk = { [BH.armL]: jointSkin3(J, 0, true), [BH.armR]: jointSkin3(J, 1, true), [BH.legL]: jointSkin3(J, 0, false), [BH.legR]: jointSkin3(J, 1, false), [BH.chest]: waistSkin3(J) };
+      if (J.capeLo != null) sk[BH.cape] = capeSkin3(J);
       for (const k in b.lists) for (const it of b.lists[k]) if (!it.tpl && sk[it.bone]) it.skin = sk[it.bone];
     }
   }
@@ -3959,7 +4014,7 @@ const HEAD3 = {
   orkhauptmann: { orc: true, helmet: '#c9a35a' }, orkelite: { orc: true, helmet: '#6e7680' },
   orkberserker: { orc: true, mohawk: '#8a2a1a', paint: true }, kriegsherr: { orc: true, helmet: '#c9a35a', horns: '#e0d6bc' },
   oger: { horn1: '#e0d6bc', tusks: true, brow: true }, daemon: { horns: '#2a1416', ears: true }, feuerdaemon: { horns: '#1a0a0a', ears: true, flame: '#ffb04a' }, gargoyle: { horns: '#3a3a40', ears: true },
-  minotaurus: { horns: '#e8dcc0', bigHorns: true, snout: '#9a6a4a', ring: true }, harpyie: { feathers: ['#8a6a9a', '#c8a8d8', '#6a4a7a'], hairLong: '#5a3a6a' },
+  minotaurus: { horns: '#e8dcc0', bigHorns: true, snout: '#9a6a4a', ring: true }, harpyie: { feathers: ['#8a6a9a', '#c8a8d8', '#6a4a7a'], hairLong: '#5a3a6a', gesicht: '#cdb9d8' },
   untoter: { bone: true }, grabwaechter: { bone: true, helmet: '#4a4454' }, gruftkoenig: { bone: true, crown: '#c9a35a' },
   sumpfhexe: { hat: '#2a3a24', hairLong: '#5a6a4a', nose: true }, yeti: { fur: true, brow: true }, trollkrieger: { ears: true, tusks: true, brow: true },
   lavagolem: { golem: true }, steintitan: { golem: true }, titanenkoenig: { golem: true, crown: '#ffb04a' }, eisgolem: { golem: true, cracks: '#9fe8ff' },
