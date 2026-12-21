@@ -349,8 +349,9 @@ function updateRifts() {
   if (game.riftAt == null) game.riftAt = game.time + RIFT.first;
   if (game.time < game.riftAt) return;
   const zone = zoneAt(p.x, p.y);
-  // im Dorf, im Lager oder schon im Dungeon: bald noch einmal versuchen
-  if (zone.dungeon || zone.safe || w.npcs.some((n) => n.id === 'riss')) {
+  // im Dorf, im Lager oder schon im Dungeon: bald noch einmal versuchen; seit 16.48.2 auch abseits der Weltkarten
+  // (eigenes Zuhause, Gildenhalle, Turm, Arenen): Risse öffnen sich nur in der offenen Welt
+  if (zone.dungeon || zone.safe || !mapOfTile(p.x / TILE, p.y / TILE) || w.npcs.some((n) => n.id === 'riss')) {
     game.riftAt = game.time + 30;
     return;
   }

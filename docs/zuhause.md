@@ -137,6 +137,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
 - **Spielstand:** `p.zuhause = { ret: { x, y }, tipp: 1, n, tro, st, beet, wahl, ernten, gast, wirt }` (Rückweg, Hinweis
   gezeigt, Heimkehren; Trophäen und Rüstungsständer seit Teil 2, Beete seit Teil 3, Besuche seit Teil 4), in `SAVE_FIELDS`. `zhState` bereinigt alles beim Lesen.
 - **Tod im Tal** (dort gibt es keine Monster): Wiederbeleben am Rückweg (`villageSpawn`).
+- **Keine Dungeon-Risse im Tal** (seit 16.48.2): `updateRifts` (quests.js) öffnet Risse nur auf den Weltkarten
+  (`mapOfTile`); vorher konnte sich im Tal ein Riss öffnen, weil dort jede Stelle als „gleiche Karte“ galt.
 
 ### Technik Teil 2
 
