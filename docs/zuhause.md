@@ -1,8 +1,8 @@
 # Eigenes Zuhause (seit 16.45)
 
 Endgame-Idee 7 von 7 aus `docs/endgame-langzeit.md` (Abschnitt 16): „Haus mit Garten, Trophäen, Rüstungsständer,
-Angelteich, Besuch von Freunden“. Weil die Idee groß ist, kommt sie in vier Teilen, jeder einzeln getestet und
-veröffentlicht.
+Angelteich, Besuch von Freunden“. Weil die Idee groß ist, kommt sie in Teilen, jeder einzeln getestet und
+veröffentlicht. Teil 5 baut das Zuhause weiter aus: selbst einrichten, Wohnstufe mit „Ausgeruht“ und Gartenstufe.
 
 Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer „Hausteich“ in `js/angeln.js`.
 
@@ -120,6 +120,76 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   5 Punkte. Im Reiter stehen die Zähler „Besuch empfangen“ und „selbst zu Gast“. Dazu die Antwort „Kann ich meine
   Gruppe zu mir nach Hause einladen?“ im Ratgeber und ein Ladebild-Tipp.
 
+## Teil 5 (16.49): Einrichten, Wohnstufe, Gartenstufe
+
+- **Selbst einrichten:** Im Reiter „Zuhause“ steht ganz oben die Karte „Einrichten“. Im Haus gibt es acht Plätze
+  (Teppich, Bett, Tisch, Regal, Rückwand, linke Wand, Ecke vorn links, Ecke vorn rechts), draußen drei (Kübel an der
+  Tür, Wiese am Teich, am Gemüsegarten). Auf jedem Platz steht zuerst die bisherige Grundausstattung, dazu gibt es
+  Stücke für Gold, manche erst ab einer Wohn- oder Gartenstufe. Der erste Klick auf ein neues Stück fragt „Kaufen für
+  … Gold?“, der zweite kauft und stellt es auf. Gekauftes behält man und stellt es jederzeit wieder um, auch zurück
+  auf die Grundausstattung – ohne neue Kosten. Im Tal zeigt die Anzeige oben links den Platz, vor dem man steht
+  („Bett: Himmelbett“), mit dem Knopf „Einrichten“, der den Reiter genau bei diesem Platz öffnet.
+
+  | Platz | Stücke (♥ Gemütlichkeit, Preis in Gold, nötige Stufe) |
+  |---|---|
+  | Teppich | Roter Teppich (1) · Blauer Rundteppich (2, 1.200) · Fellteppich (3, 8.000, Wohnstufe 2) · Prachtteppich (5, 150.000, Wohnstufe 4) |
+  | Bett | Schlichtes Bett (1) · Bett mit Flickendecke (2, 2.500) · Himmelbett (5, 60.000, Wohnstufe 3) |
+  | Tisch | Schlichter Tisch (1) · Gedeckter Tisch (2, 1.800) · Festtafel (4, 40.000, Wohnstufe 3) |
+  | Regal | Bücherregal (1) · Alchemieregal (3, 3.000) · Schatzregal (4, 200.000, Wohnstufe 4) |
+  | Rückwand | Kräuterbord (1) · Gemälde (2, 1.500) · Wandteppich (2, 2.800) · Wappen (3, 10.000, Wohnstufe 2) |
+  | Linke Wand | Fass (1) · Zimmerpflanze (2, 600) · Zitronenbäumchen (3, 7.000, Wohnstufe 2) |
+  | Ecke vorn links | Kiste (1) · Truhe (2, 1.600) · Kerzenleuchter (3, 9.000, Wohnstufe 2) |
+  | Ecke vorn rechts | Krüge (1) · Blumenvase (2, 500) · Lesesessel (3, 35.000, Wohnstufe 3) |
+  | Kübel an der Tür | Blumenkasten (1) · Farn im Baumstumpf (1, 400) · Tännchen im Bottich (2, 900) · Leuchtpilze (2, 6.000, Wohnstufe 2) · Palme im Topf (3, 30.000, Wohnstufe 3) |
+  | Wiese am Teich | Wiese (0) · Vogeltränke (2, 2.000) · Sonnenuhr (3, 12.000, Wohnstufe 2) · Zierbrunnen (5, 250.000, Wohnstufe 4) |
+  | Am Gemüsegarten | Wiese (0) · Regentonne (1, 800) · Vogelscheuche (2, 4.000, Gartenstufe 2) · Bienenstock (3, 12.000, Gartenstufe 4) |
+
+- **Wohnstufe:** Jedes aufgestellte Stück bringt Gemütlichkeit (♥), dazu +1 für den angezogenen Rüstungsständer und
+  +1 je Trophäe. Die Grundausstattung allein gibt 9 ♥, alles zusammen höchstens 51. Steigt die Wohnstufe, kommen ein
+  Banner und die Meldung, welche Stücke neu zu haben sind. Freigeschaltet bleibt freigeschaltet (es zählt die höchste
+  erreichte Stufe), auch wenn man später wieder schlichter einrichtet.
+
+  | Wohnstufe | ab ♥ | Ausgeruht |
+  |---|---|---|
+  | 1 Schlicht | 0 | +2 % Erfahrung |
+  | 2 Wohnlich | 12 | +3 % Erfahrung · +1 % Leben |
+  | 3 Gemütlich | 20 | +4 % Erfahrung · +2 % Leben |
+  | 4 Behaglich | 29 | +6 % Erfahrung · +3 % Leben |
+  | 5 Prächtig | 38 | +8 % Erfahrung · +4 % Leben |
+  | 6 Märchenhaft | 47 | +10 % Erfahrung · +5 % Leben |
+
+- **Ausruhen:** Wer im eigenen Tal am Bett steht, sieht oben links den Knopf „Ausruhen“ (zu Hause auch im Reiter).
+  Leben und Mana füllen sich ganz, und man ist eine Stunde Spielzeit lang „Ausgeruht“ (Symbol bei den Stärkungen mit
+  Restzeit): mehr Erfahrung und ab Wohnstufe 2 mehr Leben, je nach der Wohnstufe beim Ausruhen. Die Zeit läuft nur,
+  während man spielt; erneutes Ausruhen setzt sie wieder auf eine Stunde. Als Gast kann man nicht ausruhen.
+- **Gartenstufe:** Jede Ernte gibt Garten-Erfahrung – je länger das Saatgut wächst, desto mehr (Kräuter 4, Möhren 6,
+  Zwiebeln 7, Kartoffeln 8, Sonnenbeeren 12, Kürbisse 15). Bestehende Spielstände beginnen mit 6 je bisheriger Ernte.
+  Beim Aufstieg kommen ein Banner und die Meldung, was die neue Stufe bringt.
+
+  | Gartenstufe | ab Erfahrung | neu |
+  |---|---|---|
+  | 1 | 0 | sechs Beete |
+  | 2 | 30 | 10 % schneller wachsen · Vogelscheuche |
+  | 3 | 80 | Beet 7 |
+  | 4 | 150 | Steinrahmen für die Beete · Bienenstock |
+  | 5 | 250 | +1 Ernte je Beet |
+  | 6 | 380 | 20 % schneller wachsen · Beet 8 |
+  | 7 | 540 | öfter eine gute Ernte (35 % statt 20 %) |
+  | 8 | 740 | edle Rahmen für die Beete |
+  | 9 | 980 | 30 % schneller wachsen |
+  | 10 | 1.260 | +2 Ernte je Beet |
+
+  Die Beete 7 und 8 liegen in einer neuen Reihe nördlich der anderen; vorher sind sie leer und zeigen „ab
+  Gartenstufe 3“ bzw. „6“. Die Wachstumszeit gilt ab der Saat: Was vor einem Aufstieg gesät wurde, wächst mit der
+  alten Zeit fertig. Im Reiter steht bei jedem Saatgut die Zeit mit der aktuellen Stufe, darüber ein Balken bis zur
+  nächsten Stufe und was sie bringt.
+- **Besuch:** Gäste sehen die Einrichtung des Gastgebers drinnen und draußen, die Beetrahmen seiner Gartenstufe und
+  oben links seine Wohn- und Gartenstufe. Einrichten kann nur der Gastgeber.
+- **Erfolge:** „Eingerichtet“ (Wohnstufe 3, 10 Punkte), „Traumhaus“ (Wohnstufe 6, 30), „Sammelleidenschaft“ (20 Stücke
+  gekauft, 15), „Gut verwurzelt“ (Gartenstufe 5, 10) und „Volle Blüte“ (Gartenstufe 10, 25). Dazu die Antwort „Wie
+  richte ich mein Zuhause ein?“ im Ratgeber und zwei Ladebild-Tipps.
+- **Kein Goldbrunnen:** Gekauftes lässt sich nicht verkaufen; alles zusammen kostet gut 850.000 Gold.
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
@@ -213,7 +283,43 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
 - **Prüfung im Spiel** ohne zweiten Spieler: `net.mode` auf `host` ohne Verbindungen, eine Mitspielerin als Eintrag in
   `net.players`, `netSocial` abgefangen, Nachrichten direkt über `onSocial` (3D und 2D).
 
-## Die vier Teile
+### Technik Teil 5
+
+- **Daten:** `ZH.deko` (Plätze mit Stücken: `kind` für `FURN3`/`FURN2`, `g`, `preis`, `ws`/`gs`; drinnen `drin` als
+  Lage im Haus, `nah` und beim Bett `r` = halbe Breite und Länge, ab deren Rand gemessen wird), `ZH.dkPlatz`,
+  `ZH.dkKauf`, `ZH.dekoAussen` (Anker draußen und belegte Kacheln; der Zierbrunnen braucht vier Kacheln und steht
+  etwas weiter südöstlich), `ZH.wohn`, `ZH.ruhe`, `ZH.gstufe`/`ZH.gstufeNeu`, `gxp` je Saatgut in `ZH.saatBy`.
+- **Spielstand** `p.zuhause`: `dk` (Platz → Stück, ohne Eintrag die Grundausstattung), `hab` (gekaufte
+  `Platz:Stück`), `wsMax` (höchste erreichte Wohnstufe), `gxp`, `ruhe` (Sekunden), `ruheS` (Wohnstufe beim Ausruhen),
+  je Beet zusätzlich `d` (Wachstumszeit in Minuten beim Säen). `zhDekoPruefen` (aus `zhState`) wirft Unbekanntes und
+  nicht Gekauftes hinaus und hält alles in den Grenzen; `beet` hat jetzt acht Plätze.
+- **Möbel:** weiter aus `HOUSE_ROOMS.heim.furn`. `zhFurnFor(s)` baut je Tal die Liste aus der Einrichtung; die Hüllen
+  um `house3Open` (3D), `collectWorldObjects`, `houseRoomSprite` (Schlüssel mit Tal und Einrichtung) und
+  `drawHouseInside` (2D) setzen sie kurz ein und stellen danach die Grundliste wieder her (`try`/`finally`). Neue
+  Möbel in `FURN3` und `FURN2` (`zh…`), hohe 2D-Bilder mit eigenem Rahmen (`ZH_FURN2_GROSS`), Teppiche in 2D im
+  Raumbild (`ZH_TEPPICH2`), Schein von Kerzen und Kessel in 2D (`ZH_GLOW2`).
+- **Draußen:** Kübel, Schmuck und Beetrahmen sind Props in `w.props` (gemerkt in `w.zhProps[s]`). `zhDekoAnwenden`
+  (aus `zhShowUpdate`) stellt sie nach der Einrichtung um: Kübel und Beetrahmen über `roof`, Schmuck als Prop
+  `zhdeko` (`roof` = Stück, 3D `ZH_DEKO3` über `PROP3.zhdeko`, 2D `ZH_DEKO2` über `PROP_ART.zhdeko`).
+  `zhDekoBlocker` setzt belegte Kacheln auf `OBJ.PILLAR` (nur freie) und schiebt die Figur bei Bedarf heraus. In 3D
+  baut `zhRebake3` nur die betroffenen Blöcke neu: hängt der Block in der Szene, gleich (`objectJob` bis zum Ende,
+  Tausch, Speicher über `zhBytes3` neu gezählt – nach dem Hochladen sind die Listen freigegeben), sonst wird sein
+  Inhalt verworfen und beim nächsten Laden neu gebaut; ein laufender Ladeauftrag für denselben Block wird verworfen.
+- **Stufen:** `zhGemuet(p)` (Stücke, Puppe, Trophäen), `zhWs`, `zhGs`, `zhWohnPruefen` (aus `zhGartenTick` und nach
+  dem Einrichten), `zhGartenXp` (aus `zhErnten`), Wirkung über `zhWachsK`, `zhErtragPlus`, `zhGutChance`,
+  `zhBeeteFrei`, `zhRahmen`. Gesperrte Beete (`zhBeetAbStufe`) nehmen keine Saat an, `zhAllesSaeen` sät nur in offene.
+- **Ausgeruht:** `zhAusruhen` (nur im eigenen Tal, nicht als Gast), Hüllen um `playerStats` (`maxHp` über `bonusHp`)
+  und `gainXp`; der Zähler läuft je Sekunde nur bei laufendem Spiel und sichtbarer Seite; Symbol `buff-ruhe` in
+  `#buffList` über eine Hülle um `ui.update`.
+- **Anzeige oben links:** `zhPlatzNahe` (Platz vor der Figur, drinnen nur im Haus); Sockel und Puppe gewinnen nur,
+  wenn sie deutlich näher sind (unter 0,7 des Abstands zum Platz) – das Bett steht gleich neben dem Rüstungsständer.
+- **Besuch:** `zhd` schickt dazu `dk`, `gs`, `ws` und je Beet die Wachstumszeit; `zhStandBekommen` nimmt nur
+  bekannte Plätze und Stücke, Stufen in den Grenzen und Restzeiten bis zur Wachstumszeit.
+- **Prüfung im Spiel** (3D und 2D): Kauf mit Rückfrage, Sperren nach Stufe, Rückkehr zur Grundausstattung ohne
+  Kosten, Blocker des Brunnens, Beete 7 und 8, Gartenstufe, Wohnstufe, Ausruhen und Erfahrung, Besuch, Prüfung des
+  Spielstands; Bilder je Einrichtung (Holz, Stein, edel und Grundausstattung).
+
+## Die fünf Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -221,3 +327,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
 | 2 | Trophäen der besiegten Endbosse als kleine Statuen auf Sockeln; Rüstungsständer mit einem gespeicherten Aussehen der eigenen Figur | 16.46 |
 | 3 | Garten: Beete bepflanzen, Kräuter und Gemüse wachsen in echter Zeit (auch offline), Ernte für das Kochen | 16.47 |
 | 4 | Besuch: Gruppenmitglieder kommen ins eigene Tal; der Gastgeber schickt Trophäen, Ständer und Garten mit | 16.48 |
+| 5 | Selbst einrichten (11 Plätze, 28 Stücke zum Kaufen), Wohnstufe mit „Ausgeruht“, Gartenstufe mit schnellerem Wachstum, mehr Ernte, Beeten 7 und 8 | 16.49 |
