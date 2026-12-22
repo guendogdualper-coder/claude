@@ -753,14 +753,16 @@ function zhShowUpdate() {
     const k = sock[i];
     if (!id || !k) return;
     items.push({ worldObj: 'zhtro', typeId: id, x: k.x, y: k.y + 1 });
-    ex3.push({ zhTro: id, x: k.x, y: k.y, rot: k.rot, r: 11 });
+    // fester Schlüssel je Sockel (seit 16.49.1): sonst bekam bei jeder Änderung im Tal jede Statue eine neue Figur, und
+    // weil je Bild nur wenige neu entstehen (actorFor, NEW3_PER_FRAME), fehlten manche für ein Bild – sie blitzten weg
+    ex3.push({ zhTro: id, x: k.x, y: k.y, rot: k.rot, r: 11, __k3: 'zhtro:' + s + ':' + i });
   });
   beete.forEach((pfl, i) => {
     if (!pfl) return;
     const B = zhBeetAt(s, i);
     // in 2D gleich nach dem Beet gezeichnet, aufrecht auf der Erde im Beet
     items.push({ worldObj: 'zhpfl', pfl, x: B.x, y: B.y + 1, y0: B.y - 2 });
-    ex3.push({ zhPfl: pfl, x: B.x, y: B.y, r: 11 });
+    ex3.push({ zhPfl: pfl, zhBeet: 'zhpfl:' + s + ':' + i, x: B.x, y: B.y, r: 11 });
   });
   const fig = zhPuppeFig(Q.body, Q.st, s);
   ex3.push(fig);
@@ -1522,10 +1524,22 @@ function zhPflanzeBuild3(b, cid, st) {
   }
   return { rig, height: 0.5, family: 'pflanze', blob: 0.2, scale: 1 };
 }
+// Seit 16.49.1 mit festem Schlüssel je Beet und Stand: Vorher bekamen bei jeder Änderung im Tal (ein Beet wächst) alle
+// Pflanzen neue Figuren, und weil je Bild nur wenige neu entstehen (actorFor, NEW3_PER_FRAME), war mal dieses, mal jenes
+// Beet für ein Bild leer – es blitzte. Ist die Figur des neuen Stands in diesem Bild noch nicht gebaut, bleibt die alte
+// so lange stehen.
 function zhPflanze3(e) {
   const [cid, st] = e.zhPfl.split(':');
   if (!ZH_PFL3[cid]) return;
-  const a = actorFor(entityKey(e), 'zhpfl:' + e.zhPfl, (b) => zhPflanzeBuild3(b, cid, +st), true);
+  const bed = e.zhBeet || entityKey(e);
+  const key = bed + ':' + e.zhPfl;
+  let a = actorFor(key, 'zhpfl:' + e.zhPfl, (b) => zhPflanzeBuild3(b, cid, +st), true);
+  const vorher = zh.pfl3 || (zh.pfl3 = {});
+  if (a) vorher[bed] = key;
+  else if (vorher[bed] && actors3.has(vorher[bed])) {
+    a = actors3.get(vorher[bed]);
+    a.seen = true;
+  }
   if (!a) return;
   resetBones(a);
   a.group.visible = true;

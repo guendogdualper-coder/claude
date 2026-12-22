@@ -213,6 +213,11 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   Dielenboden (Oberseite 0,08). Vorher lagen beide Oberseiten auf 0,06 und überdeckten sich auf 30 cm, deshalb
   flackerte an jeder Haustür ein Streifen (Z-Fighting), innen, durch die offene Tür und von oben. Gilt für alle
   begehbaren Häuser.
+- **Kein Blitzen im Garten** (seit 16.49.2): Pflanzen und Statuen haben in 3D einen festen Schlüssel je Beet bzw.
+  Sockel (`zhpfl:<Tal>:<Beet>`, `zhtro:<Tal>:<Sockel>`). Vorher legte `zhShowUpdate` bei jeder Änderung (ein Beet
+  wächst) alle Einträge neu an, und jeder bekam über `entityKey` einen neuen Zufallsschlüssel. Weil `actorFor` je Bild
+  nur `NEW3_PER_FRAME` neue Figuren baut, fehlten manche Beete für ein Bild. Ist die Figur eines neuen Stands noch
+  nicht gebaut, zeigt `zhPflanze3` so lange die alte (`zh.pfl3`).
 
 ### Technik Teil 2
 
