@@ -2313,7 +2313,8 @@ function updateProjectiles(dt) {
     pr.x += pr.vx * step;
     pr.y += pr.vy * step;
     pr.traveled += step;
-    if (pr.style === 'arrow') arrowWallStop(pr, x0, y0);
+    // seit 16.52: Pfeile der Wachtürme (hoch, zuhause-ueberfall.js) fliegen über die Mauern
+    if (pr.style === 'arrow' && !pr.hoch) arrowWallStop(pr, x0, y0);
     pr.trail.push({ x: pr.x, y: pr.y });
     if (pr.trail.length > 9) pr.trail.shift();
     if (pr.traveled > pr.range) { pr.done = true; continue; }

@@ -2,35 +2,62 @@
 // Zuhause Teil 7 (16.51, docs/zuhause.md): Mauern und Tore im Bauen-Modus, Überfälle in Wellen.
 // - Mauern zieht man im Bauen-Modus mit dem Werkzeug „Mauer“ über freie Kacheln (Gold je Stück). „Tor“ macht aus einem
 //   Mauerstück ein Tor: die eigene Figur und Gäste gehen hindurch, Plünderer nicht. „Abreißen“ gibt die Hälfte zurück.
-//   Alle Stücke haben die Stufe der Mauer: Holzpalisade, Steinmauer, Festungsmauer (je fester, desto teurer).
+//   Alle Stücke haben die Stufe der Mauer: Holzpalisade, Steinmauer, Festungsmauer, Bollwerk, Zitadellenmauer (je
+//   fester, desto teurer; die letzten beiden seit 16.52).
 // - Überfall-Leiste: füllt sich mit der Zeit (vor Welle 1 in 30 Minuten, vor Welle 2 in einer Stunde, danach in zwei
 //   Stunden), die Uhrzeit steht dabei. Ist sie voll und man ist im eigenen Tal, kommt nach 12 Sekunden die Welle.
 // - Welle n: Plünderer (erst Banditen, später Orks) aus mehreren Richtungen, je Welle mehr und stärker, ab Welle 3 mit
 //   Elite, jede fünfte mit einem Anführer. Sie ziehen zu den bepflanzten Beeten und zertrampeln, was sie erreichen.
 //   Mauern und Tore halten sie auf, bis sie sie eingeschlagen haben. Wer alle besiegt, bekommt Gold und Erfahrung, und
-//   die nächste Welle wird stärker. Nach dem Überfall stehen alle Mauern wieder.
+//   die nächste Welle wird stärker. (Bis 16.51 standen danach alle Mauern wieder – seit 16.52 bleibt der Schaden.)
 // - Mehrspieler: die Plünderer führt, wer die Monster führt (allein man selbst, im Kanal der Host bzw. der
 //   Welt-Wächter). Mitspieler bitten den Host ('zur' mit Mauern und Beeten), der Host meldet den Stand ('zus'),
 //   eingeschlagene Mauern ('zuw'), zertrampelte Beete ('zut'), das Ende ('zue') oder eine Absage ('zua').
+// Teil 8 (16.52): Wachtürme (Werkzeug „Turm“: tippen baut, antippen wählt zum Verbessern, ziehen versetzt; fünf Stufen)
+// schießen Pfeile über die Mauern auf Plünderer in Reichweite. Größere Wellen in drei Gruppen; die Plünderer greifen auch
+// das Haus (Leben 100 % … 0 %) und die Türme an. Der Schaden bleibt: eingeschlagene Stücke liegen als Schutt da, bis man
+// sie repariert („Reparieren“ im Tal und im Bauen-Modus, kostet Gold). Ein zerstörtes Haus kostet die Welle nicht, aber
+// bis zur Reparatur gibt es kein Ausruhen im Bett. Neue Meldungen: 'zuh' (Haus zerstört), 'zuf' (Schüsse der Türme, nur
+// zum Ansehen); 'zus' trägt den Schaden (h, hh), 'zue' den ganzen Stand (wm, hh).
 // Keine Bodenringe, Runen oder Sterne als Effekt – nur Partikel.
 
 const ZU = {
   stufen: [
     { name: 'Holzpalisade', preis: 40, hp: 12, ws: 1, auf: 0, farbe: '#a07850' },
     { name: 'Steinmauer', preis: 90, hp: 24, ws: 2, auf: 6000, farbe: '#b0aa9e' },
-    { name: 'Festungsmauer', preis: 160, hp: 40, ws: 4, auf: 25000, farbe: '#7d8590' }
+    { name: 'Festungsmauer', preis: 160, hp: 40, ws: 4, auf: 25000, farbe: '#7d8590' },
+    { name: 'Bollwerk', preis: 240, hp: 60, ws: 5, auf: 60000, farbe: '#5c636e' },
+    { name: 'Zitadellenmauer', preis: 330, hp: 85, ws: 6, auf: 120000, farbe: '#d6cdb6' }
   ],
   tor: { preis: 400, hp: 1.5 },
+  // seit 16.52: Wachtürme – preis: Bau bzw. Ausbau auf diese Stufe, dmg: Anteil am Leben eines Plünderers je Pfeil,
+  // reich: Reichweite (Kacheln), cd: Sekunden je Schuss, ws: ab Wohnstufe; max: so viele Türme je Wohnstufe 1–6
+  turm: {
+    stufen: [
+      { name: 'Holzturm', preis: 1500, hp: 30, ws: 1, dmg: 0.1, reich: 6, cd: 1.2 },
+      { name: 'Steinturm', preis: 4000, hp: 50, ws: 2, dmg: 0.14, reich: 6.5, cd: 1.1 },
+      { name: 'Wehrturm', preis: 10000, hp: 75, ws: 3, dmg: 0.19, reich: 7, cd: 1.0 },
+      { name: 'Bollwerkturm', preis: 24000, hp: 105, ws: 4, dmg: 0.25, reich: 7.5, cd: 0.9 },
+      { name: 'Zitadellenturm', preis: 50000, hp: 140, ws: 5, dmg: 0.32, reich: 8, cd: 0.8 }
+    ],
+    max: [2, 3, 4, 5, 6, 8]
+  },
+  // seit 16.52: das Haus hält hp + proWs × Wohnstufe Treffer aus
+  haus: { hp: 120, proWs: 40 },
+  // Reparatur: Mauerstück und Tor ein Teil ihres Preises, Turm je Stufe, Haus je fehlendem Prozent
+  // (höher von [0] und Stufe × [1], dazu [2] je Wohnstufe: Stufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
+  rep: { mauer: 0.3, tor: 0.25, turm: 350, haus: [2, 0.2, 2] },
   max: 160, maxTore: 6, rueck: 0.5,
   leiste: [30, 60, 120],    // Minuten, bis die Leiste voll ist: vor Welle 1, vor Welle 2, danach
   warn: 12,                 // Sekunden Vorwarnung, wenn die Leiste voll ist und man im Tal steht
   dauer: 240,               // so lange (s) dauert ein Überfall höchstens
-  zweite: 14,               // die zweite Gruppe kommt so viel später (s)
+  zweite: 15,               // jede weitere Gruppe kommt so viel später (s)
   seek: 8,                  // Plünderer jagen Spieler in dieser Nähe (Kacheln)
   trampel: 2.2,             // so lange (s) an einem Beet, dann ist es zertrampelt
   hit: { mob: 1, elite: 2, leader: 4 },
   weg: 8,                   // so lange (s) darf man während des Überfalls aus dem Tal sein
-  warte: 10                 // so lange (s) wartet man als Mitspieler auf die Antwort des Hosts
+  warte: 10,                // so lange (s) wartet man als Mitspieler auf die Antwort des Hosts
+  lebend: 22                // höchstens so viele Plünderer zugleich im Tal (seit 16.52, vorher 14)
 };
 // Plünderer: Arten nach Welle, Elite und Anführer (nur, was es gibt und kein Boss ist)
 // (je Eintrag einmal gezogen; Nahkämpfer stehen öfter darin als Schützen)
@@ -45,8 +72,12 @@ const ZU_ANFUEHRER = ['orkhauptmann', 'kriegsherr', 'banditenfuerst', 'oger', 'o
 const zuArt = (id) => typeof MONSTER_TYPES !== 'undefined' && MONSTER_TYPES[id] && !MONSTER_TYPES[id].boss ? id : null;
 
 // --- Stand -------------------------------------------------------------------------------------------------------------
-// Z.mauer: [[ox, oy, t]] (Kachel ab der Mitte des Tals, t: 0 Mauer, 1 Tor) · Z.ms: Stufe 1–3 · Z.welle: nächste Welle
+// Z.mauer: [[ox, oy, t, h]] (Kachel ab der Mitte des Tals, t: 0 Mauer, 1 Tor; h seit 16.52: Schaden in Prozent, der
+// bleibt – 0 eingeschlagen, ohne h ist das Stück heil) · Z.ms: Stufe 1–5 · Z.welle: nächste Welle
 // Z.ueb: seit wann sich die Leiste füllt (ms) · Z.siege: abgewehrte Überfälle · Z.uebMeld: Leiste schon gemeldet
+// seit 16.52: Z.turm [[ox, oy, Stufe, h]] · Z.hausHp: Leben des Hauses in Prozent (fehlt: 100)
+const zuH = (h) => (Number.isInteger(h) && h >= 0 && h < 100 ? h : null);
+const zuMitH = (e, h) => (zuH(h) === null ? e : e.concat([h]));
 function zuMauerPruefen(m) {
   if (!Array.isArray(m)) return [];
   const out = [];
@@ -61,12 +92,31 @@ function zuMauerPruefen(m) {
     const tor = t === 1 && tore < ZU.maxTore;
     if (tor) tore++;
     seen.add(k);
-    out.push([x, y, tor ? 1 : 0]);
+    out.push(zuMitH([x, y, tor ? 1 : 0], e[3]));
+  }
+  return out;
+}
+// Türme: je eine Kachel, nicht auf einem Mauerstück, höchstens so viele wie bei der höchsten Wohnstufe
+function zuTurmPruefen(m, mauer) {
+  if (!Array.isArray(m)) return [];
+  const out = [];
+  const seen = new Set((mauer || []).map(([x, y]) => x + ',' + y));
+  const max = ZU.turm.max[ZU.turm.max.length - 1];
+  for (const e of m) {
+    if (!Array.isArray(e) || out.length >= max) break;
+    const [x, y, st] = e;
+    if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > ZH.hw + 1 || Math.abs(y) > ZH.hh + 1) continue;
+    const k = x + ',' + y;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(zuMitH([x, y, Number.isInteger(st) ? Math.max(1, Math.min(ZU.turm.stufen.length, st)) : 1], e[3]));
   }
   return out;
 }
 function zuPruefen(Z) {
   Z.mauer = zuMauerPruefen(Z.mauer);
+  Z.turm = zuTurmPruefen(Z.turm, Z.mauer);
+  if (zuH(Z.hausHp) === null) delete Z.hausHp;
   Z.ms = Number.isInteger(Z.ms) && Z.ms >= 1 ? Math.min(Z.ms, ZU.stufen.length) : 1;
   Z.welle = Number.isInteger(Z.welle) && Z.welle >= 1 ? Math.min(Z.welle, 999) : 1;
   Z.siege = Number.isInteger(Z.siege) && Z.siege >= 0 ? Math.min(Z.siege, 1e6) : 0;
@@ -116,15 +166,21 @@ if (typeof canStand === 'function') {
   };
 }
 // Woher kommen die Mauern dieses Tals? Eigenes Tal: eigener Stand; zu Besuch: was der Gastgeber geschickt hat
+// (seit 16.52 auch Türme, das Leben des Hauses hh und während des Überfalls der Stand der Stücke hp)
 function zuQuelle(s) {
   const p = game.player;
   const B = p && typeof zhBesuchHier === 'function' ? zhBesuchHier(p, s) : null;
-  if (B) return { m: (B.dat && B.dat.mauer) || [], st: (B.dat && B.dat.ms) || 1, kaputt: null };
+  if (B) {
+    const d = B.dat || {};
+    return { m: d.mauer || [], st: d.ms || 1, turm: d.turm || [], hh: Number.isInteger(d.hh) ? d.hh : 100, kaputt: null, hp: null };
+  }
   if (p && zhSlotOf(p.name) === s) {
     const Z = zhState(p);
-    return { m: Z.mauer || [], st: Z.ms || 1, kaputt: ZUL && ZUL.s === s ? ZUL.kaputt : null };
+    const L = ZUL && ZUL.s === s ? ZUL : null;
+    const hh = L && L.ph === 'lauf' && Number.isFinite(L.hh) ? L.hh : Number.isInteger(Z.hausHp) ? Z.hausHp : 100;
+    return { m: Z.mauer || [], st: Z.ms || 1, turm: Z.turm || [], hh, kaputt: L ? L.kaputt : null, hp: L ? L.hp : null };
   }
-  return { m: [], st: 1, kaputt: null };
+  return { m: [], st: 1, turm: [], hh: 100, kaputt: null, hp: null };
 }
 const zuKey3 = (x, y) => {
   const C = typeof CHUNK3 !== 'undefined' ? CHUNK3 : 16;
@@ -139,48 +195,90 @@ function zuAnwenden(s) {
   const w = game.world;
   if (!w || !w.props) return;
   const Q = zuQuelle(s);
-  const sig = JSON.stringify(Q.m) + '|' + Q.st + '|' + (Q.kaputt ? [...Q.kaputt].join(';') : '');
-  if (!w.zuSig) { w.zuSig = []; w.zuProps = []; w.zuBlk = []; w.zuSet = []; }
+  // Zustand je Stück (seit 16.52): 'x' eingeschlagen, 'd' beschädigt (unter der Hälfte), '' heil – nur das kommt ins Bild,
+  // so wird nicht bei jedem Treffer neu gebacken; der Schaden bleibt auch nach dem Überfall, bis repariert ist
+  const zust = (k, h) => {
+    if ((Q.kaputt && Q.kaputt.has(k)) || h === 0) return 'x';
+    const v = Q.hp && Q.hp.has(k) ? Q.hp.get(k) : h == null ? 100 : h;
+    return v <= 0 ? 'x' : v < 50 ? 'd' : '';
+  };
+  const teile = Q.m.map(([x, y, t, h]) => [x, y, t, zust(x + ',' + y, h)]);
+  const tuerme = Q.turm.map(([x, y, st, h]) => [x, y, st, zust(x + ',' + y, h)]);
+  const hs = Q.hh <= 0 ? 3 : Q.hh < 35 ? 2 : Q.hh < 70 ? 1 : 0;
+  const sig = JSON.stringify(teile) + '|' + Q.st + '|' + JSON.stringify(tuerme) + '|' + hs;
+  if (!w.zuSig) { w.zuSig = []; w.zuProps = []; w.zuBlk = []; w.zuSet = []; w.zuSetSig = []; }
   if (w.zuSig[s] === sig) return;
   w.zuSig[s] = sig;
-  const keys = new Set();
   const alt = w.zuProps[s] || [];
   if (alt.length) {
     const weg = new Set(alt);
     w.props = w.props.filter((pr) => !weg.has(pr));
-    for (const pr of alt) keys.add(zuKey3(pr.x, pr.y));
   }
   for (const i of w.zuBlk[s] || []) if (w.obj[i] === OBJ.PILLAR) w.obj[i] = OBJ.NONE;
   const R = zhRect(s);
-  const da = new Map(Q.m.map(([x, y, t]) => [x + ',' + y, t]));
+  const da = new Map(teile.map(([x, y, t]) => [x + ',' + y, t]));
+  // belegte Kacheln: Mauern, Tore und Türme (Mauern laufen auch an Türme heran)
+  const nb = new Set([...da.keys(), ...tuerme.map(([x, y]) => x + ',' + y)]);
   const props = [];
   const blk = [];
   const tore = new Set();
-  for (const [ox, oy, t] of Q.m) {
+  for (const [ox, oy, t, z] of teile) {
     const tx = R.cx + ox;
     const ty = R.cy + oy;
     const i = ty * MAP_W + tx;
-    const k = ox + ',' + oy;
-    const kap = !!(Q.kaputt && Q.kaputt.has(k));
-    const n = (dx, dy) => da.has(ox + dx + ',' + (oy + dy));
+    const kap = z === 'x';
+    const n = (dx, dy) => nb.has(ox + dx + ',' + (oy + dy));
     const mask = (n(1, 0) ? 1 : 0) | (n(0, 1) ? 2 : 0) | (n(-1, 0) ? 4 : 0) | (n(0, -1) ? 8 : 0);
-    const roof = t ? 't' + Q.st + ((mask & 5) || !(mask & 10) ? 'h' : 'v') + (kap ? 'x' : '') : 'm' + Q.st + '-' + mask + (kap ? 'x' : '');
-    const pr = { type: t ? 'zhtor' : 'zhmauer', roof, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s };
-    props.push(pr);
-    keys.add(zuKey3(pr.x, pr.y));
+    const roof = t ? 't' + Q.st + ((mask & 5) || !(mask & 10) ? 'h' : 'v') + z : 'm' + Q.st + '-' + mask + z;
+    props.push({ type: t ? 'zhtor' : 'zhmauer', roof, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s });
     if (kap || w.obj[i] !== OBJ.NONE) continue;
     w.obj[i] = OBJ.PILLAR;
     blk.push(i);
     if (t) tore.add(i);
   }
+  // Türme (seit 16.52): je eine Kachel, eingeschlagen liegt Schutt da
+  for (const [ox, oy, st, z] of tuerme) {
+    const tx = R.cx + ox;
+    const ty = R.cy + oy;
+    const i = ty * MAP_W + tx;
+    props.push({ type: 'zhturm', roof: 'w' + st + z, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s });
+    if (z === 'x' || w.obj[i] !== OBJ.NONE) continue;
+    w.obj[i] = OBJ.PILLAR;
+    blk.push(i);
+  }
+  // Schaden am Haus (seit 16.52): Trümmer vor der Wand, links und rechts der Tür (nur Bild, sperrt nichts)
+  const H = hs && typeof zhHausRect === 'function' ? zhHausRect(s) : null;
+  if (H) {
+    const fs = hs === 1 ? [0.15] : hs === 2 ? [0.15, 0.82] : [0.12, 0.7, 0.93];
+    fs.forEach((f, k) => props.push({ type: 'zhtruemmer', roof: 'h' + hs + k, x: (H.x + f * H.w) * TILE, y: (H.y + H.h + 1.1) * TILE, zuS: s }));
+  }
   for (const pr of props) w.props.push(pr);
   w.zuProps[s] = props;
   w.zuBlk[s] = blk;
-  w.zuSet[s] = new Set(da.keys());
+  w.zuSet[s] = nb;
   if (tore.size) ZU_TORE.set('l' + s, tore);
   else ZU_TORE.delete('l' + s);
-  // Bodendeko und die Sperren der Stücke neu (zhDekoAnwenden läuft dann ganz durch, zhDecoFrei nimmt die Mauern dazu)
-  if (w.zhSig) w.zhSig[s] = '';
+  // neu gebacken werden nur die Blöcke, in denen sich ein Stück geändert hat (sonst bei jedem Treffer das ganze Tal)
+  const keys = new Set();
+  const art = (pr) => pr.type + ':' + pr.x + ':' + pr.y;
+  const vorher = new Map(alt.map((pr) => [art(pr), pr.roof]));
+  const nachher = new Map(props.map((pr) => [art(pr), pr.roof]));
+  for (const pr of alt) if (nachher.get(art(pr)) !== pr.roof) keys.add(zuKey3(pr.x, pr.y));
+  for (const pr of props) if (vorher.get(art(pr)) !== pr.roof) keys.add(zuKey3(pr.x, pr.y));
+  // Bodendeko und die Sperren der Stücke neu, wenn sich die belegten Kacheln geändert haben (zhDekoAnwenden läuft dann
+  // ganz durch, zhDecoFrei nimmt die Mauern dazu)
+  const setSig = [...nb].join(';');
+  if (w.zuSetSig[s] !== setSig) {
+    w.zuSetSig[s] = setSig;
+    if (w.zhSig) w.zhSig[s] = '';
+  }
+  // Dach des Hauses (Löcher, zuDachSchaden3): bei neuer Stufe auch den Block des Hauses neu backen
+  if (!w.zuHaus) w.zuHaus = [];
+  if ((w.zuHaus[s] || 0) !== hs) {
+    w.zuHaus[s] = hs;
+    const HH = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
+    if (HH) keys.add(zuKey3((HH.x + HH.w / 2) * TILE, (HH.y + HH.h / 2) * TILE));
+  }
   if (typeof zhRebake3 === 'function') zhRebake3(keys);
   // wer jetzt in einer Mauer steht, tritt heraus
   const p = game.player;
@@ -275,6 +373,15 @@ if (typeof zhBesuchStand === 'function') {
       S.d.ms = Z.ms || 1;
       S.sig += '|' + JSON.stringify(Z.mauer) + (Z.ms || 1);
     }
+    // seit 16.52: Türme und der Schaden am Haus
+    if (Z.turm && Z.turm.length) {
+      S.d.turm = Z.turm;
+      S.sig += '|t' + JSON.stringify(Z.turm);
+    }
+    if (Number.isInteger(Z.hausHp)) {
+      S.d.hh = Z.hausHp;
+      S.sig += '|h' + Z.hausHp;
+    }
     return S;
   };
 }
@@ -287,6 +394,8 @@ if (typeof zhStandBekommen === 'function') {
     if (!B || B.name !== name || !B.dat) return;
     B.dat.mauer = zuMauerPruefen(d && d.mauer);
     B.dat.ms = d && Number.isInteger(d.ms) && d.ms >= 1 && d.ms <= ZU.stufen.length ? d.ms : 1;
+    B.dat.turm = zuTurmPruefen(d && d.turm, B.dat.mauer);
+    B.dat.hh = d && Number.isInteger(d.hh) && d.hh >= 0 && d.hh <= 100 ? d.hh : 100;
   };
 }
 
@@ -299,21 +408,34 @@ const zuDreh = (M) => {
   if (!ZU_ROT90) ZU_ROT90 = new THREE.Matrix4().makeRotationY(Math.PI / 2);
   return new THREE.Matrix4().multiplyMatrices(M, ZU_ROT90);
 };
-// Teile eines Dachs: roof 'm<Stufe>-<Maske>[x]' bzw. 't<Stufe><h|v>[x]'
+// Teile eines Dachs: roof 'm<Stufe>-<Maske>[d|x]', 't<Stufe><h|v>[d|x]' bzw. (Turm, seit 16.52) 'w<Stufe>[d|x]'
+// (d beschädigt, x eingeschlagen)
 function zuRoof(roof) {
   const r = String(roof || 'm1-0');
   const kap = r.endsWith('x');
-  const st = Math.max(1, Math.min(3, +r[1] || 1));
-  if (r[0] === 't') return { tor: true, st, quer: r[2] !== 'v', kap, mask: 0 };
-  return { tor: false, st, mask: parseInt(r.slice(3), 10) || 0, kap };
+  const dmg = !kap && r.endsWith('d');
+  const st = Math.max(1, Math.min(r[0] === 'w' ? ZU.turm.stufen.length : ZU.stufen.length, +r[1] || 1));
+  if (r[0] === 't') return { tor: true, st, quer: r[2] !== 'v', kap, dmg, mask: 0 };
+  if (r[0] === 'w') return { turm: true, st, kap, dmg, mask: 0 };
+  return { tor: false, st, mask: parseInt(r.slice(3), 10) || 0, kap, dmg };
 }
+// Farben der Steinstufen (2 Stein, 3 Festung, 4 Bollwerk, 5 Zitadelle): s Seite, h hell, d dunkel, f Fugen
+const ZU_STEIN = {
+  2: { s: '#a39d90', h: '#c3bdb0', d: '#7f796d', f: '#8c867a' },
+  3: { s: '#6f7682', h: '#8d949f', d: '#4d535c', f: '#596069' },
+  4: { s: '#555c67', h: '#737b87', d: '#363b43', f: '#434952' },
+  5: { s: '#cbc2ab', h: '#e6dfcb', d: '#a39a83', f: '#ada48d' }
+};
+const zuFarbe = (st) => ZU_STEIN[Math.max(2, Math.min(5, st))];
+const ZU_GOLD = '#d9b45a';
+const ZU_EISEN = '#34373d';
 function zuPfahl3(b, M, x, z, h, k) {
   const c = ['#7b5a3a', '#86643f', '#6f5132'][k % 3];
   b.add(cyl3(0.085, 0.095, h, 7), c, { parent: M, p: [x, h / 2, z], shade: 0.3 });
   b.add(horn3(0.15, 0.086, 7), '#a8875e', { parent: M, p: [x, h, z] });
   b.add(torus3(0.09, 0.012, Math.PI * 2, 4, 10), '#4a3420', { parent: M, p: [x, h * 0.62, z], r: [Math.PI / 2, 0, 0], mat: 'detail' });
 }
-function zuHolz3(b, M, mask) {
+function zuHolz3(b, M, mask, dmg) {
   zuPfahl3(b, M, 0, 0, 1.0, 0);
   let k = 1;
   for (const [bit, dx, dz] of ZU_RICHT) {
@@ -328,33 +450,60 @@ function zuHolz3(b, M, mask) {
     zuPfahl3(b, M, 0.2, 0.08, 0.86, 1);
     zuPfahl3(b, M, -0.18, 0.1, 0.9, 2);
   }
+  // beschädigt (seit 16.52): ein Pfahl liegt umgeknickt am Fuß, Splitter daneben
+  if (dmg) {
+    b.add(cyl3(0.07, 0.08, 0.62, 7), '#6f5132', { parent: M, p: [0.12, 0.07, 0.22], r: [0, 0.5, Math.PI / 2], shade: 0.3 });
+    for (const [x, z, r] of [[-0.2, 0.24, 0.4], [0.26, -0.05, 1.3], [0.02, 0.3, 2.2]]) b.add(tinyBox(0.13, 0.03, 0.035), '#a8875e', { parent: M, p: [x, 0.02, z], r: [0, r, 0] });
+  }
 }
-function zuStein3(b, M, mask, st) {
-  const C = st >= 3 ? { s: '#6f7682', h: '#8d949f', d: '#4d535c', f: '#596069' } : { s: '#a39d90', h: '#c3bdb0', d: '#7f796d', f: '#8c867a' };
-  const H = st >= 3 ? 0.9 : 0.74;
-  const W = st >= 3 ? 0.34 : 0.28;
+function zuStein3(b, M, mask, st, dmg) {
+  const C = zuFarbe(st);
+  const H = [0, 0.74, 0.74, 0.9, 1.0, 1.08][st];
+  const W = [0, 0.28, 0.28, 0.34, 0.38, 0.4][st];
+  // beschädigt (seit 16.52): beim ersten Arm ist die Krone abgebrochen (von oben gut zu sehen), lose Steine obenauf
+  let bruch = !!dmg;
   for (const [bit, dx, dz] of ZU_RICHT) {
     if (!(mask & bit)) continue;
+    const ab = bruch;
+    bruch = false;
+    const HH = ab ? H * 0.6 : H;
     const sx = dx ? 0.5 : W;
     const sz = dz ? 0.5 : W;
     const px = dx * 0.25;
     const pz = dz * 0.25;
-    b.add(wbox(sx, H, sz, 0.02), C.s, { parent: M, p: [px, H / 2, pz], top: C.h, topK: 0.45, shade: 0.28 });
+    b.add(wbox(sx, HH, sz, 0.02), C.s, { parent: M, p: [px, HH / 2, pz], top: ab ? C.d : C.h, topK: 0.45, shade: 0.28 });
     b.add(wbox(dx ? 0.5 : W + 0.05, 0.12, dz ? 0.5 : W + 0.05, 0.02), C.d, { parent: M, p: [px, 0.06, pz] });
-    b.add(wbox(dx ? 0.5 : W + 0.06, 0.06, dz ? 0.5 : W + 0.06, 0.015), C.h, { parent: M, p: [px, H + 0.03, pz] });
+    if (ab) {
+      for (const [f, s, h, r] of [[0.14, 0.17, 0.12, 0.3], [0.34, 0.13, 0.08, 1.1], [0.42, 0.1, 0.06, 2]]) {
+        b.add(wbox(dx ? s : W * 0.7, h, dz ? s : W * 0.7, 0.012), f > 0.3 ? C.h : C.s, { parent: M, p: [dx * f, HH + h * 0.4, dz * f], r: [0.12, r * 0.2, 0.1], top: C.h, topK: 0.4 });
+      }
+    } else b.add(wbox(dx ? 0.5 : W + 0.06, 0.06, dz ? 0.5 : W + 0.06, 0.015), C.h, { parent: M, p: [px, H + 0.03, pz] });
     // Fugen (dunkle Linien) auf den Seiten
     for (const y of [H * 0.38, H * 0.7]) {
+      if (y > HH - 0.03) continue;
       if (dx) for (const s of [-1, 1]) b.add(tinyBox(0.5, 0.012, 0.004), C.f, { parent: M, p: [px, y, s * (W / 2 + 0.003)], mat: 'detail' });
       else for (const s of [-1, 1]) b.add(tinyBox(0.004, 0.012, 0.5), C.f, { parent: M, p: [s * (W / 2 + 0.003), y, pz], mat: 'detail' });
     }
-    for (const [f, y0, y1] of [[0.16, 0.12, H * 0.38], [0.36, H * 0.38, H * 0.7], [0.26, H * 0.7, H]]) {
+    for (const [f, y0, y1v] of [[0.16, 0.12, H * 0.38], [0.36, H * 0.38, H * 0.7], [0.26, H * 0.7, H]]) {
+      const y1 = Math.min(y1v, HH);
+      if (y1 - y0 < 0.04) continue;
       const yy = (y0 + y1) / 2;
       const hh = y1 - y0;
       if (dx) for (const s of [-1, 1]) b.add(tinyBox(0.012, hh, 0.004), C.f, { parent: M, p: [dx * f, yy, s * (W / 2 + 0.003)], mat: 'detail' });
       else for (const s of [-1, 1]) b.add(tinyBox(0.004, hh, 0.012), C.f, { parent: M, p: [s * (W / 2 + 0.003), yy, dz * f], mat: 'detail' });
     }
-    // Festung: Zinnen
+    if (ab) continue;
+    // Festung und höher: Zinnen (Zitadelle mit goldener Kappe)
     if (st >= 3) b.add(wbox(dx ? 0.15 : W + 0.02, 0.16, dz ? 0.15 : W + 0.02, 0.015), C.s, { parent: M, p: [dx * 0.33, H + 0.14, dz * 0.33], top: C.h, topK: 0.5 });
+    if (st >= 5) b.add(wbox(dx ? 0.17 : W + 0.04, 0.03, dz ? 0.17 : W + 0.04, 0.01), ZU_GOLD, { parent: M, p: [dx * 0.33, H + 0.235, dz * 0.33], shine: 0.9, mat: 'detail' });
+    // Bollwerk: Eisenband über die ganze Länge · Zitadelle: Goldleiste unter der Krone (seit 16.52)
+    if (st >= 4) {
+      const c = st >= 5 ? ZU_GOLD : ZU_EISEN;
+      const y = st >= 5 ? H - 0.07 : H * 0.55;
+      const hb = st >= 5 ? 0.03 : 0.05;
+      if (dx) for (const s of [-1, 1]) b.add(tinyBox(0.5, hb, 0.006), c, { parent: M, p: [px, y, s * (W / 2 + 0.004)], shine: 0.8, mat: 'detail' });
+      else for (const s of [-1, 1]) b.add(tinyBox(0.006, hb, 0.5), c, { parent: M, p: [s * (W / 2 + 0.004), y, pz], shine: 0.8, mat: 'detail' });
+    }
   }
   // Pfeiler in der Mitte
   const P = W + 0.08;
@@ -363,11 +512,26 @@ function zuStein3(b, M, mask, st) {
   b.add(wbox(P + 0.05, 0.12, P + 0.05, 0.02), C.d, { parent: M, p: [0, 0.06, 0] });
   if (st >= 3) {
     b.add(horn3(0.24, P * 0.62, 4), C.d, { parent: M, p: [0, H + 0.22, 0], r: [0, Math.PI / 4, 0] });
-    b.add(wbox(P + 0.012, 0.07, P + 0.012, 0.01), '#3a3f47', { parent: M, p: [0, H * 0.55, 0], shine: 0.7 });
+    b.add(wbox(P + 0.012, 0.07, P + 0.012, 0.01), st >= 5 ? ZU_GOLD : '#3a3f47', { parent: M, p: [0, H * 0.55, 0], shine: 0.7 });
+  }
+  // Bollwerk: eiserne Dornen an den Ecken · Zitadelle: goldene Kugel auf der Spitze
+  if (st === 4) for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) b.add(horn3(0.15, 0.03, 5), ZU_EISEN, { parent: M, p: [sx * P * 0.46, H + 0.22, sz * P * 0.46], shine: 0.8 });
+  if (st >= 5) b.add(sphere3(0.06, 8, 6), ZU_GOLD, { parent: M, p: [0, H + 0.48, 0], shine: 1, mat: 'detail' });
+  if (dmg) zuRiss3(b, M, C, H, P);
+}
+// beschädigt (seit 16.52): Risse auf der Vorderseite des Pfeilers und ein paar Brocken am Fuß
+function zuRiss3(b, M, C, H, P) {
+  const z = P / 2 + 0.006;
+  for (const [x, y, r, l] of [[-0.05, H * 0.7, 0.7, 0.22], [0.04, H * 0.5, -0.5, 0.2], [0.08, H * 0.3, 0.9, 0.16], [-0.06, H * 0.86, -0.3, 0.12]]) {
+    b.add(tinyBox(0.028, l, 0.008), '#24211e', { parent: M, p: [x, y, z], r: [0, 0, r], mat: 'detail' });
+  }
+  for (const [x, zz, s] of [[0.28, 0.26, 0.12], [-0.26, 0.3, 0.1], [0.1, 0.38, 0.08], [-0.05, 0.44, 0.06]]) {
+    b.add(wbox(s, s * 0.8, s, 0.012), C.h, { parent: M, p: [x, s * 0.4, zz], r: [0.3, x * 4, 0.2], top: C.h, topK: 0.4 });
   }
 }
 function zuSchutt3(b, M, st, k) {
-  const c = st === 1 ? ['#7b5a3a', '#6f5132', '#86643f'] : st >= 3 ? ['#6f7682', '#596069', '#8d949f'] : ['#a39d90', '#8c867a', '#c3bdb0'];
+  const F = zuFarbe(st);
+  const c = st === 1 ? ['#7b5a3a', '#6f5132', '#86643f'] : [F.s, F.f, F.h];
   if (st === 1) {
     b.add(cyl3(0.09, 0.1, 0.22, 7), c[0], { parent: M, p: [0, 0.11, 0] });
     b.add(cyl3(0.08, 0.08, 0.7, 7), c[1], { parent: M, p: [0.08, 0.09, 0.12], r: [0, 0.6, Math.PI / 2] });
@@ -377,7 +541,7 @@ function zuSchutt3(b, M, st, k) {
   const L = [[0, 0.07, 0, 0.3, 0.14, 0.22, 0.3], [0.2, 0.05, 0.14, 0.2, 0.1, 0.16, 1.1], [-0.2, 0.05, 0.12, 0.22, 0.1, 0.14, 2], [0.05, 0.16, -0.06, 0.18, 0.1, 0.14, 0.7], [-0.12, 0.04, -0.2, 0.14, 0.08, 0.12, 2.6]];
   L.forEach(([x, y, z, w, h, d, r], i) => b.add(wbox(w, h, d, 0.02), c[(i + k) % 3], { parent: M, p: [x, y, z], r: [0.1 * i, r, 0.15 * (i % 2 ? 1 : -1)], top: c[2], topK: 0.4 }));
 }
-function zuTor3(b, M, st, kap) {
+function zuTor3(b, M, st, kap, dmg) {
   const holz = '#8a6240';
   const dunkel = '#5e4128';
   if (st === 1) {
@@ -388,8 +552,8 @@ function zuTor3(b, M, st, kap) {
     }
     if (!kap) b.add(tinyBox(1.04, 0.1, 0.12), dunkel, { parent: M, p: [0, 1.02, 0] });
   } else {
-    const C = st >= 3 ? { s: '#6f7682', h: '#8d949f' } : { s: '#a39d90', h: '#c3bdb0' };
-    const H = st >= 3 ? 1.3 : 1.12;
+    const C = zuFarbe(st);
+    const H = st >= 4 ? 1.42 : st >= 3 ? 1.3 : 1.12;
     for (const sx of [-1, 1]) {
       const h = kap ? 0.35 : H;
       b.add(wbox(0.22, h, 0.36, 0.02), C.s, { parent: M, p: [sx * 0.47, h / 2, 0], top: C.h, topK: 0.45, shade: 0.3 });
@@ -398,6 +562,8 @@ function zuTor3(b, M, st, kap) {
     if (!kap) {
       b.add(wbox(1.16, 0.16, 0.36, 0.02), C.s, { parent: M, p: [0, H - 0.1, 0], top: C.h, topK: 0.5 });
       if (st >= 3) for (const x of [-0.42, 0, 0.42]) b.add(wbox(0.16, 0.14, 0.36, 0.015), C.s, { parent: M, p: [x, H + 0.05, 0], top: C.h, topK: 0.5 });
+      if (st === 4) for (const x of [-0.42, 0.42]) b.add(horn3(0.14, 0.03, 5), ZU_EISEN, { parent: M, p: [x, H + 0.12, 0], shine: 0.8 });
+      if (st >= 5) for (const x of [-0.42, 0, 0.42]) b.add(wbox(0.18, 0.03, 0.38, 0.01), ZU_GOLD, { parent: M, p: [x, H + 0.135, 0], shine: 0.9, mat: 'detail' });
     }
   }
   if (kap) {
@@ -418,19 +584,287 @@ function zuTor3(b, M, st, kap) {
     }
     b.add(torus3(0.05, 0.01, Math.PI * 2, 4, 12), '#c9b27a', { parent: M, p: [0.16, 0.46, 0.07], shine: 1, mat: 'detail' });
   }
+  // beschädigt (seit 16.52): ein Brett hängt schief, zwei liegen am Boden
+  if (dmg) {
+    b.add(tinyBox(0.13, 0.6, 0.05), darker(holz, 0.12), { parent: M, p: [0.3, 0.42, 0.06], r: [0, 0, 0.35] });
+    for (let k = 0; k < 2; k++) b.add(tinyBox(0.12, 0.04, 0.5 - k * 0.1), darker(holz, 0.05 * k), { parent: M, p: [-0.2 + k * 0.32, 0.025, 0.3], r: [0, 0.6 * (k - 0.5), 0] });
+  }
+}
+// Wachturm (seit 16.52): 1 Holzgerüst mit Spitzdach, 2 Stein mit Schindeldach, 3 Wehrturm mit Zinnen und Fahne,
+// 4 Bollwerkturm aus dunklem Stein mit Eisen, Banner und Schieferdach, 5 Zitadellenturm aus hellem Stein mit Gold und
+// Feuerschale; eingeschlagen bleiben Stumpf und Schutt
+const zuEcken = (r) => [[r, r], [r, -r], [-r, r], [-r, -r]];
+const ZU_SEITEN = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+function zuTurm3(b, M, st, dmg, kap, k) {
+  if (kap) {
+    if (st === 1) {
+      // abgebrochene Pfosten (verschieden hoch, oben gesplittert), Bretter und ein Stück Dach am Boden
+      zuEcken(0.31).forEach(([x, z], i) => {
+        const h = [0.55, 0.24, 0.38, 0.16][i];
+        b.add(cyl3(0.06, 0.075, h, 7), '#6f5132', { parent: M, p: [x, h / 2, z], shade: 0.3 });
+        b.add(horn3(0.09, 0.055, 5), '#a8875e', { parent: M, p: [x, h, z], r: [0.25, i, 0.2] });
+      });
+      for (let i = 0; i < 6; i++) {
+        const a = i * 2.39 + k;
+        const r = 0.18 + (i % 3) * 0.13;
+        b.add(tinyBox(0.62 - (i % 3) * 0.12, 0.05, 0.08), ['#7b5a3a', '#5e4128', '#86643f'][i % 3], { parent: M, p: [Math.cos(a) * r, 0.03 + (i % 2) * 0.04, Math.sin(a) * r], r: [0, a, i % 2 ? 0.12 : -0.08] });
+      }
+      b.add(horn3(0.34, 0.5, 4), '#7a4a30', { parent: M, p: [0.28, 0.16, -0.12], r: [1.15, 0.6, 0.25], shade: 0.25 });
+      return;
+    }
+    // Ruine: Sockel, Mauerreste an den Ecken (verschieden hoch) und hinten, innen dunkel, Brocken und Zinnen ringsum
+    const C = zuFarbe(st);
+    const B = [0, 0, 0.74, 0.76, 0.8, 0.8][st];
+    const r = B / 2 - 0.13;
+    b.add(wbox(B + 0.12, 0.14, B + 0.12, 0.02), C.d, { parent: M, p: [0, 0.07, 0] });
+    for (const [x, z, h] of [[r, r, 0.34], [-r, r, 0.2], [-r, -r, 0.62], [r, -r, 0.44]]) b.add(wbox(0.26, h, 0.26, 0.015), C.s, { parent: M, p: [x, 0.14 + h / 2, z], top: C.d, topK: 0.6, shade: 0.3 });
+    b.add(wbox(B - 0.24, 0.36, 0.2, 0.015), C.s, { parent: M, p: [0, 0.32, -r], top: C.d, topK: 0.6, shade: 0.3 });
+    b.add(tinyBox(B - 0.3, 0.02, B - 0.3), '#2a2622', { parent: M, p: [0, 0.15, 0] });
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2.39 + k * 0.7;
+      const rr = 0.4 + (i % 3) * 0.09;
+      const s = 0.07 + (i % 4) * 0.025;
+      b.add(wbox(s, s * 0.75, s * 1.1, 0.01), [C.s, C.f, C.h, C.d][i % 4], { parent: M, p: [Math.cos(a) * rr, s * 0.37, Math.sin(a) * rr], r: [0.3 * (i % 2), a, 0.2], top: C.h, topK: 0.4 });
+    }
+    if (st >= 3) for (const [x, z] of [[0.36, 0.3], [-0.3, 0.42]]) b.add(wbox(0.15, 0.14, 0.15, 0.012), C.s, { parent: M, p: [x, 0.07, z], r: [0.4, x * 3, 0.3], top: C.h, topK: 0.5 });
+    if (st >= 4) b.add(tinyBox(0.26, 0.012, 0.34), st >= 5 ? '#2c4f8e' : '#6a1f24', { parent: M, p: [0.3, 0.012, 0.42], r: [0, 0.5, 0] });
+    if (st >= 5) b.add(wbox(0.17, 0.03, 0.17, 0.008), ZU_GOLD, { parent: M, p: [-0.44, 0.03, 0.28], r: [0.2, 0.7, 0.3], shine: 0.9, mat: 'detail' });
+    if (st === 2 || st === 4) for (let i = 0; i < 3; i++) b.add(tinyBox(0.16, 0.025, 0.12), st === 2 ? '#8a4a32' : '#3d434e', { parent: M, p: [-0.35 + i * 0.3, 0.015, 0.47 - i * 0.08], r: [0, i * 1.3 + k, 0] });
+    return;
+  }
+  if (st === 1) {
+    const Hs = 1.45;
+    const holz = ['#7b5a3a', '#86643f', '#6f5132'];
+    zuEcken(0.31).forEach(([x, z], i) => b.add(cyl3(0.06, 0.075, Hs + 0.02, 7), holz[i % 3], { parent: M, p: [x, (Hs + 0.02) / 2, z], shade: 0.3 }));
+    // Riegel und Kreuzstreben auf allen vier Seiten
+    for (const [ax, az] of ZU_SEITEN) {
+      const quer = az !== 0;
+      for (const y of [0.1, 0.74]) b.add(tinyBox(quer ? 0.62 : 0.04, 0.05, quer ? 0.04 : 0.62), '#5e4128', { parent: M, p: [ax * 0.315, y, az * 0.315] });
+      for (const [y0, s] of [[0.42, 1], [1.1, -1]]) {
+        const a = 0.76 * s;
+        b.add(tinyBox(quer ? 0.035 : 0.03, 0.88, quer ? 0.03 : 0.035), '#6f5132', { parent: M, p: [ax * 0.32, y0, az * 0.32], r: quer ? [0, 0, a] : [a, 0, 0] });
+      }
+    }
+    // Plattform mit Geländer, Dach auf vier Stützen
+    b.add(wbox(0.96, 0.08, 0.96, 0.01), '#8a6240', { parent: M, p: [0, Hs + 0.04, 0], top: '#a07850', topK: 0.5 });
+    for (const [x, z] of [...zuEcken(0.45), [0, 0.45], [0.45, 0], [-0.45, 0], [0, -0.45]]) b.add(tinyBox(0.04, 0.3, 0.04), '#6f5132', { parent: M, p: [x, Hs + 0.23, z] });
+    for (const [ax, az] of ZU_SEITEN) b.add(tinyBox(az ? 0.94 : 0.035, 0.035, az ? 0.035 : 0.94), '#5e4128', { parent: M, p: [ax * 0.45, Hs + 0.36, az * 0.45] });
+    for (const [x, z] of zuEcken(0.42)) b.add(tinyBox(0.04, 0.5, 0.04), '#6f5132', { parent: M, p: [x, Hs + 0.33, z] });
+    b.add(horn3(0.58, 0.72, 4), '#7a4a30', { parent: M, p: [0, Hs + 0.58, 0], r: [0, Math.PI / 4, 0], shade: 0.25 });
+    b.add(sphere3(0.045, 6, 5), '#a8875e', { parent: M, p: [0, Hs + 1.17, 0] });
+    if (dmg) {
+      zuDachLoch3(b, M, Hs + 0.58, 0.58, 0.72, 0.06);
+      zuTurmRiss3(b, M, st, Hs, 0.7);
+    }
+    return;
+  }
+  const C = zuFarbe(st);
+  const Hs = [0, 0, 1.55, 1.65, 1.7, 1.9][st];
+  const B = [0, 0, 0.74, 0.76, 0.8, 0.8][st];
+  const f = B / 2 + 0.004;
+  // Sockel und Schaft mit Fugen vorn und rechts
+  b.add(wbox(B + 0.12, 0.16, B + 0.12, 0.02), C.d, { parent: M, p: [0, 0.08, 0] });
+  b.add(wbox(B, Hs, B, 0.025), C.s, { parent: M, p: [0, Hs / 2, 0], top: C.h, topK: 0.4, shade: 0.3 });
+  for (const y of [Hs * 0.25, Hs * 0.5, Hs * 0.75]) {
+    b.add(tinyBox(B, 0.014, 0.004), C.f, { parent: M, p: [0, y, f], mat: 'detail' });
+    b.add(tinyBox(0.004, 0.014, B), C.f, { parent: M, p: [f, y, 0], mat: 'detail' });
+  }
+  for (const [x, y0, y1] of [[-0.12, 0.16, Hs * 0.25], [0.18, Hs * 0.25, Hs * 0.5], [-0.05, Hs * 0.5, Hs * 0.75], [0.2, Hs * 0.75, Hs]]) {
+    b.add(tinyBox(0.014, y1 - y0, 0.004), C.f, { parent: M, p: [x, (y0 + y1) / 2, f], mat: 'detail' });
+    b.add(tinyBox(0.004, y1 - y0, 0.014), C.f, { parent: M, p: [f, (y0 + y1) / 2, -x], mat: 'detail' });
+  }
+  // Tür unten, Schießscharten (vorn nur ohne Banner) und rechts
+  b.add(tinyBox(0.24, 0.36, 0.012), '#3a2a1a', { parent: M, p: [0, 0.34, f + 0.002] });
+  b.add(tinyBox(0.3, 0.05, 0.016), C.d, { parent: M, p: [0, 0.54, f + 0.003] });
+  for (const y of st >= 3 ? [Hs * 0.55, Hs * 0.8] : [Hs * 0.66]) {
+    if (st < 4) b.add(tinyBox(0.05, 0.2, 0.01), '#1c1a18', { parent: M, p: [0, y, f + 0.002] });
+    b.add(tinyBox(0.01, 0.2, 0.05), '#1c1a18', { parent: M, p: [f + 0.002, y, 0] });
+  }
+  // Bollwerk: Eisenbänder und rotes Banner · Zitadelle: Goldbänder und blaues Banner
+  if (st >= 4) {
+    for (const y of [Hs * 0.3, Hs * 0.86]) b.add(wbox(B + 0.014, st >= 5 ? 0.035 : 0.05, B + 0.014, 0.004), st >= 5 ? ZU_GOLD : ZU_EISEN, { parent: M, p: [0, y, 0], shine: 0.8 });
+    b.add(tinyBox(0.26, 0.46, 0.012), st >= 5 ? '#2c4f8e' : '#6a1f24', { parent: M, p: [0, Hs * 0.56, f + 0.008] });
+    for (const y of [Hs * 0.56 + 0.23, Hs * 0.56 - 0.23]) b.add(tinyBox(0.28, 0.03, 0.016), ZU_GOLD, { parent: M, p: [0, y, f + 0.01], shine: 0.9, mat: 'detail' });
+    b.add(tinyBox(0.07, 0.07, 0.016), ZU_GOLD, { parent: M, p: [0, Hs * 0.56, f + 0.012], r: [0, 0, Math.PI / 4], shine: 1, mat: 'detail' });
+  }
+  if (st === 2) {
+    // Plattform, niedrige Brüstung, Schindeldach auf vier Stützen
+    const W2 = B + 0.14;
+    b.add(wbox(W2, 0.1, W2, 0.015), C.h, { parent: M, p: [0, Hs + 0.05, 0] });
+    for (const [ax, az] of ZU_SEITEN) b.add(wbox(az ? W2 : 0.07, 0.18, az ? 0.07 : W2, 0.01), C.s, { parent: M, p: [ax * (W2 / 2 - 0.035), Hs + 0.19, az * (W2 / 2 - 0.035)], top: C.h, topK: 0.5 });
+    for (const [x, z] of zuEcken(W2 / 2 - 0.06)) b.add(tinyBox(0.05, 0.42, 0.05), '#6f5132', { parent: M, p: [x, Hs + 0.31, z] });
+    b.add(horn3(0.55, 0.7, 4), '#8a4a32', { parent: M, p: [0, Hs + 0.52, 0], r: [0, Math.PI / 4, 0], shade: 0.25 });
+    b.add(sphere3(0.04, 6, 5), '#c9b27a', { parent: M, p: [0, Hs + 1.08, 0], shine: 0.8 });
+    if (dmg) zuDachLoch3(b, M, Hs + 0.52, 0.55, 0.7, -0.05);
+  } else {
+    // Kragen, Krone mit acht Zinnen
+    const W2 = B + 0.18;
+    const r = W2 / 2 - 0.075;
+    b.add(wbox(W2, 0.1, W2, 0.015), C.d, { parent: M, p: [0, Hs, 0] });
+    b.add(wbox(W2, 0.2, W2, 0.02), C.s, { parent: M, p: [0, Hs + 0.15, 0], top: C.h, topK: 0.45, shade: 0.28 });
+    for (const [i, [x, z]] of [...zuEcken(r), [0, r], [r, 0], [-r, 0], [0, -r]].entries()) {
+      // beschädigt: vorn rechts und vorn Mitte fehlen die Zinnen (liegen unten, zuTurmRiss3)
+      if (dmg && (i === 0 || i === 4)) continue;
+      b.add(wbox(0.15, 0.14, 0.15, 0.012), C.s, { parent: M, p: [x, Hs + 0.32, z], top: C.h, topK: 0.5 });
+      if (st >= 5) b.add(wbox(0.17, 0.03, 0.17, 0.008), ZU_GOLD, { parent: M, p: [x, Hs + 0.405, z], shine: 0.9, mat: 'detail' });
+      else if (st === 4 && x && z) b.add(horn3(0.12, 0.028, 5), ZU_EISEN, { parent: M, p: [x, Hs + 0.39, z], shine: 0.8 });
+    }
+    if (st === 3) {
+      // Fahne an der hinteren Ecke
+      b.add(cyl3(0.014, 0.014, 0.62, 5), '#5e4128', { parent: M, p: [r - 0.04, Hs + 0.56, -r + 0.04] });
+      b.add(tinyBox(0.3, 0.17, 0.01), '#b8402a', { parent: M, p: [r - 0.04 + 0.15, Hs + 0.76, -r + 0.04] });
+    } else if (st === 4) {
+      // Schieferdach auf vier Stützen über der Krone
+      for (const [x, z] of zuEcken(r)) b.add(tinyBox(0.05, 0.5, 0.05), ZU_EISEN, { parent: M, p: [x, Hs + 0.5, z], shine: 0.6 });
+      b.add(horn3(0.6, 0.68, 4), '#3d434e', { parent: M, p: [0, Hs + 0.75, 0], r: [0, Math.PI / 4, 0], shade: 0.25 });
+      b.add(horn3(0.12, 0.02, 5), ZU_EISEN, { parent: M, p: [0, Hs + 1.35, 0], shine: 0.8 });
+      if (dmg) zuDachLoch3(b, M, Hs + 0.75, 0.6, 0.68, 0.05);
+    } else {
+      // Feuerschale in der Mitte, Wimpel
+      b.add(cyl3(0.16, 0.1, 0.14, 10), '#3a3530', { parent: M, p: [0, Hs + 0.32, 0], shine: 0.5 });
+      b.add(sphere3(0.1, 8, 6), '#ffb347', { parent: M, p: [0, Hs + 0.44, 0], mat: 'glow' });
+      b.add(sphere3(0.055, 6, 5), '#fff0b0', { parent: M, p: [0, Hs + 0.5, 0], mat: 'glow' });
+      b.add(cyl3(0.014, 0.014, 0.7, 5), ZU_GOLD, { parent: M, p: [-r + 0.04, Hs + 0.6, -r + 0.04], shine: 0.9 });
+      b.add(tinyBox(0.28, 0.12, 0.01), '#2c4f8e', { parent: M, p: [-r + 0.04 + 0.14, Hs + 0.86, -r + 0.04] });
+    }
+  }
+  if (dmg) zuTurmRiss3(b, M, st, Hs, B);
+}
+// beschädigter Turm: Holz mit herabhängendem Geländerbrett, Stein mit Rissen; Brocken bzw. Splitter am Fuß
+function zuTurmRiss3(b, M, st, Hs, B) {
+  if (st === 1) {
+    b.add(tinyBox(0.5, 0.035, 0.035), '#5e4128', { parent: M, p: [0.2, Hs + 0.12, 0.47], r: [0, 0, -0.7] });
+    for (const [x, z, r] of [[-0.3, 0.42, 0.4], [0.34, 0.36, 1.3], [0.05, 0.5, 2.2]]) b.add(tinyBox(0.14, 0.03, 0.035), '#a8875e', { parent: M, p: [x, 0.02, z], r: [0, r, 0] });
+    return;
+  }
+  const C = zuFarbe(st);
+  const f = B / 2 + 0.006;
+  for (const [x, y, r, l] of [[-0.18, Hs * 0.74, 0.6, 0.32], [-0.1, Hs * 0.6, -0.5, 0.26], [0.22, Hs * 0.3, 0.8, 0.28], [0.16, Hs * 0.44, -0.4, 0.18], [0.24, Hs * 0.86, 0.3, 0.16]]) {
+    b.add(tinyBox(0.03, l, 0.008), '#24211e', { parent: M, p: [x, y, f], r: [0, 0, r], mat: 'detail' });
+  }
+  // Ruß an der Vorderseite und rechts
+  b.add(tinyBox(0.24, 0.32, 0.006), darker(C.s, 0.45), { parent: M, p: [-0.16, Hs * 0.86, f - 0.001] });
+  b.add(tinyBox(0.006, 0.28, 0.22), darker(C.s, 0.4), { parent: M, p: [f - 0.001, Hs * 0.8, 0.14] });
+  for (const [x, z, s] of [[0.46, 0.36, 0.14], [-0.42, 0.4, 0.11], [0.12, 0.52, 0.09], [-0.1, 0.62, 0.07]]) b.add(wbox(s, s * 0.8, s, 0.012), C.h, { parent: M, p: [x, s * 0.4, z], r: [0.3, x * 4, 0.2], top: C.h, topK: 0.4 });
+  if (st >= 3) for (const [x, z] of [[0.3, 0.5], [-0.26, 0.56]]) b.add(wbox(0.15, 0.14, 0.15, 0.012), C.s, { parent: M, p: [x, 0.07, z], r: [0.4, x * 3, 0.3], top: C.h, topK: 0.5 });
+}
+// Loch in einem Pyramidendach (horn3 mit 4 Seiten, um 45° gedreht, Fuß bei y0): auf der Vorderseite (+z) im unteren
+// Teil des Profils (0,12 … 0,45 der Höhe, Radius r … 0,72 r wie in horn3), x seitlich (seit 16.52)
+function zuDachLoch3(b, M, y0, len, r, x) {
+  const a1 = r * Math.SQRT1_2;
+  const a2 = r * 0.72 * Math.SQRT1_2;
+  const dy = 0.33 * len;
+  const L = Math.hypot(a1 - a2, dy);
+  const ny = (a1 - a2) / L;
+  const nz = dy / L;
+  const th = Math.atan2(dy, a1 - a2);
+  const a = (a1 + a2) / 2;
+  const at = (n, v) => [x, y0 + 0.285 * len + ny * n + nz * v, a + nz * n - ny * v];
+  const w = Math.min(0.3, a * 1.1);
+  b.add(tinyBox(w, 0.03, Math.min(0.2, L * 0.75)), '#1d1714', { parent: M, p: at(0.016, 0), r: [th, 0, 0] });
+  b.add(tinyBox(0.035, 0.04, L * 0.8), '#5e4128', { parent: M, p: at(0.03, 0), r: [th, 0.35, 0] });
+  // lose Schindeln am Rand
+  for (const [dx, v] of [[-0.55, 0.06], [0.6, -0.05]]) b.add(tinyBox(0.11, 0.025, 0.08), '#3e2a1e', { parent: M, p: at(0.035, v).map((c, i) => (i ? c : c + dx * w)), r: [th, dx, 0] });
+}
+// Schaden am Dach des Zuhauses (seit 16.52, nur 3D): Stufe 1 ein Loch, 2 zwei Löcher und vernagelte Fenster, 3 (zerstört)
+// fünf Löcher mit Ruß, mehr Bretter vor den Fenstern, Ruß über der Tür. Gebaut wie house3Open (drei-welt.js) mit dem
+// Satteldach 'giebel' (First längs z); es kommt mit ins Dach-Mesh (S), das beim Betreten ausgeblendet wird.
+const ZU_DACHLOCH = [[-1.3, 1.9, 1, 1], [0.8, 2.2, -1, 1.15], [1.9, 2.9, -1, 0.9], [-0.5, 1.1, -1, 1.3], [2.3, 2.6, 1, 0.85]];
+function zuDachSchaden3(S, h, hs) {
+  const Lk = h.look || {};
+  if (Lk.roof !== 'giebel' || !hs) return;
+  const W = h.w;
+  const D = h.h;
+  const M = placeAt(h.x + W / 2, h.y + D / 2);
+  const wh = 1.75 * (Lk.tall || 1);
+  const rise = Math.min(1.25, 0.45 + W * 0.24);
+  const RM = M.clone().multiply(placeAt(0, 0, -Math.PI / 2, 1, wh));
+  const a = Math.atan2(rise, (W - 0.7) / 2);
+  const sa = Math.sin(a);
+  const ca = Math.cos(a);
+  // Punkt auf der Dachfläche: x längs des Firsts, u Abstand vom First, sz Seite, n Abstand über der Fläche, v längs der Neigung
+  const auf = (x, u, sz, n, v = 0) => [x, rise - Math.tan(a) * u + n * ca - v * sa, sz * (u + n * sa + v * ca)];
+  const n = hs === 1 ? 1 : hs === 2 ? 2 : 5;
+  ZU_DACHLOCH.slice(0, n).forEach(([x, u, sz, g], k) => {
+    const r = [sz * a, (k % 2 ? 0.22 : -0.18), 0];
+    // zerstört: Brandflecken (drei verdrehte Flecken, kein Rahmen)
+    if (hs === 3) {
+      for (const [dx, dv, s, w] of [[-0.3, 0.12, 0.7, 0.5], [0.34, -0.1, 0.6, -0.4], [0.05, 0.28, 0.5, 1.1]]) {
+        S.add(tinyBox(s * g, 0.03, s * 0.8 * g), w > 0 ? '#3a2b24' : '#45332a', { parent: RM, p: auf(x + dx * g, u, sz, 0.122, dv * g), r: [sz * a, w, 0] });
+      }
+    }
+    S.add(tinyBox(0.9 * g, 0.05, 0.62 * g), '#1a1411', { parent: RM, p: auf(x, u, sz, 0.13), r });
+    // gebrochene Sparren im Loch, lose Ziegel am Rand
+    for (const [dx, l, t] of [[-0.18, 0.7, 0.1], [0.2, 0.42, -0.25]]) S.add(tinyBox(0.07, 0.06, l * g), '#5e4128', { parent: RM, p: auf(x + dx * g, u, sz, 0.12, t * g), r: [sz * a + t * 0.6, 0.1 * (k % 2 ? 1 : -1), 0] });
+    for (let i = 0; i < 4; i++) {
+      const w = (i * 1.7 + k) % 6.28;
+      S.add(tinyBox(0.2, 0.035, 0.13), darker(h.roof, 0.12 + 0.05 * (i % 2)), { parent: RM, p: auf(x + Math.cos(w) * 0.5 * g, u, sz, 0.16, Math.sin(w) * 0.36 * g), r: [sz * a, w, 0.12] });
+    }
+  });
+  if (hs < 2) return;
+  // vernagelte Fenster (Fenster wie house3Open: vorn links und rechts der Tür, je drei)
+  const zf = D / 2 - 0.5 + 0.25 + 0.11;
+  const d0 = h.enter && h.enter.door != null ? h.enter.door - W / 2 : -1;
+  const d1 = d0 + 2;
+  const fen = [];
+  for (const [a0, c0] of [[-W / 2 + 0.25, d0], [d1, W / 2 - 0.25]]) {
+    const m = Math.round((c0 - a0) / 1.1);
+    for (let k = 0; k < m; k++) fen.push(a0 + ((c0 - a0) * (k + 0.5)) / m);
+  }
+  const yF = 0.3 + wh * 0.58;
+  fen.filter((_, i) => (hs === 2 ? i === 1 || i === 4 : i !== 2)).forEach((x, i) => {
+    for (const r of [0.42, -0.42]) S.add(tinyBox(0.66, 0.08, 0.03), i % 2 ? '#7a5a3a' : '#86643f', { parent: M, p: [x, yF, zf], r: [0, 0, r] });
+  });
+  // zerstört: Ruß über der Tür und an den Ecken
+  if (hs === 3) {
+    S.add(tinyBox(1.7, 0.42, 0.012), '#2e2622', { parent: M, p: [(d0 + d1) / 2, 1.72, D / 2 - 0.25 + 0.012] });
+    for (const x of [-W / 2 + 0.9, W / 2 - 1.1]) S.add(tinyBox(0.9, 0.35, 0.012), '#3a302a', { parent: M, p: [x, wh - 0.2, D / 2 - 0.25 + 0.012] });
+  }
+}
+if (typeof WORLD3 !== 'undefined' && typeof WORLD3.house === 'function') {
+  const _zuHaus3 = WORLD3.house;
+  WORLD3.house = function (b, h, shell) {
+    _zuHaus3.call(this, b, h, shell);
+    if (h && h.zuhause != null && game.world && game.world.zuHaus) {
+      try { zuDachSchaden3(shell || b, h, game.world.zuHaus[h.zuhause] || 0); } catch (err) { console.warn('Haus:', err); }
+    }
+  };
+}
+// Trümmer vor dem beschädigten Haus (seit 16.52): Bretter, Dachziegel, ab Stufe 2 Steine, zerstört ein schräger Balken
+function zuTruemmer3(b, M, stufe, k) {
+  const holz = ['#7b5a3a', '#6f5132', '#5e4128', '#3a2a1e'];
+  const n = stufe === 1 ? 3 : stufe === 2 ? 6 : 10;
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2.4 + k * 1.3) % 6.28;
+    const r = 0.12 + (i % 4) * 0.1;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r * 0.7;
+    if (i % 3 === 2) b.add(tinyBox(0.14, 0.03, 0.1), i % 2 ? '#9a4a32' : '#7e3a28', { parent: M, p: [x, 0.02 + (i % 2) * 0.02, z], r: [0.2, a, 0.3] });
+    else b.add(tinyBox(0.5 - (i % 3) * 0.1, 0.05, 0.07), holz[i % (stufe === 3 ? 4 : 3)], { parent: M, p: [x, 0.03 + (i % 3) * 0.025, z], r: [0, a, i % 2 ? 0.15 : -0.1] });
+  }
+  if (stufe >= 2) for (const [x, z, s] of [[-0.3, 0.1, 0.16], [0.28, -0.05, 0.13], [0.02, 0.22, 0.11]]) b.add(wbox(s, s * 0.75, s * 0.9, 0.015), '#8c867a', { parent: M, p: [x, s * 0.37, z], r: [0.15, x * 5 + k, 0.1], top: '#a39d90', topK: 0.45 });
+  if (stufe === 3) b.add(tinyBox(0.08, 0.9, 0.08), '#3a2a1e', { parent: M, p: [0.1, 0.32, -0.05], r: [0.2, k, 0.95] });
 }
 if (typeof PROP3 !== 'undefined') {
   PROP3.zhmauer = function (b, M, pr) {
     const R = zuRoof(pr && pr.roof);
     const MM = M || new THREE.Matrix4();
     if (R.kap) return zuSchutt3(b, MM, R.st, (pr.x / TILE) | 0);
-    if (R.st === 1) zuHolz3(b, MM, R.mask);
-    else zuStein3(b, MM, R.mask, R.st);
+    if (R.st === 1) zuHolz3(b, MM, R.mask, R.dmg);
+    else zuStein3(b, MM, R.mask, R.st, R.dmg);
   };
   PROP3.zhtor = function (b, M, pr) {
     const R = zuRoof(pr && pr.roof);
     const MM = M || new THREE.Matrix4();
-    zuTor3(b, R.quer ? MM : zuDreh(MM), R.st, R.kap);
+    zuTor3(b, R.quer ? MM : zuDreh(MM), R.st, R.kap, R.dmg);
+  };
+  PROP3.zhturm = function (b, M, pr) {
+    const R = zuRoof(pr && pr.roof);
+    zuTurm3(b, M || new THREE.Matrix4(), R.st, R.dmg, R.kap, ((pr && pr.x) / TILE) | 0);
+  };
+  PROP3.zhtruemmer = function (b, M, pr) {
+    const r = String((pr && pr.roof) || 'h10');
+    zuTruemmer3(b, M || new THREE.Matrix4(), Math.max(1, Math.min(3, +r[1] || 1)), +r[2] || 0);
   };
 }
 
@@ -451,7 +885,7 @@ function zuStamm2(ctx, x, y, H, k) {
   poly(ctx, [[x - 3, y - H], [x, y - H - 5], [x + 3, y - H]], '#a8875e');
   box(ctx, x - 3, y - H * 0.62, 6, 1.5, 0, '#4a3420');
 }
-function zuPalisade2(ctx, mask) {
+function zuPalisade2(ctx, mask, dmg) {
   const L = [[0, -8, 21]];
   const arm = { 1: [[5.5, -8], [11, -8], [16, -8]], 4: [[-5.5, -8], [-11, -8], [-16, -8]], 8: [[0, -13.5], [0, -19], [0, -24]], 2: [[0, -2.5], [0, 3], [0, 8]] };
   for (const [bit, pts] of Object.entries(arm)) if (mask & +bit) for (const [x, y] of pts) L.push([x, y, 18 + ((x * 7 + y * 3) & 3)]);
@@ -460,11 +894,41 @@ function zuPalisade2(ctx, mask) {
   L.forEach(([x, y, H], k) => zuStamm2(ctx, x, y, H, k));
   // Querbalken der Ost-West-Arme
   for (const [bit, x0, x1] of [[1, 0, 16], [4, -16, 0]]) if (mask & bit) for (const yy of [-14, -22]) box(ctx, Math.min(x0, x1), -8 + yy + 8 - 2, 16, 2.5, 0, '#5e4128');
+  // beschädigt (seit 16.52): ein umgeknickter Pfahl und Splitter
+  if (dmg) {
+    box(ctx, -10, 1, 16, 4, 1.5, '#6f5132');
+    box(ctx, 8, 3, 5, 2, 1, '#a8875e');
+    box(ctx, -13, 4, 4, 1.5, 0.5, '#a8875e');
+  }
 }
-function zuWand2(ctx, mask, st) {
-  const C = st >= 3 ? { top: '#9aa1ac', face: '#646b75', line: 'rgba(40,44,50,0.55)', fug: 'rgba(40,44,50,0.45)' } : { top: '#cfc9bc', face: '#9d978a', line: 'rgba(70,66,58,0.5)', fug: 'rgba(80,74,64,0.45)' };
-  const H = st >= 3 ? 22 : 18;
-  const T = st >= 3 ? 12 : 10;
+// Farben der Steinstufen in 2D (wie ZU_STEIN)
+const ZU_STEIN2 = {
+  2: { top: '#cfc9bc', face: '#9d978a', line: 'rgba(70,66,58,0.5)', fug: 'rgba(80,74,64,0.45)' },
+  3: { top: '#9aa1ac', face: '#646b75', line: 'rgba(40,44,50,0.55)', fug: 'rgba(40,44,50,0.45)' },
+  4: { top: '#7f8793', face: '#50575f', line: 'rgba(24,27,32,0.6)', fug: 'rgba(24,27,32,0.5)' },
+  5: { top: '#eee7d4', face: '#c4bba4', line: 'rgba(96,86,64,0.5)', fug: 'rgba(110,98,74,0.4)' }
+};
+const zuFarbe2 = (st) => ZU_STEIN2[Math.max(2, Math.min(5, st))];
+// Risse und zwei Brocken (beschädigt, seit 16.52); cy: Höhe der Risse
+function zuRiss2(ctx, cy) {
+  ctx.strokeStyle = 'rgba(30,26,22,0.8)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-3, cy - 10);
+  ctx.lineTo(-1, cy - 5);
+  ctx.lineTo(-4, cy - 1);
+  ctx.lineTo(-2, cy + 3);
+  ctx.moveTo(4, cy - 7);
+  ctx.lineTo(2, cy - 3);
+  ctx.lineTo(5, cy + 1);
+  ctx.stroke();
+  box(ctx, 7, 2, 4, 3, 1, '#6a6258');
+  box(ctx, -11, 3, 3, 2.5, 1, '#7a7268');
+}
+function zuWand2(ctx, mask, st, dmg) {
+  const C = zuFarbe2(st);
+  const H = [0, 18, 18, 22, 24, 26][st];
+  const T = [0, 10, 10, 12, 13, 13][st];
   const h = T / 2;
   const teile = [];
   if (mask & 8) teile.push([-h, -24, T, 16 - h]);
@@ -493,8 +957,12 @@ function zuWand2(ctx, mask, st) {
       const cy = y + d / 2;
       box(ctx, cx - 3, cy - HH - 6, 6, 6, 0.5, C.top);
       box(ctx, cx - 3, cy - HH - 2, 6, 2, 0, C.face);
+      if (st >= 5) box(ctx, cx - 3, cy - HH - 6, 6, 1.5, 0, ZU_GOLD);
     }
+    // Bollwerk: Eisenband · Zitadelle: Goldleiste (seit 16.52)
+    if (st >= 4) box(ctx, x, fy + HH * (st >= 5 ? 0.18 : 0.6), w, st >= 5 ? 1.5 : 2, 0, st >= 5 ? ZU_GOLD : '#2e3137');
   }
+  if (dmg) zuRiss2(ctx, -8 - H * 0.35);
 }
 function zuSchutt2(ctx, st) {
   if (st === 1) {
@@ -503,7 +971,8 @@ function zuSchutt2(ctx, st) {
     box(ctx, 2, -14, 6, 8, 2, '#86643f');
     return;
   }
-  const c = st >= 3 ? ['#6f7682', '#596069', '#8d949f'] : ['#a39d90', '#8c867a', '#c3bdb0'];
+  const F = zuFarbe(st);
+  const c = [F.s, F.f, F.h];
   for (const [x, y, w, h, k] of [[-11, -8, 8, 6, 0], [-2, -11, 9, 7, 1], [6, -6, 7, 5, 2], [-5, -3, 8, 5, 1], [3, -2, 6, 4, 0]]) {
     box(ctx, x, y, w, h, 1.5, c[k]);
     box(ctx, x, y, w, 2, 1, c[2]);
@@ -512,8 +981,8 @@ function zuSchutt2(ctx, st) {
 function zuTor2(ctx, R) {
   const st = R.st;
   const holz = '#8a6240';
-  const C = st === 1 ? { top: '#a8875e', face: '#7b5a3a', line: 'rgba(60,40,24,0.6)' } : st >= 3 ? { top: '#9aa1ac', face: '#646b75', line: 'rgba(40,44,50,0.55)' } : { top: '#cfc9bc', face: '#9d978a', line: 'rgba(70,66,58,0.5)' };
-  const H = st >= 3 ? 26 : 22;
+  const C = st === 1 ? { top: '#a8875e', face: '#7b5a3a', line: 'rgba(60,40,24,0.6)' } : zuFarbe2(st);
+  const H = st >= 4 ? 28 : st >= 3 ? 26 : 22;
   if (R.kap) {
     zuSchutt2(ctx, st);
     box(ctx, -10, -3, 20, 4, 1, darker(holz, 0.1));
@@ -552,18 +1021,138 @@ function zuTor2(ctx, R) {
     box(ctx, -2, -18 - (H - 6) + 20, 4, H - 6, 0, darker(st >= 3 ? '#4f555e' : holz, 0.15));
     zuKlotz2(ctx, -6, 2, 12, 6, H, C);
   }
+  if (R.dmg) zuRiss2(ctx, -8 - H * 0.3);
+}
+// Wachturm in 2D (seit 16.52; Ursprung am Fuß, Kachelmitte bei (0, -8))
+function zuTurm2(ctx, R) {
+  const st = R.st;
+  if (R.kap) {
+    zuSchutt2(ctx, st);
+    if (st === 1) for (const x of [-9, 6]) box(ctx, x, -14, 4, 7, 1, '#6f5132');
+    else zuKlotz2(ctx, -10, -15, 20, 12, 7, zuFarbe2(st));
+    return;
+  }
+  const H = [0, 40, 44, 48, 50, 56][st];
+  const top = -8 - H;
+  if (st === 1) {
+    const holz = '#7b5a3a';
+    for (const x of [-11, 7]) box(ctx, x, -15 - H, 4, H, 1.5, '#6f5132');
+    ctx.strokeStyle = '#5e4128';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-9, -3);
+    ctx.lineTo(9, -1 - H * 0.5);
+    ctx.moveTo(9, -3);
+    ctx.lineTo(-9, -1 - H * 0.5);
+    ctx.moveTo(-9, -1 - H * 0.5);
+    ctx.lineTo(9, -1 - H + 2);
+    ctx.moveTo(9, -1 - H * 0.5);
+    ctx.lineTo(-9, -1 - H + 2);
+    ctx.stroke();
+    for (const x of [-11, 7]) {
+      box(ctx, x, -1 - H, 4, H, 1.5, holz);
+      box(ctx, x, -1 - H, 1.5, H, 0, lighter(holz, 0.12));
+    }
+    box(ctx, -13, top - 9, 26, 16, 0, '#a07850');
+    box(ctx, -13, top + 7, 26, 3, 0, '#6f5132');
+    box(ctx, -13, top - 1, 26, 2, 0, '#5e4128');
+    for (const x of [-13, -1, 11]) box(ctx, x, top - 1, 2, 8, 0, '#5e4128');
+    for (const x of [-12, 10]) box(ctx, x, top - 14, 2, 14, 0, '#5e4128');
+    poly(ctx, [[-16, top - 12], [0, top - 36], [16, top - 12]], '#7a4a30');
+    poly(ctx, [[-16, top - 12], [0, top - 36], [0, top - 12]], lighter('#7a4a30', 0.1));
+    box(ctx, -16, top - 13, 32, 2, 0, '#5a3420');
+  } else {
+    const C = zuFarbe2(st);
+    zuKlotz2(ctx, -11, -15, 22, 14, H, C);
+    ctx.strokeStyle = C.fug;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let k = 1; k < 4; k++) {
+      const y = -1 - (H * k) / 4;
+      ctx.moveTo(-10, y);
+      ctx.lineTo(10, y);
+    }
+    ctx.stroke();
+    box(ctx, -3, -11, 6, 10, 2, '#3a2a1a');
+    if (st < 4) box(ctx, -1, -1 - H * 0.72, 2, 7, 0.5, '#1c1a18');
+    if (st >= 4) {
+      box(ctx, -11, -1 - H * 0.3, 22, 2, 0, st >= 5 ? ZU_GOLD : '#2e3137');
+      box(ctx, -4, -1 - H * 0.74, 8, 13, 0, st >= 5 ? '#2c4f8e' : '#6a1f24');
+      box(ctx, -4, -1 - H * 0.74, 8, 1.5, 0, ZU_GOLD);
+      box(ctx, -1.5, -1 - H * 0.74 + 5, 3, 3, 0.5, ZU_GOLD);
+    }
+    if (st === 2) {
+      zuKlotz2(ctx, -13, -17 - H, 26, 18, 6, C);
+      for (const x of [-12, 10]) box(ctx, x, top - 16, 2, 12, 0, '#6f5132');
+      poly(ctx, [[-15, top - 14], [0, top - 38], [15, top - 14]], '#8a4a32');
+      poly(ctx, [[-15, top - 14], [0, top - 38], [0, top - 14]], lighter('#8a4a32', 0.1));
+    } else {
+      zuKlotz2(ctx, -13, -17 - H, 26, 18, 8, C);
+      for (const x of [-13, -3.5, 6]) {
+        box(ctx, x, 1 - H - 14, 7, 6, 0.5, C.top);
+        if (st >= 5) box(ctx, x, 1 - H - 14, 7, 1.5, 0, ZU_GOLD);
+      }
+      if (st === 3) {
+        box(ctx, 9, top - 34, 1.5, 26, 0, '#5e4128');
+        poly(ctx, [[10.5, top - 34], [22, top - 30], [10.5, top - 26]], '#b8402a');
+      } else if (st === 4) {
+        for (const x of [-12, 10]) box(ctx, x, top - 20, 2, 12, 0, '#2e3137');
+        poly(ctx, [[-16, top - 18], [0, top - 42], [16, top - 18]], '#3d434e');
+        poly(ctx, [[-16, top - 18], [0, top - 42], [0, top - 18]], lighter('#3d434e', 0.1));
+      } else {
+        box(ctx, -5, top - 16, 10, 5, 2, '#3a3530');
+        dot(ctx, 0, top - 19, 4, 4, '#ffb347');
+        dot(ctx, 0, top - 20, 2, 2, '#fff0b0');
+        box(ctx, -11, top - 30, 1.5, 22, 0, ZU_GOLD);
+        poly(ctx, [[-9.5, top - 30], [0, top - 27], [-9.5, top - 24]], '#2c4f8e');
+      }
+    }
+  }
+  if (R.dmg) zuRiss2(ctx, -8 - H * 0.45);
+}
+// Trümmer vor dem Haus in 2D (seit 16.52)
+function zuTruemmer2(ctx, stufe, k) {
+  const holz = ['#7b5a3a', '#6f5132', '#5e4128', '#3a2a1e'];
+  const n = stufe === 1 ? 3 : stufe === 2 ? 5 : 8;
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2.4 + k * 1.3) % 6.28;
+    const x = Math.cos(a) * (4 + (i % 3) * 4);
+    const y = -6 + Math.sin(a) * (2 + (i % 3) * 2);
+    if (i % 3 === 2) box(ctx, x - 3, y - 2, 6, 3, 1, i % 2 ? '#9a4a32' : '#7e3a28');
+    else box(ctx, x - 7, y - 2, 14 - (i % 3) * 3, 3, 1, holz[i % (stufe === 3 ? 4 : 3)]);
+  }
+  if (stufe >= 2) {
+    for (const [x, y, w] of [[-10, -9, 6], [4, -10, 5], [-3, -12, 5]]) {
+      box(ctx, x, y, w, w - 1, 1.5, '#8c867a');
+      box(ctx, x, y, w, 1.5, 1, '#a39d90');
+    }
+  }
+  if (stufe === 3) {
+    ctx.save();
+    ctx.translate(2, -6);
+    ctx.rotate(-0.9);
+    box(ctx, -2, -22, 4, 22, 1, '#3a2a1e');
+    ctx.restore();
+  }
 }
 if (typeof PROP_ART !== 'undefined') {
   PROP_ART.zhmauer = (ctx, pr) => {
     const R = zuRoof(pr && pr.roof);
     if (R.kap) zuSchutt2(ctx, R.st);
-    else if (R.st === 1) zuPalisade2(ctx, R.mask);
-    else zuWand2(ctx, R.mask, R.st);
+    else if (R.st === 1) zuPalisade2(ctx, R.mask, R.dmg);
+    else zuWand2(ctx, R.mask, R.st, R.dmg);
   };
   PROP_ART.zhtor = (ctx, pr) => zuTor2(ctx, zuRoof(pr && pr.roof));
+  PROP_ART.zhturm = (ctx, pr) => zuTurm2(ctx, zuRoof(pr && pr.roof));
+  PROP_ART.zhtruemmer = (ctx, pr) => {
+    const r = String((pr && pr.roof) || 'h10');
+    zuTruemmer2(ctx, Math.max(1, Math.min(3, +r[1] || 1)), +r[2] || 0);
+  };
   if (typeof PROP_BOUNDS !== 'undefined') {
     PROP_BOUNDS.zhmauer = { x: -20, y: -60, w: 40, h: 72 };
     PROP_BOUNDS.zhtor = { x: -22, y: -64, w: 44, h: 76 };
+    PROP_BOUNDS.zhturm = { x: -24, y: -108, w: 48, h: 120 };
+    PROP_BOUNDS.zhtruemmer = { x: -26, y: -34, w: 52, h: 44 };
   }
 }
 
@@ -571,8 +1160,13 @@ if (typeof PROP_ART !== 'undefined') {
 // Mauer: drücken und ziehen legt einen Mauerzug (waagerecht und senkrecht verbunden), losgelassen wird gebaut, so weit das
 // Gold reicht. Tor: tippen macht aus Mauer ein Tor (oder setzt eines auf eine freie Kachel), auf einem Tor wieder Mauer.
 // Abreißen: tippen oder darüberziehen, die Hälfte des Preises kommt zurück.
-const ZUB = { zug: null };
+// Turm (seit 16.52): auf eine freie Kachel tippen baut, einen Turm antippen wählt ihn (Verbessern), ziehen versetzt ihn
+const ZUB = { zug: null, wahl: null };
 const zuWerte = (st, t) => (t ? ZU.tor.preis : zuStufe(st).preis);
+const zuTurmMax = (p) => ZU.turm.max[Math.max(1, Math.min(ZU.turm.max.length, typeof zhWs === 'function' ? zhWs(p) : 1)) - 1];
+const zuTurmWert = (st) => ZU.turm.stufen.slice(0, st).reduce((a, T) => a + T.preis, 0);
+const zuAnteil = (h) => (h == null ? 1 : h / 100);
+const zuTurmAt = (Z, x, y) => (Z.turm || []).findIndex(([a, b]) => a === x && b === y);
 function zuZaehlen(m) {
   let tore = 0;
   for (const e of m) if (e[2]) tore++;
@@ -585,20 +1179,44 @@ function zuBauHud(p) {
   const S = zuStufe(st);
   const N = ZU.stufen[st];
   const z = zuZaehlen(Z.mauer || []);
+  const nt = (Z.turm || []).length;
+  const tmax = zuTurmMax(p);
   const wz = ZHB.werkzeug;
   const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
-  const auf = N ? (ws >= N.ws ? `<button type="button" data-zu="aus"${p.gold >= N.auf ? '' : ' disabled'}>${zhEsc(N.name)} · ${zhGold(N.auf)} Gold</button>`
-    : `<small class="zb-klein">${zhEsc(N.name)} ab Wohnstufe ${N.ws}</small>`) : '';
+  // seit 16.52 „Verbessern“ mit dem Namen der nächsten Stufe (fünf Stufen)
+  const auf = N ? (ws >= N.ws ? `<button type="button" data-zu="aus"${p.gold >= N.auf ? '' : ' disabled'}>Verbessern: ${zhEsc(N.name)} · ${zhGold(N.auf)} Gold</button>`
+    : `<small class="zb-klein">${zhEsc(N.name)} ab Wohnstufe ${N.ws}</small>`) : `<small class="zb-klein">Höchste Stufe: ${zhEsc(S.name)}</small>`;
   const knopf = (id, t) => `<button type="button" data-zu="${id}" class="${wz === id ? 'zu-an' : ''}">${t}</button>`;
-  const oben = `<div class="zh-b zu-wz">${knopf('ziehen', 'Verschieben')}${knopf('mauer', 'Mauer')}${knopf('tor', 'Tor')}${knopf('abriss', 'Abreißen')}</div>`;
+  const oben = `<div class="zh-b zu-wz">${knopf('ziehen', 'Verschieben')}${knopf('mauer', 'Mauer')}${knopf('tor', 'Tor')}${knopf('turm', 'Turm')}${knopf('abriss', 'Abreißen')}</div>`;
+  // gewählter Turm: Stufe, Reichweite und Verbessern
+  const wi = ZUB.wahl ? (Z.turm || []).findIndex(([x, y]) => x + ',' + y === ZUB.wahl) : -1;
+  if (wi < 0) ZUB.wahl = null;
+  const TW = wi >= 0 ? Z.turm[wi] : null;
+  const TN = TW ? ZU.turm.stufen[TW[2]] : null;
   let zeile = '';
+  let tk = '';
   const zug = ZUB.zug;
   if (wz === 'mauer') zeile = zug ? `${zug.ok.length} Stück · ${zhGold(zug.ok.length * S.preis)} Gold` : `${zhEsc(S.name)} · ${S.preis} Gold je Stück · ziehen zum Bauen`;
   else if (wz === 'tor') zeile = `Tor · ${zhGold(ZU.tor.preis)} Gold · auf eine Mauer tippen (Plünderer kommen nicht durch, du schon)`;
-  else if (wz === 'abriss') zeile = 'Mauer oder Tor antippen · die Hälfte kommt zurück';
-  const unten = wz === 'ziehen' ? '' : `<div class="zh-l zu-klein">Mauern ${z.mauer}/${ZU.max} · Tore ${z.tore}/${ZU.maxTore}</div>` + (auf ? `<div class="zh-b">${auf}</div>` : '');
+  else if (wz === 'abriss') zeile = 'Mauer, Tor oder Turm antippen · die Hälfte kommt zurück (bei Schaden weniger)';
+  else if (wz === 'turm') {
+    if (TW) {
+      const T = ZU.turm.stufen[TW[2] - 1];
+      zeile = `${zhEsc(T.name)} (Stufe ${TW[2]}) · ${T.reich} Kacheln weit${TW[3] != null ? ` · ${TW[3]} % heil` : ''} · ziehen zum Versetzen`;
+      tk = !TN ? '<small class="zb-klein">Höchste Stufe</small>' : ws >= TN.ws ? `<button type="button" data-zu="turmauf"${p.gold >= TN.preis ? '' : ' disabled'}>Verbessern: ${zhEsc(TN.name)} · ${zhGold(TN.preis)} Gold</button>`
+        : `<small class="zb-klein">${zhEsc(TN.name)} ab Wohnstufe ${TN.ws}</small>`;
+    } else if (nt >= tmax) zeile = `Höchstens ${tmax} Türme bei Wohnstufe ${ws} · einen Turm antippen zum Verbessern`;
+    else zeile = `Wachturm · ${zhGold(ZU.turm.stufen[0].preis)} Gold · auf eine freie Kachel tippen · schießt über Mauern`;
+  }
+  // Reparieren (seit 16.52): auch im Bauen-Modus
+  const SD = zuSchaden(p);
+  const rep = SD.summe ? `<button type="button" data-zu="rep">Reparieren · ${zhGold(SD.summe)} Gold</button>` : '';
+  const unten = wz === 'ziehen' ? (rep ? `<div class="zh-b">${rep}</div>` : '')
+    : `<div class="zh-l zu-klein">Mauern ${z.mauer}/${ZU.max} · Tore ${z.tore}/${ZU.maxTore} · Türme ${nt}/${tmax}</div>` +
+      ((wz === 'turm' ? tk : auf) || rep ? `<div class="zh-b">${wz === 'turm' ? tk : auf}${rep}</div>` : '');
   return {
-    key: [wz, st, z.mauer, z.tore, zug ? zug.ok.length + ':' + zug.bad : '', N && p.gold >= N.auf ? 1 : 0, ws].join(','),
+    key: [wz, st, z.mauer, z.tore, nt, tmax, zug ? zug.ok.length + ':' + zug.bad : '', N && p.gold >= N.auf ? 1 : 0, ws, TW ? TW.join(':') : '',
+      TN && p.gold >= TN.preis ? 1 : 0, SD.summe].join(','),
     oben, unten, zeile, ohneBeet: wz !== 'ziehen'
   };
 }
@@ -606,6 +1224,7 @@ function zuWerkzeug(wz) {
   if (!ZHB.an || ZHB.griff) return;
   ZHB.werkzeug = wz;
   ZUB.zug = null;
+  ZUB.wahl = null;
   zh.key = '';
   if (renderer && renderer.canvas) renderer.canvas.style.cursor = wz === 'ziehen' ? '' : 'crosshair';
   zbGitterMalen();
@@ -657,9 +1276,11 @@ function zuDown(e) {
   e.preventDefault();
   e.stopImmediatePropagation();
   try { renderer.canvas.setPointerCapture(e.pointerId); } catch (err) { /* Finger schon weg */ }
-  ZUB.zug = { id: e.pointerId, last: t, ok: [], nein: [], bad: 0, seen: new Set(), wz: ZHB.werkzeug };
+  ZUB.zug = { id: e.pointerId, last: t, ok: [], nein: [], bad: 0, seen: new Set(), wz: ZHB.werkzeug, von: null };
   if (ZHB.werkzeug === 'mauer') zuZugPlus(t[0], t[1]);
   else ZUB.zug.ok.push(t);
+  // Turm: auf einem Turm gedrückt wird er gewählt bzw. versetzt
+  if (ZHB.werkzeug === 'turm' && zuTurmAt(zhState(game.player), t[0], t[1]) >= 0) ZUB.zug.von = t;
   zh.key = '';
   zbGitterMalen();
 }
@@ -676,7 +1297,8 @@ function zuMove(e) {
     for (const [x, y] of neu) zuZugPlus(x, y);
   } else if (zug.wz === 'abriss') {
     for (const [x, y] of neu) if (!zug.ok.some(([a, b]) => a === x && b === y)) zug.ok.push([x, y]);
-  } else return;
+  } else if (zug.wz === 'turm' && zug.von) zug.ok = [t];
+  else return;
   zh.key = '';
   zbGitterMalen();
 }
@@ -690,19 +1312,20 @@ function zuUp(e) {
     if (zug.wz === 'mauer') zuMauernBauen(zug.ok);
     else if (zug.wz === 'tor') zuTorSetzen(zug.ok[0]);
     else if (zug.wz === 'abriss') zuAbreissen(zug.ok);
+    else if (zug.wz === 'turm') zuTurmTippen(zug);
   }
   zh.key = '';
   zbGitterMalen();
 }
-function zuNeuStellen() {
-  const s = ZHB.s;
+function zuNeuStellen(s = ZHB.s) {
   if (typeof zuAnwenden === 'function') zuAnwenden(s);
+  zh.key = '';
   zh.showKey = '';
   zhShowUpdate();
   if (typeof saveGame === 'function') saveGame();
 }
-function zuFunken(ox, oy, farben, n = 10) {
-  const R = zhRect(ZHB.s);
+function zuFunken(ox, oy, farben, n = 10, s = ZHB.s) {
+  const R = zhRect(s);
   if (typeof particles === 'function') particles((R.cx + ox + 0.5) * TILE, (R.cy + oy + 0.6) * TILE, { count: n, color: farben, angle: -Math.PI / 2, spread: 2.6, speed: [16, 46], life: [0.35, 0.8], size: [1.4, 2.8], drag: 1.8, jitter: 12 });
 }
 function zuMauernBauen(liste) {
@@ -733,16 +1356,17 @@ function zuTorSetzen(t) {
   const i = (Z.mauer || []).findIndex(([a, b]) => a === x && b === y);
   const z = zuZaehlen(Z.mauer || []);
   if (i >= 0 && Z.mauer[i][2]) {
-    // Tor wieder zu Mauer (die Hälfte des Torpreises zurück)
-    Z.mauer[i] = [x, y, 0];
+    // Tor wieder zu Mauer (die Hälfte des Torpreises zurück; der Schaden bleibt)
+    Z.mauer[i] = zuMitH([x, y, 0], Z.mauer[i][3]);
     p.gold += Math.round(ZU.tor.preis * ZU.rueck);
     zhMsg('Das Tor ist wieder eine Mauer.');
   } else {
     if (z.tore >= ZU.maxTore) return zhMsg(`Höchstens ${ZU.maxTore} Tore je Tal.`);
     if (p.gold < ZU.tor.preis) return zhMsg(`Zu wenig Gold – ein Tor kostet ${zhGold(ZU.tor.preis)} Gold.`);
-    if (i < 0 && !zuKachelOk(ZHB.s, x, y)) return zhMsg('Hier kann kein Tor stehen.');
+    const B = zuBelegt(ZHB.s);
+    if (i < 0 && ((B && B.has(x + ',' + y)) || !zuKachelOk(ZHB.s, x, y))) return zhMsg('Hier kann kein Tor stehen.');
     p.gold -= ZU.tor.preis;
-    if (i >= 0) Z.mauer[i] = [x, y, 1];
+    if (i >= 0) Z.mauer[i] = zuMitH([x, y, 1], Z.mauer[i][3]);
     else Z.mauer.push([x, y, 1]);
     zhMsg('Tor gebaut · du und deine Gäste gehen hindurch, Plünderer nicht.');
   }
@@ -756,16 +1380,25 @@ function zuAbreissen(liste) {
   const weg = new Set(liste.map(([x, y]) => x + ',' + y));
   let geld = 0;
   let n = 0;
-  Z.mauer = (Z.mauer || []).filter(([x, y, t]) => {
+  // zurück kommt die Hälfte – bei beschädigten Stücken entsprechend weniger, für Schutt nichts (seit 16.52)
+  Z.mauer = (Z.mauer || []).filter(([x, y, t, h]) => {
     if (!weg.has(x + ',' + y)) return true;
-    geld += Math.round(zuWerte(Z.ms || 1, t) * ZU.rueck);
+    geld += Math.round(zuWerte(Z.ms || 1, t) * ZU.rueck * zuAnteil(h));
     n++;
     zuFunken(x, y, ['#8e8270', '#6a5a48', '#c8b896'], 8);
     return false;
   });
+  Z.turm = (Z.turm || []).filter(([x, y, st, h]) => {
+    if (!weg.has(x + ',' + y)) return true;
+    geld += Math.round(zuTurmWert(st) * ZU.rueck * zuAnteil(h));
+    n++;
+    if (ZUB.wahl === x + ',' + y) ZUB.wahl = null;
+    zuFunken(x, y, ['#8e8270', '#6a5a48', '#c8b896'], 14);
+    return false;
+  });
   if (!n) return;
   p.gold += geld;
-  if (typeof addText === 'function') addText(p.x + 12, p.y - 44, '+' + zhGold(geld) + ' Gold', 'gold');
+  if (geld && typeof addText === 'function') addText(p.x + 12, p.y - 44, '+' + zhGold(geld) + ' Gold', 'gold');
   if (typeof anTon === 'function') anTon('schwung_leicht', { vol: 0.25 }, 'item');
   zuNeuStellen();
 }
@@ -785,6 +1418,156 @@ function zuAusbauen() {
   zh.key = '';
   zuNeuStellen();
 }
+
+// --- Türme bauen, wählen, versetzen, verbessern (seit 16.52) ---------------------------------------------------------------
+function zuTurmFrei(s, x, y) {
+  const B = zuBelegt(s);
+  return !(B && B.has(x + ',' + y)) && zuKachelOk(s, x, y);
+}
+function zuTurmTippen(zug) {
+  const t = zug.ok[0];
+  if (!t) return;
+  if (zug.von) {
+    if (zug.von[0] === t[0] && zug.von[1] === t[1]) {
+      ZUB.wahl = t[0] + ',' + t[1];
+      return;
+    }
+    return zuTurmVersetzen(zug.von, t);
+  }
+  zuTurmBauen(t[0], t[1]);
+}
+function zuTurmBauen(x, y) {
+  const p = game.player;
+  const Z = zhState(p);
+  const T = ZU.turm.stufen[0];
+  const max = zuTurmMax(p);
+  if ((Z.turm || []).length >= max) return zhMsg(`Höchstens ${max} Türme bei deiner Wohnstufe${max < ZU.turm.max[ZU.turm.max.length - 1] ? ' – mit der nächsten Wohnstufe mehr' : ''}.`);
+  if (p.gold < T.preis) return zhMsg(`Zu wenig Gold – ein ${T.name} kostet ${zhGold(T.preis)} Gold.`);
+  if (!zuTurmFrei(ZHB.s, x, y)) return zhMsg('Hier kann kein Turm stehen.');
+  p.gold -= T.preis;
+  Z.turm = (Z.turm || []).concat([[x, y, 1]]);
+  ZUB.wahl = x + ',' + y;
+  zuFunken(x, y, ['#c8b896', '#8e8270', '#fff2d0'], 14);
+  if (typeof anTon === 'function') anTon('amboss', { vol: 0.3, clip: 0 }, 'item');
+  zhMsg(`${T.name} gebaut · schießt auf Plünderer bis ${T.reich} Kacheln weit, auch über Mauern.`);
+  zuNeuStellen();
+}
+function zuTurmVersetzen(von, nach) {
+  const Z = zhState(game.player);
+  const i = zuTurmAt(Z, von[0], von[1]);
+  if (i < 0) return;
+  if (!zuTurmFrei(ZHB.s, nach[0], nach[1])) return zhMsg('Dort kann der Turm nicht stehen.');
+  Z.turm[i] = [nach[0], nach[1]].concat(Z.turm[i].slice(2));
+  ZUB.wahl = nach[0] + ',' + nach[1];
+  zuFunken(nach[0], nach[1], ['#c8b896', '#8e8270', '#fff2d0'], 10);
+  if (typeof anTon === 'function') anTon('block', { vol: 0.3 }, 'item');
+  zuNeuStellen();
+}
+function zuTurmAusbauen() {
+  const p = game.player;
+  const Z = zhState(p);
+  const i = ZUB.wahl ? (Z.turm || []).findIndex(([x, y]) => x + ',' + y === ZUB.wahl) : -1;
+  if (i < 0) return zhMsg('Erst einen Turm antippen.');
+  const e = Z.turm[i];
+  const N = ZU.turm.stufen[e[2]];
+  if (!N) return zhMsg('Der Turm hat schon die höchste Stufe.');
+  const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
+  if (ws < N.ws) return zhMsg(`${N.name} gibt es ab Wohnstufe ${N.ws}.`);
+  if (p.gold < N.preis) return zhMsg(`Zu wenig Gold – ${N.name} kostet ${zhGold(N.preis)} Gold.`);
+  p.gold -= N.preis;
+  // der Ausbau macht den Turm auch wieder heil
+  Z.turm[i] = [e[0], e[1], e[2] + 1];
+  zuFunken(e[0], e[1], ['#d8d2c4', '#ffd27a', '#fff2d0'], 16);
+  zuBanner('Turm verbessert', `${N.name} · ${N.reich} Kacheln weit · ${N.hp} Treffer`);
+  if (typeof anTon === 'function') anTon('stufe', { vol: 0.35 }, 'item');
+  zuNeuStellen();
+}
+
+// --- Schaden und Reparatur (seit 16.52) ----------------------------------------------------------------------------------
+// Was ist kaputt und was kostet es? Reihenfolge: Haus, Türme, dann eingeschlagene vor beschädigten Mauern und Toren
+function zuSchaden(p) {
+  const Z = zhState(p);
+  const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
+  const S = zuStufe(Z.ms || 1);
+  const L = [];
+  const haus = Number.isInteger(Z.hausHp) ? Z.hausHp : 100;
+  if (haus < 100) {
+    const je = Math.max(ZU.rep.haus[0], Math.round((p.level || 1) * ZU.rep.haus[1])) + ZU.rep.haus[2] * ws;
+    L.push({ art: 'haus', fehlt: 100 - haus, je, kosten: (100 - haus) * je });
+  }
+  let kaputt = 0;
+  let angeschlagen = 0;
+  const zaehl = (h) => { if (h === 0) kaputt++; else angeschlagen++; };
+  (Z.turm || []).forEach((e, i) => {
+    if (e[3] == null) return;
+    zaehl(e[3]);
+    L.push({ art: 'turm', i, h: e[3], kosten: Math.max(1, Math.ceil((ZU.rep.turm * e[2] * (100 - e[3])) / 100)) });
+  });
+  const m = [];
+  (Z.mauer || []).forEach((e, i) => {
+    if (e[3] == null) return;
+    zaehl(e[3]);
+    const wert = e[2] ? ZU.tor.preis * ZU.rep.tor : S.preis * ZU.rep.mauer;
+    m.push({ art: e[2] ? 'tor' : 'mauer', i, h: e[3], kosten: Math.max(1, Math.ceil((wert * (100 - e[3])) / 100)) });
+  });
+  m.sort((a, b) => a.h - b.h);
+  const liste = L.concat(m);
+  return { liste, summe: liste.reduce((a, e) => a + e.kosten, 0), haus, kaputt, angeschlagen };
+}
+function zuSchadenText(SD) {
+  const t = [];
+  if (SD.haus < 100) t.push(SD.haus <= 0 ? 'Haus zerstört' : `Haus ${SD.haus} %`);
+  if (SD.kaputt) t.push(`${SD.kaputt} eingeschlagen`);
+  if (SD.angeschlagen) t.push(`${SD.angeschlagen} beschädigt`);
+  return t.join(', ');
+}
+function zuHausFunken(s) {
+  const H = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
+  if (!H || typeof particles !== 'function') return;
+  for (const f of [0.2, 0.5, 0.8]) particles((H.x + f * H.w) * TILE, (H.y + H.h + 0.6) * TILE, { count: 8, color: ['#e8dcc0', '#c8b896', '#fff2d0', '#a07850'], angle: -Math.PI / 2, spread: 2.4, speed: [20, 60], life: [0.4, 0.9], size: [1.6, 3], drag: 1.8, jitter: 16 });
+}
+// repariert, so weit das Gold reicht (das Haus auch in Prozent-Schritten)
+function zuReparieren() {
+  const p = game.player;
+  if (!p) return;
+  if (ZUL) return zhMsg('Repariert wird nach dem Überfall.');
+  const s = zhSlotOf(p.name);
+  const Z = zhState(p);
+  const SD = zuSchaden(p);
+  if (!SD.liste.length) return zhMsg('Alles ist heil.');
+  let bezahlt = 0;
+  let n = 0;
+  let offen = 0;
+  for (const e of SD.liste) {
+    if (e.art === 'haus') {
+      const k = Math.min(e.fehlt, Math.floor(p.gold / e.je));
+      if (k < e.fehlt) offen++;
+      if (k <= 0) continue;
+      p.gold -= k * e.je;
+      bezahlt += k * e.je;
+      n++;
+      if (SD.haus + k >= 100) delete Z.hausHp;
+      else Z.hausHp = SD.haus + k;
+      zuHausFunken(s);
+      continue;
+    }
+    if (p.gold < e.kosten) {
+      offen++;
+      continue;
+    }
+    p.gold -= e.kosten;
+    bezahlt += e.kosten;
+    n++;
+    const E = (e.art === 'turm' ? Z.turm : Z.mauer)[e.i];
+    E.length = 3;
+    zuFunken(E[0], E[1], ['#e8dcc0', '#c8b896', '#fff2d0'], 6, s);
+  }
+  if (!n) return zhMsg(`Zu wenig Gold – die Reparatur kostet ${zhGold(SD.summe)} Gold.`);
+  if (typeof addText === 'function') addText(p.x + 12, p.y - 44, '−' + zhGold(bezahlt) + ' Gold', 'gold');
+  if (typeof anTon === 'function') anTon('amboss', { vol: 0.4, clip: 1 }, 'item');
+  zhMsg(offen ? `Repariert für ${zhGold(bezahlt)} Gold – für den Rest reicht das Gold nicht.` : `Alles repariert · ${zhGold(bezahlt)} Gold.`);
+  zuNeuStellen(s);
+}
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', (e) => { try { zuDown(e); } catch (err) { console.warn('Mauern:', err); } }, true);
   window.addEventListener('pointermove', (e) => { try { zuMove(e); } catch (err) { console.warn('Mauern:', err); } }, true);
@@ -795,8 +1578,11 @@ if (typeof window !== 'undefined') {
     const b = e.target && e.target.closest ? e.target.closest('#zhHud [data-zu]') : null;
     if (!b) return;
     e.stopPropagation();
-    if (b.dataset.zu === 'aus') zuAusbauen();
-    else zuWerkzeug(b.dataset.zu);
+    const id = b.dataset.zu;
+    if (id === 'aus') zuAusbauen();
+    else if (id === 'rep') zuReparieren();
+    else if (id === 'turmauf') zuTurmAusbauen();
+    else zuWerkzeug(id);
   }, true);
 }
 // Raster: Mauern (blaugrau), Tore (orange), der Zug (grün/rot) und beim Abreißen die gewählten Stücke (rot)
@@ -805,7 +1591,7 @@ function zuGitterMalen(g, R, K) {
   const Z = zhState(game.player);
   const zug = ZUB.zug;
   const wz = ZHB.werkzeug;
-  if (wz === 'mauer' || wz === 'tor') {
+  if (wz === 'mauer' || wz === 'tor' || wz === 'turm') {
     // Wege: dort dürfen Mauern auch stehen (das Raster der Stücke lässt sie frei)
     for (let y = 0; y < R.h; y++) {
       for (let x = 0; x < R.w; x++) {
@@ -823,15 +1609,41 @@ function zuGitterMalen(g, R, K) {
     }
   }
   const abr = zug && zug.wz === 'abriss' ? new Set(zug.ok.map(([a, b]) => a + ',' + b)) : null;
-  for (const [ox, oy, t] of Z.mauer || []) {
+  for (const [ox, oy, t, h] of Z.mauer || []) {
     const x = (ox + R.cx - R.x) * K;
     const y = (oy + R.cy - R.y) * K;
     const rot = abr && abr.has(ox + ',' + oy);
-    g.fillStyle = rot ? 'rgba(240,70,60,0.6)' : t ? 'rgba(255,160,60,0.55)' : 'rgba(150,170,200,0.5)';
+    // eingeschlagen (Schutt, seit 16.52): braun mit hellrotem Rand
+    const weg = h === 0;
+    g.fillStyle = rot ? 'rgba(240,70,60,0.6)' : weg ? 'rgba(120,96,80,0.55)' : t ? 'rgba(255,160,60,0.55)' : 'rgba(150,170,200,0.5)';
     g.fillRect(x + 1, y + 1, K - 2, K - 2);
-    g.strokeStyle = rot ? 'rgba(255,190,180,1)' : t ? 'rgba(255,214,150,0.95)' : 'rgba(210,222,240,0.9)';
+    g.strokeStyle = rot ? 'rgba(255,190,180,1)' : weg ? 'rgba(255,150,120,0.95)' : t ? 'rgba(255,214,150,0.95)' : 'rgba(210,222,240,0.9)';
     g.lineWidth = 1.5;
     g.strokeRect(x + 1.5, y + 1.5, K - 3, K - 3);
+  }
+  // Türme (seit 16.52): violett, der gewählte golden; beim Versetzen das Ziel grün oder rot
+  for (const [ox, oy, , h] of Z.turm || []) {
+    const k = ox + ',' + oy;
+    const x = (ox + R.cx - R.x) * K;
+    const y = (oy + R.cy - R.y) * K;
+    const rot = abr && abr.has(k);
+    const wahl = ZUB.wahl === k || !!(zug && zug.von && zug.von[0] === ox && zug.von[1] === oy);
+    g.fillStyle = rot ? 'rgba(240,70,60,0.6)' : wahl ? 'rgba(255,215,90,0.6)' : h === 0 ? 'rgba(120,96,80,0.55)' : 'rgba(176,124,226,0.55)';
+    g.fillRect(x + 1, y + 1, K - 2, K - 2);
+    g.strokeStyle = rot ? 'rgba(255,190,180,1)' : wahl ? 'rgba(255,240,180,1)' : 'rgba(225,200,255,0.95)';
+    g.lineWidth = wahl ? 2.5 : 1.5;
+    g.strokeRect(x + 1.5, y + 1.5, K - 3, K - 3);
+  }
+  if (zug && zug.wz === 'turm' && zug.von && zug.ok[0] && (zug.ok[0][0] !== zug.von[0] || zug.ok[0][1] !== zug.von[1])) {
+    const [ox, oy] = zug.ok[0];
+    const ok = zuTurmFrei(s, ox, oy);
+    const x = (ox + R.cx - R.x) * K;
+    const y = (oy + R.cy - R.y) * K;
+    g.fillStyle = ok ? 'rgba(70,225,110,0.6)' : 'rgba(240,70,60,0.5)';
+    g.fillRect(x, y, K, K);
+    g.strokeStyle = ok ? 'rgba(190,255,205,1)' : 'rgba(255,185,175,1)';
+    g.lineWidth = 2;
+    g.strokeRect(x + 1, y + 1, K - 2, K - 2);
   }
   if (zug && zug.wz === 'mauer') {
     for (const [list, ok] of [[zug.ok, true], [zug.nein, false]]) {
@@ -877,7 +1689,9 @@ function zuChat(t) {
 }
 const zuRichtungName = { S: 'Süden', W: 'Westen', E: 'Osten', N: 'Norden' };
 function zuStarten(p, Z, s) {
-  const d = { s, n: Z.welle || 1, l: p.level, m: Z.mauer || [], ms: Z.ms || 1, b: zuBeeteListe(s, Z), g: zh.gaeste ? [...zh.gaeste.keys()].slice(0, 8) : [] };
+  // seit 16.52 mit Türmen (tu), dem Leben des Hauses (hh) und der Wohnstufe (ws, für die Treffer des Hauses)
+  const d = { s, n: Z.welle || 1, l: p.level, m: Z.mauer || [], ms: Z.ms || 1, b: zuBeeteListe(s, Z), g: zh.gaeste ? [...zh.gaeste.keys()].slice(0, 8) : [],
+    tu: Z.turm || [], hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100, ws: typeof zhWs === 'function' ? zhWs(p) : 1 };
   if (net.mode === 'client') {
     ZUL.ph = 'warte';
     ZUL.at = Date.now();
@@ -903,8 +1717,8 @@ function zuLaufBeginnt(n, gesamt, dirs) {
   zuBanner('Überfall!', `Welle ${n} · ${gesamt} Plünderer aus ${von}`);
   zh.key = '';
 }
-// Ende beim Besitzer (allein, als Host oder vom Host gemeldet)
-function zuEnde(win, why, n) {
+// Ende beim Besitzer (allein, als Host oder vom Host gemeldet); dat: der Stand vom Host ('zue' mit wm, hh)
+function zuEnde(win, why, n, dat) {
   const L = ZUL;
   ZUL = null;
   const p = game.player;
@@ -912,11 +1726,16 @@ function zuEnde(win, why, n) {
   const Z = zhState(p);
   Z.ueb = Date.now();
   Z.uebMeld = 0;
+  // seit 16.52 bleibt der Schaden: eingeschlagene Stücke liegen als Schutt da, beschädigte behalten ihren Stand
+  zuSchadenMerken(Z, L, dat);
+  const SD = zuSchaden(p);
+  const schaden = SD.summe ? ` Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold (im Tal: „Reparieren“).` : '';
   if (win) {
     const w = n || L.n || Z.welle || 1;
     const lv = Math.max(1, Math.min(p.level + 3, p.level - 2 + Math.floor(w / 3)));
     const st = monsterStats(lv);
-    const gold = Math.round(((st.gold[0] + st.gold[1]) / 2) * (3 + w) + 3 * lv);
+    // seit 16.52 mehr, die Wellen sind größer
+    const gold = Math.round(((st.gold[0] + st.gold[1]) / 2) * (4 + 1.5 * w) + 3 * lv);
     const xp = Math.max(1, Math.round(st.xp * (3 + w) * (typeof MOB_XP_MUL !== 'undefined' ? MOB_XP_MUL : 1)));
     p.gold += gold;
     if (typeof ui !== 'undefined' && ui.loot && typeof lootIconUrl === 'function') ui.loot('Gold', gold, lootIconUrl('gold'), '#ffd96a');
@@ -924,30 +1743,52 @@ function zuEnde(win, why, n) {
     Z.welle = Math.max(Z.welle || 1, w + 1);
     Z.siege = (Z.siege || 0) + 1;
     zuBanner('Überfall abgewehrt!', `Welle ${w} · +${zhGold(gold)} Gold · +${zhGold(xp)} Erfahrung`);
-    zuChat(`Überfall abgewehrt – Welle ${w}. Die nächste Welle wird stärker. +${zhGold(gold)} Gold, +${zhGold(xp)} Erfahrung.`);
+    zuChat(`Überfall abgewehrt – Welle ${w}. Die nächste Welle wird stärker. +${zhGold(gold)} Gold, +${zhGold(xp)} Erfahrung.${schaden}`);
     if (typeof anTon === 'function') anTon('stufe', { vol: 0.4 }, 'item');
   } else {
     const grund = why === 'tot' ? 'Du bist gefallen' : why === 'weg' ? 'Du hast das Tal verlassen' : why === 'zeit' ? 'Die Zeit ist um' : 'Die Plünderer ziehen ab';
     zuBanner('Überfall verloren', `${grund} · Welle ${L.n || Z.welle} kommt wieder`);
-    zuChat(`Überfall verloren (${grund}). Die Mauern stehen wieder, Welle ${L.n || Z.welle} kommt beim nächsten Mal noch einmal.`);
+    zuChat(`Überfall verloren (${grund}). Welle ${L.n || Z.welle} kommt beim nächsten Mal noch einmal.${schaden}`);
   }
+  if (Z.hausHp === 0) zhMsg('Dein Haus ist zerstört – repariere es, um wieder im Bett auszuruhen.', 'warn');
   zh.key = '';
   zuAnwenden(L.s);
   if (typeof saveGame === 'function') saveGame();
 }
+// Schaden in den Stand schreiben: mit dem Stand vom Host (wm: alle Stücke unter 100 %), sonst aus dem, was gemeldet wurde
+function zuSchadenMerken(Z, L, dat) {
+  const wm = dat && dat.wm && typeof dat.wm === 'object' ? dat.wm : null;
+  const neu = (e) => {
+    const k = e[0] + ',' + e[1];
+    let v;
+    if (wm) v = Object.prototype.hasOwnProperty.call(wm, k) ? +wm[k] : 100;
+    else if (L.kaputt.has(k)) v = 0;
+    else if (L.hp.has(k)) v = L.hp.get(k);
+    else return e;
+    v = Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 100;
+    return zuMitH(e.slice(0, 3), v);
+  };
+  Z.mauer = (Z.mauer || []).map(neu);
+  if (Z.turm) Z.turm = Z.turm.map(neu);
+  const hh = dat && typeof dat.hh === 'number' && Number.isFinite(dat.hh) ? dat.hh : Number.isFinite(L.hh) ? L.hh : null;
+  if (hh === null) return;
+  const v = Math.max(0, Math.min(100, Math.round(hh)));
+  if (v >= 100) delete Z.hausHp;
+  else Z.hausHp = v;
+}
 // eine Mauer ist gefallen (beim Besitzer: Schutt statt Mauer, frei zum Durchgehen)
-function zuKaputt(s, k) {
+function zuKaputt(s, k, turm) {
   if (!ZUL || ZUL.s !== s || ZUL.kaputt.has(k)) return;
   ZUL.kaputt.add(k);
   zuAnwenden(s);
   const [x, y] = k.split(',').map(Number);
   const R = zhRect(s);
   if (typeof particles === 'function') particles((R.cx + x + 0.5) * TILE, (R.cy + y + 0.5) * TILE, { count: 22, color: ['#8e8270', '#6a5a48', '#c8b896', '#a07850'], angle: -Math.PI / 2, spread: 3, speed: [30, 90], life: [0.5, 1.1], size: [2, 4.5], drag: 2, jitter: 14 });
-  if (typeof anTon === 'function') anTon('schwung_mittel', { vol: 0.35 }, 'item');
+  if (typeof anTon === 'function') anTon(turm ? 'stein_bruch' : 'schwung_mittel', { vol: 0.35 }, 'item');
   const now = Date.now();
-  if (now - (ZUL.wandMeld || 0) > 4000) {
+  if (turm || now - (ZUL.wandMeld || 0) > 4000) {
     ZUL.wandMeld = now;
-    zhMsg('Eine Mauer ist gefallen!');
+    zhMsg(turm ? 'Ein Turm ist gefallen!' : 'Eine Mauer ist gefallen!');
   }
 }
 // ein Beet wurde zertrampelt (die Pflanzen sind hin)
@@ -965,22 +1806,68 @@ function zuZertrampelt(s, i) {
   zuChat(`Plünderer haben Beet ${i + 1} zertrampelt${c ? ` (${c.name})` : ''}.`);
   if (typeof saveGame === 'function') saveGame();
 }
-// Beschädigte Mauern (Stand vom Host): splittern sichtbar, wenn sie Treffer einstecken
-function zuWandStand(s, h) {
+// Beschädigte Mauern und Türme (Stand vom Host): splittern sichtbar, wenn sie Treffer einstecken (allein bzw. als Host
+// macht das schon die Führung); seit 16.52 auch beim Host gemerkt (der Schaden bleibt) und im Bild (unter der Hälfte)
+function zuWandStand(s, h, lokal) {
   if (!ZUL || ZUL.s !== s || !h || typeof h !== 'object') return;
   const R = zhRect(s);
   const Z = zhState(game.player);
   for (const k of Object.keys(h).slice(0, 200)) {
     const v = +h[k];
-    if (!Number.isFinite(v)) continue;
+    if (!Number.isFinite(v) || !/^-?\d+,-?\d+$/.test(k)) continue;
     const alt = ZUL.hp.has(k) ? ZUL.hp.get(k) : 100;
     ZUL.hp.set(k, v);
-    if (v < alt && typeof particles === 'function') {
+    if (!lokal && v < alt && typeof particles === 'function') {
       const [x, y] = k.split(',').map(Number);
       const holz = (Z.ms || 1) === 1;
       particles((R.cx + x + 0.5) * TILE, (R.cy + y + 0.4) * TILE, { count: 7, color: holz ? ['#a07850', '#7b5a3a', '#d8c8a0'] : ['#a39d90', '#c3bdb0', '#7f796d'], angle: -Math.PI / 2, spread: 2.6, speed: [20, 60], life: [0.3, 0.7], size: [1.4, 2.8], drag: 2, jitter: 10 });
     }
   }
+  zuAnwenden(s);
+}
+// Leben des Hauses vom Host (Prozent): bröckelt sichtbar, wenn es Treffer einsteckt (seit 16.52)
+function zuHausStand(s, hh, lokal) {
+  if (!ZUL || ZUL.s !== s || !Number.isFinite(hh)) return;
+  const v = Math.max(0, Math.min(100, Math.round(hh)));
+  const alt = Number.isFinite(ZUL.hh) ? ZUL.hh : 100;
+  ZUL.hh = v;
+  if (v < alt && !lokal) {
+    const H = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
+    if (H && typeof particles === 'function') particles((H.x + H.w * (0.2 + Math.random() * 0.6)) * TILE, (H.y + H.h + 0.6) * TILE, { count: 8, color: ['#c8b896', '#8a6240', '#e8dcc0'], angle: -Math.PI / 2, spread: 2.6, speed: [20, 60], life: [0.3, 0.7], size: [1.4, 2.8], drag: 2, jitter: 16 });
+  }
+  if (v !== alt) {
+    zuAnwenden(s);
+    zh.key = '';
+  }
+}
+// Das Haus ist zerstört (0 %): die Welle läuft weiter, verloren ist nichts – aber es muss repariert werden
+function zuHausWeg(s) {
+  if (!ZUL || ZUL.s !== s) return;
+  ZUL.hh = 0;
+  zhState(game.player).hausHp = 0;
+  zuAnwenden(s);
+  const H = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
+  if (H && typeof particles === 'function') for (const f of [0.2, 0.5, 0.8]) particles((H.x + f * H.w) * TILE, (H.y + H.h * 0.6) * TILE, { count: 18, color: ['#5a5550', '#8a6240', '#c8b896', '#3e3a36'], angle: -Math.PI / 2, spread: 2.2, speed: [30, 90], life: [0.6, 1.3], size: [2.5, 5], drag: 1.6, jitter: 20 });
+  zuBanner('Dein Haus ist zerstört!', 'Der Überfall geht weiter · danach reparieren');
+  zuChat('Dein Haus ist zerstört. Die Welle läuft weiter – repariere das Haus danach (bis dahin kein Ausruhen im Bett).');
+  if (typeof anTon === 'function') anTon('stein_bruch', { vol: 0.5 }, 'item');
+  if (typeof shakeScreen === 'function') shakeScreen(6);
+  zh.key = '';
+}
+// Rauch über dem beschädigten Haus (seit 16.52; nur Partikel, unter der Hälfte, zerstört mit Glut)
+function zuRauch() {
+  const p = game.player;
+  if (!p || !game.running || typeof particles !== 'function') return;
+  const s = zhSlotAt(p.x, p.y);
+  if (!(s >= 0)) return;
+  const Q = zuQuelle(s);
+  if (Q.hh >= 50) return;
+  const H = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
+  if (!H || Math.random() > (Q.hh <= 0 ? 0.9 : 0.5)) return;
+  const x = (H.x + H.w * (0.25 + Math.random() * 0.5)) * TILE;
+  const y = (H.y + H.h * 0.45) * TILE;
+  particles(x, y, { count: Q.hh <= 0 ? 3 : 2, color: ['#5a5550', '#78716a', '#3e3a36'], angle: -Math.PI / 2, spread: 0.45, speed: [14, 30], life: [1.6, 2.6], size: [4, 8], drag: 0.5, glow: false, jitter: 12 });
+  if (Q.hh <= 0 && Math.random() < 0.4) particles(x, y + 8, { count: 2, color: ['#ff9a3a', '#ffcf6a'], angle: -Math.PI / 2, spread: 0.6, speed: [20, 50], life: [0.4, 0.8], size: [1.4, 2.4], drag: 1.5, shape: 'ember' });
 }
 
 // --- Überfall: Führung (allein bzw. als Host) ------------------------------------------------------------------------------
@@ -1034,24 +1921,65 @@ const zuTuer = (s) => {
   const R = zhRect(s);
   return { x: (R.cx + ZH.haus.dx + ZH.haus.door + 0.5) * TILE, y: (R.cy + ZH.haus.dy + ZH.haus.h + 1.2) * TILE };
 };
+const zuPct = (hp, max) => (hp <= 0 ? 0 : Math.max(1, Math.min(100, Math.round((hp / max) * 100))));
+const zuSchlag = (m) => (m.zuRole === 'leader' ? ZU.hit.leader : m.zuRole === 'elite' ? ZU.hit.elite : ZU.hit.mob);
+// Plätze am Haus, an denen Plünderer zuschlagen: vor der Vorderwand und an den Seiten (seit 16.52)
+function zuHausSpots(s) {
+  const H = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
+  if (!H) return [];
+  const out = [];
+  const add = (tx, ty, hx, hy) => {
+    const x = (tx + 0.5) * TILE;
+    const y = (ty + 0.5) * TILE;
+    if (zhInPlot(s, tx, ty) && canStand(x, y, 10, true)) out.push({ fx: x, fy: y, hx: (hx + 0.5) * TILE, hy: (hy + 0.5) * TILE });
+  };
+  for (let x = H.x; x < H.x + H.w; x++) add(x, H.y + H.h + 1, x, H.y + H.h);
+  for (let y = H.y + 1; y <= H.y + H.h; y++) {
+    add(H.x - 1, y, H.x, y);
+    add(H.x + H.w, y, H.x + H.w - 1, y);
+  }
+  return out;
+}
+// Ziel eines Plünderers: ein bepflanztes Beet, das Haus oder ein Turm (seit 16.52; Elite und Anführer lieber das Haus)
 function zuZielSetzen(R, m) {
   const offen = R.beds.filter((b) => !b.weg);
+  const tuerme = [];
+  for (const W of R.walls.values()) if (W.turm && W.hp > 0) tuerme.push(W);
+  const haus = R.haus && R.haus.hp > 0 && R.haus.spots.length > 0;
+  const gw = [offen.length ? 0.45 : 0, haus ? (m.zuRole === 'mob' ? 0.4 : 0.6) : 0, tuerme.length ? 0.15 : 0];
+  let r = Math.random() * (gw[0] + gw[1] + gw[2]);
+  const art = !(gw[0] + gw[1] + gw[2]) ? -1 : (r -= gw[0]) < 0 ? 0 : (r -= gw[1]) < 0 ? 1 : 2;
+  const nah = (a, b) => hyp(a.fx - m.x, a.fy - m.y) - hyp(b.fx - m.x, b.fy - m.y);
   let Zl = null;
-  if (offen.length) {
-    offen.sort((a, b) => hyp(a.fx - m.x, a.fy - m.y) - hyp(b.fx - m.x, b.fy - m.y));
+  if (art === 0) {
+    offen.sort(nah);
     Zl = offen[Math.random() < 0.65 || offen.length < 2 ? 0 : 1];
+  } else if (art === 1) {
+    const sp = R.haus.spots.slice().sort(nah);
+    const q = sp[Math.floor(Math.random() * Math.min(4, sp.length))];
+    Zl = { haus: true, fx: q.fx, fy: q.fy, hx: q.hx, hy: q.hy };
+  } else if (art === 2) {
+    const RR = zhRect(R.s);
+    const ort = (W) => ({ x: (RR.cx + W.x + 0.5) * TILE, y: (RR.cy + W.y + 0.5) * TILE });
+    tuerme.sort((a, b) => hyp(ort(a).x - m.x, ort(a).y - m.y) - hyp(ort(b).x - m.x, ort(b).y - m.y));
+    const W = tuerme[Math.random() < 0.7 || tuerme.length < 2 ? 0 : 1];
+    const o = ort(W);
+    const F = zuVorWand(W, o.x, o.y, m);
+    Zl = { turm: W, fx: F.x, fy: F.y };
   }
   const T = Zl ? { x: Zl.fx, y: Zl.fy } : zuTuer(R.s);
-  m.homeX = T.x + (Math.random() - 0.5) * TILE;
-  m.homeY = T.y + (Math.random() - 0.5) * TILE * 0.6;
+  const streu = Zl && (Zl.haus || Zl.turm) ? 0.4 : 1;
+  m.homeX = T.x + (Math.random() - 0.5) * TILE * streu;
+  m.homeY = T.y + (Math.random() - 0.5) * TILE * 0.6 * streu;
   m.zuZiel = Zl;
   if (m.state !== 'chase') m.state = 'return';
   m.nav = null;
 }
 function zuWelleBauen(R) {
   const n = R.n;
-  const N = Math.min(22, 3 + 2 * n);
-  const nd = n < 3 ? 1 : n < 6 ? 2 : n < 10 ? 3 : 4;
+  // seit 16.52 größer: 9 Plünderer in Welle 1, je Welle 3 mehr (höchstens 44), früher aus mehreren Richtungen
+  const N = Math.min(44, 6 + 3 * n);
+  const nd = n < 2 ? 1 : n < 4 ? 2 : n < 7 ? 3 : 4;
   const alle = ['S', 'W', 'E', 'N'].filter((k) => R.spawns[k]);
   if (!alle.length) return false;
   const dirs = [alle[0], ...alle.slice(1).sort(() => Math.random() - 0.5)].slice(0, Math.max(1, Math.min(nd, alle.length)));
@@ -1059,23 +1987,32 @@ function zuWelleBauen(R) {
   const pool = ZU_ARTEN.filter((a) => n >= a.ab).flatMap((a) => a.ids).map(zuArt).filter(Boolean);
   const elitePool = ZU_ELITE.map(zuArt).filter(Boolean);
   if (!pool.length) return false;
-  const elite = n >= 3 ? Math.min(6, Math.floor((n - 1) / 2)) : 0;
-  const erst = Math.ceil(N * 0.6);
+  const elite = n >= 2 ? Math.min(10, Math.floor(n / 2) + (n >= 8 ? 2 : 0)) : 0;
   const eliteAn = new Set();
   for (let j = 0; j < elite; j++) eliteAn.add(Math.min(N - 1, Math.round(((j + 0.5) * N) / elite)));
-  for (let k = 0; k < N; k++) {
-    const zweit = k >= erst;
-    const role = eliteAn.has(k) && elitePool.length ? 'elite' : 'mob';
-    R.queue.push({ at: R.t0 + 1 + (zweit ? ZU.zweite + (k - erst) * 0.45 : k * 0.45), type: role === 'elite' ? zuRand(elitePool) : zuRand(pool), role, dir: dirs[k % dirs.length] });
-  }
+  // Gruppen (Anteil, Beginn in s): ab 12 Plünderern drei, sonst zwei; jede Gruppe beginnt an einer anderen Richtung
+  const G = N >= 12 ? [[0.45, 1], [0.3, 1 + ZU.zweite], [0.25, 1 + 2 * ZU.zweite]] : [[0.6, 1], [0.4, 1 + ZU.zweite]];
+  let k = 0;
+  G.forEach(([anteil, ab], g) => {
+    const cnt = g === G.length - 1 ? N - k : Math.round(N * anteil);
+    for (let j = 0; j < cnt; j++, k++) {
+      const role = eliteAn.has(k) && elitePool.length ? 'elite' : 'mob';
+      R.queue.push({ at: R.t0 + ab + j * 0.4, type: role === 'elite' ? zuRand(elitePool) : zuRand(pool), role, dir: dirs[(k + g) % dirs.length] });
+    }
+  });
   if (n % 5 === 0) {
     const lt = ZU_ANFUEHRER.map(zuArt).filter(Boolean);
-    if (lt.length) R.queue.push({ at: R.t0 + ZU.zweite + 3, type: lt[Math.min(lt.length - 1, Math.floor(n / 5) - 1) % lt.length], role: 'leader', dir: dirs[0] });
+    const typ = lt.length ? lt[Math.min(lt.length - 1, Math.floor(n / 5) - 1) % lt.length] : null;
+    if (typ) R.queue.push({ at: R.t0 + 1 + ZU.zweite + 3, type: typ, role: 'leader', dir: dirs[0] });
+    // ab Welle 15 ein zweiter mit der letzten Gruppe
+    if (typ && n >= 15) R.queue.push({ at: R.t0 + 1 + 2 * ZU.zweite + 3, type: typ, role: 'leader', dir: dirs[dirs.length - 1] });
   }
   R.queue.sort((a, b) => a.at - b.at);
   R.gesamt = R.queue.length;
   return true;
 }
+// Leben der Plünderer je Welle (mal Art, Elite ×2,4, Anführer ×9)
+const zuHpMul = (n) => Math.min(2.2, 0.7 + 0.06 * n);
 function zuSpawn(R, q) {
   const t = MONSTER_TYPES[q.type];
   const P = R.spawns[q.dir] || R.spawns.S;
@@ -1093,7 +2030,7 @@ function zuSpawn(R, q) {
   }
   const m = createMonster(q.type, x, y, { level: R.L, respawn: false, zone: ZH_ZONE });
   const st = monsterStats(R.L, t.hpMul, t.atkMul);
-  const hm = Math.min(2.2, 0.7 + 0.06 * R.n);
+  const hm = zuHpMul(R.n);
   const am = Math.min(1.5, 0.65 + 0.035 * R.n);
   const k = q.role === 'leader' ? [9, 1.5] : q.role === 'elite' ? [2.4, 1.3] : [1, 1];
   m.maxHp = m.hp = Math.max(1, Math.round(st.maxHp * hm * k[0]));
@@ -1145,19 +2082,36 @@ function zuHostStart(d, pid, o) {
   const ms = Number.isInteger(d.ms) ? Math.max(1, Math.min(ZU.stufen.length, d.ms)) : 1;
   const S = zuStufe(ms);
   const walls = new Map();
-  for (const [x, y, t] of zuMauerPruefen(d.m)) {
+  // seit 16.52 mit dem Schaden, der vom letzten Mal geblieben ist (h in Prozent, 0: eingeschlagen)
+  const mauer = zuMauerPruefen(d.m);
+  for (const [x, y, t, h] of mauer) {
     const max = Math.round(S.hp * (t ? ZU.tor.hp : 1));
-    walls.set(x + ',' + y, { x, y, t, hp: max, max });
+    walls.set(x + ',' + y, { x, y, t, hp: (max * (h == null ? 100 : h)) / 100, max });
   }
+  // Türme stehen mit in der Liste (sperren und werden eingeschlagen wie Mauern) und schießen (zuTuermeSchiessen)
+  for (const [x, y, st, h] of zuTurmPruefen(d.tu, mauer)) {
+    const T = ZU.turm.stufen[st - 1];
+    walls.set(x + ',' + y, { x, y, t: 0, turm: true, st, hp: (T.hp * (h == null ? 100 : h)) / 100, max: T.hp, cdAt: 0 });
+  }
+  const ws = Number.isInteger(d.ws) ? Math.max(1, Math.min(6, d.ws)) : 1;
+  const hh = typeof d.hh === 'number' && Number.isFinite(d.hh) ? Math.max(0, Math.min(100, d.hh)) : 100;
+  const hmax = ZU.haus.hp + ZU.haus.proWs * ws;
+  const L = Math.max(1, Math.min(lvl + 3, lvl - 2 + Math.floor(n / 3)));
   const R = {
-    id: zuNextId++, s, pid, lokal: !pid, n, L: Math.max(1, Math.min(lvl + 3, lvl - 2 + Math.floor(n / 3))), ms, walls,
+    id: zuNextId++, s, pid, lokal: !pid, n, L, ms, walls,
     beds: zuBeetZiele(s, d.b), mons: new Set(), queue: [], t0: zuJetzt(), end: zuJetzt() + ZU.dauer, spawns: zuSpawnPunkte(s),
-    gesamt: 0, tot: 0, tickAt: 0, seekAt: 0, tellAt: 0, wegAt: 0, hp: new Set(), ende: 0, tonAt: 0
+    gesamt: 0, tot: 0, tickAt: 0, seekAt: 0, tellAt: 0, wegAt: 0, hp: new Set(), ende: 0, tonAt: 0,
+    haus: { hp: (hmax * hh) / 100, max: hmax, spots: hh > 0 ? zuHausSpots(s) : [] }, turmDmg: 1
   };
   if (!zuWelleBauen(R)) return null;
+  // Turmschaden nach dem Leben der einfachen Plünderer dieser Welle: ein Holzturm braucht etwa 10 Treffer, ein
+  // Zitadellenturm 3–4 (Elite 2,4-mal so viele) – die Türme helfen, die Welle abwehren muss man selbst
+  const mobs = R.queue.filter((q) => q.role === 'mob' && MONSTER_TYPES[q.type]);
+  const hpm = zuHpMul(n);
+  R.turmDmg = mobs.length ? mobs.reduce((a, q) => a + monsterStats(L, MONSTER_TYPES[q.type].hpMul).maxHp * hpm, 0) / mobs.length : monsterStats(L).maxHp * hpm;
   zuHostMauern(R, true);
   ZUH.set(s, R);
-  zuHostSagen(R, { k: 'zus', s, n, g: R.gesamt, r: R.gesamt, t: ZU.dauer, dirs: R.dirs, start: 1 });
+  zuHostSagen(R, { k: 'zus', s, n, g: R.gesamt, r: R.gesamt, t: ZU.dauer, dirs: R.dirs, start: 1, hh: zuPct(R.haus.hp, R.haus.max) });
   return R;
 }
 // Meldung an den Besitzer (allein bzw. Host im eigenen Tal: direkt)
@@ -1213,7 +2167,93 @@ function zuWandBricht(R, W) {
     m.zuBestT = zuJetzt();
     m.zuBestD = undefined;
   }
-  zuHostSagen(R, { k: 'zuw', s: R.s, w: k });
+  zuHostSagen(R, { k: 'zuw', s: R.s, w: k, tu: W.turm ? 1 : 0 });
+}
+// ein Plünderer schlägt aufs Haus (seit 16.52); bei 0 % ist es zerstört, die Welle läuft weiter
+function zuHausTreffer(R, m) {
+  const H = R.haus;
+  if (!H || H.hp <= 0) return;
+  H.hp = Math.max(0, H.hp - zuSchlag(m));
+  const Zl = m.zuZiel;
+  if (R.lokal && Zl && typeof particles === 'function') {
+    particles(Zl.hx, Zl.hy - 6, { count: 7, color: ['#c8b896', '#8a6240', '#e8dcc0', '#6f5132'], angle: -Math.PI / 2, spread: 2.6, speed: [20, 60], life: [0.3, 0.7], size: [1.4, 2.8], drag: 2, jitter: 10 });
+    const now = zuJetzt();
+    if (typeof anTon === 'function' && now - R.tonAt > 0.35 && hyp(game.player.x - Zl.hx, game.player.y - Zl.hy) < 14 * TILE) {
+      R.tonAt = now;
+      anTon('treffer_stein', { vol: 0.2 }, 'item');
+    }
+  }
+  if (H.hp > 0) return;
+  H.spots = [];
+  R.dirty = true;
+  zuHostSagen(R, { k: 'zuh', s: R.s });
+  for (const mm of R.mons) if (mm.zuZiel && mm.zuZiel.haus) zuZielSetzen(R, mm);
+}
+// --- Türme schießen (seit 16.52): je Turm auf den nächsten Plünderer in Reichweite; der Pfeil fliegt über die Mauern
+// (hoch) und trifft beim Host; Mitspieler im Tal sehen die Pfeile ('zuf') ------------------------------------------------
+function zuTuermeSchiessen(R, now) {
+  const RR = zhRect(R.s);
+  let f = null;
+  for (const W of R.walls.values()) {
+    if (!W.turm || W.hp <= 0 || now < (W.cdAt || 0)) continue;
+    const T = ZU.turm.stufen[W.st - 1];
+    const wx = (RR.cx + W.x + 0.5) * TILE;
+    const wy = (RR.cy + W.y + 0.5) * TILE;
+    let best = null;
+    let bd = T.reich * TILE;
+    for (const m of R.mons) {
+      if (m.dead || m.hp <= 0) continue;
+      const d = hyp(m.x - wx, m.y - wy);
+      if (d < bd) { bd = d; best = m; }
+    }
+    if (!best) { W.cdAt = now + 0.3; continue; }
+    W.cdAt = now + T.cd * (0.9 + Math.random() * 0.2);
+    const dmg = Math.max(1, Math.round(R.turmDmg * T.dmg));
+    zuPfeil(wx, wy, best, W.st, (m) => zuTurmTreffer(R, m, dmg));
+    (f || (f = [])).push([Math.round(wx), Math.round(wy), best.id, W.st]);
+  }
+  if (f && net.mode === 'host') {
+    const d = { k: 'zuf', s: R.s, f };
+    for (const [id, o] of net.players) if (o && !o.gone && zhSlotAt(o.x, o.y) === R.s) netSocial(id, d);
+  }
+}
+function zuPfeil(x, y, m, st, onHit) {
+  if (typeof spawnProjectile !== 'function') {
+    if (onHit) onHit(m);
+    return;
+  }
+  const d = hyp(m.x - x, m.y - y);
+  spawnProjectile({ owner: 'remote', x, y: y - 4, target: m, passMon: m, speed: 600, range: d + 140, mul: 0, color: st >= 5 ? '#ffd27a' : '#c9a36a', radius: 7, style: 'arrow', hoch: st >= 4 ? 40 : 32, hochD: Math.max(1, d), onRemoteHit: onHit || null });
+  const p = game.player;
+  const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (p && typeof anTon === 'function' && hyp(p.x - x, p.y - y) < 12 * TILE && t - (zuPfeil.ton || 0) > 280) {
+    zuPfeil.ton = t;
+    anTon(Math.random() < 0.5 ? 'bogen_schuss' : 'bogen_schuss2', { vol: 0.16 }, null);
+  }
+}
+// Schaden eines Turmpfeils: ohne Wut auf den Spieler (kein damageMonster); die Beute bekommt der Besitzer (netTag)
+function zuTurmTreffer(R, m, dmg) {
+  if (!m || m.dead || m.hp <= 0 || m.zuR !== R.id || net.mode === 'client') return;
+  const o = R.lokal ? game.player : net.players.get(R.pid);
+  if (o && o.name && typeof netTag === 'function') netTag(m, o.name);
+  m.struckAt = game.time;
+  m.hp -= dmg;
+  m.hitFlash = 0.12;
+  if (typeof opts !== 'undefined' && opts.numbers && typeof addText === 'function') {
+    const y = typeof feetY === 'function' && typeof figureHeight === 'function' ? feetY(m) - figureHeight(m) * 0.85 : m.y - 40;
+    addText(m.x, y, String(dmg), 'dmg');
+  }
+  if (typeof vfxImpact === 'function') vfxImpact(m, false, '#c9a36a');
+  if (m.hp <= 0 && typeof killMonster === 'function') killMonster(m);
+}
+// Pfeile der Türme beim Mitspieler (nur zum Ansehen)
+function zuSchuesse(d) {
+  if (!Array.isArray(d.f)) return;
+  for (const e of d.f.slice(0, 16)) {
+    if (!Array.isArray(e) || !e.slice(0, 3).every(Number.isFinite)) continue;
+    const m = game.monsters.find((mm) => mm.id === e[2] && !mm.dead);
+    if (m) zuPfeil(e[0], e[1], m, e[3] | 0, null);
+  }
 }
 function zuHostEnde(R, win, why) {
   if (R.ende) return;
@@ -1231,7 +2271,10 @@ function zuHostEnde(R, win, why) {
   if (gone.length && net.mode === 'host') netBroadcast({ t: 'gone', ids: gone });
   R.mons.clear();
   ZUH.delete(R.s);
-  zuHostSagen(R, { k: 'zue', s: R.s, n: R.n, win: win ? 1 : 0, why: why || '' });
+  // der ganze Schaden geht mit (seit 16.52 bleibt er beim Besitzer, bis er repariert)
+  const wm = {};
+  for (const [k, W] of R.walls) if (W.hp < W.max) wm[k] = zuPct(W.hp, W.max);
+  zuHostSagen(R, { k: 'zue', s: R.s, n: R.n, win: win ? 1 : 0, why: why || '', wm, hh: zuPct(R.haus.hp, R.haus.max) });
 }
 function zuHostTick() {
   if (net.mode === 'client' || !ZUH.size) return;
@@ -1249,7 +2292,7 @@ function zuHostTick() {
       else if (now - R.wegAt > ZU.weg) { zuHostEnde(R, false, 'weg'); continue; }
     } else R.wegAt = 0;
     if (now > R.end) { zuHostEnde(R, false, 'zeit'); continue; }
-    // neue Plünderer (höchstens 14 zugleich)
+    // neue Plünderer (höchstens ZU.lebend zugleich)
     let alive = 0;
     for (const m of R.mons) {
       if (m.dead || !game.monsters.includes(m)) {
@@ -1258,7 +2301,7 @@ function zuHostTick() {
         R.dirty = true;
       } else alive++;
     }
-    while (R.queue.length && R.queue[0].at <= now && alive < 14) {
+    while (R.queue.length && R.queue[0].at <= now && alive < ZU.lebend) {
       const q = R.queue.shift();
       if (zuSpawn(R, q)) alive++;
       else { R.gesamt--; R.dirty = true; }
@@ -1268,7 +2311,9 @@ function zuHostTick() {
     if (now >= R.seekAt) {
       R.seekAt = now + 0.5;
       const hunt = huntablePlayers().filter((h) => h && !h.dead && !h.gone && !playerHidden(h) && zhSlotAt(h.x, h.y) === R.s);
-      const weit = R.beds.every((b) => b.weg) ? 40 : ZU.seek;
+      // ist nichts mehr da (Beete zertrampelt, Haus zerstört, Türme gefallen), jagen sie im ganzen Tal
+      const nichts = R.beds.every((b) => b.weg) && !(R.haus.hp > 0) && ![...R.walls.values()].some((W) => W.turm && W.hp > 0);
+      const weit = nichts ? 40 : ZU.seek;
       for (const m of R.mons) {
         if (m.zuBreach || (m.state === 'chase' && m.target && !m.target.dead && !m.target.gone)) continue;
         let best = null;
@@ -1296,7 +2341,42 @@ function zuHostTick() {
         m.zuBestD = 1e9;
       }
       const chase = m.state === 'chase' && m.target && !m.target.dead;
-      const T = m.zuZiel ? { x: m.zuZiel.fx, y: m.zuZiel.fy } : zuTuer(R.s);
+      const Zl = m.zuZiel;
+      // seit 16.52: Ziel Turm – nah dran wird er eingeschlagen wie ein Mauerstück
+      if (Zl && Zl.turm && !m.zuBreach && !chase) {
+        if (Zl.turm.hp <= 0) {
+          zuZielSetzen(R, m);
+          continue;
+        }
+        const wx = (RR.cx + Zl.turm.x + 0.5) * TILE;
+        const wy = (RR.cy + Zl.turm.y + 0.5) * TILE;
+        if (hyp(wx - m.x, wy - m.y) <= 1.45 * TILE) {
+          m.zuBreach = Zl.turm;
+          m.zuBreachT = now;
+        }
+      }
+      // seit 16.52: Ziel Haus – an der Wand angekommen schlägt er zu
+      if (Zl && Zl.haus && !m.zuBreach && !chase) {
+        if (!(R.haus.hp > 0)) {
+          zuZielSetzen(R, m);
+          continue;
+        }
+        if (hyp(Zl.fx - m.x, Zl.fy - m.y) <= 1.3 * TILE) {
+          m.zuBestT = now;
+          m.wanderAt = game.time + 5;
+          m.wx = m.x;
+          m.wy = m.y;
+          if (now >= (m.zuHitAt || 0)) {
+            m.zuHitAt = now + Math.max(0.9, m.type.cooldown || 1.2);
+            m.facing = Zl.hx >= m.x ? 1 : -1;
+            m.attackAnim = 0.25;
+            if (typeof monsterStrikeFx === 'function') monsterStrikeFx(m, null);
+            zuHausTreffer(R, m);
+          }
+          continue;
+        }
+      }
+      const T = Zl ? { x: Zl.fx, y: Zl.fy } : zuTuer(R.s);
       const gx = chase ? m.target.x : T.x;
       const gy = chase ? m.target.y : T.y;
       const dg = hyp(gx - m.x, gy - m.y);
@@ -1342,10 +2422,10 @@ function zuHostTick() {
       m.facing = wx >= m.x ? 1 : -1;
       m.attackAnim = 0.25;
       if (typeof monsterStrikeFx === 'function') monsterStrikeFx(m, null);
-      W.hp -= m.zuRole === 'leader' ? ZU.hit.leader : m.zuRole === 'elite' ? ZU.hit.elite : ZU.hit.mob;
+      W.hp -= zuSchlag(m);
       R.hp.add(W.x + ',' + W.y);
       if (R.lokal) {
-        const holz = R.ms === 1;
+        const holz = W.turm ? W.st === 1 : R.ms === 1;
         if (typeof particles === 'function') particles(wx, wy - 6, { count: 7, color: holz ? ['#a07850', '#7b5a3a', '#d8c8a0'] : ['#a39d90', '#c3bdb0', '#7f796d'], angle: -Math.PI / 2, spread: 2.6, speed: [20, 60], life: [0.3, 0.7], size: [1.4, 2.8], drag: 2, jitter: 10 });
         if (typeof anTon === 'function' && now - R.tonAt > 0.35 && hyp(game.player.x - wx, game.player.y - wy) < 14 * TILE) {
           R.tonAt = now;
@@ -1354,6 +2434,8 @@ function zuHostTick() {
       }
       if (W.hp <= 0) zuWandBricht(R, W);
     }
+    // Türme schießen (seit 16.52)
+    zuTuermeSchiessen(R, now);
     // Beete zertrampeln: wer an einem bepflanzten Beet steht
     for (const b of R.beds) {
       if (b.weg) continue;
@@ -1374,10 +2456,10 @@ function zuHostTick() {
         const h = {};
         for (const k of R.hp) {
           const W = R.walls.get(k);
-          if (W) h[k] = Math.max(0, Math.round((W.hp / W.max) * 100));
+          if (W) h[k] = zuPct(W.hp, W.max);
         }
         R.hp.clear();
-        zuHostSagen(R, { k: 'zus', s: R.s, n: R.n, g: R.gesamt, r: R.queue.length + alive, t: Math.max(0, Math.round(R.end - now)), h });
+        zuHostSagen(R, { k: 'zus', s: R.s, n: R.n, g: R.gesamt, r: R.queue.length + alive, t: Math.max(0, Math.round(R.end - now)), h, hh: zuPct(R.haus.hp, R.haus.max) });
       }
     }
   }
@@ -1412,13 +2494,18 @@ function zuOnMsg(d, lokal) {
     ZUL.gesamt = Math.max(ZUL.rest, d.g | 0);
     ZUL.endAt = Date.now() + Math.max(0, +d.t || 0) * 1000;
     ZUL.seen = Date.now();
-    if (!lokal) zuWandStand(d.s, d.h);
+    zuWandStand(d.s, d.h, lokal);
+    if (typeof d.hh === 'number') zuHausStand(d.s, d.hh, lokal);
   } else if (d.k === 'zuw') {
-    if (typeof d.w === 'string' && /^-?\d+,-?\d+$/.test(d.w)) zuKaputt(d.s, d.w);
+    if (typeof d.w === 'string' && /^-?\d+,-?\d+$/.test(d.w)) zuKaputt(d.s, d.w, !!d.tu);
   } else if (d.k === 'zut') {
     if (Number.isInteger(d.i)) zuZertrampelt(d.s, d.i);
+  } else if (d.k === 'zuh') {
+    zuHausWeg(d.s);
+  } else if (d.k === 'zuf') {
+    if (!lokal) zuSchuesse(d);
   } else if (d.k === 'zue') {
-    if (ZUL && ZUL.s === d.s && ZUL.ph === 'lauf') zuEnde(!!d.win, d.why, d.n);
+    if (ZUL && ZUL.s === d.s && ZUL.ph === 'lauf') zuEnde(!!d.win, d.why, d.n, d);
   } else if (d.k === 'zua') {
     if (ZUL && ZUL.s === d.s) {
       ZUL = null;
@@ -1511,14 +2598,16 @@ function zuTick() {
     if (!hier) zuChat(`Die Überfall-Leiste ist voll · Welle ${Z.welle || 1} wartet in deinem Zuhause. Geh heim, um sie abzuwehren.`);
   }
   if (!hier || ZHB.an || p.dead || now < (Z.uebWarte || 0)) return;
-  ZUL = { s, n: Z.welle || 1, ph: 'warn', at: now + ZU.warn * 1000, kaputt: new Set(), hp: new Map(), rest: 0, gesamt: 0, endAt: 0 };
+  ZUL = { s, n: Z.welle || 1, ph: 'warn', at: now + ZU.warn * 1000, kaputt: new Set(), hp: new Map(), rest: 0, gesamt: 0, endAt: 0,
+    hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100 };
   zh.key = '';
-  zuBanner('Plünderer im Anmarsch!', `Welle ${ZUL.n} · in ${ZU.warn} Sekunden · verteidige deinen Garten`);
+  zuBanner('Plünderer im Anmarsch!', `Welle ${ZUL.n} · in ${ZU.warn} Sekunden · verteidige Haus und Garten`);
   if (typeof anTon === 'function') anTon('glocke', { vol: 0.5 }, 'item');
 }
 setInterval(() => {
   try {
     zuTick();
+    zuRauch();
     // „Bauen“ ausblenden, sobald ein Überfall ansteht (auch schon während der Warnung)
     const bau = zh.el && zh.el.querySelector('[data-zh="bauen"]');
     if (bau && bau.hidden !== !!ZUL) bau.hidden = !!ZUL;
@@ -1533,6 +2622,19 @@ if (typeof zhBauStart === 'function') {
   zhBauStart = function () {
     if (ZUL) return zhMsg('Während eines Überfalls wird nicht gebaut.');
     return _zuBauStart.apply(this, arguments);
+  };
+}
+// seit 16.52: im zerstörten Haus kein Ausruhen, bis es repariert ist
+if (typeof zhAusruhen === 'function') {
+  const _zuRuhen = zhAusruhen;
+  // eslint-disable-next-line no-global-assign
+  zhAusruhen = function () {
+    const p = game.player;
+    if (p && !zh.besuch && zhSlotAt(p.x, p.y) === zhSlotOf(p.name) && zhState(p).hausHp === 0) {
+      zhMsg('Dein Haus ist zerstört – repariere es zuerst (im Tal: „Reparieren“).', 'warn');
+      return false;
+    }
+    return _zuRuhen.apply(this, arguments);
   };
 }
 const zuDauerText = (ms) => {
@@ -1563,10 +2665,25 @@ function zuLeisteHtml(p) {
     txt = L.voll ? 'Bereit – gleich geht es los' : `um ${zuUhr(L.at)} Uhr · in ${zuDauerText(L.at - now)}`;
     if (L.voll) cls = ' zu-warn';
   } else txt = 'beginnt, wenn du daheim bist';
+  // seit 16.52: das Leben des Hauses (während des Überfalls), danach der Schaden und „Reparieren“
+  let extra = '';
+  let ek = '';
+  if (ZUL && ZUL.ph === 'lauf') {
+    const hh = Math.max(0, Math.round(Number.isFinite(ZUL.hh) ? ZUL.hh : 100));
+    ek = 'h' + hh;
+    extra = `<div class="zu-haus"><span>Haus</span><div class="zu-balken zu-hp${hh < 35 ? ' zu-tief' : ''}"><i style="width:${hh}%"></i></div><b>${hh <= 0 ? 'zerstört' : hh + ' %'}</b></div>`;
+  } else if (!ZUL) {
+    const SD = zuSchaden(p);
+    if (SD.summe) {
+      ek = ['r', SD.summe, SD.haus, SD.kaputt, SD.angeschlagen].join(':');
+      extra = `<div class="zu-txt zu-schaden">Schaden: ${zhEsc(zuSchadenText(SD))}</div>` +
+        `<div class="zh-b"><button type="button" data-zu="rep">Reparieren · ${zhGold(SD.summe)} Gold</button></div>`;
+    }
+  }
   return {
-    key: [n, cls, Math.round(k * 100), txt].join('|'),
+    key: [n, cls, Math.round(k * 100), txt, ek].join('|'),
     html: `<div class="zu-kopf"><b>Überfall · Welle ${n}</b><span>${Math.round(k * 100)} %</span></div>` +
-      `<div class="zu-balken${cls}"><i style="width:${Math.round(k * 100)}%"></i></div><div class="zu-txt">${zhEsc(txt)}</div>`
+      `<div class="zu-balken${cls}"><i style="width:${Math.round(k * 100)}%"></i></div><div class="zu-txt">${zhEsc(txt)}</div>` + extra
   };
 }
 function zuCss() {
@@ -1580,6 +2697,9 @@ function zuCss() {
     '#zhHud .zu-balken.zu-warn i{background:linear-gradient(90deg,#ff5a3a,#ffb03a);animation:zuPuls 0.9s ease-in-out infinite}' +
     '#zhHud .zu-balken.zu-lauf i{background:linear-gradient(90deg,#8a2a2a,#d84a3a)}' +
     '#zhHud .zu-txt{font-size:11.5px;opacity:.9}#zhHud .zu-klein{font-size:11px;opacity:.85}' +
+    '#zhHud .zu-haus{display:flex;align-items:center;gap:6px;font-size:11.5px;margin-top:4px}#zhHud .zu-haus .zu-balken{flex:1;margin:0}' +
+    '#zhHud .zu-balken.zu-hp i{background:linear-gradient(90deg,#3f8a3a,#8fd04a)}#zhHud .zu-balken.zu-hp.zu-tief i{background:linear-gradient(90deg,#a02a2a,#e0703a)}' +
+    '#zhHud .zu-schaden{color:#ffc9a0;margin-top:4px}' +
     '#zhHud .zu-wz button{padding:4px 8px;font-size:12px}#zhHud .zu-wz button.zu-an{background:linear-gradient(180deg,#bff0b0,#6ac060);border-color:#2f6a2a}' +
     '@keyframes zuPuls{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}' +
     '.zh-seite .zu-balken{height:10px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;margin:6px 0 2px}' +
@@ -1629,15 +2749,20 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
         const Z = zhState(p);
         const L = Number.isFinite(Z.ueb) ? zuLeiste(Z) : null;
         const z = zuZaehlen(Z.mauer || []);
+        const SD = zuSchaden(p);
         const zeile = (a, b) => `<p class="zh-zeile"><span>${a}</span> <b>${b}</b></p>`;
         const karte = '<section class="zh-karte"><h3>Überfälle</h3>' +
-          '<p>Plünderer haben es auf deinen Garten abgesehen. Die Leiste füllt sich mit der Zeit – ist sie voll und du bist daheim, ' +
-          'kommt eine Welle. Mit jeder abgewehrten Welle werden sie stärker. Mauern und Tore baust du im Bauen-Modus.</p>' +
+          '<p>Plünderer haben es auf Haus und Garten abgesehen. Die Leiste füllt sich mit der Zeit – ist sie voll und du bist daheim, ' +
+          'kommt eine Welle. Mit jeder abgewehrten Welle werden sie stärker. Mauern, Tore und Türme baust du im Bauen-Modus. ' +
+          'Was die Plünderer einschlagen, bleibt kaputt, bis du es reparierst – auch das Haus.</p>' +
           (L ? `<div class="zu-balken"><i style="width:${Math.round(L.k * 100)}%"></i></div>` +
             zeile('Nächster Überfall', L.voll ? 'bereit, sobald du daheim bist' : `um ${zuUhr(L.at)} Uhr (in ${zuDauerText(L.at - Date.now())})`)
             : zeile('Nächster Überfall', 'die Leiste beginnt beim ersten Heimkommen')) +
           zeile('Nächste Welle', Z.welle || 1) + zeile('Abgewehrt', Z.siege || 0) +
-          zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) + '</section>';
+          zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) +
+          zeile('Türme', (Z.turm || []).length ? zhEsc(Z.turm.map((e) => ZU.turm.stufen[e[2] - 1].name).join(', ')) : 'noch keine (Bauen-Modus, „Turm“)') +
+          zeile('Haus', Number.isInteger(Z.hausHp) ? (Z.hausHp <= 0 ? 'zerstört – reparieren!' : `${Z.hausHp} %`) : '100 %') +
+          (SD.summe ? zeile('Schaden', `${zhEsc(zuSchadenText(SD))} · Reparieren ${zhGold(SD.summe)} Gold`) : '') + '</section>';
         const i = html.indexOf('<section class="zh-karte">', 30);
         return i > 0 ? html.slice(0, i) + karte + html.slice(i) : html.replace(/<\/div>$/, karte + '</div>');
       } catch (err) {

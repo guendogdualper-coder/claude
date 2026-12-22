@@ -1480,12 +1480,14 @@ function bowProj3(h) {
   if (typeof V3 === 'undefined' || !V3.on) return;
   const low = n3low();
   let n = 0;
-  const y = PROJECTILE_LIFT * U3 * 1.3;
+  const yB = PROJECTILE_LIFT * U3 * 1.3;
   const t = game.time;
   for (const pr of game.projectiles) {
     if (pr.style !== 'arrow' || (pr.owner !== 'player' && pr.owner !== 'remote')) continue;
     if (n >= BOW_PROJ3_MAX || !v3InView(pr.x, pr.y, 40)) continue;
     n++;
+    // seit 16.52: Pfeile der Wachtürme (hoch, in Pixeln) beginnen oben auf dem Turm und sinken bis zum Ziel
+    const y = pr.hoch ? yB + pr.hoch * U3 * Math.max(0, 1 - pr.traveled / (pr.hochD || 1)) : yB;
     _bw3d.set(pr.vx, 0, pr.vy).normalize();
     const x = pr.x * U3;
     const z = pr.y * U3;

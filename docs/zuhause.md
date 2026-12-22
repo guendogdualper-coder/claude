@@ -241,6 +241,44 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   kommt dieselbe Welle beim nächsten Mal wieder. Danach stehen alle Mauern wieder, zertrampelte Beete bleiben leer.
 - **Zu Gast:** Gruppenmitglieder, die gerade im Tal sind, kämpfen mit. Gäste sehen Mauern und Tore wie gebaut.
 
+## Teil 8 (16.52): Türme, stärkere Mauern, Schaden und Reparatur
+
+- **Wachtürme:** Im Bauen-Modus gibt es das Werkzeug „Turm“. Ein Tipp auf eine freie Kachel baut einen Holzturm
+  (1.500 Gold). Ein Tipp auf einen Turm wählt ihn aus; dann steht oben „Verbessern: <nächste Stufe> · Preis“.
+  Mit dem Werkzeug „Turm“ zieht man einen Turm auf einen anderen freien Platz (kostet nichts).
+  Türme schießen Pfeile über die Mauern auf Plünderer in Reichweite.
+- **Turmstufen:**
+
+  | Stufe | Name | Preis | ab Wohnstufe |
+  |---|---|---|---|
+  | 1 | Holzturm | 1.500 Gold | 1 |
+  | 2 | Steinturm | 4.000 Gold | 2 |
+  | 3 | Wehrturm | 10.000 Gold | 3 |
+  | 4 | Bollwerkturm | 24.000 Gold | 4 |
+  | 5 | Zitadellenturm | 50.000 Gold | 5 |
+
+  Mit jeder Stufe hält der Turm mehr aus, trifft härter, schießt schneller und weiter. Ein Ausbau macht ihn auch wieder
+  heil. Wie viele Türme man stellen darf, hängt von der Wohnstufe ab: 2, 3, 4, 5, 6 und 8. Die Türme helfen nur –
+  eine Welle abwehren muss man selbst.
+- **Neue Mauerstufen:** Bollwerk ab Wohnstufe 5 (240 Gold je Stück, Ausbau aller Stücke 60.000 Gold) und
+  Zitadellenmauer ab Wohnstufe 6 (330 Gold, Ausbau 120.000 Gold). Der Knopf heißt jetzt „Verbessern: <Name> · Preis“.
+- **Größere Wellen:** Welle n bringt 6 + 3n Plünderer (höchstens 44), ab Welle 2 aus zwei, ab Welle 4 aus drei und ab
+  Welle 7 aus vier Richtungen. Sie kommen in zwei Gruppen, ab 12 Plünderern in drei, je 15 Sekunden auseinander.
+  Höchstens 22 sind zugleich im Tal. Elite-Plünderer gibt es schon ab Welle 2, jede fünfte Welle einen Anführer,
+  ab Welle 15 zwei. Die Plünderer greifen jetzt auch das Haus und die Türme an, nicht nur die Beete.
+- **Das Haus hat Leben:** Während eines Überfalls steht oben ein Balken „Haus“ von 100 % bis 0 %. Es hält mehr aus, je
+  höher die Wohnstufe. Bei 0 % ist das Haus zerstört: Der Überfall ist dann **nicht** verloren, die Welle geht weiter.
+  Man sieht den Schaden: Löcher im Dach, vernagelte Fenster, Ruß, Trümmer vor der Tür und Rauch.
+- **Schaden bleibt:** Eingeschlagene und beschädigte Mauern, Tore und Türme bleiben nach dem Überfall so. Beschädigt
+  sieht man Risse, abgebrochene Mauerkronen, fehlende Zinnen und Löcher im Turmdach; eingeschlagen liegen Schutt oder
+  eine Turmruine da. Ein zerstörtes Haus erlaubt kein Ausruhen im Bett, bis es repariert ist.
+- **Reparieren:** Unter der Anzeige im Tal steht nach einem Überfall „Schaden: …“ und der Knopf „Reparieren · Preis“
+  (auch im Bauen-Modus). Reicht das Gold nicht für alles, wird so viel repariert, wie es geht – zuerst das Haus, dann
+  die Türme, dann die am schwersten getroffenen Mauern. Ein eingeschlagenes Mauerstück kostet 30 % seines Preises, ein
+  Tor 25 %, ein Turm 350 Gold je Stufe (angeschlagen entsprechend weniger), das Haus je nach
+  Spielerstufe (zerstört auf Stufe 10 etwa 400 Gold, auf Stufe 80 etwa 2.800). Wer ein beschädigtes Stück abreißt,
+  bekommt weniger zurück.
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
@@ -428,7 +466,32 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Figur offen und für Monster zu, Warnung, Welle mit Breschen, Sieg (Welle 2, Gold, Erfahrung, Mauern wieder heil),
   Niederlage beim Verlassen, Karte im Reiter, Nahbilder aller Stufen und des Schutts.
 
-## Die sieben Teile
+### Technik Teil 8
+
+- **Stand:** `Z.mauer` mit viertem Wert `h` (Schaden in Prozent, 0 = eingeschlagen, ohne = heil), `Z.turm = [[ox, oy,
+  Stufe, h]]`, `Z.hausHp` (fehlt: 100). Geprüft in `zuMauerPruefen`, `zuTurmPruefen`, `zuPruefen`. `zuQuelle` liefert
+  für das eigene Tal und für Gäste `{ m, st, turm, hh, kaputt, hp }`.
+- **Bild:** `zuAnwenden` legt den Zustand je Stück in die Kennung (`''`, `d` beschädigt unter 50 %, `x` eingeschlagen):
+  Props `zhmauer`/`zhtor` wie bisher, neu `zhturm` (`w<Stufe><d|x>`) und `zhtruemmer` (Trümmer vor dem Haus). Neu
+  gebacken werden nur Blöcke mit geänderten Stücken, bei neuer Hausstufe auch der Block des Hauses. Das Dach des
+  Zuhauses bekommt in `zuDachSchaden3` (Hülle um `WORLD3.house`) Löcher, Bretter vor den Fenstern und Ruß; das liegt
+  im Dach-Mesh und verschwindet mit ihm beim Betreten. 3D: `zuTurm3`, `zuTurmRiss3`, `zuDachLoch3`, `zuStein3`,
+  `zuRiss3`, `zuTruemmer3`. 2D: `zuTurm2`, `zuWand2`, `zuTruemmer2`.
+- **Bauen:** Werkzeug „Turm“ (`zuTurmTippen`, `zuTurmBauen`), Auswahl `ZUB.wahl`, Ziehen eines Turms mit demselben
+  Werkzeug (`zuTurmVersetzen`), Ausbau `zuTurmAusbauen` (macht heil). `zuSchaden(p)` sammelt die Schäden mit Kosten,
+  `zuReparieren` bezahlt in der Reihenfolge Haus, Türme, Mauern (schwerster Schaden zuerst), auch teilweise.
+- **Überfall:** `zuWelleBauen` (Größe, Richtungen, Gruppen, Elite, Anführer), `zuZielSetzen` (Beete, Haus, Türme),
+  `zuHausTreffer`, `zuTuermeSchiessen` (Pfeile mit `hoch`: fliegen über Mauern, `arrowWallStop` in `kampf.js` und die
+  Höhe in `bowProj3` in `fernninja.js` kennen das), `zuTurmTreffer`. Der Turmschaden richtet sich nach dem Leben der
+  einfachen Plünderer der Welle (`R.turmDmg`). `zuEnde` merkt sich den Schaden (`zuSchadenMerken`).
+- **Mehrspieler:** neu `zuh` (Haus zerstört) und `zuf` (Schüsse der Türme); `zus` und `zue` tragen `hh` und den Schaden
+  der Mauern und Türme. Gäste bekommen `turm` und `hh` im Besuchsstand.
+- **Prüfung im Spiel** (3D und 2D): Türme bauen (Höchstzahl), ausbauen bis Stufe 5, versetzen; Mauern bis
+  Zitadellenmauer; Welle mit Hausschaden bis 0 %, Schaden bleibt, kein Ausruhen, Teil- und Vollreparatur, Abriss mit
+  Schaden; Nahbilder aller Turmstufen heil, beschädigt und als Ruine, der Mauerstufen 3–5 und des Hauses bei 100, 60,
+  30 und 0 %.
+
+## Die acht Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -439,3 +502,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 5 | Selbst einrichten (11 Plätze, 28 Stücke zum Kaufen), Wohnstufe mit „Ausgeruht“, Gartenstufe mit schnellerem Wachstum, mehr Ernte, Beeten 7 und 8 | 16.49 |
 | 6 | Bauen-Modus (Beete, Kübel und Schmuck frei stellen), Beete 9–12, vier neue Saaten und Rezepte, Pflanzen klar erkennbar, fünf Schmuckplätze | 16.50 |
 | 7 | Mauern und Tore bauen, Überfall-Leiste mit Uhrzeit, Wellen von Plünderern, die mit jeder Welle stärker werden | 16.51 |
+| 8 | Wachtürme (5 Stufen), Bollwerk und Zitadellenmauer, größere Wellen, Haus mit Leben, Schaden bleibt bis zur Reparatur | 16.52 |
