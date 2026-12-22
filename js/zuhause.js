@@ -195,7 +195,7 @@ function zhBuild(w) {
     // Teil 5 (seit 16.49): die beiden Kübel an der Tür richtet man selbst ein (zhDekoAnwenden), der Farn steht seit den
     // Beeten 7 und 8 am Westrand des Gartens
     const ZP = { kuebel: [], schmuck: null, beetrand: null, beete: [] };
-    for (const [dx, dy, kind, eigen] of [[-2.4, -8.6, 'blumen', 1], [2.4, -8.6, 'blumen', 1], [-19.6, 4.8, 'farn', 0], [-6.4, 5.9, 'blumen', 0]]) {
+    for (const [dx, dy, kind, eigen] of [[-2.5, -8.6, 'blumen', 1], [2.5, -8.6, 'blumen', 1], [-19.6, 4.8, 'farn', 0], [-6.4, 5.9, 'blumen', 0]]) {
       const pr = { type: 'planter', roof: kind, ...P(R.cx + dx, R.cy + dy) };
       if (eigen) ZP.kuebel.push(pr);
       else pr.fine = true;
@@ -211,10 +211,10 @@ function zhBuild(w) {
     w.props.push({ type: 'zhpuppe', x: pa.x, y: pa.y });
     // Teil 3 (seit 16.47): Hochbeete im Gemüsegarten (die Pflanzen setzt zhShowUpdate, den Rahmen zhDekoAnwenden)
     if (ZH.beete) {
+      // seit 16.50 ohne feste Blocker (die setzt zhDekoBlocker nach der Lage im Tal); Beete ab 9 erst, wenn gebaut
       for (let i = 0; i < ZH.beete.n; i++) {
-        const B = zhBeetAt(s, i);
-        for (let k = 0; k < ZH.beete.breit; k++) block(B.tx + k, B.ty);
-        const pr = { type: 'zhbeet', roof: '', x: B.x, y: B.y };
+        const o = zhLageStd('b' + i);
+        const pr = { type: i < ZH.beete.basis ? 'zhbeet' : 'zhleer', roof: '', x: (R.cx + o[0] + ZH.beete.breit / 2) * TILE, y: (R.cy + o[1] + 0.5) * TILE };
         ZP.beete.push(pr);
         w.props.push(pr);
       }
@@ -223,13 +223,17 @@ function zhBuild(w) {
     }
     // Teil 5 (seit 16.49): Plätze für Schmuck auf der Wiese am Teich und am Gemüsegarten (erst leer, zhDekoAnwenden stellt um)
     if (ZH.dekoAussen) {
-      for (const id of ['schmuck', 'beetrand']) {
-        const A = ZH.dekoAussen[id];
+      for (const id of ZH.dekoDraussen) {
+        const A = zhDekoAnker(id, '', null)[0];
         ZP[id] = { type: 'zhleer', roof: '', ...P(R.cx + A.x, R.cy + A.y) };
         w.props.push(ZP[id]);
       }
     }
     (w.zhProps || (w.zhProps = []))[s] = ZP;
+    // seit 16.50: Blumen und Büschel des Tals merken – unter Beeten und Schmuck blendet zhDecoFrei sie aus
+    const D0 = new Uint8Array(R.w * R.h);
+    for (let y = 0; y < R.h; y++) for (let x = 0; x < R.w; x++) D0[y * R.w + x] = w.deco[(R.y + y) * MAP_W + R.x + x];
+    (w.zhDeco0 || (w.zhDeco0 = []))[s] = D0;
   }
 }
 const _zhGenerateWorld = generateWorld;
@@ -415,6 +419,8 @@ function zhHud() {
       else if (b.dataset.zh === 'garten') zhGartenOeffnen();
       else if (b.dataset.zh === 'einrichten') zhEinrichtenOeffnen(b.dataset.platz);
       else if (b.dataset.zh === 'ruhen') zhAusruhen();
+      else if (b.dataset.zh === 'bauen') zhBauStart();
+      else if (b.dataset.zh === 'fertig') zhBauEnde();
       else if (ZH.beete && zhGartenKlick(b)) {
         zh.key = '';
         if (typeof ui !== 'undefined' && ui.charTab === 'zuhause' && !$('panelChar').hidden && ui.renderCharPanel) ui.renderCharPanel();
@@ -451,7 +457,8 @@ function zhHud() {
     const zeile = near ? zhEsc(near) : stufe || (own ? 'Haus, Garten und Hausteich' : B ? 'Trophäen, Garten und Hausteich' : 'Hier wohnt jemand anderes');
     zh.el.innerHTML = `<div class="zh-t">${titel}</div><div class="zh-l">${zeile}</div>` +
       (gaeste.length ? `<div class="zh-l zh-g">Zu Besuch: ${gaeste.map(zhEsc).join(', ')}</div>` : '') +
-      `<div class="zh-b">${knopf}<button type="button" data-zh="raus">Verlassen</button></div>`;
+      `<div class="zh-b">${knopf}${own && typeof zhBauStart === 'function' ? '<button type="button" data-zh="bauen">Bauen</button>' : ''}` +
+      '<button type="button" data-zh="raus">Verlassen</button></div>';
     zh.placeAt = 0;
   }
   if (zh.el.hidden) {
@@ -739,11 +746,14 @@ function zhShowUpdate() {
   }
   const Q = zhQuelle(p, B);
   // Teil 5: Einrichtung und Beetrahmen (tut nur etwas, wenn sich etwas geändert hat)
-  if (ZH.deko) zhDekoAnwenden(s, Q.dk, Q.gs);
-  // Teil 3: je Beet Saatgut und Stufe
+  if (ZH.deko) zhDekoAnwenden(s, Q.dk, Q.gs, Q.lage, Q.plus);
+  // Teil 3: je Beet Saatgut und Stufe (Teil 6: nur gebaute Beete; das Beet, das man gerade versetzt, ohne Pflanzen)
   const now = Date.now();
-  const beete = ZH.beete ? Q.beet.map((b) => (b ? b.c + ':' + zhBeetStand(b, now).stufe : '')) : [];
-  const key = [s, B ? B.name : '', Q.tro.join(','), JSON.stringify(Q.st || null), Q.body.classId, Q.body.path, JSON.stringify(Q.body.look || {}), beete.join(',')].join('|');
+  const w = game.world;
+  const weg = (w && w.zhVersteckt) || '';
+  const beete = ZH.beete ? Q.beet.map((b, i) => (b && zhBeetDa(i, Q.plus) && weg !== 'b' + i ? b.c + ':' + zhBeetStand(b, now).stufe : '')) : [];
+  const key = [s, B ? B.name : '', Q.tro.join(','), JSON.stringify(Q.st || null), Q.body.classId, Q.body.path, JSON.stringify(Q.body.look || {}), beete.join(','),
+    (w && w.zhSig && w.zhSig[s]) || ''].join('|');
   if (key === zh.showKey && zh.show) return;
   zh.showKey = key;
   const sock = zhSockel(s);
@@ -991,6 +1001,11 @@ if (typeof drawPlayer === 'function') {
 // der Gartenstufe (seit 16.49, fehlt: wie beim Saatgut) } | null] × 8 (seit 16.49; Beete 7 und 8 ab Gartenstufe 3 und 6),
 // p.zuhause.wahl = zuletzt gewähltes Saatgut, p.zuhause.ernten = Zahl der Ernten.
 ZH.beete = { n: 8, spalten: [-17, -12], reihen: [0, 2, 4, -2], breit: 3, flaeche: { x0: -18, x1: -8, y0: -3, y1: 6 }, herd: { x: -6.2, y: -0.3 } };
+// seit 16.50 (Teil 6, zuhause-bau.js): vier Beete mehr zum Bauen, ihre Standardplätze südlich und nördlich des Gartens
+Object.assign(ZH.beete, {
+  n: 12, basis: 8, extra: [[-17, 6], [-12, 6], [-17, -5], [-12, -5]],
+  kauf: [{ gs: 2, preis: 2500 }, { gs: 4, preis: 8000 }, { gs: 6, preis: 20000 }, { gs: 8, preis: 50000 }]
+});
 // Saatgut: ernte = Zutat (FANG), n = Menge je Ernte, min = Wachstum in Minuten, kauf = Preis in Gold
 ZH.saat = [
   { id: 'kraeuter', name: 'Kräuter', ernte: 'kraeuter', n: 3, min: 30, kauf: 60 },
@@ -1037,19 +1052,41 @@ if (typeof anErfolgeEintragen === 'function') {
   anErfolgeEintragen([
     { id: 'zhgarten1', kat: 'Angeln & Kochen', name: 'Erste Ernte', text: 'Ernte ein Beet in deinem Gemüsegarten', need: 1, val: (p) => (p.zuhause && Number.isFinite(p.zuhause.ernten) ? p.zuhause.ernten : 0), pts: 5 },
     { id: 'zhgarten2', kat: 'Angeln & Kochen', name: 'Grüner Daumen', text: 'Ernte {n} Beete in deinem Gemüsegarten', need: 100, val: (p) => (p.zuhause && Number.isFinite(p.zuhause.ernten) ? p.zuhause.ernten : 0), pts: 15, titel: 'Grüner Daumen' },
-    { id: 'zhkueche', kat: 'Angeln & Kochen', name: 'Aus eigenem Anbau', text: 'Koche jedes der vier Gartenrezepte einmal', need: 4, val: (p) => (p.koch && p.koch.rez && typeof KOCH_REZEPTE !== 'undefined' ? KOCH_REZEPTE.filter((R) => R.garten && p.koch.rez[R.id]).length : 0), pts: 10 }
+    { id: 'zhkueche', kat: 'Angeln & Kochen', name: 'Aus eigenem Anbau', text: 'Koche vier verschiedene Gartenrezepte', need: 4, val: (p) => (p.koch && p.koch.rez && typeof KOCH_REZEPTE !== 'undefined' ? KOCH_REZEPTE.filter((R) => R.garten && p.koch.rez[R.id]).length : 0), pts: 10 }
   ]);
 }
 
 // --- Beete, Zustand, Säen und Ernten ----------------------------------------------------------------------------------
 // Lage eines Beets: linke obere Kachel (tx, ty) und Mitte in Pixeln
+// seit 16.50 nach der Lage im Tal (Teil 6: im Bauen-Modus versetzt, zhLageVon)
 function zhBeetAt(s, i) {
   const R = zhRect(s);
-  const B = ZH.beete;
-  const tx = R.cx + B.spalten[i % 2];
-  const ty = R.cy + B.reihen[Math.floor(i / 2)];
-  return { tx, ty, x: (tx + B.breit / 2) * TILE, y: (ty + 0.5) * TILE };
+  const o = zhLageVon(s, 'b' + i);
+  const tx = R.cx + o[0];
+  const ty = R.cy + o[1];
+  return { tx, ty, x: (tx + ZH.beete.breit / 2) * TILE, y: (ty + 0.5) * TILE };
 }
+// Lage eines Stücks im Tal (Kacheln ab der Mitte, linke obere Kachel): wie im Tal gerade gezeigt, sonst Standard.
+// Schlüssel: b0–b11 Beete, k0/k1 Kübel, sonst der Schmuckplatz (schmuck, beetrand, zier1–3)
+function zhLageStd(key) {
+  if (key[0] === 'b' && key !== 'beetrand') {
+    const i = +key.slice(1);
+    const B = ZH.beete;
+    return i < B.basis ? [B.spalten[i % 2], B.reihen[Math.floor(i / 2)]] : B.extra[i - B.basis] || [0, 0];
+  }
+  if (key === 'k0') return [-3, -9];
+  if (key === 'k1') return [2, -9];
+  const A = ZH.dekoAussen && ZH.dekoAussen[key];
+  return A ? A.t : [0, 0];
+}
+function zhLageVon(s, key) {
+  const w = game.world;
+  const L = w && w.zhLage && w.zhLage[s];
+  return (L && L[key]) || zhLageStd(key);
+}
+// gebaut (Beete 1–8 immer, ab 9 nach dem Kauf) und offen zum Säen (Beete 7 und 8 erst mit der Gartenstufe)
+const zhBeetDa = (i, plus) => i < ZH.beete.basis || i - ZH.beete.basis < (plus || 0);
+const zhBeetOffen = (i, gs, plus) => (i < ZH.beete.basis ? i < zhBeeteFrei(gs) : zhBeetDa(i, plus));
 // Gemüsegarten (Erdwege um die Beete), dx/dy wie in zhBuild (Kachelmitte ab der Mitte des Tals)
 function zhGemuese(dx, dy) {
   const F = ZH.beete.flaeche;
@@ -1095,7 +1132,8 @@ function zhSaeen(i, cid) {
   const Z = zhState(p);
   const c = ZH.saatBy[cid];
   if (!c || !(i >= 0 && i < ZH.beete.n)) return '';
-  if (i >= zhBeeteFrei(zhGs(Z))) return `Beet ${i + 1} – ab Gartenstufe ${zhBeetAbStufe(i)}`;
+  if (!zhBeetOffen(i, zhGs(Z), Z.plus)) return i >= ZH.beete.basis ? `Beet ${i + 1} ist noch nicht gebaut.` : `Beet ${i + 1} – ab Gartenstufe ${zhBeetAbStufe(i)}`;
+  if (c.gs && zhGs(Z) < c.gs) return `${c.name} – ab Gartenstufe ${c.gs}`;
   if (Z.beet[i]) return `In Beet ${i + 1} wächst schon etwas.`;
   if (!(p.gold >= c.kauf)) return 'Dafür reicht dein Gold nicht.';
   p.gold -= c.kauf;
@@ -1143,9 +1181,9 @@ function zhAllesSaeen(cid) {
   const Z = zhState(game.player);
   let n = 0;
   let last = '';
-  const frei = zhBeeteFrei(zhGs(Z));
-  for (let i = 0; i < frei; i++) {
-    if (Z.beet[i]) continue;
+  const gs = zhGs(Z);
+  for (let i = 0; i < ZH.beete.n; i++) {
+    if (Z.beet[i] || !zhBeetOffen(i, gs, Z.plus)) continue;
     last = zhSaeen(i, cid);
     if (!Z.beet[i]) break;
     n++;
@@ -1156,10 +1194,12 @@ function zhAllesSaeen(cid) {
 // Am Beet: welches ist nah, und was ist zu tun (für die Anzeige oben links)
 function zhBeetNahe(p, s, B) {
   const beet = B ? (B.dat ? B.dat.beet : []) : zhState(p).beet;
+  const plus = B ? (B.dat && B.dat.plus) || 0 : zhState(p).plus;
   const fy = feetY(p);
   let best = -1;
   let bd = 1e9;
   for (let i = 0; i < ZH.beete.n; i++) {
+    if (!zhBeetDa(i, plus)) continue;
     const B = zhBeetAt(s, i);
     const dx = Math.max(0, Math.abs(p.x - B.x) - (ZH.beete.breit / 2) * TILE);
     const dy = Math.max(0, Math.abs(fy - B.y) - 0.5 * TILE);
@@ -1171,7 +1211,7 @@ function zhBeetNahe(p, s, B) {
   if (!b) {
     // Teil 5: die Beete 7 und 8 kommen mit der Gartenstufe
     const gs = B ? (B.dat && B.dat.gs) || 1 : zhGs(zhState(p));
-    if (best >= zhBeeteFrei(gs)) return { i: best, t: `Beet ${best + 1} – ab Gartenstufe ${zhBeetAbStufe(best)}`, act: '' };
+    if (!zhBeetOffen(best, gs, plus)) return { i: best, t: `Beet ${best + 1} – ab Gartenstufe ${zhBeetAbStufe(best)}`, act: '' };
     return { i: best, t: `Beet ${best + 1} ist frei`, act: B ? '' : 'saeen' };
   }
   const S = zhBeetStand(b);
@@ -1248,13 +1288,25 @@ function zhGartenHtml(p) {
   const now = Date.now();
   const C = ZH.saatBy[Z.wahl];
   const icon = (id) => (typeof fangIconUrl === 'function' ? `<img src="${fangIconUrl(id)}" alt="">` : '');
-  const chips = ZH.saat.map((c) => `<button type="button" class="zh-saat${c.id === C.id ? ' an' : ''}" data-zh="wahl" data-c="${c.id}">${icon(c.ernte)}` +
-    `<span><b>${zhEsc(c.name)}</b><small>${zhDauerText(zhWachsZeit(c, Z) * 60000)} · ${c.kauf} Gold</small></span></button>`).join('');
+  const gs = zhGs(Z);
+  // Teil 6: neue Saaten kommen mit der Gartenstufe
+  const chips = ZH.saat.map((c) => (c.gs && gs < c.gs
+    ? `<button type="button" class="zh-saat zh-zu" disabled>${icon(c.ernte)}<span><b>${zhEsc(c.name)}</b><small>ab Gartenstufe ${c.gs}</small></span></button>`
+    : `<button type="button" class="zh-saat${c.id === C.id ? ' an' : ''}" data-zh="wahl" data-c="${c.id}">${icon(c.ernte)}` +
+    `<span><b>${zhEsc(c.name)}</b><small>${zhDauerText(zhWachsZeit(c, Z) * 60000)} · ${c.kauf} Gold</small></span></button>`)).join('');
   let frei = 0;
   let reif = 0;
-  const offen = zhBeeteFrei(zhGs(Z));
+  const B0 = ZH.beete.basis;
   const rows = Z.beet.map((b, i) => {
-    if (!b && i >= offen) return `<li class="zh-beet zh-zu"><b>Beet ${i + 1}</b><span class="zh-leer">ab Gartenstufe ${zhBeetAbStufe(i)}</span></li>`;
+    // Teil 6: Beete ab 9 baut man (das nächste zeigt, was es kostet)
+    if (!b && !zhBeetDa(i, Z.plus)) {
+      if (i !== B0 + Z.plus) return '';
+      const K = ZH.beete.kauf[Z.plus];
+      return gs < K.gs ? `<li class="zh-beet zh-zu"><b>Beet ${i + 1}</b><span class="zh-leer">bauen ab Gartenstufe ${K.gs}</span></li>`
+        : `<li class="zh-beet"><b>Beet ${i + 1}</b><span class="zh-leer">noch nicht gebaut</span>` +
+        `<button type="button" class="zh-mini" data-zh="beetkauf" ${p.gold >= K.preis ? '' : 'disabled'}>Bauen · ${zhGold(K.preis)} Gold</button></li>`;
+    }
+    if (!b && !zhBeetOffen(i, gs, Z.plus)) return `<li class="zh-beet zh-zu"><b>Beet ${i + 1}</b><span class="zh-leer">ab Gartenstufe ${zhBeetAbStufe(i)}</span></li>`;
     if (!b) {
       frei++;
       return `<li class="zh-beet"><b>Beet ${i + 1}</b><span class="zh-leer">frei</span>` +
@@ -1271,14 +1323,15 @@ function zhGartenHtml(p) {
   }).join('');
   const kosten = Math.min(frei, Math.floor(p.gold / C.kauf));
   return '<section class="zh-karte zh-garten"><h3>Gemüsegarten</h3>' +
-    '<p>Bis zu acht Hochbeete neben dem Haus. Was du säst, wächst in echter Zeit weiter – auch wenn du gerade nicht spielst. ' +
+    '<p>Bis zu zwölf Hochbeete – die ersten acht stehen schon, vier weitere baust du dir mit Gold. Was du säst, wächst in echter Zeit weiter – auch wenn du gerade nicht spielst. ' +
     'Reifes erntest du hier oder direkt am Beet; die Ernte liegt im Vorrat (Angeln &amp; Kochen). Mit jeder Ernte steigt deine Gartenstufe.</p>' +
     zhGartenStufeHtml(Z) +
     `<div class="zh-saaten">${chips}</div><ul class="zh-beete">${rows}</ul>` +
     (reif ? '<button type="button" class="zh-knopf" data-zh="alleernten">Alles ernten</button> ' : '') +
     (frei ? `<button type="button" class="zh-knopf zh-zweit" data-zh="allesaeen" ${kosten ? '' : 'disabled'}>${frei > 1 ? `Alle freien Beete: ${zhEsc(C.name)}` : `${zhEsc(C.name)} säen`} (${(kosten || 1) * C.kauf} Gold)</button>` : '') +
     '<p class="hint-text">Gekocht wird an der Kochstelle neben dem Garten – oder an jeder anderen Kochstelle und an deinem Lagerfeuer. ' +
-    'Nur mit Gemüse aus dem Garten: Gemüsesuppe, Ofenfisch mit Kartoffeln, Kürbiseintopf und Sonnenbeerenkuchen.</p>' +
+    'Nur mit Gemüse aus dem Garten: Gemüsesuppe, Ofenfisch mit Kartoffeln, Kürbiseintopf, Sonnenbeerenkuchen und vier Rezepte mit den neuen Saaten.</p>' +
+    '<p class="hint-text">Beete und Schmuck versetzt du im Tal mit „Bauen“ (oben links).</p>' +
     `<p class="zh-gmsg">${zh.gmsg && Date.now() - zh.gmsg.at < 8000 ? zhEsc(zh.gmsg.t) : ''}</p></section>`;
 }
 function zhGartenKlick(b) {
@@ -1293,9 +1346,10 @@ function zhGartenKlick(b) {
   else if (z === 'ernten') m = zhErnten(Number(b.dataset.i));
   else if (z === 'alleernten') m = zhAllesErnten().join(' · ');
   else if (z === 'allesaeen') m = zhAllesSaeen(zhState(p).wahl);
+  else if (z === 'beetkauf') m = zhBeetBauen();
   else return false;
   zh.gmsg = m ? { t: m, at: Date.now() } : null;
-  if (m) zhMsg(m, /^(Gesät|Geerntet)/.test(m) ? 'level' : 'warn');
+  if (m) zhMsg(m, /^(Gesät|Geerntet|Gebaut)/.test(m) ? 'level' : 'warn');
   return true;
 }
 
@@ -1596,13 +1650,14 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'angeln') ? 'angeln' : 'karten',
     q: 'Wie baue ich Gemüse an?',
-    a: () => `In deinem Zuhause (ab Stufe ${ZH.minLevel}) liegt neben dem Haus ein <b>Gemüsegarten</b> mit bis zu acht Hochbeeten. ` +
+    a: () => `In deinem Zuhause (ab Stufe ${ZH.minLevel}) liegt neben dem Haus ein <b>Gemüsegarten</b> mit acht Hochbeeten, vier weitere baust du dir dazu. ` +
       'Im Charakterfenster unter „Zuhause“ wählst du Saatgut und säst es für etwas Gold in freie Beete – oder direkt am Beet über die Anzeige oben links. ' +
       'Es wächst in echter Zeit, auch wenn du nicht spielst: ' + ZH.saat.map((c) => `${c.name} ${zhDauerText(c.min * 60000)}`).join(', ') + '. ' +
       'Reifes erntest du im Reiter oder am Beet; manchmal gibt es eine gute Ernte mit einem Stück mehr. Mit jeder Ernte steigt deine <b>Gartenstufe</b> ' +
       '(1–10): Alles wächst schneller (bis 30 %), du erntest mehr je Beet und öfter eine gute Ernte, dazu kommen die Beete 7 und 8, Rahmen aus Stein und ' +
-      'edle Rahmen, Vogelscheuche und Bienenstock zum Aufstellen. Die Ernte liegt im Vorrat und kommt in die vier ' +
-      'Gartenrezepte <b>Gemüsesuppe</b>, <b>Ofenfisch mit Kartoffeln</b>, <b>Kürbiseintopf</b> und <b>Sonnenbeerenkuchen</b> – gekocht wird gleich ' +
+      'edle Rahmen, neue Saaten (Erdbeeren, Tomaten, Mais, Sonnenblumen), Vogelscheuche und Bienenstock zum Aufstellen. Die Beete 9 bis 12 baust du ' +
+      'mit Gold, und im Tal versetzt du alle Beete mit „Bauen“, wohin du willst. Die Ernte liegt im Vorrat und kommt in die ' +
+      'Gartenrezepte, etwa <b>Gemüsesuppe</b>, <b>Ofenfisch mit Kartoffeln</b>, <b>Kürbiseintopf</b>, <b>Sonnenbeerenkuchen</b>, <b>Tomatensuppe</b> und <b>Erdbeertorte</b> – gekocht wird gleich ' +
       'an der Kochstelle neben dem Garten oder an jeder anderen Kochstelle und am Lagerfeuer.',
     k: 'garten gemüse gemuese beet beete hochbeet säen saeen saat saatgut ernten ernte möhre möhren zwiebel kartoffel kürbis sonnenbeeren kräuter anbauen pflanzen wachsen gartenstufe'
   });
@@ -1664,12 +1719,12 @@ function zhKoerper(rp, alt) {
 function zhQuelle(p, B) {
   if (B) {
     const D = B.dat;
-    return { tro: D ? D.tro : [], warte: null, st: D ? D.st : null, beet: D ? D.beet : [], body: B.body, dk: D ? D.dk : null, gs: D ? D.gs : 1 };
+    return { tro: D ? D.tro : [], warte: null, st: D ? D.st : null, beet: D ? D.beet : [], body: B.body, dk: D ? D.dk : null, gs: D ? D.gs : 1, lage: D ? D.lage : null, plus: D ? D.plus || 0 : 0 };
   }
   const Z = zhState(p);
   const bosse = zhBosse();
   const tro = zhTro(p);
-  return { tro: bosse.map((id) => (tro.includes(id) ? id : '')), warte: bosse, st: Z.st ? Z.st.k : null, beet: ZH.beete ? Z.beet : [], body: p, dk: Z.dk, gs: ZH.deko ? zhGs(Z) : 1 };
+  return { tro: bosse.map((id) => (tro.includes(id) ? id : '')), warte: bosse, st: Z.st ? Z.st.k : null, beet: ZH.beete ? Z.beet : [], body: p, dk: Z.dk, gs: ZH.deko ? zhGs(Z) : 1, lage: Z.lage, plus: Z.plus || 0 };
 }
 
 // --- Gastgeber ---------------------------------------------------------------------------------------------------------
@@ -1682,8 +1737,8 @@ function zhBesuchStand(p) {
   const dk = Q.dk && Object.keys(Q.dk).length ? Object.assign({}, Q.dk) : 0;
   const ws = ZH.deko ? zhWs(p) : 1;
   return {
-    d: { k: 'zhd', tro: Q.tro, st, beet: Q.beet.map((b) => (b ? [b.c, Math.round(zhBeetStand(b, now).rest / 1000), b.d || 0] : 0)), dk, gs: Q.gs || 1, ws },
-    sig: JSON.stringify([Q.tro, st, Q.beet.map((b) => (b ? b.c + ':' + b.t : 0)), dk, Q.gs || 1, ws])
+    d: { k: 'zhd', tro: Q.tro, st, beet: Q.beet.map((b) => (b ? [b.c, Math.round(zhBeetStand(b, now).rest / 1000), b.d || 0] : 0)), dk, gs: Q.gs || 1, ws, lage: Q.lage && Object.keys(Q.lage).length ? Q.lage : 0, plus: Q.plus || 0 },
+    sig: JSON.stringify([Q.tro, st, Q.beet.map((b) => (b ? b.c + ':' + b.t : 0)), dk, Q.gs || 1, ws, Q.lage || 0, Q.plus || 0])
   };
 }
 function zhStandSenden(g, S) {
@@ -1837,10 +1892,13 @@ function zhStandBekommen(pid, name, d) {
   }
   const gs = ZH.gstufe && Number.isInteger(d.gs) && d.gs >= 1 && d.gs <= ZH.gstufe.length ? d.gs : 1;
   const ws = ZH.wohn && Number.isInteger(d.ws) && d.ws >= 1 && d.ws <= ZH.wohn.length ? d.ws : 1;
+  // Teil 6: Lage der Beete und des Schmucks, gebaute Beete
+  const lage = zhLagePruefen(d.lage);
+  const plus = ZH.beete && Number.isInteger(d.plus) && d.plus >= 0 ? Math.min(d.plus, ZH.beete.extra.length) : 0;
   const on = onlinePlayer(name);
   B.pid = pid;
   B.body = zhKoerper(on && on.rp, B.body);
-  B.dat = { tro, st: Object.keys(st).length ? st : null, beet, at: now, dk, gs, ws };
+  B.dat = { tro, st: Object.keys(st).length ? st : null, beet, at: now, dk, gs, ws, lage, plus };
   zh.showKey = '';
   zh.key = '';
 }
@@ -2038,31 +2096,30 @@ ZH.deko = [
     { id: 'tanne', name: 'Tännchen im Bottich', g: 2, preis: 900 },
     { id: 'pilz', name: 'Leuchtpilze', g: 2, preis: 6000, ws: 2 },
     { id: 'palme', name: 'Palme im Topf', g: 3, preis: 30000, ws: 3 }] },
-  { id: 'schmuck', name: 'Wiese am Teich', st: [
-    { id: 'leer', name: 'Wiese', g: 0 },
-    { id: 'vogel', name: 'Vogeltränke', g: 2, preis: 2000 },
-    { id: 'uhr', name: 'Sonnenuhr', g: 3, preis: 12000, ws: 2 },
-    { id: 'brunnen', name: 'Zierbrunnen', g: 5, preis: 250000, ws: 4 }] },
-  { id: 'beetrand', name: 'Am Gemüsegarten', st: [
-    { id: 'leer', name: 'Wiese', g: 0 },
-    { id: 'tonne', name: 'Regentonne', g: 1, preis: 800 },
-    { id: 'scheuche', name: 'Vogelscheuche', g: 2, preis: 4000, gs: 2 },
-    { id: 'bienen', name: 'Bienenstock', g: 3, preis: 12000, gs: 4 }] }
+  // seit 16.50 (Teil 6): fünf Schmuckplätze draußen, jeder mit allen Stücken; wo sie stehen, bestimmt man im Bauen-Modus
+  ...['schmuck', 'beetrand', 'zier1', 'zier2', 'zier3'].map((id, k) => ({
+    id, name: `Schmuck ${k + 1}`, ws: [0, 0, 2, 3, 4][k] || undefined, st: [
+      { id: 'leer', name: 'Wiese', g: 0 },
+      { id: 'tonne', name: 'Regentonne', g: 1, preis: 800 },
+      { id: 'laterne', name: 'Gartenlaterne', g: 2, preis: 1500 },
+      { id: 'vogel', name: 'Vogeltränke', g: 2, preis: 2000 },
+      { id: 'bank', name: 'Gartenbank', g: 2, preis: 2500 },
+      { id: 'scheuche', name: 'Vogelscheuche', g: 2, preis: 4000, gs: 2 },
+      { id: 'rosen', name: 'Rosenbogen', g: 3, preis: 9000, ws: 2 },
+      { id: 'uhr', name: 'Sonnenuhr', g: 3, preis: 12000, ws: 2 },
+      { id: 'bienen', name: 'Bienenstock', g: 3, preis: 12000, gs: 4 },
+      { id: 'brunnen', name: 'Zierbrunnen', g: 5, preis: 250000, ws: 4 }]
+  }))
 ];
+ZH.dekoDraussen = ['schmuck', 'beetrand', 'zier1', 'zier2', 'zier3'];
 ZH.dkPlatz = {};
 ZH.dkKauf = {};
 for (const P of ZH.deko) {
   ZH.dkPlatz[P.id] = P;
   for (const S of P.st) if (S.preis) ZH.dkKauf[P.id + ':' + S.id] = S;
 }
-// draußen (Kacheln ab der Mitte des Tals): Anker des Schmucks und die Kacheln, die er belegt (der Zierbrunnen braucht
-// vier Kacheln und steht etwas weiter südöstlich)
-ZH.dekoAussen = {
-  kuebel: [{ x: -2.4, y: -8.6 }, { x: 2.4, y: -8.6 }],
-  schmuck: { x: 6.5, y: -5.25, blk: [[6, -6]] },
-  schmuckGross: { x: 7.0, y: -4.75, blk: [[6, -6], [7, -6], [6, -5], [7, -5]] },
-  beetrand: { x: -19.5, y: 1.75, blk: [[-20, 1]] }
-};
+// draußen: Standardplatz der Schmuckplätze (linke obere Kachel ab der Mitte des Tals); seit 16.50 versetzbar (Teil 6)
+ZH.dekoAussen = { schmuck: { t: [6, -6] }, beetrand: { t: [-20, 1] }, zier1: { t: [-6, -6] }, zier2: { t: [4, 9] }, zier3: { t: [-21, -8] } };
 // Wohnstufen: ab so viel Gemütlichkeit, Wirkung von „Ausgeruht“ (Anteil mehr Erfahrung und mehr Leben)
 ZH.wohn = [
   { n: 1, name: 'Schlicht', ab: 0, xp: 0.02, hp: 0 },
@@ -2076,8 +2133,9 @@ ZH.ruhe = { dauer: 3600 };
 // Gartenstufen: ab so viel Garten-Erfahrung (Stufe 1–10), was jede neue Stufe bringt, Erfahrung je Ernte
 ZH.gstufe = [0, 30, 80, 150, 250, 380, 540, 740, 980, 1260];
 ZH.gstufeNeu = {
-  2: '10 % schneller wachsen · Vogelscheuche', 3: 'Beet 7', 4: 'Steinrahmen für die Beete · Bienenstock', 5: '+1 Ernte je Beet',
-  6: '20 % schneller wachsen · Beet 8', 7: 'öfter eine gute Ernte', 8: 'edle Rahmen für die Beete', 9: '30 % schneller wachsen', 10: '+2 Ernte je Beet'
+  2: '10 % schneller wachsen · Vogelscheuche · Erdbeeren · Beet 9 bauen', 3: 'Beet 7 · Tomaten', 4: 'Steinrahmen für die Beete · Bienenstock · Beet 10 bauen',
+  5: '+1 Ernte je Beet · Mais', 6: '20 % schneller wachsen · Beet 8 · Beet 11 bauen', 7: 'öfter eine gute Ernte · Sonnenblumen',
+  8: 'edle Rahmen für die Beete · Beet 12 bauen', 9: '30 % schneller wachsen', 10: '+2 Ernte je Beet'
 };
 for (const [id, x] of [['kraeuter', 4], ['moehren', 6], ['zwiebeln', 7], ['kartoffeln', 8], ['beeren', 12], ['kuerbis', 15]]) if (ZH.saatBy[id]) ZH.saatBy[id].gxp = x;
 
@@ -2097,7 +2155,10 @@ function zhDkHat(Z, platz, id) {
 // Spielstand prüfen (aus zhState)
 function zhDekoPruefen(Z) {
   if (!Array.isArray(Z.hab)) Z.hab = [];
-  if (Z.hab.length > 64 || Z.hab.some((k) => !ZH.dkKauf[k])) Z.hab = Z.hab.filter((k, i, a) => typeof k === 'string' && ZH.dkKauf[k] && a.indexOf(k) === i).slice(0, 64);
+  if (Z.hab.length > 160 || Z.hab.some((k) => !ZH.dkKauf[k])) Z.hab = Z.hab.filter((k, i, a) => typeof k === 'string' && ZH.dkKauf[k] && a.indexOf(k) === i).slice(0, 160);
+  // Teil 6: Lage im Tal und gebaute Beete
+  Z.lage = zhLagePruefen(Z.lage);
+  Z.plus = Number.isInteger(Z.plus) && Z.plus >= 0 ? Math.min(Z.plus, ZH.beete.extra.length) : 0;
   if (!Z.dk || typeof Z.dk !== 'object' || Array.isArray(Z.dk)) Z.dk = {};
   for (const k of Object.keys(Z.dk)) {
     const P = ZH.dkPlatz[k];
@@ -2193,17 +2254,21 @@ function zhWohnPruefen(p) {
 
 // --- Einrichten --------------------------------------------------------------------------------------------------------
 // Wo ein Platz im Tal s liegt (Pixel): im Haus die Lage des Möbels, draußen der Anker des Schmucks
-function zhDekoAnker(platz, id) {
-  const A = ZH.dekoAussen;
-  if (platz === 'kuebel') return A.kuebel;
-  if (platz === 'schmuck') return [id === 'brunnen' ? A.schmuckGross : A.schmuck];
-  return A[platz] ? [A[platz]] : [];
+// Anker (Kacheln ab der Mitte des Tals) und belegte Kacheln eines Stücks draußen – seit 16.50 nach der Lage im Tal s
+// (s null: Standardplatz). Kübel: zwei Stück; Zierbrunnen: vier Kacheln, sonst eine
+function zhDekoAnker(platz, id, s) {
+  return (platz === 'kuebel' ? ['k0', 'k1'] : [platz]).map((k) => {
+    const [tx, ty] = s == null ? zhLageStd(k) : zhLageVon(s, k);
+    if (platz === 'kuebel') return { x: tx + 0.5, y: ty + 0.4, blk: [[tx, ty]] };
+    if (id === 'brunnen') return { x: tx + 1, y: ty + 1.25, blk: [[tx, ty], [tx + 1, ty], [tx, ty + 1], [tx + 1, ty + 1]] };
+    return { x: tx + 0.5, y: ty + 0.75, blk: [[tx, ty]] };
+  });
 }
 function zhPlatzAt(s, platz, id) {
   const R = zhRect(s);
   const P = ZH.dkPlatz[platz];
   if (P.drin) return { x: (R.cx + ZH.haus.dx + P.drin[0]) * TILE, y: (R.cy + ZH.haus.dy + P.drin[1]) * TILE };
-  const A = zhDekoAnker(platz, id)[0];
+  const A = zhDekoAnker(platz, id, s)[0];
   return { x: (R.cx + A.x) * TILE, y: (R.cy + A.y) * TILE };
 }
 // Stück aufstellen (gekauft oder Grundausstattung) oder kaufen und aufstellen; gibt die Meldung zurück
@@ -2214,6 +2279,7 @@ function zhEinrichten(platz, id) {
   const P = ZH.dkPlatz[platz];
   const S = P && P.st.find((x) => x.id === id);
   if (!S) return '';
+  if (P.ws && Z.wsMax < P.ws) return `${P.name} – ab Wohnstufe ${P.ws}`;
   if (zhDkStueck(platz, Z.dk[platz]).id === id) return '';
   const hat = zhDkHat(Z, platz, id);
   if (!hat) {
@@ -2305,7 +2371,8 @@ function zhPlatzNahe(p, s, B) {
     const S = zhDkStueck(P.id, dk[P.id]);
     if (B && S.id === 'leer') continue;
     const R = zhRect(s);
-    const pts = P.drin ? [zhPlatzAt(s, P.id, S.id)] : zhDekoAnker(P.id, S.id).map((A) => ({ x: (R.cx + A.x) * TILE, y: (R.cy + A.y) * TILE }));
+    if (P.ws && S.id === 'leer') continue;
+    const pts = P.drin ? [zhPlatzAt(s, P.id, S.id)] : zhDekoAnker(P.id, S.id, s).map((A) => ({ x: (R.cx + A.x) * TILE, y: (R.cy + A.y) * TILE }));
     for (const at of pts) {
       // großes Möbel (Bett): ab dem Rand gemessen, damit man daneben stehen kann statt mitten davor
       const ex = P.r ? P.r[0] * TILE : 0;
@@ -2337,16 +2404,26 @@ function zhFurnFor(s) {
 }
 // Einrichtung dk und Gartenstufe gs im Tal s zeigen: Möbel, Kübel, Schmuck, Beetrahmen und Blocker umstellen, in 3D die
 // betroffenen Blöcke neu bauen. Läuft viermal je Sekunde (zhShowUpdate) und tut nur etwas, wenn sich etwas geändert hat.
-function zhDekoAnwenden(s, dk, gs) {
+function zhDekoAnwenden(s, dk, gs, lage, plus) {
   const w = game.world;
   const ZP = w && w.zhProps && w.zhProps[s];
   if (!ZP) return;
   dk = dk || {};
+  lage = lage || {};
+  plus = plus || 0;
   const rahmen = zhRahmen(gs || 1);
-  const sig = ZH.deko.map((P) => zhDkStueck(P.id, dk[P.id]).id).join(',') + '|' + rahmen;
+  // Teil 6: Lage, gebaute Beete und das Stück, das man gerade versetzt (es ist dann „hochgehoben“)
+  const weg = w.zhVersteckt || '';
+  const sig = ZH.deko.map((P) => zhDkStueck(P.id, dk[P.id]).id).join(',') + '|' + rahmen + '|' + JSON.stringify(lage) + '|' + plus + '|' + weg;
   if (!w.zhSig) w.zhSig = [];
   if (w.zhSig[s] === sig) return;
   w.zhSig[s] = sig;
+  // Teil 6: eigene Sperren lösen, dann die Lage prüfen – was nicht frei steht (etwa der große Zierbrunnen oder ein neues
+  // Beet auf einem belegten Platz), rückt zum nächsten freien Platz; im eigenen Tal merkt sich das der Spielstand
+  zhSperrenLoesen(s);
+  const L = zhLageAufloesen(s, dk, plus, lage);
+  const p = game.player;
+  if (p && !zhBesuchHier(p, s) && zhSlotOf(p.name) === s && JSON.stringify(L) !== JSON.stringify(lage)) zhState(p).lage = L;
   const keys = new Set();
   const C = typeof CHUNK3 !== 'undefined' ? CHUNK3 : 16;
   const merk = (x, y) => keys.add(Math.floor(x / TILE / C) + ':' + Math.floor(y / TILE / C));
@@ -2360,56 +2437,186 @@ function zhDekoAnwenden(s, dk, gs) {
     const h = w.houses.find((x) => x.zuhause === s);
     if (h) merk((h.x + h.w / 2) * TILE, (h.y + h.h / 2) * TILE);
   }
-  // Kübel an der Tür
-  const kb = zhDkStueck('kuebel', dk.kuebel).id;
-  for (const pr of ZP.kuebel) {
-    if (pr.roof === kb) continue;
-    pr.roof = kb;
+  // Stück umstellen: Art, Aussehen und Ort
+  const setz = (pr, type, roof, x, y) => {
+    if (pr.type === type && (pr.roof || '') === roof && pr.x === x && pr.y === y) return;
     merk(pr.x, pr.y);
-  }
-  // Schmuck am Teich und am Garten: Art, Stück und Lage
-  for (const id of ['schmuck', 'beetrand']) {
+    Object.assign(pr, { type, roof, x, y });
+    merk(x, y);
+  };
+  // Kübel
+  const kb = zhDkStueck('kuebel', dk.kuebel).id;
+  zhDekoAnker('kuebel', kb, s).forEach((A, k) => {
+    const pr = ZP.kuebel[k];
+    if (pr) setz(pr, weg === 'k' + k ? 'zhleer' : 'planter', kb, (R.cx + A.x) * TILE, (R.cy + A.y) * TILE);
+  });
+  // Schmuck draußen
+  for (const id of ZH.dekoDraussen) {
     const pr = ZP[id];
     if (!pr) continue;
     const S = zhDkStueck(id, dk[id]);
-    const A = zhDekoAnker(id, S.id)[0];
-    const type = S.id === 'leer' ? 'zhleer' : 'zhdeko';
-    const x = (R.cx + A.x) * TILE;
-    const y = (R.cy + A.y) * TILE;
-    if (pr.type === type && pr.roof === S.id && pr.x === x && pr.y === y) continue;
-    merk(pr.x, pr.y);
-    Object.assign(pr, { type, roof: S.id, x, y });
-    merk(x, y);
+    const A = zhDekoAnker(id, S.id, s)[0];
+    setz(pr, S.id === 'leer' || weg === id ? 'zhleer' : 'zhdeko', S.id, (R.cx + A.x) * TILE, (R.cy + A.y) * TILE);
   }
-  // Rahmen der Beete
-  for (const pr of ZP.beete) {
-    if ((pr.roof || '') === rahmen) continue;
-    pr.roof = rahmen;
-    merk(pr.x, pr.y);
-  }
-  zhDekoBlocker(s, dk);
+  // Beete: Ort, Rahmen, gebaut
+  ZP.beete.forEach((pr, i) => {
+    const B = zhBeetAt(s, i);
+    setz(pr, zhBeetDa(i, plus) && weg !== 'b' + i ? 'zhbeet' : 'zhleer', rahmen, B.x, B.y);
+  });
+  zhDekoBlocker(s, dk, plus, keys);
   zhRebake3(keys);
 }
-// Kacheln unter dem Schmuck sperren (nur freie Kacheln; was man selbst gesperrt hat, wird wieder frei)
-function zhDekoBlocker(s, dk) {
-  const w = game.world;
-  const R = zhRect(s);
-  const soll = [];
-  for (const id of ['schmuck', 'beetrand']) {
+// Teil 6: ein weiteres Beet bauen (Beete 9–12, je mit Gartenstufe und Gold); es steht erst auf seinem Standardplatz
+// (ist der belegt, auf dem nächsten freien) und lässt sich mit „Bauen“ versetzen
+function zhBeetBauen() {
+  const p = game.player;
+  if (!p) return '';
+  const Z = zhState(p);
+  const k = Z.plus || 0;
+  const K = ZH.beete.kauf[k];
+  const nr = ZH.beete.basis + k + 1;
+  if (!K) return 'Alle Beete sind gebaut.';
+  if (zhGs(Z) < K.gs) return `Beet ${nr} – bauen ab Gartenstufe ${K.gs}`;
+  if (!(p.gold >= K.preis)) return 'Dafür reicht dein Gold nicht.';
+  p.gold -= K.preis;
+  Z.plus = k + 1;
+  zh.showKey = '';
+  zh.key = '';
+  if (typeof anTon === 'function') anTon('gold', { vol: 0.3 }, 'coin');
+  if (typeof saveGame === 'function') saveGame();
+  return `Gebaut · Beet ${nr} – versetzen kannst du es im Tal mit „Bauen“`;
+}
+// Was im Tal s draußen steht (Beete, Kübel, Schmuck): Schlüssel, linke obere Kachel, Größe und belegte Kacheln
+function zhTeile(s, dk, plus) {
+  dk = dk || {};
+  const out = [];
+  const B = ZH.beete;
+  for (let i = 0; i < B.n; i++) {
+    if (!zhBeetDa(i, plus)) continue;
+    const [tx, ty] = zhLageVon(s, 'b' + i);
+    out.push({ key: 'b' + i, art: 'beet', i, tx, ty, w: B.breit, h: 1, blk: [[tx, ty], [tx + 1, ty], [tx + 2, ty]] });
+  }
+  const kb = zhDkStueck('kuebel', dk.kuebel).id;
+  zhDekoAnker('kuebel', kb, s).forEach((A, k) => out.push({ key: 'k' + k, art: 'kuebel', platz: 'kuebel', stueck: kb, tx: A.blk[0][0], ty: A.blk[0][1], w: 1, h: 1, blk: A.blk }));
+  for (const id of ZH.dekoDraussen) {
     const S = zhDkStueck(id, dk[id]);
     if (S.id === 'leer') continue;
-    for (const [dx, dy] of zhDekoAnker(id, S.id)[0].blk) soll.push((R.cy + dy) * MAP_W + (R.cx + dx));
+    const A = zhDekoAnker(id, S.id, s)[0];
+    const g = S.id === 'brunnen' ? 2 : 1;
+    out.push({ key: id, art: 'deko', platz: id, stueck: S.id, tx: A.blk[0][0], ty: A.blk[0][1], w: g, h: g, blk: A.blk });
   }
+  return out;
+}
+// Teil 6: Darf hier etwas stehen? Auf der Wiese, nicht im Wasser, nicht auf dem Weg vom Tor zur Tür, dem Platz vor der Tür
+// und in der Tornische, nicht unter Laternen, Bank, Wäscheleine und Kochstelle; frei (mein: eigene Kacheln des Stücks)
+const ZH_BAU_RES = new Set(['-2,-7', '2,-7', '-2,3', '2,9', '-2,15', '6,6', '11,7', '12,7', '-12,-13', '-11,-13', '-10,-13', '-9,-13',
+  '-20,4', '-7,5', '-8,-2', '-7,-2', '-6,-2', '-8,-1', '-7,-1', '-6,-1', '-8,0', '-7,0', '-6,0', '-8,-9', '-7,-9', '-8,-10', '-7,-10',
+  '5,-12', '6,-12', '5,-11', '6,-11']);
+function zhKachelFrei(s, ox, oy, mein) {
+  const R = zhRect(s);
+  const x = R.cx + ox;
+  const y = R.cy + oy;
+  if (!zhInPlot(s, x, y) || oy >= ZH.hh - 1) return false;
+  if ((ox === -1 || ox === 0) && oy >= -10) return false;
+  if (ox >= -2 && ox <= 1 && oy >= -9 && oy <= -8) return false;
+  if (ZH_BAU_RES.has(ox + ',' + oy)) return false;
+  const w = game.world;
+  // nicht ins Haus und nicht direkt an seine Wände
+  const H = zhHausRect(s);
+  if (H && x >= H.x - 1 && x <= H.x + H.w && y >= H.y - 1 && y < H.y + H.h) return false;
+  const i = y * MAP_W + x;
+  if (w.ground[i] === GROUND.WATER) return false;
+  return w.obj[i] === OBJ.NONE || !!(mein && mein.has(i));
+}
+function zhHausRect(s) {
+  const w = game.world;
+  if (!w.zhHausR) w.zhHausR = [];
+  if (w.zhHausR[s] === undefined) w.zhHausR[s] = (w.houses || []).find((h) => h.zuhause === s) || null;
+  return w.zhHausR[s];
+}
+// Nächster freier Platz (Größe gw × gh) um (tx, ty), sonst null
+function zhLageSuchen(s, tx, ty, gw, gh, mein, passt) {
+  for (let r = 0; r <= 24; r++) {
+    let best = null;
+    let bd = 1e9;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        let ok = true;
+        if (passt) ok = passt(tx + dx, ty + dy);
+        else for (let y = 0; y < gh && ok; y++) for (let x = 0; x < gw && ok; x++) ok = zhKachelFrei(s, tx + dx + x, ty + dy + y, mein);
+        const d = dx * dx + dy * dy;
+        if (ok && d < bd) { bd = d; best = [tx + dx, ty + dy]; }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+// Lage aus Spielstand oder Nachricht prüfen: bekannte Schlüssel, ganze Kacheln im Tal
+function zhLagePruefen(L) {
+  const out = {};
+  if (!L || typeof L !== 'object' || Array.isArray(L)) return out;
+  for (const k of Object.keys(L)) {
+    const ok = /^b([0-9]|1[01])$/.test(k) || k === 'k0' || k === 'k1' || (ZH.dekoDraussen && ZH.dekoDraussen.includes(k));
+    const v = L[k];
+    if (!ok || !Array.isArray(v) || v.length !== 2 || !Number.isInteger(v[0]) || !Number.isInteger(v[1])) continue;
+    if (Math.abs(v[0]) > ZH.hw + 1 || Math.abs(v[1]) > ZH.hh + 1) continue;
+    out[k] = [v[0], v[1]];
+  }
+  return out;
+}
+// Sperren eines Tals lösen (vor dem Umstellen)
+function zhSperrenLoesen(s) {
+  const w = game.world;
   if (!w.zhBlk) w.zhBlk = [];
-  const alt = w.zhBlk[s] || [];
-  for (const i of alt) if (!soll.includes(i) && w.obj[i] === OBJ.PILLAR) w.obj[i] = OBJ.NONE;
+  for (const i of w.zhBlk[s] || []) if (w.obj[i] === OBJ.PILLAR) w.obj[i] = OBJ.NONE;
+  w.zhBlk[s] = [];
+}
+// Lage auflösen: der Reihe nach (Beete, Kübel, Schmuck) bekommt jedes Stück seinen Platz, wenn er frei ist, sonst den
+// nächsten freien. Setzt die gezeigte Lage des Tals (w.zhLage) und gibt sie zurück
+function zhLageAufloesen(s, dk, plus, lage) {
+  const w = game.world;
+  const R = zhRect(s);
+  const out = Object.assign({}, lage || {});
+  (w.zhLage || (w.zhLage = []))[s] = out;
+  const belegt = new Set();
+  const idx = (ox, oy) => (R.cy + oy) * MAP_W + (R.cx + ox);
+  for (const T of zhTeile(s, dk, plus)) {
+    const passt = (x0, y0) => {
+      for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (belegt.has(idx(x0 + x, y0 + y)) || !zhKachelFrei(s, x0 + x, y0 + y, null)) return false;
+      return true;
+    };
+    let at = [T.tx, T.ty];
+    if (!passt(at[0], at[1])) {
+      const neu = zhLageSuchen(s, T.tx, T.ty, T.w, T.h, null, passt);
+      if (neu) {
+        at = neu;
+        out[T.key] = neu;
+      }
+    }
+    for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) belegt.add(idx(at[0] + x, at[1] + y));
+  }
+  return out;
+}
+// Kacheln unter Beeten und Schmuck sperren (nur freie Kacheln; zhSperrenLoesen gibt sie wieder frei); seit 16.50 alles,
+// was draußen steht
+function zhDekoBlocker(s, dk, plus, keys) {
+  const w = game.world;
+  const R = zhRect(s);
+  if (!w.zhBlk) w.zhBlk = [];
+  for (const i of w.zhBlk[s] || []) if (w.obj[i] === OBJ.PILLAR) w.obj[i] = OBJ.NONE;
   const mein = [];
-  for (const i of soll) {
-    if (w.obj[i] === OBJ.NONE) w.obj[i] = OBJ.PILLAR;
-    else if (!alt.includes(i)) continue;
-    mein.push(i);
+  for (const T of zhTeile(s, dk, plus)) {
+    for (const [dx, dy] of T.blk) {
+      const i = (R.cy + dy) * MAP_W + (R.cx + dx);
+      if (w.obj[i] !== OBJ.NONE) continue;
+      w.obj[i] = OBJ.PILLAR;
+      mein.push(i);
+    }
   }
   w.zhBlk[s] = mein;
+  zhDecoFrei(s, mein, keys);
   // wer jetzt im Schmuck steht, tritt einen Schritt nach Süden
   const p = game.player;
   if (p && zhSlotAt(p.x, p.y) === s && typeof canStand === 'function' && !canStand(p.x, p.y, 11, false)) {
@@ -2418,6 +2625,40 @@ function zhDekoBlocker(s, dk) {
       p.y += k * 12;
       break;
     }
+  }
+}
+// Blumen und Büschel unter den Stücken ausblenden (sonst wüchsen sie durch die Beete), dort, wo nichts mehr steht, wieder
+// zeigen; in 3D über die Blöcke (keys), in 2D die Bodenbilder dieser Blöcke neu malen
+function zhDecoFrei(s, tiles, keys) {
+  const w = game.world;
+  const D0 = w.zhDeco0 && w.zhDeco0[s];
+  if (!D0) return;
+  const R = zhRect(s);
+  if (!w.zhDecoAus) w.zhDecoAus = [];
+  const alt = w.zhDecoAus[s] || [];
+  const neu = new Set(tiles);
+  const geaendert = [];
+  for (const i of alt) {
+    if (neu.has(i)) continue;
+    const v = D0[(Math.floor(i / MAP_W) - R.y) * R.w + (i % MAP_W) - R.x];
+    if (w.deco[i] !== v) { w.deco[i] = v; geaendert.push(i); }
+  }
+  for (const i of neu) if (w.deco[i] !== DECO.NONE) { w.deco[i] = DECO.NONE; geaendert.push(i); }
+  w.zhDecoAus[s] = [...neu];
+  if (!geaendert.length) return;
+  const C = typeof CHUNK3 !== 'undefined' ? CHUNK3 : 16;
+  const C2 = typeof CHUNK !== 'undefined' ? CHUNK : 16;
+  const zwei = new Set();
+  for (const i of geaendert) {
+    const x = i % MAP_W;
+    const y = Math.floor(i / MAP_W);
+    if (keys) keys.add(Math.floor(x / C) + ':' + Math.floor(y / C));
+    zwei.add(Math.floor(x / C2) + ':' + Math.floor(y / C2));
+  }
+  if (typeof chunkCache !== 'undefined' && chunkCache && typeof chunkCache.forEach === 'function') {
+    const weg = [];
+    chunkCache.forEach((v, k) => { const m = /^(-?\d+:-?\d+)/.exec(k); if (m && zwei.has(m[1])) weg.push(k); });
+    for (const k of weg) chunkCache.delete(k);
   }
 }
 // Speicher eines gebauten Blocks (wie chunkBytes3; nach dem Hochladen zur Grafikkarte sind die Listen schon freigegeben,
@@ -2707,6 +2948,7 @@ function zhDekoHtml(p) {
   const daheim = zhSlotAt(p.x, p.y) === zhSlotOf(p.name) && !zh.besuch;
   const frage = zh.dkFrage && Date.now() - zh.dkFrage.at < 8000 ? zh.dkFrage.k : '';
   const reihen = ZH.deko.map((P) => {
+    if (P.ws && Z.wsMax < P.ws) return `<div class="zh-platz zh-zu" data-platz-reihe="${P.id}"><b>${zhEsc(P.name)}</b> <small>· ab Wohnstufe ${P.ws}</small></div>`;
     const jetzt = zhDkStueck(P.id, Z.dk[P.id]).id;
     const chips = P.st.map((S) => {
       const hat = zhDkHat(Z, P.id, S.id);
@@ -2734,7 +2976,8 @@ function zhDekoHtml(p) {
     (daheim ? '<button type="button" class="zh-knopf" data-zh="ruhen">Ausruhen</button>' : '') +
     `<p class="hint-text">${zhEsc(ruhe)}</p>` +
     `<div class="zh-plaetze">${reihen}</div>` +
-    '<p class="hint-text">Gekauftes bleibt dir: Du kannst jederzeit wieder umstellen, auch von unterwegs.</p>' +
+    '<p class="hint-text">Gekauftes bleibt dir: Du kannst jederzeit wieder umstellen, auch von unterwegs. Wo Schmuck, Kübel und Beete ' +
+    'im Tal stehen, bestimmst du dort mit „Bauen“ (oben links).</p>' +
     `<p class="zh-gmsg">${zhEsc(m)}</p></section>`;
 }
 function zhDekoCss() {
@@ -2753,7 +2996,7 @@ function zhDekoCss() {
     '.zh-seite .zh-dk.kauf small{color:#ffe6a0;opacity:1}.zh-seite .zh-dk.zu{opacity:.5;cursor:default;filter:none}' +
     '.zh-seite .zh-dk.frage{border-color:#ffb050;background:rgba(150,80,20,.62)}.zh-seite .zh-dk.frage small{color:#ffe0b0;opacity:1}' +
     '.zh-seite .zh-platz.zh-hl{animation:zhhl 1.8s ease-out}@keyframes zhhl{0%{background:rgba(255,216,112,.38)}100%{background:transparent}}' +
-    '.zh-seite .zh-beet.zh-zu{opacity:.55}';
+    '.zh-seite .zh-beet.zh-zu{opacity:.55}.zh-seite .zh-platz.zh-zu{opacity:.55}.zh-seite .zh-saat.zh-zu{opacity:.5;cursor:default}';
   document.head.appendChild(st);
 }
 // Karte „Gemüsegarten“: Gartenstufe mit Balken, was sie bringt und was als Nächstes kommt
@@ -2768,7 +3011,7 @@ function zhGartenStufeHtml(Z) {
   const ep = zhErtragPlus(gs);
   if (ep) v.push(`+${ep} Ernte je Beet`);
   if (zhGutChance(gs) > 0.2) v.push('öfter gute Ernte');
-  v.push(`${zhBeeteFrei(gs)} Beete`);
+  v.push(`${zhBeeteFrei(gs) + (Z.plus || 0)} Beete`);
   const rh = zhRahmen(gs);
   if (rh) v.push(rh === 'edel' ? 'edle Rahmen' : 'Steinrahmen');
   return `<div class="zh-stufe"><b>Gartenstufe ${gs}</b><i class="zh-bar"><i style="width:${(k * 100).toFixed(1)}%"></i></i>` +
@@ -2803,7 +3046,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
 }
 if (typeof MAPLOAD_TIPPS !== 'undefined') {
   MAPLOAD_TIPPS.push(['', () => 'Je gemütlicher dein Zuhause, desto besser ruhst du dich in deinem Bett aus – Charakterfenster → Zuhause → Einrichten.', ZH.minLevel]);
-  MAPLOAD_TIPPS.push(['', () => 'Mit jeder Ernte steigt deine Gartenstufe: schneller wachsen, mehr Ernte und bis zu acht Hochbeete.', ZH.minLevel]);
+  MAPLOAD_TIPPS.push(['', () => 'Mit jeder Ernte steigt deine Gartenstufe: schneller wachsen, mehr Ernte, neue Saaten und bis zu zwölf Hochbeete.', ZH.minLevel]);
 }
 
 // --- 3D: neue Möbel (Vorderseite nach Süden, Mitte am Boden; Wandstücke stehen vor der Wand bei z = −0,21) -------------

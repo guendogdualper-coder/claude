@@ -3,8 +3,9 @@
 Endgame-Idee 7 von 7 aus `docs/endgame-langzeit.md` (Abschnitt 16): „Haus mit Garten, Trophäen, Rüstungsständer,
 Angelteich, Besuch von Freunden“. Weil die Idee groß ist, kommt sie in Teilen, jeder einzeln getestet und
 veröffentlicht. Teil 5 baut das Zuhause weiter aus: selbst einrichten, Wohnstufe mit „Ausgeruht“ und Gartenstufe.
+Teil 6 bringt den Bauen-Modus (Stücke frei stellen), mehr Beete, neue Saaten und klar erkennbare Pflanzen.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer „Hausteich“ in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen) und `js/zuhause-bau.js` (seit 16.50), dazu das Gewässer „Hausteich“ in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -190,6 +191,28 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   richte ich mein Zuhause ein?“ im Ratgeber und zwei Ladebild-Tipps.
 - **Kein Goldbrunnen:** Gekauftes lässt sich nicht verkaufen; alles zusammen kostet gut 850.000 Gold.
 
+## Teil 6 (16.50): Bauen, mehr Beete, neue Saaten
+
+- **Bauen:** Im eigenen Tal öffnet „Bauen“ (Anzeige oben links) den Bauen-Modus. Über dem Tal liegt ein Gitter, die
+  Kamera geht etwas zurück. Beete, Kübel und Schmuck greift man mit der Maus oder dem Finger und zieht sie auf einen
+  freien Platz: Das Feld darunter leuchtet grün (frei) oder rot (belegt), das Stück selbst ist grün oder rot getönt.
+  Lässt man auf Rot los, bleibt es, wo es war. „Fertig“ beendet den Modus, ebenso das Verlassen des Tals. Frei sind
+  Wiese und Sand im Tal; Haus (mit einem Feld Abstand), Wege, Teich, Platz vor der Tür und die festen Stücke (Laternen,
+  Bank, Wäscheleine, Feuerstelle, Brunnen, Holzstapel) bleiben frei. Gäste sehen das Tal so, wie es gebaut ist.
+- **Mehr Beete:** Zu den acht Hochbeeten (Beet 7 ab Gartenstufe 3, Beet 8 ab Stufe 6) baut man vier weitere dazu:
+  Beet 9 ab Gartenstufe 2 für 2500 Gold, Beet 10 ab Stufe 4 für 8000, Beet 11 ab Stufe 6 für 20.000, Beet 12 ab
+  Stufe 8 für 50.000 – in der Gartenkarte oder im Bauen-Modus. Neue Beete stehen zuerst am Rand des Gartens.
+- **Neue Saaten:** Erdbeeren (ab Gartenstufe 2), Tomaten (3), Mais (5) und Sonnenblumen (7). Gesperrte Saaten zeigen
+  in der Gartenkarte die Stufe. Neue Gartenrezepte: Tomatensuppe, Gemüsespieß, Körnerbrot und Erdbeertorte.
+- **Pflanzen erkennen:** Jede Saat hat in 3D und 2D eine eigene Form in allen drei Ständen (Keimling, wachsend, reif):
+  Kräuter mit Lavendelrispen, Möhren mit Fiederlaub, Zwiebeln mit Röhrenblättern, Kartoffeln mit weißen Blüten, Beeren
+  am Strauch, Kürbisse mit großen Blättern, Erdbeeren mit Dreiblatt und Früchten, Tomaten am Stab, Mais mit Kolben und
+  Rispe, Sonnenblumen mit Blütenkopf. Am Beet steckt ein Schild mit der Farbe der Saat.
+- **Schmuck draußen:** fünf Plätze („Schmuck 1“ bis „Schmuck 5“, die letzten ab Wohnstufe 2, 3 und 4), je mit
+  Regentonne, Laterne, Vogeltränke, Bank, Vogelscheuche, Rosenbogen, Sonnenuhr, Bienenstock und Brunnen (2 × 2 Felder,
+  ab Wohnstufe 4). Laterne, Bank und Rosenbogen sind neu, die übrigen Stücke haben mehr Einzelheiten.
+- **Ernte:** Die Früchte springen als kleine Bilder aus dem Beet.
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
@@ -328,7 +351,32 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
   Kosten, Blocker des Brunnens, Beete 7 und 8, Gartenstufe, Wohnstufe, Ausruhen und Erfahrung, Besuch, Prüfung des
   Spielstands; Bilder je Einrichtung (Holz, Stein, edel und Grundausstattung).
 
-## Die fünf Teile
+### Technik Teil 6
+
+- **Datei:** `js/zuhause-bau.js` (nach `js/zuhause.js`): Saaten, Rezepte, Pflanzen, Schmuck, Ernte-Flug, Bauen-Modus.
+- **Lage:** `Z.lage = { b0..b11, k0, k1, schmuck, beetrand, zier1..3: [tx, ty] }` (Kachel links oben, vom Talmittelpunkt
+  aus), geprüft in `zhLagePruefen`. `zhTeile(s, dk, plus)` liefert je Stück Größe und belegte Kacheln (Beet 3 × 1,
+  Kübel und Schmuck 1 × 1, Brunnen 2 × 2). `zhLageAufloesen` legt vor dem Aufstellen fest, wo jedes Stück steht:
+  ist sein Platz nicht frei (`zhKachelFrei`), sucht `zhLageSuchen` spiralförmig den nächsten freien. Das Ergebnis steht
+  in `w.zhLage[s]`; im eigenen Tal wird eine Verschiebung in `Z.lage` übernommen. Die Kennung in `w.zhSig[s]` hängt an
+  der übergebenen Lage, darum gibt es beim Besuch keine Schleife.
+- **Sperren:** `zhSperrenLoesen` hebt die alten `OBJ.PILLAR` des Tals auf, `zhDekoBlocker` setzt sie auf alle belegten
+  Kacheln (nur wo `obj` frei ist) und schiebt die Figur heraus. `zhDecoFrei` blendet Bodendeko unter Stücken aus
+  (`w.deco` aus `w.zhDeco0`), baut die 3D-Blöcke neu und löscht die 2D-Bodenstücke im `chunkCache`.
+- **Bauen-Modus (`ZHB`):** Zeigerereignisse am Fenster in der Einfangphase; trifft der Druck kein Stück (oder nicht die
+  Spielfläche), geht er normal ans Spiel. Das gegriffene Stück wird über `w.zhVersteckt` ausgeblendet und als Geist
+  gezeigt (3D: `tplProp` → `Bake3` mit Tönung, 2D: `propSprite`). Gitter als Canvas (16 Pixel je Kachel): in 3D als
+  Fläche knapp über dem Boden, in 2D über eine Hülle um `drawDuelArena`. Nur im eigenen Tal, nicht als Gast und nicht im
+  Wächter-Modus.
+- **Beete bauen:** `ZH.beete.kauf` (Gartenstufe und Preis je Beet), `zhBeetBauen`, gezählt in `Z.plus` (0–4);
+  `zhBeetDa(i, plus)` sagt, ob Beet `i` steht, `zhBeetOffen` zusätzlich, ob es schon offen ist.
+- **Besuch:** `zhd` schickt `lage` und `plus` mit; der Gast stellt die Stücke an dieselben Stellen.
+- **Prüfung im Spiel** (3D und 2D): Grundstellung bleibt erhalten (kein Stück wird beim ersten Laden verschoben),
+  keine fremden Stücke auf freien Kacheln, Ziehen mit der Maus auf einen freien Platz (Lage gespeichert, im Besuchsstand
+  enthalten) und auf einen belegten (bleibt stehen), Beete 9–12 bauen, alle zehn Saaten reif und wachsend, Ernte mit
+  Früchte-Flug, Nahbilder aller Schmuckstücke.
+
+## Die sechs Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -337,3 +385,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
 | 3 | Garten: Beete bepflanzen, Kräuter und Gemüse wachsen in echter Zeit (auch offline), Ernte für das Kochen | 16.47 |
 | 4 | Besuch: Gruppenmitglieder kommen ins eigene Tal; der Gastgeber schickt Trophäen, Ständer und Garten mit | 16.48 |
 | 5 | Selbst einrichten (11 Plätze, 28 Stücke zum Kaufen), Wohnstufe mit „Ausgeruht“, Gartenstufe mit schnellerem Wachstum, mehr Ernte, Beeten 7 und 8 | 16.49 |
+| 6 | Bauen-Modus (Beete, Kübel und Schmuck frei stellen), Beete 9–12, vier neue Saaten und Rezepte, Pflanzen klar erkennbar, fünf Schmuckplätze | 16.50 |
