@@ -930,7 +930,7 @@ if (typeof ZH_DEKO2 !== 'undefined') {
 // Im eigenen Tal: Stücke greifen (Maus oder Finger), auf dem Raster ziehen und loslassen. Ein Raster zeigt, wo gebaut
 // werden darf (hell), was schon steht (gold) und ob der neue Platz frei ist (grün) oder nicht (rot). In 3D folgt dem
 // Zeiger das Modell des Stücks, in 2D sein Bild; das Stück selbst ist so lange ausgeblendet (zhVersteckt).
-const ZHB = { an: false, s: -1, griff: null, cv: null, gitter: null, tex: null, geist: null, zoom: null, sig: '', hover: false };
+const ZHB = { an: false, s: -1, griff: null, cv: null, gitter: null, tex: null, geist: null, zoom: null, sig: '', hover: false, werkzeug: 'ziehen' };
 function zbEigenesTal() {
   const p = game.player;
   if (!p || !game.running || p.dead || (typeof WAECHTER !== 'undefined' && WAECHTER)) return -1;
@@ -959,6 +959,7 @@ function zhBauEnde() {
   if (!ZHB.an) return;
   if (ZHB.griff) zbLoslassen(false);
   ZHB.an = false;
+  ZHB.werkzeug = 'ziehen';
   zbGitterWeg();
   zbGeistWeg();
   if (ZHB.zoom != null && zbDrei() && typeof v3SetZoom === 'function') v3SetZoom(ZHB.zoom);
@@ -1008,7 +1009,8 @@ function zbProp(T, tx, ty) {
   return { type: 'zhdeko', roof: T.stueck, x: (R.cx + tx + (g ? 1 : 0.5)) * TILE, y: (R.cy + ty + (g ? 1.25 : 0.75)) * TILE };
 }
 function zbDown(e) {
-  if (!ZHB.an || ZHB.griff || !renderer || e.target !== renderer.canvas) return;
+  // seit 16.51: mit den Werkzeugen Mauer, Tor und Abreißen greift man keine Stücke (zuhause-ueberfall.js)
+  if (!ZHB.an || ZHB.griff || ZHB.werkzeug !== 'ziehen' || !renderer || e.target !== renderer.canvas) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (zbEigenesTal() !== ZHB.s) return;
   const q = zbWelt(e);
@@ -1035,7 +1037,7 @@ function zbMove(e) {
   const G = ZHB.griff;
   if (!G) {
     // Maus: Greifhand über einem Stück
-    if (e.pointerType !== 'mouse' || !renderer || e.target !== renderer.canvas) return;
+    if (ZHB.werkzeug !== 'ziehen' || e.pointerType !== 'mouse' || !renderer || e.target !== renderer.canvas) return;
     const q = zbWelt(e);
     const h = !!(q && zbTreffer(q.fx, q.fy));
     if (h !== ZHB.hover) {
@@ -1190,6 +1192,8 @@ function zbGitterMalen() {
     g.lineWidth = 3;
     g.strokeRect(x0 - m + 1.5, y0 - m + 1.5, G.T.w * K + 2 * m - 3, G.T.h * K + 2 * m - 3);
   }
+  // seit 16.51: Mauern, Tore und der gerade gezogene Mauerzug (zuhause-ueberfall.js)
+  if (typeof zuGitterMalen === 'function') zuGitterMalen(g, R, K);
   if (ZHB.tex) ZHB.tex.needsUpdate = true;
   ZHB.sig = (game.world.zhSig && game.world.zhSig[s]) || '';
 }
@@ -1260,14 +1264,16 @@ if (typeof zhHud === 'function') {
     const K = ZH.beete.kauf[k];
     const gs = zhGs(Z);
     const G = ZHB.griff;
-    const key = ['bau', k, gs, K && p.gold >= K.preis ? 1 : 0, G ? G.T.key + ':' + G.ok : ''].join('|');
+    const zu = typeof zuBauHud === 'function' ? zuBauHud(p) : null;
+    const key = ['bau', k, gs, K && p.gold >= K.preis ? 1 : 0, G ? G.T.key + ':' + G.ok : '', zu ? zu.key : ''].join('|');
     if (key !== zh.key) {
       zh.key = key;
       const nr = ZH.beete.basis + k + 1;
       const kauf = !K ? '' : gs >= K.gs ? `<button type="button" data-zh="beetkauf"${p.gold >= K.preis ? '' : ' disabled'}>Beet ${nr} bauen · ${zhGold(K.preis)} Gold</button>`
         : `<small class="zb-klein">Beet ${nr}: bauen ab Gartenstufe ${K.gs}</small>`;
-      const zeile = G ? (G.ok ? 'Loslassen zum Abstellen' : 'Hier ist kein Platz') : 'Stück greifen und auf einen freien Platz ziehen';
-      zh.el.innerHTML = `<div class="zh-t">Bauen</div><div class="zh-l">${zeile}</div><div class="zh-b">${kauf}<button type="button" data-zh="fertig">Fertig</button></div>`;
+      const zeile = G ? (G.ok ? 'Loslassen zum Abstellen' : 'Hier ist kein Platz') : zu && zu.zeile ? zu.zeile : 'Stück greifen und auf einen freien Platz ziehen';
+      zh.el.innerHTML = `<div class="zh-t">Bauen</div>${zu ? zu.oben : ''}<div class="zh-l">${zeile}</div>${zu ? zu.unten : ''}` +
+        `<div class="zh-b">${zu && zu.ohneBeet ? '' : kauf}<button type="button" data-zh="fertig">Fertig</button></div>`;
       zh.el.classList.add('zb-bau');
       zh.placeAt = 0;
     }

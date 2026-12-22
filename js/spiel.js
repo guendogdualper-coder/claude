@@ -1,6 +1,6 @@
 // Spielzustand und Hauptschleife. Diese Datei wird als letzte geladen und startet alles.
 
-const GAME_VERSION = '16.50';
+const GAME_VERSION = '16.51';
 
 const game = {
   world: null,

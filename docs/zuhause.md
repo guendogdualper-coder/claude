@@ -4,8 +4,9 @@ Endgame-Idee 7 von 7 aus `docs/endgame-langzeit.md` (Abschnitt 16): „Haus mit 
 Angelteich, Besuch von Freunden“. Weil die Idee groß ist, kommt sie in Teilen, jeder einzeln getestet und
 veröffentlicht. Teil 5 baut das Zuhause weiter aus: selbst einrichten, Wohnstufe mit „Ausgeruht“ und Gartenstufe.
 Teil 6 bringt den Bauen-Modus (Stücke frei stellen), mehr Beete, neue Saaten und klar erkennbare Pflanzen.
+Teil 7 bringt Mauern und Tore und Überfälle in Wellen, die mit jeder Welle stärker werden.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen) und `js/zuhause-bau.js` (seit 16.50), dazu das Gewässer „Hausteich“ in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), dazu das Gewässer „Hausteich“ in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -213,6 +214,33 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen) und `js/zuhause-bau.
   ab Wohnstufe 4). Laterne, Bank und Rosenbogen sind neu, die übrigen Stücke haben mehr Einzelheiten.
 - **Ernte:** Die Früchte springen als kleine Bilder aus dem Beet.
 
+## Teil 7 (16.51): Mauern, Tore und Überfälle
+
+- **Mauern ziehen:** Im Bauen-Modus gibt es oben vier Werkzeuge: „Verschieben“ (wie bisher), „Mauer“, „Tor“ und
+  „Abreißen“. Mit „Mauer“ wischt man über die Wiese, die Linie zeigt grün, was gebaut wird (rot: belegt). Beim Loslassen
+  werden die Stücke gebaut, soweit das Gold reicht. Höchstens 160 Mauerstücke und 6 Tore. Nicht auf Haus, Wege, Teich,
+  den Platz vor der Tür und die festen Stücke; die Reihe ganz unten am Talrand bleibt frei.
+- **Tore:** „Tor“ auf ein Mauerstück macht daraus ein Tor (400 Gold), noch einmal angetippt wird es wieder eine Mauer
+  (200 Gold zurück). Die eigene Figur und Gäste gehen hindurch, Plünderer nicht – sie müssen es einschlagen (Tore halten
+  anderthalbmal so viel aus).
+- **Abreißen:** über Stücke wischen, sie verschwinden, die Hälfte des Preises kommt zurück.
+- **Mauerstufen:** Holzpalisade (40 Gold je Stück), Steinmauer ab Wohnstufe 2 (90 Gold, Ausbau aller Stücke 6000 Gold),
+  Festungsmauer ab Wohnstufe 4 (160 Gold, Ausbau 25.000 Gold). Je fester, desto länger halten sie.
+- **Überfall-Leiste:** Unter der Anzeige im Tal füllt sich eine Leiste, die Uhrzeit des nächsten Überfalls steht dabei.
+  Vor Welle 1 ist sie in 30 Minuten voll, vor Welle 2 in einer Stunde, danach in zwei Stunden (auch offline). Sie beginnt
+  beim ersten Heimkommen. Ist sie voll und man ist unterwegs, kommt eine Meldung; die Welle wartet, bis man daheim ist.
+- **Die Welle:** Im eigenen Tal kommt die Warnung „Plünderer im Anmarsch!“, zwölf Sekunden später die Welle. Plünderer
+  kommen aus mehreren Richtungen (aus der Portal-Nische, später auch von Westen, Osten und Norden), ein Teil gleich,
+  der Rest 14 Sekunden später. Sie ziehen zu den bepflanzten Beeten; wer zwei Sekunden an einem Beet steht, zertrampelt
+  es. Stehen Mauern im Weg, schlagen sie eine Bresche, Schutt bleibt liegen. Wer ihnen zu nahe kommt, wird angegriffen.
+- **Stärker je Welle:** Welle n hat 3 + 2n Plünderer (höchstens 22), auf etwas höherer Stufe und mit mehr Leben und
+  Schaden. Erst Banditen und Schützen, ab Welle 3 Orks, ab Welle 6 Berserker und Schamanen, ab Welle 10 Elite-Orks und
+  Trollkrieger. Ab Welle 3 sind Elite-Plünderer dabei, jede fünfte Welle bringt einen Anführer.
+- **Sieg und Niederlage:** Sind alle besiegt, gibt es Gold und Erfahrung, die nächste Welle wird stärker. Verloren ist der
+  Überfall, wenn man fällt, länger als acht Sekunden aus dem Tal ist oder nach vier Minuten noch Plünderer da sind; dann
+  kommt dieselbe Welle beim nächsten Mal wieder. Danach stehen alle Mauern wieder, zertrampelte Beete bleiben leer.
+- **Zu Gast:** Gruppenmitglieder, die gerade im Tal sind, kämpfen mit. Gäste sehen Mauern und Tore wie gebaut.
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
@@ -376,7 +404,31 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen) und `js/zuhause-bau.
   enthalten) und auf einen belegten (bleibt stehen), Beete 9–12 bauen, alle zehn Saaten reif und wachsend, Ernte mit
   Früchte-Flug, Nahbilder aller Schmuckstücke.
 
-## Die sechs Teile
+### Technik Teil 7
+
+- **Datei:** `js/zuhause-ueberfall.js` (nach `js/zuhause-bau.js`).
+- **Stand:** `Z.mauer = [[ox, oy, t]]` (t 1 = Tor), `Z.ms` (Stufe 1–3), `Z.welle`, `Z.siege`, `Z.ueb` (Beginn der
+  Leiste in ms), geprüft in `zuMauerPruefen`. `zuKachelOk` sagt, wo gebaut werden darf; vorgemerkte Plätze
+  (`ZH_BAU_RES`) nur, wenn dort nichts steht (`zuResFrei`), damit ein Ring um den Garten geschlossen werden kann.
+- **Aufstellen:** `zuAnwenden(s)` (über eine Hülle um `zhDekoAnwenden`) legt Props `zhmauer` und `zhtor` (Kennung in
+  `roof`: Stufe, Nachbarn als Bitmaske O=1, S=2, W=4, N=8, `x` = eingeschlagen) und `OBJ.PILLAR` auf heile Stücke.
+  Tore sind ebenfalls gesperrt; die Hülle um `canStand` lässt Spieler durch Tor-Kacheln (`ZU_TORE`), Monster nicht.
+  `zhKachelFrei` und `zhDecoFrei` kennen die Mauern.
+- **Bauen:** `zuBauHud` liefert Werkzeug-Knöpfe und Zeilen für die Bauen-Anzeige; Zeiger in der Einfangphase
+  (`zuDown`, `zuMove`, `zuUp`), Linien über `zuLinie`, Gitter über `zuGitterMalen`.
+- **Leiste:** `zuLeiste(Z, now)` → `{ k, voll, at }`, `zuTick` alle 250 ms (Warnung, Start, Abbruch beim Verlassen).
+- **Welle:** `zuWelleBauen` (Anzahl, Richtungen, Elite, Anführer), `zuSpawn` (Stufe, Leben und Schaden je Welle).
+  `zuHostTick` (über `raidWatch`): Ziel je Plünderer (`zuZielSetzen`: Platz vor dem nächsten bepflanzten Beet, sonst die
+  Haustür), Bresche (`zuBresche`, `zuVorWand`: kommt ein Plünderer 2,5 s nicht näher, stellt er sich vor das Stück nahe
+  bei sich, das dem Ziel am nächsten liegt, und schlägt es ein), Trampeln, Ende. `zuEnde` vergibt Gold und Erfahrung.
+- **Mehrspieler:** Die Plünderer rechnet, wer die Monster rechnet (allein man selbst, im Kanal der Host bzw. der
+  Welt-Wächter). `zur` (Bitte mit Mauern und Beeten), `zus` (Stand), `zuw` (Mauer fällt), `zut` (Beet zertrampelt),
+  `zue` (Ende), `zua` (Absage), `zux` (Abbruch durch den Besitzer). Gäste bekommen `mauer` und `ms` im Besuchsstand.
+- **Prüfung im Spiel** (3D und 2D): Ring aus 50 Stücken mit Tor bauen, Mauerlinie und Abriss mit der Maus, Tor für die
+  Figur offen und für Monster zu, Warnung, Welle mit Breschen, Sieg (Welle 2, Gold, Erfahrung, Mauern wieder heil),
+  Niederlage beim Verlassen, Karte im Reiter, Nahbilder aller Stufen und des Schutts.
+
+## Die sieben Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -386,3 +438,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen) und `js/zuhause-bau.
 | 4 | Besuch: Gruppenmitglieder kommen ins eigene Tal; der Gastgeber schickt Trophäen, Ständer und Garten mit | 16.48 |
 | 5 | Selbst einrichten (11 Plätze, 28 Stücke zum Kaufen), Wohnstufe mit „Ausgeruht“, Gartenstufe mit schnellerem Wachstum, mehr Ernte, Beeten 7 und 8 | 16.49 |
 | 6 | Bauen-Modus (Beete, Kübel und Schmuck frei stellen), Beete 9–12, vier neue Saaten und Rezepte, Pflanzen klar erkennbar, fünf Schmuckplätze | 16.50 |
+| 7 | Mauern und Tore bauen, Überfall-Leiste mit Uhrzeit, Wellen von Plünderern, die mit jeder Welle stärker werden | 16.51 |
