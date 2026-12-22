@@ -209,6 +209,10 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), dazu das Gewässer 
 - **Tod im Tal** (dort gibt es keine Monster): Wiederbeleben am Rückweg (`villageSpawn`).
 - **Keine Dungeon-Risse im Tal** (seit 16.48.2): `updateRifts` (quests.js) öffnet Risse nur auf den Weltkarten
   (`mapOfTile`); vorher konnte sich im Tal ein Riss öffnen, weil dort jede Stelle als „gleiche Karte“ galt.
+- **Haustür ohne Flackern** (seit 16.49.1): Die Schwelle in `house3Open` (drei-welt.js) liegt 2 cm über dem
+  Dielenboden (Oberseite 0,08). Vorher lagen beide Oberseiten auf 0,06 und überdeckten sich auf 30 cm, deshalb
+  flackerte an jeder Haustür ein Streifen (Z-Fighting), innen, durch die offene Tür und von oben. Gilt für alle
+  begehbaren Häuser.
 
 ### Technik Teil 2
 

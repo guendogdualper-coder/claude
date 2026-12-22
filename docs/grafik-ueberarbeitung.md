@@ -705,6 +705,10 @@ Schulterblick (Kazehana, Sonnenwiesen):
     zweite ist um einen halben Ziegel versetzt.
   - Jeder Ziegel hat einen eigenen Ton, einzelne sind deutlich heller oder dunkler. Auf dunklen Dächern wächst Moos
     in großen Flecken. An den Graten von Walm- und Pagodendächern läuft eine dunkle Linie.
+  - Seit 16.49.1 hat diese Gratlinie eine Mindestbreite (`max(2.5 * fwidth(gd), 1e-3)`). Auf ebenen Dachflächen ist
+    `fwidth(gd)` meist genau 0, und `smoothstep` mit zwei gleichen Grenzen ist undefiniert. Je nach Grafikchip kam
+    dort 0 heraus, dann lag die Linie in zufälligen Bildpunkten über dem ganzen Dach: körniges Flimmern, sobald
+    sich die Kamera bewegte.
   - Die Reihen folgen der Hauptachse der Dachfläche, auch auf den fast flachen Teilen an der Traufe.
   - Wird ein Ziegel kleiner als etwa zwei Bildpunkte, läuft das Muster aus. So flimmert es in der Ferne nicht.
   - Die drei Ziegelleisten aus Geometrie je Satteldachseite sind weg, weil das Muster sie ersetzt.

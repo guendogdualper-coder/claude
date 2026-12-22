@@ -73,9 +73,12 @@ const BAU3_FRAG = `
 			k *= 0.95 + 0.1 * h;
 			k *= h2 > 0.95 ? 0.8 : (h2 < 0.05 ? 1.12 : 1.0);
 #if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
-			// Grat: wo die Richtung der Reihen wechselt (Ecken von Walm- und Pagodendach), eine schmale dunkle Linie
+			// Grat: wo die Richtung der Reihen wechselt (Ecken von Walm- und Pagodendach), eine schmale dunkle Linie.
+			// Seit 16.49.1 mit Mindestbreite: auf einer ebenen Dachfläche ist fwidth(gd) meist genau 0, und smoothstep mit
+			// zwei gleichen Grenzen ist undefiniert – manche Grafikchips gaben dort 0 zurück, dann lag die Gratlinie in
+			// zufälligen Bildpunkten über dem ganzen Dach (körniges Flimmern bei jeder Kamerabewegung)
 			float gd = abs(bn.x) - abs(bn.z);
-			k *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 2.5 * fwidth(gd), abs(gd)));
+			k *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, max(2.5 * fwidth(gd), 1e-3), abs(gd)));
 #endif
 			vec3 tc = vec3(k / 0.95) * vec3(1.0 + 0.06 * (h2 - 0.5), 1.0, 1.0 - 0.06 * (h2 - 0.5));
 			float mo = smoothstep(0.58, 0.85, bauN3(vBauW.xz * 0.8 + 3.1)) * 0.45 * (1.0 - smoothstep(0.5, 0.85, lum));
@@ -1115,7 +1118,9 @@ function house3Open(b, S, h) {
   b.add(wbox(W - 0.35, 0.3, t + 0.15, 0.06), C.base, bauStone3({ parent: M, p: [0, 0.15, zb], shade: 0.3 }));
   for (const x of [xl, xr]) b.add(wbox(t + 0.15, 0.3, D - 0.35, 0.06), C.base, bauStone3({ parent: M, p: [x, 0.15, 0], shade: 0.3 }));
   for (const [a, c] of [[-W / 2 + 0.2, d0], [d1, W / 2 - 0.2]]) if (c - a > 0.1) b.add(wbox(c - a, 0.3, t + 0.15, 0.06), C.base, bauStone3({ parent: M, p: [(a + c) / 2, 0.15, zf], shade: 0.3 }));
-  b.add(wbox(2.2, 0.06, t + 0.3, 0.02), '#8a8478', { parent: M, p: [(d0 + d1) / 2, 0.03, zf + 0.05] });
+  // Schwelle seit 16.49.1 zwei Zentimeter über dem Boden: vorher lag ihre Oberseite genau auf Bodenhöhe (0,06), wo
+  // sich beide überdecken, flackerte es an der Haustür (Z-Fighting) – innen, außen durch die offene Tür und von oben
+  b.add(wbox(2.2, 0.08, t + 0.3, 0.02), '#8a8478', { parent: M, p: [(d0 + d1) / 2, 0.04, zf + 0.05] });
   b.add(wbox(W - 0.5, wh - 0.3, t, 0.05), C.face, bauStone3({ parent: M, p: [0, 0.3 + (wh - 0.3) / 2, zb], shade: 0.15 }));
   for (const x of [xl, xr]) b.add(wbox(t, wh - 0.3, D - 0.5, 0.05), C.face, bauStone3({ parent: M, p: [x, 0.3 + (wh - 0.3) / 2, 0], shade: 0.15 }));
   b.add(tinyBox(W - 0.42, 0.1, t + 0.08), C.trim, { parent: M, p: [0, wh, zb] });
