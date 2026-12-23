@@ -1013,11 +1013,12 @@ Object.assign(ZH.beete, {
   kauf: [{ gs: 2, preis: 2500 }, { gs: 4, preis: 8000 }, { gs: 6, preis: 20000 }, { gs: 8, preis: 50000 }]
 });
 // seit 16.53 (Teil 9): bis zu 20 Beete – acht mehr zum Bauen, nach Gartenstufe einsortiert (wer schon gebaut hat, behält
-// seine Beete; das nächste kostet, was an seiner Stelle steht). Standardplätze westlich, südlich und nördlich des Gartens
-// (belegt: der nächste freie Platz, zhLageAufloesen)
+// seine Beete; das nächste kostet, was an seiner Stelle steht). Standardplätze östlich, südlich und nördlich des Gartens –
+// seit 16.53.1 nicht mehr am Westrand des Tals, wo die Plünderer aus dem Westen ankommen (belegt: der nächste freie Platz,
+// zhLageAufloesen)
 Object.assign(ZH.beete, {
   n: 20,
-  extra: ZH.beete.extra.concat([[-22, 0], [-22, 2], [-22, 4], [-22, -2], [-17, 8], [-12, 8], [-17, -7], [-12, -7]]),
+  extra: ZH.beete.extra.concat([[-7, 2], [-7, 4], [-7, 6], [-7, 8], [-17, 8], [-12, 8], [-17, -7], [-12, -7]]),
   kauf: [{ gs: 2, preis: 2500 }, { gs: 3, preis: 5000 }, { gs: 4, preis: 8000 }, { gs: 5, preis: 12000 }, { gs: 6, preis: 20000 }, { gs: 7, preis: 30000 },
     { gs: 8, preis: 50000 }, { gs: 8, preis: 65000 }, { gs: 9, preis: 80000 }, { gs: 9, preis: 100000 }, { gs: 10, preis: 125000 }, { gs: 10, preis: 150000 }]
 });
