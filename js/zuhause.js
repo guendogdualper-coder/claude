@@ -446,12 +446,14 @@ function zhHud() {
   const gaeste = own ? [...zh.gaeste.keys()] : [];
   const ws = !ZH.deko ? 0 : own ? zhWs(p) : B && B.dat ? B.dat.ws || 1 : 0;
   const gs = !ZH.deko ? 0 : own ? zhGs(zhState(p)) : B && B.dat ? B.dat.gs || 1 : 0;
-  const key = [s, own, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id : '', gaeste.join(','), platz ? platz.platz : '', ws, gs].join('|');
+  // seit 16.54: beim ersten Betreten einmal sagen, dass Säen jetzt Samen braucht (zuhause-samen.js)
+  if (own && ZH.beete) zsHinweis(zhState(p));
+  const key = [s, own, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id + zsKey(zhState(p)) : '', gaeste.join(','), platz ? platz.platz : '', ws, gs].join('|');
   if (key !== zh.key) {
     zh.key = key;
     const knopf = beet && beet.act === 'ernten' ? `<button type="button" data-zh="ernten" data-i="${beet.i}">Ernten</button>`
       : beet && beet.act === 'giessen' ? `<button type="button" data-zh="giessen" data-i="${beet.i}">Gießen</button><button type="button" data-zh="allegiessen">Alle gießen</button>`
-      : wahl ? `<button type="button" data-zh="saeen" data-i="${beet.i}">${zhEsc(wahl.name)} säen · ${wahl.kauf} Gold</button><button type="button" data-zh="garten">Saatgut</button>`
+      : wahl ? zsHudKnoepfe(zhState(p), beet.i)
         : platz && own ? (platz.platz === 'bett' ? '<button type="button" data-zh="ruhen">Ausruhen</button>' : '') + `<button type="button" data-zh="einrichten" data-platz="${platz.platz}">Einrichten</button>` : '';
     const titel = own ? 'Dein Zuhause' : B ? `Zu Besuch bei ${zhEsc(B.name)}` : 'Ein stilles Tal';
     const stufe = ws ? `Wohnstufe ${ws} „${ZH.wohn[ws - 1].name}“ · Gartenstufe ${gs}` : '';
@@ -498,6 +500,7 @@ function zhTick() {
     } else zh.portalT = 0;
   }
   zhShowUpdate();
+  zpFunkeln();
   zhHud();
 }
 // Was steht in der Nähe? Ein Sockel (mit oder ohne Trophäe) oder die Puppe – für die Anzeige oben links
@@ -753,14 +756,18 @@ function zhShowUpdate() {
   const w = game.world;
   const weg = (w && w.zhVersteckt) || '';
   const beete = ZH.beete ? Q.beet.map((b, i) => {
-    if (!b || !zhBeetDa(i, Q.plus) || weg === 'b' + i) return '';
-    // seit 16.53: nasse Erde dunkel (n), trockene hell (t)
+    if (!zhBeetDa(i, Q.plus) || weg === 'b' + i) return '';
+    if (!b) return 'leer:0';
+    // seit 16.53: nasse Erde dunkel (n), trockene hell (t); seit 16.54 sechs Stände (zuhause-pflanzen.js)
     const S = zhBeetStand(b, now);
-    return b.c + ':' + S.stufe + (S.nass ? ':n' : S.trocken ? ':t' : '');
+    return b.c + ':' + zpStand(S) + (S.nass ? ':n' : S.trocken ? ':t' : '');
   }) : [];
   const key = [s, B ? B.name : '', Q.tro.join(','), JSON.stringify(Q.st || null), Q.body.classId, Q.body.path, JSON.stringify(Q.body.look || {}), beete.join(','),
     (w && w.zhSig && w.zhSig[s]) || ''].join('|');
-  if (key === zh.showKey && zh.show) return;
+  if (key === zh.showKey && zh.show) {
+    zh.show.beete = Q.beet;
+    return;
+  }
   zh.showKey = key;
   const sock = zhSockel(s);
   const items = [];
@@ -777,12 +784,12 @@ function zhShowUpdate() {
     if (!pfl) return;
     const B = zhBeetAt(s, i);
     // in 2D gleich nach dem Beet gezeichnet, aufrecht auf der Erde im Beet
-    items.push({ worldObj: 'zhpfl', pfl, x: B.x, y: B.y + 1, y0: B.y - 2 });
-    ex3.push({ zhPfl: pfl, zhBeet: 'zhpfl:' + s + ':' + i, x: B.x, y: B.y, r: 11 });
+    if (pfl !== 'leer:0') items.push({ worldObj: 'zhpfl', pfl, zpNr: i, x: B.x, y: B.y + 1, y0: B.y - 2 });
+    ex3.push({ zhPfl: pfl, zhBeet: 'zhpfl:' + s + ':' + i, zpNr: i, x: B.x, y: B.y, r: 11 });
   });
   const fig = zhPuppeFig(Q.body, Q.st, s);
   ex3.push(fig);
-  zh.show = { s, items, fig, ex3 };
+  zh.show = { s, items, fig, ex3, beete: Q.beet || [] };
 }
 
 // --- 3D: Statuen aus Bronze und die stillstehende Puppe ----------------------------------------------------------------
@@ -996,13 +1003,13 @@ if (typeof drawPlayer === 'function') {
 }
 // === Teil 3 (seit 16.47): Gemüsegarten mit sechs Hochbeeten =============================================================
 // Westlich des Weges liegt statt eines Teils des Blumengartens jetzt ein Gemüsegarten: sechs Hochbeete (zwei Spalten, drei
-// Reihen, je drei Kacheln breit) auf Erdwegen. Im Reiter „Zuhause“ wählt man Saatgut und sät es für Gold in freie Beete;
+// Reihen, je drei Kacheln breit) auf Erdwegen. Im Reiter „Zuhause“ wählt man Saatgut und sät es in freie Beete (seit 16.54
+// mit Samen von der Gärtnerin, zuhause-samen.js; vorher für Gold);
 // es wächst in echter Zeit, auch wenn man nicht spielt (Zeitpunkt der Saat), und zeigt vier Stufen (Saat, Keimling, halb
 // gewachsen, reif). Reifes erntet man im Reiter oder direkt am Beet (Anzeige oben links). Die Ernte liegt als Zutat im
 // Vorrat (Angeln & Kochen): Kräuterbund wie bei der Fischerin, dazu Möhren, Zwiebeln, Kartoffeln, Sonnenbeeren und
 // Kürbisse für vier neue Gartenrezepte. Gekocht wird an der Kochstelle neben dem Garten (oder wie bisher an jeder anderen
-// Kochstelle und am Lagerfeuer). Saatgut kostet etwas mehr, als die Ernte beim Händler bringt – der Garten ist für die
-// Küche da, nicht zum Gold verdienen.
+// Kochstelle und am Lagerfeuer).
 // Spielstand: p.zuhause.beet = [{ c: Saatgut, t: Zeitpunkt der Saat (ms), m: Reife gemeldet, d: Wachstum in Minuten mit
 // der Gartenstufe (seit 16.49, fehlt: wie beim Saatgut) } | null] × 8 (seit 16.49; Beete 7 und 8 ab Gartenstufe 3 und 6),
 // p.zuhause.wahl = zuletzt gewähltes Saatgut, p.zuhause.ernten = Zahl der Ernten.
@@ -1025,7 +1032,7 @@ Object.assign(ZH.beete, {
 // Gießen (seit 16.53): ein Beet wächst nur, solange seine Erde nass ist – eine Kanne Wasser hält so lange. Ein Wasserspender
 // (Bauen → Wasser, zuhause-ueberfall.js) gießt alle Beete in seiner Nähe von selbst
 ZH.wasser = { dauer: 6 * 60000 };
-// Saatgut: ernte = Zutat (FANG), n = Menge je Ernte, min = Wachstum in Minuten, kauf = Preis in Gold
+// Saatgut: ernte = Zutat (FANG), n = Menge je Ernte, min = Wachstum in Minuten, kauf = Preis eines Samens in Gold
 // (seit 16.53 Minuten statt Stunden: Möhren 3, Kürbisse 20 – dafür muss gegossen werden)
 ZH.saat = [
   { id: 'kraeuter', name: 'Kräuter', ernte: 'kraeuter', n: 3, min: 2, kauf: 60 },
@@ -1143,6 +1150,7 @@ function zhBeetPruefen(Z) {
   }
   if (!ZH.saatBy[Z.wahl]) Z.wahl = 'moehren';
   Z.ernten = Number.isInteger(Z.ernten) && Z.ernten >= 0 ? Math.min(Z.ernten, 1e9) : 0;
+  if (typeof zsPruefen === 'function') zsPruefen(Z);
 }
 // Gewachsen bis jetzt (ms): bis u gemerkt, danach nur, solange die Erde nass ist (gz: der Wasserspender gießt)
 function zhGewachsen(b, now) {
@@ -1192,8 +1200,8 @@ function zhSaeen(i, cid) {
   if (!zhBeetOffen(i, zhGs(Z), Z.plus)) return i >= ZH.beete.basis ? `Beet ${i + 1} ist noch nicht gebaut.` : `Beet ${i + 1} – ab Gartenstufe ${zhBeetAbStufe(i)}`;
   if (c.gs && zhGs(Z) < c.gs) return `${c.name} – ab Gartenstufe ${c.gs}`;
   if (Z.beet[i]) return `In Beet ${i + 1} wächst schon etwas.`;
-  if (!(p.gold >= c.kauf)) return 'Dafür reicht dein Gold nicht.';
-  p.gold -= c.kauf;
+  // seit 16.54 kostet das Säen einen Samen (vorher Gold)
+  if (!zsNehmen(Z, c.id)) return `Keine ${zsName(c.id)} mehr. ${zsWo}`;
   // mit der Gartenstufe wächst es schneller (die Zeit merkt sich das Beet)
   const d = zhWachsZeit(c, Z);
   // seit 16.53 trocken: erst gießen (außer ein Wasserspender steht in der Nähe)
@@ -1204,7 +1212,8 @@ function zhSaeen(i, cid) {
   Z.wahl = c.id;
   zh.showKey = '';
   zh.key = '';
-  if (typeof anTon === 'function') anTon('gold', { vol: 0.3 }, 'coin');
+  zsSaatBild(zhSlotOf(p.name), i, c.id);
+  if (typeof anTon === 'function') anTon('erde_wirken', { vol: 0.16 }, 'item');
   if (typeof saveGame === 'function') saveGame();
   return `Gesät · ${c.name} in Beet ${i + 1} – ${gz ? 'der Wasserspender gießt, ' : 'jetzt gießen, '}reif in ${zhDauerText(d * 60000)}`;
 }
@@ -1271,8 +1280,13 @@ function zhErnten(i) {
   // ab und zu eine gute Ernte: eins mehr; mit der Gartenstufe öfter und mehr je Beet
   const gs = zhGs(Z);
   const gut = Math.random() < zhGutChance(gs);
-  const n = S.c.n + zhErtragPlus(gs) + (gut ? 1 : 0);
+  // seit 16.54: der Dünger eines Wasserspenders (zuhause-turmkraft.js) bringt manchmal eins mehr, und 1–2 Samen kommen zurück
+  const dung = typeof zuDuenger === 'function' ? zuDuenger(zhSlotOf(p.name), Z, i) : 0;
+  const n = S.c.n + zhErtragPlus(gs) + (gut ? 1 : 0) + dung;
+  const samen = zsZurueck(gs);
   if (typeof fangAdd === 'function') fangAdd(p, S.c.ernte, n);
+  zsGeben(Z, S.c.id, samen);
+  zh.ernte = { c: S.c, n, samen, gut };
   Z.beet[i] = null;
   Z.ernten++;
   zhGartenXp(Z, S.c);
@@ -1281,14 +1295,28 @@ function zhErnten(i) {
   if (typeof anTon === 'function') anTon('beute', { vol: 0.35 }, 'item');
   if (typeof saveGame === 'function') saveGame();
   const d = typeof fangDef === 'function' ? fangDef(S.c.ernte) : null;
-  return `Geerntet · ${n} × ${d ? d.name : S.c.name}${gut ? ' – eine gute Ernte!' : ''}`;
+  return `Geerntet · ${n} × ${d ? d.name : S.c.name} · ${zsSamenText(samen)} zurück${gut ? ' – eine gute Ernte!' : ''}`;
 }
-// Alles Reife ernten bzw. alle freien Beete mit dem gewählten Saatgut besäen; gibt die Meldungen zurück
+// Alles Reife ernten bzw. alle freien Beete mit dem gewählten Saatgut besäen; gibt die Meldungen zurück (seit 16.54 bei
+// mehreren Beeten in einer Zeile je Sorte zusammengezählt)
 function zhAllesErnten() {
   const Z = zhState(game.player);
   const out = [];
-  for (let i = 0; i < ZH.beete.n; i++) if (Z.beet[i] && zhBeetStand(Z.beet[i]).reif) out.push(zhErnten(i));
-  return out.filter(Boolean);
+  const je = new Map();
+  let samen = 0;
+  for (let i = 0; i < ZH.beete.n; i++) {
+    if (!Z.beet[i] || !zhBeetStand(Z.beet[i]).reif) continue;
+    zh.ernte = null;
+    const m = zhErnten(i);
+    if (!m) continue;
+    out.push(m);
+    if (zh.ernte) {
+      je.set(zh.ernte.c, (je.get(zh.ernte.c) || 0) + zh.ernte.n);
+      samen += zh.ernte.samen;
+    }
+  }
+  if (out.length < 2) return out;
+  return ['Geerntet · ' + [...je].map(([c, n]) => `${n} × ${(typeof fangDef === 'function' && fangDef(c.ernte) || c).name}`).join(', ') + ` · ${zsSamenText(samen)} zurück`];
 }
 function zhAllesSaeen(cid) {
   const Z = zhState(game.player);
@@ -1297,8 +1325,13 @@ function zhAllesSaeen(cid) {
   const gs = zhGs(Z);
   for (let i = 0; i < ZH.beete.n; i++) {
     if (Z.beet[i] || !zhBeetOffen(i, gs, Z.plus)) continue;
-    last = zhSaeen(i, cid);
-    if (!Z.beet[i]) break;
+    const m = zhSaeen(i, cid);
+    if (!Z.beet[i]) {
+      // keine Samen mehr: die Meldung dazu nur, wenn noch gar nichts gesät ist
+      if (!n) last = m;
+      break;
+    }
+    last = m;
     n++;
   }
   const c = ZH.saatBy[cid];
@@ -1344,10 +1377,16 @@ function zhGartenOeffnen() {
   // so weit blättern, dass die Karte unter der (mitlaufenden) Reiterleiste beginnt
   const body = document.getElementById('charBody');
   const el = body && body.querySelector('.zh-garten');
-  if (!el) return;
+  if (el) zhBlaettern(body, el);
+}
+// Eine Karte unter die mitlaufende Reiterleiste blättern. Auf dem Handy sind die Fenster verkleinert: getBoundingClientRect
+// misst dann in Bildschirmpunkten, scrollTop und offsetHeight im Fenster (seit 16.54 umgerechnet, vorher blieb es zu früh stehen)
+function zhBlaettern(body, el) {
   const nav = body.querySelector('.char-tabs');
   const off = nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0;
-  body.scrollTop = Math.max(0, el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - off - 6);
+  const r = body.getBoundingClientRect();
+  const z = body.offsetHeight ? r.height / body.offsetHeight : 1;
+  body.scrollTop = Math.max(0, (el.getBoundingClientRect().top - r.top) / (z || 1) + body.scrollTop - off - 6);
 }
 // Im eigenen Tal steht eine Kochstelle: dort statt eines Lagerfeuers (das es nur auf den Karten der Welt gibt)
 if (typeof kochFeuer === 'function') {
@@ -1440,12 +1479,16 @@ function zhGartenHtml(p) {
   const now = Date.now();
   const C = ZH.saatBy[Z.wahl];
   const icon = (id) => (typeof fangIconUrl === 'function' ? `<img src="${fangIconUrl(id)}" alt="">` : '');
+  // seit 16.54: Samentüten mit dem Vorrat (zuhause-samen.js)
+  zsCss();
+  const tuete = (cid) => `<img src="${zsIcon(cid)}" alt="">`;
+  const vorrat = zsZahl(Z, C.id);
   const gs = zhGs(Z);
   // Teil 6: neue Saaten kommen mit der Gartenstufe
   const chips = ZH.saat.map((c) => (c.gs && gs < c.gs
-    ? `<button type="button" class="zh-saat zh-zu" disabled>${icon(c.ernte)}<span><b>${zhEsc(c.name)}</b><small>ab Gartenstufe ${c.gs}</small></span></button>`
-    : `<button type="button" class="zh-saat${c.id === C.id ? ' an' : ''}" data-zh="wahl" data-c="${c.id}">${icon(c.ernte)}` +
-    `<span><b>${zhEsc(c.name)}</b><small>${zhDauerText(zhWachsZeit(c, Z) * 60000)} · ${c.kauf} Gold</small></span></button>`)).join('');
+    ? `<button type="button" class="zh-saat zh-zu" disabled>${tuete(c.id)}<span><b>${zhEsc(c.name)}</b><small>ab Gartenstufe ${c.gs}</small></span></button>`
+    : `<button type="button" class="zh-saat${c.id === C.id ? ' an' : ''}${zsZahl(Z, c.id) ? '' : ' zs-leer'}" data-zh="wahl" data-c="${c.id}">${tuete(c.id)}` +
+    `<span><b>${zhEsc(c.name)}</b><small>${zhDauerText(zhWachsZeit(c, Z) * 60000)} · ${zsZahl(Z, c.id) ? `<span class="zs-n">${zsSamenText(zsZahl(Z, c.id))}</span>` : 'keine Samen'}</small></span></button>`)).join('');
   let frei = 0;
   let reif = 0;
   let durst = 0;
@@ -1463,7 +1506,7 @@ function zhGartenHtml(p) {
     if (!b) {
       frei++;
       return `<li class="zh-beet"><b>Beet ${i + 1}</b><span class="zh-leer">frei</span>` +
-        `<button type="button" class="zh-mini" data-zh="saeen" data-i="${i}" ${p.gold >= C.kauf ? '' : 'disabled'}>${zhEsc(C.name)} säen</button></li>`;
+        `<button type="button" class="zh-mini" data-zh="saeen" data-i="${i}" ${vorrat ? '' : 'disabled'}>${zhEsc(C.name)} säen</button></li>`;
     }
     const S = zhBeetStand(b, now);
     if (S.reif) {
@@ -1478,7 +1521,7 @@ function zhGartenHtml(p) {
     return `<li class="zh-beet${S.trocken ? ' zh-trocken' : ''}"><b>Beet ${i + 1}</b>${icon(S.c.ernte)}<span>${zhEsc(S.c.name)}${S.trocken ? ' – trocken' : ''}</span>` +
       `<i class="zh-bar"><i style="width:${(S.k * 100).toFixed(1)}%"></i></i><small data-zh-rest="${i}" data-tr="${+S.trocken}">${zhUhr(S.rest)}</small>${wasser}</li>`;
   }).join('');
-  const kosten = Math.min(frei, Math.floor(p.gold / C.kauf));
+  const saatN = Math.min(frei, vorrat);
   return '<section class="zh-karte zh-garten"><h3>Gemüsegarten</h3>' +
     '<p>Bis zu zwanzig Hochbeete – die ersten acht stehen schon, zwölf weitere baust du dir mit Gold. Was du säst, wächst in Minuten, aber nur, ' +
     `solange die Erde nass ist: Gieß die Beete (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}) oder stell einen <b>Wasserspender</b> auf (Bauen → Wasser) – ` +
@@ -1488,9 +1531,10 @@ function zhGartenHtml(p) {
     `<div class="zh-saaten">${chips}</div><ul class="zh-beete">${rows}</ul>` +
     (reif ? '<button type="button" class="zh-knopf" data-zh="alleernten">Alles ernten</button> ' : '') +
     (durst ? `<button type="button" class="zh-knopf zh-giess" data-zh="allegiessen">Alle gießen (${durst})</button> ` : '') +
-    (frei ? `<button type="button" class="zh-knopf zh-zweit" data-zh="allesaeen" ${kosten ? '' : 'disabled'}>${frei > 1 ? `Alle freien Beete: ${zhEsc(C.name)}` : `${zhEsc(C.name)} säen`} (${(kosten || 1) * C.kauf} Gold)</button>` : '') +
+    (frei ? `<button type="button" class="zh-knopf zh-zweit" data-zh="allesaeen" ${saatN ? '' : 'disabled'}>${!saatN ? `Keine ${zsName(C.id)} mehr` : `${frei > 1 ? (saatN < frei ? `${saatN} freie Beete: ` : 'Alle freien Beete: ') + zhEsc(C.name) : `${zhEsc(C.name)} säen`} (${zsSamenText(saatN)})`}</button>` : '') +
     '<p class="hint-text">Gekocht wird an der Kochstelle neben dem Garten – oder an jeder anderen Kochstelle und an deinem Lagerfeuer. ' +
     'Nur mit Gemüse aus dem Garten: Gemüsesuppe, Ofenfisch mit Kartoffeln, Kürbiseintopf, Sonnenbeerenkuchen und vier Rezepte mit den neuen Saaten.</p>' +
+    `<p class="hint-text">Zum Säen brauchst du einen Samen je Beet. ${zsWo} Jede Ernte gibt 1–2 Samen zurück.</p>` +
     '<p class="hint-text">Beete und Schmuck versetzt du im Tal mit „Bauen“ (oben links).</p>' +
     `<p class="zh-gmsg">${zh.gmsg && Date.now() - zh.gmsg.at < 8000 ? zhEsc(zh.gmsg.t) : ''}</p></section>`;
 }
@@ -1502,7 +1546,7 @@ function zhGartenKlick(b) {
   if (z === 'wahl') {
     const Z = zhState(p);
     if (ZH.saatBy[b.dataset.c]) Z.wahl = b.dataset.c;
-  } else if (z === 'saeen') m = zhSaeen(Number(b.dataset.i), zhState(p).wahl);
+  } else if (z === 'saeen') m = zhSaeen(Number(b.dataset.i), ZH.saatBy[b.dataset.c] ? b.dataset.c : zhState(p).wahl);
   else if (z === 'ernten') m = zhErnten(Number(b.dataset.i));
   else if (z === 'giessen') m = zhGiessen(Number(b.dataset.i));
   else if (z === 'allegiessen') m = zhAllesGiessen();
@@ -1596,67 +1640,6 @@ if (typeof PROP_ART !== 'undefined') {
   };
   PROP_BOUNDS.zhbeet = { x: -51, y: -19, w: 102, h: 36 };
 }
-// Pflanzen eines Beets: drei Stück nebeneinander, Stufe 0–3
-const ZH_PFL2D = {
-  kraeuter(ctx, x, f) {
-    for (const [dx, dy, r, c] of [[0, -5, 5, '#4f8f3a'], [-4, -3, 4, '#6ab04a'], [4, -3, 4, '#5a9a3a'], [-2, -8, 3.5, '#6ab04a'], [3, -8, 3.2, '#3f7a30']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.9, c);
-  },
-  moehren(ctx, x, f, st) {
-    for (const a of [-0.7, -0.35, 0, 0.35, 0.7]) {
-      ctx.save(); ctx.translate(x, -1); ctx.rotate(a);
-      oval(ctx, 0, -6 * f, 1.6, 6.5 * f, a ? '#5aa83a' : '#6ab84a');
-      ctx.restore();
-    }
-    if (st === 3) oval(ctx, x, 0, 3.2, 2, '#f0832a');
-  },
-  zwiebeln(ctx, x, f, st) {
-    ctx.save();
-    ctx.strokeStyle = '#6aa84a';
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    for (const a of [-0.35, -0.1, 0.15, 0.38]) { ctx.beginPath(); ctx.moveTo(x, -1); ctx.lineTo(x + Math.sin(a) * 13 * f, -1 - Math.cos(a) * 14 * f); ctx.stroke(); }
-    ctx.restore();
-    if (st >= 2) oval(ctx, x, -1, 4 * f, 3.2 * f, '#d8a04a');
-  },
-  kartoffeln(ctx, x, f, st) {
-    for (const [dx, dy, r, c] of [[0, -5, 6.5, '#4a8a3a'], [-5, -3, 5, '#5a9a40'], [5, -3, 5, '#3f7a30'], [0, -10, 4.5, '#5a9a40']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.8, c);
-    if (st === 3) for (const [dx, dy] of [[-3, -11], [3, -10], [0, -13]]) { oval(ctx, x + dx, dy, 1.6, 1.6, '#f4f0ff'); oval(ctx, x + dx, dy, 0.6, 0.6, '#ffd34d'); }
-  },
-  beeren(ctx, x, f, st) {
-    for (const [dx, dy, r, c] of [[0, -6, 6.5, '#3f7a30'], [-5, -4, 5, '#4f8f3a'], [5, -4, 5, '#356a28'], [0, -11, 4.5, '#4f8f3a']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.85, c);
-    if (st >= 2) for (const [dx, dy] of [[-4, -6], [3, -8], [5, -3], [-1, -11], [-6, -2], [1, -4]]) oval(ctx, x + dx * f, dy * f, 1.5, 1.5, st === 3 ? '#ffb52a' : '#a8c050');
-  },
-  kuerbis(ctx, x, f, st) {
-    for (const [dx, dy, rx, c] of [[-6, -3, 6, '#4f8f3a'], [6, -4, 6, '#3f7a30'], [0, -7, 5, '#5a9a40']]) oval(ctx, x + dx * f, dy * f, rx * f, rx * f * 0.6, c);
-    if (st === 3) { oval(ctx, x, -3, 8, 6, '#e8822a'); oval(ctx, x - 2.5, -5, 2.4, 1.6, 'rgba(255,225,160,0.5)'); box(ctx, x - 1, -10, 2, 3, 0.5, '#6a7a2a'); }
-    else if (st === 2) oval(ctx, x, -2, 4.5, 3.5, '#b8b040');
-  }
-};
-function zhPflanzeArt(cid, st) {
-  return (ctx) => {
-    for (const x of [-30, 0, 30]) {
-      // Saatreihe: kleine Erdhügel
-      oval(ctx, x, 0, 8, 2.6, '#5a3c26');
-      oval(ctx, x, -0.8, 6, 1.6, '#6a4a30');
-      if (st === 0) continue;
-      if (st === 1) {
-        // Keimling: zwei kleine Blätter
-        oval(ctx, x - 2.4, -3, 2.6, 1.5, '#6ab84a');
-        oval(ctx, x + 2.4, -3.4, 2.6, 1.5, '#5aa83a');
-        box(ctx, x - 0.5, -3, 1, 3, 0.4, '#4a8a3a');
-        continue;
-      }
-      ZH_PFL2D[cid](ctx, x, st === 3 ? 1 : 0.62, st);
-    }
-  };
-}
-const ZH_PFL2D_BOUNDS = { x: -46, y: -24, w: 92, h: 30 };
-function zhPflanzeSprite(pfl) {
-  const [cid, st, nass] = pfl.split(':');
-  if (!ZH_PFL2D[cid]) return null;
-  return getSprite('zhpfl:' + pfl, ZH_PFL2D_BOUNDS, zhPflanzeArt(cid, +st, nass || ''));
-}
-
 // --- 3D: Hochbeet (Schmuck) und Pflanzen (feste Figuren über V3.extra wie die Statuen) ----------------------------------
 if (typeof PROP3 !== 'undefined') {
   PROP3.zhbeet = function (b, M, pr) {
@@ -1681,118 +1664,14 @@ if (typeof PROP3 !== 'undefined') {
 }
 if (typeof PROP_CASTER3 !== 'undefined') PROP_CASTER3.zhbeet = [0.25, 0.75, 0.15];
 const ZH_BEET3_Y = 0.18;
-const ZH_PFL3 = {
-  kraeuter(A, x, f) {
-    for (const [dx, dz, r, c] of [[0, 0, 0.13, '#4f8f3a'], [0.11, 0.06, 0.1, '#6ab04a'], [-0.11, 0.05, 0.1, '#5a9a3a'], [0.05, -0.09, 0.1, '#3f7a30'], [-0.06, -0.08, 0.09, '#6ab04a'], [0, 0.02, 0.08, '#78c058']]) {
-      A(sphere3(1, 8, 6), c, { bone: 0, p: [x + dx * f * 1.4, r * f * (dx || dz ? 1.1 : 1.9), dz * f * 1.4], s: [r * f * 1.3, r * f * 1.5, r * f * 1.3] });
-    }
-  },
-  moehren(A, x, f, st) {
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2;
-      A(horn3(0.32 * f, 0.04 * f, 5), k % 2 ? '#5aa83a' : '#6ab84a', { bone: 0, p: [x, 0, 0], r: [Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45] });
-    }
-    if (st === 3) A(cyl3(0.055, 0.04, 0.07, 8), '#f0832a', { bone: 0, p: [x, 0.02, 0] });
-  },
-  zwiebeln(A, x, f, st) {
-    for (const [dx, dz] of [[0.05, 0.02], [-0.05, 0.03], [0.02, -0.05], [-0.03, -0.03]]) limbBetween(A, [x, 0.02, 0], [x + dx * 2.2 * f, 0.42 * f, dz * 2.2 * f], 0.018, 0.012, '#6aa84a', { bone: 0, seg: 5 });
-    if (st >= 2) A(sphere3(0.075 * f, 9, 7), '#d09048', { bone: 0, p: [x, 0.035, 0], s: [1, 0.85, 1] });
-  },
-  kartoffeln(A, x, f, st) {
-    for (const [dx, dy, dz, r, c] of [[0, 0.13, 0, 0.14, '#4a8a3a'], [0.12, 0.08, 0.05, 0.11, '#5a9a40'], [-0.12, 0.08, 0.04, 0.11, '#3f7a30'], [0.02, 0.09, -0.1, 0.11, '#5a9a40'], [0, 0.22, 0, 0.09, '#4a8a3a']]) {
-      A(sphere3(1, 8, 6), c, { bone: 0, p: [x + dx * f, dy * f, dz * f], s: [r * f * 1.2, r * f, r * f * 1.2] });
-    }
-    if (st === 3) for (const [dx, dz] of [[0.06, 0.04], [-0.07, 0.02], [0, -0.06]]) A(sphere3(0.03, 6, 4), '#f4f0ff', { bone: 0, p: [x + dx, 0.3, dz], mat: 'face' });
-  },
-  beeren(A, x, f, st) {
-    for (const [dx, dy, dz, r, c] of [[0, 0.15, 0, 0.15, '#3f7a30'], [0.13, 0.1, 0.04, 0.12, '#4f8f3a'], [-0.13, 0.1, 0.03, 0.12, '#356a28'], [0, 0.1, -0.11, 0.11, '#4f8f3a']]) {
-      A(sphere3(1, 8, 6), c, { bone: 0, p: [x + dx * f, dy * f, dz * f], s: [r * f * 1.15, r * f, r * f * 1.15] });
-    }
-    if (st >= 2) {
-      for (let k = 0; k < 9; k++) {
-        const a = k * 2.4;
-        A(sphere3(st === 3 ? 0.046 : 0.034, 7, 5), st === 3 ? '#ff9a1a' : '#a8c050', { bone: 0, p: [x + Math.cos(a) * 0.17 * f, (0.11 + (k % 3) * 0.06) * f, Math.sin(a) * 0.15 * f + 0.04], mat: 'face' });
-      }
-    }
-  },
-  kuerbis(A, x, f, st) {
-    for (const [dx, dz, r, c] of [[-0.16, 0.02, 0.15, '#4f8f3a'], [0.16, -0.03, 0.15, '#3f7a30'], [0, -0.14, 0.13, '#5a9a40']]) {
-      A(sphere3(1, 9, 6), c, { bone: 0, p: [x + dx * f, 0.05, dz * f], s: [r * f * 1.2, r * 0.32, r * f * 1.2] });
-    }
-    if (st === 3) {
-      A(sphere3(0.17, 14, 10), '#e8822a', { bone: 0, p: [x, 0.11, 0.05], s: [1.08, 0.74, 1] });
-      A(cyl3(0.018, 0.026, 0.07, 6), '#6a7a2a', { bone: 0, p: [x, 0.25, 0.05] });
-    } else if (st === 2) A(sphere3(0.09, 10, 7), '#b8b040', { bone: 0, p: [x, 0.06, 0.04], s: [1.05, 0.78, 1] });
-  }
-};
-// Erde (seit 16.53): nass dunkel mit Glanz, trocken hell und rissig
-const ZH_ERDE3 = { n: ['#20130a', '#2c1b0f'], t: ['#8a6a48', '#9c7c56'], '': ['#3a2618', '#3a2618'] };
-// Erdschicht über dem Beet (nass/trocken) und Farbe der Saathügel
-function zhErde3(A, nass) {
-  const E = ZH_ERDE3[nass || ''] || ZH_ERDE3[''];
-  if (nass) {
-    A(wbox(2.62, 0.012, 0.66, 0.004), E[1], { bone: 0, p: [0, 0.008, 0] });
-    if (nass === 'n') for (const [x, z, w] of [[-0.62, -0.13, 0.24], [0.42, 0.15, 0.2], [1.08, -0.11, 0.15]]) A(sphere3(1, 8, 4), '#3c4652', { bone: 0, p: [x, 0.012, z], s: [w, 0.004, w * 0.36], shine: 0.8 });
-    else for (const [x, z, a] of [[-0.75, -0.05, 0.4], [0.3, 0.1, -0.6], [0.95, -0.12, 0.2], [-0.2, 0.18, 1.1]]) A(tinyBox(0.26, 0.006, 0.012), '#5a4028', { bone: 0, p: [x, 0.016, z], r: [0, a, 0] });
-  }
-  return E[0];
-}
-function zhPflanzeBuild3(b, cid, st, nass) {
-  const A = adder(b, null);
-  const rig = rigOf([[[0, 0, 0], -1]]);
-  const E = [zhErde3(A, nass)];
-  for (const x of [-0.92, 0, 0.92]) {
-    A(sphere3(1, 8, 5), E[0], { bone: 0, p: [x, 0, 0], s: [0.2, 0.05, 0.13] });
-    if (st === 0) continue;
-    if (st === 1) {
-      for (const sx of [-1, 1]) A(sphere3(1, 6, 4), sx < 0 ? '#6ab84a' : '#5aa83a', { bone: 0, p: [x + sx * 0.035, 0.05, 0], s: [0.04, 0.012, 0.025], r: [0, 0, sx * 0.3] });
-      A(cyl3(0.008, 0.01, 0.05, 5), '#4a8a3a', { bone: 0, p: [x, 0.025, 0] });
-      continue;
-    }
-    ZH_PFL3[cid](A, x, st === 3 ? 1 : 0.62, st);
-  }
-  return { rig, height: 0.5, family: 'pflanze', blob: 0.2, scale: 1 };
-}
-// Seit 16.49.1 mit festem Schlüssel je Beet und Stand: Vorher bekamen bei jeder Änderung im Tal (ein Beet wächst) alle
-// Pflanzen neue Figuren, und weil je Bild nur wenige neu entstehen (actorFor, NEW3_PER_FRAME), war mal dieses, mal jenes
-// Beet für ein Bild leer – es blitzte. Ist die Figur des neuen Stands in diesem Bild noch nicht gebaut, bleibt die alte
-// so lange stehen.
-function zhPflanze3(e) {
-  const [cid, st, nass] = e.zhPfl.split(':');
-  if (!ZH_PFL3[cid]) return;
-  const bed = e.zhBeet || entityKey(e);
-  const key = bed + ':' + e.zhPfl;
-  let a = actorFor(key, 'zhpfl:' + e.zhPfl, (b) => zhPflanzeBuild3(b, cid, +st, nass || ''), true);
-  const vorher = zh.pfl3 || (zh.pfl3 = {});
-  if (a) vorher[bed] = key;
-  else if (vorher[bed] && actors3.has(vorher[bed])) {
-    a = actors3.get(vorher[bed]);
-    a.seen = true;
-  }
-  if (!a) return;
-  resetBones(a);
-  a.group.visible = true;
-  if (a.blob) a.blob.visible = false;
-  a.group.scale.setScalar(1);
-  a.group.rotation.set(0, 0, 0);
-  a.group.position.set(e.x * U3, ZH_BEET3_Y, e.y * U3);
-}
-// Pflanzen über V3.extra wie die Statuen (zhShowUpdate); in 2D als eigenes Weltobjekt
+// Pflanzen und Erde kommen seit 16.54 aus zuhause-pflanzen.js (zhPflanze3, in 2D zpZeichne2); in 3D über V3.extra wie
+// die Statuen (zhShowUpdate)
 if (typeof syncPlayer3 === 'function') {
   const _zhSyncPlayer3b = syncPlayer3;
   // eslint-disable-next-line no-global-assign
   syncPlayer3 = function (p, dt) {
     if (p && p.zhPfl) return zhPflanze3(p);
     return _zhSyncPlayer3b(p, dt);
-  };
-}
-if (typeof drawWorldObject === 'function') {
-  const _zhDrawWorldObjectB = drawWorldObject;
-  // eslint-disable-next-line no-global-assign
-  drawWorldObject = function (ctx, o) {
-    if (!o || o.worldObj !== 'zhpfl') return _zhDrawWorldObjectB(ctx, o);
-    const sp = zhPflanzeSprite(o.pfl);
-    if (sp) ctx.drawImage(sp.img, o.x + sp.bounds.x, o.y0 + sp.bounds.y, sp.bounds.w, sp.bounds.h);
   };
 }
 function zhGartenCss() {
@@ -1826,7 +1705,8 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'angeln') ? 'angeln' : 'karten',
     q: 'Wie baue ich Gemüse an?',
     a: () => `In deinem Zuhause (ab Stufe ${ZH.minLevel}) liegt neben dem Haus ein <b>Gemüsegarten</b> mit acht Hochbeeten, zwölf weitere baust du dir dazu. ` +
-      'Im Charakterfenster unter „Zuhause“ wählst du Saatgut und säst es für etwas Gold in freie Beete – oder direkt am Beet über die Anzeige oben links. ' +
+      'Zum Säen brauchst du <b>Samen</b>: Ein paar liegen zum Start bereit, neue verkauft die <b>Gärtnerin</b> in jeder Stadt, und jede Ernte gibt 1–2 zurück. ' +
+      'Am freien Beet tippst du oben links auf die Samentüte – oder du säst im Charakterfenster unter „Zuhause“ alle freien Beete auf einmal. ' +
       'Es wächst in Minuten: ' + ZH.saat.map((c) => `${c.name} ${zhDauerText(c.min * 60000)}`).join(', ') + ' – aber nur, solange die Erde nass ist. ' +
       `<b>Gießen</b> kannst du am Beet oder im Reiter (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}); ein <b>Wasserspender</b> (Bauen → Wasser: Regentonne, ` +
       'Wasserspender, Sprühbrunnen) gießt alle Beete in seiner Nähe von selbst, auch wenn du nicht spielst. Über jedem Beet steht, was wächst und wie lange noch. ' +
@@ -2527,9 +2407,7 @@ function zhReiterZu(sel, platz) {
   const card = body && body.querySelector(sel);
   if (!card) return;
   const el = (platz && card.querySelector(`[data-platz-reihe="${platz}"]`)) || card;
-  const nav = body.querySelector('.char-tabs');
-  const off = nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0;
-  body.scrollTop = Math.max(0, el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - off - 6);
+  zhBlaettern(body, el);
   if (platz && el !== card) {
     el.classList.remove('zh-hl');
     void el.offsetWidth;

@@ -7,8 +7,9 @@ Teil 6 bringt den Bauen-Modus (Stücke frei stellen), mehr Beete, neue Saaten un
 Teil 7 bringt Mauern und Tore und Überfälle in Wellen, die mit jeder Welle stärker werden.
 Teil 8 bringt Wachtürme, stärkere Mauern und Schaden, der bis zur Reparatur bleibt. Teil 9 macht daraus ein kleines
 Verteidigungsspiel mit Frost- und Feuertürmen und Mauern bis Metall, dazu einen Garten, den man gießen muss.
+Teil 10 macht Türme und Mauern höher und schöner, gibt Türmen eigene Fähigkeiten, bringt Samen und neue Pflanzen.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), dazu das Gewässer „Hausteich“ in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -67,7 +68,7 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Sechs Hochbeete:** Westlich des Weges ist aus der Mitte des Blumengartens ein Gemüsegarten geworden: sechs
   Hochbeete aus Holz (zwei Spalten, drei Reihen, je drei Kacheln breit) auf Erdwegen, ringsum bleibt ein Rand aus Blumen.
   Die Gasse vom Weg führt bis an den Garten, gleich daneben steht eine **Kochstelle** wie in den Städten.
-- **Säen:** Im Reiter „Zuhause“ wählt man das Saatgut und sät es für Gold in ein freies Beet („Möhren säen“) oder in
+- **Säen** (seit 16.54 mit Samen statt Gold, siehe Teil 10)**:** Im Reiter „Zuhause“ wählt man das Saatgut und sät es für Gold in ein freies Beet („Möhren säen“) oder in
   alle freien Beete auf einmal. Direkt am Beet geht es auch: Die Anzeige oben links zeigt „Beet 3 ist frei“ mit dem
   Knopf „Möhren säen · 30 Gold“ (gewählt ist zuletzt benutztes Saatgut) und „Saatgut“ (öffnet den Reiter).
 
@@ -326,6 +327,52 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Beim Dranbleiben steigt die Gartenstufe trotzdem schneller als vorher. Saatgut kostet weiter mehr, als die Ernte
   beim Händler bringt; erst mit hoher Gartenstufe bleibt ein wenig übrig – der Garten ist für die Küche da.
 
+## Teil 10 (16.54): Hohe Türme mit Fähigkeiten, neue Mauern, Samen und schönere Pflanzen
+
+- **Türme, die man sieht:** Alle Türme sind neu gebaut und zwei- bis dreimal so hoch wie die Figur: Schaft aus
+  Balken oder Mauerwerk, vorkragende Krone mit Zinnen, Erker, Spitzdächer, Fahnen und Banner, Fenster mit Licht und eine
+  Tür. Auf Pfeiltürmen steht eine Wache an einer großen Armbrust, die auf das Ziel dreht, schießt und nachspannt. Über
+  Frosttürmen schwebt ein Kristall, auf Feuertürmen brennt eine Feuerschale. Mit jeder Turmstufe kommen Teile dazu.
+- **Mauern und Tore:** Die Mauern sind mannshoch, laufen gerade durch und haben je Stufe ihr eigenes Gesicht (angespitzte
+  Pfähle, Bruchstein, Zinnen, Quader, helle Zitadelle, genietetes Eisen, Stahl, Seelenstein mit leuchtenden
+  Kristallen). Pfeiler stehen nur an Ecken, Enden und Abzweigen. Tore haben Türme, einen Bogen und zwei Flügel, die
+  aufschwingen, wenn die eigene Figur oder Gäste davorstehen. Beschädigte Stücke zeigen Risse und Breschen.
+- **Geschosse:** Pfeile mit Spitze, Schaft und Federn fliegen im Bogen von der Turmspitze, ziehen einen Schweif und bleiben
+  kurz stecken. Eissplitter zerspringen, Feuerkugeln schleppen Glut und Rauch hinter sich her und lassen Funken regnen.
+- **Fähigkeiten der Türme:** Werkzeug „Turm“, einen Turm antippen: Unter „Verbessern“ stehen seine Fähigkeiten mit
+  Symbol, Punkten, Wirkung und Preis. Jeder Turm wird für sich besser; eine Fähigkeit geht höchstens so hoch wie die Turmstufe.
+
+  | Fähigkeit | je Stufe | Stufen | Preis (Pfeil) |
+  |---|---|---|---|
+  | Schussrate | 6 % kürzerer Abstand zwischen zwei Schüssen | 5 | 800 / 2.000 / 5.000 / 12.000 / 26.000 |
+  | Reichweite | 0,4 Kacheln weiter | 5 | ebenso |
+  | Schaden | +10 % | 5 | ebenso |
+  | Spezial | siehe unten, ab Turmstufe 2, 3 und 5 | 3 | 6.000 / 18.000 / 55.000 |
+
+  Frosttürme kosten 25 %, Feuertürme 50 % mehr, Wasserspender 25 % weniger. Beim Abreißen kommt die Hälfte zurück.
+
+  | Turm | Spezial 1 | Spezial 2 | Spezial 3 |
+  |---|---|---|---|
+  | Pfeil | Doppelpfeil: 2 Pfeile auf einmal | Dreifachpfeil: 3 Pfeile auf einmal | Pfeilhagel: jeder 6. Schuss regnet Pfeile auf die Gruppe |
+  | Frost | Kettenfrost: springt auf 2 Plünderer daneben über | Einfrieren: jeder 4. Schuss friert das Ziel ein | Schneesturm: jeder 6. Schuss bremst alle ringsum |
+  | Feuer | Brandsatz: Getroffene brennen 3 s weiter | Zwillingskugel: 2 Feuerkugeln auf einmal | Meteor: jeder 6. Schuss lässt einen Meteor einschlagen |
+  | Wasserspender | Dünger: jede 4. Ernte in Reichweite bringt 1 mehr | Guter Dünger: jede 2. Ernte | Seelendünger: jede Ernte |
+
+  Wasserspender haben Reichweite und Dünger (je bis zur Stufe des Spenders).
+- **Samen:** Zum Säen braucht man jetzt einen Samen der Pflanze, kein Gold mehr. Samen verkauft die **Gärtnerin**, die in
+  jeder Stadt und jedem Lager vor ihrem Samenstand steht (30 bis 150 Gold je Samen, so viel wie vorher das Säen;
+  einzeln, zu fünft oder zu zehnt). Neue Sorten gibt es ab ihrer Gartenstufe. **Jede Ernte bringt 1–2 Samen zurück**
+  (auf Gartenstufe 1 in der Hälfte der Fälle zwei, auf Stufe 10 in 77 %), so wächst der Vorrat von selbst. Zum
+  Start liegen ein paar Samen bereit, wer schon einen Garten hat, bekommt etwas mehr. Am freien Beet steht oben links ein
+  Knopf je Sorte mit Samentüte und Zahl, im Reiter „Zuhause“ sät man wie bisher auch alle freien Beete auf einmal. Bei
+  der Gärtnerin verkauft man auch die Ernte.
+- **Pflanzen:** Alle zehn Sorten sind neu: fünf bis acht einzelne Pflanzen je Beet (Kürbisse drei; Beeren, Tomaten und Sonnenblumen vier)
+  mit echten Blattformen, Blüten und Früchten in sechs Ständen – Samen in der Furche, Keimling, junge Pflanze, Blüte, unreife und reife
+  Frucht. Dazwischen wachsen sie stufenlos. Tomaten hängen am Holzgitter, Mais und Sonnenblumen stehen mannshoch, Kürbisse
+  liegen an der Ranke. Die Pflanzen wiegen sich im Wind und weichen der Figur aus, über blühenden Beeten flattert ein
+  Schmetterling, über reifen glitzert es. Die Erde hat Hügelreihen, nass steht Wasser in den Furchen, trocken reißt sie.
+- **Hilfe:** Antworten „Woher bekomme ich Samen?“ und „Wie verteidige ich mein Zuhause?“ im Ratgeber, zwei Ladebild-Tipps.
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
@@ -393,7 +440,7 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   0,9 Kacheln) für die Anzeige oben links.
 - **Takt:** `zhGartenTick` einmal je Sekunde aus `zhTick` (überall, nicht nur im Tal): Reife melden, im offenen Reiter
   Restzeit und Balken (`data-zh-rest`) weiterzählen, bei neuer Reife neu zeichnen.
-- **Pflanzen:** `zhShowUpdate` nimmt Saatgut und Stufe je Beet in seinen Schlüssel. 3D über `V3.extra` (`zhPflanze3`,
+- **Pflanzen** (seit 16.54 neu in `js/zuhause-pflanzen.js`, siehe Technik Teil 10)**:** `zhShowUpdate` nimmt Saatgut und Stufe je Beet in seinen Schlüssel. 3D über `V3.extra` (`zhPflanze3`,
   feste Figur `zhPflanzeBuild3` je Saatgut und Stufe unter `zhpfl:<Saat>:<Stufe>`, drei Pflanzen je Beet, auf
   Erdhöhe 0,18), 2D als `worldObj: 'zhpfl'` direkt nach dem Beet (`zhPflanzeSprite`, `ZH_PFL2D`).
 - **Küche:** Zutaten `moehre`, `zwiebel`, `kartoffel`, `sonnenbeere`, `kuerbis` in `FANG` (Bilder `FANG_KUNST`:
@@ -570,7 +617,40 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Prüfung im Spiel** (3D und 2D): alle Turmarten und Stufen, Mauern 6–8, Welle mit gebremsten Plünderern und
   Flächentreffern; Garten mit 20 Beeten, trocken/nass/Wasserspender, Gießen am Beet und im Reiter, Schilder, Reiter.
 
-## Die neun Teile
+### Technik Teil 10
+
+- **Dateien:** `js/zuhause-tuerme.js` (3D-Modelle von Mauern, Toren, Türmen und Wasserspendern, Schatten am Boden),
+  `js/zuhause-tuerme2d.js` (dieselben in 2D), `js/zuhause-turmkraft.js` (Fähigkeiten, Schießen, Geschosse, alles Bewegliche),
+  `js/zuhause-samen.js` (Samen, Gärtnerin, Laden), `js/zuhause-pflanzen.js` (Pflanzen und Erde in 3D und 2D). Sie laden nach
+  `zuhause-ueberfall.js` und ersetzen dort die früheren Modelle (`zuFrost3`, `zuStein3`, `zuFx3`, `ZH_PFL3` … gibt es nicht mehr).
+- **Modelle 3D:** Klötze mit gefasten Kanten (`ztKlotz`, `ztFase`, höchstens 44 Dreiecke; die Umriss-Hülle bleibt geschlossen),
+  Muster aus dem Bau-Material (`BAU3_QUADER` … `BAU3_STROH`). `ztZug` zieht gerade Mauerstücke, `ztPfeiler` nur an Ecken,
+  Enden und Abzweigen, Nachbar-Bits × 16 in `pr.roof` lassen die Mauer bis an einen Turmschaft reichen. Höhe der
+  Spitze für die Geschosse: `zuSpitzeH(code)`. Schatten über `ztWirft3` ins Schattenbild des Blocks, nach jedem Umbau neu
+  (`ztSchattenNeu`).
+- **Turm-Code:** Art × 10 + Stufe + 100 × (Schussrate + 10 × Reichweite + 100 × Schaden + 1.000 × Spezial). `ztZiffer(c, i)`
+  liest eine Fähigkeit, `zuTWerte(c)` rechnet die Werte, `zuCodePruefen` begrenzt fremde Codes auf das, was die Turmstufe erlaubt
+  (Spielstand, Besuch, Anfrage beim Host, Schussmeldung). Alte Codes unter 100 haben einfach noch keine Fähigkeiten.
+- **Schießen** (Host, `zuTuermeSchiessen`): 1 bis 3 Geschosse je Schuss auf verschiedene Ziele (das zweite und dritte mit 55 %
+  Schaden), jeder 6. Schuss groß (Spezial 3), jeder 4. friert ein (Frost, Spezial 2). `zuf` trägt als fünften Wert die Art des
+  Schusses; Meldungen mit einem Start über 40 Kacheln vom Ziel werden verworfen.
+- **Geschosse:** eigene Liste `ZT_FLUG` statt `game.projectiles`: feste Flugzeit, Bogen, das Ziel darf laufen; bei Ankunft
+  `ztTreff` (Bild) und beim Host `onHit` (Schaden). Zeichnen in `ztGeschosse3` bzw. `ztBild2`, Nachbilder in `ztNachbilder3`.
+- **Samen:** `Z.samen = { Saat: Zahl }`, `zsPruefen` (aus `zhBeetPruefen`) legt beim ersten Mal den Startvorrat an. `zhSaeen` nimmt
+  einen (`zsNehmen`), `zhErnten` gibt `zsZurueck(gs)` zurück (1 + Zufall 50 % + 3 % je Gartenstufe). Die Gärtnerin ist ein
+  Bewohner je Stadt (`ZS.namen`), ihr Platz wird in `zsPlatz` frei von Wegen und anderen Ständen gesucht. `zsHinweis`
+  erklärt die Samen einmal beim Betreten des eigenen Tals (`Z.samenTipp`).
+- **Pflanzen:** `zpStand(S)` macht aus dem Anteil sechs Stände (Grenzen `ZPS.grenzen`), `zpAnteil` den Fortschritt darin. Je Saat ein
+  Eintrag in `ZPFL` (Zahl, Reihen, Abstand, Höhe, `bau` für 3D, `bild` für 2D). Zwei Figuren je Beet (`zpFigur`): Erde
+  (`zherde:<nass|trocken>:<Reihen>`) und Pflanzen (`zhpfl:<Saat>:<Stand>`, ein Knochen je Pflanze). `zpBewegen` macht Wind, Ausweichen,
+  Wachsen und das kurze Federn beim Standwechsel; bis die neue Figur gebaut ist, bleibt die alte stehen. Formen mit
+  Eckenfarben (`zpGeo`), feine Teile ohne Umriss (`mat: 'face'`). Ein voller Garten braucht mit rund 65.000 Dreiecken
+  etwa 40 % von 16.53 (162.000). Leere Beete zeigen nur die Erde (`leer:0`).
+- **Prüfung im Spiel** (3D und 2D, Hoch bis Niedrig): alle Türme, Mauern, Tore, Schäden und Ruinen, alle Geschosse und
+  Fähigkeiten, Welle 8 und 25; Laden, Säen und Ernten mit echten Klicks (1280 × 720, 844 × 390, 667 × 330); alle zehn Saaten in
+  sechs Ständen, Bauen-Modus, Gastdaten, trockene und nasse Erde.
+
+## Die zehn Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -583,3 +663,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 7 | Mauern und Tore bauen, Überfall-Leiste mit Uhrzeit, Wellen von Plünderern, die mit jeder Welle stärker werden | 16.51 |
 | 8 | Wachtürme (5 Stufen), Bollwerk und Zitadellenmauer, größere Wellen, Haus mit Leben, Schaden bleibt bis zur Reparatur | 16.52 |
 | 9 | Frost- und Feuertürme, Eisen-, Stahl- und Seelensteinmauer, Gießen, Wasserspender, Schilder über den Beeten, 20 Beete, Wachstum in Minuten | 16.53 |
+| 10 | Hohe, detaillierte Türme, Mauern und Tore, neue Geschosse, Fähigkeiten je Turm (Doppelpfeil bis Meteor), Samen von der Gärtnerin, Pflanzen in sechs Ständen | 16.54 |

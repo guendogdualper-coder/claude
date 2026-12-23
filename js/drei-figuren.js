@@ -5068,13 +5068,28 @@ function buildNpc3(b, id) {
     }
   });
   if (c.band) hats.push((A, hb, hc, hr) => A(torus3(hr * 1.05, hr * 0.07, Math.PI * 2, 4, 22), c.band, { bone: hb, p: [hc[0], hc[1] + hr * 0.42, hc[2]], r: [Math.PI / 2 - 0.12, 0, 0] }));
+  // seit 16.54: Kopftuch mit Knoten im Nacken und einer Blume (Gärtnerin)
+  if (c.tuch) hats.push((A, hb, hc, hr) => {
+    A(cap3(hr * 1.12, Math.PI * 0.52, 0, Math.PI * 2, 18, 8), c.tuch, { bone: hb, p: [hc[0], hc[1] + hr * 0.1, hc[2] - hr * 0.05], r: [-0.42, 0, 0], shade: 0.2 });
+    A(torus3(hr * 1.1, hr * 0.055, Math.PI * 2, 4, 22), darker(c.tuch, 0.14), { bone: hb, p: [hc[0], hc[1] + hr * 0.11, hc[2] - hr * 0.05], r: [Math.PI / 2 - 0.42, 0, 0] });
+    A(ball(8), darker(c.tuch, 0.1), { bone: hb, p: [hc[0], hc[1] - hr * 0.36, hc[2] - hr * 1.02], s: [hr * 0.2, hr * 0.15, hr * 0.13] });
+    for (const sx of [-1, 1]) A(horn3(+(hr * 0.62).toFixed(3), +(hr * 0.17).toFixed(3), 6), c.tuch, { bone: hb, p: [hc[0] + sx * hr * 0.06, hc[1] - hr * 0.38, hc[2] - hr * 1.02], r: [Math.PI + 0.25, 0, sx * 0.5], s: [1, 1, 0.4] });
+    const bx = hc[0] + hr * 0.86;
+    const by = hc[1] + hr * 0.52;
+    const bz = hc[2] + hr * 0.5;
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      A(sphere3(1, 6, 4), '#fff6e0', { bone: hb, p: [bx + Math.cos(a) * hr * 0.09, by + Math.sin(a) * hr * 0.17, bz + Math.cos(a) * hr * -0.12], s: [hr * 0.1, hr * 0.12, hr * 0.1] });
+    }
+    A(sphere3(1, 7, 5), '#ffc82a', { bone: hb, p: [bx + hr * 0.07, by, bz + hr * 0.05], s: [hr * 0.1, hr * 0.1, hr * 0.1] });
+  });
   if (c.helm) hats.push((A, hb, hc, hr) => {
     A(cap3(hr * 1.1, Math.PI * 0.52, 0, Math.PI * 2, 18, 8), c.helm, { bone: hb, p: [hc[0], hc[1] + hr * 0.04, hc[2]], r: [-0.12, 0, 0], top: lighter(c.helm, 0.3), topK: 0.4, shine: 0.9 });
     A(torus3(hr * 1.07, hr * 0.06, Math.PI * 2, 4, 22), '#c9a35a', { bone: hb, p: [hc[0], hc[1] + hr * 0.1, hc[2]], r: [Math.PI / 2 - 0.12, 0, 0], shine: 1 });
     A(sphere3(hr * 0.12, 8, 6), '#c8402f', { bone: hb, p: [hc[0], hc[1] + hr * 1.12, hc[2]] });
   });
   c.headgear = (A, hb, hc, hr) => hats.forEach((f) => f(A, hb, hc, hr));
-  c.covered = !!(c.helm || (c.hat && !c.hatCone));
+  c.covered = !!(c.helm || c.tuch || (c.hat && !c.hatCone));
   c.blush = id === 'kind' || id === 'jaegerin' || id === 'teleport' || id === 'haendler';
   // seit 16.39: Kopf aus Schnitten mit Gesicht wie die Spielfiguren (das Kind mit der weicheren Form)
   c.kopfNeu = true;

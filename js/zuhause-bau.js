@@ -124,269 +124,13 @@ if (typeof FANG_KUNST !== 'undefined' && typeof anOval === 'function' && typeof 
   };
 }
 
-// --- Pflanzen: eigene Gestalt je Art (3D) ------------------------------------------------------------------------------
-// Farben je Saat: Frucht und Laub (Schild am Beet, Ernte)
+// --- Schild am Beet -----------------------------------------------------------------------------------------------------
+// Farben je Saat: Frucht und Laub (Schild am Beet, Ernte). Die Pflanzen selbst: zuhause-pflanzen.js (seit 16.54)
 const ZB_FARBE = {
   kraeuter: ['#8a5ad0', '#4f9a36'], moehren: ['#f0832a', '#5aa83a'], zwiebeln: ['#d49048', '#6aa860'], kartoffeln: ['#c8a060', '#4a8a3a'],
   beeren: ['#ffa41a', '#3f7a30'], kuerbis: ['#e8822a', '#4f8f3a'], erdbeeren: ['#e0283a', '#4a9a3a'], tomaten: ['#e03a2a', '#4a9a3a'],
   mais: ['#f0c830', '#7aa040'], sonnenblumen: ['#ffc820', '#5a3a1a']
 };
-// Höhe der reifen Pflanze (Kacheln) für die Figur
-const ZB_HOEHE = { kraeuter: 0.45, moehren: 0.4, zwiebeln: 0.55, kartoffeln: 0.42, beeren: 0.45, kuerbis: 0.35, erdbeeren: 0.2, tomaten: 0.8, mais: 1.15, sonnenblumen: 1.3 };
-const _zbX = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
-const _zbY = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
-const _zbZ = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
-const _zbN = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
-// flaches Blatt von base in Richtung dir (Länge len, Breite wid); n: wohin die Blattfläche zeigt (Standard: nach oben).
-// Gibt die Spitze zurück
-function zbBlatt(A, base, dir, len, wid, c, o = {}) {
-  _zbZ.set(dir[0], dir[1], dir[2]).normalize();
-  const n = o.n || [0, 1, 0];
-  _zbN.set(n[0], n[1], n[2]);
-  _zbX.crossVectors(_zbN, _zbZ);
-  if (_zbX.lengthSq() < 1e-6) {
-    _zbN.set(0, 0, 1);
-    _zbX.crossVectors(_zbN, _zbZ);
-  }
-  _zbX.normalize();
-  _zbY.crossVectors(_zbZ, _zbX);
-  const m = new THREE.Matrix4().makeBasis(_zbX, _zbY, _zbZ);
-  m.scale(new THREE.Vector3(wid / 2, o.dick || 0.012, len / 2));
-  m.setPosition(base[0] + _zbZ.x * len * 0.5, base[1] + _zbZ.y * len * 0.5, base[2] + _zbZ.z * len * 0.5);
-  A(sphere3(1, 8, 4), c, { bone: 0, m, mat: o.mat });
-  return [base[0] + _zbZ.x * len, base[1] + _zbZ.y * len, base[2] + _zbZ.z * len];
-}
-const zbStiel = (A, a, b, r1, r2, c, seg = 5) => limbBetween(A, a, b, r1, r2, c, { bone: 0, seg });
-const zbKugel = (A, p, r, c, s, mat) => A(sphere3(1, 8, 6), c, { bone: 0, p, s: s ? [r * s[0], r * s[1], r * s[2]] : [r, r, r], mat });
-// kleine Blüte: fünf Blätter um eine Mitte, die Fläche zeigt nach n
-function zbBluete(A, p, r, c, mitte) {
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    A(sphere3(1, 5, 3), c, { bone: 0, p: [p[0] + Math.cos(a) * r, p[1], p[2] + Math.sin(a) * r], s: [r * 0.9, r * 0.35, r * 0.9], mat: 'face' });
-  }
-  zbKugel(A, [p[0], p[1] + r * 0.3, p[2]], r * 0.55, mitte || '#ffd030', null, 'face');
-}
-if (typeof ZH_PFL3 !== 'undefined') {
-  Object.assign(ZH_PFL3, {
-    // Kräuter: Busch aus runden Blättern, darüber violette Lavendelähren
-    kraeuter(A, x, f, st) {
-      const g = ['#4f9a36', '#62b046', '#3f8a30', '#72c052'];
-      for (let k = 0; k < 7; k++) {
-        const a = k * 0.9 + 0.3;
-        zbBlatt(A, [x + Math.cos(a) * 0.02, 0.02, Math.sin(a) * 0.02], [Math.cos(a), 0.55, Math.sin(a) * 0.8], 0.17 * f, 0.1 * f, g[k % 4]);
-      }
-      for (let k = 0; k < 5; k++) {
-        const a = k * 1.25 + 0.7;
-        zbBlatt(A, [x + Math.cos(a) * 0.03, 0.06 * f, Math.sin(a) * 0.03], [Math.cos(a) * 0.5, 1, Math.sin(a) * 0.4], 0.14 * f, 0.085 * f, g[(k + 1) % 4]);
-      }
-      const n = st === 3 ? 6 : 3;
-      for (const [dx, dz] of [[-0.08, 0.02], [0.06, 0.05], [0, -0.06], [0.1, -0.03], [-0.05, -0.05], [0.02, 0.09]].slice(0, n)) {
-        const top = [x + dx * 1.6, (0.3 + (dx + dz) * 0.2) * f + 0.06, dz * 1.4];
-        zbStiel(A, [x + dx, 0.08 * f, dz], top, 0.007, 0.006, '#5a8a3a', 4);
-        zbKugel(A, [top[0], top[1] + 0.035 * f, top[2]], 1, st === 3 ? '#8a5ad0' : '#a890d8', [0.022, 0.06 * f + 0.01, 0.022]);
-      }
-    },
-    // Möhren: feines, gefiedertes Laub; reif schauen orange Rübenköpfe aus der Erde
-    moehren(A, x, f, st) {
-      for (let k = 0; k < 7; k++) {
-        const a = (k / 7) * Math.PI * 2 + 0.2;
-        const tip = [x + Math.cos(a) * 0.13 * f, 0.34 * f * (0.85 + (k % 3) * 0.1), Math.sin(a) * 0.1 * f];
-        zbStiel(A, [x, 0.01, 0], tip, 0.009, 0.006, '#5a9a38', 4);
-        for (const t of [0.45, 0.7, 0.95]) {
-          A(sphere3(1, 6, 4), k % 2 ? '#62b046' : '#4f9a36', { bone: 0, p: [x + (tip[0] - x) * t, tip[1] * t, tip[2] * t], s: [0.05 * f, 0.014, 0.035 * f], r: [0, -a, 0] });
-        }
-      }
-      if (st < 2) return;
-      const r = st === 3 ? 0.05 : 0.032;
-      for (const [dx, dz] of [[0, 0.03], [0.11, -0.03], [-0.1, 0.05]]) {
-        A(cyl3(r, r * 0.8, r * 1.6, 9), '#f0832a', { bone: 0, p: [x + dx * f, r * 0.5, dz] });
-        A(cyl3(r * 0.9, r, 0.012, 9), '#d86a1a', { bone: 0, p: [x + dx * f, r * 1.32, dz] });
-      }
-    },
-    // Zwiebeln: hohe, röhrige blaugrüne Blätter, unten die goldbraune Knolle; reif knicken zwei Blätter um
-    zwiebeln(A, x, f, st) {
-      const bulb = st === 3 ? 0.085 : st === 2 ? 0.05 : 0;
-      if (bulb) {
-        zbKugel(A, [x, bulb * 0.55, 0.01], bulb, '#d49048', [1, 0.88, 1]);
-        for (const a of [-0.7, 0, 0.7]) A(tinyBox(0.006, bulb * 1.2, 0.004), '#a86a30', { bone: 0, p: [x + Math.sin(a) * bulb * 0.92, bulb * 0.6, 0.01 + Math.cos(a) * bulb * 0.92], r: [0, a, 0] });
-        A(cyl3(0.012, 0.022, 0.05, 6), '#b88a48', { bone: 0, p: [x, bulb * 1.35, 0.01] });
-      }
-      const h0 = bulb * 1.4 + 0.01;
-      for (const [dx, dz, h, knick] of [[0.05, 0.02, 0.46, 0], [-0.05, 0.03, 0.42, 1], [0.02, -0.05, 0.5, 0], [-0.03, -0.03, 0.38, 0], [0.07, -0.01, 0.32, 1]]) {
-        const mid = [x + dx * 1.2 * f, h0 + h * 0.6 * f, dz * 1.2 * f];
-        zbStiel(A, [x, h0, 0.01], mid, 0.017, 0.013, '#6aa860', 6);
-        const um = knick && st === 3;
-        const tip = um ? [x + dx * 4 * f, h0 + h * 0.4 * f, dz * 4 * f + 0.07] : [x + dx * 1.8 * f, h0 + h * f, dz * 1.8 * f];
-        zbStiel(A, mid, tip, 0.013, 0.004, um ? '#a8b060' : '#78b46a', 6);
-      }
-    },
-    // Kartoffeln: dichter Busch aus breiten Blättern, reif mit weißen Sternblüten und Knollen am Rand
-    kartoffeln(A, x, f, st) {
-      const g = ['#3f7a30', '#4a8a3a', '#56963f'];
-      for (let k = 0; k < 8; k++) {
-        const a = k * 0.785 + 0.2;
-        zbBlatt(A, [x + Math.cos(a) * 0.03, 0.05 * f, Math.sin(a) * 0.03], [Math.cos(a), 0.6, Math.sin(a) * 0.85], 0.2 * f, 0.13 * f, g[k % 3]);
-      }
-      for (let k = 0; k < 5; k++) {
-        const a = k * 1.26;
-        zbBlatt(A, [x, 0.12 * f, 0], [Math.cos(a) * 0.6, 1, Math.sin(a) * 0.5], 0.16 * f, 0.11 * f, g[(k + 1) % 3]);
-      }
-      if (st === 3) {
-        for (const [dx, dy, dz] of [[0.06, 0.31, 0.06], [-0.08, 0.28, 0.05], [0.01, 0.34, -0.05], [-0.02, 0.27, 0.12]]) zbBluete(A, [x + dx, dy, dz], 0.022, '#f6f2ff');
-        for (const [dx, dz] of [[0.17, 0.15], [-0.16, 0.17]]) zbKugel(A, [x + dx, 0.02, dz], 1, '#c8a060', [0.06, 0.04, 0.05]);
-      } else if (st === 2) for (const [dx, dz] of [[0.05, 0.05], [-0.05, 0.02]]) zbKugel(A, [x + dx, 0.25, dz], 0.018, '#e8e0f0', null, 'face');
-    },
-    // Sonnenbeeren: kleiner Strauch mit Holztrieben, reif voller goldoranger Beeren
-    beeren(A, x, f, st) {
-      const tr = [[-0.12, 0.3, 0.02], [0.13, 0.28, 0.04], [0.01, 0.36, -0.06], [0.04, 0.24, 0.12]];
-      for (const t of tr) zbStiel(A, [x, 0, 0], [x + t[0] * f, t[1] * f, t[2] * f], 0.016, 0.008, '#6a4a2e', 5);
-      const g = ['#3f7a30', '#4f8f3a', '#356a28'];
-      let k = 0;
-      for (const t of tr) for (const u of [0.45, 0.75, 1]) {
-        const a = k * 2.1;
-        zbBlatt(A, [x + t[0] * f * u, t[1] * f * u, t[2] * f * u], [Math.cos(a), 0.5, Math.sin(a)], 0.1 * f, 0.06 * f, g[k++ % 3]);
-      }
-      if (st < 2) return;
-      const c = st === 3 ? '#ffa41a' : '#a8c050';
-      for (const t of tr) for (let j = 0; j < 4; j++) {
-        const a = j * 1.6;
-        zbKugel(A, [x + t[0] * f * 0.85 + Math.cos(a) * 0.03, t[1] * f * 0.8 - 0.02 - (j % 2) * 0.02, t[2] * f * 0.85 + Math.sin(a) * 0.03 + 0.02], st === 3 ? 0.032 : 0.024, c, null, 'face');
-      }
-    },
-    // Kürbis: Ranke mit großen Blättern, reif ein gerippter orangefarbener Kürbis, wachsend klein, grün und mit gelber Blüte
-    kuerbis(A, x, f, st) {
-      const g = ['#3f7a30', '#4f8f3a', '#5a9a40'];
-      for (let k = 0; k < 6; k++) {
-        const a = k * 1.05 + 0.4;
-        const b = [x + Math.cos(a) * 0.08, 0.04, Math.sin(a) * 0.06];
-        zbStiel(A, [x, 0.02, 0], b, 0.012, 0.01, '#5a8a30', 4);
-        zbBlatt(A, b, [Math.cos(a), 0.35, Math.sin(a) * 0.8], 0.2 * f, 0.19 * f, g[k % 3], { dick: 0.014 });
-      }
-      if (st === 3) {
-        const cz = 0.07;
-        zbKugel(A, [x, 0.12, cz], 1, '#e8822a', [0.15, 0.115, 0.14]);
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2;
-          zbKugel(A, [x + Math.cos(a) * 0.075, 0.12, cz + Math.sin(a) * 0.07], 1, k % 2 ? '#d87422' : '#ee8a30', [0.085, 0.12, 0.085]);
-        }
-        A(cyl3(0.016, 0.024, 0.07, 6), '#6a7a2a', { bone: 0, p: [x, 0.26, cz], r: [0.2, 0, 0.15] });
-      } else if (st === 2) {
-        zbKugel(A, [x, 0.06, 0.07], 1, '#9ab040', [0.07, 0.055, 0.065]);
-        A(horn3(0.07, 0.035, 6), '#f0b828', { bone: 0, p: [x + 0.1, 0.17, -0.02], r: [Math.PI, 0, 0.4], mat: 'face' });
-      }
-    },
-    // Erdbeeren: flache Rosette aus dreiteiligen Blättern; wachsend weiße Blüten, reif rote Früchte am Rand
-    erdbeeren(A, x, f, st) {
-      const g = ['#3f8a36', '#4f9a40', '#357a2c'];
-      for (let k = 0; k < 6; k++) {
-        const a = k * 1.047 + 0.25;
-        const tip = [x + Math.cos(a) * 0.12 * f, 0.11 * f, Math.sin(a) * 0.1 * f];
-        zbStiel(A, [x, 0.01, 0], tip, 0.008, 0.006, '#5a8a30', 4);
-        for (const d of [-0.6, 0, 0.6]) zbBlatt(A, tip, [Math.cos(a + d), 0.25, Math.sin(a + d)], 0.075 * f, 0.065 * f, g[(k + (d > 0 ? 1 : 0)) % 3]);
-      }
-      if (st < 2) return;
-      for (const [a, h] of [[0.4, 0.05], [1.9, 0.045], [3.3, 0.055], [4.6, 0.045], [5.6, 0.05]]) {
-        const px = x + Math.cos(a) * 0.17;
-        const pz = Math.sin(a) * 0.14 + 0.03;
-        if (st === 2) {
-          zbBluete(A, [px, h + 0.04, pz], 0.018, '#f8f4ec');
-          continue;
-        }
-        zbKugel(A, [px, h, pz], 1, '#e0283a', [0.038, 0.046, 0.038]);
-        A(horn3(0.04, 0.03, 7), '#e0283a', { bone: 0, p: [px, h - 0.004, pz], r: [Math.PI, 0, 0] });
-        zbKugel(A, [px, h + 0.044, pz], 1, '#4a9a3a', [0.034, 0.01, 0.034]);
-        for (const [sx, sy, sz] of [[0.026, 0, 0.022], [-0.02, 0.012, 0.03], [0, -0.016, 0.036], [0.03, 0.02, 0.0]]) zbKugel(A, [px + sx, h + sy, pz + sz], 0.005, '#f8e070', null, 'face');
-      }
-    },
-    // Tomaten: an einem Holzstab hochgewachsen, mit Trauben – wachsend grün, reif rot
-    tomaten(A, x, f, st) {
-      const H = 0.62 * f;
-      A(wbox(0.026, H + 0.14, 0.026, 0.004), '#8a6a44', { bone: 0, p: [x + 0.05, (H + 0.14) / 2, -0.05] });
-      zbStiel(A, [x, 0, 0], [x + 0.02, H * 0.55, -0.02], 0.016, 0.013, '#4a7a30', 5);
-      zbStiel(A, [x + 0.02, H * 0.55, -0.02], [x + 0.03, H, -0.03], 0.013, 0.008, '#4a7a30', 5);
-      const g = ['#3f7a30', '#4a8a3a', '#356a28'];
-      for (let k = 0; k < 7; k++) {
-        const a = k * 2.2;
-        zbBlatt(A, [x + 0.02, H * (0.18 + k * 0.12), -0.02], [Math.cos(a), 0.15, Math.sin(a) * 0.8], 0.15 * f, 0.09 * f, g[k % 3]);
-      }
-      if (st < 2) return;
-      const c = st === 3 ? ['#e03a2a', '#d02a20', '#f05a2a'] : ['#8ab050', '#9ac060', '#7aa040'];
-      const r0 = st === 3 ? 0.045 : 0.03;
-      for (const [h, a] of [[0.32, 0.6], [0.55, 2.5], [0.76, 1.3]].slice(0, st === 3 ? 3 : 2)) {
-        const cx = x + Math.cos(a) * 0.09;
-        const cz = Math.sin(a) * 0.06 + 0.08;
-        [[0, 0, 0], [0.055, -0.03, 0.01], [-0.05, -0.035, 0.02]].forEach(([dx, dy, dz], j) => {
-          const r = r0 * (j ? 0.9 : 1.1);
-          const p = [cx + dx, H * h + dy, cz + dz];
-          zbKugel(A, p, r, c[j], [1, 0.9, 1]);
-          zbKugel(A, [p[0], p[1] + r * 0.86, p[2]], 1, '#4a9a3a', [r * 0.62, 0.008, r * 0.62]);
-        });
-      }
-    },
-    // Mais: zwei hohe Halme mit langen, überhängenden Blättern und Fahne; reif mit Kolben
-    mais(A, x, f, st) {
-      const H = 1.0 * f;
-      for (const [dx, dz, hk] of [[-0.1, 0.03, 1], [0.11, -0.04, 0.9]]) {
-        const sx = x + dx;
-        const top = H * hk;
-        zbStiel(A, [sx, 0, dz], [sx, top * 0.55, dz], 0.022, 0.018, '#7aa040', 6);
-        zbStiel(A, [sx, top * 0.55, dz], [sx + 0.01, top, dz], 0.018, 0.01, '#7aa040', 6);
-        for (let k = 0; k < 5; k++) {
-          const h = top * (0.2 + k * 0.15);
-          const a = k * 2.4 + (dx > 0 ? 1 : 0);
-          const e = zbBlatt(A, [sx, h, dz], [Math.cos(a), 0.9, Math.sin(a) * 0.7], 0.2 * f, 0.055 * f, k % 2 ? '#6a9a3a' : '#7ab048');
-          zbBlatt(A, e, [Math.cos(a), -0.35, Math.sin(a) * 0.7], 0.17 * f, 0.05 * f, k % 2 ? '#6a9a3a' : '#88bc56');
-        }
-        for (let j = 0; j < 4; j++) {
-          const a = j * 1.57 + 0.3;
-          zbStiel(A, [sx + 0.01, top, dz], [sx + Math.cos(a) * 0.07, top + 0.1 * f, dz + Math.sin(a) * 0.05], 0.006, 0.003, st === 3 ? '#d8b860' : '#a8c070', 3);
-        }
-        if (st === 3) {
-          const cy = top * 0.5;
-          const ca = dx > 0 ? -0.5 : 0.5;
-          A(sphere3(1, 8, 6), '#a8c060', { bone: 0, p: [sx + Math.sin(ca) * 0.05, cy, dz + 0.05], s: [0.04, 0.11, 0.04], r: [0.35, 0, ca] });
-          A(sphere3(1, 8, 6), '#f0c830', { bone: 0, p: [sx + Math.sin(ca) * 0.07, cy + 0.05, dz + 0.07], s: [0.03, 0.065, 0.03], r: [0.35, 0, ca] });
-          A(horn3(0.05, 0.012, 4), '#a0602a', { bone: 0, p: [sx + Math.sin(ca) * 0.1, cy + 0.11, dz + 0.1], r: [0.35, 0, ca] });
-        }
-      }
-    },
-    // Sonnenblumen: hoher Stängel mit herzförmigen Blättern, reif eine große gelbe Blüte zur Kamera hin
-    sonnenblumen(A, x, f, st) {
-      const H = 1.1 * f;
-      const top = [x + 0.02, H, 0.03];
-      zbStiel(A, [x, 0, 0], [x + 0.01, H * 0.5, 0.01], 0.026, 0.02, '#5a8a30', 6);
-      zbStiel(A, [x + 0.01, H * 0.5, 0.01], top, 0.02, 0.016, '#5a8a30', 6);
-      for (let k = 0; k < 6; k++) {
-        const h = H * (0.15 + k * 0.13);
-        const a = k * 2.5;
-        const b = [x + 0.01 + Math.cos(a) * 0.06, h + 0.02, 0.01 + Math.sin(a) * 0.05];
-        zbStiel(A, [x + 0.01, h, 0.01], b, 0.008, 0.006, '#5a8a30', 3);
-        zbBlatt(A, b, [Math.cos(a), 0.1, Math.sin(a) * 0.8], 0.17 * f, 0.15 * f, k % 2 ? '#4f8f3a' : '#5a9a40');
-      }
-      if (st === 3) {
-        const tilt = 0.45;
-        const n = [0, Math.sin(tilt), Math.cos(tilt)];
-        const c = [top[0], top[1] + 0.02, top[2] + 0.04];
-        const r = [Math.PI / 2 - tilt, 0, 0];
-        A(cyl3(0.11, 0.09, 0.03, 14), '#5a8a30', { bone: 0, p: [c[0] - n[0] * 0.03, c[1] - n[1] * 0.03, c[2] - n[2] * 0.03], r });
-        A(cyl3(0.12, 0.12, 0.035, 18), '#6a4220', { bone: 0, p: c, r });
-        A(cyl3(0.075, 0.075, 0.012, 14), '#3a2414', { bone: 0, p: [c[0] + n[0] * 0.02, c[1] + n[1] * 0.02, c[2] + n[2] * 0.02], r });
-        for (let k = 0; k < 16; k++) {
-          const a = (k / 16) * Math.PI * 2;
-          const d = [Math.cos(a), Math.sin(a) * Math.cos(tilt), -Math.sin(a) * Math.sin(tilt)];
-          const b = [c[0] + d[0] * 0.105, c[1] + d[1] * 0.105, c[2] + d[2] * 0.105];
-          zbBlatt(A, b, [d[0] + n[0] * 0.15, d[1] + n[1] * 0.15, d[2] + n[2] * 0.15], 0.1, 0.04, k % 2 ? '#ffc820' : '#f8b018', { n, dick: 0.006 });
-        }
-      } else if (st === 2) {
-        zbKugel(A, [top[0], top[1] + 0.03, top[2]], 1, '#6a9a3a', [0.055, 0.045, 0.055]);
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2;
-          zbKugel(A, [top[0] + Math.cos(a) * 0.035, top[1] + 0.06, top[2] + Math.sin(a) * 0.035], 1, '#e8c030', [0.015, 0.02, 0.015], 'face');
-        }
-      }
-    }
-  });
-}
 // Schild am Beet (links vorn): Pfosten und Brett mit der Frucht – so erkennt man die Saat schon beim Keimen
 function zbSchild3(A, cid) {
   const F = ZB_FARBE[cid] || ['#c8a060', '#4a8a3a'];
@@ -400,202 +144,6 @@ function zbSchild3(A, cid) {
   A(sphere3(1, 10, 6), F[0], { bone: 0, p: [c[0] - 0.012, c[1] + nb[1] * 0.012, c[2] + nb[2] * 0.012], s: [0.04, 0.04, 0.008], r: [t, 0, 0], mat: 'face' });
   A(sphere3(1, 6, 4), F[1], { bone: 0, p: [c[0] + 0.035, c[1] + 0.035 + nb[1] * 0.012, c[2] + nb[2] * 0.012], s: [0.026, 0.014, 0.006], r: [t, 0, 0.5], mat: 'face' });
 }
-if (typeof zhPflanzeBuild3 === 'function') {
-  // eslint-disable-next-line no-global-assign
-  // seit 16.53 mit nasser (dunkel, Pfützen) oder trockener Erde (hell, Risse), zhErde3
-  zhPflanzeBuild3 = function (b, cid, st, nass) {
-    const A = adder(b, null);
-    const rig = rigOf([[[0, 0, 0], -1]]);
-    const erde = typeof zhErde3 === 'function' ? zhErde3(A, nass) : '#3a2618';
-    for (const x of [-0.92, 0, 0.92]) {
-      A(sphere3(1, 8, 5), erde, { bone: 0, p: [x, 0, 0], s: [0.2, 0.05, 0.13] });
-      if (st === 0) continue;
-      if (st === 1) {
-        // Keimling in der Farbe des Laubs
-        const g = (ZB_FARBE[cid] || [0, '#5aa83a'])[1];
-        for (const sx of [-1, 1]) A(sphere3(1, 6, 4), sx < 0 ? lighter(g, 0.12) : g, { bone: 0, p: [x + sx * 0.035, 0.05, 0], s: [0.04, 0.012, 0.025], r: [0, 0, sx * 0.3] });
-        A(cyl3(0.008, 0.01, 0.05, 5), '#4a8a3a', { bone: 0, p: [x, 0.025, 0] });
-        continue;
-      }
-      ZH_PFL3[cid](A, x, st === 3 ? 1 : 0.62, st);
-    }
-    zbSchild3(A, cid);
-    return { rig, height: Math.max(0.3, (ZB_HOEHE[cid] || 0.5) * (st === 3 ? 1 : st === 2 ? 0.62 : 0.3)), family: 'pflanze', blob: 0.2, scale: 1 };
-  };
-}
-
-// --- Pflanzen in 2D -----------------------------------------------------------------------------------------------------
-if (typeof ZH_PFL2D !== 'undefined') {
-  const blatt2 = (ctx, x, y, a, l, w, c) => {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-    oval(ctx, 0, -l / 2, w / 2, l / 2, c);
-    ctx.restore();
-  };
-  const bluete2 = (ctx, x, y, r, c) => {
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2;
-      oval(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, r * 0.8, r * 0.7, c);
-    }
-    oval(ctx, x, y, r * 0.55, r * 0.5, '#ffd030');
-  };
-  Object.assign(ZH_PFL2D, {
-    kraeuter(ctx, x, f, st) {
-      for (const [dx, dy, r, c] of [[0, -5, 5.5, '#4f9a36'], [-5, -3, 4.5, '#62b046'], [5, -3, 4.5, '#3f8a30'], [-2, -9, 4, '#72c052'], [3, -9, 3.6, '#4f9a36']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.85, c);
-      for (const [dx, h] of [[-4, 16], [1, 19], [5, 15], [-7, 12], [8, 13]].slice(0, st === 3 ? 5 : 3)) {
-        stroke(ctx, '#5a8a3a', 0.9, [[x + dx * 0.5 * f, -7 * f], [x + dx * f, -h * f]]);
-        oval(ctx, x + dx * f, -h * f - 2.4 * f, 1.5, 3.4 * f, st === 3 ? '#8a5ad0' : '#a890d8');
-      }
-    },
-    moehren(ctx, x, f, st) {
-      for (const a of [-0.8, -0.45, -0.15, 0.15, 0.45, 0.8]) {
-        const tx = x + Math.sin(a) * 13 * f;
-        const ty = -Math.cos(a) * 15 * f;
-        stroke(ctx, '#5a9a38', 0.9, [[x, -1], [tx, ty]]);
-        for (const t of [0.5, 0.75, 1]) {
-          oval(ctx, x + (tx - x) * t - 1.6, ty * t, 1.8, 1.2, '#62b046');
-          oval(ctx, x + (tx - x) * t + 1.6, ty * t + 0.5, 1.8, 1.2, '#4f9a36');
-        }
-      }
-      if (st >= 2) for (const dx of [-5, 0, 5]) { box(ctx, x + dx - 2.2, -2.6, 4.4, 3.6, 1.4, '#f0832a'); oval(ctx, x + dx, -2.6, 2.2, 0.9, '#d86a1a'); }
-    },
-    zwiebeln(ctx, x, f, st) {
-      const bulb = st === 3 ? 4.6 : st === 2 ? 3 : 0;
-      ctx.save();
-      ctx.lineCap = 'round';
-      for (const [a, k] of [[-0.4, 0], [-0.15, 0], [0.1, 0], [0.32, 1], [0.5, 0]]) {
-        const um = k && st === 3;
-        ctx.strokeStyle = um ? '#a8b060' : '#6aa860';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(x, -bulb);
-        if (um) ctx.quadraticCurveTo(x + 8, -16 * f, x + 15, -7);
-        else ctx.lineTo(x + Math.sin(a) * 13 * f, -bulb - Math.cos(a) * 16 * f);
-        ctx.stroke();
-      }
-      ctx.restore();
-      if (bulb) {
-        oval(ctx, x, -bulb * 0.7, bulb * 1.1, bulb, '#d49048');
-        stroke(ctx, '#a86a30', 0.6, [[x - 1.5, -bulb * 1.5], [x - 2, 0]]);
-        stroke(ctx, '#a86a30', 0.6, [[x + 1.5, -bulb * 1.5], [x + 2, 0]]);
-      }
-    },
-    kartoffeln(ctx, x, f, st) {
-      for (const [dx, dy, r, c] of [[0, -5, 7, '#3f7a30'], [-6, -3, 5.5, '#4a8a3a'], [6, -3, 5.5, '#56963f'], [-3, -10, 5, '#4a8a3a'], [3, -11, 4.5, '#56963f']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.78, c);
-      for (const [dx, dy, a] of [[-8, -6, -1], [8, -6, 1], [0, -14, 0]]) blatt2(ctx, x + dx * f, dy * f, a, 6 * f, 3.5 * f, '#3f7a30');
-      if (st === 3) {
-        for (const [dx, dy] of [[-4, -13], [3, -15], [6, -9], [-7, -9]]) bluete2(ctx, x + dx, dy, 1.5, '#f6f2ff');
-        for (const dx of [-9, 9]) oval(ctx, x + dx, 0.5, 2.6, 1.7, '#c8a060');
-      }
-    },
-    beeren(ctx, x, f, st) {
-      for (const [x1, y1] of [[-7, -12], [7, -11], [0, -15]]) stroke(ctx, '#6a4a2e', 1.2, [[x, 0], [x + x1 * f, y1 * f]]);
-      for (const [dx, dy, r, c] of [[0, -7, 6.5, '#3f7a30'], [-6, -5, 5, '#4f8f3a'], [6, -5, 5, '#356a28'], [0, -12, 4.5, '#4f8f3a'], [-5, -11, 3.5, '#356a28'], [5, -11, 3.5, '#4f8f3a']]) oval(ctx, x + dx * f, dy * f, r * f, r * f * 0.82, c);
-      if (st >= 2) for (const [dx, dy] of [[-4, -6], [-2, -5], [3, -9], [5, -8], [6, -3], [-1, -12], [1, -11], [-6, -2], [1, -4]]) {
-        oval(ctx, x + dx * f, dy * f, 1.5, 1.5, st === 3 ? '#ffa41a' : '#a8c050');
-        if (st === 3) dot(ctx, x + dx * f - 0.5, dy * f - 0.5, 0.5, 0.5, '#fff0b0');
-      }
-    },
-    kuerbis(ctx, x, f, st) {
-      for (const [dx, dy, a, l, w, c] of [[-3, -2, -1.2, 10, 8, '#4f8f3a'], [3, -2, 1.2, 10, 8, '#3f7a30'], [0, -3, 0.1, 9, 8, '#5a9a40'], [-6, 0, -1.6, 8, 7, '#3f7a30'], [6, 0, 1.6, 8, 7, '#4f8f3a']]) blatt2(ctx, x + dx * f, dy * f, a, l * f, w * f, c);
-      if (st === 3) {
-        for (const [dx, rx, c] of [[-4, 4.5, '#d87422'], [4, 4.5, '#d87422'], [-1.6, 4.4, '#ee8a30'], [1.6, 4.4, '#ee8a30'], [0, 4, '#f09440']]) oval(ctx, x + dx, -4, rx, 5, c);
-        oval(ctx, x - 3, -6.5, 1.6, 1.2, 'rgba(255,225,160,0.5)');
-        box(ctx, x - 0.9, -11, 1.8, 3.4, 0.5, '#6a7a2a');
-      } else if (st === 2) {
-        oval(ctx, x, -2.5, 4, 3.2, '#9ab040');
-        poly(ctx, [[x + 5, -9], [x + 9, -13], [x + 11, -9]], '#f0b828');
-      }
-    },
-    erdbeeren(ctx, x, f, st) {
-      for (const a of [-1.1, -0.55, 0, 0.55, 1.1]) {
-        const tx = x + Math.sin(a) * 9 * f;
-        const ty = -3 - Math.cos(a) * 5 * f;
-        stroke(ctx, '#5a8a30', 0.8, [[x, 0], [tx, ty]]);
-        for (const d of [-0.7, 0, 0.7]) blatt2(ctx, tx, ty, a + d, 4.4 * f, 3.6 * f, d ? '#4f9a40' : '#3f8a36');
-      }
-      if (st === 2) for (const dx of [-8, 7, 1]) bluete2(ctx, x + dx, -2 - Math.abs(dx) * 0.2, 1.3, '#f8f4ec');
-      if (st === 3) for (const [dx, dy] of [[-9, 0], [8, 0.5], [-3, 1.5], [4, 1.5]]) {
-        poly(ctx, [[x + dx - 2.6, dy - 3], [x + dx + 2.6, dy - 3], [x + dx, dy + 2.4]], '#e0283a');
-        oval(ctx, x + dx, dy - 3, 2.6, 1.6, '#e0283a');
-        oval(ctx, x + dx, dy - 4.4, 2, 0.8, '#4a9a3a');
-        dot(ctx, x + dx - 1, dy - 2.2, 0.4, 0.4, '#f8e070');
-        dot(ctx, x + dx + 0.8, dy - 1.2, 0.4, 0.4, '#f8e070');
-      }
-    },
-    tomaten(ctx, x, f, st) {
-      const H = 26 * f;
-      box(ctx, x + 2.5, -H - 4, 1.6, H + 4, 0.4, '#8a6a44');
-      stroke(ctx, '#4a7a30', 1.4, [[x, 0], [x + 0.6, -H * 0.55], [x + 1, -H]]);
-      for (let k = 0; k < 6; k++) {
-        const a = k % 2 ? 1.1 : -1.1;
-        blatt2(ctx, x + 0.8, -H * (0.2 + k * 0.14), a, 7 * f, 4 * f, k % 2 ? '#3f7a30' : '#4a8a3a');
-      }
-      if (st >= 2) {
-        const c = st === 3 ? ['#e03a2a', '#d02a20', '#f05a2a'] : ['#8ab050', '#9ac060', '#7aa040'];
-        const r = st === 3 ? 2.6 : 1.8;
-        for (const [h, dx] of [[0.32, -4], [0.55, 4.5], [0.78, -3]].slice(0, st === 3 ? 3 : 2)) {
-          [[0, 0], [2.8, 1.8], [-2.6, 2]].forEach(([ox, oy], j) => {
-            oval(ctx, x + dx + ox, -H * h + oy, r, r * 0.92, c[j]);
-            if (st === 3) dot(ctx, x + dx + ox - 0.8, -H * h + oy - 0.8, 0.6, 0.5, 'rgba(255,230,210,0.7)');
-          });
-        }
-      }
-    },
-    mais(ctx, x, f, st) {
-      for (const [dx, hk] of [[-3, 1], [3.5, 0.9]]) {
-        const H = 40 * f * hk;
-        const sx = x + dx;
-        box(ctx, sx - 0.9, -H, 1.8, H, 0.5, '#7aa040');
-        for (let k = 0; k < 5; k++) {
-          const y = -H * (0.2 + k * 0.15);
-          const s = (k + (dx > 0 ? 1 : 0)) % 2 ? 1 : -1;
-          ctx.save();
-          ctx.strokeStyle = k % 2 ? '#6a9a3a' : '#88bc56';
-          ctx.lineWidth = 2.2 * f + 0.6;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(sx, y);
-          ctx.quadraticCurveTo(sx + s * 6 * f, y - 7 * f, sx + s * 11 * f, y + 1 * f);
-          ctx.stroke();
-          ctx.restore();
-        }
-        for (const a of [-0.5, 0, 0.5]) stroke(ctx, st === 3 ? '#d8b860' : '#a8c070', 0.8, [[sx, -H], [sx + Math.sin(a) * 5 * f, -H - 5 * f]]);
-        if (st === 3) {
-          const y = -H * 0.5;
-          const s = dx > 0 ? 1 : -1;
-          oval(ctx, sx + s * 2.6, y, 2.4, 6, '#a8c060');
-          oval(ctx, sx + s * 3, y - 2.2, 1.6, 3.6, '#f0c830');
-          stroke(ctx, '#a0602a', 0.7, [[sx + s * 3.2, y - 5.6], [sx + s * 4, y - 8]]);
-        }
-      }
-    },
-    sonnenblumen(ctx, x, f, st) {
-      const H = 44 * f;
-      box(ctx, x - 1.1, -H, 2.2, H, 0.6, '#5a8a30');
-      for (let k = 0; k < 5; k++) {
-        const s = k % 2 ? 1 : -1;
-        blatt2(ctx, x + s * 1.5, -H * (0.15 + k * 0.15), s * 1.15, 9 * f, 7 * f, k % 2 ? '#4f8f3a' : '#5a9a40');
-      }
-      if (st === 3) {
-        const cy = -H - 2;
-        for (let k = 0; k < 14; k++) {
-          const a = (k / 14) * Math.PI * 2;
-          ctx.save(); ctx.translate(x + Math.cos(a) * 6.5, cy + Math.sin(a) * 6.2); ctx.rotate(a + Math.PI / 2);
-          oval(ctx, 0, 0, 1.9, 3.8, k % 2 ? '#ffc820' : '#f8b018');
-          ctx.restore();
-        }
-        oval(ctx, x, cy, 5.4, 5.2, '#6a4220');
-        oval(ctx, x, cy, 3.4, 3.2, '#3a2414');
-        dot(ctx, x - 1.6, cy - 1.6, 0.8, 0.7, 'rgba(255,220,150,0.35)');
-      } else if (st === 2) {
-        oval(ctx, x, -H - 1.5, 3.6, 3, '#6a9a3a');
-        for (const a of [-0.8, 0, 0.8]) dot(ctx, x + Math.sin(a) * 3, -H - 3.5, 0.9, 1.2, '#e8c030');
-      }
-    }
-  });
-  // höhere Bilder für Mais, Sonnenblumen und Tomaten, links das Schild
-  if (typeof ZH_PFL2D_BOUNDS !== 'undefined') Object.assign(ZH_PFL2D_BOUNDS, { x: -50, y: -64, w: 100, h: 70 });
-}
 function zbSchild2(ctx, cid) {
   const F = ZB_FARBE[cid] || ['#c8a060', '#4a8a3a'];
   box(ctx, -43.5, -13, 2, 13, 0.4, '#8a6a44');
@@ -603,36 +151,6 @@ function zbSchild2(ctx, cid) {
   box(ctx, -48, -21, 11, 1.4, 0.4, lighter('#dcc496', 0.15));
   oval(ctx, -42.8, -16.3, 2.8, 2.7, F[0]);
   oval(ctx, -40.6, -19, 1.6, 0.9, F[1]);
-}
-if (typeof zhPflanzeArt === 'function') {
-  // eslint-disable-next-line no-global-assign
-  // seit 16.53 mit Erde nass (n, dunkel mit Glanz) oder trocken (t, hell mit Rissen)
-  zhPflanzeArt = function (cid, st, nass) {
-    const E = nass === 'n' ? ['#2e1c10', '#3c2616'] : nass === 't' ? ['#9a7a54', '#b08e64'] : ['#5a3c26', '#6a4a30'];
-    return (ctx) => {
-      for (const x of [-30, 0, 30]) {
-        oval(ctx, x, 0, 8, 2.6, E[0]);
-        oval(ctx, x, -0.8, 6, 1.6, E[1]);
-        if (nass === 'n') {
-          oval(ctx, x - 2.6, -1.3, 2.4, 0.6, 'rgba(205,228,255,0.5)');
-          oval(ctx, x + 15, 0.8, 4.5, 1.1, 'rgba(32,20,10,0.55)');
-        } else if (nass === 't') {
-          box(ctx, x - 5, -0.9, 3.2, 0.5, 0.2, '#6e5032');
-          box(ctx, x + 1.2, -1.5, 3.6, 0.5, 0.2, '#6e5032');
-        }
-        if (st === 0) continue;
-        if (st === 1) {
-          const g = (ZB_FARBE[cid] || [0, '#5aa83a'])[1];
-          oval(ctx, x - 2.4, -3, 2.6, 1.5, lighter(g, 0.12));
-          oval(ctx, x + 2.4, -3.4, 2.6, 1.5, g);
-          box(ctx, x - 0.5, -3, 1, 3, 0.4, '#4a8a3a');
-          continue;
-        }
-        ZH_PFL2D[cid](ctx, x, st === 3 ? 1 : 0.62, st);
-      }
-      zbSchild2(ctx, cid);
-    };
-  };
 }
 
 // --- Ernte: Früchte steigen aus dem Beet auf ----------------------------------------------------------------------------
@@ -648,10 +166,13 @@ function zbCss() {
   st.textContent = '.zb-flug{position:fixed;left:0;top:0;width:38px;height:38px;pointer-events:none;z-index:25;opacity:0;' +
     'filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));will-change:transform,opacity}' +
     '#zhHud .zh-b button[disabled]{opacity:.5;cursor:default}#zhHud.zb-bau .zh-t{color:#ffd76a}' +
-    '#zhHud .zb-klein{display:block;font-size:11px;opacity:.85;margin:2px 0}';
+    '#zhHud .zb-klein{display:block;font-size:11px;opacity:.85;margin:2px 0}' +
+    // seit 16.54: „Fertig“ oben rechts; auf kleinen Bildschirmen rollt das Fenster statt unten abzuschneiden
+    '#zhHud.zb-bau{box-sizing:border-box;overflow-y:auto;scrollbar-width:thin}#zhHud .zb-kopf{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
+    '#zhHud .zb-kopf button{padding:3px 12px;font-size:12px}';
   document.head.appendChild(st);
 }
-function zbErnteFlug(s, i, c, n) {
+function zbErnteFlug(s, i, c, n, samen) {
   const B = zhBeetAt(s, i);
   const F = ZB_FARBE[c.id] || ['#ffd34d', '#6ab04a'];
   if (typeof particles === 'function') {
@@ -660,10 +181,12 @@ function zbErnteFlug(s, i, c, n) {
   if (typeof fangIconUrl !== 'function' || typeof document === 'undefined') return;
   zbCss();
   const url = fangIconUrl(c.ernte);
-  const k = Math.min(5, Math.max(1, n));
+  // seit 16.54 fliegen am Rand auch die Samentüten mit, die zurückkommen
+  const tueten = typeof zsIcon === 'function' ? Math.min(2, samen || 0) : 0;
+  const k = Math.min(5, Math.max(1, n)) + tueten;
   for (let j = 0; j < k; j++) {
     const el = document.createElement('img');
-    el.src = url;
+    el.src = j === 0 && tueten || j === k - 1 && tueten > 1 ? zsIcon(c.id) : url;
     el.alt = '';
     el.className = 'zb-flug';
     document.body.appendChild(el);
@@ -704,7 +227,7 @@ if (typeof zhErnten === 'function') {
     const msg = _zbErnten(i);
     if (msg && c) {
       const n = vorher != null ? fangN(p, c.ernte) - vorher : c.n;
-      try { zbErnteFlug(zhSlotOf(p.name), i, c, n || c.n); } catch (err) { /* ohne Bild */ }
+      try { zbErnteFlug(zhSlotOf(p.name), i, c, n || c.n, zh.ernte && zh.ernte.c === c ? zh.ernte.samen : 0); } catch (err) { /* ohne Bild */ }
     }
     return msg;
   };
@@ -1267,7 +790,10 @@ if (typeof zhHud === 'function') {
   zhHud = function () {
     if (ZHB.an && zbEigenesTal() !== ZHB.s) zhBauEnde();
     if (!ZHB.an || !zh.el) {
-      if (zh.el) zh.el.classList.remove('zb-bau');
+      if (zh.el) {
+        zh.el.classList.remove('zb-bau');
+        zh.el.style.maxHeight = '';
+      }
       return _zbHud();
     }
     const p = game.player;
@@ -1284,8 +810,8 @@ if (typeof zhHud === 'function') {
       const kauf = !K ? '' : gs >= K.gs ? `<button type="button" data-zh="beetkauf"${p.gold >= K.preis ? '' : ' disabled'}>Beet ${nr} bauen · ${zhGold(K.preis)} Gold</button>`
         : `<small class="zb-klein">Beet ${nr}: bauen ab Gartenstufe ${K.gs}</small>`;
       const zeile = G ? (G.ok ? 'Loslassen zum Abstellen' : 'Hier ist kein Platz') : zu && zu.zeile ? zu.zeile : 'Stück greifen und auf einen freien Platz ziehen';
-      zh.el.innerHTML = `<div class="zh-t">Bauen</div>${zu ? zu.oben : ''}<div class="zh-l">${zeile}</div>${zu ? zu.unten : ''}` +
-        `<div class="zh-b">${zu && zu.ohneBeet ? '' : kauf}<button type="button" data-zh="fertig">Fertig</button></div>`;
+      zh.el.innerHTML = `<div class="zb-kopf"><div class="zh-t">Bauen</div><button type="button" data-zh="fertig">Fertig</button></div>${zu ? zu.oben : ''}` +
+        `<div class="zh-l">${zeile}</div>${zu ? zu.unten : ''}${zu && zu.ohneBeet ? '' : `<div class="zh-b">${kauf}</div>`}`;
       zh.el.classList.add('zb-bau');
       zh.placeAt = 0;
     }
@@ -1300,6 +826,7 @@ if (typeof zhHud === 'function') {
     if (!zh.placeAt || now - zh.placeAt > 2000) {
       zh.placeAt = now;
       zhHudPlace(zh.el);
+      zh.el.style.maxHeight = Math.max(150, innerHeight - (parseFloat(zh.el.style.top) || 60) - 6) + 'px';
     }
   };
 }

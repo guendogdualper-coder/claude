@@ -26,6 +26,27 @@ function worldLitMat() {
 const BAU3_ROOF = 0.62;
 const BAU3_STONE = 0.42;
 const BAU3_STATUE = 0.52;
+// seit 16.54 (Mauern und Türme des Zuhauses, zuhause-tuerme.js): Mauerwerk, Metall und Holz als Muster im Shader –
+// jeder Stein mit eigenem Ton, dunkler Fuge, heller Ober- und dunkler Unterkante, ohne ein Dreieck mehr. Das Muster
+// liegt in Weltmaßen (Steine 0,34 × 0,2), läuft also über Stoßstellen hinweg durch, und läuft wie die Dachziegel aus,
+// wenn ein Stein im Bild zu klein wird.
+//   QUADER ebene Wände (Oberseiten: Pflaster) · RUND runde Türme (neun Steine ringsum, Winkel aus der Normalen)
+//   SEELE Quader, die Fugen glimmen violett · GLUT Basalt, stellenweise Glut in den Fugen · FROST rund mit Reif
+//   EISEN und STAHL Platten mit Nieten (Rostfahnen bzw. Glanz) · HOLZ Maserung senkrecht · BALKEN waagerecht
+//   BRETTER senkrechte Bretter mit Fugen · STROH Strohdach in Lagen
+// Werte 0,70 … 1,00 im Abstand 0,03 (der Eckenwert "shine" wird als Byte zwischen 0 und 1 gespeichert)
+const BAU3_QUADER = 0.7;
+const BAU3_RUND = 0.73;
+const BAU3_SEELE = 0.76;
+const BAU3_GLUT = 0.79;
+const BAU3_FROST = 0.82;
+const BAU3_EISEN = 0.85;
+const BAU3_STAHL = 0.88;
+const BAU3_HOLZ = 0.91;
+const BAU3_BALKEN = 0.94;
+const BAU3_BRETTER = 0.97;
+const BAU3_STROH = 1.0;
+const bauArt3 = (art, o) => Object.assign({ mat: 'bau', shine: art }, o);
 const bauRoof3 = (o) => Object.assign({ mat: 'bau', shine: BAU3_ROOF }, o);
 const bauStone3 = (o) => Object.assign({ mat: 'bau', shine: BAU3_STONE }, o);
 // Teile ohne eigenes Material und ohne Glanz werden Stein der Art t (Statuen, Brunnen: Beschläge und Wasser bleiben,
@@ -102,6 +123,113 @@ const BAU3_FRAG = `
 			float up = smoothstep(0.55, 0.9, bn.y);
 			float mo = up * smoothstep(0.5, 0.8, bauN3(vBauW.xz * 2.6 + 1.7)) * 0.6;
 			diffuseColor.rgb *= k * mix(vec3(1.0), vec3(0.66, 0.74, 0.52), mo);
+		} else if (vBauT > 0.685) {
+			// seit 16.54: Mauerwerk, Metall, Holz, Stroh (BAU3_QUADER … BAU3_STROH)
+			float bt = 1.0 + 0.1 * floor((vBauT - 0.685) / 0.03); // 1.0 QUADER, 1.1 RUND … 2.0 STROH
+			bool ob = bn.y > 0.72;
+			vec2 p = ob ? vBauW.xz : vec2(abs(bn.x) > abs(bn.z) ? vBauW.z : vBauW.x, vBauW.y);
+			bool rund = (bt > 1.05 && bt < 1.15) || (bt > 1.35 && bt < 1.45);
+			if (rund && !ob) p.x = atan(bn.x, bn.z) * 0.487;
+#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
+			vec2 fw = max(fwidth(p), vec2(1e-5));
+#else
+			vec2 fw = vec2(length(vViewPosition) * 0.0025);
+#endif
+			float n1 = bauN3(p * 8.0 + 3.1);
+			float n2 = bauN3(p * 2.1 + 8.7);
+			float k = 1.0;
+			vec3 tc = vec3(1.0);
+			if (bt < 1.45) {
+				vec2 g = ob ? vec2(0.34) : vec2(0.34, 0.2);
+				float ry = p.y / g.y;
+				float row = floor(ry);
+				float ux = p.x / g.x + 0.5 * mod(row, 2.0);
+				vec2 c = vec2(floor(ux), row);
+				vec2 d = vec2(ux - c.x, ry - row);
+				vec2 e = min(d, 1.0 - d) * g + (n1 - 0.5) * 0.013;
+				float aa = 1.0 - smoothstep(0.25, 0.7, max(fw.x / g.x, fw.y / g.y));
+				vec2 jl = 1.0 - smoothstep(vec2(0.007), vec2(0.007) + max(fw * 1.2, vec2(0.006)), e);
+				float j = max(jl.x, jl.y) * aa;
+				float h = bauH3(c + 5.3);
+				float h2 = fract(h * 7.13);
+				float li = ob ? 0.0 : (1.0 - smoothstep(0.012, 0.05, (1.0 - d.y) * g.y)) - (1.0 - smoothstep(0.012, 0.06, d.y * g.y));
+				k = 0.89 + 0.18 * h;
+				k *= h2 > 0.9 ? 0.85 : (h2 < 0.08 ? 1.1 : 1.0);
+				k *= 0.93 + 0.13 * n1;
+				k += 0.12 * li;
+				k = mix(0.98, k, aa) * (0.94 + 0.11 * n2);
+				tc = vec3(1.0 + 0.08 * (h2 - 0.5) * aa, 1.0, 1.0 - 0.09 * (h2 - 0.5) * aa);
+				if (bt > 1.15 && bt < 1.25) {
+					float gl = 0.25 + 0.95 * smoothstep(0.35, 0.75, bauN3(p * 1.6 + 2.0));
+					totalEmissiveRadiance += vec3(0.5, 0.26, 0.95) * j * gl;
+				} else if (bt > 1.25 && bt < 1.35) {
+					float gl = ob ? 0.0 : smoothstep(0.5, 0.72, bauN3(p * 1.5 + 4.0)) * aa;
+					float hof = 1.0 - smoothstep(0.0, 0.075, min(e.x, e.y));
+					totalEmissiveRadiance += (vec3(1.0, 0.36, 0.06) * j + vec3(0.42, 0.09, 0.01) * hof) * gl;
+					k *= 1.0 - 0.5 * j * (1.0 - gl);
+				} else {
+					k *= 1.0 - 0.46 * j;
+					float sh = 0.4 + 0.34 * n2;
+					float seam = ob ? 0.0 : 1.0 - smoothstep(sh - 0.3, sh, vBauW.y);
+					tc *= mix(vec3(1.0), vec3(0.76, 0.83, 0.64), seam);
+				}
+				if (bt > 1.35) {
+					float fr = ob ? 0.85 : max(1.0 - smoothstep(0.3, 0.95, vBauW.y + (n1 - 0.5) * 0.5 + (n2 - 0.5) * 0.9), smoothstep(0.6, 0.76, n2 * 0.7 + n1 * 0.3));
+					diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.94, 1.0), fr * 0.7);
+				}
+			} else if (bt < 1.65) {
+				float st = step(1.55, bt);
+				vec2 g = vec2(0.5, 0.4);
+				vec2 u = p / g;
+				vec2 c = floor(u);
+				vec2 d = u - c;
+				vec2 e = min(d, 1.0 - d) * g;
+				float fm = max(fw.x, fw.y);
+				float aa = 1.0 - smoothstep(0.1, 0.35, fm / 0.4);
+				vec2 jl = 1.0 - smoothstep(vec2(0.008), vec2(0.008) + max(fw * 1.2, vec2(0.005)), e);
+				float j = max(jl.x, jl.y) * aa;
+				float h = bauH3(c + 2.9);
+				float rn = length(e - 0.055);
+				float ni = (1.0 - smoothstep(0.016, 0.016 + max(fm * 1.2, 0.004), rn)) * aa;
+				float nd = (1.0 - smoothstep(0.024, 0.024 + max(fm * 1.2, 0.006), rn)) * aa;
+				float br = (bauN3(vec2(p.x * 2.5, p.y * 46.0)) - 0.5) * (1.0 - smoothstep(0.3, 0.8, fw.y * 46.0));
+				k = (0.88 + 0.12 * h + 0.09 * br) * mix(1.0, 0.89 + 0.22 * d.y, aa);
+				float gz = 0.5 + 0.5 * sin((p.x + p.y * 0.8) * 3.9 + h * 1.4 * aa);
+				k += (0.06 + 0.17 * st) * gz * gz * gz;
+				k = k * (1.0 - 0.45 * j) * (1.0 - 0.32 * nd) + 0.45 * ni;
+				float ru = (1.0 - st) * smoothstep(0.58, 0.8, bauN3(vec2(p.x * 5.0, p.y * 1.9) + h * 9.0)) * 0.5;
+				tc = mix(vec3(1.0), vec3(1.28, 0.86, 0.62), ru);
+			} else if (bt < 1.95) {
+				// Holz: q.x quer zur Faser, q.y längs
+				bool laengs = bt < 1.75 || (bt > 1.85 && !ob);
+				vec2 q = laengs && !ob ? p : p.yx;
+				float fq = laengs && !ob ? fw.x : fw.y;
+				float w = bauN3(q * vec2(3.0, 1.1) + 1.7);
+				float a1 = bauN3(vec2(q.x * 30.0 + w * 5.0, q.y * 1.7));
+				float a2 = bauN3(vec2(q.x * 74.0, q.y * 4.0 + 9.0));
+				float aa = 1.0 - smoothstep(0.35, 1.0, fq * 30.0);
+				k = 0.98 + ((a1 - 0.5) * 0.32 + (a2 - 0.5) * 0.14) * aa + (w - 0.5) * 0.12;
+				if (bt > 1.85) {
+					float b = q.x / 0.15;
+					float bd = fract(b);
+					float bh = bauH3(vec2(floor(b), 4.1));
+					float ba = 1.0 - smoothstep(0.2, 0.6, fq / 0.15);
+					float bj = 1.0 - smoothstep(0.05, 0.05 + max(fq / 0.15 * 1.2, 0.04), min(bd, 1.0 - bd));
+					k *= mix(1.0, (0.86 + 0.24 * bh) * (1.0 - 0.5 * bj), ba);
+				}
+			} else {
+				// Stroh: Halme den Hang hinab, Lagen mit dunkler Kante, die Enden unruhig
+				vec2 hz = abs(bn.x) > abs(bn.z) ? vec2(sign(bn.x), 0.0) : vec2(0.0, sign(bn.z));
+				float u = dot(vBauW.xz, vec2(-hz.y, hz.x));
+				float v = -dot(vBauW.xz, hz) + 0.05 * (bauN3(vec2(u * 11.0, 2.0)) - 0.5);
+				float fv = fract(v / 0.16);
+				float hs = bauN3(vec2(u * 52.0, v * 3.0));
+				float hg = bauN3(vec2(u * 15.0 + 3.0, v * 2.0 + floor(v / 0.16) * 3.0));
+				float aa = 1.0 - smoothstep(0.3, 0.9, max(fw.x, fw.y) * 52.0);
+				k = 0.97 + (hs - 0.5) * 0.42 * aa + (hg - 0.5) * 0.26;
+				k *= mix(1.0, 0.62, smoothstep(0.62, 1.0, fv)) * (1.0 + 0.1 * (1.0 - smoothstep(0.0, 0.25, fv)));
+			}
+			diffuseColor.rgb *= tc * k;
 		}
 	}`;
 function worldBauMat() {
@@ -116,7 +244,7 @@ function worldBauMat() {
         .replace('void main() {', BAU3_FRAG_HEAD + 'void main() {')
         .replace('#include <color_fragment>', '#include <color_fragment>' + BAU3_FRAG);
     };
-    m.customProgramCacheKey = () => 'bau1';
+    m.customProgramCacheKey = () => 'bau2';
     return addFade(m, 0.45);
   });
 }
