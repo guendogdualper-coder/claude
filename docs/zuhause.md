@@ -312,7 +312,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   **Wasserspender** (Pumpe mit Trog, 8.000 Gold, ab Wohnstufe 2, 5 Kacheln) und **Sprühbrunnen** (25.000 Gold, ab
   Wohnstufe 4, 7 Kacheln). Er gießt alle Beete, deren Mitte in seiner Reichweite liegt – auch, wenn man nicht spielt.
   Wie viele: 1, 2, 2, 3, 3 und 4 nach Wohnstufe. Plünderer können ihn einschlagen; dann gießt er erst nach der
-  Reparatur wieder. Mauern laufen an Türme heran, nicht an Wasserspender.
+  Reparatur wieder. Mauern laufen an Türme heran, nicht an Wasserspender. Seit 16.53.3 flackert das Wasser im Trog
+  nicht mehr, und in Regentonne und Sprühbrunnen sieht man es.
 - **Schilder über den Beeten:** Über jedem bepflanzten Beet steht, was wächst und wie lange noch („Möhren 2:15“) mit
   einem kleinen Balken, „Gießen!“ (orange), wenn es trocken ist, und „Reif!“ (grün). Auch Gäste sehen die Schilder.
   Während eines Überfalls sind sie ausgeblendet (seit 16.53.2), damit sie die Plünderer nicht verdecken.
@@ -549,7 +550,9 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Geschosse in 3D im Haken `zuFx3` (setzt `pr.body3`), in 2D über eine Hülle um `drawProjectile` (`zuGeschoss2`).
   Gebremste Plünderer (`m.slow`) bekommen in `zuFx3` kreisende Eiskristalle. Mitspieler bekommen den Code mit `zuf`.
 - **Modelle:** 3D `zuFrost3`, `zuFeuer3`, `zuWasser3` (Regentonne, Pumpe mit Trog, Sprühbrunnen; je mit Ruine),
-  2D `zuFrost2`, `zuFeuer2`, `zuWasser2`; Flammen, Glühen und Wasser der Turmköpfe bewegt `zuFx3`.
+  2D `zuFrost2`, `zuFeuer2`, `zuWasser2`; Flammen, Glühen und Wasser der Turmköpfe bewegt `zuFx3`. Wasserflächen liegen
+  mindestens 6 mm über der Deckfläche darunter (16.53.3: im Trog lagen beide bei 0,30 und flackerten; in Fass und Becken
+  lag das Wasser unter dem Zylinderdeckel). Der Trog hat einen Rand aus vier Leisten mit Messingbändern.
 - **Mauern 6–8:** `ZU.stufen` mit `sieg` (abgewehrte Überfälle, `Z.siege`); `zuStein3`/`zuTor3` und `zuWand2`/`zuTor2`
   mit Eisenbändern, Nieten, Stahlkappen und leuchtenden Rissen bzw. Kristallen.
 - **Gießen** (`js/zuhause.js`): Beet `{ c, t, g, u, w, gz, d }` – `g` gewachsen bis `u` (ms), `w` nass bis (ms), `gz`

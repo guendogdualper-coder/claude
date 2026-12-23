@@ -1078,12 +1078,14 @@ function zuWasser3(b, M, st, dmg, kap, k) {
       const a = (i / 8) * Math.PI * 2;
       b.add(tinyBox(0.006, 0.58, 0.006), '#4e3822', { parent: M, p: [Math.cos(a) * 0.243, 0.36, -0.02 + Math.sin(a) * 0.243], mat: 'detail' });
     }
-    b.add(cyl3(0.215, 0.215, 0.015, 14), ZU_WASSER, { parent: M, p: [0, 0.62, -0.02], shine: 1 });
+    // Wasser knapp über dem Fassdeckel (0,66) mit einem Rand darum (seit 16.53.3; vorher lag es im Fass und war nicht zu sehen)
+    b.add(cyl3(0.215, 0.215, 0.012, 14), ZU_WASSER, { parent: M, p: [0, 0.666, -0.02], shine: 1 });
+    b.add(torus3(0.232, 0.016, Math.PI * 2, 4, 16), '#5e4128', { parent: M, p: [0, 0.664, -0.02], r: [Math.PI / 2, 0, 0] });
     b.add(tinyBox(0.05, 0.05, 0.1), '#8a6a3a', { parent: M, p: [0, 0.22, 0.24] });
     b.add(tinyBox(0.03, 0.07, 0.03), '#5e4128', { parent: M, p: [0, 0.27, 0.27] });
     b.add(cyl3(0.09, 0.07, 0.14, 10), holz[1], { parent: M, p: [0.22, 0.13, 0.26], shade: 0.2 });
     b.add(torus3(0.085, 0.008, Math.PI, 3, 8), '#3a3d42', { parent: M, p: [0.22, 0.2, 0.26] });
-    b.add(cyl3(0.075, 0.075, 0.01, 10), ZU_WASSER, { parent: M, p: [0.22, 0.19, 0.26], shine: 1 });
+    b.add(cyl3(0.075, 0.075, 0.01, 10), ZU_WASSER, { parent: M, p: [0.22, 0.206, 0.26], shine: 1 });
     // Pfosten mit Rinne und Trichter über dem Fass
     b.add(tinyBox(0.05, 0.95, 0.05), holz[2], { parent: M, p: [-0.3, 0.48, -0.3] });
     b.add(tinyBox(0.42, 0.04, 0.07), '#6f5132', { parent: M, p: [-0.12, 0.92, -0.28], r: [0, 0, -0.18] });
@@ -1094,8 +1096,13 @@ function zuWasser3(b, M, st, dmg, kap, k) {
   if (st === 2) {
     // Steintrog mit Wasser, gusseiserne Pumpe mit Schwengel und Auslauf
     const T = { s: '#8c867a', h: '#a9a396', d: '#6a645a' };
-    b.add(wbox(0.78, 0.3, 0.5, 0.02), T.s, { parent: M, p: [0, 0.15, 0.08], top: T.h, topK: 0.5, shade: 0.25 });
-    b.add(tinyBox(0.66, 0.02, 0.38), ZU_WASSER, { parent: M, p: [0, 0.29, 0.08], shine: 1 });
+    // Trog mit Rand; das Wasser liegt im Rand, 1,5 cm über dem Trogblock (seit 16.53.3: vorher lagen Wasser und Trog
+    // bündig bei 0,30 und flackerten im Wechsel, sobald sich die Kamera bewegte)
+    b.add(wbox(0.78, 0.3, 0.5, 0.02), T.s, { parent: M, p: [0, 0.15, 0.08], shade: 0.25 });
+    for (const [x, z, w, d] of [[0, -0.14, 0.78, 0.06], [0, 0.3, 0.78, 0.06], [-0.36, 0.08, 0.06, 0.38], [0.36, 0.08, 0.06, 0.38]]) {
+      b.add(wbox(w, 0.06, d, 0.012), T.s, { parent: M, p: [x, 0.318, z], top: T.h, topK: 0.5, shade: 0.2 });
+    }
+    b.add(tinyBox(0.65, 0.02, 0.37), ZU_WASSER, { parent: M, p: [0, 0.305, 0.08], shine: 1 });
     b.add(tinyBox(0.78, 0.03, 0.03), T.d, { parent: M, p: [0, 0.12, 0.334] });
     b.add(wbox(0.24, 0.08, 0.24, 0.01), T.d, { parent: M, p: [0, 0.04, -0.28] });
     b.add(cyl3(0.06, 0.075, 0.74, 10), '#2f4a5e', { parent: M, p: [0, 0.45, -0.28], shine: 0.5 });
@@ -1104,7 +1111,8 @@ function zuWasser3(b, M, st, dmg, kap, k) {
     b.add(cyl3(0.025, 0.025, 0.28, 6), '#2a3e50', { parent: M, p: [0, 0.74, -0.15], r: [Math.PI / 2 - 0.3, 0, 0], shine: 0.5 });
     b.add(cyl3(0.018, 0.018, 0.46, 6), '#3a3d42', { parent: M, p: [0, 0.96, -0.46], r: [0.9, 0, 0], shine: 0.6 });
     b.add(sphere3(0.03, 6, 5), '#5e4128', { parent: M, p: [0, 1.11, -0.64] });
-    for (const x of [-0.3, 0.3]) b.add(tinyBox(0.025, 0.025, 0.12), ZU_GOLD, { parent: M, p: [x, 0.31, 0.08], shine: 0.8 });
+    // Messingbänder um den linken und rechten Rand (lagen vorher halb im Wasser)
+    for (const x of [-0.36, 0.36]) b.add(tinyBox(0.074, 0.07, 0.03), ZU_GOLD, { parent: M, p: [x, 0.318, 0.08], shine: 0.8 });
     if (dmg) zuTurmRiss3(b, M, 2, 0.3, 0.6, { s: T.s, h: T.h, d: T.d, f: T.d });
     return;
   }
@@ -1113,10 +1121,11 @@ function zuWasser3(b, M, st, dmg, kap, k) {
   b.add(cyl3(0.46, 0.48, 0.1, 18), S.d, { parent: M, p: [0, 0.05, 0] });
   b.add(cyl3(0.44, 0.44, 0.24, 18), S.s, { parent: M, p: [0, 0.2, 0], shade: 0.25, top: S.h, topK: 0.5 });
   b.add(torus3(0.42, 0.035, Math.PI * 2, 5, 22), S.h, { parent: M, p: [0, 0.32, 0], r: [Math.PI / 2, 0, 0] });
-  b.add(cyl3(0.39, 0.39, 0.02, 18), ZU_WASSER, { parent: M, p: [0, 0.3, 0], shine: 1 });
+  // Wasser 1,2 cm über dem Beckendeckel (0,32), im Rand (seit 16.53.3; vorher lag es im Becken und war nicht zu sehen)
+  b.add(cyl3(0.39, 0.39, 0.02, 18), ZU_WASSER, { parent: M, p: [0, 0.322, 0], shine: 1 });
   b.add(cyl3(0.07, 0.09, 0.5, 10), S.s, { parent: M, p: [0, 0.55, 0], shade: 0.2 });
   b.add(cyl3(0.22, 0.08, 0.1, 14), S.h, { parent: M, p: [0, 0.82, 0], shade: 0.2 });
-  b.add(cyl3(0.19, 0.19, 0.015, 14), ZU_WASSER, { parent: M, p: [0, 0.87, 0], shine: 1 });
+  b.add(cyl3(0.19, 0.19, 0.015, 14), ZU_WASSER, { parent: M, p: [0, 0.874, 0], shine: 1 });
   b.add(sphere3(0.06, 8, 6), ZU_GOLD, { parent: M, p: [0, 0.95, 0], shine: 0.9 });
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
