@@ -19,6 +19,10 @@
 // sie repariert („Reparieren“ im Tal und im Bauen-Modus, kostet Gold). Ein zerstörtes Haus kostet die Welle nicht, aber
 // bis zur Reparatur gibt es kein Ausruhen im Bett. Neue Meldungen: 'zuh' (Haus zerstört), 'zuf' (Schüsse der Türme, nur
 // zum Ansehen); 'zus' trägt den Schaden (h, hh), 'zue' den ganzen Stand (wm, hh).
+// Teil 9 (16.53): Turmarten – neben dem Pfeilturm der Frostturm (Eis bremst die Plünderer) und der Feuerturm (Feuerkugeln
+// treffen alle um das Ziel), je fünf Stufen; dazu der Wasserspender (Werkzeug „Wasser“), der die Beete in seiner Nähe gießt
+// (zuhause-garten.js). Drei Mauerstufen mehr bis Metall: Eisenmauer, Stahlmauer, Seelensteinmauer – sie brauchen auch
+// abgewehrte Überfälle. Geschosse von Frost- und Feuerturm fliegen im Bogen von der Turmspitze (zuFx3, zuSchuss2).
 // Keine Bodenringe, Runen oder Sterne als Effekt – nur Partikel.
 
 const ZU = {
@@ -59,6 +63,70 @@ const ZU = {
   warte: 10,                // so lange (s) wartet man als Mitspieler auf die Antwort des Hosts
   lebend: 22                // höchstens so viele Plünderer zugleich im Tal (seit 16.52, vorher 14)
 };
+// seit 16.53: drei Mauerstufen mehr (sieg: so viele abgewehrte Überfälle braucht der Ausbau), mehr Türme je Wohnstufe,
+// Wasserspender je Wohnstufe und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
+// bisher, Frost 11–15, Feuer 21–25, Wasser 31–33) – so bleiben alte Spielstände und Meldungen gültig.
+ZU.stufen.push(
+  { name: 'Eisenmauer', preis: 420, hp: 115, ws: 6, sieg: 8, auf: 180000, farbe: '#4a4f57' },
+  { name: 'Stahlmauer', preis: 520, hp: 150, ws: 6, sieg: 15, auf: 320000, farbe: '#9aa6b6' },
+  { name: 'Seelensteinmauer', preis: 650, hp: 200, ws: 6, sieg: 25, auf: 500000, farbe: '#4a3a62' }
+);
+ZU.turm.max = [2, 3, 4, 6, 8, 10];
+ZU.wasserMax = [1, 2, 2, 3, 3, 4];
+// slow: so viel langsamer (Anteil), slowDur: so lange (s); flaeche: Radius der Feuerkugel (Kacheln); giess: Reichweite des
+// Wasserspenders (Kacheln)
+ZU.arten = [
+  { id: 'pfeil', name: 'Pfeilturm', kurz: 'Pfeil', text: 'schießt Pfeile über die Mauern', stufen: ZU.turm.stufen },
+  { id: 'frost', name: 'Frostturm', kurz: 'Frost', text: 'Eis bremst die Plünderer', stufen: [
+    { name: 'Reifturm', preis: 3000, hp: 28, ws: 2, dmg: 0.04, reich: 5, cd: 1.6, slow: 0.35, slowDur: 2 },
+    { name: 'Frostturm', preis: 7000, hp: 45, ws: 2, dmg: 0.05, reich: 5.5, cd: 1.45, slow: 0.42, slowDur: 2.2 },
+    { name: 'Eisturm', preis: 16000, hp: 68, ws: 3, dmg: 0.07, reich: 6, cd: 1.3, slow: 0.5, slowDur: 2.5 },
+    { name: 'Gletscherturm', preis: 34000, hp: 95, ws: 4, dmg: 0.09, reich: 6.5, cd: 1.15, slow: 0.56, slowDur: 2.8 },
+    { name: 'Frostzitadelle', preis: 70000, hp: 125, ws: 5, dmg: 0.12, reich: 7, cd: 1.0, slow: 0.62, slowDur: 3 }
+  ] },
+  { id: 'feuer', name: 'Feuerturm', kurz: 'Feuer', text: 'Feuerkugeln treffen alle um das Ziel', stufen: [
+    { name: 'Glutturm', preis: 4000, hp: 32, ws: 3, dmg: 0.08, reich: 5.5, cd: 2.2, flaeche: 1.2 },
+    { name: 'Feuerturm', preis: 9000, hp: 50, ws: 3, dmg: 0.11, reich: 6, cd: 2.0, flaeche: 1.35 },
+    { name: 'Flammenturm', preis: 20000, hp: 75, ws: 4, dmg: 0.14, reich: 6.5, cd: 1.85, flaeche: 1.5 },
+    { name: 'Glutbastion', preis: 42000, hp: 105, ws: 5, dmg: 0.18, reich: 7, cd: 1.7, flaeche: 1.65 },
+    { name: 'Feuerzitadelle', preis: 85000, hp: 140, ws: 6, dmg: 0.22, reich: 7.5, cd: 1.55, flaeche: 1.8 }
+  ] },
+  { id: 'wasser', name: 'Wasserspender', kurz: 'Wasser', text: 'gießt die Beete in seiner Nähe', stufen: [
+    { name: 'Regentonne', preis: 2000, hp: 20, ws: 1, giess: 3.5 },
+    { name: 'Wasserspender', preis: 8000, hp: 35, ws: 2, giess: 5 },
+    { name: 'Sprühbrunnen', preis: 25000, hp: 55, ws: 4, giess: 7 }
+  ] }
+];
+const zuTAi = (c) => (ZU.arten[Math.floor((c | 0) / 10)] ? Math.floor((c | 0) / 10) : 0);
+const zuTArt = (c) => ZU.arten[zuTAi(c)];
+const zuTSt = (c) => Math.max(1, Math.min(zuTArt(c).stufen.length, (c | 0) % 10 || 1));
+const zuTDef = (c) => zuTArt(c).stufen[zuTSt(c) - 1];
+const zuTCode = (ai, st) => ai * 10 + st;
+const zuIstWasser = (c) => zuTAi(c) === 3;
+const zuTGueltig = (c) => Number.isInteger(c) && !!ZU.arten[Math.floor(c / 10)] && c % 10 >= 1 && c % 10 <= ZU.arten[Math.floor(c / 10)].stufen.length;
+// Welche Beete gießen die Wasserspender (seit 16.53)? Ganze Spender (nicht zerstört), Abstand Spendermitte–Beetmitte in
+// Kacheln höchstens „giess“. Lage der Beete wie im Tal gezeigt, sonst wie gespeichert (auch unterwegs, zhGartenTick)
+function zuGiessBeete(s, Z) {
+  const out = new Set();
+  if (!ZH.beete || !Array.isArray(Z.turm) || !Array.isArray(Z.beet)) return out;
+  const sp = [];
+  for (const e of Z.turm) {
+    if (!zuIstWasser(e[2]) || e[3] === 0) continue;
+    const T = zuTDef(e[2]);
+    if (T && T.giess) sp.push([e[0] + 0.5, e[1] + 0.5, T.giess]);
+  }
+  if (!sp.length) return out;
+  const w = game.world;
+  const L = (w && w.zhLage && w.zhLage[s]) || Z.lage || {};
+  for (let i = 0; i < ZH.beete.n; i++) {
+    if (!zhBeetDa(i, Z.plus)) continue;
+    const o = L['b' + i] || zhLageStd('b' + i);
+    const bx = o[0] + ZH.beete.breit / 2;
+    const by = o[1] + 0.5;
+    if (sp.some(([x, y, r]) => hyp(bx - x, by - y) <= r)) out.add(i);
+  }
+  return out;
+}
 // Plünderer: Arten nach Welle, Elite und Anführer (nur, was es gibt und kein Boss ist)
 // (je Eintrag einmal gezogen; Nahkämpfer stehen öfter darin als Schützen)
 const ZU_ARTEN = [
@@ -73,7 +141,7 @@ const zuArt = (id) => typeof MONSTER_TYPES !== 'undefined' && MONSTER_TYPES[id] 
 
 // --- Stand -------------------------------------------------------------------------------------------------------------
 // Z.mauer: [[ox, oy, t, h]] (Kachel ab der Mitte des Tals, t: 0 Mauer, 1 Tor; h seit 16.52: Schaden in Prozent, der
-// bleibt – 0 eingeschlagen, ohne h ist das Stück heil) · Z.ms: Stufe 1–5 · Z.welle: nächste Welle
+// bleibt – 0 eingeschlagen, ohne h ist das Stück heil) · Z.ms: Stufe 1–8 (seit 16.53) · Z.welle: nächste Welle
 // Z.ueb: seit wann sich die Leiste füllt (ms) · Z.siege: abgewehrte Überfälle · Z.uebMeld: Leiste schon gemeldet
 // seit 16.52: Z.turm [[ox, oy, Stufe, h]] · Z.hausHp: Leben des Hauses in Prozent (fehlt: 100)
 const zuH = (h) => (Number.isInteger(h) && h >= 0 && h < 100 ? h : null);
@@ -101,15 +169,24 @@ function zuTurmPruefen(m, mauer) {
   if (!Array.isArray(m)) return [];
   const out = [];
   const seen = new Set((mauer || []).map(([x, y]) => x + ',' + y));
-  const max = ZU.turm.max[ZU.turm.max.length - 1];
+  // seit 16.53: Türme und Wasserspender je für sich gezählt, die Art steckt in der Stufe (zuTCode)
+  const maxT = ZU.turm.max[ZU.turm.max.length - 1];
+  const maxW = ZU.wasserMax[ZU.wasserMax.length - 1];
+  let nT = 0;
+  let nW = 0;
   for (const e of m) {
-    if (!Array.isArray(e) || out.length >= max) break;
+    if (!Array.isArray(e) || out.length >= maxT + maxW) break;
     const [x, y, st] = e;
     if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > ZH.hw + 1 || Math.abs(y) > ZH.hh + 1) continue;
     const k = x + ',' + y;
     if (seen.has(k)) continue;
+    const c = zuTGueltig(st) ? st : Number.isInteger(st) ? zuTCode(zuTAi(st), zuTSt(st)) : 1;
+    const w = zuIstWasser(c);
+    if (w ? nW >= maxW : nT >= maxT) continue;
+    if (w) nW++;
+    else nT++;
     seen.add(k);
-    out.push(zuMitH([x, y, Number.isInteger(st) ? Math.max(1, Math.min(ZU.turm.stufen.length, st)) : 1], e[3]));
+    out.push(zuMitH([x, y, c], e[3]));
   }
   return out;
 }
@@ -217,8 +294,9 @@ function zuAnwenden(s) {
   for (const i of w.zuBlk[s] || []) if (w.obj[i] === OBJ.PILLAR) w.obj[i] = OBJ.NONE;
   const R = zhRect(s);
   const da = new Map(teile.map(([x, y, t]) => [x + ',' + y, t]));
-  // belegte Kacheln: Mauern, Tore und Türme (Mauern laufen auch an Türme heran)
+  // belegte Kacheln: Mauern, Tore und Türme (Mauern laufen auch an Türme heran, nicht an Wasserspender)
   const nb = new Set([...da.keys(), ...tuerme.map(([x, y]) => x + ',' + y)]);
+  const nbM = new Set([...da.keys(), ...tuerme.filter((e) => !zuIstWasser(e[2])).map(([x, y]) => x + ',' + y)]);
   const props = [];
   const blk = [];
   const tore = new Set();
@@ -227,7 +305,7 @@ function zuAnwenden(s) {
     const ty = R.cy + oy;
     const i = ty * MAP_W + tx;
     const kap = z === 'x';
-    const n = (dx, dy) => nb.has(ox + dx + ',' + (oy + dy));
+    const n = (dx, dy) => nbM.has(ox + dx + ',' + (oy + dy));
     const mask = (n(1, 0) ? 1 : 0) | (n(0, 1) ? 2 : 0) | (n(-1, 0) ? 4 : 0) | (n(0, -1) ? 8 : 0);
     const roof = t ? 't' + Q.st + ((mask & 5) || !(mask & 10) ? 'h' : 'v') + z : 'm' + Q.st + '-' + mask + z;
     props.push({ type: t ? 'zhtor' : 'zhmauer', roof, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s });
@@ -414,9 +492,13 @@ function zuRoof(roof) {
   const r = String(roof || 'm1-0');
   const kap = r.endsWith('x');
   const dmg = !kap && r.endsWith('d');
-  const st = Math.max(1, Math.min(r[0] === 'w' ? ZU.turm.stufen.length : ZU.stufen.length, +r[1] || 1));
+  // Turm (seit 16.53 mit Art): 'w<Code>' – Pfeil 1–5, Frost 11–15, Feuer 21–25, Wasser 31–33
+  if (r[0] === 'w') {
+    const c = parseInt(r.slice(1), 10) || 1;
+    return { turm: true, code: c, ai: zuTAi(c), st: zuTSt(c), kap, dmg, mask: 0 };
+  }
+  const st = Math.max(1, Math.min(ZU.stufen.length, +r[1] || 1));
   if (r[0] === 't') return { tor: true, st, quer: r[2] !== 'v', kap, dmg, mask: 0 };
-  if (r[0] === 'w') return { turm: true, st, kap, dmg, mask: 0 };
   return { tor: false, st, mask: parseInt(r.slice(3), 10) || 0, kap, dmg };
 }
 // Farben der Steinstufen (2 Stein, 3 Festung, 4 Bollwerk, 5 Zitadelle): s Seite, h hell, d dunkel, f Fugen
@@ -424,9 +506,15 @@ const ZU_STEIN = {
   2: { s: '#a39d90', h: '#c3bdb0', d: '#7f796d', f: '#8c867a' },
   3: { s: '#6f7682', h: '#8d949f', d: '#4d535c', f: '#596069' },
   4: { s: '#555c67', h: '#737b87', d: '#363b43', f: '#434952' },
-  5: { s: '#cbc2ab', h: '#e6dfcb', d: '#a39a83', f: '#ada48d' }
+  5: { s: '#cbc2ab', h: '#e6dfcb', d: '#a39a83', f: '#ada48d' },
+  // seit 16.53: Eisen (dunkle Platten mit Nieten), Stahl (hell, glänzend), Seelenstein (dunkelviolett, leuchtende Adern)
+  6: { s: '#4a4f57', h: '#6a717b', d: '#2e3238', f: '#25282d', shine: 0.35 },
+  7: { s: '#8a96a6', h: '#b8c4d2', d: '#5d6876', f: '#4e5866', shine: 0.75 },
+  8: { s: '#4a3a62', h: '#6c5a8a', d: '#2c2240', f: '#241a36', shine: 0.15 }
 };
-const zuFarbe = (st) => ZU_STEIN[Math.max(2, Math.min(5, st))];
+const zuFarbe = (st) => ZU_STEIN[Math.max(2, Math.min(8, st))];
+const ZU_STAHL = '#d0dbe8';
+const ZU_SEELE = '#b98cff';
 const ZU_GOLD = '#d9b45a';
 const ZU_EISEN = '#34373d';
 function zuPfahl3(b, M, x, z, h, k) {
@@ -458,8 +546,9 @@ function zuHolz3(b, M, mask, dmg) {
 }
 function zuStein3(b, M, mask, st, dmg) {
   const C = zuFarbe(st);
-  const H = [0, 0.74, 0.74, 0.9, 1.0, 1.08][st];
-  const W = [0, 0.28, 0.28, 0.34, 0.38, 0.4][st];
+  const H = [0, 0.74, 0.74, 0.9, 1.0, 1.08, 1.14, 1.2, 1.26][st];
+  const W = [0, 0.28, 0.28, 0.34, 0.38, 0.4, 0.42, 0.44, 0.46][st];
+  const glanz = C.shine || 0;
   // beschädigt (seit 16.52): beim ersten Arm ist die Krone abgebrochen (von oben gut zu sehen), lose Steine obenauf
   let bruch = !!dmg;
   for (const [bit, dx, dz] of ZU_RICHT) {
@@ -471,7 +560,7 @@ function zuStein3(b, M, mask, st, dmg) {
     const sz = dz ? 0.5 : W;
     const px = dx * 0.25;
     const pz = dz * 0.25;
-    b.add(wbox(sx, HH, sz, 0.02), C.s, { parent: M, p: [px, HH / 2, pz], top: ab ? C.d : C.h, topK: 0.45, shade: 0.28 });
+    b.add(wbox(sx, HH, sz, 0.02), C.s, { parent: M, p: [px, HH / 2, pz], top: ab ? C.d : C.h, topK: 0.45, shade: 0.28, shine: glanz });
     b.add(wbox(dx ? 0.5 : W + 0.05, 0.12, dz ? 0.5 : W + 0.05, 0.02), C.d, { parent: M, p: [px, 0.06, pz] });
     if (ab) {
       for (const [f, s, h, r] of [[0.14, 0.17, 0.12, 0.3], [0.34, 0.13, 0.08, 1.1], [0.42, 0.1, 0.06, 2]]) {
@@ -493,30 +582,50 @@ function zuStein3(b, M, mask, st, dmg) {
       else for (const s of [-1, 1]) b.add(tinyBox(0.004, hh, 0.012), C.f, { parent: M, p: [s * (W / 2 + 0.003), yy, dz * f], mat: 'detail' });
     }
     if (ab) continue;
-    // Festung und höher: Zinnen (Zitadelle mit goldener Kappe)
-    if (st >= 3) b.add(wbox(dx ? 0.15 : W + 0.02, 0.16, dz ? 0.15 : W + 0.02, 0.015), C.s, { parent: M, p: [dx * 0.33, H + 0.14, dz * 0.33], top: C.h, topK: 0.5 });
-    if (st >= 5) b.add(wbox(dx ? 0.17 : W + 0.04, 0.03, dz ? 0.17 : W + 0.04, 0.01), ZU_GOLD, { parent: M, p: [dx * 0.33, H + 0.235, dz * 0.33], shine: 0.9, mat: 'detail' });
-    // Bollwerk: Eisenband über die ganze Länge · Zitadelle: Goldleiste unter der Krone (seit 16.52)
+    // Festung und höher: Zinnen (Zitadelle mit goldener Kappe, Eisen und Stahl mit Metallkappe, Seelenstein mit Kristall)
+    if (st >= 3) b.add(wbox(dx ? 0.15 : W + 0.02, 0.16, dz ? 0.15 : W + 0.02, 0.015), C.s, { parent: M, p: [dx * 0.33, H + 0.14, dz * 0.33], top: C.h, topK: 0.5, shine: glanz });
+    if (st === 5) b.add(wbox(dx ? 0.17 : W + 0.04, 0.03, dz ? 0.17 : W + 0.04, 0.01), ZU_GOLD, { parent: M, p: [dx * 0.33, H + 0.235, dz * 0.33], shine: 0.9, mat: 'detail' });
+    if (st === 6 || st === 7) b.add(wbox(dx ? 0.17 : W + 0.04, 0.035, dz ? 0.17 : W + 0.04, 0.01), st === 6 ? ZU_EISEN : ZU_STAHL, { parent: M, p: [dx * 0.33, H + 0.235, dz * 0.33], shine: 0.9, mat: 'detail' });
+    if (st === 8) zuKristall3(b, M, dx * 0.33, H + 0.22, dz * 0.33, 0.16, 0.035, ZU_SEELE, true);
+    // Bollwerk: Eisenband über die ganze Länge · Zitadelle: Goldleiste unter der Krone (seit 16.52) · Eisen: dunkles Band,
+    // Stahl: helles Band, Seelenstein: leuchtende Ader (seit 16.53)
     if (st >= 4) {
-      const c = st >= 5 ? ZU_GOLD : ZU_EISEN;
-      const y = st >= 5 ? H - 0.07 : H * 0.55;
-      const hb = st >= 5 ? 0.03 : 0.05;
-      if (dx) for (const s of [-1, 1]) b.add(tinyBox(0.5, hb, 0.006), c, { parent: M, p: [px, y, s * (W / 2 + 0.004)], shine: 0.8, mat: 'detail' });
-      else for (const s of [-1, 1]) b.add(tinyBox(0.006, hb, 0.5), c, { parent: M, p: [s * (W / 2 + 0.004), y, pz], shine: 0.8, mat: 'detail' });
+      const c = [0, 0, 0, 0, ZU_EISEN, ZU_GOLD, '#25282d', ZU_STAHL, ZU_SEELE][st];
+      const y = st === 5 ? H - 0.07 : H * 0.55;
+      const hb = st === 5 ? 0.03 : st === 8 ? 0.022 : 0.05;
+      const o = st === 8 ? { mat: 'glow' } : { shine: 0.8, mat: 'detail' };
+      if (dx) for (const s of [-1, 1]) b.add(tinyBox(0.5, hb, 0.006), c, Object.assign({ parent: M, p: [px, y, s * (W / 2 + 0.004)] }, o));
+      else for (const s of [-1, 1]) b.add(tinyBox(0.006, hb, 0.5), c, Object.assign({ parent: M, p: [s * (W / 2 + 0.004), y, pz] }, o));
+    }
+    // Eisen und Stahl: Nieten an den Plattenfugen · Seelenstein: zwei leuchtende Risse je Seite
+    if (st === 6 || st === 7) {
+      for (const f of [0.1, 0.4]) {
+        for (const y of [H * 0.38 + 0.035, H * 0.7 + 0.035]) {
+          if (dx) for (const s of [-1, 1]) b.add(tinyBox(0.022, 0.022, 0.01), C.h, { parent: M, p: [dx * f, y, s * (W / 2 + 0.006)], shine: 0.9, mat: 'detail' });
+          else for (const s of [-1, 1]) b.add(tinyBox(0.01, 0.022, 0.022), C.h, { parent: M, p: [s * (W / 2 + 0.006), y, dz * f], shine: 0.9, mat: 'detail' });
+        }
+      }
+    } else if (st === 8) {
+      for (const [f, y, r, l] of [[0.14, H * 0.3, 0.6, 0.2], [0.36, H * 0.78, -0.5, 0.16]]) {
+        if (dx) for (const s of [-1, 1]) b.add(tinyBox(0.014, l, 0.006), ZU_SEELE, { parent: M, p: [dx * f, y, s * (W / 2 + 0.005)], r: [0, 0, r], mat: 'glow' });
+        else for (const s of [-1, 1]) b.add(tinyBox(0.006, l, 0.014), ZU_SEELE, { parent: M, p: [s * (W / 2 + 0.005), y, dz * f], r: [r, 0, 0], mat: 'glow' });
+      }
     }
   }
   // Pfeiler in der Mitte
   const P = W + 0.08;
-  b.add(wbox(P, H + 0.14, P, 0.025), C.s, { parent: M, p: [0, (H + 0.14) / 2, 0], top: C.h, topK: 0.45, shade: 0.3 });
-  b.add(wbox(P + 0.07, 0.08, P + 0.07, 0.02), C.h, { parent: M, p: [0, H + 0.18, 0] });
+  b.add(wbox(P, H + 0.14, P, 0.025), C.s, { parent: M, p: [0, (H + 0.14) / 2, 0], top: C.h, topK: 0.45, shade: 0.3, shine: glanz });
+  b.add(wbox(P + 0.07, 0.08, P + 0.07, 0.02), C.h, { parent: M, p: [0, H + 0.18, 0], shine: glanz });
   b.add(wbox(P + 0.05, 0.12, P + 0.05, 0.02), C.d, { parent: M, p: [0, 0.06, 0] });
   if (st >= 3) {
-    b.add(horn3(0.24, P * 0.62, 4), C.d, { parent: M, p: [0, H + 0.22, 0], r: [0, Math.PI / 4, 0] });
-    b.add(wbox(P + 0.012, 0.07, P + 0.012, 0.01), st >= 5 ? ZU_GOLD : '#3a3f47', { parent: M, p: [0, H * 0.55, 0], shine: 0.7 });
+    b.add(horn3(0.24, P * 0.62, 4), C.d, { parent: M, p: [0, H + 0.22, 0], r: [0, Math.PI / 4, 0], shine: glanz });
+    const band = [0, 0, 0, '#3a3f47', '#3a3f47', ZU_GOLD, '#25282d', ZU_STAHL, ZU_SEELE][st];
+    b.add(wbox(P + 0.012, st === 8 ? 0.03 : 0.07, P + 0.012, 0.01), band, st === 8 ? { parent: M, p: [0, H * 0.55, 0], mat: 'glow' } : { parent: M, p: [0, H * 0.55, 0], shine: 0.7 });
   }
-  // Bollwerk: eiserne Dornen an den Ecken · Zitadelle: goldene Kugel auf der Spitze
-  if (st === 4) for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) b.add(horn3(0.15, 0.03, 5), ZU_EISEN, { parent: M, p: [sx * P * 0.46, H + 0.22, sz * P * 0.46], shine: 0.8 });
-  if (st >= 5) b.add(sphere3(0.06, 8, 6), ZU_GOLD, { parent: M, p: [0, H + 0.48, 0], shine: 1, mat: 'detail' });
+  // Bollwerk, Eisen, Stahl: Dornen an den Ecken · Zitadelle: goldene Kugel, Stahl: Stahlkugel, Seelenstein: Kristall
+  if (st === 4 || st === 6 || st === 7) for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) b.add(horn3(st >= 6 ? 0.19 : 0.15, 0.03, 5), st === 7 ? ZU_STAHL : ZU_EISEN, { parent: M, p: [sx * P * 0.46, H + 0.22, sz * P * 0.46], shine: 0.8 });
+  if (st === 5 || st === 7) b.add(sphere3(0.06, 8, 6), st === 5 ? ZU_GOLD : ZU_STAHL, { parent: M, p: [0, H + 0.48, 0], shine: 1, mat: 'detail' });
+  if (st === 8) zuKristall3(b, M, 0, H + 0.5, 0, 0.3, 0.06, ZU_SEELE, true);
   if (dmg) zuRiss3(b, M, C, H, P);
 }
 // beschädigt (seit 16.52): Risse auf der Vorderseite des Pfeilers und ein paar Brocken am Fuß
@@ -553,17 +662,18 @@ function zuTor3(b, M, st, kap, dmg) {
     if (!kap) b.add(tinyBox(1.04, 0.1, 0.12), dunkel, { parent: M, p: [0, 1.02, 0] });
   } else {
     const C = zuFarbe(st);
-    const H = st >= 4 ? 1.42 : st >= 3 ? 1.3 : 1.12;
+    const H = st >= 6 ? 1.5 : st >= 4 ? 1.42 : st >= 3 ? 1.3 : 1.12;
     for (const sx of [-1, 1]) {
       const h = kap ? 0.35 : H;
-      b.add(wbox(0.22, h, 0.36, 0.02), C.s, { parent: M, p: [sx * 0.47, h / 2, 0], top: C.h, topK: 0.45, shade: 0.3 });
+      b.add(wbox(0.22, h, 0.36, 0.02), C.s, { parent: M, p: [sx * 0.47, h / 2, 0], top: C.h, topK: 0.45, shade: 0.3, shine: C.shine || 0 });
       if (!kap) b.add(wbox(0.28, 0.07, 0.42, 0.015), C.h, { parent: M, p: [sx * 0.47, h + 0.035, 0] });
     }
     if (!kap) {
       b.add(wbox(1.16, 0.16, 0.36, 0.02), C.s, { parent: M, p: [0, H - 0.1, 0], top: C.h, topK: 0.5 });
       if (st >= 3) for (const x of [-0.42, 0, 0.42]) b.add(wbox(0.16, 0.14, 0.36, 0.015), C.s, { parent: M, p: [x, H + 0.05, 0], top: C.h, topK: 0.5 });
-      if (st === 4) for (const x of [-0.42, 0.42]) b.add(horn3(0.14, 0.03, 5), ZU_EISEN, { parent: M, p: [x, H + 0.12, 0], shine: 0.8 });
-      if (st >= 5) for (const x of [-0.42, 0, 0.42]) b.add(wbox(0.18, 0.03, 0.38, 0.01), ZU_GOLD, { parent: M, p: [x, H + 0.135, 0], shine: 0.9, mat: 'detail' });
+      if (st === 4 || st === 6 || st === 7) for (const x of [-0.42, 0.42]) b.add(horn3(st >= 6 ? 0.18 : 0.14, 0.03, 5), st === 7 ? ZU_STAHL : ZU_EISEN, { parent: M, p: [x, H + 0.12, 0], shine: 0.8 });
+      if (st === 5) for (const x of [-0.42, 0, 0.42]) b.add(wbox(0.18, 0.03, 0.38, 0.01), ZU_GOLD, { parent: M, p: [x, H + 0.135, 0], shine: 0.9, mat: 'detail' });
+      if (st === 8) for (const x of [-0.42, 0, 0.42]) zuKristall3(b, M, x, H + 0.13, 0, x ? 0.14 : 0.22, 0.035, ZU_SEELE, true);
     }
   }
   if (kap) {
@@ -573,7 +683,10 @@ function zuTor3(b, M, st, kap, dmg) {
   }
   // Tür aus Brettern, Riegel und (ab Stein) Eisenbänder mit Nieten
   const iron = st >= 3;
-  for (let k = 0; k < 6; k++) b.add(tinyBox(0.13, 0.84, 0.06), iron ? (k % 2 ? '#4a4f57' : '#545a63') : k % 2 ? holz : darker(holz, 0.08), { parent: M, p: [-0.36 + k * 0.145, 0.46, 0], shine: iron ? 0.6 : 0 });
+  // Türblatt: Holz, ab Stufe 3 Eisen, Stahl hell und glänzend, Seelenstein dunkelviolettes Metall (seit 16.53)
+  const tb = st === 7 ? ['#8a96a6', '#9aa6b6'] : st === 8 ? ['#3a2e50', '#44375c'] : ['#4a4f57', '#545a63'];
+  for (let k = 0; k < 6; k++) b.add(tinyBox(0.13, 0.84, 0.06), iron ? tb[k % 2] : k % 2 ? holz : darker(holz, 0.08), { parent: M, p: [-0.36 + k * 0.145, 0.46, 0], shine: iron ? (st === 7 ? 0.9 : 0.6) : 0 });
+  if (st === 8) b.add(tinyBox(0.04, 0.6, 0.012), ZU_SEELE, { parent: M, p: [0, 0.46, 0.04], mat: 'glow' });
   if (st === 1) {
     for (const y of [0.22, 0.7]) b.add(tinyBox(0.8, 0.07, 0.04), dunkel, { parent: M, p: [0, y, 0.05] });
     b.add(tinyBox(0.96, 0.06, 0.035), dunkel, { parent: M, p: [0, 0.46, 0.055], r: [0, 0, 0.55] });
@@ -731,13 +844,13 @@ function zuTurm3(b, M, st, dmg, kap, k) {
   if (dmg) zuTurmRiss3(b, M, st, Hs, B);
 }
 // beschädigter Turm: Holz mit herabhängendem Geländerbrett, Stein mit Rissen; Brocken bzw. Splitter am Fuß
-function zuTurmRiss3(b, M, st, Hs, B) {
-  if (st === 1) {
+function zuTurmRiss3(b, M, st, Hs, B, C0) {
+  if (st === 1 && !C0) {
     b.add(tinyBox(0.5, 0.035, 0.035), '#5e4128', { parent: M, p: [0.2, Hs + 0.12, 0.47], r: [0, 0, -0.7] });
     for (const [x, z, r] of [[-0.3, 0.42, 0.4], [0.34, 0.36, 1.3], [0.05, 0.5, 2.2]]) b.add(tinyBox(0.14, 0.03, 0.035), '#a8875e', { parent: M, p: [x, 0.02, z], r: [0, r, 0] });
     return;
   }
-  const C = zuFarbe(st);
+  const C = C0 || zuFarbe(st);
   const f = B / 2 + 0.006;
   for (const [x, y, r, l] of [[-0.18, Hs * 0.74, 0.6, 0.32], [-0.1, Hs * 0.6, -0.5, 0.26], [0.22, Hs * 0.3, 0.8, 0.28], [0.16, Hs * 0.44, -0.4, 0.18], [0.24, Hs * 0.86, 0.3, 0.16]]) {
     b.add(tinyBox(0.03, l, 0.008), '#24211e', { parent: M, p: [x, y, f], r: [0, 0, r], mat: 'detail' });
@@ -747,6 +860,273 @@ function zuTurmRiss3(b, M, st, Hs, B) {
   b.add(tinyBox(0.006, 0.28, 0.22), darker(C.s, 0.4), { parent: M, p: [f - 0.001, Hs * 0.8, 0.14] });
   for (const [x, z, s] of [[0.46, 0.36, 0.14], [-0.42, 0.4, 0.11], [0.12, 0.52, 0.09], [-0.1, 0.62, 0.07]]) b.add(wbox(s, s * 0.8, s, 0.012), C.h, { parent: M, p: [x, s * 0.4, z], r: [0.3, x * 4, 0.2], top: C.h, topK: 0.4 });
   if (st >= 3) for (const [x, z] of [[0.3, 0.5], [-0.26, 0.56]]) b.add(wbox(0.15, 0.14, 0.15, 0.012), C.s, { parent: M, p: [x, 0.07, z], r: [0.4, x * 3, 0.3], top: C.h, topK: 0.5 });
+}
+// --- Turmarten in 3D (seit 16.53) ------------------------------------------------------------------------------------
+// Frost: heller, bläulicher Stein mit Reif, Schneekappen auf den Zinnen und ein großer leuchtender Eiskristall über einer
+// Schale (ab Stufe 3 Kristalle an den Ecken und Eiszapfen am Kragen, ab 4 blaues Banner, 5 Silberbänder).
+// Feuer: dunkler Stein mit glühenden Rissen und eine Feuerschale auf drei Füßen (die Flammen malt zuFx3, sie bewegen
+// sich), ab 3 Eisenbänder, ab 4 rotes Banner und Stacheln, 5 Gold. Wasser: Regentonne, Pumpe mit Trog, Sprühbrunnen.
+const ZU_FROST = { s: '#9db0c2', h: '#dbe7f0', d: '#6c8093', f: '#7f93a6' };
+const ZU_GLUT = { s: '#4b4341', h: '#6b605a', d: '#2c2725', f: '#3a3331' };
+const ZU_EIS = '#a8ecff';
+const ZU_EIS_D = '#62c6ee';
+const ZU_SILBER = '#d4dee8';
+const ZU_WASSER = '#4f93d6';
+// Maße je Art und Stufe: Höhe des Schafts, Breite, Länge des großen Kristalls bzw. Radius der Feuerschale
+const ZU_FROST_H = [0, 1.25, 1.42, 1.58, 1.72, 1.92];
+const ZU_FROST_B = [0, 0.68, 0.72, 0.76, 0.78, 0.8];
+const ZU_FROST_L = [0, 0.36, 0.42, 0.48, 0.54, 0.6];
+const ZU_FEUER_H = [0, 1.2, 1.38, 1.52, 1.66, 1.85];
+const ZU_FEUER_B = [0, 0.7, 0.74, 0.76, 0.8, 0.82];
+const ZU_FEUER_R = [0, 0.16, 0.18, 0.2, 0.22, 0.25];
+// Höhe (Kacheln über dem Boden), aus der Frost- und Feuerturm schießen – auch für das Funkeln und die Flammen in zuFx3
+function zuSpitzeH(code) {
+  const ai = zuTAi(code);
+  const st = zuTSt(code);
+  if (ai === 1) {
+    const top = ZU_FROST_H[st] + (st === 1 ? 0.1 : 0.25);
+    const L = ZU_FROST_L[st];
+    return top + 0.12 + 0.4 * L + 0.35 * L;
+  }
+  if (ai === 2) return ZU_FEUER_H[st] + (st === 1 ? 0.1 : 0.25) + 0.3;
+  if (ai === 3) return [0, 0.66, 0.9, 1.05][st] || 0.8;
+  return 1.6 + st * 0.1;
+}
+// Eiskristall: Spitze nach oben, kurzer Fuß nach unten (zwei sechsseitige Kegel)
+function zuKristall3(b, M, x, y, z, len, r, c, glow, rot) {
+  const o = glow ? { mat: 'glow' } : { shine: 0.9 };
+  const R = rot || [0, 0, 0];
+  b.add(horn3(len, r, 6), c, Object.assign({ parent: M, p: [x, y, z], r: R }, o));
+  if (!rot) b.add(horn3(len * 0.4, r, 6), c, Object.assign({ parent: M, p: [x, y + 0.002, z], r: [Math.PI, 0, 0] }, o));
+}
+// Sockel und Schaft mit Fugen vorn und rechts, Tür unten (wie die Steintürme); gibt die Vorderkante zurück
+function zuSchaft3(b, M, C, Hs, B) {
+  const f = B / 2 + 0.004;
+  b.add(wbox(B + 0.12, 0.16, B + 0.12, 0.02), C.d, { parent: M, p: [0, 0.08, 0] });
+  b.add(wbox(B, Hs, B, 0.025), C.s, { parent: M, p: [0, Hs / 2, 0], top: C.h, topK: 0.4, shade: 0.3 });
+  for (const y of [Hs * 0.25, Hs * 0.5, Hs * 0.75]) {
+    b.add(tinyBox(B, 0.014, 0.004), C.f, { parent: M, p: [0, y, f], mat: 'detail' });
+    b.add(tinyBox(0.004, 0.014, B), C.f, { parent: M, p: [f, y, 0], mat: 'detail' });
+  }
+  for (const [x, y0, y1] of [[-0.12, 0.16, Hs * 0.25], [0.18, Hs * 0.25, Hs * 0.5], [-0.05, Hs * 0.5, Hs * 0.75], [0.2, Hs * 0.75, Hs]]) {
+    b.add(tinyBox(0.014, y1 - y0, 0.004), C.f, { parent: M, p: [x, (y0 + y1) / 2, f], mat: 'detail' });
+    b.add(tinyBox(0.004, y1 - y0, 0.014), C.f, { parent: M, p: [f, (y0 + y1) / 2, -x], mat: 'detail' });
+  }
+  b.add(tinyBox(0.24, 0.36, 0.012), '#3a2a1a', { parent: M, p: [0, 0.34, f + 0.002] });
+  b.add(tinyBox(0.3, 0.05, 0.016), C.d, { parent: M, p: [0, 0.54, f + 0.003] });
+  return f;
+}
+// Kragen mit acht Zinnen (beschädigt fehlen zwei); fn(x, z) schmückt jede Zinne (Schneekappe, Stachel)
+function zuKrone3(b, M, C, Hs, B, dmg, fn) {
+  const W2 = B + 0.18;
+  const r = W2 / 2 - 0.075;
+  b.add(wbox(W2, 0.1, W2, 0.015), C.d, { parent: M, p: [0, Hs, 0] });
+  b.add(wbox(W2, 0.2, W2, 0.02), C.s, { parent: M, p: [0, Hs + 0.15, 0], top: C.h, topK: 0.45, shade: 0.28 });
+  for (const [i, [x, z]] of [...zuEcken(r), [0, r], [r, 0], [-r, 0], [0, -r]].entries()) {
+    if (dmg && (i === 0 || i === 4)) continue;
+    b.add(wbox(0.15, 0.14, 0.15, 0.012), C.s, { parent: M, p: [x, Hs + 0.32, z], top: C.h, topK: 0.5 });
+    if (fn) fn(x, z);
+  }
+  return r;
+}
+// niedrige Brüstung (Stufe 1)
+function zuBrust3(b, M, C, Hs, B, kappe) {
+  const W2 = B + 0.14;
+  b.add(wbox(W2, 0.1, W2, 0.015), C.h, { parent: M, p: [0, Hs + 0.05, 0] });
+  for (const [ax, az] of ZU_SEITEN) b.add(wbox(az ? W2 : 0.07, 0.16, az ? 0.07 : W2, 0.01), C.s, { parent: M, p: [ax * (W2 / 2 - 0.035), Hs + 0.18, az * (W2 / 2 - 0.035)], top: kappe || C.h, topK: 0.6 });
+}
+// Ruine eines Steinturms in den Farben C (Sockel, Reste an den Ecken, Brocken)
+function zuRuine3(b, M, C, B, k) {
+  const r = B / 2 - 0.13;
+  b.add(wbox(B + 0.12, 0.14, B + 0.12, 0.02), C.d, { parent: M, p: [0, 0.07, 0] });
+  for (const [x, z, h] of [[r, r, 0.3], [-r, r, 0.18], [-r, -r, 0.52], [r, -r, 0.38]]) b.add(wbox(0.26, h, 0.26, 0.015), C.s, { parent: M, p: [x, 0.14 + h / 2, z], top: C.d, topK: 0.6, shade: 0.3 });
+  b.add(tinyBox(B - 0.3, 0.02, B - 0.3), '#2a2622', { parent: M, p: [0, 0.15, 0] });
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.39 + k * 0.7;
+    const rr = 0.4 + (i % 3) * 0.09;
+    const sz = 0.07 + (i % 4) * 0.025;
+    b.add(wbox(sz, sz * 0.75, sz * 1.1, 0.01), [C.s, C.f, C.h, C.d][i % 4], { parent: M, p: [Math.cos(a) * rr, sz * 0.37, Math.sin(a) * rr], r: [0.3 * (i % 2), a, 0.2], top: C.h, topK: 0.4 });
+  }
+}
+function zuFrost3(b, M, st, dmg, kap, k) {
+  const C = ZU_FROST;
+  const Hs = ZU_FROST_H[st];
+  const B = ZU_FROST_B[st];
+  if (kap) {
+    zuRuine3(b, M, C, B, k);
+    // Splitter des Kristalls liegen ringsum
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.9 + k;
+      const rr = 0.2 + (i % 3) * 0.11;
+      b.add(horn3(0.14 + (i % 2) * 0.08, 0.045, 6), i % 2 ? ZU_EIS : ZU_EIS_D, { parent: M, p: [Math.cos(a) * rr, 0.04, Math.sin(a) * rr], r: [1.25, a, 0.3], shine: 0.9 });
+    }
+    return;
+  }
+  const f = zuSchaft3(b, M, C, Hs, B);
+  // Reif am Fuß und an den Kanten
+  b.add(tinyBox(B + 0.13, 0.035, B + 0.13), '#eef6fb', { parent: M, p: [0, 0.172, 0] });
+  for (const [x, z] of zuEcken(B / 2)) b.add(tinyBox(0.045, Hs * 0.42, 0.045), '#e4eef6', { parent: M, p: [x, 0.16 + Hs * 0.21, z] });
+  // Schießscharten leuchten eisblau
+  for (const y of st >= 3 ? [Hs * 0.55, Hs * 0.8] : [Hs * 0.66]) {
+    if (st < 4) b.add(tinyBox(0.05, 0.2, 0.01), '#7fd8ff', { parent: M, p: [0, y, f + 0.002], mat: 'glow' });
+    b.add(tinyBox(0.01, 0.2, 0.05), '#7fd8ff', { parent: M, p: [f + 0.002, y, 0], mat: 'glow' });
+  }
+  if (st >= 4) {
+    b.add(tinyBox(0.26, 0.46, 0.012), '#2a5d9a', { parent: M, p: [0, Hs * 0.56, f + 0.008] });
+    for (const y of [Hs * 0.56 + 0.23, Hs * 0.56 - 0.23]) b.add(tinyBox(0.28, 0.03, 0.016), ZU_SILBER, { parent: M, p: [0, y, f + 0.01], shine: 0.9, mat: 'detail' });
+    b.add(tinyBox(0.08, 0.08, 0.016), ZU_EIS, { parent: M, p: [0, Hs * 0.56, f + 0.013], r: [0, 0, Math.PI / 4], mat: 'glow' });
+  }
+  if (st >= 5) for (const y of [Hs * 0.3, Hs * 0.86]) b.add(wbox(B + 0.014, 0.035, B + 0.014, 0.004), ZU_SILBER, { parent: M, p: [0, y, 0], shine: 0.9 });
+  let top;
+  if (st === 1) {
+    zuBrust3(b, M, C, Hs, B, '#f2f8fc');
+    top = Hs + 0.1;
+  } else {
+    const r = zuKrone3(b, M, C, Hs, B, dmg, (x, z) => b.add(tinyBox(0.16, 0.035, 0.16), '#f4f9fc', { parent: M, p: [x, Hs + 0.405, z] }));
+    top = Hs + 0.25;
+    // Eiszapfen unter dem Kragen vorn und rechts (ab Stufe 3), Kristalle auf den Ecken
+    if (st >= 3) {
+      const e = B / 2 + 0.07;
+      for (const [i, x] of [-0.24, -0.02, 0.22].entries()) {
+        const l = 0.1 + (i % 2) * 0.07 + (st - 3) * 0.02;
+        b.add(horn3(l, 0.024, 5), ZU_EIS, { parent: M, p: [x, Hs - 0.05, e], r: [Math.PI, 0, 0], shine: 0.9 });
+        b.add(horn3(l * 0.8, 0.022, 5), ZU_EIS, { parent: M, p: [e, Hs - 0.05, -x], r: [Math.PI, 0, 0], shine: 0.9 });
+      }
+      for (const [x, z] of zuEcken(r)) zuKristall3(b, M, x, Hs + 0.42, z, 0.15 + (st - 3) * 0.04, 0.032, ZU_EIS_D, false);
+    }
+  }
+  // Schale und der große Kristall darüber (schwebt; zuFx3 lässt ihn funkeln)
+  const L = ZU_FROST_L[st];
+  b.add(cyl3(0.15, 0.09, 0.08, 8), st >= 5 ? ZU_SILBER : C.d, { parent: M, p: [0, top + 0.04, 0], shine: 0.6 });
+  b.add(cyl3(0.11, 0.11, 0.015, 8), '#e8f6ff', { parent: M, p: [0, top + 0.085, 0], mat: 'glow' });
+  const yk = top + 0.12 + 0.4 * L;
+  zuKristall3(b, M, 0, yk, 0, L, 0.1 + st * 0.008, ZU_EIS, true);
+  if (st >= 2) {
+    zuKristall3(b, M, 0.12, yk - 0.1, 0.05, L * 0.42, 0.04, ZU_EIS_D, false, [0, 0, -0.5]);
+    zuKristall3(b, M, -0.1, yk - 0.12, -0.06, L * 0.36, 0.035, ZU_EIS_D, false, [0.4, 0, 0.45]);
+  }
+  if (dmg) zuTurmRiss3(b, M, st, Hs, B, C);
+}
+function zuFeuer3(b, M, st, dmg, kap, k) {
+  const C = ZU_GLUT;
+  const Hs = ZU_FEUER_H[st];
+  const B = ZU_FEUER_B[st];
+  if (kap) {
+    zuRuine3(b, M, C, B, k);
+    // Glut in den Trümmern und die umgestürzte Feuerschale
+    for (const [x, z] of [[0.08, 0.04], [-0.14, -0.1], [0.02, -0.16]]) b.add(sphere3(0.045, 6, 5), '#ff7a2a', { parent: M, p: [x, 0.17, z], mat: 'glow' });
+    b.add(cyl3(0.16, 0.1, 0.14, 10), '#2e2a27', { parent: M, p: [0.36, 0.1, 0.32], r: [1.3, 0.4, 0], shine: 0.5 });
+    return;
+  }
+  const f = zuSchaft3(b, M, C, Hs, B);
+  // glühende Risse im Stein (vorn und rechts) und glühende Schießscharten
+  for (const [x, y, r, l] of [[-0.2, Hs * 0.4, 0.5, 0.26], [0.2, Hs * 0.68, -0.4, 0.2], [-0.12, Hs * 0.88, 0.3, 0.14]]) {
+    b.add(tinyBox(0.022, l, 0.008), '#ff7a2a', { parent: M, p: [x, y, f + 0.001], r: [0, 0, r], mat: 'glow' });
+    b.add(tinyBox(0.008, l, 0.022), '#ff7a2a', { parent: M, p: [f + 0.001, y, -x], r: [-r, 0, 0], mat: 'glow' });
+  }
+  for (const y of st >= 3 ? [Hs * 0.55, Hs * 0.8] : [Hs * 0.66]) {
+    if (st < 4) b.add(tinyBox(0.05, 0.2, 0.01), '#ffa040', { parent: M, p: [0, y, f + 0.002], mat: 'glow' });
+    b.add(tinyBox(0.01, 0.2, 0.05), '#ffa040', { parent: M, p: [f + 0.002, y, 0], mat: 'glow' });
+  }
+  if (st >= 3) for (const y of [Hs * 0.3, Hs * 0.86]) b.add(wbox(B + 0.014, st >= 5 ? 0.035 : 0.05, B + 0.014, 0.004), st >= 5 ? ZU_GOLD : ZU_EISEN, { parent: M, p: [0, y, 0], shine: 0.8 });
+  if (st >= 4) {
+    b.add(tinyBox(0.26, 0.46, 0.012), '#8a1e1a', { parent: M, p: [0, Hs * 0.56, f + 0.008] });
+    for (const y of [Hs * 0.56 + 0.23, Hs * 0.56 - 0.23]) b.add(tinyBox(0.28, 0.03, 0.016), ZU_GOLD, { parent: M, p: [0, y, f + 0.01], shine: 0.9, mat: 'detail' });
+    b.add(horn3(0.12, 0.045, 6), '#ffa040', { parent: M, p: [0, Hs * 0.56 - 0.07, f + 0.016], r: [0.15, 0, 0], mat: 'glow' });
+  }
+  let top;
+  if (st === 1) {
+    zuBrust3(b, M, C, Hs, B);
+    top = Hs + 0.1;
+  } else {
+    zuKrone3(b, M, C, Hs, B, dmg, st >= 4 ? (x, z) => { if (x && z) b.add(horn3(0.14, 0.03, 5), st >= 5 ? ZU_GOLD : ZU_EISEN, { parent: M, p: [x, Hs + 0.39, z], shine: 0.8 }); } : null);
+    top = Hs + 0.25;
+  }
+  // Feuerschale auf drei Füßen mit Glut (die Flammen malt zuFx3)
+  const R0 = ZU_FEUER_R[st];
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.094 + 0.4;
+    b.add(tinyBox(0.035, 0.17, 0.035), '#2a2624', { parent: M, p: [Math.cos(a) * R0 * 0.62, top + 0.08, Math.sin(a) * R0 * 0.62], r: [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3] });
+  }
+  b.add(cyl3(R0, R0 * 0.6, 0.14, 10), st >= 5 ? '#4a3f2c' : '#2e2a27', { parent: M, p: [0, top + 0.22, 0], shine: 0.5 });
+  b.add(torus3(R0, 0.018, Math.PI * 2, 4, 14), st >= 5 ? ZU_GOLD : '#4a4440', { parent: M, p: [0, top + 0.29, 0], r: [Math.PI / 2, 0, 0], shine: 0.9, mat: 'detail' });
+  b.add(sphere3(R0 * 0.82, 8, 5), '#ff6a20', { parent: M, p: [0, top + 0.27, 0], s: [1, 0.35, 1], mat: 'glow' });
+  b.add(sphere3(R0 * 0.45, 6, 5), '#ffd27a', { parent: M, p: [0, top + 0.3, 0], s: [1, 0.4, 1], mat: 'glow' });
+  if (dmg) zuTurmRiss3(b, M, st, Hs, B, C);
+}
+// Wasserspender: 1 Regentonne (Fass mit Reifen, Hahn, Eimer), 2 Pumpe mit Steintrog, 3 Sprühbrunnen (rundes Becken,
+// Säule, Schale, vier Düsen; das Sprühen malt zuFx3)
+function zuWasser3(b, M, st, dmg, kap, k) {
+  const holz = ['#7b5a3a', '#86643f', '#6f5132'];
+  if (kap) {
+    // Pfütze, Dauben, ein Reifen
+    b.add(cyl3(0.38, 0.38, 0.012, 14), '#3f6f9e', { parent: M, p: [0, 0.008, 0.05], s: [1, 1, 0.7], shine: 0.9 });
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.1 + k;
+      b.add(tinyBox(0.08, 0.035, 0.42), holz[i % 3], { parent: M, p: [Math.cos(a) * 0.24, 0.03, Math.sin(a) * 0.2], r: [0, a, 0.1] });
+    }
+    b.add(torus3(0.22, 0.016, Math.PI * 2, 4, 14), '#3a3d42', { parent: M, p: [0.1, 0.02, -0.12], r: [Math.PI / 2 - 0.1, 0, 0] });
+    if (st >= 2) for (const [x, z] of [[-0.3, -0.25], [0.32, 0.22]]) b.add(wbox(0.16, 0.12, 0.14, 0.012), '#8c867a', { parent: M, p: [x, 0.06, z], r: [0.2, x * 4, 0.1], top: '#a39d90', topK: 0.4 });
+    return;
+  }
+  if (st === 1) {
+    // Steinplatte, Fass mit drei Reifen und Wasser oben, Hahn vorn, Eimer daneben, Regenrinne mit Trichter
+    b.add(wbox(0.7, 0.06, 0.7, 0.012), '#8c867a', { parent: M, p: [0, 0.03, 0], top: '#a39d90', topK: 0.5 });
+    b.add(cyl3(0.25, 0.22, 0.6, 14), holz[0], { parent: M, p: [0, 0.36, -0.02], shade: 0.25 });
+    for (const y of [0.14, 0.36, 0.58]) b.add(torus3(y === 0.36 ? 0.255 : 0.235, 0.014, Math.PI * 2, 4, 16), '#3a3d42', { parent: M, p: [0, y, -0.02], r: [Math.PI / 2, 0, 0], shine: 0.6, mat: 'detail' });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      b.add(tinyBox(0.006, 0.58, 0.006), '#4e3822', { parent: M, p: [Math.cos(a) * 0.243, 0.36, -0.02 + Math.sin(a) * 0.243], mat: 'detail' });
+    }
+    b.add(cyl3(0.215, 0.215, 0.015, 14), ZU_WASSER, { parent: M, p: [0, 0.62, -0.02], shine: 1 });
+    b.add(tinyBox(0.05, 0.05, 0.1), '#8a6a3a', { parent: M, p: [0, 0.22, 0.24] });
+    b.add(tinyBox(0.03, 0.07, 0.03), '#5e4128', { parent: M, p: [0, 0.27, 0.27] });
+    b.add(cyl3(0.09, 0.07, 0.14, 10), holz[1], { parent: M, p: [0.22, 0.13, 0.26], shade: 0.2 });
+    b.add(torus3(0.085, 0.008, Math.PI, 3, 8), '#3a3d42', { parent: M, p: [0.22, 0.2, 0.26] });
+    b.add(cyl3(0.075, 0.075, 0.01, 10), ZU_WASSER, { parent: M, p: [0.22, 0.19, 0.26], shine: 1 });
+    // Pfosten mit Rinne und Trichter über dem Fass
+    b.add(tinyBox(0.05, 0.95, 0.05), holz[2], { parent: M, p: [-0.3, 0.48, -0.3] });
+    b.add(tinyBox(0.42, 0.04, 0.07), '#6f5132', { parent: M, p: [-0.12, 0.92, -0.28], r: [0, 0, -0.18] });
+    b.add(horn3(0.12, 0.08, 8), '#5e4128', { parent: M, p: [0, 0.8, -0.02], r: [Math.PI, 0, 0] });
+    if (dmg) for (const [x, z, r] of [[-0.2, 0.3, 0.5], [0.3, -0.25, 1.6]]) b.add(tinyBox(0.07, 0.03, 0.3), holz[2], { parent: M, p: [x, 0.02, z], r: [0, r, 0] });
+    return;
+  }
+  if (st === 2) {
+    // Steintrog mit Wasser, gusseiserne Pumpe mit Schwengel und Auslauf
+    const T = { s: '#8c867a', h: '#a9a396', d: '#6a645a' };
+    b.add(wbox(0.78, 0.3, 0.5, 0.02), T.s, { parent: M, p: [0, 0.15, 0.08], top: T.h, topK: 0.5, shade: 0.25 });
+    b.add(tinyBox(0.66, 0.02, 0.38), ZU_WASSER, { parent: M, p: [0, 0.29, 0.08], shine: 1 });
+    b.add(tinyBox(0.78, 0.03, 0.03), T.d, { parent: M, p: [0, 0.12, 0.334] });
+    b.add(wbox(0.24, 0.08, 0.24, 0.01), T.d, { parent: M, p: [0, 0.04, -0.28] });
+    b.add(cyl3(0.06, 0.075, 0.74, 10), '#2f4a5e', { parent: M, p: [0, 0.45, -0.28], shine: 0.5 });
+    b.add(cyl3(0.085, 0.085, 0.08, 10), '#2a3e50', { parent: M, p: [0, 0.84, -0.28], shine: 0.5 });
+    b.add(sphere3(0.06, 8, 6), '#2a3e50', { parent: M, p: [0, 0.91, -0.28], shine: 0.6 });
+    b.add(cyl3(0.025, 0.025, 0.28, 6), '#2a3e50', { parent: M, p: [0, 0.74, -0.15], r: [Math.PI / 2 - 0.3, 0, 0], shine: 0.5 });
+    b.add(cyl3(0.018, 0.018, 0.46, 6), '#3a3d42', { parent: M, p: [0, 0.96, -0.46], r: [0.9, 0, 0], shine: 0.6 });
+    b.add(sphere3(0.03, 6, 5), '#5e4128', { parent: M, p: [0, 1.11, -0.64] });
+    for (const x of [-0.3, 0.3]) b.add(tinyBox(0.025, 0.025, 0.12), ZU_GOLD, { parent: M, p: [x, 0.31, 0.08], shine: 0.8 });
+    if (dmg) zuTurmRiss3(b, M, 2, 0.3, 0.6, { s: T.s, h: T.h, d: T.d, f: T.d });
+    return;
+  }
+  // Sprühbrunnen: rundes Becken, Säule, obere Schale, Kugel mit vier Düsen
+  const S = { s: '#c9c2b2', h: '#e3ddd0', d: '#9e9686' };
+  b.add(cyl3(0.46, 0.48, 0.1, 18), S.d, { parent: M, p: [0, 0.05, 0] });
+  b.add(cyl3(0.44, 0.44, 0.24, 18), S.s, { parent: M, p: [0, 0.2, 0], shade: 0.25, top: S.h, topK: 0.5 });
+  b.add(torus3(0.42, 0.035, Math.PI * 2, 5, 22), S.h, { parent: M, p: [0, 0.32, 0], r: [Math.PI / 2, 0, 0] });
+  b.add(cyl3(0.39, 0.39, 0.02, 18), ZU_WASSER, { parent: M, p: [0, 0.3, 0], shine: 1 });
+  b.add(cyl3(0.07, 0.09, 0.5, 10), S.s, { parent: M, p: [0, 0.55, 0], shade: 0.2 });
+  b.add(cyl3(0.22, 0.08, 0.1, 14), S.h, { parent: M, p: [0, 0.82, 0], shade: 0.2 });
+  b.add(cyl3(0.19, 0.19, 0.015, 14), ZU_WASSER, { parent: M, p: [0, 0.87, 0], shine: 1 });
+  b.add(sphere3(0.06, 8, 6), ZU_GOLD, { parent: M, p: [0, 0.95, 0], shine: 0.9 });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    b.add(cyl3(0.012, 0.012, 0.1, 5), ZU_GOLD, { parent: M, p: [Math.cos(a) * 0.06, 0.97, Math.sin(a) * 0.06], r: [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9], shine: 0.9, mat: 'detail' });
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    b.add(tinyBox(0.05, 0.03, 0.05), S.d, { parent: M, p: [Math.cos(a) * 0.44, 0.34, Math.sin(a) * 0.44], r: [0, -a, 0] });
+  }
+  if (dmg) for (const [x, z, sz] of [[0.48, 0.36, 0.12], [-0.42, 0.42, 0.1]]) b.add(wbox(sz, sz * 0.8, sz, 0.012), S.s, { parent: M, p: [x, sz * 0.4, z], r: [0.3, x * 4, 0.2], top: S.h, topK: 0.4 });
 }
 // Loch in einem Pyramidendach (horn3 mit 4 Seiten, um 45° gedreht, Fuß bei y0): auf der Vorderseite (+z) im unteren
 // Teil des Profils (0,12 … 0,45 der Höhe, Radius r … 0,72 r wie in horn3), x seitlich (seit 16.52)
@@ -860,7 +1240,8 @@ if (typeof PROP3 !== 'undefined') {
   };
   PROP3.zhturm = function (b, M, pr) {
     const R = zuRoof(pr && pr.roof);
-    zuTurm3(b, M || new THREE.Matrix4(), R.st, R.dmg, R.kap, ((pr && pr.x) / TILE) | 0);
+    const f = [zuTurm3, zuFrost3, zuFeuer3, zuWasser3][R.ai] || zuTurm3;
+    f(b, M || new THREE.Matrix4(), R.st, R.dmg, R.kap, ((pr && pr.x) / TILE) | 0);
   };
   PROP3.zhtruemmer = function (b, M, pr) {
     const r = String((pr && pr.roof) || 'h10');
@@ -906,9 +1287,12 @@ const ZU_STEIN2 = {
   2: { top: '#cfc9bc', face: '#9d978a', line: 'rgba(70,66,58,0.5)', fug: 'rgba(80,74,64,0.45)' },
   3: { top: '#9aa1ac', face: '#646b75', line: 'rgba(40,44,50,0.55)', fug: 'rgba(40,44,50,0.45)' },
   4: { top: '#7f8793', face: '#50575f', line: 'rgba(24,27,32,0.6)', fug: 'rgba(24,27,32,0.5)' },
-  5: { top: '#eee7d4', face: '#c4bba4', line: 'rgba(96,86,64,0.5)', fug: 'rgba(110,98,74,0.4)' }
+  5: { top: '#eee7d4', face: '#c4bba4', line: 'rgba(96,86,64,0.5)', fug: 'rgba(110,98,74,0.4)' },
+  6: { top: '#6a717b', face: '#4a4f57', line: 'rgba(16,18,22,0.65)', fug: 'rgba(16,18,22,0.6)' },
+  7: { top: '#c4cfdc', face: '#8a96a6', line: 'rgba(40,48,60,0.55)', fug: 'rgba(40,48,60,0.5)' },
+  8: { top: '#7a68a0', face: '#4a3a62', line: 'rgba(20,12,34,0.6)', fug: 'rgba(20,12,34,0.55)' }
 };
-const zuFarbe2 = (st) => ZU_STEIN2[Math.max(2, Math.min(5, st))];
+const zuFarbe2 = (st) => ZU_STEIN2[Math.max(2, Math.min(8, st))];
 // Risse und zwei Brocken (beschädigt, seit 16.52); cy: Höhe der Risse
 function zuRiss2(ctx, cy) {
   ctx.strokeStyle = 'rgba(30,26,22,0.8)';
@@ -927,8 +1311,8 @@ function zuRiss2(ctx, cy) {
 }
 function zuWand2(ctx, mask, st, dmg) {
   const C = zuFarbe2(st);
-  const H = [0, 18, 18, 22, 24, 26][st];
-  const T = [0, 10, 10, 12, 13, 13][st];
+  const H = [0, 18, 18, 22, 24, 26, 27, 28, 29][st];
+  const T = [0, 10, 10, 12, 13, 13, 14, 14, 15][st];
   const h = T / 2;
   const teile = [];
   if (mask & 8) teile.push([-h, -24, T, 16 - h]);
@@ -957,10 +1341,22 @@ function zuWand2(ctx, mask, st, dmg) {
       const cy = y + d / 2;
       box(ctx, cx - 3, cy - HH - 6, 6, 6, 0.5, C.top);
       box(ctx, cx - 3, cy - HH - 2, 6, 2, 0, C.face);
-      if (st >= 5) box(ctx, cx - 3, cy - HH - 6, 6, 1.5, 0, ZU_GOLD);
+      if (st === 5) box(ctx, cx - 3, cy - HH - 6, 6, 1.5, 0, ZU_GOLD);
+      if (st === 6 || st === 7) box(ctx, cx - 3, cy - HH - 6, 6, 1.5, 0, st === 6 ? '#2e3137' : ZU_STAHL);
+      if (st === 8) zuKristall2(ctx, cx, cy - HH - 5, 2, 7, '#8a5ad8', ZU_SEELE);
     }
-    // Bollwerk: Eisenband · Zitadelle: Goldleiste (seit 16.52)
-    if (st >= 4) box(ctx, x, fy + HH * (st >= 5 ? 0.18 : 0.6), w, st >= 5 ? 1.5 : 2, 0, st >= 5 ? ZU_GOLD : '#2e3137');
+    // Bollwerk: Eisenband · Zitadelle: Goldleiste (seit 16.52) · Eisen, Stahl, Seelenstein (seit 16.53)
+    if (st >= 4) box(ctx, x, fy + HH * (st === 5 ? 0.18 : 0.6), w, st === 5 ? 1.5 : 2, 0, [0, 0, 0, 0, '#2e3137', ZU_GOLD, '#25282d', ZU_STAHL, ZU_SEELE][st]);
+    if ((st === 6 || st === 7) && w > 6) for (let xx = x + 3; xx < x + w - 2; xx += 6) dot(ctx, xx, fy + HH * 0.3, 0.8, 0.8, st === 6 ? '#8a929c' : '#eef3f8');
+    if (st === 8 && w > 6) {
+      ctx.strokeStyle = ZU_SEELE;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 2, fy + HH * 0.85);
+      ctx.lineTo(x + w * 0.4, fy + HH * 0.7);
+      ctx.lineTo(x + w * 0.55, fy + HH * 0.9);
+      ctx.stroke();
+    }
   }
   if (dmg) zuRiss2(ctx, -8 - H * 0.35);
 }
@@ -982,7 +1378,8 @@ function zuTor2(ctx, R) {
   const st = R.st;
   const holz = '#8a6240';
   const C = st === 1 ? { top: '#a8875e', face: '#7b5a3a', line: 'rgba(60,40,24,0.6)' } : zuFarbe2(st);
-  const H = st >= 4 ? 28 : st >= 3 ? 26 : 22;
+  const H = st >= 6 ? 30 : st >= 4 ? 28 : st >= 3 ? 26 : 22;
+  const blatt = st === 7 ? '#9aa6b6' : st === 8 ? '#3a2e50' : '#4f555e';
   if (R.kap) {
     zuSchutt2(ctx, st);
     box(ctx, -10, -3, 20, 4, 1, darker(holz, 0.1));
@@ -992,7 +1389,8 @@ function zuTor2(ctx, R) {
     zuKlotz2(ctx, -17, -13, 6, 10, H, C);
     // Tür: Bretter von vorn
     const y0 = -3 - (H - 4);
-    box(ctx, -11, y0, 22, H - 4, 0, st >= 3 ? '#4f555e' : holz);
+    box(ctx, -11, y0, 22, H - 4, 0, st >= 3 ? blatt : holz);
+    if (st === 8) box(ctx, -1, y0 + 2, 2, H - 8, 0, ZU_SEELE);
     ctx.strokeStyle = 'rgba(40,26,14,0.55)';
     ctx.beginPath();
     for (let x = -11 + 3.7; x < 11; x += 3.7) {
@@ -1017,8 +1415,8 @@ function zuTor2(ctx, R) {
   } else {
     zuKlotz2(ctx, -6, -24, 12, 6, H, C);
     // Tür von der Seite: ein schmales Brett mit Riegel
-    box(ctx, -2, -18 - (H - 6), 4, 20, 1, st >= 3 ? '#4f555e' : holz);
-    box(ctx, -2, -18 - (H - 6) + 20, 4, H - 6, 0, darker(st >= 3 ? '#4f555e' : holz, 0.15));
+    box(ctx, -2, -18 - (H - 6), 4, 20, 1, st >= 3 ? blatt : holz);
+    box(ctx, -2, -18 - (H - 6) + 20, 4, H - 6, 0, darker(st >= 3 ? blatt : holz, 0.15));
     zuKlotz2(ctx, -6, 2, 12, 6, H, C);
   }
   if (R.dmg) zuRiss2(ctx, -8 - H * 0.3);
@@ -1110,6 +1508,168 @@ function zuTurm2(ctx, R) {
   }
   if (R.dmg) zuRiss2(ctx, -8 - H * 0.45);
 }
+// Turmarten in 2D (seit 16.53): Frost (heller Stein, Reif, Eiskristall), Feuer (dunkler Stein, Glutrisse, Feuerschale),
+// Wasser (Regentonne, Pumpe mit Trog, Sprühbrunnen)
+const ZU_FROST2 = { top: '#dbe7f0', face: '#9db0c2', line: 'rgba(50,70,90,0.5)', fug: 'rgba(60,80,100,0.4)' };
+const ZU_GLUT2 = { top: '#6b605a', face: '#4b4341', line: 'rgba(20,16,14,0.6)', fug: 'rgba(20,16,14,0.5)' };
+function zuKristall2(ctx, x, y, w, h, c, hi) {
+  poly(ctx, [[x, y - h], [x + w, y - h * 0.32], [x, y], [x - w, y - h * 0.32]], c);
+  poly(ctx, [[x, y - h], [x + w, y - h * 0.32], [x, y]], hi);
+}
+function zuSteinturm2(ctx, H, C, st, brust) {
+  zuKlotz2(ctx, -11, -15, 22, 14, H, C);
+  ctx.strokeStyle = C.fug;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let k = 1; k < 4; k++) {
+    const y = -1 - (H * k) / 4;
+    ctx.moveTo(-10, y);
+    ctx.lineTo(10, y);
+  }
+  ctx.stroke();
+  box(ctx, -3, -11, 6, 10, 2, '#3a2a1a');
+  if (st === 1) zuKlotz2(ctx, -13, -17 - H, 26, 18, 5, Object.assign({}, C, brust ? { top: brust } : {}));
+  else zuKlotz2(ctx, -13, -17 - H, 26, 18, 8, C);
+}
+function zuFrost2(ctx, R) {
+  const st = R.st;
+  if (R.kap) {
+    zuSchutt2(ctx, 2);
+    for (const [x, y, r] of [[-7, -5, -0.6], [5, -3, 0.5], [0, -9, 0.1]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(r);
+      zuKristall2(ctx, 0, 0, 2.5, 8, '#62c6ee', '#a8ecff');
+      ctx.restore();
+    }
+    return;
+  }
+  const H = [0, 38, 42, 46, 48, 54][st];
+  const top = -8 - H;
+  const C = ZU_FROST2;
+  zuSteinturm2(ctx, H, C, st, '#f2f8fc');
+  box(ctx, -12, -4, 24, 3, 1, '#eef6fb');
+  box(ctx, -11, -1 - H, 2, H * 0.5, 0, '#e4eef6');
+  if (st < 4) box(ctx, -1, -1 - H * 0.72, 2, 7, 0.5, '#7fd8ff');
+  if (st >= 4) {
+    box(ctx, -4, -1 - H * 0.74, 8, 13, 0, '#2a5d9a');
+    box(ctx, -4, -1 - H * 0.74, 8, 1.5, 0, ZU_SILBER);
+    zuKristall2(ctx, 0, -1 - H * 0.74 + 10, 2, 6, '#62c6ee', '#a8ecff');
+  }
+  if (st >= 5) box(ctx, -11, -1 - H * 0.3, 22, 2, 0, ZU_SILBER);
+  if (st >= 2) {
+    for (const x of [-13, -3.5, 6]) {
+      box(ctx, x, 1 - H - 14, 7, 6, 0.5, C.top);
+      box(ctx, x, 1 - H - 14, 7, 2, 0.5, '#f4f9fc');
+    }
+  }
+  if (st >= 3) {
+    for (const x of [-11, 11]) zuKristall2(ctx, x, 1 - H - 13, 2, 7 + (st - 3) * 2, '#62c6ee', '#a8ecff');
+    for (const x of [-7, 0, 6]) poly(ctx, [[x - 1.5, -1 - H], [x + 1.5, -1 - H], [x, 4 - H]], '#a8ecff');
+  }
+  // Schale und großer Kristall
+  const y0 = top - (st === 1 ? 12 : 15);
+  box(ctx, -5, y0 - 2, 10, 4, 1.5, st >= 5 ? ZU_SILBER : '#6c8093');
+  zuKristall2(ctx, 0, y0 - 4, 5 + st * 0.6, 18 + st * 2.5, '#62c6ee', '#c8f4ff');
+  if (st >= 2) zuKristall2(ctx, 6, y0 - 4, 2.2, 8, '#62c6ee', '#a8ecff');
+  if (R.dmg) zuRiss2(ctx, -8 - H * 0.45);
+}
+function zuFeuer2(ctx, R) {
+  const st = R.st;
+  if (R.kap) {
+    zuSchutt2(ctx, 4);
+    for (const [x, y] of [[-3, -7], [4, -5]]) dot(ctx, x, y, 2, 1.5, '#ff7a2a');
+    box(ctx, 6, -9, 8, 5, 2, '#2e2a27');
+    return;
+  }
+  const H = [0, 36, 40, 44, 46, 52][st];
+  const top = -8 - H;
+  const C = ZU_GLUT2;
+  zuSteinturm2(ctx, H, C, st);
+  ctx.strokeStyle = '#ff7a2a';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-7, -1 - H * 0.3);
+  ctx.lineTo(-5, -1 - H * 0.42);
+  ctx.lineTo(-8, -1 - H * 0.52);
+  ctx.moveTo(6, -1 - H * 0.62);
+  ctx.lineTo(4, -1 - H * 0.7);
+  ctx.lineTo(7, -1 - H * 0.8);
+  ctx.stroke();
+  if (st < 4) box(ctx, -1, -1 - H * 0.72, 2, 7, 0.5, '#ffa040');
+  if (st >= 3) box(ctx, -11, -1 - H * 0.3, 22, 2, 0, st >= 5 ? ZU_GOLD : '#2e3137');
+  if (st >= 4) {
+    box(ctx, -4, -1 - H * 0.74, 8, 13, 0, '#8a1e1a');
+    box(ctx, -4, -1 - H * 0.74, 8, 1.5, 0, ZU_GOLD);
+    poly(ctx, [[-2, -1 - H * 0.74 + 11], [0, -1 - H * 0.74 + 4], [2, -1 - H * 0.74 + 11]], '#ffa040');
+  }
+  if (st >= 2) {
+    for (const x of [-13, -3.5, 6]) {
+      box(ctx, x, 1 - H - 14, 7, 6, 0.5, C.top);
+      if (st >= 5) box(ctx, x, 1 - H - 14, 7, 1.5, 0, ZU_GOLD);
+    }
+    if (st >= 4) for (const x of [-12, 12]) poly(ctx, [[x - 2, 1 - H - 13], [x, 1 - H - 20], [x + 2, 1 - H - 13]], st >= 5 ? ZU_GOLD : '#2e3137');
+  }
+  // Feuerschale mit Flammen
+  const r = 5 + st;
+  const y0 = top - (st === 1 ? 12 : 15);
+  for (const x of [-r + 2, r - 2]) box(ctx, x - 1, y0 - 1, 2, 6, 0, '#2a2624');
+  box(ctx, -r, y0 - 5, r * 2, 5, 2, st >= 5 ? '#4a3f2c' : '#2e2a27');
+  box(ctx, -r, y0 - 5, r * 2, 1.5, 0.5, st >= 5 ? ZU_GOLD : '#4a4440');
+  poly(ctx, [[-r + 1, y0 - 5], [-r * 0.5, y0 - 13 - st], [0, y0 - 8], [r * 0.2, y0 - 17 - st * 1.5], [r * 0.6, y0 - 9], [r - 1, y0 - 5]], '#ff6a20');
+  poly(ctx, [[-r * 0.45, y0 - 5], [-r * 0.1, y0 - 11 - st], [r * 0.3, y0 - 7], [r * 0.45, y0 - 5]], '#ffd27a');
+  if (R.dmg) zuRiss2(ctx, -8 - H * 0.45);
+}
+function zuWasser2(ctx, R) {
+  const st = R.st;
+  if (R.kap) {
+    oval(ctx, 0, -4, 13, 4, '#3f6f9e');
+    for (const [x, y, w] of [[-10, -8, 12], [-2, -5, 13], [3, -10, 9]]) box(ctx, x, y, w, 3, 1, '#6f5132');
+    return;
+  }
+  if (st === 1) {
+    box(ctx, -12, -6, 24, 4, 1, '#8c867a');
+    box(ctx, -9, -30, 18, 26, 4, '#7b5a3a');
+    box(ctx, -9, -30, 5, 26, 2, lighter('#7b5a3a', 0.1));
+    for (const y of [-27, -17, -8]) box(ctx, -9.5, y, 19, 2, 0.5, '#3a3d42');
+    oval(ctx, 0, -30, 8, 2.5, '#4f93d6');
+    oval(ctx, -2, -30.5, 3, 1, '#a8d4f6');
+    box(ctx, -1.5, -13, 3, 4, 0.5, '#8a6a3a');
+    box(ctx, 7, -12, 7, 8, 2, '#86643f');
+    oval(ctx, 10.5, -12, 3.5, 1.2, '#4f93d6');
+    box(ctx, -13, -44, 2.5, 40, 0, '#6f5132');
+    box(ctx, -13, -44, 15, 2.5, 0, '#6f5132');
+    poly(ctx, [[-3, -42], [3, -42], [0, -34]], '#5e4128');
+    return;
+  }
+  if (st === 2) {
+    zuKlotz2(ctx, -13, -14, 26, 10, 9, { top: '#a9a396', face: '#8c867a', line: 'rgba(70,66,58,0.5)' });
+    box(ctx, -11, -22, 22, 6, 1, '#4f93d6');
+    box(ctx, -9, -21.5, 6, 1.5, 0.5, '#a8d4f6');
+    box(ctx, -2.5, -48, 5, 28, 1.5, '#2f4a5e');
+    box(ctx, -3.5, -52, 7, 5, 2, '#2a3e50');
+    poly(ctx, [[2, -42], [9, -38], [8, -36], [2, -39]], '#2a3e50');
+    ctx.strokeStyle = '#3a3d42';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-2, -50);
+    ctx.lineTo(-12, -58);
+    ctx.stroke();
+    dot(ctx, -12, -58, 2, 2, '#5e4128');
+    if (R.dmg) zuRiss2(ctx, -14);
+    return;
+  }
+  oval(ctx, 0, -6, 16, 6, '#9e9686');
+  box(ctx, -15, -18, 30, 12, 5, '#c9c2b2');
+  oval(ctx, 0, -18, 15, 5, '#e3ddd0');
+  oval(ctx, 0, -18, 13, 4, '#4f93d6');
+  oval(ctx, -4, -19, 4, 1.2, '#a8d4f6');
+  box(ctx, -2.5, -38, 5, 20, 1.5, '#c9c2b2');
+  oval(ctx, 0, -38, 8, 3, '#e3ddd0');
+  oval(ctx, 0, -38.5, 6.5, 2, '#4f93d6');
+  dot(ctx, 0, -42, 2.5, 2.5, ZU_GOLD);
+  for (const [x, y] of [[-6, -46], [6, -46], [-3, -49], [3, -49]]) dot(ctx, x, y, 1.2, 1.2, '#a8d4f6');
+}
 // Trümmer vor dem Haus in 2D (seit 16.52)
 function zuTruemmer2(ctx, stufe, k) {
   const holz = ['#7b5a3a', '#6f5132', '#5e4128', '#3a2a1e'];
@@ -1143,7 +1703,10 @@ if (typeof PROP_ART !== 'undefined') {
     else zuWand2(ctx, R.mask, R.st, R.dmg);
   };
   PROP_ART.zhtor = (ctx, pr) => zuTor2(ctx, zuRoof(pr && pr.roof));
-  PROP_ART.zhturm = (ctx, pr) => zuTurm2(ctx, zuRoof(pr && pr.roof));
+  PROP_ART.zhturm = (ctx, pr) => {
+    const R = zuRoof(pr && pr.roof);
+    ([zuTurm2, zuFrost2, zuFeuer2, zuWasser2][R.ai] || zuTurm2)(ctx, R);
+  };
   PROP_ART.zhtruemmer = (ctx, pr) => {
     const r = String((pr && pr.roof) || 'h10');
     zuTruemmer2(ctx, Math.max(1, Math.min(3, +r[1] || 1)), +r[2] || 0);
@@ -1161,10 +1724,15 @@ if (typeof PROP_ART !== 'undefined') {
 // Gold reicht. Tor: tippen macht aus Mauer ein Tor (oder setzt eines auf eine freie Kachel), auf einem Tor wieder Mauer.
 // Abreißen: tippen oder darüberziehen, die Hälfte des Preises kommt zurück.
 // Turm (seit 16.52): auf eine freie Kachel tippen baut, einen Turm antippen wählt ihn (Verbessern), ziehen versetzt ihn
-const ZUB = { zug: null, wahl: null };
+const ZUB = { zug: null, wahl: null, art: 0 };
 const zuWerte = (st, t) => (t ? ZU.tor.preis : zuStufe(st).preis);
-const zuTurmMax = (p) => ZU.turm.max[Math.max(1, Math.min(ZU.turm.max.length, typeof zhWs === 'function' ? zhWs(p) : 1)) - 1];
-const zuTurmWert = (st) => ZU.turm.stufen.slice(0, st).reduce((a, T) => a + T.preis, 0);
+const zuWsVon = (p) => (typeof zhWs === 'function' ? zhWs(p) : 1);
+const zuTurmMax = (p) => ZU.turm.max[Math.max(1, Math.min(ZU.turm.max.length, zuWsVon(p))) - 1];
+const zuWasserMax = (p) => ZU.wasserMax[Math.max(1, Math.min(ZU.wasserMax.length, zuWsVon(p))) - 1];
+// Wert eines Turms (seit 16.53 je Art): alle Stufen bis zur jetzigen
+const zuTurmWert = (c) => zuTArt(c).stufen.slice(0, zuTSt(c)).reduce((a, T) => a + T.preis, 0);
+const zuTurmZahl = (Z, wasser) => (Z.turm || []).filter((e) => zuIstWasser(e[2]) === wasser).length;
+const zuIstTurmWz = (wz) => wz === 'turm' || wz === 'wasser';
 const zuAnteil = (h) => (h == null ? 1 : h / 100);
 const zuTurmAt = (Z, x, y) => (Z.turm || []).findIndex(([a, b]) => a === x && b === y);
 function zuZaehlen(m) {
@@ -1179,49 +1747,86 @@ function zuBauHud(p) {
   const S = zuStufe(st);
   const N = ZU.stufen[st];
   const z = zuZaehlen(Z.mauer || []);
-  const nt = (Z.turm || []).length;
+  const nt = zuTurmZahl(Z, false);
+  const nw = zuTurmZahl(Z, true);
   const tmax = zuTurmMax(p);
+  const wmax = zuWasserMax(p);
   const wz = ZHB.werkzeug;
-  const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
-  // seit 16.52 „Verbessern“ mit dem Namen der nächsten Stufe (fünf Stufen)
-  const auf = N ? (ws >= N.ws ? `<button type="button" data-zu="aus"${p.gold >= N.auf ? '' : ' disabled'}>Verbessern: ${zhEsc(N.name)} · ${zhGold(N.auf)} Gold</button>`
-    : `<small class="zb-klein">${zhEsc(N.name)} ab Wohnstufe ${N.ws}</small>`) : `<small class="zb-klein">Höchste Stufe: ${zhEsc(S.name)}</small>`;
+  const ws = zuWsVon(p);
+  const sg = Z.siege || 0;
+  // seit 16.52 „Verbessern“ mit dem Namen der nächsten Stufe; seit 16.53 brauchen Eisen, Stahl und Seelenstein auch
+  // abgewehrte Überfälle (sieg)
+  const auf = !N ? `<small class="zb-klein">Höchste Stufe: ${zhEsc(S.name)}</small>`
+    : ws < N.ws ? `<small class="zb-klein">${zhEsc(N.name)} ab Wohnstufe ${N.ws}</small>`
+      : sg < (N.sieg || 0) ? `<small class="zb-klein">${zhEsc(N.name)} nach ${N.sieg} abgewehrten Überfällen (${sg}/${N.sieg})</small>`
+        : `<button type="button" data-zu="aus"${p.gold >= N.auf ? '' : ' disabled'}>Verbessern: ${zhEsc(N.name)} · ${zhGold(N.auf)} Gold</button>`;
   const knopf = (id, t) => `<button type="button" data-zu="${id}" class="${wz === id ? 'zu-an' : ''}">${t}</button>`;
-  const oben = `<div class="zh-b zu-wz">${knopf('ziehen', 'Verschieben')}${knopf('mauer', 'Mauer')}${knopf('tor', 'Tor')}${knopf('turm', 'Turm')}${knopf('abriss', 'Abreißen')}</div>`;
-  // gewählter Turm: Stufe, Reichweite und Verbessern
+  const oben = `<div class="zh-b zu-wz">${knopf('ziehen', 'Verschieben')}${knopf('mauer', 'Mauer')}${knopf('tor', 'Tor')}${knopf('turm', 'Turm')}${knopf('wasser', 'Wasser')}${knopf('abriss', 'Abreißen')}</div>`;
+  // gewählter Turm oder Wasserspender: Stufe, Reichweite und Verbessern
   const wi = ZUB.wahl ? (Z.turm || []).findIndex(([x, y]) => x + ',' + y === ZUB.wahl) : -1;
   if (wi < 0) ZUB.wahl = null;
   const TW = wi >= 0 ? Z.turm[wi] : null;
-  const TN = TW ? ZU.turm.stufen[TW[2]] : null;
+  const TA = TW ? zuTArt(TW[2]) : null;
+  const TN = TW ? TA.stufen[zuTSt(TW[2])] : null;
   let zeile = '';
   let tk = '';
+  let arten = '';
   const zug = ZUB.zug;
   if (wz === 'mauer') zeile = zug ? `${zug.ok.length} Stück · ${zhGold(zug.ok.length * S.preis)} Gold` : `${zhEsc(S.name)} · ${S.preis} Gold je Stück · ziehen zum Bauen`;
   else if (wz === 'tor') zeile = `Tor · ${zhGold(ZU.tor.preis)} Gold · auf eine Mauer tippen (Plünderer kommen nicht durch, du schon)`;
-  else if (wz === 'abriss') zeile = 'Mauer, Tor oder Turm antippen · die Hälfte kommt zurück (bei Schaden weniger)';
-  else if (wz === 'turm') {
+  else if (wz === 'abriss') zeile = 'Mauer, Tor, Turm oder Wasserspender antippen · die Hälfte kommt zurück (bei Schaden weniger)';
+  else if (zuIstTurmWz(wz)) {
+    const wasser = wz === 'wasser';
+    // Turmart wählen (seit 16.53): Pfeil, Frost, Feuer
+    if (!wasser) {
+      arten = '<div class="zh-b zu-arten">' + [0, 1, 2].map((ai) => {
+        const A = ZU.arten[ai];
+        const ab = A.stufen[0].ws;
+        return ws < ab ? `<button type="button" disabled title="ab Wohnstufe ${ab}">${A.kurz} · ab Wohnstufe ${ab}</button>`
+          : `<button type="button" data-zu="art${ai}" class="${(ZUB.art || 0) === ai ? 'zu-an' : ''}">${A.kurz}</button>`;
+      }).join('') + '</div>';
+    }
     if (TW) {
-      const T = ZU.turm.stufen[TW[2] - 1];
-      zeile = `${zhEsc(T.name)} (Stufe ${TW[2]}) · ${T.reich} Kacheln weit${TW[3] != null ? ` · ${TW[3]} % heil` : ''} · ziehen zum Versetzen`;
+      const T = zuTDef(TW[2]);
+      const was = zuIstWasser(TW[2]) ? `gießt ${String(T.giess).replace('.', ',')} Kacheln weit` : `${String(T.reich).replace('.', ',')} Kacheln weit`;
+      zeile = `${zhEsc(T.name)} (Stufe ${zuTSt(TW[2])}) · ${was}${TW[3] != null ? ` · ${TW[3]} % heil` : ''} · ziehen zum Versetzen`;
       tk = !TN ? '<small class="zb-klein">Höchste Stufe</small>' : ws >= TN.ws ? `<button type="button" data-zu="turmauf"${p.gold >= TN.preis ? '' : ' disabled'}>Verbessern: ${zhEsc(TN.name)} · ${zhGold(TN.preis)} Gold</button>`
         : `<small class="zb-klein">${zhEsc(TN.name)} ab Wohnstufe ${TN.ws}</small>`;
+    } else if (wasser) {
+      const T = ZU.arten[3].stufen[0];
+      zeile = nw >= wmax ? `Höchstens ${wmax} Wasserspender bei Wohnstufe ${ws} · einen antippen zum Verbessern`
+        : `${zhEsc(T.name)} · ${zhGold(T.preis)} Gold · gießt Beete bis ${String(T.giess).replace('.', ',')} Kacheln weit · auf eine freie Kachel tippen`;
     } else if (nt >= tmax) zeile = `Höchstens ${tmax} Türme bei Wohnstufe ${ws} · einen Turm antippen zum Verbessern`;
-    else zeile = `Wachturm · ${zhGold(ZU.turm.stufen[0].preis)} Gold · auf eine freie Kachel tippen · schießt über Mauern`;
+    else {
+      const A = ZU.arten[ZUB.art || 0];
+      const T = A.stufen[0];
+      zeile = `${zhEsc(T.name)} · ${zhGold(T.preis)} Gold · ${zhEsc(A.text)} · auf eine freie Kachel tippen`;
+    }
   }
   // Reparieren (seit 16.52): auch im Bauen-Modus
   const SD = zuSchaden(p);
   const rep = SD.summe ? `<button type="button" data-zu="rep">Reparieren · ${zhGold(SD.summe)} Gold</button>` : '';
+  const turmWz = zuIstTurmWz(wz);
   const unten = wz === 'ziehen' ? (rep ? `<div class="zh-b">${rep}</div>` : '')
-    : `<div class="zh-l zu-klein">Mauern ${z.mauer}/${ZU.max} · Tore ${z.tore}/${ZU.maxTore} · Türme ${nt}/${tmax}</div>` +
-      ((wz === 'turm' ? tk : auf) || rep ? `<div class="zh-b">${wz === 'turm' ? tk : auf}${rep}</div>` : '');
+    : arten + `<div class="zh-l zu-klein">Mauern ${z.mauer}/${ZU.max} · Tore ${z.tore}/${ZU.maxTore} · Türme ${nt}/${tmax} · Wasser ${nw}/${wmax}</div>` +
+      ((turmWz ? tk : auf) || rep ? `<div class="zh-b">${turmWz ? tk : auf}${rep}</div>` : '');
   return {
-    key: [wz, st, z.mauer, z.tore, nt, tmax, zug ? zug.ok.length + ':' + zug.bad : '', N && p.gold >= N.auf ? 1 : 0, ws, TW ? TW.join(':') : '',
+    key: [wz, st, z.mauer, z.tore, nt, nw, tmax, wmax, ZUB.art || 0, zug ? zug.ok.length + ':' + zug.bad : '', N && p.gold >= N.auf ? 1 : 0, ws, sg, TW ? TW.join(':') : '',
       TN && p.gold >= TN.preis ? 1 : 0, SD.summe].join(','),
     oben, unten, zeile, ohneBeet: wz !== 'ziehen'
   };
 }
 function zuWerkzeug(wz) {
   if (!ZHB.an || ZHB.griff) return;
+  // Turmart gewählt (seit 16.53): bleibt beim Werkzeug „Turm“
+  const m = /^art(\d)$/.exec(wz || '');
+  if (m) {
+    ZUB.art = Math.max(0, Math.min(2, +m[1]));
+    ZUB.wahl = null;
+    zh.key = '';
+    zbGitterMalen();
+    return;
+  }
   ZHB.werkzeug = wz;
   ZUB.zug = null;
   ZUB.wahl = null;
@@ -1279,8 +1884,8 @@ function zuDown(e) {
   ZUB.zug = { id: e.pointerId, last: t, ok: [], nein: [], bad: 0, seen: new Set(), wz: ZHB.werkzeug, von: null };
   if (ZHB.werkzeug === 'mauer') zuZugPlus(t[0], t[1]);
   else ZUB.zug.ok.push(t);
-  // Turm: auf einem Turm gedrückt wird er gewählt bzw. versetzt
-  if (ZHB.werkzeug === 'turm' && zuTurmAt(zhState(game.player), t[0], t[1]) >= 0) ZUB.zug.von = t;
+  // Turm und Wasserspender: darauf gedrückt wird er gewählt bzw. versetzt
+  if (zuIstTurmWz(ZHB.werkzeug) && zuTurmAt(zhState(game.player), t[0], t[1]) >= 0) ZUB.zug.von = t;
   zh.key = '';
   zbGitterMalen();
 }
@@ -1297,7 +1902,7 @@ function zuMove(e) {
     for (const [x, y] of neu) zuZugPlus(x, y);
   } else if (zug.wz === 'abriss') {
     for (const [x, y] of neu) if (!zug.ok.some(([a, b]) => a === x && b === y)) zug.ok.push([x, y]);
-  } else if (zug.wz === 'turm' && zug.von) zug.ok = [t];
+  } else if (zuIstTurmWz(zug.wz) && zug.von) zug.ok = [t];
   else return;
   zh.key = '';
   zbGitterMalen();
@@ -1312,7 +1917,7 @@ function zuUp(e) {
     if (zug.wz === 'mauer') zuMauernBauen(zug.ok);
     else if (zug.wz === 'tor') zuTorSetzen(zug.ok[0]);
     else if (zug.wz === 'abriss') zuAbreissen(zug.ok);
-    else if (zug.wz === 'turm') zuTurmTippen(zug);
+    else if (zuIstTurmWz(zug.wz)) zuTurmTippen(zug);
   }
   zh.key = '';
   zbGitterMalen();
@@ -1391,8 +1996,8 @@ function zuAbreissen(liste) {
   Z.turm = (Z.turm || []).filter(([x, y, st, h]) => {
     if (!weg.has(x + ',' + y)) return true;
     geld += Math.round(zuTurmWert(st) * ZU.rueck * zuAnteil(h));
-    n++;
     if (ZUB.wahl === x + ',' + y) ZUB.wahl = null;
+    n++;
     zuFunken(x, y, ['#8e8270', '#6a5a48', '#c8b896'], 14);
     return false;
   });
@@ -1409,10 +2014,12 @@ function zuAusbauen() {
   if (!N) return;
   const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
   if (ws < N.ws) return zhMsg(`${N.name} gibt es ab Wohnstufe ${N.ws}.`);
+  if ((Z.siege || 0) < (N.sieg || 0)) return zhMsg(`${N.name} gibt es nach ${N.sieg} abgewehrten Überfällen (bisher ${Z.siege || 0}).`);
   if (p.gold < N.auf) return zhMsg(`Zu wenig Gold – ${N.name} kostet ${zhGold(N.auf)} Gold.`);
   p.gold -= N.auf;
   Z.ms = (Z.ms || 1) + 1;
-  for (const [x, y] of Z.mauer || []) zuFunken(x, y, ['#d8d2c4', '#9aa1ac', '#fff2d0'], 4);
+  const fk = Z.ms >= 8 ? ['#b98cff', '#e0c8ff', '#fff2d0'] : Z.ms >= 6 ? ['#c8d2de', '#8a96a6', '#fff2d0'] : ['#d8d2c4', '#9aa1ac', '#fff2d0'];
+  for (const [x, y] of Z.mauer || []) zuFunken(x, y, fk, 4);
   if (typeof ui !== 'undefined' && ui.banner) ui.banner('Mauern ausgebaut', `${N.name} · ${N.hp} Treffer je Stück`);
   if (typeof anTon === 'function') anTon('stufe', { vol: 0.35 }, 'item');
   zh.key = '';
@@ -1439,17 +2046,25 @@ function zuTurmTippen(zug) {
 function zuTurmBauen(x, y) {
   const p = game.player;
   const Z = zhState(p);
-  const T = ZU.turm.stufen[0];
-  const max = zuTurmMax(p);
-  if ((Z.turm || []).length >= max) return zhMsg(`Höchstens ${max} Türme bei deiner Wohnstufe${max < ZU.turm.max[ZU.turm.max.length - 1] ? ' – mit der nächsten Wohnstufe mehr' : ''}.`);
-  if (p.gold < T.preis) return zhMsg(`Zu wenig Gold – ein ${T.name} kostet ${zhGold(T.preis)} Gold.`);
-  if (!zuTurmFrei(ZHB.s, x, y)) return zhMsg('Hier kann kein Turm stehen.');
+  // seit 16.53: die gewählte Turmart bzw. (Werkzeug „Wasser“) ein Wasserspender
+  const wasser = ZHB.werkzeug === 'wasser';
+  const ai = wasser ? 3 : Math.max(0, Math.min(2, ZUB.art || 0));
+  const A = ZU.arten[ai];
+  const T = A.stufen[0];
+  const ws = zuWsVon(p);
+  if (ws < T.ws) return zhMsg(`${A.name} gibt es ab Wohnstufe ${T.ws}.`);
+  const max = wasser ? zuWasserMax(p) : zuTurmMax(p);
+  const alle = wasser ? ZU.wasserMax : ZU.turm.max;
+  if (zuTurmZahl(Z, wasser) >= max) return zhMsg(`Höchstens ${max} ${wasser ? 'Wasserspender' : 'Türme'} bei deiner Wohnstufe${max < alle[alle.length - 1] ? ' – mit der nächsten Wohnstufe mehr' : ''}.`);
+  if (p.gold < T.preis) return zhMsg(`Zu wenig Gold – ${T.name} kostet ${zhGold(T.preis)} Gold.`);
+  if (!zuTurmFrei(ZHB.s, x, y)) return zhMsg(wasser ? 'Hier kann kein Wasserspender stehen.' : 'Hier kann kein Turm stehen.');
   p.gold -= T.preis;
-  Z.turm = (Z.turm || []).concat([[x, y, 1]]);
+  Z.turm = (Z.turm || []).concat([[x, y, zuTCode(ai, 1)]]);
   ZUB.wahl = x + ',' + y;
-  zuFunken(x, y, ['#c8b896', '#8e8270', '#fff2d0'], 14);
-  if (typeof anTon === 'function') anTon('amboss', { vol: 0.3, clip: 0 }, 'item');
-  zhMsg(`${T.name} gebaut · schießt auf Plünderer bis ${T.reich} Kacheln weit, auch über Mauern.`);
+  zuFunken(x, y, wasser ? ['#9fd8ff', '#e8f6ff', '#c8b896'] : ai === 1 ? ['#bfe8ff', '#e8f6ff', '#c8b896'] : ai === 2 ? ['#ffb347', '#ffd36a', '#c8b896'] : ['#c8b896', '#8e8270', '#fff2d0'], 14);
+  if (typeof anTon === 'function') anTon(wasser ? 'wasser' : 'amboss', { vol: 0.3, clip: 0 }, 'item');
+  zhMsg(wasser ? `${T.name} gebaut · gießt die Beete bis ${String(T.giess).replace('.', ',')} Kacheln weit.`
+    : `${T.name} gebaut · ${A.text} – bis ${String(T.reich).replace('.', ',')} Kacheln weit, auch über Mauern.`);
   zuNeuStellen();
 }
 function zuTurmVersetzen(von, nach) {
@@ -1469,16 +2084,17 @@ function zuTurmAusbauen() {
   const i = ZUB.wahl ? (Z.turm || []).findIndex(([x, y]) => x + ',' + y === ZUB.wahl) : -1;
   if (i < 0) return zhMsg('Erst einen Turm antippen.');
   const e = Z.turm[i];
-  const N = ZU.turm.stufen[e[2]];
-  if (!N) return zhMsg('Der Turm hat schon die höchste Stufe.');
+  const N = zuTArt(e[2]).stufen[zuTSt(e[2])];
+  if (!N) return zhMsg(zuIstWasser(e[2]) ? 'Der Wasserspender hat schon die höchste Stufe.' : 'Der Turm hat schon die höchste Stufe.');
   const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
   if (ws < N.ws) return zhMsg(`${N.name} gibt es ab Wohnstufe ${N.ws}.`);
   if (p.gold < N.preis) return zhMsg(`Zu wenig Gold – ${N.name} kostet ${zhGold(N.preis)} Gold.`);
   p.gold -= N.preis;
   // der Ausbau macht den Turm auch wieder heil
-  Z.turm[i] = [e[0], e[1], e[2] + 1];
+  Z.turm[i] = [e[0], e[1], zuTCode(zuTAi(e[2]), zuTSt(e[2]) + 1)];
   zuFunken(e[0], e[1], ['#d8d2c4', '#ffd27a', '#fff2d0'], 16);
-  zuBanner('Turm verbessert', `${N.name} · ${N.reich} Kacheln weit · ${N.hp} Treffer`);
+  if (zuIstWasser(e[2])) zuBanner('Wasserspender verbessert', `${N.name} · gießt ${String(N.giess).replace('.', ',')} Kacheln weit`);
+  else zuBanner('Turm verbessert', `${N.name} · ${String(N.reich).replace('.', ',')} Kacheln weit · ${N.hp} Treffer`);
   if (typeof anTon === 'function') anTon('stufe', { vol: 0.35 }, 'item');
   zuNeuStellen();
 }
@@ -1501,7 +2117,7 @@ function zuSchaden(p) {
   (Z.turm || []).forEach((e, i) => {
     if (e[3] == null) return;
     zaehl(e[3]);
-    L.push({ art: 'turm', i, h: e[3], kosten: Math.max(1, Math.ceil((ZU.rep.turm * e[2] * (100 - e[3])) / 100)) });
+    L.push({ art: 'turm', i, h: e[3], kosten: Math.max(1, Math.ceil((ZU.rep.turm * zuTSt(e[2]) * (100 - e[3])) / 100)) });
   });
   const m = [];
   (Z.mauer || []).forEach((e, i) => {
@@ -1591,7 +2207,7 @@ function zuGitterMalen(g, R, K) {
   const Z = zhState(game.player);
   const zug = ZUB.zug;
   const wz = ZHB.werkzeug;
-  if (wz === 'mauer' || wz === 'tor' || wz === 'turm') {
+  if (wz === 'mauer' || wz === 'tor' || zuIstTurmWz(wz)) {
     // Wege: dort dürfen Mauern auch stehen (das Raster der Stücke lässt sie frei)
     for (let y = 0; y < R.h; y++) {
       for (let x = 0; x < R.w; x++) {
@@ -1621,20 +2237,36 @@ function zuGitterMalen(g, R, K) {
     g.lineWidth = 1.5;
     g.strokeRect(x + 1.5, y + 1.5, K - 3, K - 3);
   }
-  // Türme (seit 16.52): violett, der gewählte golden; beim Versetzen das Ziel grün oder rot
-  for (const [ox, oy, , h] of Z.turm || []) {
+  // Türme (seit 16.52): violett, Frost hellblau, Feuer orange, Wasserspender blau (seit 16.53); der gewählte golden mit
+  // seiner Reichweite; beim Versetzen das Ziel grün oder rot
+  const FARBE = [['rgba(176,124,226,0.55)', 'rgba(225,200,255,0.95)'], ['rgba(120,200,255,0.55)', 'rgba(210,240,255,0.95)'],
+    ['rgba(240,140,60,0.55)', 'rgba(255,215,170,0.95)'], ['rgba(60,130,230,0.55)', 'rgba(170,210,255,0.95)']];
+  for (const [ox, oy, c, h] of Z.turm || []) {
     const k = ox + ',' + oy;
     const x = (ox + R.cx - R.x) * K;
     const y = (oy + R.cy - R.y) * K;
     const rot = abr && abr.has(k);
     const wahl = ZUB.wahl === k || !!(zug && zug.von && zug.von[0] === ox && zug.von[1] === oy);
-    g.fillStyle = rot ? 'rgba(240,70,60,0.6)' : wahl ? 'rgba(255,215,90,0.6)' : h === 0 ? 'rgba(120,96,80,0.55)' : 'rgba(176,124,226,0.55)';
+    const F = FARBE[zuTAi(c)];
+    g.fillStyle = rot ? 'rgba(240,70,60,0.6)' : wahl ? 'rgba(255,215,90,0.6)' : h === 0 ? 'rgba(120,96,80,0.55)' : F[0];
     g.fillRect(x + 1, y + 1, K - 2, K - 2);
-    g.strokeStyle = rot ? 'rgba(255,190,180,1)' : wahl ? 'rgba(255,240,180,1)' : 'rgba(225,200,255,0.95)';
+    g.strokeStyle = rot ? 'rgba(255,190,180,1)' : wahl ? 'rgba(255,240,180,1)' : F[1];
     g.lineWidth = wahl ? 2.5 : 1.5;
     g.strokeRect(x + 1.5, y + 1.5, K - 3, K - 3);
+    // Reichweite des gewählten (Wasserspender: wie weit er gießt): die Kacheln darin leicht getönt (kein Ring am Boden)
+    if (wahl && ZUB.wahl === k) {
+      const T = zuTDef(c);
+      const r = zuIstWasser(c) ? T.giess : T.reich;
+      const n = Math.ceil(r);
+      g.fillStyle = zuIstWasser(c) ? 'rgba(120,190,255,0.16)' : 'rgba(255,230,150,0.13)';
+      for (let dy = -n; dy <= n; dy++) {
+        for (let dx = -n; dx <= n; dx++) {
+          if ((dx || dy) && Math.hypot(dx, dy) <= r) g.fillRect(x + dx * K + 1, y + dy * K + 1, K - 2, K - 2);
+        }
+      }
+    }
   }
-  if (zug && zug.wz === 'turm' && zug.von && zug.ok[0] && (zug.ok[0][0] !== zug.von[0] || zug.ok[0][1] !== zug.von[1])) {
+  if (zug && zuIstTurmWz(zug.wz) && zug.von && zug.ok[0] && (zug.ok[0][0] !== zug.von[0] || zug.ok[0][1] !== zug.von[1])) {
     const [ox, oy] = zug.ok[0];
     const ok = zuTurmFrei(s, ox, oy);
     const x = (ox + R.cx - R.x) * K;
@@ -2089,9 +2721,10 @@ function zuHostStart(d, pid, o) {
     walls.set(x + ',' + y, { x, y, t, hp: (max * (h == null ? 100 : h)) / 100, max });
   }
   // Türme stehen mit in der Liste (sperren und werden eingeschlagen wie Mauern) und schießen (zuTuermeSchiessen)
-  for (const [x, y, st, h] of zuTurmPruefen(d.tu, mauer)) {
-    const T = ZU.turm.stufen[st - 1];
-    walls.set(x + ',' + y, { x, y, t: 0, turm: true, st, hp: (T.hp * (h == null ? 100 : h)) / 100, max: T.hp, cdAt: 0 });
+  // seit 16.53 mit Art (ai) und Code; Wasserspender stehen mit drin, schießen aber nicht
+  for (const [x, y, c, h] of zuTurmPruefen(d.tu, mauer)) {
+    const T = zuTDef(c);
+    walls.set(x + ',' + y, { x, y, t: 0, turm: true, code: c, ai: zuTAi(c), st: zuTSt(c), hp: (T.hp * (h == null ? 100 : h)) / 100, max: T.hp, cdAt: 0 });
   }
   const ws = Number.isInteger(d.ws) ? Math.max(1, Math.min(6, d.ws)) : 1;
   const hh = typeof d.hh === 'number' && Number.isFinite(d.hh) ? Math.max(0, Math.min(100, d.hh)) : 100;
@@ -2191,26 +2824,32 @@ function zuHausTreffer(R, m) {
 }
 // --- Türme schießen (seit 16.52): je Turm auf den nächsten Plünderer in Reichweite; der Pfeil fliegt über die Mauern
 // (hoch) und trifft beim Host; Mitspieler im Tal sehen die Pfeile ('zuf') ------------------------------------------------
+// seit 16.53 je Art: Pfeil (ein Ziel), Frost (Schaden und bremst, nimmt lieber einen, der noch nicht gebremst ist),
+// Feuer (Feuerkugel im Bogen, trifft alle um das Ziel); Wasserspender schießen nicht
 function zuTuermeSchiessen(R, now) {
   const RR = zhRect(R.s);
   let f = null;
   for (const W of R.walls.values()) {
-    if (!W.turm || W.hp <= 0 || now < (W.cdAt || 0)) continue;
-    const T = ZU.turm.stufen[W.st - 1];
+    if (!W.turm || W.ai === 3 || W.hp <= 0 || now < (W.cdAt || 0)) continue;
+    const T = zuTDef(W.code);
     const wx = (RR.cx + W.x + 0.5) * TILE;
     const wy = (RR.cy + W.y + 0.5) * TILE;
+    const reich = T.reich * TILE;
     let best = null;
-    let bd = T.reich * TILE;
+    let bs = Infinity;
     for (const m of R.mons) {
       if (m.dead || m.hp <= 0) continue;
       const d = hyp(m.x - wx, m.y - wy);
-      if (d < bd) { bd = d; best = m; }
+      if (d >= reich) continue;
+      const sc = d + (W.ai === 1 && m.slow && m.slow.until > game.time + 0.6 ? 3 * TILE : 0);
+      if (sc < bs) { bs = sc; best = m; }
     }
     if (!best) { W.cdAt = now + 0.3; continue; }
     W.cdAt = now + T.cd * (0.9 + Math.random() * 0.2);
     const dmg = Math.max(1, Math.round(R.turmDmg * T.dmg));
-    zuPfeil(wx, wy, best, W.st, (m) => zuTurmTreffer(R, m, dmg));
-    (f || (f = [])).push([Math.round(wx), Math.round(wy), best.id, W.st]);
+    const code = W.code;
+    zuSchuss(wx, wy, best, code, (m) => zuTurmWirkung(R, m, dmg, code));
+    (f || (f = [])).push([Math.round(wx), Math.round(wy), best.id, code]);
   }
   if (f && net.mode === 'host') {
     const d = { k: 'zuf', s: R.s, f };
@@ -2231,8 +2870,292 @@ function zuPfeil(x, y, m, st, onHit) {
     anTon(Math.random() < 0.5 ? 'bogen_schuss' : 'bogen_schuss2', { vol: 0.16 }, null);
   }
 }
+// Geschoss je Turmart (seit 16.53): Pfeil wie bisher, Eissplitter und Feuerkugel fliegen im Bogen von der Turmspitze
+// (Höhe zuH0, Bogen zuBogen; gemalt von zuFx3 in 3D und zuGeschoss2 in 2D). Beim Aufprall Splitter bzw. Glut (zuTreffBild),
+// beim Host danach der Schaden (onHit)
+const ZU_TON = { 1: 0, 2: 0, e1: 0, e2: 0 };
+function zuSchuss(x, y, m, code, onHit) {
+  const ai = zuTAi(code);
+  if (ai === 0) return zuPfeil(x, y, m, zuTSt(code), onHit);
+  if (typeof spawnProjectile !== 'function') {
+    if (onHit) onHit(m);
+    return;
+  }
+  const st = zuTSt(code);
+  const d = hyp(m.x - x, m.y - y);
+  const frost = ai === 1;
+  spawnProjectile({
+    owner: 'remote', x, y: y - 2, target: m, passMon: m, speed: frost ? 430 : 300, range: d + 200, mul: 0,
+    color: frost ? '#9ff6ff' : '#ff8a4a', radius: frost ? 6 : 8, style: frost ? 'zufrost' : 'zufeuer', zuArt: ai, zuSt: st,
+    zuH0: zuSpitzeH(code) * TILE, zuBogen: frost ? 0.3 * TILE + d * 0.08 : 0.8 * TILE + d * 0.22, hochD: Math.max(1, d),
+    onRemoteHit: (mm) => {
+      zuTreffBild(ai, st, mm);
+      if (onHit) onHit(mm);
+    }
+  });
+  const p = game.player;
+  const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (p && typeof anTon === 'function' && hyp(p.x - x, p.y - y) < 12 * TILE && t - ZU_TON[ai] > 320) {
+    ZU_TON[ai] = t;
+    anTon(frost ? 'eis_wirken' : 'feuer_wirken', { vol: frost ? 0.12 : 0.14 }, null);
+  }
+}
+// Aufprall: Eissplitter und Reif bzw. Glut, Funken und Rauch (auch beim Mitspieler, nur zum Ansehen)
+function zuTreffBild(ai, st, m) {
+  if (!m) return;
+  const p = game.player;
+  const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const nah = p && hyp(p.x - m.x, p.y - m.y) < 12 * TILE;
+  const y = typeof feetY === 'function' ? feetY(m) : m.y;
+  if (ai === 1) {
+    if (typeof particles === 'function') particles(m.x, y - 14, { count: 10, color: ['#eafcff', '#9ff6ff', '#62c6ee'], speed: [30, 90], life: [0.3, 0.6], size: [1.4, 2.8], drag: 3, shape: 'spark' });
+    if (typeof addEffect === 'function') {
+      addEffect({ type: 'shards3', x: m.x, y, r: (m.r || 14) * 1.1, count: 5, color: '#9ff6ff', glow: true, size: 0.4, dur: 0.4 });
+      addEffect({ type: 'sparks3', x: m.x, y, h: 0.7, count: 6, color: '#eafcff', speed: 1.8, up: 0.6, dur: 0.4 });
+    }
+    if (nah && typeof anTon === 'function' && t - ZU_TON.e1 > 260) {
+      ZU_TON.e1 = t;
+      anTon('eis_splitter', { vol: 0.16 }, null);
+    }
+    return;
+  }
+  const T = ZU.arten[2].stufen[Math.max(0, Math.min(4, st - 1))];
+  const r = T.flaeche * TILE;
+  if (typeof particles === 'function') {
+    particles(m.x, y - 8, { count: 14, color: ['#ff6a20', '#ffb347', '#ffd27a', '#fff1c8'], speed: [40, 130], life: [0.3, 0.7], size: [1.6, 3.4], drag: 2.5, shape: 'ember', jitter: r * 0.3 });
+    particles(m.x, y - 10, { count: 6, color: ['#5a4a44', '#3e3532', '#6a5a50'], angle: -Math.PI / 2, spread: 1.4, speed: [14, 34], life: [0.6, 1.1], size: [4, 7], drag: 1, glow: false, jitter: r * 0.3 });
+  }
+  if (typeof addEffect === 'function') {
+    addEffect({ type: 'sparks3', x: m.x, y, h: 0.5, count: 12, color: '#ffb347', speed: 3, up: 1.4, dur: 0.55 });
+    addEffect({ type: 'smoke3', x: m.x, y, count: 2, color: '#3a2a24', size: 0.5, op: 0.45, dur: 0.7 });
+  }
+  ZU_GLUT3.push({ x: m.x, y: m.y, t: game.time });
+  if (nah && typeof anTon === 'function' && t - ZU_TON.e2 > 300) {
+    ZU_TON.e2 = t;
+    anTon('feuer_explosion', { vol: 0.18 }, null);
+  }
+}
+// Licht der letzten Feuerkugeln (zuFx3, ein kurzes Aufleuchten)
+const ZU_GLUT3 = [];
+// --- Bewegte Bilder der Turmarten (seit 16.53) ------------------------------------------------------------------------
+// Geschosse im Bogen von der Turmspitze (Eissplitter mit Schein und Glitzern, Feuerkugel mit Flammenschweif); auf den
+// Türmen funkelt der Kristall, in der Feuerschale lodern Flammen, Pumpe und Sprühbrunnen geben Wasser. Keine Ringe am
+// Boden – nur Schein, Funken und Tropfen.
+const zuHash = (a, b) => {
+  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+// Höhe eines Geschosses (Pixel über dem Boden) und ihre Änderung je Fortschritt: von der Turmspitze zur Brust des Ziels,
+// dazu der Bogen
+function zuGeschossH(pr) {
+  const k = Math.max(0, Math.min(1, pr.traveled / (pr.hochD || 1)));
+  const h1 = 0.55 * TILE;
+  return { k, h: pr.zuH0 + (h1 - pr.zuH0) * k + pr.zuBogen * 4 * k * (1 - k), dh: h1 - pr.zuH0 + pr.zuBogen * 4 * (1 - 2 * k) };
+}
+const _zu3d = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _zu3a = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+function zuFx3(h) {
+  if (typeof V3 === 'undefined' || !V3.on || typeof fx3Take !== 'function' || !_zu3d) return;
+  const t = game.time;
+  const low = typeof opts !== 'undefined' && opts.graphics === 'niedrig';
+  const glow = (x, y, z, sz, c, op) => fx3MageSprite(h, 'sprite', 'disc', x, y, z, sz, sz, c, op);
+  const funke = (x, y, z, sz, c, op) => fx3MageSprite(h, 'sprite', 'spark', x, y, z, sz, sz, c, op);
+  let n = 0;
+  for (const pr of game.projectiles) {
+    if (!pr.zuArt || pr.done || n >= 16 || (typeof v3InView === 'function' && !v3InView(pr.x, pr.y, 60))) continue;
+    n++;
+    const G = zuGeschossH(pr);
+    const x = pr.x * U3;
+    const z = pr.y * U3;
+    const y = G.h * U3;
+    _zu3d.set(pr.vx, G.dh / (pr.hochD || 1), pr.vy).normalize();
+    const id = pr.seed || (pr.seed = 1 + Math.random() * 9);
+    if (pr.zuArt === 1) {
+      // Eissplitter: heller Kegel in Flugrichtung, blauer Schein, Glitzern und eine kurze Spur
+      const c = fx3Take(h, 'coneG');
+      _zu3a.set(x - _zu3d.x * 0.32, y - _zu3d.y * 0.32, z - _zu3d.z * 0.32);
+      fx3Cone(c, _zu3a, _zu3d, 0.52, 0.1);
+      fx3Color(c, '#eafcff', 0.95);
+      glow(x, y, z, 0.6, '#5fc8ff', 0.42);
+      const tw = 0.5 + 0.5 * Math.sin(t * 30 + id);
+      funke(x, y + 0.03, z, 0.14 + 0.1 * tw, '#ffffff', 0.9);
+      for (let i = 1; i <= (low ? 2 : 4); i++) {
+        const d = i * 0.2;
+        funke(x - _zu3d.x * d + (zuHash(i, id) - 0.5) * 0.08, y - _zu3d.y * d, z - _zu3d.z * d, 0.1 - i * 0.015, '#bff4ff', 0.75 - i * 0.15);
+      }
+    } else {
+      // Feuerkugel: brodelnde Kugel, Flammen hinterher, Licht
+      const r = 0.17 + 0.02 * (pr.zuSt || 1);
+      if (typeof flmBall === 'function') flmBall(h, x, y, z, r, r, r, 1, id, t, 1.25, 0, 0.7, _zu3d, 0.55, 3.2);
+      glow(x, y, z, 0.95, '#ff6a20', 0.3);
+      if (typeof fire3 === 'function') {
+        for (let i = 1; i <= (low ? 1 : 3); i++) {
+          const d = 0.12 + i * 0.2;
+          const k = 1 - i / 4;
+          fire3(h, x - _zu3d.x * d, y - _zu3d.y * d - 0.16 * k, z - _zu3d.z * d, 0.34 * k, 0.55 * k, t + i * 0.3, id + i, 0.8 * k);
+        }
+      }
+      if (typeof fireLight3 === 'function') fireLight3(x, y, z, 1, 6);
+    }
+    pr.body3 = t;
+  }
+  // kurzes Aufleuchten nach dem Aufprall der Feuerkugeln
+  for (let i = ZU_GLUT3.length - 1; i >= 0; i--) {
+    const e = ZU_GLUT3[i];
+    const a = t - e.t;
+    if (a > 0.35 || a < 0) {
+      ZU_GLUT3.splice(i, 1);
+      continue;
+    }
+    if (typeof fireLight3 === 'function') fireLight3(e.x * U3, 0.7, e.y * U3, 1.5 * (1 - a / 0.35), 7);
+  }
+  // vom Frostturm gebremste Plünderer: Eiskristalle kreisen um den Körper, kalter Schein (kein Ring am Boden)
+  let nm = 0;
+  for (const m of game.monsters) {
+    if (nm >= 24 || m.dead || !m.zuRole || !m.slow || !(m.slow.until > t) || m.slow.mul > 0.85) continue;
+    if (typeof v3InView === 'function' && !v3InView(m.x, m.y, 60)) continue;
+    nm++;
+    const x = m.x * U3;
+    const z = (typeof feetY === 'function' ? feetY(m) : m.y) * U3;
+    const hh = typeof v3HeadHeight === 'function' ? v3HeadHeight(m) : 1.2;
+    const sd = (m.id || 0) % 7;
+    const rest = Math.min(1, (m.slow.until - t) / 0.4);
+    glow(x, hh * 0.5, z, 0.9, '#7fd8ff', 0.14 * rest);
+    for (let i = 0; i < (low ? 2 : 4); i++) {
+      const a = t * 2.4 + i * (Math.PI / 2) + sd;
+      const tw = 0.5 + 0.5 * Math.sin(t * 11 + i * 1.7 + sd);
+      funke(x + Math.cos(a) * 0.36, hh * (0.25 + 0.15 * i) + 0.06 * Math.sin(t * 3 + i), z + Math.sin(a) * 0.36, 0.07 + 0.06 * tw, i % 2 ? '#eafcff' : '#9fe6ff', (0.5 + 0.45 * tw) * rest);
+    }
+  }
+  // Türme im Bild
+  const w = game.world;
+  if (!w || !w.zuProps) return;
+  let nf = 0;
+  for (const L of w.zuProps) {
+    if (!L) continue;
+    for (const pr of L) {
+      if (pr.type !== 'zhturm') continue;
+      let R = pr.zuR3;
+      if (!R || R.roof !== pr.roof) R = pr.zuR3 = Object.assign(zuRoof(pr.roof), { roof: pr.roof });
+      if (!R.ai || R.kap || (typeof v3InView === 'function' && !v3InView(pr.x, pr.y, 90))) continue;
+      const x = pr.x * U3;
+      const z = (pr.y - 0.25 * TILE) * U3;
+      const sd = (pr.x * 0.013 + pr.y * 0.007) % 7;
+      const Hp = zuSpitzeH(R.code);
+      if (R.ai === 1) {
+        // Schein um den Kristall und drei kreisende Funken
+        const p = 0.5 + 0.5 * Math.sin(t * 2.2 + sd);
+        glow(x, Hp, z, 0.75 + 0.15 * p, '#7fd8ff', 0.16 + 0.1 * p);
+        for (let i = 0; i < (low ? 2 : 3); i++) {
+          const a = t * 1.6 + i * 2.094 + sd;
+          const rr = 0.2 + 0.04 * Math.sin(t * 2 + i);
+          const tw = 0.5 + 0.5 * Math.sin(t * 9 + i * 2.1 + sd);
+          funke(x + Math.cos(a) * rr, Hp - 0.1 + 0.16 * Math.sin(t * 1.3 + i * 2), z + Math.sin(a) * rr, 0.06 + 0.07 * tw, '#eafcff', 0.55 + 0.4 * tw);
+        }
+      } else if (R.ai === 2) {
+        // Flammen in der Feuerschale, aufsteigende Funken, warmes Licht
+        const R0 = ZU_FEUER_R[R.st];
+        const yb = Hp - 0.04;
+        if (typeof fire3 === 'function' && nf < 8) {
+          nf++;
+          fire3(h, x, yb, z, R0 * 2.1, R0 * 3.4, t, sd, 0.95);
+          if (!low) fire3(h, x + 0.03, yb, z - 0.02, R0 * 1.4, R0 * 2.4, t + 0.4, sd + 2, 0.8);
+        }
+        glow(x, yb + R0 * 1.2, z, R0 * 5, '#ff7a2a', 0.22);
+        if (typeof flmSpark === 'function') {
+          for (let i = 0; i < (low ? 1 : 3); i++) {
+            const ph = (t * 0.7 + zuHash(i, sd)) % 1;
+            flmSpark(h, x + (zuHash(i, sd + 1) - 0.5) * 0.4 * ph, yb + 0.2 + ph * 1.1, z + (zuHash(i, sd + 2) - 0.5) * 0.4 * ph, 0, 1.2, 0, 0.12, 0.035, i % 2 ? '#ffd36a' : '#fff1c8', 1 - ph);
+          }
+        }
+        if (typeof fireLight3 === 'function') fireLight3(x, yb + 0.5, z, 0.7, 6);
+      } else if (R.ai === 3 && R.st >= 2) {
+        if (R.st === 2) {
+          // Pumpe: Tropfen fallen aus dem Auslauf in den Trog
+          for (let i = 0; i < 3; i++) {
+            const ph = (t * 1.4 + i / 3) % 1;
+            funke(x, 0.69 - 0.4 * ph * ph, z - 0.03 + 0.05 * ph, 0.055, '#bfe4ff', 0.85 - 0.4 * ph);
+          }
+        } else {
+          // Sprühbrunnen: Tropfen in Bögen von der Düse ins Becken
+          const N = low ? 8 : 16;
+          for (let i = 0; i < N; i++) {
+            const a = (i / N) * Math.PI * 2 + t * 0.4 + sd;
+            const ph = (t * 1.1 + zuHash(i, sd)) % 1;
+            const rr = 0.06 + 0.33 * ph;
+            funke(x + Math.cos(a) * rr, 0.97 + 1.0 * ph - 1.67 * ph * ph, z + Math.sin(a) * rr, 0.05 + 0.02 * (1 - ph), i % 3 ? '#cfeaff' : '#ffffff', 0.85 - 0.35 * ph);
+          }
+          glow(x, 1.0, z, 0.5, '#9fd8ff', 0.12);
+        }
+      }
+    }
+  }
+}
+if (typeof FX3_HOOKS !== 'undefined') FX3_HOOKS.push({ parts: [], fn: zuFx3 });
+// Geschosse der Frost- und Feuertürme in 2D (im Bogen, gleiche Höhe wie in 3D)
+function zuGeschoss2(ctx, pr) {
+  const G = zuGeschossH(pr);
+  const x = pr.x;
+  const y = pr.y - G.h;
+  const ang = Math.atan2(pr.vy - G.dh / (pr.hochD || 1), pr.vx);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  if (pr.zuArt === 1) {
+    ctx.globalAlpha = 0.35;
+    dot(ctx, x, y, 9, 9, '#5fc8ff');
+    ctx.globalAlpha = 1;
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    poly(ctx, [[9, 0], [-7, -3], [-11, 0], [-7, 3]], '#bff4ff');
+    poly(ctx, [[9, 0], [-7, -1.2], [-9, 0]], '#ffffff');
+  } else {
+    ctx.globalAlpha = 0.35;
+    dot(ctx, x, y, 13, 13, '#ff6a20');
+    ctx.globalAlpha = 0.9;
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    const f = Math.sin(game.time * 30) * 1.5;
+    poly(ctx, [[5, -5], [-16 - f, -2], [-22 - f, 0], [-16 - f, 2], [5, 5]], '#ff7a2a');
+    ctx.globalAlpha = 1;
+    dot(ctx, 0, 0, 6, 6, '#ff8a3a');
+    dot(ctx, 1, -1, 3.5, 3.5, '#ffe7a0');
+  }
+  ctx.restore();
+}
+if (typeof drawProjectile === 'function') {
+  const _zuProj2 = drawProjectile;
+  // eslint-disable-next-line no-global-assign
+  drawProjectile = function (ctx, pr) {
+    if (!pr || !pr.zuArt) return _zuProj2(ctx, pr);
+    if (typeof V3 !== 'undefined' && V3.on && pr.body3 === game.time) return;
+    zuGeschoss2(ctx, pr);
+  };
+}
+
+// Wirkung beim Host: Pfeil ein Ziel; Frost Schaden und bremsen; Feuer alle in der Fläche (das Ziel voll, die anderen 75 %)
+function zuTurmWirkung(R, m, dmg, code) {
+  const ai = zuTAi(code);
+  const T = zuTDef(code);
+  if (ai === 1) {
+    zuTurmTreffer(R, m, dmg, '#9ff6ff');
+    if (m && !m.dead && m.hp > 0 && typeof setSlow === 'function') setSlow(m, 1 - T.slow, T.slowDur);
+    return;
+  }
+  if (ai === 2) {
+    const r = T.flaeche * TILE;
+    const x = m.x;
+    const y = m.y;
+    for (const mm of [...R.mons]) {
+      if (mm.dead || mm.hp <= 0) continue;
+      if (mm === m) zuTurmTreffer(R, mm, dmg, '#ff8a4a');
+      else if (hyp(mm.x - x, mm.y - y) <= r + (mm.r || 0)) zuTurmTreffer(R, mm, Math.max(1, Math.round(dmg * 0.75)), '#ff8a4a');
+    }
+    return;
+  }
+  zuTurmTreffer(R, m, dmg);
+}
 // Schaden eines Turmpfeils: ohne Wut auf den Spieler (kein damageMonster); die Beute bekommt der Besitzer (netTag)
-function zuTurmTreffer(R, m, dmg) {
+function zuTurmTreffer(R, m, dmg, farbe) {
   if (!m || m.dead || m.hp <= 0 || m.zuR !== R.id || net.mode === 'client') return;
   const o = R.lokal ? game.player : net.players.get(R.pid);
   if (o && o.name && typeof netTag === 'function') netTag(m, o.name);
@@ -2243,16 +3166,17 @@ function zuTurmTreffer(R, m, dmg) {
     const y = typeof feetY === 'function' && typeof figureHeight === 'function' ? feetY(m) - figureHeight(m) * 0.85 : m.y - 40;
     addText(m.x, y, String(dmg), 'dmg');
   }
-  if (typeof vfxImpact === 'function') vfxImpact(m, false, '#c9a36a');
+  if (typeof vfxImpact === 'function') vfxImpact(m, false, farbe || '#c9a36a');
   if (m.hp <= 0 && typeof killMonster === 'function') killMonster(m);
 }
-// Pfeile der Türme beim Mitspieler (nur zum Ansehen)
+// Geschosse der Türme beim Mitspieler (nur zum Ansehen)
 function zuSchuesse(d) {
   if (!Array.isArray(d.f)) return;
   for (const e of d.f.slice(0, 16)) {
     if (!Array.isArray(e) || !e.slice(0, 3).every(Number.isFinite)) continue;
     const m = game.monsters.find((mm) => mm.id === e[2] && !mm.dead);
-    if (m) zuPfeil(e[0], e[1], m, e[3] | 0, null);
+    // seit 16.53 steht die Art mit im Code (e[3]); alte Meldungen (1–5) sind Pfeile
+    if (m) zuSchuss(e[0], e[1], m, zuTGueltig(e[3]) ? e[3] : 1, null);
   }
 }
 function zuHostEnde(R, win, why) {
@@ -2425,7 +3349,7 @@ function zuHostTick() {
       W.hp -= zuSchlag(m);
       R.hp.add(W.x + ',' + W.y);
       if (R.lokal) {
-        const holz = W.turm ? W.st === 1 : R.ms === 1;
+        const holz = W.turm ? W.st === 1 && (W.ai === 0 || W.ai === 3) : R.ms === 1;
         if (typeof particles === 'function') particles(wx, wy - 6, { count: 7, color: holz ? ['#a07850', '#7b5a3a', '#d8c8a0'] : ['#a39d90', '#c3bdb0', '#7f796d'], angle: -Math.PI / 2, spread: 2.6, speed: [20, 60], life: [0.3, 0.7], size: [1.4, 2.8], drag: 2, jitter: 10 });
         if (typeof anTon === 'function' && now - R.tonAt > 0.35 && hyp(game.player.x - wx, game.player.y - wy) < 14 * TILE) {
           R.tonAt = now;
@@ -2760,7 +3684,8 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
             : zeile('Nächster Überfall', 'die Leiste beginnt beim ersten Heimkommen')) +
           zeile('Nächste Welle', Z.welle || 1) + zeile('Abgewehrt', Z.siege || 0) +
           zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) +
-          zeile('Türme', (Z.turm || []).length ? zhEsc(Z.turm.map((e) => ZU.turm.stufen[e[2] - 1].name).join(', ')) : 'noch keine (Bauen-Modus, „Turm“)') +
+          zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen-Modus, „Turm“: Pfeil, Frost, Feuer)') +
+          zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen-Modus, „Wasser“)') +
           zeile('Haus', Number.isInteger(Z.hausHp) ? (Z.hausHp <= 0 ? 'zerstört – reparieren!' : `${Z.hausHp} %`) : '100 %') +
           (SD.summe ? zeile('Schaden', `${zhEsc(zuSchadenText(SD))} · Reparieren ${zhGold(SD.summe)} Gold`) : '') + '</section>';
         const i = html.indexOf('<section class="zh-karte">', 30);

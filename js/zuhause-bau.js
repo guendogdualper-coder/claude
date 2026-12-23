@@ -6,10 +6,11 @@
 // --- Neue Saaten, Zutaten und Gartenrezepte ----------------------------------------------------------------------------
 if (typeof ZH !== 'undefined' && ZH.saat) {
   for (const c of [
-    { id: 'erdbeeren', name: 'Erdbeeren', ernte: 'erdbeere', n: 4, min: 45, kauf: 80, gxp: 5, gs: 2 },
-    { id: 'tomaten', name: 'Tomaten', ernte: 'tomate', n: 4, min: 75, kauf: 50, gxp: 7, gs: 3 },
-    { id: 'mais', name: 'Mais', ernte: 'mais', n: 3, min: 150, kauf: 60, gxp: 9, gs: 5 },
-    { id: 'sonnenblumen', name: 'Sonnenblumen', ernte: 'sonnenkerne', n: 3, min: 200, kauf: 90, gxp: 11, gs: 7 }
+    // seit 16.53 Minuten statt Stunden (dafür gießen), weniger Garten-Erfahrung je Ernte
+    { id: 'erdbeeren', name: 'Erdbeeren', ernte: 'erdbeere', n: 4, min: 5, kauf: 80, gxp: 2, gs: 2 },
+    { id: 'tomaten', name: 'Tomaten', ernte: 'tomate', n: 4, min: 6, kauf: 50, gxp: 2, gs: 3 },
+    { id: 'mais', name: 'Mais', ernte: 'mais', n: 3, min: 10, kauf: 60, gxp: 3, gs: 5 },
+    { id: 'sonnenblumen', name: 'Sonnenblumen', ernte: 'sonnenkerne', n: 3, min: 15, kauf: 90, gxp: 5, gs: 7 }
   ]) {
     if (ZH.saatBy[c.id]) continue;
     ZH.saat.push(c);
@@ -401,11 +402,13 @@ function zbSchild3(A, cid) {
 }
 if (typeof zhPflanzeBuild3 === 'function') {
   // eslint-disable-next-line no-global-assign
-  zhPflanzeBuild3 = function (b, cid, st) {
+  // seit 16.53 mit nasser (dunkel, Pfützen) oder trockener Erde (hell, Risse), zhErde3
+  zhPflanzeBuild3 = function (b, cid, st, nass) {
     const A = adder(b, null);
     const rig = rigOf([[[0, 0, 0], -1]]);
+    const erde = typeof zhErde3 === 'function' ? zhErde3(A, nass) : '#3a2618';
     for (const x of [-0.92, 0, 0.92]) {
-      A(sphere3(1, 8, 5), '#3a2618', { bone: 0, p: [x, 0, 0], s: [0.2, 0.05, 0.13] });
+      A(sphere3(1, 8, 5), erde, { bone: 0, p: [x, 0, 0], s: [0.2, 0.05, 0.13] });
       if (st === 0) continue;
       if (st === 1) {
         // Keimling in der Farbe des Laubs
@@ -603,11 +606,20 @@ function zbSchild2(ctx, cid) {
 }
 if (typeof zhPflanzeArt === 'function') {
   // eslint-disable-next-line no-global-assign
-  zhPflanzeArt = function (cid, st) {
+  // seit 16.53 mit Erde nass (n, dunkel mit Glanz) oder trocken (t, hell mit Rissen)
+  zhPflanzeArt = function (cid, st, nass) {
+    const E = nass === 'n' ? ['#2e1c10', '#3c2616'] : nass === 't' ? ['#9a7a54', '#b08e64'] : ['#5a3c26', '#6a4a30'];
     return (ctx) => {
       for (const x of [-30, 0, 30]) {
-        oval(ctx, x, 0, 8, 2.6, '#5a3c26');
-        oval(ctx, x, -0.8, 6, 1.6, '#6a4a30');
+        oval(ctx, x, 0, 8, 2.6, E[0]);
+        oval(ctx, x, -0.8, 6, 1.6, E[1]);
+        if (nass === 'n') {
+          oval(ctx, x - 2.6, -1.3, 2.4, 0.6, 'rgba(205,228,255,0.5)');
+          oval(ctx, x + 15, 0.8, 4.5, 1.1, 'rgba(32,20,10,0.55)');
+        } else if (nass === 't') {
+          box(ctx, x - 5, -0.9, 3.2, 0.5, 0.2, '#6e5032');
+          box(ctx, x + 1.2, -1.5, 3.6, 0.5, 0.2, '#6e5032');
+        }
         if (st === 0) continue;
         if (st === 1) {
           const g = (ZB_FARBE[cid] || [0, '#5aa83a'])[1];
@@ -1289,5 +1301,101 @@ if (typeof zhHud === 'function') {
       zh.placeAt = now;
       zhHudPlace(zh.el);
     }
+  };
+}
+
+// --- Schilder über den Beeten (seit 16.53, Teil 9): was wächst und wie lange noch, „Gießen!“ oder „Reif!“ -------------
+// Kleine Schilder (HTML) über jedem bepflanzten Beet im eigenen Tal und zu Besuch; Lage jedes Bild (nach render), Text
+// nur bei Änderung. Nicht im Bauen-Modus und nicht beim Laden einer Karte. Sie liegen über der Welt und unter allen
+// Fenstern und Anzeigen (vor #hud im Dokument).
+const ZB_SCHILD = { el: null, k: [] };
+function zbSchildCss() {
+  if (zbSchildCss.da) return;
+  zbSchildCss.da = true;
+  const st = document.createElement('style');
+  st.textContent = '#zbSchilder{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}' +
+    '#zbSchilder .zb-sl{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:11px;line-height:1.15;color:#f6eed6;' +
+    'background:rgba(22,18,10,.74);border:1px solid rgba(232,210,150,.38);border-radius:7px;padding:2px 6px 3px;text-align:center;' +
+    'text-shadow:0 1px 1px rgba(0,0,0,.6);will-change:transform}' +
+    '#zbSchilder .zb-sl s{display:block;height:3px;margin-top:2px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none}' +
+    '#zbSchilder .zb-sl s i{display:block;height:100%;background:linear-gradient(90deg,#7ed0ff,#3f9de8)}' +
+    '#zbSchilder .zb-sl.zb-tr{color:#ffd9a0;border-color:rgba(255,170,90,.7);background:rgba(64,30,8,.8)}' +
+    '#zbSchilder .zb-sl.zb-tr s i{background:#a08a70}' +
+    '#zbSchilder .zb-sl.zb-reif{color:#e2ffbe;border-color:rgba(150,230,110,.7);background:rgba(20,46,12,.8)}';
+  document.head.appendChild(st);
+}
+function zbSchilder() {
+  const p = game.player;
+  const s = p && game.running && !p.dead ? zhSlotAt(p.x, p.y) : -1;
+  const B = s >= 0 && typeof zhBesuchHier === 'function' ? zhBesuchHier(p, s) : null;
+  const own = s >= 0 && !B && zhSlotOf(p.name) === s;
+  const beet = own ? zhState(p).beet : B && B.dat ? B.dat.beet : null;
+  const plus = own ? zhState(p).plus || 0 : B && B.dat ? B.dat.plus || 0 : 0;
+  const aus = !beet || !ZH.beete || ZHB.an || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on);
+  if (aus) {
+    if (ZB_SCHILD.el && !ZB_SCHILD.el.hidden) ZB_SCHILD.el.hidden = true;
+    return;
+  }
+  if (!ZB_SCHILD.el) {
+    zbSchildCss();
+    ZB_SCHILD.el = document.createElement('div');
+    ZB_SCHILD.el.id = 'zbSchilder';
+    // über der Welt, unter der Oberfläche (#hud und alles danach): gleiche Ebene, Reihenfolge im Dokument
+    const hud = document.getElementById('hud');
+    if (hud && hud.parentNode) hud.parentNode.insertBefore(ZB_SCHILD.el, hud);
+    else document.body.appendChild(ZB_SCHILD.el);
+  }
+  const box0 = ZB_SCHILD.el;
+  if (box0.hidden) box0.hidden = false;
+  const now = Date.now();
+  const W = innerWidth;
+  const H = innerHeight;
+  const v3 = typeof V3 !== 'undefined' && V3.on;
+  for (let i = 0; i < ZH.beete.n; i++) {
+    let el = ZB_SCHILD.k[i];
+    const b = beet[i];
+    const da = b && ZH.saatBy[b.c] && zhBeetDa(i, plus) && !(game.world && game.world.zhVersteckt === 'b' + i);
+    if (!da) {
+      if (el && el.style.display !== 'none') el.style.display = 'none';
+      continue;
+    }
+    const L = zhBeetAt(s, i);
+    const q = v3 ? zbBildschirm(L.x, L.y, 0.95) : zbBildschirm(L.x, L.y - 26, 0);
+    if (!q || !Number.isFinite(q.x) || q.x < -80 || q.x > W + 80 || q.y < -40 || q.y > H + 40) {
+      if (el && el.style.display !== 'none') el.style.display = 'none';
+      continue;
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'zb-sl';
+      el.innerHTML = '<span></span><s><i></i></s>';
+      box0.appendChild(el);
+      ZB_SCHILD.k[i] = el;
+    }
+    if (el.style.display === 'none') el.style.display = '';
+    const S = zhBeetStand(b, now);
+    const t = S.reif ? `${S.c.name} · Reif!` : S.trocken ? `${S.c.name} · Gießen!` : `${S.c.name} ${zhUhr(S.rest)}`;
+    const cls = 'zb-sl' + (S.reif ? ' zb-reif' : S.trocken ? ' zb-tr' : '');
+    if (el.__t !== t) {
+      el.__t = t;
+      el.firstChild.textContent = t;
+    }
+    if (el.className !== cls) el.className = cls;
+    const w = S.reif ? '100%' : (S.k * 100).toFixed(1) + '%';
+    if (el.__w !== w) {
+      el.__w = w;
+      el.lastChild.firstChild.style.width = w;
+      el.lastChild.style.display = S.reif ? 'none' : '';
+    }
+    el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%)`;
+  }
+}
+if (typeof render === 'function') {
+  const _zbRender = render;
+  // eslint-disable-next-line no-global-assign
+  render = function () {
+    const r = _zbRender.apply(this, arguments);
+    try { zbSchilder(); } catch (err) { /* ohne Schilder */ }
+    return r;
   };
 }

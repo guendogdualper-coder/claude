@@ -5,6 +5,8 @@ Angelteich, Besuch von Freunden“. Weil die Idee groß ist, kommt sie in Teilen
 veröffentlicht. Teil 5 baut das Zuhause weiter aus: selbst einrichten, Wohnstufe mit „Ausgeruht“ und Gartenstufe.
 Teil 6 bringt den Bauen-Modus (Stücke frei stellen), mehr Beete, neue Saaten und klar erkennbare Pflanzen.
 Teil 7 bringt Mauern und Tore und Überfälle in Wellen, die mit jeder Welle stärker werden.
+Teil 8 bringt Wachtürme, stärkere Mauern und Schaden, der bis zur Reparatur bleibt. Teil 9 macht daraus ein kleines
+Verteidigungsspiel mit Frost- und Feuertürmen und Mauern bis Metall, dazu einen Garten, den man gießen muss.
 
 Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), dazu das Gewässer „Hausteich“ in `js/angeln.js`.
 
@@ -279,6 +281,48 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Spielerstufe (zerstört auf Stufe 10 etwa 400 Gold, auf Stufe 80 etwa 2.800). Wer ein beschädigtes Stück abreißt,
   bekommt weniger zurück.
 
+## Teil 9 (16.53): Frost- und Feuertürme, Mauern bis Metall, Gießen und Wasserspender
+
+- **Drei Turmarten:** Im Werkzeug „Turm“ wählt man oben die Art: **Pfeil** (wie bisher), **Frost** und **Feuer**.
+  Frosttürme schießen Eissplitter, machen wenig Schaden, bremsen das Ziel aber deutlich (gebremste Plünderer
+  glitzern blau, Eiskristalle kreisen um sie) und suchen sich bevorzugt Plünderer, die noch nicht gebremst sind.
+  Feuertürme werfen Feuerkugeln im Bogen: Das Ziel bekommt den vollen Schaden, alle im Umkreis drei Viertel davon.
+  Jede Art hat fünf Stufen; verbessert wird wie bisher (Turm antippen, „Verbessern“).
+
+  | Stufe | Frost | Preis | ab Wohnstufe | bremst | Feuer | Preis | ab Wohnstufe | Umkreis |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | Reifturm | 3.000 | 2 | 35 % für 2 s | Glutturm | 4.000 | 3 | 1,2 Kacheln |
+  | 2 | Frostturm | 7.000 | 2 | 42 % für 2,2 s | Feuerturm | 9.000 | 3 | 1,35 |
+  | 3 | Eisturm | 16.000 | 3 | 50 % für 2,5 s | Flammenturm | 20.000 | 4 | 1,5 |
+  | 4 | Gletscherturm | 34.000 | 4 | 56 % für 2,8 s | Glutbastion | 42.000 | 5 | 1,65 |
+  | 5 | Frostzitadelle | 70.000 | 5 | 62 % für 3 s | Feuerzitadelle | 85.000 | 6 | 1,8 |
+
+  Wie viele Türme (alle Arten zusammen) man stellen darf, hängt von der Wohnstufe ab: 2, 3, 4, 6, 8 und 10.
+  Der gewählte Turm zeigt seine Reichweite als leicht getönte Kacheln im Bauraster.
+- **Mauern bis Metall:** Nach der Zitadellenmauer kommen drei Stufen, die man sich mit abgewehrten Überfällen
+  erspielt (ab Wohnstufe 6): **Eisenmauer** (nach 8 abgewehrten Überfällen, Ausbau 180.000 Gold), **Stahlmauer**
+  (nach 15, 320.000 Gold) und **Seelensteinmauer** (nach 25, 500.000 Gold) mit leuchtenden Kristallen. Der Knopf zeigt,
+  wie weit man ist („nach 8 abgewehrten Überfällen (5/8)“). Tore bekommen eiserne und stählerne Torflügel.
+- **Gießen:** Saaten wachsen jetzt in Minuten statt Stunden – Kräuter 2, Möhren 3, Zwiebeln 4, Erdbeeren 5,
+  Tomaten 6, Kartoffeln 8, Mais 10, Sonnenbeeren 12, Sonnenblumen 15, Kürbisse 20 Minuten (mit der Gartenstufe bis
+  30 % schneller). Dafür wächst ein Beet nur, solange die Erde nass ist: Frisch gesät ist es trocken. „Gießen“ am Beet
+  (Anzeige oben links, dort auch „Alle gießen“) oder im Reiter hält 6 Minuten. Nasse Erde ist dunkel mit Pfützen,
+  trockene hell und rissig. Wird ein Beet trocken, kommt einmal eine Meldung.
+- **Wasserspender:** Neues Werkzeug „Wasser“ im Bauen-Modus: **Regentonne** (2.000 Gold, gießt 3,5 Kacheln weit),
+  **Wasserspender** (Pumpe mit Trog, 8.000 Gold, ab Wohnstufe 2, 5 Kacheln) und **Sprühbrunnen** (25.000 Gold, ab
+  Wohnstufe 4, 7 Kacheln). Er gießt alle Beete, deren Mitte in seiner Reichweite liegt – auch, wenn man nicht spielt.
+  Wie viele: 1, 2, 2, 3, 3 und 4 nach Wohnstufe. Plünderer können ihn einschlagen; dann gießt er erst nach der
+  Reparatur wieder. Mauern laufen an Türme heran, nicht an Wasserspender.
+- **Schilder über den Beeten:** Über jedem bepflanzten Beet steht, was wächst und wie lange noch („Möhren 2:15“) mit
+  einem kleinen Balken, „Gießen!“ (orange), wenn es trocken ist, und „Reif!“ (grün). Auch Gäste sehen die Schilder.
+- **Mehr Felder:** Bis zu 20 Beete. Die acht neuen baut man wie die Beete 9–12 mit Gold; die Reihenfolge richtet sich
+  nach der Gartenstufe (Beet 10 ab Stufe 3 für 5.000 Gold … Beete 19 und 20 ab Stufe 10 für 125.000 und
+  150.000 Gold). Wer schon Beete gebaut hat, behält sie.
+- **Garten-Erfahrung:** Weil alles viel schneller wächst, gibt eine Ernte weniger Garten-Erfahrung (Kräuter und
+  Möhren 1, Zwiebeln, Erdbeeren und Tomaten 2, Kartoffeln und Mais 3, Sonnenbeeren 4, Sonnenblumen 5, Kürbisse 6).
+  Beim Dranbleiben steigt die Gartenstufe trotzdem schneller als vorher. Saatgut kostet weiter mehr, als die Ernte
+  beim Händler bringt; erst mit hoher Gartenstufe bleibt ein wenig übrig – der Garten ist für die Küche da.
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
@@ -491,7 +535,34 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Schaden; Nahbilder aller Turmstufen heil, beschädigt und als Ruine, der Mauerstufen 3–5 und des Hauses bei 100, 60,
   30 und 0 %.
 
-## Die acht Teile
+### Technik Teil 9
+
+- **Turmarten:** `ZU.arten` (pfeil, frost, feuer, wasser), je mit `stufen`. Im Spielstand steht die Art in der Stufe:
+  Code = Art × 10 + Stufe (Pfeil 1–5 wie bisher, Frost 11–15, Feuer 21–25, Wasser 31–33). Hilfen `zuTAi`, `zuTSt`,
+  `zuTDef`, `zuTCode`, `zuIstWasser`, `zuTGueltig`; `zuTurmPruefen` zählt Türme und Wasserspender getrennt
+  (`ZU.turm.max`, `ZU.wasserMax`). Kennung des Props `zhturm`: `w<Code>[d|x]`, `zuRoof` liest sie.
+- **Schießen:** `zuTuermeSchiessen` (Frost wählt ungebremste Ziele zuerst) → `zuSchuss`: Pfeile wie bisher, sonst ein
+  Geschoss mit `style` `zufrost`/`zufeuer` (Höhe `zuH0`, Bogen `zuBogen`), Treffer über `onRemoteHit` →
+  `zuTreffBild` (Teilchen, Splitter, Rauch, Licht) und `zuTurmWirkung` (Frost: `setSlow`, Feuer: Fläche). Bild der
+  Geschosse in 3D im Haken `zuFx3` (setzt `pr.body3`), in 2D über eine Hülle um `drawProjectile` (`zuGeschoss2`).
+  Gebremste Plünderer (`m.slow`) bekommen in `zuFx3` kreisende Eiskristalle. Mitspieler bekommen den Code mit `zuf`.
+- **Modelle:** 3D `zuFrost3`, `zuFeuer3`, `zuWasser3` (Regentonne, Pumpe mit Trog, Sprühbrunnen; je mit Ruine),
+  2D `zuFrost2`, `zuFeuer2`, `zuWasser2`; Flammen, Glühen und Wasser der Turmköpfe bewegt `zuFx3`.
+- **Mauern 6–8:** `ZU.stufen` mit `sieg` (abgewehrte Überfälle, `Z.siege`); `zuStein3`/`zuTor3` und `zuWand2`/`zuTor2`
+  mit Eisenbändern, Nieten, Stahlkappen und leuchtenden Rissen bzw. Kristallen.
+- **Gießen** (`js/zuhause.js`): Beet `{ c, t, g, u, w, gz, d }` – `g` gewachsen bis `u` (ms), `w` nass bis (ms), `gz`
+  ein Wasserspender gießt. `zhGewachsen`, `zhBeetFalten`, `zhBeetStand` (dazu `nass`, `trocken`, `wRest`),
+  `zhGiessen`, `zhAllesGiessen`, `zhGiessBild`. `zhBeetPruefen` setzt alte Beete auf gegossen. `zhGartenTick` gleicht
+  jede Sekunde mit `zuGiessBeete(s, Z)` (Abstand Spendermitte–Beetmitte höchstens `giess`) ab und faltet vorher das
+  Gewachsene; trockene Beete melden sich einmal (`b.tm`). Pflanzen-Kennung `c:Stufe[:n|:t]` für nasse/trockene Erde
+  (`zhErde3`, `zhPflanzeArt`). Gäste bekommen je Beet die Sekunden Wasser (`-1`: Wasserspender) als vierten Wert.
+- **Schilder** (`js/zuhause-bau.js`): `zbSchilder` nach jedem `render` (Hülle), HTML vor `#hud` im Dokument (über der
+  Welt, unter allen Anzeigen), Lage über `zbBildschirm`, Text nur bei Änderung.
+- **Beete 13–20:** `ZH.beete.n` 20, `extra` und `kauf` (nach Gartenstufe sortiert), `zhLagePruefen` bis `b19`.
+- **Prüfung im Spiel** (3D und 2D): alle Turmarten und Stufen, Mauern 6–8, Welle mit gebremsten Plünderern und
+  Flächentreffern; Garten mit 20 Beeten, trocken/nass/Wasserspender, Gießen am Beet und im Reiter, Schilder, Reiter.
+
+## Die neun Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -503,3 +574,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 6 | Bauen-Modus (Beete, Kübel und Schmuck frei stellen), Beete 9–12, vier neue Saaten und Rezepte, Pflanzen klar erkennbar, fünf Schmuckplätze | 16.50 |
 | 7 | Mauern und Tore bauen, Überfall-Leiste mit Uhrzeit, Wellen von Plünderern, die mit jeder Welle stärker werden | 16.51 |
 | 8 | Wachtürme (5 Stufen), Bollwerk und Zitadellenmauer, größere Wellen, Haus mit Leben, Schaden bleibt bis zur Reparatur | 16.52 |
+| 9 | Frost- und Feuertürme, Eisen-, Stahl- und Seelensteinmauer, Gießen, Wasserspender, Schilder über den Beeten, 20 Beete, Wachstum in Minuten | 16.53 |
