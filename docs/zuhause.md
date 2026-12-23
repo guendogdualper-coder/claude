@@ -315,6 +315,7 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Reparatur wieder. Mauern laufen an Türme heran, nicht an Wasserspender.
 - **Schilder über den Beeten:** Über jedem bepflanzten Beet steht, was wächst und wie lange noch („Möhren 2:15“) mit
   einem kleinen Balken, „Gießen!“ (orange), wenn es trocken ist, und „Reif!“ (grün). Auch Gäste sehen die Schilder.
+  Während eines Überfalls sind sie ausgeblendet (seit 16.53.2), damit sie die Plünderer nicht verdecken.
 - **Mehr Felder:** Bis zu 20 Beete. Die acht neuen baut man wie die Beete 9–12 mit Gold (Standardplätze: eine dritte
   Reihe östlich des Gartens und je eine Reihe im Norden und Süden; seit 16.53.1 nicht mehr am Westrand des Tals, wo
   Plünderer ankommen). Die Reihenfolge richtet sich nach der Gartenstufe (Beet 10 ab Stufe 3 für 5.000 Gold …
@@ -558,7 +559,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Gewachsene; trockene Beete melden sich einmal (`b.tm`). Pflanzen-Kennung `c:Stufe[:n|:t]` für nasse/trockene Erde
   (`zhErde3`, `zhPflanzeArt`). Gäste bekommen je Beet die Sekunden Wasser (`-1`: Wasserspender) als vierten Wert.
 - **Schilder** (`js/zuhause-bau.js`): `zbSchilder` nach jedem `render` (Hülle), HTML vor `#hud` im Dokument (über der
-  Welt, unter allen Anzeigen), Lage über `zbBildschirm`, Text nur bei Änderung.
+  Welt, unter allen Anzeigen), Lage über `zbBildschirm`, Text nur bei Änderung. Aus, solange im Tal ein Überfall läuft
+  (`ZUL.s` gleich dem Tal und `ZUL.ph === 'lauf'`, 16.53.2); nach `zuEnde` (`ZUL = null`) sofort wieder da.
 - **Beete 13–20:** `ZH.beete.n` 20, `extra` und `kauf` (nach Gartenstufe sortiert), `zhLagePruefen` bis `b19`. Die
   Standardplätze halten Abstand zu den Anlaufpunkten von `zuSpawnPunkte` (16.53.1: Beete 13–16 bei `x = -7` statt am
   Westrand `x = -22`).

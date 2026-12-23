@@ -1331,7 +1331,9 @@ function zbSchilder() {
   const own = s >= 0 && !B && zhSlotOf(p.name) === s;
   const beet = own ? zhState(p).beet : B && B.dat ? B.dat.beet : null;
   const plus = own ? zhState(p).plus || 0 : B && B.dat ? B.dat.plus || 0 : 0;
-  const aus = !beet || !ZH.beete || ZHB.an || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on);
+  // während eines Überfalls im Tal aus (16.53.2): die Schilder liegen über der Welt und verdeckten die Plünderer
+  const kampf = typeof ZUL !== 'undefined' && ZUL && ZUL.s === s && ZUL.ph === 'lauf';
+  const aus = !beet || !ZH.beete || ZHB.an || kampf || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on);
   if (aus) {
     if (ZB_SCHILD.el && !ZB_SCHILD.el.hidden) ZB_SCHILD.el.hidden = true;
     return;
