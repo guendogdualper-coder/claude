@@ -8263,4 +8263,11 @@
 "Sonnenlöwenjunges": "Sun Lion Cub",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Already roars like a grown-up – most of the time, anyway. A gift from the four camps.",
 "Lager verbündet": "Camps allied",
+"Nach Hause reisen": "Travel home",
+"Zuhause verlassen": "Leave home",
+"Zu dir nach Hause einladen": "Invite to your home",
+"ist gerade nicht in deinem Kanal.": "is not in your channel right now.",
+"ist weder in deiner Gruppe noch in deiner Freundesliste.": "is neither in your party nor on your friends list.",
+"ist nicht mehr im Kanal.": "is no longer in the channel.",
+"Freunde lädst du in der Freundesliste ein (Taste G → Freunde → Einladen), auch ohne Gruppe.": "You can invite friends from your friends list (key G → Friends → Invite), even without a party.",
 };

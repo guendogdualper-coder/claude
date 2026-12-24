@@ -358,7 +358,7 @@ function zhLeave() {
 }
 
 // --- Anzeige im Tal (oben links unter der Figur): Name und „Verlassen“ -------------------------------------------------
-const zh = { el: null, key: '', portalT: 0, placeAt: 0, css: false, besuch: null, gaeste: new Map(), einl: new Map(), einlAt: 0 };
+const zh = { el: null, key: '', portalT: 0, placeAt: 0, css: false, besuch: null, gaeste: new Map(), einl: new Map(), einlAt: 0, freundAt: new Map() };
 function zhCss() {
   if (zh.css) return;
   zh.css = true;
@@ -477,6 +477,7 @@ function zhHud() {
 // Viermal je Sekunde: Tor im Süden, Hinweis ab Stufe 10, Anzeige
 function zhTick() {
   const p = game.player;
+  zhKartenKnopf();
   if (!p || !game.running || (typeof WAECHTER !== 'undefined' && WAECHTER)) {
     if (zh.el && !zh.el.hidden) zh.el.hidden = true;
     return;
@@ -522,6 +523,74 @@ function zhNahe(p, s, B, lim) {
   return best;
 }
 setInterval(() => { try { zhTick(); } catch (err) { /* nächster Takt */ } }, 250);
+
+// --- Knopf an der kleinen Karte (seit 16.55) ---------------------------------------------------------------------------
+// Ein Haus unten rechts an der Karte (am Handy und am PC): Antippen reist nach Hause, im Tal (eigenes oder zu Besuch)
+// geht es damit wieder hinaus, genau dorthin, wo man losging. Ab ZH.minLevel; was gerade nicht geht (Kampf, Arena …),
+// steht wie beim Reiter „Zuhause“ im Chat (zhBlock).
+const ZH_KNOPF_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.6L12 4l9 7.6" fill="none" stroke="#ffe6a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '<path d="M5.6 10.4V20h12.8v-9.6" fill="#c9a35a" stroke="#ffe6a8" stroke-width="1.6" stroke-linejoin="round"/><rect x="10" y="13.6" width="4" height="6.4" rx="0.8" fill="#4a2e14"/>' +
+  '<path class="zh-raus" d="M15.5 6.2l3.8 0M17.4 4.3v3.8" stroke="#bff0a0" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function zhKartenKnopf() {
+  const p = game.player;
+  const host = document.querySelector('#hud .hud-map');
+  let el = document.getElementById('zhMapBtn');
+  const zeigen = !!(host && p && game.running && p.level >= ZH.minLevel && !(typeof WAECHTER !== 'undefined' && WAECHTER));
+  if (!el) {
+    if (!zeigen) return;
+    const st = document.createElement('style');
+    st.textContent =
+      '#zhMapBtn{position:absolute;right:auto;bottom:auto;left:0;top:0;z-index:3;width:32px;height:32px;padding:0;display:flex;align-items:center;' +
+      'justify-content:center;border-radius:50%;border:0;cursor:var(--zeiger-hand,pointer);pointer-events:auto;' +
+      'background:radial-gradient(circle at 50% 35%,#4c3a1c,#1c140a);box-shadow:0 0 0 1.5px #120c08,0 0 0 3px #c9a35a,0 0 0 4.5px #120c08,0 3px 8px rgba(0,0,0,.6)}' +
+      '#zhMapBtn[hidden]{display:none}#zhMapBtn svg{width:21px;height:21px;display:block}#zhMapBtn .zh-raus{display:none}' +
+      '#zhMapBtn:hover{filter:brightness(1.15)}#zhMapBtn:active{transform:scale(.92)}' +
+      '#zhMapBtn.drin{background:radial-gradient(circle at 50% 35%,#36502a,#142010)}' +
+      '#hud.touch #zhMapBtn{width:28px;height:28px}#hud.touch #zhMapBtn svg{width:18px;height:18px}';
+    document.head.appendChild(st);
+    el = document.createElement('button');
+    el.type = 'button';
+    el.id = 'zhMapBtn';
+    el.innerHTML = ZH_KNOPF_SVG;
+    // die Karte selbst klappt sonst ihre Angaben auf (oberflaeche.js) oder öffnet die große Karte
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+      const q = game.player;
+      if (!q) return;
+      if (zhSlotAt(q.x, q.y) >= 0) zhLeave();
+      else zhEnter();
+      zh.knopf = '';
+      zhKartenKnopf();
+    });
+    for (const t of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true });
+  }
+  if (host && el.parentElement !== host) host.appendChild(el);
+  if (el.hidden !== !zeigen) el.hidden = !zeigen;
+  if (!zeigen) return;
+  // auf den Rand der runden Karte unten rechts (etwa 4 Uhr), damit weder Gebietsname noch Uhr und Ping verdeckt werden;
+  // aus der Lage der Karte im Kasten (offset*: ohne die Skalierung aus „HUD anpassen“), am Handy wie am PC
+  const m = document.getElementById('minimap');
+  if (m && m.offsetWidth) {
+    const r = m.offsetWidth / 2;
+    const bw = el.offsetWidth || 28;
+    const pos = Math.round(m.offsetLeft + r + r * 0.8 - bw / 2) + ',' + Math.round(m.offsetTop + r + r * 0.6 - bw / 2);
+    if (el.dataset.pos !== pos) {
+      el.dataset.pos = pos;
+      const [x, y] = pos.split(',');
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    }
+  }
+  const drin = zhSlotAt(p.x, p.y) >= 0;
+  const key = drin ? 'raus' : 'heim';
+  if (zh.knopf === key) return;
+  zh.knopf = key;
+  el.classList.toggle('drin', drin);
+  const t = drin ? 'Zuhause verlassen' : 'Nach Hause reisen';
+  el.title = t;
+  el.setAttribute('aria-label', t);
+}
 
 // --- Reiter „Zuhause“ im Charakterfenster ------------------------------------------------------------------------------
 function zhEsc(t) {
@@ -1757,6 +1826,10 @@ function zhGruppeOnline() {
   return out;
 }
 const zhInGruppe = (name) => typeof inMyParty === 'function' && inMyParty(name);
+// seit 16.55 dürfen auch Freunde zu Besuch kommen (Einladung aus der Freundesliste, zhFreundEinladen): Gast und Gastgeber
+// prüfen jeweils die eigene Gruppe oder die eigene Freundesliste
+const zhIstFreund = (name) => typeof isFriend === 'function' && !!game.player && isFriend(name);
+const zhDarf = (name) => zhInGruppe(name) || zhIstFreund(name);
 // Zu Besuch in diesem Tal? (zh.besuch, sonst null)
 function zhBesuchHier(p, s) {
   const B = zh.besuch;
@@ -1834,6 +1907,46 @@ function zhEinladen() {
   zhMsg(`Zuhause · Einladung an ${mit.map((m) => m.name).join(', ')} geschickt.`, 'level');
   return true;
 }
+// Freunde im Kanal (seit 16.55, ohne einen selbst)
+function zhFreundeOnline() {
+  const p = game.player;
+  if (!p || !Array.isArray(p.friends) || typeof netOnline !== 'function' || !netOnline() || typeof onlinePlayer !== 'function') return [];
+  const out = [];
+  for (const f of p.friends) {
+    const on = f && f.n !== p.name ? onlinePlayer(f.n) : null;
+    if (on) out.push({ name: f.n, pid: on.pid, rp: on.rp });
+  }
+  return out;
+}
+// Einen Freund einladen (seit 16.55, Knopf „Einladen“ in der Freundesliste): wie „Gruppe einladen“, nur für diesen einen
+// Freund und ohne gemeinsame Gruppe. Selbst geht man dabei nach Hause, wenn man noch nicht dort ist.
+function zhFreundEinladen(name, sag) {
+  const p = game.player;
+  const nein = (t) => {
+    if (typeof sag === 'function') sag(t);
+    else zhMsg(t, 'warn');
+    return false;
+  };
+  if (!p) return false;
+  if (p.level < ZH.minLevel) return nein(`Dein Zuhause wartet ab Stufe ${ZH.minLevel} auf dich.`);
+  const on = typeof onlinePlayer === 'function' && typeof netOnline === 'function' && netOnline() ? onlinePlayer(name) : null;
+  if (!on) return nein(`${name} ist gerade nicht in deinem Kanal.`);
+  if (!zhDarf(name)) return nein(`${name} ist weder in deiner Gruppe noch in deiner Freundesliste.`);
+  const now = Date.now();
+  if (now - (zh.freundAt.get(name) || 0) < ZH.besuch.einladen) return nein('Die Einladung ist gerade erst unterwegs.');
+  const daheim = !zh.besuch && zhSlotAt(p.x, p.y) === zhSlotOf(p.name);
+  if (!daheim) {
+    const why = zhBlock(p);
+    if (why) return nein(why);
+    zh.besuch = null;
+    zh.showKey = '';
+    if (!zhEnter()) return nein('Einen Moment …');
+  }
+  zh.freundAt.set(name, now);
+  netSocial(on.pid, { k: 'zhb' });
+  zhMsg(`Zuhause · Einladung an ${name} geschickt.`, 'level');
+  return true;
+}
 // Ein Gast bittet um den Stand (beim Ankommen): merken, zählen und gleich schicken
 function zhGastBittet(pid, name) {
   const p = game.player;
@@ -1887,8 +2000,12 @@ function zhBesuchen(name) {
     return false;
   }
   const on = onlinePlayer(name);
-  if (!on || !zhInGruppe(name)) {
-    zhMsg(`${name} ist nicht mehr mit dir in einer Gruppe im Kanal.`, 'warn');
+  if (!on) {
+    zhMsg(`${name} ist nicht mehr im Kanal.`, 'warn');
+    return false;
+  }
+  if (!zhDarf(name)) {
+    zhMsg(`${name} ist weder in deiner Gruppe noch in deiner Freundesliste.`, 'warn');
     return false;
   }
   const s = zhSlotOf(name);
@@ -1980,7 +2097,7 @@ function zhBesuchTick() {
   // Gast nach einem Neuladen im Tal eines Gruppenmitglieds: der Besuch geht weiter
   if (!zh.besuch && s >= 0 && s !== zhSlotOf(p.name) && online && now - (zh.suchAt || 0) > 1000) {
     zh.suchAt = now;
-    const h = zhGruppeOnline().find((m) => zhSlotOf(m.name) === s);
+    const h = zhGruppeOnline().concat(zhFreundeOnline()).find((m) => zhSlotOf(m.name) === s);
     if (h) zh.besuch = { name: h.name, s, pid: h.pid, dat: null, body: zhKoerper(h.rp), ask: 0, aus: 0 };
   }
   const B = zh.besuch;
@@ -1988,8 +2105,8 @@ function zhBesuchTick() {
     if (s !== B.s) {
       zh.besuch = null;
       zh.showKey = '';
-    } else if (!zhInGruppe(B.name)) {
-      // nicht mehr in derselben Gruppe: nach kurzer Zeit zurück nach draußen
+    } else if (!zhDarf(B.name)) {
+      // nicht mehr in derselben Gruppe (und kein Freund): nach kurzer Zeit zurück nach draußen
       if (!B.aus) B.aus = now;
       else if (now - B.aus > ZH.besuch.gruppe) {
         zhMsg(`Du bist nicht mehr mit ${B.name} in einer Gruppe – zurück nach draußen.`, 'warn');
@@ -2015,7 +2132,7 @@ function zhBesuchTick() {
   for (const [name, g] of [...zh.gaeste]) {
     const on = onlinePlayer(name);
     const rp = on && on.rp;
-    if (!rp || !zhInGruppe(name) || (now - g.at > ZH.besuch.frist && zhSlotAt(rp.x, rp.y) !== own)) {
+    if (!rp || !zhDarf(name) || (now - g.at > ZH.besuch.frist && zhSlotAt(rp.x, rp.y) !== own)) {
       zh.gaeste.delete(name);
       zh.key = '';
       continue;
@@ -2031,7 +2148,7 @@ function zhOnSocial(pid, d) {
   const p = game.player;
   if (!p || !game.running || (typeof WAECHTER !== 'undefined' && WAECHTER)) return;
   const name = typeof netSenderName === 'function' ? netSenderName(pid) : '';
-  if (!name || name === p.name || !zhInGruppe(name)) return;
+  if (!name || name === p.name || !zhDarf(name)) return;
   if (typeof isBlocked === 'function' && isBlocked(name)) return;
   if (d.k === 'zhb') zhEinladungBekommen(pid, name);
   else if (d.k === 'zhf') zhGastBittet(pid, name);
@@ -2072,6 +2189,7 @@ function zhBesuchHtml(p) {
   return '<section class="zh-karte zh-besuch"><h3>Besuch</h3>' +
     '<p>Lade deine Gruppe zu dir nach Hause ein. Wer annimmt, kommt in dein Tal und sieht deine Trophäen, deinen ' +
     'Rüstungsständer und deinen Gemüsegarten. Angeln und kochen dürfen Gäste auch – säen und ernten kannst nur du.</p>' +
+    '<p class="hint-text">Freunde lädst du in der Freundesliste ein (Taste G → Freunde → Einladen), auch ohne Gruppe.</p>' +
     (gaeste.length ? `<p class="zh-zeile"><span>Gerade zu Besuch</span> <b>${gaeste.map(zhEsc).join(', ')}</b></p>` : '') +
     teil +
     `<p class="zh-zeile"><span>Besuch empfangen</span> <b>${Z.wirt}</b> · <span>selbst zu Gast</span> <b>${Z.gast}</b></p>` +
@@ -2092,7 +2210,8 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       '<b>Gruppe einladen</b>: Du gehst nach Hause, und die anderen bekommen eine Einladung. Wer annimmt, kommt in dein Tal ' +
       'und sieht deine Trophäen, deinen Rüstungsständer und deinen Gemüsegarten. Gäste dürfen im Hausteich angeln und an der ' +
       'Kochstelle kochen; säen und ernten kannst nur du. Zurück geht es für alle durch das Tor im Süden oder mit „Verlassen“ – ' +
-      'genau dorthin, wo jede und jeder losgegangen ist.',
+      'genau dorthin, wo jede und jeder losgegangen ist. Freunde lädst du auch ohne Gruppe ein: Freundesliste (Taste G) → ' +
+      '<b>Einladen</b> neben einem Freund, der im Kanal ist. Nach Hause reist du am schnellsten mit dem Haus-Knopf unten an der Karte.',
     k: 'besuch besuchen einladen einladung gast gäste gruppe zuhause zeigen freunde mitnehmen'
   });
 }
