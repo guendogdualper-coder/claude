@@ -9390,16 +9390,34 @@ function v3Portrait(canvas, who, yaw = -0.4, pose = null, live = false) {
   gl.setClearColor(0x000000, 0);
   gl.clear();
   gl.render(P.scene, cam);
-  gl.readRenderTargetPixels(P.rt, 0, 0, W, H, P.buf);
+  // seit 16.55: das lebende Bild liest asynchron zurück (v3PortraitLesen) – das synchrone readPixels ließ das Spiel bei
+  // jedem Bild auf die Grafikkarte warten (die Figur im Inventar ruckelte, und mit ihr alles andere)
+  const spaet = live && v3PortraitLesen(canvas, who, w, h, W, H);
+  if (!spaet) gl.readRenderTargetPixels(P.rt, 0, 0, W, H, P.buf);
   gl.setRenderTarget(prevRT);
   gl.setClearColor(prevColor, prevAlpha);
   gl.shadowMap.enabled = prevShadow;
+  if (spaet) return true;
+  v3PortraitMalen(canvas, who, w, h, W, H, P.buf);
+  // stehendes Bild am Handy: Zielbild, Auslese- und Hilfspuffer sofort wieder freigeben (das nächste Bild legt sie neu an)
+  if (still && !IS_PC) v3PortraitFree();
+  return true;
+}
+// Gelesenes Bild (buf, W × H, von unten gezählt) mit dem Hintergrund in der Klassenfarbe ins Fenster-Canvas (w × h)
+function v3PortraitMalen(canvas, who, w, h, W, H, buf) {
+  const P = portrait3;
+  if (!P.img || P.img.width !== W || P.img.height !== H) {
+    P.img = document.createElement('canvas');
+    P.img.width = W;
+    P.img.height = H;
+    P.id = null;
+  }
   // Zeilen umdrehen (WebGL zählt von unten)
   const ix = P.img.getContext('2d');
   if (!P.id || P.id.width !== W || P.id.height !== H) P.id = ix.createImageData(W, H);
   const id = P.id;
   const row = W * 4;
-  for (let y = 0; y < H; y++) id.data.set(P.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+  for (let y = 0; y < H; y++) id.data.set(buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   ix.putImageData(id, 0, 0);
   // ins Fenster: Hintergrund in der Klassenfarbe, darüber die Figur
   const cd = Math.min(3, window.devicePixelRatio || 1);
@@ -9421,16 +9439,76 @@ function v3Portrait(canvas, who, yaw = -0.4, pose = null, live = false) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(P.img, 0, 0, w, h);
-  // stehendes Bild am Handy: Zielbild, Auslese- und Hilfspuffer sofort wieder freigeben (das nächste Bild legt sie neu an)
-  if (still && !IS_PC) v3PortraitFree();
+}
+// Asynchrones Zurücklesen (seit 16.55, nur WebGL 2): readPixels in einen Pixelpuffer der Grafikkarte, dazu ein Zaun.
+// Erst wenn die Grafikkarte fertig ist (ein, zwei Bilder später), holt v3PortraitAbholen die Pixel – ohne zu warten.
+// Je Fenster-Canvas höchstens ein Bild unterwegs. Gibt false zurück, wenn es so nicht geht (dann wie bisher synchron).
+const PORTRAIT_LESEN3 = new Map();
+function v3PortraitLesen(canvas, who, w, h, W, H) {
+  const gl = V3.gl;
+  if (!gl.capabilities || !gl.capabilities.isWebGL2 || PORTRAIT_LESEN3.has(canvas)) return false;
+  const c = gl.getContext();
+  if (!c || typeof c.fenceSync !== 'function') return false;
+  const pbo = c.createBuffer();
+  if (!pbo) return false;
+  c.bindBuffer(c.PIXEL_PACK_BUFFER, pbo);
+  c.bufferData(c.PIXEL_PACK_BUFFER, W * H * 4, c.STREAM_READ);
+  c.readPixels(0, 0, W, H, c.RGBA, c.UNSIGNED_BYTE, 0);
+  c.bindBuffer(c.PIXEL_PACK_BUFFER, null);
+  const sync = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) {
+    c.deleteBuffer(pbo);
+    return false;
+  }
+  c.flush();
+  PORTRAIT_LESEN3.set(canvas, { pbo, sync, who, w, h, W, H, at: performance.now() });
   return true;
+}
+// Fertige Bilder abholen und malen; true, solange für canvas noch ein Bild unterwegs ist
+function v3PortraitAbholen(canvas) {
+  const e = PORTRAIT_LESEN3.get(canvas);
+  if (!e) return false;
+  const c = V3.gl && V3.gl.getContext();
+  if (!c || (c.isContextLost && c.isContextLost())) {
+    PORTRAIT_LESEN3.delete(canvas);
+    return false;
+  }
+  const st = c.getSyncParameter(e.sync, c.SYNC_STATUS);
+  // nach 1 s ohne Antwort aufgeben (Kontext verloren, Treiber hängt): neu anfordern
+  if (st !== c.SIGNALED && performance.now() - e.at < 1000) return true;
+  PORTRAIT_LESEN3.delete(canvas);
+  if (st === c.SIGNALED && canvas.isConnected) {
+    const P = portrait3;
+    const n = e.W * e.H * 4;
+    if (!P.lese || P.lese.length !== n) P.lese = new Uint8Array(n);
+    c.bindBuffer(c.PIXEL_PACK_BUFFER, e.pbo);
+    c.getBufferSubData(c.PIXEL_PACK_BUFFER, 0, P.lese);
+    c.bindBuffer(c.PIXEL_PACK_BUFFER, null);
+    v3PortraitMalen(canvas, e.who, e.w, e.h, e.W, e.H, P.lese);
+  }
+  c.deleteSync(e.sync);
+  c.deleteBuffer(e.pbo);
+  return false;
+}
+function v3PortraitLesenWeg() {
+  const c = V3.gl && V3.gl.getContext();
+  for (const e of PORTRAIT_LESEN3.values()) {
+    if (!c) break;
+    try {
+      c.deleteSync(e.sync);
+      c.deleteBuffer(e.pbo);
+    } catch (err) { /* Kontext weg */ }
+  }
+  PORTRAIT_LESEN3.clear();
 }
 // Puffer der Figurenbilder freigeben (beim nächsten Bild neu angelegt)
 function v3PortraitFree() {
   const P = portrait3;
+  v3PortraitLesenWeg();
   if (P.rt) P.rt.dispose();
   P.rt = null;
   P.buf = null;
+  P.lese = null;
   P.img = null;
   P.id = null;
 }
@@ -9449,13 +9527,17 @@ function portraitLive3(canvas, who, yaw) {
     if (!PORTRAIT_LIVE3.size || !V3.on || (typeof sparOptik === 'function' && sparOptik())) {
       portraitLiveOn3 = false;
       PORTRAIT_LIVE3.clear();
+      v3PortraitLesenWeg();
       // seit 15.49: am Handy die Puffer des Figurenbilds freigeben, sobald keins mehr zu sehen ist
       if (!IS_PC) v3PortraitFree();
       return;
     }
     requestAnimationFrame(tick);
-    // etwa 12 Bilder je Sekunde (bis Wärme 2 bei Grafik „Niedrig“ 6 – dort steht das Bild jetzt ganz still, siehe oben)
-    const gap = 80;
+    // fertig zurückgelesene Bilder sofort malen (v3PortraitLesen)
+    for (const cv of PORTRAIT_LESEN3.keys()) v3PortraitAbholen(cv);
+    // seit 16.55 etwa 30 Bilder je Sekunde, am PC 60 (vorher 12: die Figur im Inventar ruckelte sichtbar); ohne WebGL 2
+    // (synchrones Zurücklesen, wartet jedes Mal auf die Grafikkarte) weiter 12
+    const gap = !(V3.gl.capabilities && V3.gl.capabilities.isWebGL2) ? 80 : IS_PC ? 14 : 30;
     if (now - last < gap || document.hidden) return;
     const dt = Math.min(1000, now - last);
     last = now;
@@ -9466,6 +9548,8 @@ function portraitLive3(canvas, who, yaw) {
         if (e.hid > 5000) PORTRAIT_LIVE3.delete(cv);
       } else {
         e.hid = 0;
+        // noch ein Bild unterwegs: dieses auslassen (die Grafikkarte holt auf)
+        if (PORTRAIT_LESEN3.has(cv)) continue;
         try {
           v3Portrait(cv, e.who, e.yaw, null, true);
         } catch (err) {

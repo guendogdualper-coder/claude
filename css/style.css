@@ -4081,3 +4081,7 @@ body.skv-open .hover-tip { display: none !important; }
   .version { font-size: 10.5px; }
   .legal-links { margin-top: 0; font-size: 11px; }
 }
+
+/* seit 16.55: Freund nach Hause einladen (Freundesliste, gemeinschaft.js) */
+.soc-heim { display: inline-flex; align-items: center; gap: 4px; }
+.soc-heim svg { width: 14px; height: 14px; flex: none; }

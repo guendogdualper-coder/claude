@@ -413,10 +413,15 @@ const social = {
           `<small>${this.classLine(rp.classId, rp.level)}${rp.guild ? ` · ‹${escapeHtml(rp.guild)}›` : ''}</small></div>` +
           (friend ? '<span class="soc-tag">Freund</span>' : `<button type="button" class="mini-btn" data-friend="${escapeHtml(pid)}">Als Freund</button>`) + '</div>';
       }).join('');
+      // seit 16.55: Freunde im Kanal zu sich nach Hause einladen (zuhause.js zhFreundEinladen, ab Stufe 10)
+      const heim = typeof zhFreundEinladen === 'function' && typeof ZH !== 'undefined' && p.level >= ZH.minLevel;
       const friends = (p.friends || []).map((f) => {
         const on = onlinePlayer(f.n);
         return `<div class="soc-row"><span class="soc-dot${on ? ' on' : ''}"></span><div class="soc-info"><strong>${escapeHtml(f.n)}</strong>` +
           `<small>${this.classLine(on ? on.rp.classId : f.c, on ? on.rp.level : f.l)} · ${on ? `online in Kanal ${net.channel}` : 'nicht im Kanal'}</small></div>` +
+          (on && heim ? `<button type="button" class="mini-btn primary soc-heim" data-zhfreund="${escapeHtml(f.n)}" title="Zu dir nach Hause einladen">` +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.6L12 4l9 7.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M5.6 10.4V20h12.8v-9.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Einladen</button>' : '') +
           `<button type="button" class="mini-btn" data-unfriend="${escapeHtml(f.n)}">Entfernen</button></div>`;
       }).join('');
       html = `<h3>Im Kanal ${online ? `<small>· ${serverName(net.server)} Kanal ${net.channel}</small>` : ''}</h3>` +
@@ -457,6 +462,7 @@ const social = {
     if (rk) rk.addEventListener('click', () => rankOpen());
     body.querySelectorAll('[data-friend]').forEach((b) => b.addEventListener('click', () => askFriend(b.dataset.friend)));
     body.querySelectorAll('[data-unfriend]').forEach((b) => b.addEventListener('click', () => removeFriend(b.dataset.unfriend)));
+    body.querySelectorAll('[data-zhfreund]').forEach((b) => b.addEventListener('click', () => zhFreundEinladen(b.dataset.zhfreund, (t) => this.message(t, 'warn'))));
     body.querySelectorAll('[data-invite]').forEach((b) => b.addEventListener('click', () => inviteGuild(b.dataset.invite)));
     body.querySelectorAll('[data-kick]').forEach((b) => b.addEventListener('click', () => kickGuild(b.dataset.kick)));
     body.querySelectorAll('[data-pend]').forEach((b) => b.addEventListener('click', () => {

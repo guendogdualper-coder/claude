@@ -373,6 +373,19 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Schmetterling, über reifen glitzert es. Die Erde hat Hügelreihen, nass steht Wasser in den Furchen, trocken reißt sie.
 - **Hilfe:** Antworten „Woher bekomme ich Samen?“ und „Wie verteidige ich mein Zuhause?“ im Ratgeber, zwei Ladebild-Tipps.
 
+## 16.55: Haus-Knopf an der Karte, Freunde einladen
+
+- **Haus-Knopf:** Ab Stufe 10 sitzt unten rechts auf dem Rand der kleinen Karte ein runder Knopf mit einem Haus (am Handy
+  und am PC). Antippen reist nach Hause, genau wie der Reiter „Zuhause“ im Charakterfenster. Im Tal (eigenes oder zu
+  Besuch) wird der Knopf grün und führt wieder hinaus, dorthin, wo man losging. Was gerade nicht geht (Kampf, Arena,
+  Turm, Duell …), steht im Chat. Technik: `zhKartenKnopf` (aus `zhTick`), Lage aus `#minimap` (`offsetLeft/Top`, ohne
+  die Skalierung aus „HUD anpassen“), Klicks gehen nicht an die Karte weiter.
+- **Freunde einladen:** In der Freundesliste (Taste G → Freunde) steht neben jedem Freund, der im Kanal ist, „Einladen“.
+  Das geht auch ohne gemeinsame Gruppe: Man geht selbst nach Hause, der Freund bekommt dieselbe Einladung wie bei
+  „Gruppe einladen“ (`zhb`). Gast und Gastgeber lassen Besuch zu, wenn der andere in der eigenen Gruppe **oder** in der
+  eigenen Freundesliste steht (`zhDarf`). Wer niemanden mehr davon ist, muss nach kurzer Zeit wieder hinaus. Je Freund
+  höchstens eine Einladung alle 10 s; warum es nicht geht, steht im Fenster.
+
 ## Technik
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
