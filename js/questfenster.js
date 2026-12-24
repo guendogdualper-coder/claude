@@ -89,7 +89,10 @@ function renderQuestWindow() {
   const sides = sideQuestEntries();
   const c = questCounts();
   const tracked = typeof guide !== 'undefined' && guide.entry ? guide.entry.key : '';
+  if (questWin.tab === 'story' && typeof storyChronicleHtml !== 'function') questWin.tab = 'main';
   const list = questWin.tab === 'main' ? mains : sides;
+  // seit 16.56: dritter Reiter „Geschichte“ – alle Szenen der erledigten goldenen Aufträge (geschichte.js)
+  const story = typeof storyChronicleHtml === 'function';
   const card = (e) => {
     const done = e.need > 0 && e.have >= e.need;
     const pct = e.need ? Math.min(100, (e.have / e.need) * 100) : 0;
@@ -110,9 +113,10 @@ function renderQuestWindow() {
     `<div class="qw-tabs" role="tablist">` +
     `<button type="button" role="tab" class="qw-tab main${questWin.tab === 'main' ? ' on' : ''}" data-qtab="main">Hauptquests <span>${mains.filter((e) => e.active).length}</span></button>` +
     `<button type="button" role="tab" class="qw-tab side${questWin.tab === 'side' ? ' on' : ''}" data-qtab="side">Nebenquests <span>${sides.length}</span></button>` +
+    (story ? `<button type="button" role="tab" class="qw-tab story${questWin.tab === 'story' ? ' on' : ''}" data-qtab="story">Geschichte</button>` : '') +
     `</div>` +
     `<p class="qw-stats">Hauptquests erledigt: <b>${c.mainDone} / ${c.mainTotal}</b> · Nebenquests erledigt: <b>${c.sideDone}</b></p>` +
-    (list.length ? `<ul class="qw-list">${list.map(card).join('')}</ul>`
+    (questWin.tab === 'story' && story ? storyChronicleHtml() : list.length ? `<ul class="qw-list">${list.map(card).join('')}</ul>`
       : `<p class="qw-empty">${questWin.tab === 'main' ? 'Alle Hauptquests sind erledigt.' : 'Keine Nebenquest angenommen. Wanderer draußen auf den Maps, Bewohner in den Häusern der Städte, die Jägerin und nachts die Nachtwanderer vergeben welche.'}</p>`);
   body.querySelectorAll('[data-qtab]').forEach((b) => b.addEventListener('click', () => {
     questWin.tab = b.dataset.qtab;

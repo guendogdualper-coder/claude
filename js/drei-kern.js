@@ -2803,9 +2803,11 @@ function shdTree3(out, kind, x, y, i) {
   const T = treeVar3(x, y, h, kind, _shdT);
   const m = mixHash(h);
   if (kind === 'tree' || kind === 'blossom') {
-    TREE3_CLUMPS[v].forEach(([cx, cy, cz, rx, , rz], k) => {
+    // seit 16.56: die unteren Büschel liegen unter dem Kranz – ihr Schatten fiele in denselben Fleck
+    TREE3_CLUMPS[v].forEach(([cx, cy, cz, rx, , rz, lage], k) => {
+      if (lage === 0) return;
       const p = shdTreePt3(T, cx, cy, cz);
-      shdEll3(out, p[0] + SUN_DX * p[1], p[2] + SUN_DZ * p[1], (rx + rz) * 0.47 * T.s, 0.42, SHD3_SQ, shdLob3(m >>> (k * 5), 0.09, 5, 0.05, 3));
+      shdEll3(out, p[0] + SUN_DX * p[1], p[2] + SUN_DZ * p[1], (rx + rz) * 0.5 * T.s, 0.42, SHD3_SQ, shdLob3(m >>> ((k * 5) % 27), 0.09, 5, 0.05, 3));
     });
     const top = shdTreePt3(T, 0, 1.25, 0);
     shdSeg3(out, T.x, T.z, top[0] + SUN_DX * top[1], top[2] + SUN_DZ * top[1], 0.08 * T.s, 0.4);
@@ -2816,7 +2818,7 @@ function shdTree3(out, kind, x, y, i) {
     const P = PINE3[v];
     P.forEach(([ty, tr, dx, dz], k) => {
       const p = shdTreePt3(T, dx, ty + 0.12, dz);
-      shdEll3(out, p[0] + SUN_DX * p[1], p[2] + SUN_DZ * p[1], tr * 0.92 * T.s, 0.45, SHD3_SQ, shdLob3(m >>> (k * 4), 0.11, 8, 0.05, 3));
+      shdEll3(out, p[0] + SUN_DX * p[1], p[2] + SUN_DZ * p[1], tr * 0.98 * T.s, 0.45, SHD3_SQ, shdLob3(m >>> ((k * 4) % 28), 0.11, 8, 0.05, 3));
     });
     const [ty, , dx, dz] = P[P.length - 1];
     const tip = shdTreePt3(T, dx * 1.5, ty + PINE3_H, dz * 1.5);
@@ -2826,13 +2828,14 @@ function shdTree3(out, kind, x, y, i) {
     return;
   }
   if (kind === 'dead') {
-    const top = shdTreePt3(T, 0, 1.38, 0);
-    shdSeg3(out, T.x, T.z, top[0] + SUN_DX * top[1], top[2] + SUN_DZ * top[1], 0.06 * T.s, 0.3);
-    const mm = v === 1 ? -1 : 1;
-    for (const [hy, lx] of [[0.55, -0.38 * mm], [0.8, 0.32 * mm]]) {
-      const a = shdTreePt3(T, 0, hy, 0);
-      const b = shdTreePt3(T, lx, hy + 0.28, 0);
-      shdSeg3(out, a[0] + SUN_DX * a[1], a[2] + SUN_DZ * a[1], b[0] + SUN_DX * b[1], b[2] + SUN_DZ * b[1], 0.035 * T.s, 0.24);
+    // seit 16.56 aus den Stücken des Modells (DEAD3): Stamm und die dicken Äste, ohne die dünnen Zweige
+    for (const [a0, z0, r1] of DEAD3[v]) {
+      if (r1 < 0.05) continue;
+      const a = shdTreePt3(T, a0[0], a0[1], a0[2]);
+      const ax = a[0] + SUN_DX * a[1];
+      const az = a[2] + SUN_DZ * a[1];
+      const b = shdTreePt3(T, z0[0], z0[1], z0[2]);
+      shdSeg3(out, ax, az, b[0] + SUN_DX * b[1], b[2] + SUN_DZ * b[1], r1 * 0.7 * T.s, r1 > 0.1 ? 0.3 : 0.24);
     }
     shdEll3(out, T.x, T.z, 0.22 * T.s, 0.3, 1, null);
     return;
