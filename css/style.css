@@ -2666,6 +2666,8 @@ html[data-notch="r"] #hud.touch { --safe-l: 0px; }
 /* Meldungen im Chat: Erfolge golden, Warnungen rötlich */
 .chat-box .chat-log p.lg-level { color: #ffd34d; font-style: normal; font-weight: 600; }
 .chat-box .chat-log p.lg-warn { color: #ff9a7a; font-style: normal; }
+/* Story-Szenen im Chat (seit 16.56, geschichte.js) */
+.chat-box .chat-log p.lg-story { color: #f0d890; font-style: italic; }
 /* Tod: hier neu starten (kostet EP) oder in der Stadt (ohne Verlust) */
 .death-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .death-btns .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 150px; }
@@ -3194,6 +3196,14 @@ body.hud-edit .hud-edit-ctl button { width: 22px; height: 20px; border-radius: 4
 .qw-tab span { display: inline-block; min-width: 22px; margin-left: 6px; padding: 1px 6px; border-radius: 9px; background: rgba(0, 0, 0, 0.35); font-size: 12px; }
 .qw-tab.main.on { background: linear-gradient(180deg, #8a6a24, #5a4214); color: #ffe7a8; border-color: #ffd34d; }
 .qw-tab.side.on { background: linear-gradient(180deg, #3a6a2a, #22421a); color: #d8ffc0; border-color: #8fe36a; }
+/* Reiter „Geschichte“ (seit 16.56, geschichte.js): Chronik der Szenen, neuestes Kapitel oben */
+.qw-tab.story.on { background: linear-gradient(180deg, #4a3a6a, #2a2042); color: #e4dcff; border-color: #a898f0; }
+.qw-story .qs-ch { margin: 0 0 8px; border: 1px solid rgba(255, 220, 150, 0.18); border-radius: 10px; background: rgba(20, 15, 10, 0.55); }
+.qw-story .qs-ch summary { padding: 8px 12px; font-weight: 700; color: #ffd98a; cursor: var(--zeiger-hand, pointer); }
+.qw-story .qs-row { margin: 0; padding: 4px 12px 6px; font-size: 13.5px; line-height: 1.45; color: #e8dcc0; }
+.qw-story .qs-row b { color: #f0c860; margin-right: 4px; }
+.qw-story .qs-row b.feind { color: #b8c4ff; }
+.qw-story .qs-row span { font-style: italic; }
 .qw-stats { margin: 0 0 8px; font-size: 12.5px; color: #c8bba0; }
 .qw-stats b { color: #ffe7a8; }
 .qw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: min(62vh, 560px); overflow-y: auto; }

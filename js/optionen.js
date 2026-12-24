@@ -13,7 +13,7 @@ const IS_PC = (() => {
     return false;
   }
 })();
-const OPT_DEFAULTS = { view: '3d', volume: 0.7, music: true, musicVol: 0.5, graphics: IS_PC ? 'plus' : 'mittel', fps: IS_PC ? '60' : 'auto', camera: 'normal', fog: IS_PC ? 'wenig' : 'normal', leistung: IS_PC ? 'max' : 'spar', shake: true, vibrate: true, numbers: true, names: true, selfBar: false, selfBarSize: 1, dmeter: false, autoAttack: false, stil2d: 'pixel', fenster: 'mittel' };
+const OPT_DEFAULTS = { view: '3d', volume: 0.7, music: true, musicVol: 0.5, graphics: IS_PC ? 'plus' : 'mittel', fps: IS_PC ? '60' : 'auto', camera: 'normal', fog: IS_PC ? 'wenig' : 'normal', leistung: IS_PC ? 'max' : 'spar', shake: true, vibrate: true, numbers: true, names: true, selfBar: false, selfBarSize: 1, story: true, dmeter: false, autoAttack: false, stil2d: 'pixel', fenster: 'mittel' };
 
 // Bildrate (seit 9.9): Auto = 60 Bilder/s, solange das Gerät es schafft, sonst gleichmäßig 30 (ruckelt nicht,
 // spart Akku und hält das Handy kühler); 30 = immer Akku sparen
@@ -123,9 +123,21 @@ function buzz(pattern) {
   if (opts.vibrate && navigator.vibrate) navigator.vibrate(pattern);
 }
 
-// Vollbild (PC und Android; das iPhone kann es im Browser nicht – dort hilft „Zum Home-Bildschirm“)
-const FS_OK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+// Vollbild (seit 16.55 nur noch am PC; das iPhone kann es im Browser nicht – dort hilft „Zum Home-Bildschirm“).
+// Am Handy läuft das Spiel als App ohnehin im ganzen Bildschirm; der Schalter brachte dort nur ein verschobenes Bild
+// (Lebensanzeige und Knöpfe halb unter dem Rand), und das Ausschalten stellte es nicht wieder her
+const FS_OK = IS_PC && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+// Am Handy noch im Vollbild (aus einer älteren Fassung): beenden
+function fsHandyBeenden() {
+  if (IS_PC || !isFullscreen()) return;
+  const d = document;
+  try {
+    const r = (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    if (r && r.catch) r.catch(() => {});
+  } catch (e) { /* nicht erlaubt */ }
+}
+fsHandyBeenden();
 function toggleFullscreen() {
   const d = document;
   const el = d.documentElement;
@@ -138,7 +150,14 @@ function toggleFullscreen() {
   } catch (e) { /* nicht erlaubt */ }
 }
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) {
-  document.addEventListener(ev, () => { if (!$('panelOpts').hidden) options.render(); });
+  document.addEventListener(ev, () => {
+    fsHandyBeenden();
+    // seit 16.55: Größe und Seite der Kamera-Aussparung nach jedem Wechsel neu bestimmen (vorher blieb das Bild nach dem
+    // Beenden verschoben, bis man das Gerät drehte)
+    if (typeof resizeSoon === 'function') resizeSoon();
+    if (typeof updateNotchSide === 'function') setTimeout(updateNotchSide, 200);
+    if (!$('panelOpts').hidden) options.render();
+  });
 }
 
 // Reiter der Einstellungen (seit 13.62): Jede Option gehört genau einer Kategorie an, angezeigt wird immer nur eine –
@@ -214,6 +233,8 @@ const options = {
         sw('shake', 'Bildschirmwackeln', 'Bei kritischen Treffern, Bossen und Explosionen.') +
         sw('numbers', 'Schadenszahlen', 'Zahlen über getroffenen Monstern.') +
         sw('names', 'Namen der Bewohner', 'Namen unter Händlern und Helfern im Dorf.') +
+        // seit 16.56 (geschichte.js)
+        sw('story', 'Story-Szenen', 'Nach jedem goldenen Auftrag erzählt eine kurze Szene, wie die Geschichte weitergeht. Antippen geht weiter, „Überspringen“ schließt sie. Alles steht auch im Questfenster unter „Geschichte“.') +
         sw('selfBar', 'Eigener Lebensbalken', 'Ein kleiner Lebensbalken über deiner eigenen Figur (grün, bei wenig Leben gelb und rot).') +
         (opts.selfBar ? `<div class="opt-row"><div class="opt-text"><strong>Größe des Lebensbalkens</strong></div><input type="range" id="optSelfBar" min="0.5" max="2" step="0.1" value="${+opts.selfBarSize || 1}" aria-label="Größe des Lebensbalkens"><b class="opt-val">${Math.round((+opts.selfBarSize || 1) * 100)} %</b></div>` : '') +
         (FS_OK ? `<div class="opt-row"><div class="opt-text"><strong>Vollbild</strong><small>Das Spiel füllt den ganzen Bildschirm. Esc beendet das Vollbild.</small></div>` +

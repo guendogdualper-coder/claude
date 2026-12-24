@@ -152,17 +152,11 @@ if (typeof WORLD3 !== 'undefined') {
   WORLD3.dead = function (b, M, v, style) {
     const bark = DEAD_BARK[style];
     if (!bark) return baseDead.call(this, b, M, v, style);
-    const m = v === 1 ? -1 : 1;
-    b.add(lathe3('deadtrunk', [[0.24, 0], [0.15, 0.12], [0.1, 0.8], [0.05, 1.35], [0, 1.4]], 7), bark, { parent: M, shade: 0.3, r: [0, 0, 0.05 * m] });
-    const br = [[0.5, 0.06, 0.04, [0, 0.5, 0], [0, 0, -1.0 * m]], [0.42, 0.05, 0.03, [0, 0.75, 0], [0, 0, 0.9 * m]], [0.36, 0.04, 0.025, [0, 1.0, 0], [0.4, 0, -0.5 * m]]];
-    if (v === 2) br.push([0.3, 0.04, 0.025, [0, 0.3, 0], [0, 0, 1.1]]);
-    for (const [len, r1, r2, p, r] of br) b.add(limb3(len, r1, r2, 5), bark, { parent: M, p, r: [r[0] + Math.PI, r[1], r[2]] });
-    if (style === 'knochenwueste' || style === 'knochenlager') {
-      // Gebein: Knoten wie Gelenke an den Astansätzen
-      for (const y of [0.5, 0.75, 1.0]) b.add(sphere3(0.07, 6, 5), '#e8e0cc', { parent: M, p: [0, y, 0] });
-    } else if (style === 'blutsteppe' || style === 'blutlager') {
-      b.add(limb3(0.45, 0.03, 0.018, 5), '#ff3a4a', { parent: M, p: [0.02, 0.8, 0.12], mat: 'glow' });
-    }
+    // seit 16.56 dasselbe Modell wie draußen (deadTree3, drei-welt.js), nur Rinde und Schmuck je Gebiet
+    const bone = style === 'knochenwueste' || style === 'knochenlager';
+    const blood = style === 'blutsteppe' || style === 'blutlager';
+    // Gebein: Knoten wie Gelenke an den Gabeln; Blutsteppe: glimmende Ader
+    deadTree3(b, M, v, bark, { knots: bone ? '#e8e0cc' : null, glow: blood ? '#ff3a4a' : null });
   };
 }
 

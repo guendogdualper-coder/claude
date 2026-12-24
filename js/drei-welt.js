@@ -442,46 +442,70 @@ function rockGeo(v, detail = 1) {
   });
 }
 
-// --- Bäume (seit 16.13, Grafik-Überarbeitung G4) --------------------------------------------------------------------
-// Bis 16.12 war jede Laubkrone aus acht runden Kugeln gebaut (der „Brokkoli“) und jede Tanne aus vier, fünf gleichen
-// glatten Kegeln, alle Exemplare gleich groß und gleich gefärbt. Jetzt:
-//   Laubbaum – Krone aus drei bis fünf abgeflachten Büscheln (clumpGeo3), oben heller und wärmer (top), unten dunkler
-//              (shade, ao); Äste führen vom Stamm hinein. Je Form [x, y, z, rx, ry, rz] je Büschel (TREE3_CLUMPS).
-//   Tanne    – Etagen mit gezacktem, hängendem Rand (Astspitzen, pineTierGeo3), ungleich breit und leicht gegeneinander
-//              versetzt, die Spitze neigt sich. Je Form [y, r, dx, dz] je Etage (PINE3).
+// --- Bäume (seit 16.13, Grafik-Überarbeitung G4; seit 16.56 neu geformt, docs/baeume.md) ---------------------------
+// 16.13 brachte Büschel statt Kugeln und gezackte Tannen-Etagen. Die Bäume wirkten trotzdem wie Lutscher: eine kleine
+// Krone aus drei bis fünf glatten Büscheln auf einem langen, nackten Stamm, die Tannen gedrungen und dunkel, tote
+// Bäume kaum größer als ein Baumstumpf. Seit 16.56:
+//   Laubbaum – Wurzeln am Fuß, der Stamm verzweigt sich in Äste, die Krone ist eine Kuppel aus acht bis zehn
+//              gelappten Büscheln in drei Lagen: unten dunkel und weit außen, in der Mitte ein Kranz, oben die
+//              hellsten (TREE3_CLUMPS: [x, y, z, rx, ry, rz, Lage]). Drei Wuchsformen: rund, hoch, breit ausladend.
+//   Tanne    – schlank und höher, fünf bis sechs klar getrennte Etagen mit hängenden Astspitzen, nach oben kleiner und flacher,
+//              Spitze aus einem schmalen Kegel (PINE3: [y, r, dx, dz]).
+//   toter Baum – gebogener Stamm mit Wurzeln, gegabelte Äste mit Zweigen (DEAD3: Liste von Stücken).
 // Dieselben Listen werfen den Schatten (shdTree3, drei-kern.js). Größe, Höhe, Neigung und Farbe je Exemplar kommen aus
 // dem Kachel-Hash (treeVar3, placeTree3).
-const TREE3_CLUMPS = [
-  [[0.06, 1.9, -0.04, 0.74, 0.56, 0.7], [-0.52, 1.46, 0.12, 0.56, 0.45, 0.54], [0.54, 1.54, -0.16, 0.6, 0.47, 0.56], [-0.04, 1.34, 0.48, 0.5, 0.4, 0.48]],
-  [[-0.04, 2.04, 0.02, 0.62, 0.56, 0.6], [0.4, 1.58, 0.14, 0.56, 0.47, 0.52], [-0.42, 1.48, -0.1, 0.54, 0.45, 0.5]],
-  [[0.1, 1.84, 0.04, 0.7, 0.52, 0.66], [-0.62, 1.48, -0.04, 0.52, 0.42, 0.5], [0.68, 1.44, 0.08, 0.5, 0.4, 0.46], [-0.16, 1.4, -0.52, 0.5, 0.4, 0.48], [0.24, 1.3, 0.52, 0.46, 0.38, 0.44]]
-];
+const TREE3_CLUMPS = [0, 1, 2].map((v) => {
+  const rnd = mulberry32(7 + v * 101);
+  const C = [];
+  // Form: [Höhe der Mitte, Höhe des Kranzes, Höhe unten, Weite, Größe, Zahl im Kranz, Zahl unten]
+  const [yTop, yMid, yLow, wide, sz, nMid, nLow] = [[2.14, 1.74, 1.38, 0.56, 1, 5, 3], [2.42, 1.98, 1.52, 0.44, 0.92, 4, 3], [1.96, 1.66, 1.36, 0.7, 1.06, 6, 3]][v];
+  C.push([(rnd() - 0.5) * 0.12, yTop, (rnd() - 0.5) * 0.12, 0.6 * sz, 0.5 * sz, 0.58 * sz, 2]);
+  // zweites, kleineres Büschel oben (bricht die runde Kuppel)
+  const a0 = rnd() * 6.28;
+  C.push([Math.cos(a0) * 0.3, yTop + 0.14, Math.sin(a0) * 0.3, 0.38 * sz, 0.32 * sz, 0.36 * sz, 2]);
+  for (let k = 0; k < nMid; k++) {
+    const a = (k / nMid) * Math.PI * 2 + rnd() * 0.5;
+    const d = wide * (0.9 + rnd() * 0.2);
+    C.push([Math.cos(a) * d, yMid + (rnd() - 0.5) * 0.16, Math.sin(a) * d, (0.44 + rnd() * 0.08) * sz, (0.38 + rnd() * 0.06) * sz, (0.42 + rnd() * 0.08) * sz, 1]);
+  }
+  for (let k = 0; k < nLow; k++) {
+    const a = (k / nLow) * Math.PI * 2 + 0.6 + rnd() * 0.6;
+    const d = wide * (1.05 + rnd() * 0.15);
+    C.push([Math.cos(a) * d, yLow + (rnd() - 0.5) * 0.1, Math.sin(a) * d, (0.36 + rnd() * 0.06) * sz, (0.3 + rnd() * 0.05) * sz, (0.34 + rnd() * 0.06) * sz, 0]);
+  }
+  return C;
+});
 const PINE3_H = 0.64;
-const PINE3 = [
-  [[0.34, 0.88, 0, 0], [0.72, 0.74, 0.03, -0.02], [1.08, 0.6, -0.03, 0.03], [1.42, 0.46, 0.04, 0.01], [1.74, 0.3, 0.07, -0.02]],
-  [[0.36, 0.8, 0, 0], [0.78, 0.66, -0.04, 0.02], [1.18, 0.5, 0.03, 0.04], [1.54, 0.34, -0.07, 0.03]],
-  [[0.3, 0.94, 0, 0], [0.66, 0.8, 0.02, 0.03], [1.0, 0.66, -0.03, -0.02], [1.32, 0.52, 0.03, -0.04], [1.62, 0.38, -0.05, 0.02], [1.9, 0.24, -0.09, 0.04]]
-];
+// Etagen von unten nach oben: Höhe, Radius, Versatz; schlanker Kegel, oben dichter
+const PINE3 = [[0.4, 0.92, 5, 0.42], [0.44, 0.84, 5, 0.44], [0.36, 0.98, 6, 0.36]].map(([y0, r0, n, dy], v) => {
+  const rnd = mulberry32(53 + v * 29);
+  const P = [];
+  for (let k = 0; k < n; k++) {
+    const t = k / (n - 1);
+    P.push([y0 + k * dy * (1 - t * 0.12), r0 * (1 - t * 0.7), (rnd() - 0.5) * 0.06, (rnd() - 0.5) * 0.06]);
+  }
+  return P;
+});
 
-// Büschel: Ikosaeder, an sechs Stellen breit ausgebeult, unten abgeflacht – weniger und weichere Beulen als die
-// Moospolster (foliageGeo), damit die Krone ruhig bleibt; drei Formen
-function clumpGeo3(k) {
-  const d = GEO3_LOD < 1 ? 1 : 2;
-  return geo3(`clump${k},${d}`, () => {
+// Büschel: Ikosaeder, an neun Stellen ausgebeult (gelappter Rand wie eine Laubwolke), unten abgeflacht; drei Formen.
+// Kleine Büschel (Lage unten) mit gröberem Netz – aus der Entfernung sieht man den Unterschied nicht.
+function clumpGeo3(k, fine = true) {
+  const d = GEO3_LOD < 1 || !fine ? 1 : 2;
+  return geo3(`clump3:${k},${d}`, () => {
     const g = smoothGeo(new THREE.IcosahedronGeometry(1, d));
     const pos = g.attributes.position;
     const rnd = mulberry32(211 + k * 37);
-    const B = Array.from({ length: 6 }, (_, j) => {
-      const a = (j / 6) * Math.PI * 2 + rnd() * 0.8;
-      const e = j < 4 ? -0.1 + rnd() * 0.5 : 0.6 + rnd() * 0.3;
-      return [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), 0.16 + rnd() * 0.12];
+    const B = Array.from({ length: 9 }, (_, j) => {
+      const a = (j / 9) * Math.PI * 2 * 2.618 + rnd() * 0.6;
+      const e = j < 6 ? -0.15 + rnd() * 0.55 : 0.55 + rnd() * 0.35;
+      return [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), 0.14 + rnd() * 0.1];
     });
     for (let i = 0; i < pos.count; i++) {
       _v1.set(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize();
-      let r = 0.84 + (rnd() - 0.5) * 0.05;
-      for (const [bx, by, bz, a] of B) r += a * Math.pow(Math.max(0, _v1.x * bx + _v1.y * by + _v1.z * bz), 3);
+      let r = 0.8 + (rnd() - 0.5) * 0.04;
+      for (const [bx, by, bz, a] of B) r += a * Math.pow(Math.max(0, _v1.x * bx + _v1.y * by + _v1.z * bz), 4);
       let y = _v1.y * r;
-      if (y < -0.25) y = -0.25 + (y + 0.25) * 0.35;
+      if (y < -0.3) y = -0.3 + (y + 0.3) * 0.3;
       pos.setXYZ(i, _v1.x * r, y, _v1.z * r);
     }
     g.computeVertexNormals();
@@ -511,11 +535,12 @@ function faceOut3(pos, idx, iy) {
     }
   }
 }
-// Tannen-Etage (Radius 1, Höhe PINE3_H): Unterseite, gezackter Rand mit hängenden Astspitzen, Mittelring, Spitze.
-// Fünf Formen (Länge der Spitzen, Versatz); die Dreiecke zeigen nach außen (gegen einen Punkt im Inneren geprüft).
+// Tannen-Etage (Radius 1, Höhe PINE3_H): Unterseite, Rand mit hängenden Astspitzen, Mittelring, Spitze.
+// Fünf Formen; seit 16.56 gleichmäßigere, längere Spitzen, die deutlicher nach unten hängen (vorher wirkten die
+// Etagen zerknittert). Die Dreiecke zeigen nach außen (gegen einen Punkt im Inneren geprüft).
 function pineTierGeo3(k) {
-  const S = GEO3_LOD < 1 ? 10 : k % 2 ? 12 : 14;
-  return geo3(`pinetier3:${k},${S}`, () => {
+  const S = GEO3_LOD < 1 ? 8 : k % 2 ? 10 : 12;
+  return geo3(`pinetier3b:${k},${S}`, () => {
     const rnd = mulberry32(401 + k * 53);
     const pos = [0, 0.1, 0];
     const ring = (fn) => {
@@ -527,13 +552,13 @@ function pineTierGeo3(k) {
       }
       return o;
     };
-    const U = ring((j) => [0.32, 0.04]);
+    const U = ring(() => [0.3, 0.06]);
     const R = ring((j) => {
-      if (j & 1) return [0.8 + rnd() * 0.05, 0.03];
+      if (j & 1) return [0.72 + rnd() * 0.04, 0.06];
       const t = rnd();
-      return [0.9 + t * 0.2, -0.06 - t * 0.1];
+      return [0.96 + t * 0.1, -0.14 - t * 0.06];
     });
-    const M = ring((j) => (j & 1 ? [0.47, 0.32] : [0.54 + rnd() * 0.04, 0.27]));
+    const M = ring((j) => (j & 1 ? [0.44, 0.34] : [0.56 + rnd() * 0.03, 0.26]));
     const A = pos.length / 3;
     pos.push(0, PINE3_H, 0);
     const idx = [];
@@ -556,25 +581,41 @@ function pineTierGeo3(k) {
   });
 }
 
-// Laubbaum aus Stamm, Ästen und Büscheln. o: cols (dunkel, mittel, hell), top (Licht oben, sonst cols[2] aufgehellt),
-// bark, dots (kleine Tupfen auf den Büscheln: Blüten, Früchte) mit dotMat
+// Wurzeln am Stammfuß: n Wülste, die schräg in den Boden laufen
+function roots3(b, M, n, r, len, bark, a0 = 0) {
+  for (let k = 0; k < n; k++) {
+    const a = a0 + (k / n) * Math.PI * 2 + (k % 2) * 0.3;
+    stick3(b, [Math.cos(a) * r * 0.3, 0.26, Math.sin(a) * r * 0.3], [Math.cos(a) * len, -0.04, Math.sin(a) * len], r * 0.42, r * 0.12, bark, { parent: M, shade: 0.3, seg: 4 });
+  }
+}
+
+// Laubbaum aus Wurzeln, Stamm, Ästen und Büscheln. o: cols (dunkel, mittel, hell), top (Licht oben, sonst cols[2]
+// aufgehellt), bark, dots (kleine Tupfen auf den Büscheln: Blüten, Früchte) mit dotMat
 function treeCrown3(b, M, v, o) {
   const bark = o.bark || '#6b4a2e';
-  b.add(lathe3('trunk3', [[0.3, 0], [0.19, 0.14], [0.15, 0.7], [0.12, 1.3], [0, 1.4]], 7), bark, { parent: M, shade: 0.35 });
   const C = TREE3_CLUMPS[v];
+  const yMid = C[2][1];
+  // Stamm: unten breit, leicht gebogen bis in die Krone
+  b.add(lathe3('trunk3b' + v, [[0.3, 0], [0.2, 0.12], [0.16, 0.5], [0.13, yMid - 0.6], [0.1, yMid - 0.1], [0, yMid]], 7), bark, { parent: M, shade: 0.4, r: [0, 0, v === 1 ? 0.03 : -0.02] });
+  roots3(b, M, 4, 0.2, 0.46, bark, v * 0.7);
   const cols = o.cols;
   const top = o.top || lighter(cols[2], 0.18);
-  C.forEach(([x, y, z, rx, ry, rz], k) => {
-    // Ast vom Stamm ins Büschel (zwischen den Büscheln sichtbar)
-    if (k) stick3(b, [x * 0.1, 0.95 + k * 0.07, z * 0.1], [x * 0.72, y - ry * 0.3, z * 0.72], 0.075, 0.04, bark, { parent: M });
-    b.add(clumpGeo3((v + k) % 3), k === 0 ? cols[1] : cols[k % 2 ? 0 : 1], {
-      parent: M, p: [x, y, z], s: [rx, ry, rz], r: [0, k * 1.7 + v, 0], top, topK: k === 0 ? 0.8 : 0.68, shade: 0.45, ao: 0.3
+  C.forEach(([x, y, z, rx, ry, rz, lage], k) => {
+    // Äste vom Stamm in den Kranz (zwischen den Büscheln sichtbar)
+    if (lage === 1) stick3(b, [x * 0.12, yMid - 0.62 + (k % 3) * 0.08, z * 0.12], [x * 0.78, y - ry * 0.35, z * 0.78], 0.075, 0.035, bark, { parent: M, seg: 4 });
+    const col = lage === 2 ? cols[k === 0 ? 2 : 1] : lage === 1 ? cols[k % 2 ? 1 : 0] : cols[0];
+    // feines Netz oben; der Kranz am Handy gröber (spart dort fast die Hälfte der Dreiecke je Baum)
+    b.add(clumpGeo3((v + k) % 3, lage === 2 || (lage === 1 && IS_PC)), col, {
+      parent: M, p: [x, y, z], s: [rx, ry, rz], r: [0, k * 1.7 + v, 0], top, topK: lage === 2 ? 0.85 : lage === 1 ? 0.7 : 0.5, shade: 0.5, ao: 0.32
     });
   });
   if (o.dots) {
-    C.forEach(([x, y, z, rx, ry, rz], k) => {
-      const a = k * 2.1 + v * 0.7 + 0.4;
-      b.add(sphere3(0.07, 5, 4), o.dots, { parent: M, p: [x + Math.cos(a) * rx * 0.6, y + ry * 0.52, z + Math.sin(a) * rz * 0.6], mat: o.dotMat });
+    C.forEach(([x, y, z, rx, ry, rz, lage], k) => {
+      if (lage === 0) return;
+      for (let j = 0; j < 2; j++) {
+        const a = k * 2.1 + v * 0.7 + 0.4 + j * 2.6;
+        b.add(sphere3(0.065, 5, 4), o.dots, { parent: M, p: [x + Math.cos(a) * rx * 0.62, y + ry * (j ? 0.3 : 0.55), z + Math.sin(a) * rz * 0.62], mat: o.dotMat });
+      }
     });
   }
 }
@@ -584,17 +625,59 @@ function treeCrown3(b, M, v, o) {
 function pineTiers3(b, M, v, o) {
   const P = PINE3[v];
   const lean = o.lean || 0;
-  b.add(lathe3('pinetrunk3', [[0.17, 0], [0.12, 0.1], [0.09, 0.8], [0, 0.84]], 6), o.trunk || '#5a3f2a', { parent: M, shade: 0.3, r: [0, 0, lean * 0.5] });
   const last = P.length - 1;
+  const hTop = P[last][0] + PINE3_H;
+  b.add(lathe3('pinetrunk3b' + v, [[0.2, 0], [0.13, 0.12], [0.1, 0.9], [0.05, hTop - 0.6], [0, hTop - 0.5]], 6), o.trunk || '#5a3f2a', { parent: M, shade: 0.35, r: [0, 0, lean * 0.5] });
+  roots3(b, M, 3, 0.15, 0.32, o.trunk || '#5a3f2a', v);
   P.forEach(([y, r, dx, dz], k) => {
     const rs = r * (o.rs || 1);
-    // die Spitze neigt sich (oberste Etage leicht gekippt)
-    const tip = k === last ? (v === 1 ? -0.12 : 0.1) : 0;
+    // obere Etagen flacher; die Spitze neigt sich leicht
+    const tip = k === last ? (v === 1 ? -0.1 : 0.08) : 0;
+    const hy = 0.8 + 0.3 * r;
     b.add(pineTierGeo3((v * 3 + k) % 5), o.cols[k % 2], {
-      parent: M, p: [dx + lean * y * 0.7, y, dz], s: [rs * (o.sx || 1), 1, rs * (o.sz || 1)], r: [tip, k * 1.3 + v * 0.6, lean + tip * 0.5],
-      top: o.top, topK: o.topK == null ? 0.45 : o.topK, shade: 0.4, ao: 0.3
+      parent: M, p: [dx + lean * y * 0.7, y, dz], s: [rs * (o.sx || 1), hy, rs * (o.sz || 1)], r: [tip, k * 1.3 + v * 0.6, lean + tip * 0.5],
+      top: o.top, topK: o.topK == null ? 0.5 : o.topK, shade: 0.42, ao: 0.3
     });
   });
+  // Spitze: schmaler Kegel über der letzten Etage
+  const [y, , dx, dz] = P[last];
+  b.add(lathe3('pinetip3', [[0.1, 0], [0.07, 0.16], [0.02, 0.34], [0, 0.4]], 6), o.cols[1], { parent: M, p: [dx + lean * y * 0.75, y + PINE3_H * 0.6, dz], r: [0, 0, lean], top: o.top, topK: o.topK == null ? 0.5 : o.topK, shade: 0.3 });
+}
+
+// Toter Baum: Stücke [von, bis, Radius unten, Radius oben] je Form (v = 1 gespiegelt). Stamm in zwei Biegungen, zwei bis
+// drei gegabelte Äste mit Zweigen. Auch für den Schatten (shdTree3) und die Schattenwelt (schattenwelt.js).
+const DEAD3 = [0, 1, 2].map((v) => {
+  const m = v === 1 ? -1 : 1;
+  const S = [
+    [[0, 0.2, 0], [0.05 * m, 0.78, 0.02], 0.15, 0.11],
+    [[0.05 * m, 0.76, 0.02], [0.13 * m, 1.3, -0.02], 0.11, 0.075],
+    [[0.13 * m, 1.28, -0.02], [0.08 * m, 1.82, 0.04], 0.075, 0.03],
+    // Ast rechts, gegabelt
+    [[0.1 * m, 1.02, 0], [0.56 * m, 1.42, 0.08], 0.065, 0.04],
+    [[0.54 * m, 1.4, 0.08], [0.82 * m, 1.48, -0.1], 0.04, 0.018],
+    [[0.5 * m, 1.37, 0.07], [0.6 * m, 1.84, 0.18], 0.035, 0.016],
+    // Ast links
+    [[0.06 * m, 0.78, 0.02], [-0.46 * m, 1.12, -0.1], 0.06, 0.035],
+    [[-0.44 * m, 1.1, -0.1], [-0.72 * m, 1.36, 0.04], 0.035, 0.015],
+    [[-0.3 * m, 1.0, -0.06], [-0.4 * m, 1.36, -0.26], 0.03, 0.014],
+    // Zweige oben
+    [[0.11 * m, 1.6, 0.01], [-0.22 * m, 1.96, 0.1], 0.035, 0.014]
+  ];
+  if (v === 2) {
+    S.push([[0.02, 0.5, 0], [0.04, 0.78, 0.44], 0.05, 0.025]);
+    S.push([[0.04, 0.76, 0.42], [0.2, 0.98, 0.6], 0.025, 0.012]);
+  }
+  return S;
+});
+// o: moss (Farbe hängender Moosfäden), glow (glimmende Ader, Farbe), knots (Knoten an den Gabeln, Farbe)
+function deadTree3(b, M, v, bark, o = {}) {
+  const m = v === 1 ? -1 : 1;
+  roots3(b, M, 4, 0.2, 0.42, bark, v * 0.9);
+  b.add(lathe3('deadfoot3', [[0.26, 0], [0.18, 0.1], [0.15, 0.26], [0, 0.3]], 7), bark, { parent: M, shade: 0.35 });
+  DEAD3[v].forEach(([a, z, r1, r2]) => stick3(b, a, z, r1, r2, bark, { parent: M, shade: 0.3, seg: r1 > 0.05 ? 5 : 4 }));
+  if (o.knots) for (const [x, y, z] of [[0.05 * m, 0.77, 0.02], [0.1 * m, 1.02, 0], [0.54 * m, 1.4, 0.08], [0.13 * m, 1.29, -0.02]]) b.add(sphere3(0.08, 6, 5), o.knots, { parent: M, p: [x, y, z] });
+  if (o.moss) for (const [x, y, z, l] of [[0.5 * m, 1.36, 0.08, 0.36], [-0.42 * m, 1.08, -0.1, 0.3], [0.7 * m, 1.45, -0.08, 0.22]]) b.add(limb3(l, 0.035, 0.012, 5), o.moss, { parent: M, p: [x, y, z] });
+  if (o.glow) b.add(limb3(0.5, 0.032, 0.018, 5), o.glow, { parent: M, p: [0.1 * m, 1.25, 0.09], r: [0, 0, 0.1 * m], mat: 'glow' });
 }
 
 // Baum nach treeVar3 (drei-kern.js): Neigung, Drehung, Größe und Höhe
@@ -606,30 +689,26 @@ function placeTree3(T) {
 // --- Modelle (fügen ihre Teile in eine Bake3 ein; M = Matrix des Objekts) ------------------------
 
 const WORLD3 = {
-  // seit 16.13 aus Büscheln und gezackten Etagen (treeCrown3, pineTiers3)
+  // seit 16.13 aus Büscheln und gezackten Etagen, seit 16.56 neu geformt (treeCrown3, pineTiers3, deadTree3)
   tree(b, M, v, style) {
     const blossom = style === 'blossom';
     treeCrown3(b, M, v, {
-      cols: blossom ? ['#c86a8a', '#d98aa4', '#f5b8cb'] : style === 'nagadschungel' ? ['#2a5428', '#38702f', '#5a9a46'] : ['#2c5a2a', '#3a7232', '#5a9a46'],
-      top: blossom ? '#ffd4e2' : style === 'nagadschungel' ? '#78a84e' : '#86b052',
+      cols: blossom ? ['#c0607e', '#dc8aa6', '#f6bccd'] : style === 'nagadschungel' ? ['#24502a', '#357032', '#5a9a46'] : ['#2e6a2a', '#3f8434', '#62a848'],
+      top: blossom ? '#ffe0ea' : style === 'nagadschungel' ? '#82b452' : '#a6d062',
+      bark: blossom ? '#5e4034' : null,
       dots: blossom ? '#ffffff' : null
     });
   },
 
   pine(b, M, v, style) {
     // Frost: Schnee liegt auf den Oberseiten der Etagen (top), seit 16.13 statt eigener Schneehauben
-    pineTiers3(b, M, v, style === 'frost' ? { cols: ['#29484a', '#2e5250'], top: '#eef4fa', topK: 0.82 } : { cols: ['#245242', '#2a5c48'], top: '#4f8a62', topK: 0.42 });
+    pineTiers3(b, M, v, style === 'frost' ? { cols: ['#2b4e4e', '#335a56'], top: '#f2f7fc', topK: 0.86 } : { cols: ['#24563e', '#2e6646'], top: '#6aa468', topK: 0.55 });
   },
 
   dead(b, M, v, style) {
-    const bark = style === 'vulkan' || style === 'titanenkamm' ? '#2a1e1a' : style === 'moor' ? '#3a3a2a' : '#4a3527';
-    const m = v === 1 ? -1 : 1;
-    b.add(lathe3('deadtrunk', [[0.24, 0], [0.15, 0.12], [0.1, 0.8], [0.05, 1.35], [0, 1.4]], 7), bark, { parent: M, shade: 0.3, r: [0, 0, 0.05 * m] });
-    const br = [[0.5, 0.06, 0.04, [0, 0.5, 0], [0, 0, -1.0 * m]], [0.42, 0.05, 0.03, [0, 0.75, 0], [0, 0, 0.9 * m]], [0.36, 0.04, 0.025, [0, 1.0, 0], [0.4, 0, -0.5 * m]]];
-    if (v === 2) br.push([0.3, 0.04, 0.025, [0, 0.3, 0], [0, 0, 1.1]]);
-    for (const [len, r1, r2, p, r] of br) b.add(limb3(len, r1, r2, 5), bark, { parent: M, p, r: [r[0] + Math.PI, r[1], r[2]] });
-    if (style === 'moor') for (const [x, y] of [[0.35 * m, 0.7], [-0.3 * m, 0.95]]) b.add(limb3(0.28, 0.04, 0.02, 5), '#5a7a4a', { parent: M, p: [x, y, 0.05] });
-    if (style === 'vulkan' || style === 'titanenkamm') b.add(limb3(0.4, 0.035, 0.02, 5), '#ff7a2a', { parent: M, p: [0.02, 0.85, 0.12], mat: 'glow' });
+    const hot = style === 'vulkan' || style === 'titanenkamm';
+    const bark = hot ? '#2a1e1a' : style === 'moor' ? '#3a3a2a' : '#5a4232';
+    deadTree3(b, M, v, bark, { moss: style === 'moor' ? '#5a7a4a' : null, glow: hot ? '#ff7a2a' : null });
   },
 
   rock(b, M, v, style) {
@@ -3164,7 +3243,7 @@ const KUL3_HT = { tree: 3, blossom: 3, pine: 2.8, rock: 0.65, dead: 1.5 };
 // Tannenkegel mit kurzem Stamm. Seit 16.13 (G4) mit gezacktem Rand aus fünf hängenden Astspitzen wie die einzelnen
 // Tannen (kulTierGeo3, gleich viele Dreiecke wie der glatte Kegel mit sieben Seiten), Stufen leicht versetzt
 function kulTierGeo3(k) {
-  return geo3('kultier' + k, () => {
+  return geo3('kultier2:' + k, () => {
     const rnd = mulberry32(613 + k * 71);
     const S = 10;
     const pos = [0, 0, 0];
@@ -3177,7 +3256,8 @@ function kulTierGeo3(k) {
       }
       return o;
     };
-    const R = ring((j) => (j & 1 ? [0.84, 0.22] : [1.0 + rnd() * 0.14, 0.1 - rnd() * 0.06]));
+    // seit 16.56 hängen die Astspitzen deutlicher (wie bei den Tannen der Karte, pineTierGeo3)
+    const R = ring((j) => (j & 1 ? [0.8, 0.26] : [1.02 + rnd() * 0.1, -0.12 - rnd() * 0.06]));
     const M = ring((j) => [0.45 + (j & 1 ? -0.03 : 0.03), 1.15]);
     const A = pos.length / 3;
     pos.push(0, 1.75, 0);
@@ -3228,7 +3308,7 @@ const KUL3_FORM = {
       const top = T(alt ? '#ffdce6' : '#86c262');
       const m = v === 1 ? -1 : 1;
       [[-0.75, 1.0, 0.1, 1.05], [0.72, 1.1, -0.1, 1.1], [0.05, 2.3, 0.15, 1.15], [-0.6, 3.4, -0.1, 0.95], [0.55, 3.5, 0.1, 0.9], [v === 2 ? 0.35 : -0.1, 4.55, 0, 0.75]]
-        .forEach(([x, y, z, r], k) => b.add(kulBlob3(true), T(c[Math.min(2, k >> 1)]), { p: [x * m, y, z], s: [r * 1.08, r, r * 0.92], top, topK: 0.45, shade: 0.3 }));
+        .forEach(([x, y, z, r], k) => b.add(clumpGeo3((k + v) % 3, false), T(c[Math.min(2, k >> 1)]), { p: [x * m, y, z], s: [r * 1.08, r, r * 0.92], top, topK: 0.45, shade: 0.3 }));
       if (alt) for (const [x, y, z] of [[-0.5, 3.9, 0.75], [0.6, 2.9, 0.95], [0.1, 4.95, 0.55], [-0.9, 1.8, 0.9]]) b.add(sphere3(0.13, 4, 3), T('#ffffff'), { p: [x * m, y, z] });
     },
     fern(b, v, T) {
@@ -3246,15 +3326,16 @@ const KUL3_FORM = {
     hw: 6.3, hf: 5.8,
     wand(b, v, T) {
       const m = v === 1 ? -1 : 1;
-      kulPine3(b, -0.55 * m, 0, 1, 4, ['#245242', '#2a5c48'], T, '#3e7a5e');
-      kulPine3(b, 0.65 * m, 0.25, v === 2 ? 0.7 : 0.82, 4, ['#2a5c48', '#245242'], T, '#3e7a5e');
+      // seit 16.56 in den Farben der Tannen auf der Karte (WORLD3.pine), oben heller
+      kulPine3(b, -0.55 * m, 0, 1, 4, ['#24563e', '#2e6646'], T, '#5a9660');
+      kulPine3(b, 0.65 * m, 0.25, v === 2 ? 0.7 : 0.82, 4, ['#2e6646', '#24563e'], T, '#5a9660');
     },
     fern(b, v, T) {
       kulPine3(b, -0.4, 0, 1.15, 3, ['#1e4034', '#24493b'], T);
       kulPine3(b, 0.7, 0.3, 0.8, 3, ['#24493b', '#1e4034'], T);
     },
     busch(b) {
-      kulPine3(b, 0, 0, 0.42, 2, ['#2a5c48', '#245242'], (c) => c, '#3e7a5e', 'lit');
+      kulPine3(b, 0, 0, 0.42, 2, ['#2e6646', '#24563e'], (c) => c, '#5a9660', 'lit');
     }
   },
   // Map 2 außen: Dschungelwand aus Laubmassen, Lianen, Fächerblättern und roten Blüten
@@ -3264,7 +3345,7 @@ const KUL3_FORM = {
       const c = ['#2e5a2a', '#3d7633', '#4a8a3c'];
       const m = v === 1 ? -1 : 1;
       [[-0.7, 1.2, 0, 1.15], [0.7, 1.4, 0.1, 1.2], [-0.2, 2.8, -0.1, 1.2], [0.5, 3.9, 0.05, 0.95]]
-        .forEach(([x, y, z, r], k) => b.add(kulBlob3(true), T(c[k % 3]), { p: [x * m, y, z], s: [r * 1.1, r * 0.9, r], top: T('#6aa84e'), topK: 0.4, shade: 0.3 }));
+        .forEach(([x, y, z, r], k) => b.add(clumpGeo3((k + v) % 3, false), T(c[k % 3]), { p: [x * m, y, z], s: [r * 1.1, r * 0.9, r], top: T('#6aa84e'), topK: 0.4, shade: 0.3 }));
       for (const [x, y, l] of [[-0.45, 3.4, 2.4], [0.35, 2.9, 1.8]]) b.add(limb3(l, 0.05, 0.035, 4), T('#4a7a3a'), { p: [x * m, y, 1.0] });
       b.add(sphere3(1, 6, 4), T('#5a9a46'), { p: [0.9 * m, 2.2, 0.85], s: [0.9, 0.1, 0.4], r: [0.5, 0.3 * m, 0.4 * m] });
       if (v !== 2) for (const [x, y] of [[-0.9, 1.9], [0.2, 1.3]]) b.add(sphere3(1, 5, 4), T('#e04a3a'), { p: [x * m, y, 1.1], s: 0.16 });

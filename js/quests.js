@@ -558,6 +558,8 @@ function finishMainQuest() {
   q.accepted = false;
   q.progress = 0;
   ui.banner('Belohnung erhalten', main.title);
+  // seit 16.56: kurze Szene, wie die Geschichte weitergeht (geschichte.js)
+  if (typeof storyAfter === 'function') storyAfter(main);
   return true;
 }
 // Sammelaufträge zählen wie drei Kills je Teil (seit 13.88 für die Erfahrung der Wiederholungen)
@@ -818,6 +820,8 @@ Object.assign(ui, {
       q.progress = 0;
       const next = mainQuestList()[q.main];
       ui.banner(next ? next.chapterTitle : 'Angekommen', npc ? npc.name : '');
+      // seit 16.56: der Älteste am Ziel empfängt dich mit einer kurzen Szene (geschichte.js)
+      if (typeof storyAfter === 'function') storyAfter(main);
       if (q.main === MAIN_CHAIN3.finale) {
         questState(); // vergibt den Endboss-Auftrag
         ui.log(`Neuer Auftrag: ${ENDBOSS_QUEST.title}. ${goalText(ENDBOSS_QUEST.goal)}.`, 'info');
