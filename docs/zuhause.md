@@ -1,0 +1,666 @@
+# Eigenes Zuhause (seit 16.45)
+
+Endgame-Idee 7 von 7 aus `docs/endgame-langzeit.md` (Abschnitt 16): „Haus mit Garten, Trophäen, Rüstungsständer,
+Angelteich, Besuch von Freunden“. Weil die Idee groß ist, kommt sie in Teilen, jeder einzeln getestet und
+veröffentlicht. Teil 5 baut das Zuhause weiter aus: selbst einrichten, Wohnstufe mit „Ausgeruht“ und Gartenstufe.
+Teil 6 bringt den Bauen-Modus (Stücke frei stellen), mehr Beete, neue Saaten und klar erkennbare Pflanzen.
+Teil 7 bringt Mauern und Tore und Überfälle in Wellen, die mit jeder Welle stärker werden.
+Teil 8 bringt Wachtürme, stärkere Mauern und Schaden, der bis zur Reparatur bleibt. Teil 9 macht daraus ein kleines
+Verteidigungsspiel mit Frost- und Feuertürmen und Mauern bis Metall, dazu einen Garten, den man gießen muss.
+Teil 10 macht Türme und Mauern höher und schöner, gibt Türmen eigene Fähigkeiten, bringt Samen und neue Pflanzen.
+
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+
+## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
+
+- **Ab Stufe 10** hat jede Figur ein eigenes kleines Tal: eine Wiese zwischen Felsen mit Bäumen, Kirschbäumen und
+  Blumen, ein Haus zum Hineingehen, ein Blumengarten, ein Teich mit Sandufer, Brunnen, Holzstoß, Fass, Wäscheleine,
+  Blumenkübel, eine Bank am Teich und Laternen am Weg. Ab Stufe 10 kommt einmal je Figur die Meldung
+  „Neu · Dein eigenes Zuhause · Charakterfenster → Zuhause“.
+- **Das Haus** (8 × 6 Kacheln, Fachwerk mit Giebeldach und Schornstein) ist begehbar wie die Häuser im Dorf: Wer
+  hineingeht, sieht Dach und Vorderwand nicht mehr. Drinnen stehen Kamin, Regal, Kräuterbord, Tisch, Bett,
+  Teppich, Kiste, Fass und Krug (`HOUSE_ROOMS.heim`).
+- **Der Hausteich** ist ein eigenes Gewässer mit fünf Arten, die es nirgends sonst gibt (Fangbuch „Hausteich“):
+
+  | Fisch | Seltenheit | Besonderes |
+  |---|---|---|
+  | Moderlieschen | Normal | – |
+  | Goldschleie | Gewöhnlich | – |
+  | Gartenkoi | Selten | – |
+  | Laternenkoi | Episch | nachts doppelt so oft |
+  | Herzenskoi | Legendär | ab Angelstufe 30 |
+
+  Preise und Schätze richten sich nach der Stufe des Gewässers (30, wie die Oasen und Dschungelflüsse etwa).
+- **Hin:** Charakterfenster → Reiter „Zuhause“ → „Nach Hause“. Das geht von überall, nur nicht mitten im Kampf (sechs
+  Sekunden nach dem letzten Treffer), in der Turnierarena, in der Prüfungsarena oder im Boss-Ansturm, im Turm, im
+  Risslauf, im Duell und während eine Karte lädt. Eine laufende Angel wird eingeholt.
+- **Zurück:** durch das Tor im Süden (kurz darin stehen bleiben), mit „Verlassen“ in der Anzeige oben links oder mit
+  „Zurück nach draußen“ im Reiter – genau an die Stelle, an der man losging. Ist die Stelle nicht mehr frei, geht es in
+  die Stadt der eigenen Seite. Wer im Tal ausloggt, steht beim nächsten Mal wieder dort.
+- **Reiter „Zuhause“:** kurze Beschreibung, wie viele der fünf Teichfische schon gefangen sind, wie oft man heimgekehrt
+  ist, und der Knopf. Unter Stufe 10 fehlt der Reiter.
+- **Ratgeber** (Karten & Reisen: „Habe ich ein eigenes Zuhause?“) und ein Tipp im Ladebild ab Stufe 10.
+
+## Teil 2 (16.46): Trophäen und Rüstungsständer
+
+- **Trophäenhof:** Südwestlich des Hauses liegt ein Platz aus Steinplatten mit neun Sockeln im Bogen, einer für jeden
+  Endboss der eigenen Seite (dieselben neun wie im Endboss-Auftrag, nach Stufe). Nach dem Sieg über einen Endboss steht
+  seine Statue aus Bronze auf ihrem Sockel, dazu die Meldung „Neue Trophäe · … steht jetzt als Bronzestatue in deinem
+  Zuhause.“ Jeder Sieg zählt, auch ohne angenommenen Auftrag; was der Endboss-Auftrag schon gezählt hat, steht sofort
+  da. Leere Sockel warten auf ihren Boss.
+- **Die Statuen** sind die echten Boss-Modelle: in 3D im Ruhestand aus Bronze (dunkle Teile dunkle Bronze, helle Teile
+  blanke Bronze, ohne Leuchten und Funken), in 2D das Bild des Bosses, verkleinert und bronzen getönt. Alle schauen zur
+  Mitte des Platzes.
+- **Anzeige oben links:** Wer an einem Sockel steht, liest „Trophäe: Name“ oder „Leerer Sockel – wartet auf Name“, an
+  der Puppe „Rüstungsständer – Aussehen im Reiter „Zuhause““.
+- **Rüstungsständer:** Im Haus steht neben dem Bett eine Kleiderpuppe aus hellem Holz, ohne Gesicht und Haare, auf
+  einem runden Holzfuß. Im Reiter „Zuhause“ zieht „Aktuelles Aussehen anziehen“ ihr an, was die Figur gerade trägt
+  (Waffe, Helm, Rüstung, Schultern, Umhang, Gürtel, Schuhe), übertragenes Aussehen aus der Garderobe samt Farben, Sets
+  und Prägungen inklusive. Sie behält es, auch wenn die Figur später anderes trägt; „Puppe leeren“ zieht sie wieder
+  aus. Die Puppe steht still, hat kein Namensschild und keinen Lebensbalken.
+- **Reiter „Zuhause“:** zwei neue Karten, „Trophäen“ (n / 9 und die neun Endbosse mit ✔) und „Rüstungsständer“
+  (seit wann die Puppe das Aussehen trägt, die beiden Knöpfe). Dazu ein Ladebild-Tipp ab Stufe 40 und die Antwort im
+  Ratgeber.
+- Statuen und Puppe sieht nur, wer im eigenen Tal ist; Besuch kommt mit Teil 4.
+
+## Teil 3 (16.47): Gemüsegarten
+
+- **Sechs Hochbeete:** Westlich des Weges ist aus der Mitte des Blumengartens ein Gemüsegarten geworden: sechs
+  Hochbeete aus Holz (zwei Spalten, drei Reihen, je drei Kacheln breit) auf Erdwegen, ringsum bleibt ein Rand aus Blumen.
+  Die Gasse vom Weg führt bis an den Garten, gleich daneben steht eine **Kochstelle** wie in den Städten.
+- **Säen** (seit 16.54 mit Samen statt Gold, siehe Teil 10)**:** Im Reiter „Zuhause“ wählt man das Saatgut und sät es für Gold in ein freies Beet („Möhren säen“) oder in
+  alle freien Beete auf einmal. Direkt am Beet geht es auch: Die Anzeige oben links zeigt „Beet 3 ist frei“ mit dem
+  Knopf „Möhren säen · 30 Gold“ (gewählt ist zuletzt benutztes Saatgut) und „Saatgut“ (öffnet den Reiter).
+
+  | Saatgut | wächst | Ernte | Preis |
+  |---|---|---|---|
+  | Kräuter | 30 Min. | 3 Kräuterbund | 60 Gold |
+  | Möhren | 1 Std. | 3 Möhren | 30 Gold |
+  | Zwiebeln | 1 Std. 30 Min. | 3 Zwiebeln | 30 Gold |
+  | Kartoffeln | 2 Std. | 4 Kartoffeln | 40 Gold |
+  | Sonnenbeeren | 4 Std. | 4 Sonnenbeeren | 150 Gold |
+  | Kürbisse | 6 Std. | 3 Kürbisse | 110 Gold |
+
+- **Wachsen in echter Zeit:** gezählt ab dem Zeitpunkt der Saat, also auch, wenn man nicht spielt. Man sieht vier
+  Stufen: Saatreihe mit Erdhügeln, Keimlinge, halb gewachsen, reif (Möhren mit orangem Kopf, Zwiebeln, Kartoffelkraut
+  mit weißen Blüten, Büsche mit orangen Beeren, Kürbisse). Wird etwas reif, meldet das Spiel „Dein Garten · Möhren in
+  Beet 2 sind reif.“ (mehrere auf einmal: „… 3 Beete sind reif.“), auch unterwegs und nach dem Einloggen.
+- **Ernten:** im Reiter (je Beet oder „Alles ernten“) oder am Beet mit „Ernten“. Jedes fünfte Mal im Schnitt gibt es
+  eine gute Ernte mit einem Stück mehr. Die Ernte liegt als Zutat im Vorrat (Angeln & Kochen).
+- **Vier Gartenrezepte**, die es nur mit Gemüse aus dem Garten gibt: Gemüsesuppe (Kochstufe 12: Möhre, Zwiebel,
+  Kräuterbund; Lebensregeneration und Leben), Ofenfisch mit Kartoffeln (32: Fisch, 2 Kartoffeln, Butter; Leben und
+  Erfahrung), Kürbiseintopf (50: Kürbis, Zwiebel, Wildfleisch; Leben und Verteidigung), Sonnenbeerenkuchen (70:
+  2 Sonnenbeeren, Butter, Fladenbrot; Erfahrung und Lebensregeneration). In der Küche stehen alle Rezepte nach Kochstufe.
+- **Kein Goldbrunnen:** Saatgut kostet mehr, als die Ernte beim Händler bringt, und Gartengerichte verkaufen sich unter
+  den Kosten ihrer Zutaten. Der Garten ist für die Küche da.
+- **Erfolge:** „Erste Ernte“, „Grüner Daumen“ (100 Ernten, Titel) und „Aus eigenem Anbau“ (jedes Gartenrezept einmal).
+  „Feinschmecker“ zählt weiter nur die neun Grundrezepte.
+- **Reiter „Zuhause“:** neue Karte „Gemüsegarten“ zwischen „Dein Zuhause“ und „Trophäen“: Saatgut mit Zeit und Preis,
+  die sechs Beete mit Fortschrittsbalken und Restzeit (läuft im offenen Fenster mit), reife Beete hervorgehoben. Dazu
+  die Antwort „Wie baue ich Gemüse an?“ im Ratgeber und ein Ladebild-Tipp.
+- Ein Lagerfeuer gibt es im Tal nicht (nur auf den Karten der Welt); „Lagerfeuer entzünden“ zeigt dort „Zu Hause kochst
+  du an der Kochstelle neben dem Garten.“
+
+## Teil 4 (16.48): Besuch aus der Gruppe
+
+- **Einladen:** Wer in einer Gruppe ist, findet im Reiter „Zuhause“ die Karte „Besuch“ (gleich unter „Dein Zuhause“):
+  wer aus der Gruppe gerade im Kanal ist, und den Knopf „Gruppe einladen“. Wer nicht zu Hause ist, sieht „Nach Hause
+  und Gruppe einladen“ und geht dabei selbst hin (mit denselben Regeln wie „Nach Hause“). Höchstens alle 10 Sekunden
+  eine Einladung.
+- **Annehmen:** Die anderen sehen oben „*Name* lädt dich zu sich nach Hause ein. Mitkommen?“ mit „Annehmen“ und
+  „Ablehnen“ (20 Sekunden lang, wie Gruppeneinladungen). Wer annimmt, kommt vor das Tor im Tal des Gastgebers; der
+  Rückweg ist wie bei „Nach Hause“ die Stelle, an der man losging. Gäste brauchen keine Mindeststufe; nicht möglich ist
+  es wie sonst mitten im Kampf, in Arena, Turm, Risslauf und Duell. Lädt gerade eine Karte, wartet die Annahme kurz.
+- **Was Gäste sehen:** die Trophäen, den Rüstungsständer (die Puppe hat den Körper der Figur des Gastgebers und trägt
+  dessen Aussehen) und den Gemüsegarten des Gastgebers; die Pflanzen wachsen weiter. Die Anzeige oben links zeigt „Zu
+  Besuch bei *Name*“ und an Sockeln, Puppe und Beeten, was dort steht („Beet 2: Möhren – reif in 30 Min.“), aber keine
+  Knöpfe zum Säen oder Ernten – das kann nur der Gastgeber. Im Hausteich angeln und an der Kochstelle kochen geht auch
+  als Gast.
+- **Gastgeber:** sieht oben links „Zu Besuch: *Namen*“ und bekommt beim Ankommen eines Gastes die Meldung „Zuhause ·
+  *Name* ist bei dir zu Besuch.“ Sät oder erntet der Gastgeber, sehen die Gäste es gleich darauf.
+- **Ende des Besuchs:** durch das Tor im Süden oder mit „Verlassen“, zurück an den eigenen Rückweg. Wer nicht mehr mit
+  dem Gastgeber in einer Gruppe ist, geht nach 8 Sekunden von selbst zurück. Nach einem Neuladen mitten im Tal geht der
+  Besuch weiter, solange der Gastgeber in der Gruppe im Kanal ist.
+- **Erfolge:** „Zu Gast“ (ein Gruppenmitglied zu Hause besuchen) und „Offene Tür“ (Besuch aus der Gruppe empfangen), je
+  5 Punkte. Im Reiter stehen die Zähler „Besuch empfangen“ und „selbst zu Gast“. Dazu die Antwort „Kann ich meine
+  Gruppe zu mir nach Hause einladen?“ im Ratgeber und ein Ladebild-Tipp.
+
+## Teil 5 (16.49): Einrichten, Wohnstufe, Gartenstufe
+
+- **Selbst einrichten:** Im Reiter „Zuhause“ steht ganz oben die Karte „Einrichten“. Im Haus gibt es acht Plätze
+  (Teppich, Bett, Tisch, Regal, Rückwand, linke Wand, Ecke vorn links, Ecke vorn rechts), draußen drei (Kübel an der
+  Tür, Wiese am Teich, am Gemüsegarten). Auf jedem Platz steht zuerst die bisherige Grundausstattung, dazu gibt es
+  Stücke für Gold, manche erst ab einer Wohn- oder Gartenstufe. Der erste Klick auf ein neues Stück fragt „Kaufen für
+  … Gold?“, der zweite kauft und stellt es auf. Gekauftes behält man und stellt es jederzeit wieder um, auch zurück
+  auf die Grundausstattung – ohne neue Kosten. Im Tal zeigt die Anzeige oben links den Platz, vor dem man steht
+  („Bett: Himmelbett“), mit dem Knopf „Einrichten“, der den Reiter genau bei diesem Platz öffnet.
+
+  | Platz | Stücke (♥ Gemütlichkeit, Preis in Gold, nötige Stufe) |
+  |---|---|
+  | Teppich | Roter Teppich (1) · Blauer Rundteppich (2, 1.200) · Fellteppich (3, 8.000, Wohnstufe 2) · Prachtteppich (5, 150.000, Wohnstufe 4) |
+  | Bett | Schlichtes Bett (1) · Bett mit Flickendecke (2, 2.500) · Himmelbett (5, 60.000, Wohnstufe 3) |
+  | Tisch | Schlichter Tisch (1) · Gedeckter Tisch (2, 1.800) · Festtafel (4, 40.000, Wohnstufe 3) |
+  | Regal | Bücherregal (1) · Alchemieregal (3, 3.000) · Schatzregal (4, 200.000, Wohnstufe 4) |
+  | Rückwand | Kräuterbord (1) · Gemälde (2, 1.500) · Wandteppich (2, 2.800) · Wappen (3, 10.000, Wohnstufe 2) |
+  | Linke Wand | Fass (1) · Zimmerpflanze (2, 600) · Zitronenbäumchen (3, 7.000, Wohnstufe 2) |
+  | Ecke vorn links | Kiste (1) · Truhe (2, 1.600) · Kerzenleuchter (3, 9.000, Wohnstufe 2) |
+  | Ecke vorn rechts | Krüge (1) · Blumenvase (2, 500) · Lesesessel (3, 35.000, Wohnstufe 3) |
+  | Kübel an der Tür | Blumenkasten (1) · Farn im Baumstumpf (1, 400) · Tännchen im Bottich (2, 900) · Leuchtpilze (2, 6.000, Wohnstufe 2) · Palme im Topf (3, 30.000, Wohnstufe 3) |
+  | Wiese am Teich | Wiese (0) · Vogeltränke (2, 2.000) · Sonnenuhr (3, 12.000, Wohnstufe 2) · Zierbrunnen (5, 250.000, Wohnstufe 4) |
+  | Am Gemüsegarten | Wiese (0) · Regentonne (1, 800) · Vogelscheuche (2, 4.000, Gartenstufe 2) · Bienenstock (3, 12.000, Gartenstufe 4) |
+
+- **Wohnstufe:** Jedes aufgestellte Stück bringt Gemütlichkeit (♥), dazu +1 für den angezogenen Rüstungsständer und
+  +1 je Trophäe. Die Grundausstattung allein gibt 9 ♥, alles zusammen höchstens 51. Steigt die Wohnstufe, kommen ein
+  Banner und die Meldung, welche Stücke neu zu haben sind. Freigeschaltet bleibt freigeschaltet (es zählt die höchste
+  erreichte Stufe), auch wenn man später wieder schlichter einrichtet.
+
+  | Wohnstufe | ab ♥ | Ausgeruht |
+  |---|---|---|
+  | 1 Schlicht | 0 | +2 % Erfahrung |
+  | 2 Wohnlich | 12 | +3 % Erfahrung · +1 % Leben |
+  | 3 Gemütlich | 20 | +4 % Erfahrung · +2 % Leben |
+  | 4 Behaglich | 29 | +6 % Erfahrung · +3 % Leben |
+  | 5 Prächtig | 38 | +8 % Erfahrung · +4 % Leben |
+  | 6 Märchenhaft | 47 | +10 % Erfahrung · +5 % Leben |
+
+- **Ausruhen:** Wer im eigenen Tal am Bett steht, sieht oben links den Knopf „Ausruhen“ (zu Hause auch im Reiter).
+  Leben und Mana füllen sich ganz, und man ist eine Stunde Spielzeit lang „Ausgeruht“ (Symbol bei den Stärkungen mit
+  Restzeit): mehr Erfahrung und ab Wohnstufe 2 mehr Leben, je nach der Wohnstufe beim Ausruhen. Die Zeit läuft nur,
+  während man spielt; erneutes Ausruhen setzt sie wieder auf eine Stunde. Als Gast kann man nicht ausruhen.
+- **Gartenstufe:** Jede Ernte gibt Garten-Erfahrung – je länger das Saatgut wächst, desto mehr (Kräuter 4, Möhren 6,
+  Zwiebeln 7, Kartoffeln 8, Sonnenbeeren 12, Kürbisse 15). Bestehende Spielstände beginnen mit 6 je bisheriger Ernte.
+  Beim Aufstieg kommen ein Banner und die Meldung, was die neue Stufe bringt.
+
+  | Gartenstufe | ab Erfahrung | neu |
+  |---|---|---|
+  | 1 | 0 | sechs Beete |
+  | 2 | 30 | 10 % schneller wachsen · Vogelscheuche |
+  | 3 | 80 | Beet 7 |
+  | 4 | 150 | Steinrahmen für die Beete · Bienenstock |
+  | 5 | 250 | +1 Ernte je Beet |
+  | 6 | 380 | 20 % schneller wachsen · Beet 8 |
+  | 7 | 540 | öfter eine gute Ernte (35 % statt 20 %) |
+  | 8 | 740 | edle Rahmen für die Beete |
+  | 9 | 980 | 30 % schneller wachsen |
+  | 10 | 1.260 | +2 Ernte je Beet |
+
+  Die Beete 7 und 8 liegen in einer neuen Reihe nördlich der anderen; vorher sind sie leer und zeigen „ab
+  Gartenstufe 3“ bzw. „6“. Die Wachstumszeit gilt ab der Saat: Was vor einem Aufstieg gesät wurde, wächst mit der
+  alten Zeit fertig. Im Reiter steht bei jedem Saatgut die Zeit mit der aktuellen Stufe, darüber ein Balken bis zur
+  nächsten Stufe und was sie bringt.
+- **Besuch:** Gäste sehen die Einrichtung des Gastgebers drinnen und draußen, die Beetrahmen seiner Gartenstufe und
+  oben links seine Wohn- und Gartenstufe. Einrichten kann nur der Gastgeber.
+- **Erfolge:** „Eingerichtet“ (Wohnstufe 3, 10 Punkte), „Traumhaus“ (Wohnstufe 6, 30), „Sammelleidenschaft“ (20 Stücke
+  gekauft, 15), „Gut verwurzelt“ (Gartenstufe 5, 10) und „Volle Blüte“ (Gartenstufe 10, 25). Dazu die Antwort „Wie
+  richte ich mein Zuhause ein?“ im Ratgeber und zwei Ladebild-Tipps.
+- **Kein Goldbrunnen:** Gekauftes lässt sich nicht verkaufen; alles zusammen kostet gut 850.000 Gold.
+
+## Teil 6 (16.50): Bauen, mehr Beete, neue Saaten
+
+- **Bauen:** Im eigenen Tal öffnet „Bauen“ (Anzeige oben links) den Bauen-Modus. Über dem Tal liegt ein Gitter, die
+  Kamera geht etwas zurück. Beete, Kübel und Schmuck greift man mit der Maus oder dem Finger und zieht sie auf einen
+  freien Platz: Das Feld darunter leuchtet grün (frei) oder rot (belegt), das Stück selbst ist grün oder rot getönt.
+  Lässt man auf Rot los, bleibt es, wo es war. „Fertig“ beendet den Modus, ebenso das Verlassen des Tals. Frei sind
+  Wiese und Sand im Tal; Haus (mit einem Feld Abstand), Wege, Teich, Platz vor der Tür und die festen Stücke (Laternen,
+  Bank, Wäscheleine, Feuerstelle, Brunnen, Holzstapel) bleiben frei. Gäste sehen das Tal so, wie es gebaut ist.
+- **Mehr Beete:** Zu den acht Hochbeeten (Beet 7 ab Gartenstufe 3, Beet 8 ab Stufe 6) baut man vier weitere dazu:
+  Beet 9 ab Gartenstufe 2 für 2500 Gold, Beet 10 ab Stufe 4 für 8000, Beet 11 ab Stufe 6 für 20.000, Beet 12 ab
+  Stufe 8 für 50.000 – in der Gartenkarte oder im Bauen-Modus. Neue Beete stehen zuerst am Rand des Gartens.
+- **Neue Saaten:** Erdbeeren (ab Gartenstufe 2), Tomaten (3), Mais (5) und Sonnenblumen (7). Gesperrte Saaten zeigen
+  in der Gartenkarte die Stufe. Neue Gartenrezepte: Tomatensuppe, Gemüsespieß, Körnerbrot und Erdbeertorte.
+- **Pflanzen erkennen:** Jede Saat hat in 3D und 2D eine eigene Form in allen drei Ständen (Keimling, wachsend, reif):
+  Kräuter mit Lavendelrispen, Möhren mit Fiederlaub, Zwiebeln mit Röhrenblättern, Kartoffeln mit weißen Blüten, Beeren
+  am Strauch, Kürbisse mit großen Blättern, Erdbeeren mit Dreiblatt und Früchten, Tomaten am Stab, Mais mit Kolben und
+  Rispe, Sonnenblumen mit Blütenkopf. Am Beet steckt ein Schild mit der Farbe der Saat.
+- **Schmuck draußen:** fünf Plätze („Schmuck 1“ bis „Schmuck 5“, die letzten ab Wohnstufe 2, 3 und 4), je mit
+  Regentonne, Laterne, Vogeltränke, Bank, Vogelscheuche, Rosenbogen, Sonnenuhr, Bienenstock und Brunnen (2 × 2 Felder,
+  ab Wohnstufe 4). Laterne, Bank und Rosenbogen sind neu, die übrigen Stücke haben mehr Einzelheiten.
+- **Ernte:** Die Früchte springen als kleine Bilder aus dem Beet.
+
+## Teil 7 (16.51): Mauern, Tore und Überfälle
+
+- **Mauern ziehen:** Im Bauen-Modus gibt es oben vier Werkzeuge: „Verschieben“ (wie bisher), „Mauer“, „Tor“ und
+  „Abreißen“. Mit „Mauer“ wischt man über die Wiese, die Linie zeigt grün, was gebaut wird (rot: belegt). Beim Loslassen
+  werden die Stücke gebaut, soweit das Gold reicht. Höchstens 160 Mauerstücke und 6 Tore. Nicht auf Haus, Wege, Teich,
+  den Platz vor der Tür und die festen Stücke; die Reihe ganz unten am Talrand bleibt frei.
+- **Tore:** „Tor“ auf ein Mauerstück macht daraus ein Tor (400 Gold), noch einmal angetippt wird es wieder eine Mauer
+  (200 Gold zurück). Die eigene Figur und Gäste gehen hindurch, Plünderer nicht – sie müssen es einschlagen (Tore halten
+  anderthalbmal so viel aus).
+- **Abreißen:** über Stücke wischen, sie verschwinden, die Hälfte des Preises kommt zurück.
+- **Mauerstufen:** Holzpalisade (40 Gold je Stück), Steinmauer ab Wohnstufe 2 (90 Gold, Ausbau aller Stücke 6000 Gold),
+  Festungsmauer ab Wohnstufe 4 (160 Gold, Ausbau 25.000 Gold). Je fester, desto länger halten sie.
+- **Überfall-Leiste:** Unter der Anzeige im Tal füllt sich eine Leiste, die Uhrzeit des nächsten Überfalls steht dabei.
+  Vor Welle 1 ist sie in 30 Minuten voll, vor Welle 2 in einer Stunde, danach in zwei Stunden (auch offline). Sie beginnt
+  beim ersten Heimkommen. Ist sie voll und man ist unterwegs, kommt eine Meldung; die Welle wartet, bis man daheim ist.
+- **Die Welle:** Im eigenen Tal kommt die Warnung „Plünderer im Anmarsch!“, zwölf Sekunden später die Welle. Plünderer
+  kommen aus mehreren Richtungen (aus der Portal-Nische, später auch von Westen, Osten und Norden), ein Teil gleich,
+  der Rest 14 Sekunden später. Sie ziehen zu den bepflanzten Beeten; wer zwei Sekunden an einem Beet steht, zertrampelt
+  es. Stehen Mauern im Weg, schlagen sie eine Bresche, Schutt bleibt liegen. Wer ihnen zu nahe kommt, wird angegriffen.
+- **Stärker je Welle:** Welle n hat 3 + 2n Plünderer (höchstens 22), auf etwas höherer Stufe und mit mehr Leben und
+  Schaden. Erst Banditen und Schützen, ab Welle 3 Orks, ab Welle 6 Berserker und Schamanen, ab Welle 10 Elite-Orks und
+  Trollkrieger. Ab Welle 3 sind Elite-Plünderer dabei, jede fünfte Welle bringt einen Anführer.
+- **Sieg und Niederlage:** Sind alle besiegt, gibt es Gold und Erfahrung, die nächste Welle wird stärker. Verloren ist der
+  Überfall, wenn man fällt, länger als acht Sekunden aus dem Tal ist oder nach vier Minuten noch Plünderer da sind; dann
+  kommt dieselbe Welle beim nächsten Mal wieder. Danach stehen alle Mauern wieder, zertrampelte Beete bleiben leer.
+- **Zu Gast:** Gruppenmitglieder, die gerade im Tal sind, kämpfen mit. Gäste sehen Mauern und Tore wie gebaut.
+
+## Teil 8 (16.52): Türme, stärkere Mauern, Schaden und Reparatur
+
+- **Wachtürme:** Im Bauen-Modus gibt es das Werkzeug „Turm“. Ein Tipp auf eine freie Kachel baut einen Holzturm
+  (1.500 Gold). Ein Tipp auf einen Turm wählt ihn aus; dann steht oben „Verbessern: <nächste Stufe> · Preis“.
+  Mit dem Werkzeug „Turm“ zieht man einen Turm auf einen anderen freien Platz (kostet nichts).
+  Türme schießen Pfeile über die Mauern auf Plünderer in Reichweite.
+- **Turmstufen:**
+
+  | Stufe | Name | Preis | ab Wohnstufe |
+  |---|---|---|---|
+  | 1 | Holzturm | 1.500 Gold | 1 |
+  | 2 | Steinturm | 4.000 Gold | 2 |
+  | 3 | Wehrturm | 10.000 Gold | 3 |
+  | 4 | Bollwerkturm | 24.000 Gold | 4 |
+  | 5 | Zitadellenturm | 50.000 Gold | 5 |
+
+  Mit jeder Stufe hält der Turm mehr aus, trifft härter, schießt schneller und weiter. Ein Ausbau macht ihn auch wieder
+  heil. Wie viele Türme man stellen darf, hängt von der Wohnstufe ab: 2, 3, 4, 5, 6 und 8. Die Türme helfen nur –
+  eine Welle abwehren muss man selbst.
+- **Neue Mauerstufen:** Bollwerk ab Wohnstufe 5 (240 Gold je Stück, Ausbau aller Stücke 60.000 Gold) und
+  Zitadellenmauer ab Wohnstufe 6 (330 Gold, Ausbau 120.000 Gold). Der Knopf heißt jetzt „Verbessern: <Name> · Preis“.
+- **Größere Wellen:** Welle n bringt 6 + 3n Plünderer (höchstens 44), ab Welle 2 aus zwei, ab Welle 4 aus drei und ab
+  Welle 7 aus vier Richtungen. Sie kommen in zwei Gruppen, ab 12 Plünderern in drei, je 15 Sekunden auseinander.
+  Höchstens 22 sind zugleich im Tal. Elite-Plünderer gibt es schon ab Welle 2, jede fünfte Welle einen Anführer,
+  ab Welle 15 zwei. Die Plünderer greifen jetzt auch das Haus und die Türme an, nicht nur die Beete.
+- **Das Haus hat Leben:** Während eines Überfalls steht oben ein Balken „Haus“ von 100 % bis 0 %. Es hält mehr aus, je
+  höher die Wohnstufe. Bei 0 % ist das Haus zerstört: Der Überfall ist dann **nicht** verloren, die Welle geht weiter.
+  Man sieht den Schaden: Löcher im Dach, vernagelte Fenster, Ruß, Trümmer vor der Tür und Rauch.
+- **Schaden bleibt:** Eingeschlagene und beschädigte Mauern, Tore und Türme bleiben nach dem Überfall so. Beschädigt
+  sieht man Risse, abgebrochene Mauerkronen, fehlende Zinnen und Löcher im Turmdach; eingeschlagen liegen Schutt oder
+  eine Turmruine da. Ein zerstörtes Haus erlaubt kein Ausruhen im Bett, bis es repariert ist.
+- **Reparieren:** Unter der Anzeige im Tal steht nach einem Überfall „Schaden: …“ und der Knopf „Reparieren · Preis“
+  (auch im Bauen-Modus). Reicht das Gold nicht für alles, wird so viel repariert, wie es geht – zuerst das Haus, dann
+  die Türme, dann die am schwersten getroffenen Mauern. Ein eingeschlagenes Mauerstück kostet 30 % seines Preises, ein
+  Tor 25 %, ein Turm 350 Gold je Stufe (angeschlagen entsprechend weniger), das Haus je nach
+  Spielerstufe (zerstört auf Stufe 10 etwa 400 Gold, auf Stufe 80 etwa 2.800). Wer ein beschädigtes Stück abreißt,
+  bekommt weniger zurück.
+
+## Teil 9 (16.53): Frost- und Feuertürme, Mauern bis Metall, Gießen und Wasserspender
+
+- **Drei Turmarten:** Im Werkzeug „Turm“ wählt man oben die Art: **Pfeil** (wie bisher), **Frost** und **Feuer**.
+  Frosttürme schießen Eissplitter, machen wenig Schaden, bremsen das Ziel aber deutlich (gebremste Plünderer
+  glitzern blau, Eiskristalle kreisen um sie) und suchen sich bevorzugt Plünderer, die noch nicht gebremst sind.
+  Feuertürme werfen Feuerkugeln im Bogen: Das Ziel bekommt den vollen Schaden, alle im Umkreis drei Viertel davon.
+  Jede Art hat fünf Stufen; verbessert wird wie bisher (Turm antippen, „Verbessern“).
+
+  | Stufe | Frost | Preis | ab Wohnstufe | bremst | Feuer | Preis | ab Wohnstufe | Umkreis |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | Reifturm | 3.000 | 2 | 35 % für 2 s | Glutturm | 4.000 | 3 | 1,2 Kacheln |
+  | 2 | Frostturm | 7.000 | 2 | 42 % für 2,2 s | Feuerturm | 9.000 | 3 | 1,35 |
+  | 3 | Eisturm | 16.000 | 3 | 50 % für 2,5 s | Flammenturm | 20.000 | 4 | 1,5 |
+  | 4 | Gletscherturm | 34.000 | 4 | 56 % für 2,8 s | Glutbastion | 42.000 | 5 | 1,65 |
+  | 5 | Frostzitadelle | 70.000 | 5 | 62 % für 3 s | Feuerzitadelle | 85.000 | 6 | 1,8 |
+
+  Wie viele Türme (alle Arten zusammen) man stellen darf, hängt von der Wohnstufe ab: 2, 3, 4, 6, 8 und 10.
+  Der gewählte Turm zeigt seine Reichweite als leicht getönte Kacheln im Bauraster.
+- **Mauern bis Metall:** Nach der Zitadellenmauer kommen drei Stufen, die man sich mit abgewehrten Überfällen
+  erspielt (ab Wohnstufe 6): **Eisenmauer** (nach 8 abgewehrten Überfällen, Ausbau 180.000 Gold), **Stahlmauer**
+  (nach 15, 320.000 Gold) und **Seelensteinmauer** (nach 25, 500.000 Gold) mit leuchtenden Kristallen. Der Knopf zeigt,
+  wie weit man ist („nach 8 abgewehrten Überfällen (5/8)“). Tore bekommen eiserne und stählerne Torflügel.
+- **Gießen:** Saaten wachsen jetzt in Minuten statt Stunden – Kräuter 2, Möhren 3, Zwiebeln 4, Erdbeeren 5,
+  Tomaten 6, Kartoffeln 8, Mais 10, Sonnenbeeren 12, Sonnenblumen 15, Kürbisse 20 Minuten (mit der Gartenstufe bis
+  30 % schneller). Dafür wächst ein Beet nur, solange die Erde nass ist: Frisch gesät ist es trocken. „Gießen“ am Beet
+  (Anzeige oben links, dort auch „Alle gießen“) oder im Reiter hält 6 Minuten. Nasse Erde ist dunkel mit Pfützen,
+  trockene hell und rissig. Wird ein Beet trocken, kommt einmal eine Meldung.
+- **Wasserspender:** Neues Werkzeug „Wasser“ im Bauen-Modus: **Regentonne** (2.000 Gold, gießt 3,5 Kacheln weit),
+  **Wasserspender** (Pumpe mit Trog, 8.000 Gold, ab Wohnstufe 2, 5 Kacheln) und **Sprühbrunnen** (25.000 Gold, ab
+  Wohnstufe 4, 7 Kacheln). Er gießt alle Beete, deren Mitte in seiner Reichweite liegt – auch, wenn man nicht spielt.
+  Wie viele: 1, 2, 2, 3, 3 und 4 nach Wohnstufe. Plünderer können ihn einschlagen; dann gießt er erst nach der
+  Reparatur wieder. Mauern laufen an Türme heran, nicht an Wasserspender. Seit 16.53.3 flackert das Wasser im Trog
+  nicht mehr, und in Regentonne und Sprühbrunnen sieht man es.
+- **Schilder über den Beeten:** Über jedem bepflanzten Beet steht, was wächst und wie lange noch („Möhren 2:15“) mit
+  einem kleinen Balken, „Gießen!“ (orange), wenn es trocken ist, und „Reif!“ (grün). Auch Gäste sehen die Schilder.
+  Während eines Überfalls sind sie ausgeblendet (seit 16.53.2), damit sie die Plünderer nicht verdecken.
+- **Mehr Felder:** Bis zu 20 Beete. Die acht neuen baut man wie die Beete 9–12 mit Gold (Standardplätze: eine dritte
+  Reihe östlich des Gartens und je eine Reihe im Norden und Süden; seit 16.53.1 nicht mehr am Westrand des Tals, wo
+  Plünderer ankommen). Die Reihenfolge richtet sich nach der Gartenstufe (Beet 10 ab Stufe 3 für 5.000 Gold …
+  Beete 19 und 20 ab Stufe 10 für 125.000 und 150.000 Gold). Wer schon Beete gebaut hat, behält sie.
+- **Garten-Erfahrung:** Weil alles viel schneller wächst, gibt eine Ernte weniger Garten-Erfahrung (Kräuter und
+  Möhren 1, Zwiebeln, Erdbeeren und Tomaten 2, Kartoffeln und Mais 3, Sonnenbeeren 4, Sonnenblumen 5, Kürbisse 6).
+  Beim Dranbleiben steigt die Gartenstufe trotzdem schneller als vorher. Saatgut kostet weiter mehr, als die Ernte
+  beim Händler bringt; erst mit hoher Gartenstufe bleibt ein wenig übrig – der Garten ist für die Küche da.
+
+## Teil 10 (16.54): Hohe Türme mit Fähigkeiten, neue Mauern, Samen und schönere Pflanzen
+
+- **Türme, die man sieht:** Alle Türme sind neu gebaut und zwei- bis dreimal so hoch wie die Figur: Schaft aus
+  Balken oder Mauerwerk, vorkragende Krone mit Zinnen, Erker, Spitzdächer, Fahnen und Banner, Fenster mit Licht und eine
+  Tür. Auf Pfeiltürmen steht eine Wache an einer großen Armbrust, die auf das Ziel dreht, schießt und nachspannt. Über
+  Frosttürmen schwebt ein Kristall, auf Feuertürmen brennt eine Feuerschale. Mit jeder Turmstufe kommen Teile dazu.
+- **Mauern und Tore:** Die Mauern sind mannshoch, laufen gerade durch und haben je Stufe ihr eigenes Gesicht (angespitzte
+  Pfähle, Bruchstein, Zinnen, Quader, helle Zitadelle, genietetes Eisen, Stahl, Seelenstein mit leuchtenden
+  Kristallen). Pfeiler stehen nur an Ecken, Enden und Abzweigen. Tore haben Türme, einen Bogen und zwei Flügel, die
+  aufschwingen, wenn die eigene Figur oder Gäste davorstehen. Beschädigte Stücke zeigen Risse und Breschen.
+- **Geschosse:** Pfeile mit Spitze, Schaft und Federn fliegen im Bogen von der Turmspitze, ziehen einen Schweif und bleiben
+  kurz stecken. Eissplitter zerspringen, Feuerkugeln schleppen Glut und Rauch hinter sich her und lassen Funken regnen.
+- **Fähigkeiten der Türme:** Werkzeug „Turm“, einen Turm antippen: Unter „Verbessern“ stehen seine Fähigkeiten mit
+  Symbol, Punkten, Wirkung und Preis. Jeder Turm wird für sich besser; eine Fähigkeit geht höchstens so hoch wie die Turmstufe.
+
+  | Fähigkeit | je Stufe | Stufen | Preis (Pfeil) |
+  |---|---|---|---|
+  | Schussrate | 6 % kürzerer Abstand zwischen zwei Schüssen | 5 | 800 / 2.000 / 5.000 / 12.000 / 26.000 |
+  | Reichweite | 0,4 Kacheln weiter | 5 | ebenso |
+  | Schaden | +10 % | 5 | ebenso |
+  | Spezial | siehe unten, ab Turmstufe 2, 3 und 5 | 3 | 6.000 / 18.000 / 55.000 |
+
+  Frosttürme kosten 25 %, Feuertürme 50 % mehr, Wasserspender 25 % weniger. Beim Abreißen kommt die Hälfte zurück.
+
+  | Turm | Spezial 1 | Spezial 2 | Spezial 3 |
+  |---|---|---|---|
+  | Pfeil | Doppelpfeil: 2 Pfeile auf einmal | Dreifachpfeil: 3 Pfeile auf einmal | Pfeilhagel: jeder 6. Schuss regnet Pfeile auf die Gruppe |
+  | Frost | Kettenfrost: springt auf 2 Plünderer daneben über | Einfrieren: jeder 4. Schuss friert das Ziel ein | Schneesturm: jeder 6. Schuss bremst alle ringsum |
+  | Feuer | Brandsatz: Getroffene brennen 3 s weiter | Zwillingskugel: 2 Feuerkugeln auf einmal | Meteor: jeder 6. Schuss lässt einen Meteor einschlagen |
+  | Wasserspender | Dünger: jede 4. Ernte in Reichweite bringt 1 mehr | Guter Dünger: jede 2. Ernte | Seelendünger: jede Ernte |
+
+  Wasserspender haben Reichweite und Dünger (je bis zur Stufe des Spenders).
+- **Samen:** Zum Säen braucht man jetzt einen Samen der Pflanze, kein Gold mehr. Samen verkauft die **Gärtnerin**, die in
+  jeder Stadt und jedem Lager vor ihrem Samenstand steht (30 bis 150 Gold je Samen, so viel wie vorher das Säen;
+  einzeln, zu fünft oder zu zehnt). Neue Sorten gibt es ab ihrer Gartenstufe. **Jede Ernte bringt 1–2 Samen zurück**
+  (auf Gartenstufe 1 in der Hälfte der Fälle zwei, auf Stufe 10 in 77 %), so wächst der Vorrat von selbst. Zum
+  Start liegen ein paar Samen bereit, wer schon einen Garten hat, bekommt etwas mehr. Am freien Beet steht oben links ein
+  Knopf je Sorte mit Samentüte und Zahl, im Reiter „Zuhause“ sät man wie bisher auch alle freien Beete auf einmal. Bei
+  der Gärtnerin verkauft man auch die Ernte.
+- **Pflanzen:** Alle zehn Sorten sind neu: fünf bis acht einzelne Pflanzen je Beet (Kürbisse drei; Beeren, Tomaten und Sonnenblumen vier)
+  mit echten Blattformen, Blüten und Früchten in sechs Ständen – Samen in der Furche, Keimling, junge Pflanze, Blüte, unreife und reife
+  Frucht. Dazwischen wachsen sie stufenlos. Tomaten hängen am Holzgitter, Mais und Sonnenblumen stehen mannshoch, Kürbisse
+  liegen an der Ranke. Die Pflanzen wiegen sich im Wind und weichen der Figur aus, über blühenden Beeten flattert ein
+  Schmetterling, über reifen glitzert es. Die Erde hat Hügelreihen, nass steht Wasser in den Furchen, trocken reißt sie.
+- **Hilfe:** Antworten „Woher bekomme ich Samen?“ und „Wie verteidige ich mein Zuhause?“ im Ratgeber, zwei Ladebild-Tipps.
+
+## Technik
+
+- **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
+  vorher war dort nur Fels, geprüft über die ganze Karte). Jedes Feld 52 × 44 Kacheln, 60 bzw. 54 Kacheln Abstand.
+- **Welches Tal:** aus dem Namen der Figur (`zhSlotOf`, FNV-Prüfsumme modulo 16). Haben zwei Figuren
+  dasselbe Tal, kommt trotzdem jede an ihren eigenen Rückweg zurück.
+- **Bau:** `zhBuild` über `generateWorld` (wie die Hallen der Turnierarena und die Gildenhallen): Wiese als
+  abgerundetes Rechteck mit welligem Felsrand (`zhInPlot`), Nische mit dem Tor im Süden, Weg zur Haustür, Gassen zu
+  Teich und Garten (`townLane`), das Haus über `placeHouse` und `world.houses`, Bäume als `OBJ.TREE`/`OBJ.BLOSSOM`,
+  Schmuck als Props. Eigenes Gebiet `zuhause` (Zone, Stimmung `MOOD3.zuhause`, grüner Felsrand), auf der kleinen Karte
+  als eigener Bereich (`mapAreaAt`).
+- **Hausteich:** `anGewaesser` (angeln.js) gibt außerhalb der Karten für Wasser in einem Tal das Gewässer `teich`
+  zurück; die Arten stehen in `AN_FISCHE`. Seit 16.48.1 lässt auch `anKann` das Angeln im Tal zu (`zhSlotAt`);
+  vorher brach die Prüfung dort ab, weil `mapOfTile` außerhalb der Weltkarten nichts findet.
+- **Spielstand:** `p.zuhause = { ret: { x, y }, tipp: 1, n, tro, st, beet, wahl, ernten, gast, wirt }` (Rückweg, Hinweis
+  gezeigt, Heimkehren; Trophäen und Rüstungsständer seit Teil 2, Beete seit Teil 3, Besuche seit Teil 4), in `SAVE_FIELDS`. `zhState` bereinigt alles beim Lesen.
+- **Tod im Tal** (dort gibt es keine Monster): Wiederbeleben am Rückweg (`villageSpawn`).
+- **Keine Dungeon-Risse im Tal** (seit 16.48.2): `updateRifts` (quests.js) öffnet Risse nur auf den Weltkarten
+  (`mapOfTile`); vorher konnte sich im Tal ein Riss öffnen, weil dort jede Stelle als „gleiche Karte“ galt.
+- **Haustür ohne Flackern** (seit 16.49.1): Die Schwelle in `house3Open` (drei-welt.js) liegt 2 cm über dem
+  Dielenboden (Oberseite 0,08). Vorher lagen beide Oberseiten auf 0,06 und überdeckten sich auf 30 cm, deshalb
+  flackerte an jeder Haustür ein Streifen (Z-Fighting), innen, durch die offene Tür und von oben. Gilt für alle
+  begehbaren Häuser.
+- **Kein Blitzen im Garten** (seit 16.49.2): Pflanzen und Statuen haben in 3D einen festen Schlüssel je Beet bzw.
+  Sockel (`zhpfl:<Tal>:<Beet>`, `zhtro:<Tal>:<Sockel>`). Vorher legte `zhShowUpdate` bei jeder Änderung (ein Beet
+  wächst) alle Einträge neu an, und jeder bekam über `entityKey` einen neuen Zufallsschlüssel. Weil `actorFor` je Bild
+  nur `NEW3_PER_FRAME` neue Figuren baut, fehlten manche Beete für ein Bild. Ist die Figur eines neuen Stands noch
+  nicht gebaut, zeigt `zhPflanze3` so lange die alte (`zh.pfl3`).
+
+### Technik Teil 2
+
+- **Trophäen:** `zhBosse()` (die ersten neun aus `raidBossList()`), `p.zuhause.tro` (Monsterarten, höchstens 40),
+  übernimmt `p.quests.raidsDone`. `questEvent` ist umhüllt: Ein Sieg über einen der neun merkt die Trophäe
+  (`zhTroAdd`).
+- **Sockel:** Prop `zhsockel` (2D `PROP_ART`, 3D `PROP3`, Schattenbild `PROP_CASTER3`), Lage aus `zhSockel(s)` (Bogen
+  auf einer Ellipse um den Hof, Blick zu einem Punkt südlich davon), blockieren wie Säulen. Der Hof selbst ist
+  `G.FLAGSTONE` (`zhHof`), eine Gasse führt vom Weg hinüber.
+- **3D-Statuen:** `zhStatue3` über `V3.extra` während `v3SyncActors` (wie die Begleiter): Figur aus `monsterBuild`
+  unter eigenem Modellschlüssel `zhtro:<Art>`, Ruhestand (`resetBones`), Material `zhBronze3` (Toon-Material, die
+  Farbe zählt nur als Helligkeit), Schein, Aura und Funken aus, verkleinert auf einen Kasten von 1,35 × 1,3 Einheiten,
+  auf 0,62 Einheiten Sockelhöhe.
+- **2D-Statuen:** `zhStatueSprite` (Bild aus `monsterSprite`, höchstens 31 px hoch, getönt, gemerkt über `getSprite`),
+  in der Szene als `worldObj: 'zhtro'` (`collectScene`, `drawWorldObject`), im Pixel- und im feinen Stil.
+- **Puppe:** eine Spielerfigur ohne Bewegung (`zhPuppeFig`: `remote`, `zhPuppe`), Aussehen mit `look.puppe`
+  (figuren.js: Holzhaut `PUPPE_HAUT`, keine Augen; drei-figuren.js: kein Gesicht `face3`, keine Ohren), Glatze, ohne
+  Bart. Die Ausrüstung kommt aus `p.zuhause.st = { k: { Platz: Garderoben-Schlüssel }, at }` über `gdLies`/`gdTeil`
+  (garderobe.js). 3D über `V3.extra` mit stehender Zeit, 2D über `collectScene`/`drawPlayer`, ohne `drawLabel`. Der
+  Holzfuß ist das Prop `zhpuppe`.
+- **Aktualisieren:** `zhShowUpdate` (viermal je Sekunde aus `zhTick`, nur im eigenen Tal – seit Teil 4 auch zu Besuch,
+  dann mit dem Stand des Gastgebers –, neu gebaut nur bei
+  Änderung von Trophäen, Puppe, Klasse, Weg oder Aussehen).
+
+### Technik Teil 3
+
+- **Garten:** `ZH.beete` (Spalten, Reihen, Breite, Fläche der Erdwege, Lage der Kochstelle), `zhBeetAt(s, i)` (Kacheln
+  und Mitte), `zhGemuese` (Erdwege, `G.PATH`, vor dem Blumengarten). In `zhBuild`: je Beet drei blockierte Kacheln und
+  das Prop `zhbeet` (2D `PROP_ART`, 3D `PROP3` eine Viertelkachel nach Süden versetzt, kleines Schattenbild
+  `PROP_CASTER3`), die Kochstelle als NPC `kochstelle` wie in angeln.js (Kochen, Bild und 3D-Modell aus kochen.js).
+- **Saatgut und Zustand:** `ZH.saat`/`ZH.saatBy` (Ernte-Zutat, Menge, Minuten, Preis). `p.zuhause.beet` = sechs Plätze
+  `{ c, t, m }` (Saatgut, Zeitpunkt der Saat in ms, Reife gemeldet) oder `null`; `zhBeetPruefen` (aus `zhState`)
+  wirft Unbekanntes hinaus und setzt Saaten aus der Zukunft (zurückgestellte Uhr) auf jetzt. `zhBeetStand(b, now)`:
+  Anteil, Stufe (unter 20 % Saat, unter 55 % Keimling, sonst halb, ab 100 % reif), Restzeit.
+- **Säen und Ernten:** `zhSaeen`, `zhErnten` (Zutat über `fangAdd`, 20 % eins mehr, Zähler `ernten`), `zhAllesErnten`,
+  `zhAllesSaeen`, Klicks aus Reiter und Anzeige über `zhGartenKlick`. `zhBeetNahe` (Abstand der Füße zum Beet höchstens
+  0,9 Kacheln) für die Anzeige oben links.
+- **Takt:** `zhGartenTick` einmal je Sekunde aus `zhTick` (überall, nicht nur im Tal): Reife melden, im offenen Reiter
+  Restzeit und Balken (`data-zh-rest`) weiterzählen, bei neuer Reife neu zeichnen.
+- **Pflanzen** (seit 16.54 neu in `js/zuhause-pflanzen.js`, siehe Technik Teil 10)**:** `zhShowUpdate` nimmt Saatgut und Stufe je Beet in seinen Schlüssel. 3D über `V3.extra` (`zhPflanze3`,
+  feste Figur `zhPflanzeBuild3` je Saatgut und Stufe unter `zhpfl:<Saat>:<Stufe>`, drei Pflanzen je Beet, auf
+  Erdhöhe 0,18), 2D als `worldObj: 'zhpfl'` direkt nach dem Beet (`zhPflanzeSprite`, `ZH_PFL2D`).
+- **Küche:** Zutaten `moehre`, `zwiebel`, `kartoffel`, `sonnenbeere`, `kuerbis` in `FANG` (Bilder `FANG_KUNST`:
+  `moehre`, `zwiebel`, `kartoffel`, `beere`, `kuerbis`, dazu `kuchen` für den Kuchen). Rezepte mit `garten: 1` in
+  `KOCH_REZEPTE`/`KOCH_BY_ID` (Verkaufswert `15 + Stufe × 1,5`), danach `KOCH_REZEPTE` nach Kochstufe sortiert. Der
+  Wert von „Feinschmecker“ (`ERFOLG_BY_ID.kochrezepte.val`) lässt `garten` und `ruf` aus. `kochFeuer` ist umhüllt:
+  im Tal (außerhalb der Karten) nur der Hinweis auf die Kochstelle.
+
+### Technik Teil 4
+
+- **Nachrichten** über `netSocial` (über den Host weitergereicht); `onSocial` ist für `/^zh[bfd]$/` umhüllt
+  (`zhOnSocial`): nur von Mitgliedern der eigenen Gruppe (`inMyParty`), Absender aus der Verbindung (`netSenderName`),
+  nicht von Blockierten (`isBlocked`).
+  - `zhb` Einladung (Gastgeber → Mitglied; nur von Figuren ab Stufe 10, je Gastgeber eine offene Einladung),
+  - `zhf` Bitte um den Stand (Gast → Gastgeber; beim Ankommen und alle 4 s, bis der Stand da ist),
+  - `zhd` Stand (Gastgeber → Gast): `{ tro: [Monsterart oder '' je Sockel], st: { Platz: Schlüssel } oder 0,
+    beet: [[Saatgut, Restzeit in s] oder 0 je Beet] }` – Restzeit statt Zeitpunkt, damit eine falsch gehende Uhr
+    nicht stört.
+- **Prüfung beim Gast** (`zhStandBekommen`): nur vom Gastgeber des laufenden Besuchs; Trophäen nur Endbosse aus
+  `RAID_BOSSES`/`RAID_BOSSES_SCHATTEN` (höchstens neun), Puppe nur Schlüssel, die `gdLies` für genau diesen Platz
+  annimmt, Beete nur bekanntes Saatgut (eigene Eigenschaft von `ZH.saatBy`) mit Restzeit zwischen 0 und der
+  Wachstumszeit.
+- **Gastgeber** (`zh.gaeste`: Name → pid, Zeitpunkt der Bitte, letzte Antwort, Kennung): `zhGastBittet` antwortet
+  sofort (höchstens alle 1,5 s), `zhBesuchTick` schickt jede Sekunde neu, wenn sich die Kennung (Trophäen, Schlüssel,
+  Saatgut und Zeitpunkt der Saat) geändert hat, sonst alle 30 s. Ein Gast fällt aus der Liste, wenn er nicht mehr im
+  Kanal oder in der Gruppe ist oder 10 s nach der Bitte nicht mehr im Tal steht; höchstens acht Gäste.
+- **Gast** (`zh.besuch = { name, s, pid, dat, body, ask, aus }`): `zhQuelle(p, B)` liefert `zhShowUpdate`, `zhNahe` und
+  `zhBeetNahe` den Stand des Gastgebers statt des eigenen; die Puppe (`zhPuppeFig(body, stk, s)`) bekommt Klasse, Weg,
+  Stufe und Aussehen der Figur des Gastgebers, wie sie im Kanal ankommt (`zhKoerper`). `zhBlock(p, true)` prüft ohne
+  Mindeststufe, `zhLeave` beendet den Besuch; nach dem Neuladen findet `zhBesuchTick` den Gastgeber über `zhSlotOf`
+  der Gruppenmitglieder im Kanal.
+- **Prüfung im Spiel** ohne zweiten Spieler: `net.mode` auf `host` ohne Verbindungen, eine Mitspielerin als Eintrag in
+  `net.players`, `netSocial` abgefangen, Nachrichten direkt über `onSocial` (3D und 2D).
+
+### Technik Teil 5
+
+- **Daten:** `ZH.deko` (Plätze mit Stücken: `kind` für `FURN3`/`FURN2`, `g`, `preis`, `ws`/`gs`; drinnen `drin` als
+  Lage im Haus, `nah` und beim Bett `r` = halbe Breite und Länge, ab deren Rand gemessen wird), `ZH.dkPlatz`,
+  `ZH.dkKauf`, `ZH.dekoAussen` (Anker draußen und belegte Kacheln; der Zierbrunnen braucht vier Kacheln und steht
+  etwas weiter südöstlich), `ZH.wohn`, `ZH.ruhe`, `ZH.gstufe`/`ZH.gstufeNeu`, `gxp` je Saatgut in `ZH.saatBy`.
+- **Spielstand** `p.zuhause`: `dk` (Platz → Stück, ohne Eintrag die Grundausstattung), `hab` (gekaufte
+  `Platz:Stück`), `wsMax` (höchste erreichte Wohnstufe), `gxp`, `ruhe` (Sekunden), `ruheS` (Wohnstufe beim Ausruhen),
+  je Beet zusätzlich `d` (Wachstumszeit in Minuten beim Säen). `zhDekoPruefen` (aus `zhState`) wirft Unbekanntes und
+  nicht Gekauftes hinaus und hält alles in den Grenzen; `beet` hat jetzt acht Plätze.
+- **Möbel:** weiter aus `HOUSE_ROOMS.heim.furn`. `zhFurnFor(s)` baut je Tal die Liste aus der Einrichtung; die Hüllen
+  um `house3Open` (3D), `collectWorldObjects`, `houseRoomSprite` (Schlüssel mit Tal und Einrichtung) und
+  `drawHouseInside` (2D) setzen sie kurz ein und stellen danach die Grundliste wieder her (`try`/`finally`). Neue
+  Möbel in `FURN3` und `FURN2` (`zh…`), hohe 2D-Bilder mit eigenem Rahmen (`ZH_FURN2_GROSS`), Teppiche in 2D im
+  Raumbild (`ZH_TEPPICH2`), Schein von Kerzen und Kessel in 2D (`ZH_GLOW2`).
+- **Draußen:** Kübel, Schmuck und Beetrahmen sind Props in `w.props` (gemerkt in `w.zhProps[s]`). `zhDekoAnwenden`
+  (aus `zhShowUpdate`) stellt sie nach der Einrichtung um: Kübel und Beetrahmen über `roof`, Schmuck als Prop
+  `zhdeko` (`roof` = Stück, 3D `ZH_DEKO3` über `PROP3.zhdeko`, 2D `ZH_DEKO2` über `PROP_ART.zhdeko`).
+  `zhDekoBlocker` setzt belegte Kacheln auf `OBJ.PILLAR` (nur freie) und schiebt die Figur bei Bedarf heraus. In 3D
+  baut `zhRebake3` nur die betroffenen Blöcke neu: hängt der Block in der Szene, gleich (`objectJob` bis zum Ende,
+  Tausch, Speicher über `zhBytes3` neu gezählt – nach dem Hochladen sind die Listen freigegeben), sonst wird sein
+  Inhalt verworfen und beim nächsten Laden neu gebaut; ein laufender Ladeauftrag für denselben Block wird verworfen.
+- **Stufen:** `zhGemuet(p)` (Stücke, Puppe, Trophäen), `zhWs`, `zhGs`, `zhWohnPruefen` (aus `zhGartenTick` und nach
+  dem Einrichten), `zhGartenXp` (aus `zhErnten`), Wirkung über `zhWachsK`, `zhErtragPlus`, `zhGutChance`,
+  `zhBeeteFrei`, `zhRahmen`. Gesperrte Beete (`zhBeetAbStufe`) nehmen keine Saat an, `zhAllesSaeen` sät nur in offene.
+- **Ausgeruht:** `zhAusruhen` (nur im eigenen Tal, nicht als Gast), Hüllen um `playerStats` (`maxHp` über `bonusHp`)
+  und `gainXp`; der Zähler läuft je Sekunde nur bei laufendem Spiel und sichtbarer Seite; Symbol `buff-ruhe` in
+  `#buffList` über eine Hülle um `ui.update`.
+- **Anzeige oben links:** `zhPlatzNahe` (Platz vor der Figur, drinnen nur im Haus); Sockel und Puppe gewinnen nur,
+  wenn sie deutlich näher sind (unter 0,7 des Abstands zum Platz) – das Bett steht gleich neben dem Rüstungsständer.
+- **Besuch:** `zhd` schickt dazu `dk`, `gs`, `ws` und je Beet die Wachstumszeit; `zhStandBekommen` nimmt nur
+  bekannte Plätze und Stücke, Stufen in den Grenzen und Restzeiten bis zur Wachstumszeit.
+- **Prüfung im Spiel** (3D und 2D): Kauf mit Rückfrage, Sperren nach Stufe, Rückkehr zur Grundausstattung ohne
+  Kosten, Blocker des Brunnens, Beete 7 und 8, Gartenstufe, Wohnstufe, Ausruhen und Erfahrung, Besuch, Prüfung des
+  Spielstands; Bilder je Einrichtung (Holz, Stein, edel und Grundausstattung).
+
+### Technik Teil 6
+
+- **Datei:** `js/zuhause-bau.js` (nach `js/zuhause.js`): Saaten, Rezepte, Pflanzen, Schmuck, Ernte-Flug, Bauen-Modus.
+- **Lage:** `Z.lage = { b0..b11, k0, k1, schmuck, beetrand, zier1..3: [tx, ty] }` (Kachel links oben, vom Talmittelpunkt
+  aus), geprüft in `zhLagePruefen`. `zhTeile(s, dk, plus)` liefert je Stück Größe und belegte Kacheln (Beet 3 × 1,
+  Kübel und Schmuck 1 × 1, Brunnen 2 × 2). `zhLageAufloesen` legt vor dem Aufstellen fest, wo jedes Stück steht:
+  ist sein Platz nicht frei (`zhKachelFrei`), sucht `zhLageSuchen` spiralförmig den nächsten freien. Das Ergebnis steht
+  in `w.zhLage[s]`; im eigenen Tal wird eine Verschiebung in `Z.lage` übernommen. Die Kennung in `w.zhSig[s]` hängt an
+  der übergebenen Lage, darum gibt es beim Besuch keine Schleife.
+- **Sperren:** `zhSperrenLoesen` hebt die alten `OBJ.PILLAR` des Tals auf, `zhDekoBlocker` setzt sie auf alle belegten
+  Kacheln (nur wo `obj` frei ist) und schiebt die Figur heraus. `zhDecoFrei` blendet Bodendeko unter Stücken aus
+  (`w.deco` aus `w.zhDeco0`), baut die 3D-Blöcke neu und löscht die 2D-Bodenstücke im `chunkCache`.
+- **Bauen-Modus (`ZHB`):** Zeigerereignisse am Fenster in der Einfangphase; trifft der Druck kein Stück (oder nicht die
+  Spielfläche), geht er normal ans Spiel. Das gegriffene Stück wird über `w.zhVersteckt` ausgeblendet und als Geist
+  gezeigt (3D: `tplProp` → `Bake3` mit Tönung, 2D: `propSprite`). Gitter als Canvas (16 Pixel je Kachel): in 3D als
+  Fläche knapp über dem Boden, in 2D über eine Hülle um `drawDuelArena`. Nur im eigenen Tal, nicht als Gast und nicht im
+  Wächter-Modus.
+- **Beete bauen:** `ZH.beete.kauf` (Gartenstufe und Preis je Beet), `zhBeetBauen`, gezählt in `Z.plus` (0–4);
+  `zhBeetDa(i, plus)` sagt, ob Beet `i` steht, `zhBeetOffen` zusätzlich, ob es schon offen ist.
+- **Besuch:** `zhd` schickt `lage` und `plus` mit; der Gast stellt die Stücke an dieselben Stellen.
+- **Prüfung im Spiel** (3D und 2D): Grundstellung bleibt erhalten (kein Stück wird beim ersten Laden verschoben),
+  keine fremden Stücke auf freien Kacheln, Ziehen mit der Maus auf einen freien Platz (Lage gespeichert, im Besuchsstand
+  enthalten) und auf einen belegten (bleibt stehen), Beete 9–12 bauen, alle zehn Saaten reif und wachsend, Ernte mit
+  Früchte-Flug, Nahbilder aller Schmuckstücke.
+
+### Technik Teil 7
+
+- **Datei:** `js/zuhause-ueberfall.js` (nach `js/zuhause-bau.js`).
+- **Stand:** `Z.mauer = [[ox, oy, t]]` (t 1 = Tor), `Z.ms` (Stufe 1–3), `Z.welle`, `Z.siege`, `Z.ueb` (Beginn der
+  Leiste in ms), geprüft in `zuMauerPruefen`. `zuKachelOk` sagt, wo gebaut werden darf; vorgemerkte Plätze
+  (`ZH_BAU_RES`) nur, wenn dort nichts steht (`zuResFrei`), damit ein Ring um den Garten geschlossen werden kann.
+- **Aufstellen:** `zuAnwenden(s)` (über eine Hülle um `zhDekoAnwenden`) legt Props `zhmauer` und `zhtor` (Kennung in
+  `roof`: Stufe, Nachbarn als Bitmaske O=1, S=2, W=4, N=8, `x` = eingeschlagen) und `OBJ.PILLAR` auf heile Stücke.
+  Tore sind ebenfalls gesperrt; die Hülle um `canStand` lässt Spieler durch Tor-Kacheln (`ZU_TORE`), Monster nicht.
+  `zhKachelFrei` und `zhDecoFrei` kennen die Mauern.
+- **Bauen:** `zuBauHud` liefert Werkzeug-Knöpfe und Zeilen für die Bauen-Anzeige; Zeiger in der Einfangphase
+  (`zuDown`, `zuMove`, `zuUp`), Linien über `zuLinie`, Gitter über `zuGitterMalen`.
+- **Leiste:** `zuLeiste(Z, now)` → `{ k, voll, at }`, `zuTick` alle 250 ms (Warnung, Start, Abbruch beim Verlassen).
+- **Welle:** `zuWelleBauen` (Anzahl, Richtungen, Elite, Anführer), `zuSpawn` (Stufe, Leben und Schaden je Welle).
+  `zuHostTick` (über `raidWatch`): Ziel je Plünderer (`zuZielSetzen`: Platz vor dem nächsten bepflanzten Beet, sonst die
+  Haustür), Bresche (`zuBresche`, `zuVorWand`: kommt ein Plünderer 2,5 s nicht näher, stellt er sich vor das Stück nahe
+  bei sich, das dem Ziel am nächsten liegt, und schlägt es ein), Trampeln, Ende. `zuEnde` vergibt Gold und Erfahrung.
+- **Mehrspieler:** Die Plünderer rechnet, wer die Monster rechnet (allein man selbst, im Kanal der Host bzw. der
+  Welt-Wächter). `zur` (Bitte mit Mauern und Beeten), `zus` (Stand), `zuw` (Mauer fällt), `zut` (Beet zertrampelt),
+  `zue` (Ende), `zua` (Absage), `zux` (Abbruch durch den Besitzer). Gäste bekommen `mauer` und `ms` im Besuchsstand.
+- **Prüfung im Spiel** (3D und 2D): Ring aus 50 Stücken mit Tor bauen, Mauerlinie und Abriss mit der Maus, Tor für die
+  Figur offen und für Monster zu, Warnung, Welle mit Breschen, Sieg (Welle 2, Gold, Erfahrung, Mauern wieder heil),
+  Niederlage beim Verlassen, Karte im Reiter, Nahbilder aller Stufen und des Schutts.
+
+### Technik Teil 8
+
+- **Stand:** `Z.mauer` mit viertem Wert `h` (Schaden in Prozent, 0 = eingeschlagen, ohne = heil), `Z.turm = [[ox, oy,
+  Stufe, h]]`, `Z.hausHp` (fehlt: 100). Geprüft in `zuMauerPruefen`, `zuTurmPruefen`, `zuPruefen`. `zuQuelle` liefert
+  für das eigene Tal und für Gäste `{ m, st, turm, hh, kaputt, hp }`.
+- **Bild:** `zuAnwenden` legt den Zustand je Stück in die Kennung (`''`, `d` beschädigt unter 50 %, `x` eingeschlagen):
+  Props `zhmauer`/`zhtor` wie bisher, neu `zhturm` (`w<Stufe><d|x>`) und `zhtruemmer` (Trümmer vor dem Haus). Neu
+  gebacken werden nur Blöcke mit geänderten Stücken, bei neuer Hausstufe auch der Block des Hauses. Das Dach des
+  Zuhauses bekommt in `zuDachSchaden3` (Hülle um `WORLD3.house`) Löcher, Bretter vor den Fenstern und Ruß; das liegt
+  im Dach-Mesh und verschwindet mit ihm beim Betreten. 3D: `zuTurm3`, `zuTurmRiss3`, `zuDachLoch3`, `zuStein3`,
+  `zuRiss3`, `zuTruemmer3`. 2D: `zuTurm2`, `zuWand2`, `zuTruemmer2`.
+- **Bauen:** Werkzeug „Turm“ (`zuTurmTippen`, `zuTurmBauen`), Auswahl `ZUB.wahl`, Ziehen eines Turms mit demselben
+  Werkzeug (`zuTurmVersetzen`), Ausbau `zuTurmAusbauen` (macht heil). `zuSchaden(p)` sammelt die Schäden mit Kosten,
+  `zuReparieren` bezahlt in der Reihenfolge Haus, Türme, Mauern (schwerster Schaden zuerst), auch teilweise.
+- **Überfall:** `zuWelleBauen` (Größe, Richtungen, Gruppen, Elite, Anführer), `zuZielSetzen` (Beete, Haus, Türme),
+  `zuHausTreffer`, `zuTuermeSchiessen` (Pfeile mit `hoch`: fliegen über Mauern, `arrowWallStop` in `kampf.js` und die
+  Höhe in `bowProj3` in `fernninja.js` kennen das), `zuTurmTreffer`. Der Turmschaden richtet sich nach dem Leben der
+  einfachen Plünderer der Welle (`R.turmDmg`). `zuEnde` merkt sich den Schaden (`zuSchadenMerken`).
+- **Mehrspieler:** neu `zuh` (Haus zerstört) und `zuf` (Schüsse der Türme); `zus` und `zue` tragen `hh` und den Schaden
+  der Mauern und Türme. Gäste bekommen `turm` und `hh` im Besuchsstand.
+- **Prüfung im Spiel** (3D und 2D): Türme bauen (Höchstzahl), ausbauen bis Stufe 5, versetzen; Mauern bis
+  Zitadellenmauer; Welle mit Hausschaden bis 0 %, Schaden bleibt, kein Ausruhen, Teil- und Vollreparatur, Abriss mit
+  Schaden; Nahbilder aller Turmstufen heil, beschädigt und als Ruine, der Mauerstufen 3–5 und des Hauses bei 100, 60,
+  30 und 0 %.
+
+### Technik Teil 9
+
+- **Turmarten:** `ZU.arten` (pfeil, frost, feuer, wasser), je mit `stufen`. Im Spielstand steht die Art in der Stufe:
+  Code = Art × 10 + Stufe (Pfeil 1–5 wie bisher, Frost 11–15, Feuer 21–25, Wasser 31–33). Hilfen `zuTAi`, `zuTSt`,
+  `zuTDef`, `zuTCode`, `zuIstWasser`, `zuTGueltig`; `zuTurmPruefen` zählt Türme und Wasserspender getrennt
+  (`ZU.turm.max`, `ZU.wasserMax`). Kennung des Props `zhturm`: `w<Code>[d|x]`, `zuRoof` liest sie.
+- **Schießen:** `zuTuermeSchiessen` (Frost wählt ungebremste Ziele zuerst) → `zuSchuss`: Pfeile wie bisher, sonst ein
+  Geschoss mit `style` `zufrost`/`zufeuer` (Höhe `zuH0`, Bogen `zuBogen`), Treffer über `onRemoteHit` →
+  `zuTreffBild` (Teilchen, Splitter, Rauch, Licht) und `zuTurmWirkung` (Frost: `setSlow`, Feuer: Fläche). Bild der
+  Geschosse in 3D im Haken `zuFx3` (setzt `pr.body3`), in 2D über eine Hülle um `drawProjectile` (`zuGeschoss2`).
+  Gebremste Plünderer (`m.slow`) bekommen in `zuFx3` kreisende Eiskristalle. Mitspieler bekommen den Code mit `zuf`.
+- **Modelle:** 3D `zuFrost3`, `zuFeuer3`, `zuWasser3` (Regentonne, Pumpe mit Trog, Sprühbrunnen; je mit Ruine),
+  2D `zuFrost2`, `zuFeuer2`, `zuWasser2`; Flammen, Glühen und Wasser der Turmköpfe bewegt `zuFx3`. Wasserflächen liegen
+  mindestens 6 mm über der Deckfläche darunter (16.53.3: im Trog lagen beide bei 0,30 und flackerten; in Fass und Becken
+  lag das Wasser unter dem Zylinderdeckel). Der Trog hat einen Rand aus vier Leisten mit Messingbändern.
+- **Mauern 6–8:** `ZU.stufen` mit `sieg` (abgewehrte Überfälle, `Z.siege`); `zuStein3`/`zuTor3` und `zuWand2`/`zuTor2`
+  mit Eisenbändern, Nieten, Stahlkappen und leuchtenden Rissen bzw. Kristallen.
+- **Gießen** (`js/zuhause.js`): Beet `{ c, t, g, u, w, gz, d }` – `g` gewachsen bis `u` (ms), `w` nass bis (ms), `gz`
+  ein Wasserspender gießt. `zhGewachsen`, `zhBeetFalten`, `zhBeetStand` (dazu `nass`, `trocken`, `wRest`),
+  `zhGiessen`, `zhAllesGiessen`, `zhGiessBild`. `zhBeetPruefen` setzt alte Beete auf gegossen. `zhGartenTick` gleicht
+  jede Sekunde mit `zuGiessBeete(s, Z)` (Abstand Spendermitte–Beetmitte höchstens `giess`) ab und faltet vorher das
+  Gewachsene; trockene Beete melden sich einmal (`b.tm`). Pflanzen-Kennung `c:Stufe[:n|:t]` für nasse/trockene Erde
+  (`zhErde3`, `zhPflanzeArt`). Gäste bekommen je Beet die Sekunden Wasser (`-1`: Wasserspender) als vierten Wert.
+- **Schilder** (`js/zuhause-bau.js`): `zbSchilder` nach jedem `render` (Hülle), HTML vor `#hud` im Dokument (über der
+  Welt, unter allen Anzeigen), Lage über `zbBildschirm`, Text nur bei Änderung. Aus, solange im Tal ein Überfall läuft
+  (`ZUL.s` gleich dem Tal und `ZUL.ph === 'lauf'`, 16.53.2); nach `zuEnde` (`ZUL = null`) sofort wieder da.
+- **Beete 13–20:** `ZH.beete.n` 20, `extra` und `kauf` (nach Gartenstufe sortiert), `zhLagePruefen` bis `b19`. Die
+  Standardplätze halten Abstand zu den Anlaufpunkten von `zuSpawnPunkte` (16.53.1: Beete 13–16 bei `x = -7` statt am
+  Westrand `x = -22`).
+- **Prüfung im Spiel** (3D und 2D): alle Turmarten und Stufen, Mauern 6–8, Welle mit gebremsten Plünderern und
+  Flächentreffern; Garten mit 20 Beeten, trocken/nass/Wasserspender, Gießen am Beet und im Reiter, Schilder, Reiter.
+
+### Technik Teil 10
+
+- **Dateien:** `js/zuhause-tuerme.js` (3D-Modelle von Mauern, Toren, Türmen und Wasserspendern, Schatten am Boden),
+  `js/zuhause-tuerme2d.js` (dieselben in 2D), `js/zuhause-turmkraft.js` (Fähigkeiten, Schießen, Geschosse, alles Bewegliche),
+  `js/zuhause-samen.js` (Samen, Gärtnerin, Laden), `js/zuhause-pflanzen.js` (Pflanzen und Erde in 3D und 2D). Sie laden nach
+  `zuhause-ueberfall.js` und ersetzen dort die früheren Modelle (`zuFrost3`, `zuStein3`, `zuFx3`, `ZH_PFL3` … gibt es nicht mehr).
+- **Modelle 3D:** Klötze mit gefasten Kanten (`ztKlotz`, `ztFase`, höchstens 44 Dreiecke; die Umriss-Hülle bleibt geschlossen),
+  Muster aus dem Bau-Material (`BAU3_QUADER` … `BAU3_STROH`). `ztZug` zieht gerade Mauerstücke, `ztPfeiler` nur an Ecken,
+  Enden und Abzweigen, Nachbar-Bits × 16 in `pr.roof` lassen die Mauer bis an einen Turmschaft reichen. Höhe der
+  Spitze für die Geschosse: `zuSpitzeH(code)`. Schatten über `ztWirft3` ins Schattenbild des Blocks, nach jedem Umbau neu
+  (`ztSchattenNeu`).
+- **Turm-Code:** Art × 10 + Stufe + 100 × (Schussrate + 10 × Reichweite + 100 × Schaden + 1.000 × Spezial). `ztZiffer(c, i)`
+  liest eine Fähigkeit, `zuTWerte(c)` rechnet die Werte, `zuCodePruefen` begrenzt fremde Codes auf das, was die Turmstufe erlaubt
+  (Spielstand, Besuch, Anfrage beim Host, Schussmeldung). Alte Codes unter 100 haben einfach noch keine Fähigkeiten.
+- **Schießen** (Host, `zuTuermeSchiessen`): 1 bis 3 Geschosse je Schuss auf verschiedene Ziele (das zweite und dritte mit 55 %
+  Schaden), jeder 6. Schuss groß (Spezial 3), jeder 4. friert ein (Frost, Spezial 2). `zuf` trägt als fünften Wert die Art des
+  Schusses; Meldungen mit einem Start über 40 Kacheln vom Ziel werden verworfen.
+- **Geschosse:** eigene Liste `ZT_FLUG` statt `game.projectiles`: feste Flugzeit, Bogen, das Ziel darf laufen; bei Ankunft
+  `ztTreff` (Bild) und beim Host `onHit` (Schaden). Zeichnen in `ztGeschosse3` bzw. `ztBild2`, Nachbilder in `ztNachbilder3`.
+- **Samen:** `Z.samen = { Saat: Zahl }`, `zsPruefen` (aus `zhBeetPruefen`) legt beim ersten Mal den Startvorrat an. `zhSaeen` nimmt
+  einen (`zsNehmen`), `zhErnten` gibt `zsZurueck(gs)` zurück (1 + Zufall 50 % + 3 % je Gartenstufe). Die Gärtnerin ist ein
+  Bewohner je Stadt (`ZS.namen`), ihr Platz wird in `zsPlatz` frei von Wegen und anderen Ständen gesucht. `zsHinweis`
+  erklärt die Samen einmal beim Betreten des eigenen Tals (`Z.samenTipp`).
+- **Pflanzen:** `zpStand(S)` macht aus dem Anteil sechs Stände (Grenzen `ZPS.grenzen`), `zpAnteil` den Fortschritt darin. Je Saat ein
+  Eintrag in `ZPFL` (Zahl, Reihen, Abstand, Höhe, `bau` für 3D, `bild` für 2D). Zwei Figuren je Beet (`zpFigur`): Erde
+  (`zherde:<nass|trocken>:<Reihen>`) und Pflanzen (`zhpfl:<Saat>:<Stand>`, ein Knochen je Pflanze). `zpBewegen` macht Wind, Ausweichen,
+  Wachsen und das kurze Federn beim Standwechsel; bis die neue Figur gebaut ist, bleibt die alte stehen. Formen mit
+  Eckenfarben (`zpGeo`), feine Teile ohne Umriss (`mat: 'face'`). Ein voller Garten braucht mit rund 65.000 Dreiecken
+  etwa 40 % von 16.53 (162.000). Leere Beete zeigen nur die Erde (`leer:0`).
+- **Prüfung im Spiel** (3D und 2D, Hoch bis Niedrig): alle Türme, Mauern, Tore, Schäden und Ruinen, alle Geschosse und
+  Fähigkeiten, Welle 8 und 25; Laden, Säen und Ernten mit echten Klicks (1280 × 720, 844 × 390, 667 × 330); alle zehn Saaten in
+  sechs Ständen, Bauen-Modus, Gastdaten, trockene und nasse Erde.
+
+## Die zehn Teile
+
+| Teil | Inhalt | Stand |
+|---|---|---|
+| 1 | Tal mit Haus, Garten und Hausteich | 16.45 |
+| 2 | Trophäen der besiegten Endbosse als kleine Statuen auf Sockeln; Rüstungsständer mit einem gespeicherten Aussehen der eigenen Figur | 16.46 |
+| 3 | Garten: Beete bepflanzen, Kräuter und Gemüse wachsen in echter Zeit (auch offline), Ernte für das Kochen | 16.47 |
+| 4 | Besuch: Gruppenmitglieder kommen ins eigene Tal; der Gastgeber schickt Trophäen, Ständer und Garten mit | 16.48 |
+| 5 | Selbst einrichten (11 Plätze, 28 Stücke zum Kaufen), Wohnstufe mit „Ausgeruht“, Gartenstufe mit schnellerem Wachstum, mehr Ernte, Beeten 7 und 8 | 16.49 |
+| 6 | Bauen-Modus (Beete, Kübel und Schmuck frei stellen), Beete 9–12, vier neue Saaten und Rezepte, Pflanzen klar erkennbar, fünf Schmuckplätze | 16.50 |
+| 7 | Mauern und Tore bauen, Überfall-Leiste mit Uhrzeit, Wellen von Plünderern, die mit jeder Welle stärker werden | 16.51 |
+| 8 | Wachtürme (5 Stufen), Bollwerk und Zitadellenmauer, größere Wellen, Haus mit Leben, Schaden bleibt bis zur Reparatur | 16.52 |
+| 9 | Frost- und Feuertürme, Eisen-, Stahl- und Seelensteinmauer, Gießen, Wasserspender, Schilder über den Beeten, 20 Beete, Wachstum in Minuten | 16.53 |
+| 10 | Hohe, detaillierte Türme, Mauern und Tore, neue Geschosse, Fähigkeiten je Turm (Doppelpfeil bis Meteor), Samen von der Gärtnerin, Pflanzen in sechs Ständen | 16.54 |

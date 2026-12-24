@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Mini-Tarkon: Donnertitan – Steinriese mit Gewitterwolken-Bart, Blitzkrone und Steinhammer -->
+  <defs>
+    <linearGradient id="st" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c3cbd8"/><stop offset=".5" stop-color="#8d97a8"/><stop offset="1" stop-color="#525b6b"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#c98d1c"/>
+    </linearGradient>
+    <linearGradient id="wolke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aebad0"/>
+    </linearGradient>
+    <linearGradient id="tuch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b82dc"/><stop offset="1" stop-color="#22437f"/>
+    </linearGradient>
+    <linearGradient id="holz" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9a6a40"/><stop offset="1" stop-color="#5e3c20"/>
+    </linearGradient>
+    <radialGradient id="blitzauge" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#aef3ff"/><stop offset="1" stop-color="#2aa7e6"/>
+    </radialGradient>
+    <radialGradient id="schein" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#8fe9ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fe9ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="256" cy="476" rx="160" ry="20" fill="#000" opacity=".35"/>
+  <!-- Hammer -->
+  <g transform="rotate(14 392 330)" stroke="#21150f" stroke-width="7" stroke-linejoin="round">
+    <rect x="382" y="200" width="22" height="270" rx="8" fill="url(#holz)"/>
+    <rect x="330" y="150" width="128" height="84" rx="16" fill="url(#st)"/>
+    <rect x="352" y="150" width="16" height="84" fill="url(#gold)" stroke-width="5"/>
+    <rect x="420" y="150" width="16" height="84" fill="url(#gold)" stroke-width="5"/>
+    <path d="M384 172 L398 172 L390 190 L404 190 L380 220 L388 198 L374 198 Z" fill="#fff59a" stroke-width="4"/>
+  </g>
+  <!-- Beine und Füße -->
+  <g stroke="#21150f" stroke-width="7" stroke-linejoin="round" fill="url(#st)">
+    <rect x="194" y="398" width="52" height="62" rx="16"/><rect x="266" y="398" width="52" height="62" rx="16"/>
+    <ellipse cx="218" cy="464" rx="40" ry="17"/><ellipse cx="294" cy="464" rx="40" ry="17"/>
+  </g>
+  <!-- Lendentuch -->
+  <path d="M210 398 L302 398 L294 462 L256 448 L218 462 Z" fill="url(#tuch)" stroke="#21150f" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M230 410 L234 446 M282 410 L278 446" stroke="#6fa0f0" stroke-width="4" opacity=".7"/>
+  <!-- Rumpf -->
+  <path d="M174 266 C174 236 200 220 256 220 C312 220 338 236 338 266 L332 390 C332 410 302 420 256 420 C210 420 180 410 180 390 Z" fill="url(#st)" stroke="#21150f" stroke-width="7"/>
+  <path d="M206 286 Q230 300 254 288 M258 288 Q282 300 306 286" fill="none" stroke="#4b5363" stroke-width="5" stroke-linecap="round"/>
+  <path d="M226 326 Q256 338 286 326 M232 352 Q256 362 280 352" fill="none" stroke="#4b5363" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  <!-- leuchtende Blitzadern im Stein -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M200 300 L214 322 L204 330 L222 362" stroke="#8fe9ff" stroke-width="11" opacity=".35"/>
+    <path d="M200 300 L214 322 L204 330 L222 362" stroke="#dffaff" stroke-width="4"/>
+    <path d="M314 304 L300 328 L312 336 L292 370" stroke="#8fe9ff" stroke-width="11" opacity=".35"/>
+    <path d="M314 304 L300 328 L312 336 L292 370" stroke="#dffaff" stroke-width="4"/>
+  </g>
+  <!-- Gürtel mit Blitz-Schnalle -->
+  <rect x="186" y="380" width="140" height="26" rx="9" fill="url(#gold)" stroke="#21150f" stroke-width="6"/>
+  <rect x="238" y="374" width="36" height="38" rx="7" fill="url(#tuch)" stroke="#21150f" stroke-width="5"/>
+  <path d="M254 380 L262 380 L256 392 L264 392 L250 406 L254 395 L247 395 Z" fill="#fff59a" stroke="#21150f" stroke-width="2.5"/>
+  <!-- Arme, Fäuste -->
+  <g stroke="#21150f" stroke-width="7" stroke-linejoin="round" fill="url(#st)">
+    <path d="M170 278 C136 300 126 344 136 374 L176 376 C178 344 186 314 198 296 Z"/>
+    <path d="M342 278 C372 298 384 330 382 358 L344 364 C342 334 334 312 316 296 Z"/>
+    <circle cx="154" cy="388" r="32"/><circle cx="366" cy="366" r="31"/>
+  </g>
+  <g fill="none" stroke="#4b5363" stroke-width="4" stroke-linecap="round">
+    <path d="M136 382 q8 -6 16 0 M152 380 q8 -6 16 0"/><path d="M350 360 q8 -6 16 0 M366 358 q8 -6 16 0"/>
+  </g>
+  <g fill="url(#gold)" stroke="#21150f" stroke-width="5">
+    <rect x="134" y="336" width="46" height="16" rx="6" transform="rotate(8 157 344)"/>
+    <rect x="334" y="326" width="46" height="16" rx="6" transform="rotate(-10 357 334)"/>
+  </g>
+  <!-- Schulterplatten -->
+  <g stroke="#21150f" stroke-width="7">
+    <ellipse cx="174" cy="262" rx="52" ry="40" fill="url(#st)"/><ellipse cx="338" cy="262" rx="52" ry="40" fill="url(#st)"/>
+  </g>
+  <path d="M126 270 Q174 224 222 262" fill="none" stroke="url(#gold)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M386 270 Q338 224 290 262" fill="none" stroke="url(#gold)" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="160" cy="248" rx="20" ry="9" fill="#fff" opacity=".3"/><ellipse cx="324" cy="248" rx="20" ry="9" fill="#fff" opacity=".3"/>
+  <!-- Kopf -->
+  <path d="M256 110 C306 110 336 140 336 186 C336 228 306 254 256 254 C206 254 176 228 176 186 C176 140 206 110 256 110 Z" fill="url(#st)" stroke="#21150f" stroke-width="7"/>
+  <path d="M194 168 Q256 146 318 168 L318 184 Q256 164 194 184 Z" fill="#454d5c"/>
+  <circle cx="226" cy="190" r="24" fill="url(#schein)"/><circle cx="286" cy="190" r="24" fill="url(#schein)"/>
+  <ellipse cx="226" cy="190" rx="15" ry="11" fill="url(#blitzauge)" stroke="#21150f" stroke-width="4"/>
+  <ellipse cx="286" cy="190" rx="15" ry="11" fill="url(#blitzauge)" stroke="#21150f" stroke-width="4"/>
+  <path d="M256 192 L244 220 L268 220 Z" fill="#7f899a" stroke="#21150f" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="220" cy="132" rx="30" ry="11" fill="#fff" opacity=".28" transform="rotate(-14 220 132)"/>
+  <!-- Gewitterwolken-Bart: erst Umriss, dann Fläche (zusammenhängend) -->
+  <g fill="#21150f">
+    <circle cx="204" cy="230" r="31"/><circle cx="230" cy="248" r="35"/><circle cx="256" cy="258" r="37"/><circle cx="282" cy="248" r="35"/>
+    <circle cx="308" cy="230" r="31"/><circle cx="218" cy="276" r="31"/><circle cx="256" cy="292" r="35"/><circle cx="294" cy="276" r="31"/>
+    <circle cx="256" cy="318" r="27"/>
+  </g>
+  <g fill="url(#wolke)">
+    <circle cx="204" cy="230" r="25"/><circle cx="230" cy="248" r="29"/><circle cx="256" cy="258" r="31"/><circle cx="282" cy="248" r="29"/>
+    <circle cx="308" cy="230" r="25"/><circle cx="218" cy="276" r="25"/><circle cx="256" cy="292" r="29"/><circle cx="294" cy="276" r="25"/>
+    <circle cx="256" cy="318" r="21"/>
+  </g>
+  <g fill="#fff" opacity=".8"><circle cx="222" cy="238" r="9"/><circle cx="250" cy="248" r="10"/><circle cx="246" cy="284" r="8"/></g>
+  <path d="M246 262 L262 262 L252 280 L268 280 L242 312 L251 288 L236 288 Z" fill="#fff59a" stroke="#21150f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M230 216 Q256 226 282 216" fill="none" stroke="#21150f" stroke-width="5" stroke-linecap="round"/>
+  <!-- Blitzkrone -->
+  <path d="M194 136 L204 84 L222 118 L236 64 L256 112 L276 64 L290 118 L308 84 L318 136 Z" fill="url(#gold)" stroke="#21150f" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="190" y="126" width="132" height="22" rx="7" fill="url(#gold)" stroke="#21150f" stroke-width="6"/>
+  <g fill="#4b9dff" stroke="#21150f" stroke-width="3.5"><circle cx="220" cy="137" r="6"/><circle cx="256" cy="137" r="7"/><circle cx="292" cy="137" r="6"/></g>
+  <path d="M206 92 L216 116" stroke="#fff6c8" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+  <!-- Funken -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 318 L112 306 L108 322 L126 310" stroke="#8fe9ff" stroke-width="5"/>
+    <path d="M112 424 L126 416 L122 430 L138 420" stroke="#8fe9ff" stroke-width="4"/>
+  </g>
+</svg>
