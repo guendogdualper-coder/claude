@@ -30,7 +30,7 @@ const zkSig = (s) => zh.showKey + '|' + ((game.world.zuSig && game.world.zuSig[s
 function zkArea(s) {
   const R = zhRect(s);
   const L = zgLandVon(s);
-  const B = MAP_BORDER;
+  const B = ZG_SAUM + MAP_BORDER;
   return { x: R.cx - L[0] - B, y: R.cy - L[1] - B, w: L[0] + L[2] + 2 * B, h: L[1] + L[3] + 2 * B };
 }
 
@@ -276,7 +276,7 @@ function zkTon(J, c) {
   g.fillStyle = J.drei ? '#dfd6b6' : '#efe8d0';
   g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'source-over';
-  const b = (MAP_BORDER + 1.5) * J.S;
+  const b = (ZG_SAUM + MAP_BORDER + 0.7) * J.S;
   for (const [x0, y0, x1, y1, x, y, w, h] of [[0, 0, 0, b, 0, 0, W, b], [0, H, 0, H - b, 0, H - b, W, b], [0, 0, b, 0, 0, 0, b, H], [W, 0, W - b, 0, W - b, 0, b, H]]) {
     const v = g.createLinearGradient(x0, y0, x1, y1);
     v.addColorStop(0, 'rgba(14,32,18,0.62)');

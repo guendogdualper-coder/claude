@@ -3865,6 +3865,8 @@ function v3CollectLights() {
     const x = pr.x * U3;
     const z = pr.y * U3 - 0.25;
     if (pr.type === 'lantern') lightSpots3.push({ x, y: 1.0, z, color: '#ffb860', power: 0.6, range: 5, flicker: 2 });
+    // Ausgang des eigenen Landes (seit 16.58): zwei Laternen und der Schleier
+    if (pr.type === 'zhausgang') lightSpots3.push({ x: x - 1, y: 1.6, z: z + 0.6, color: '#ffb860', power: 0.5, range: 4.5, flicker: 2 }, { x: x + 1, y: 1.6, z: z + 0.6, color: '#ffb860', power: 0.5, range: 4.5, flicker: 2 });
     if (pr.type === 'stand' && pr.roof === 'schmied') lightSpots3.push({ x: pr.x * U3 + Math.cos(pr.rot || 0) * -0.65, y: 1.0, z: pr.y * U3 + Math.sin(pr.rot || 0) * 0.65, color: '#ff8a3a', power: 0.8, range: 4.5, flicker: 7 });
     if (pr.type === 'brazier') lightSpots3.push({ x, y: 1.1, z, color: pr.roof || '#ff8a4a', power: 1.0, range: 6.5, flicker: 9 });
     // seit 14.16: Teleportsteine und Kristallpfeiler der Städte mit eigener Form

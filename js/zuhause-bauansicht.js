@@ -19,7 +19,8 @@ const ZBV_F = {
 function zbvKatalogTeil(id, hs) {
   if (id === 'haus') return { art: 'haus', id, x: 0, y: 0, w: hs[2], h: hs[3], rot: 0, hs };
   if (id === 'beet') return { art: 'beet', id, x: 0, y: 0, w: ZH.beete.breit, h: 1, rot: 0 };
-  if (id === 'mauer' || id === 'mtor') return { art: id, id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
+  if (id === 'mauer') return { art: id, id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
+  if (id === 'mtor') return { art: id, id, x: 0, y: 0, w: 3, h: 1, rot: 0 };
   if (id.slice(0, 4) === 'turm') return { art: 'turm', id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
   const S = zgSt(id);
   if (!S) return null;
@@ -34,12 +35,12 @@ function zbvProp(T) {
     const L = T.key && game.world && game.world.zuProps && game.world.zuProps[ZBK.s];
     if (L) {
       const R = zhRect(ZBK.s);
-      const pr = L.find((q) => q.type !== 'zhtruemmer' && Math.floor(q.x / TILE) - R.cx === T.x && Math.floor(q.y / TILE) - R.cy === T.y);
+      const pr = L.find((q) => (q.type === 'zhmauer' || q.type === 'zhtor' || q.type === 'zhturm') && Math.floor(q.x / TILE) - R.cx === T.e[0] && Math.floor(q.y / TILE) - R.cy === T.e[1]);
       if (pr) return [{ type: pr.type, roof: pr.roof, zuCode: pr.zuCode }, 0.25, 0];
     }
     const ms = Z.ms || 1;
     if (T.art === 'mauer') return [{ type: 'zhmauer', roof: 'm' + ms + '-0' }, 0.25, 0];
-    if (T.art === 'mtor') return [{ type: 'zhtor', roof: 't' + ms + 'h' }, 0.25, 0];
+    if (T.art === 'mtor') return [{ type: 'zhtor', roof: 't' + ms + (T.rot ? 'v3' : 'h3') }, 0.25, 0];
     const c = T.e ? T.e[2] : zuTCode(+T.id[4], 1);
     return [{ type: 'zhturm', roof: 'w' + zuBasis(c), zuCode: c }, 0.25, 0];
   }
@@ -48,7 +49,7 @@ function zbvProp(T) {
   if (S.art === 'prop') return [{ type: S.typ, roof: S.roof || '' }, 0.25, S.typ === 'stall' ? -0.2 : 0];
   if (S.art === 'tro') return [{ type: 'zhsockel', roof: '' }, 0.25, 0];
   if (S.art === 'puppe') return [{ type: 'zhpuppe', roof: '' }, 0.1, -0.15];
-  if (S.art === 'tor') return [{ type: 'portal', roof: '' }, 0.25, 0];
+  if (S.art === 'tor') return [{ type: 'zhausgang', roof: '' }, 0.25, 0];
   return null;
 }
 // 3D: Vorlage des Stücks in eine Bake3 legen, Ursprung in der Mitte seiner Grundfläche
@@ -234,6 +235,9 @@ function zbvBild2(T) {
   const aus = (sp, dx, dy) => ({ img: sp.img, x: sp.bounds.x + dx, y: sp.bounds.y + dy, w: sp.bounds.w, h: sp.bounds.h });
   if (P) {
     if (typeof PROP_ART === 'undefined' || typeof PROP_ART[P[0].type] !== 'function') return null;
+    // das große Tor besteht im Spiel aus zwei Bildern (hinten, vorn), hier braucht es eins
+    if (P[0].type === 'zhtor' && typeof zt2TorGanz === 'function' && zuRoof(P[0].roof).gross) return aus(zt2TorGanz(P[0].roof), 0, P[1] * TILE);
+    if (P[0].type === 'zhausgang' && typeof zt2AusgangGanz === 'function') return aus(zt2AusgangGanz(), 0, P[1] * TILE);
     if (T.rot) P[0].rot = zgWinkel(T.rot);
     return aus(propSprite(P[0]), 0, P[1] * TILE);
   }
@@ -613,7 +617,7 @@ function zbvModelle3(L) {
     g.position.set(R.cx + setz.x + setz.w / 2, setz.T ? 0.22 : 0.05, R.cy + setz.y + setz.h / 2);
     if (setz.ok && !setz.teuer) zbvFarbe(g, ZBV_F.ok[0], 0.26);
     else zbvFarbe(g, ZBV_F[setz.ok ? 'teuer' : 'nein'][0], 0.5);
-    g.visible = !(setz.ersetzt === 'mauer');
+    g.visible = true;
   } else zbvGeistWeg();
   // Deckfarben
   const soll = new Map();
@@ -774,7 +778,7 @@ function zbvMarken2(L) {
     const T = zbkTeil(Z, ZBK.sel);
     if (T && !(T.art === 'haus' && ZBK.innen)) bild(T, T.x, T.y, ZBV_F.wahl[0], 0.32, false);
   }
-  if (V && V.art !== 'boden' && V.art !== 'baum' && !(V.art === 'mauer' && V.bau) && V.ersetzt !== 'mauer') {
+  if (V && V.art !== 'boden' && V.art !== 'baum' && !(V.art === 'mauer' && V.bau)) {
     const T = V.T ? Object.assign({}, V.T, { rot: V.rot | 0, w: V.w, h: V.h, key: undefined }) : Object.assign(zbvKatalogTeil(V.id, V.hs), { rot: V.rot | 0, w: V.w, h: V.h });
     if (T.art === 'haus') T.hs = V.hs;
     bild(T, V.x, V.y - (V.T ? 0.15 : 0), V.ok ? (V.teuer ? ZBV_F.teuer[0] : ZBV_F.ok[0]) : ZBV_F.nein[0], V.ok && !V.teuer ? 0.26 : 0.5, true);
@@ -876,7 +880,7 @@ function zbvSchildText() {
   if (!V.ok) return [ZBK_GRUND[V.grund] || 'Hier ist kein Platz', 'nein'];
   if (V.T) return [G ? 'Loslassen zum Abstellen' : '', 'ok'];
   if (V.teuer) return [`kostet ${zhGold(V.preis)} Gold – zu wenig Gold`, 'teuer'];
-  if (V.ersetzt) return [V.ersetzt === 'tor' ? `Tor einsetzen · ${gold(V.preis)}` : `Tor wird wieder Mauer · ${gold(V.preis)}`, 'ok'];
+  if (V.ersetzt) return [`Tor in die Mauer setzen · ${gold(V.preis)}`, 'ok'];
   return [`${V.art === 'haus' ? `Haus ${V.w} × ${V.h}` : V.art === 'beet' ? 'Beet' : V.S ? V.S.name : zbkEintrag(V.id) ? zbkEintrag(V.id).name : ''} · ${gold(V.preis)}`, 'ok'];
 }
 function zbvSchild() {
@@ -1082,7 +1086,7 @@ function zbvReihe() {
         (N ? `<div class="zbk-pan">${zbvK('turmauf', `${ZBV_SVG.auf}${zhEsc(N.name)} · ${zhGold(N.preis)} Gold`, 'gold', p.gold >= N.preis && zuWsVon(p) >= N.ws ? '' : ' disabled')}</div>` : '') + ztFkHtml(p, T.e).replace(/data-zu="fk(\d)"/g, 'data-b="fk:$1"');
     } else if (T.art === 'beet') mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>zieh es an einen freien Platz</div>`;
     else mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>${fest ? 'bleibt immer stehen, lässt sich aber versetzen' : 'zieh es an seinen neuen Platz'}</div>`;
-    return `<div class="zbk-pan">${T.S && T.S.dreh ? zbvK('dreh', `${ZBV_SVG.dreh}Drehen`) : ''}${fest ? '' : zbvK('weg1', `${ZBV_SVG.weg}Abreißen${W.gold ? ` · ${zhGold(W.gold)} zurück` : ''}`, 'rot')}</div>${mehr}`;
+    return `<div class="zbk-pan">${(T.S && T.S.dreh) || T.art === 'mtor' ? zbvK('dreh', `${ZBV_SVG.dreh}Drehen`) : ''}${fest ? '' : zbvK('weg1', `${ZBV_SVG.weg}Abreißen${W.gold ? ` · ${zhGold(W.gold)} zurück` : ''}`, 'rot')}</div>${mehr}`;
   }
   if (ZBK.kat === 'haus') return zbvHausHtml();
   if (ZBK.kat === 'land') {
@@ -1127,7 +1131,7 @@ function zbvOptionen() {
   const art = zbkZugArt(ZBK.stk);
   if (!art) {
     const S = zgSt(ZBK.stk);
-    return S && S.dreh ? zbvK('dreh', `${ZBV_SVG.dreh}Drehen`) : '';
+    return (S && S.dreh) || ZBK.stk === 'mtor' ? zbvK('dreh', `${ZBV_SVG.dreh}Drehen`) : '';
   }
   const F = art === 'baum' ? [['einzeln', 'Einzeln'], ['linie', 'Reihe'], ['flaeche', 'Fläche']] : [['linie', 'Linie'], ['rahmen', 'Rahmen'], ...(art === 'boden' ? [['flaeche', 'Fläche']] : []), ['frei', 'Frei']];
   return `<div class="zbk-form">${F.map(([id, t]) => zbvK('form:' + id, ZBV_SVG[id] + t, zbkForm() === id ? 'an' : '')).join('')}</div>` +
@@ -1153,7 +1157,7 @@ function zbvInfo() {
     const w = f === 'linie' ? 'ziehen baut eine gerade Linie' : f === 'rahmen' ? 'ziehen baut einen Rahmen' : f === 'flaeche' ? 'ziehen füllt eine Fläche' : f === 'einzeln' ? `${t.toLowerCase()} auf eine freie Stelle` : 'frei malen';
     return [`${E.name}: ${w}${finger}`, ''];
   }
-  if (ZBK.stk === 'mtor') return [`Tor: ${t.toLowerCase()} auf eine Mauer oder eine freie Stelle${finger}`, ''];
+  if (ZBK.stk === 'mtor') return [`Tor (drei Felder): ${t.toLowerCase()} auf eine Mauer oder eine freie Stelle${finger}`, ''];
   return [`${E.name}: ${t.toLowerCase()} auf eine freie Stelle${finger}`, ''];
 }
 function zbvDock() {

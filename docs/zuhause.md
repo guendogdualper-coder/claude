@@ -11,6 +11,7 @@ Teil 10 macht Türme und Mauern höher und schöner, gibt Türmen eigene Fähigk
 Teil 11 fängt noch einmal von vorn an: Aus dem fertigen Tal wird ein eigenes, größeres Stück Land im Wald, das am Anfang
 leer ist. Alles darauf baut man selbst, mehr Land gibt es für Gold. **Was in Teil 1, 2, 5 und 6 über das fertige Tal,
 feste Plätze und den alten Bauen-Modus steht, gilt seit 16.57 nicht mehr** – maßgeblich ist Teil 11.
+Teil 12 lässt Mauern bis an den Rand des Landes zu und macht die Tore so groß, dass man die Figur hindurchgehen sieht.
 
 Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
@@ -407,7 +408,7 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   | Möbel | 27 Stücke; frei im Haus auf halbe Felder genau, Wandstücke an der Rückwand |
   | Boden | Erdweg, Kopfsteinpflaster, Steinplatten, Sand, Blumenwiese, Wasser (wird Teich, darin beißen die Hausteich-Fische), Holzsteg |
   | Garten | bis zu 20 Beete (6 umsonst), Kochstelle, Laub-, Nadel- und Kirschbäume, Büsche, Felsen, Regentonne, Vogelscheuche, Bienenstock, Heuballen |
-  | Mauern, Türme | wie in Teil 7 bis 10, jetzt bis 320 Mauerstücke und 10 Tore; zwei Felder am Rand des Landes bleiben frei |
+  | Mauern, Türme | wie in Teil 7 bis 10, jetzt bis 320 Mauerstücke und 10 Tore; seit 16.58 bis ans letzte Feld des Landes (Teil 12) |
   | Deko | 27 Stücke von der Laterne bis zum großen Springbrunnen |
   | Trophäen | eine Bronzestatue je besiegtem Endboss und der Rüstungsständer, frei aufstellbar |
 
@@ -423,6 +424,26 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Gold zurückgekommen ist. Der alte Stand liegt als Sicherung im Spielstand (`Z.alt`).
 - **Hilfe:** Antworten „Habe ich ein eigenes Zuhause?“, „Wie baue ich mein Zuhause?“ und „Wie verteidige ich mein
   Zuhause?“ im Ratgeber neu geschrieben, dazu die Ladebild-Tipps.
+
+## Teil 12 (16.58): Mauern bis an den Rand, große Tore
+
+- **Bis an den Rand:** Mauern, Tore und Türme stehen jetzt bis ans letzte Feld des Landes. Rutscht der Finger beim Ziehen über den
+  Rand hinaus, zählt das letzte Feld, die Mauer liegt also genau auf der Kante. Rings um das Land liegt dafür ein zwei Felder breiter
+  Streifen Unterholz mit Büschen und jungen Bäumen: Dort kommt man durch, wenn ein Tor am Rand steht, und dort brechen die
+  Plünderer aus den Bäumen. Dahinter beginnt der dichte Wald.
+- **Das Tor in der Mauer** ist ein Torhaus und drei Felder breit: zwei Türme (2,9 Felder hoch), dazwischen ein Bogen, unter dem die
+  Figur mit Abstand hindurchpasst (2,2 Felder, die Figur ist 1,7 hoch). Die zwei Flügel schwingen von der Figur weg auf und hinter ihr
+  zu. Jede der acht Mauerstufen hat ihr eigenes Torhaus, vom Holztor mit Strohdach bis zum Seelensteintor. Plünderer müssen es
+  einschlagen, sie gehen nicht hindurch.
+- **Tor bauen:** Es kostet weiter 400 Gold. In der Nähe einer Mauer rastet es von selbst in ihr ein, in ihrer Richtung; Mauerstücke
+  darunter gehen darin auf und werden zur Hälfte erstattet. Frei auf der Wiese dreht man es mit „Drehen“. Schiebt man es an der
+  Mauer entlang, schließt sich die Mauer am alten Platz von selbst.
+- **Alte Tore** (ein Feld) werden beim ersten Laden einmal groß, wenn Platz ist; für ersetzte Mauerstücke kommt der volle Preis als
+  Gold zurück. Ist kein Platz, bleibt das kleine Tor stehen.
+- **Der Ausgang** war ein kniehoher Stein mit Licht. Jetzt ist er ein Hoftor: zwei gemauerte Pfeiler, ein runder Bogen mit
+  Schlussstein, Ziegeldach, zwei Laternen, Kletterrosen und ein Schleier aus blauem Licht. Wer hindurchgeht, ist genau in der Mitte
+  draußen; wer darin stehen bleibt, nach einer halben Sekunde. Während eines Überfalls zählt nur das Stehenbleiben, beim Bauen gar
+  nichts. Der Platz bleibt 2 × 2 Felder, versetzen geht wie bisher.
 
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
@@ -754,7 +775,32 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   darin, Land kaufen, größtes Land mit 239 Stücken, 150 Mauern und 728 Bodenfeldern (Aufwand je Bild wie im Dorf), Übernahme
   eines Standes von 16.56, Überfälle allein und beim Host, Besuch, Kochen, Angeln, Säen und Gießen, Karte bei Tag und Nacht.
 
-## Die elf Teile
+### Technik Teil 12
+
+- **Rand:** `ZG_SAUM` (2) Kacheln Unterholz um das Land (`zgSaumKachel`, `zhImSaum`), begehbar, aber nicht bebaubar. Die Karte und die Größe
+  der Grundstücke rechnen ihn mit (`zkArea`, `ZG.hw`). `zbkAnsLand` zieht Finger-Kacheln knapp außerhalb auf das letzte Feld. Vor einem
+  Tor am Rand hält `zuTorVor` (`w.zuVor[s]`) den Streifen frei und legt einen Trampelpfad.
+- **Tor im Spielstand:** `[ox, oy, 1, h, b]` mit der Mitte (ox, oy), h immer dabei (100: heil), b 1 = drei Kacheln von West nach Ost, 2 =
+  von Nord nach Süd. `zuKacheln(e)` liefert die Kacheln jedes Stücks, `zuMitSchaden` setzt den Schaden. Ohne b ist es ein altes, kleines
+  Tor; `zuToreBreiter` macht es beim ersten Lesen eines Stands groß und merkt sich das Gold in `Z.torGeld`, `zuTorGeld` zahlt es daheim aus.
+- **Hindurchgehen:** `ZU_TORE` (Kachel → `{ b, x, y }`) und `zuTorFrei`: frei ist nur der Streifen bis `ZU.tor.weit` (28 Bildpunkte) neben der Mitte,
+  die Türme sind fest. Monster lässt `canStand` nicht durch.
+- **Platz suchen:** `zbkTorOrt` wägt alle Lagen bis anderthalb Kacheln um den Finger ab (Abstand, Mauer oder Lücke in der Mauer, Ecken) und
+  nimmt die beste; `zbkTorPruef` prüft Platz und Preis, `zbkTorVersetzen` tauscht Mauerstücke beim Verschieben.
+- **3D:** `ztTorhaus` (Maße in `ZT_TH`), Ruine `ztTorhausRuine`, Flügel als eigene Figuren (`ztTorblattGeo`, `ztTorAuf`): Sie öffnen sich für die
+  eigene Figur und Mitspieler im Umkreis und merken sich die Seite (`pr.ztRi`). Kennung im Dachfeld: `t<Stufe>h3` oder `v3`, dazu `d` oder `x`.
+- **2D:** `zt2Torhaus` malt vordere Hälfte, Bogen und Türme getrennt (`zhtor`, `zhtorh`, `zhtorv`), damit die Figur dazwischen steht; durchsichtig wird nur
+  der Teil, der die Figur verdeckt.
+- **Ausgang:** Typ `zhausgang` (3D und 2D) und `zhausgangb` (nur 2D, Schwelle und Rückseite). `ztAusgang` baut das Tor (Maße in `ZT_AG`), `ztAusgang3`
+  bewegt Schleier, Lichtpunkte und Laternenschein, `zt2Schleier` malt das Licht in 2D und macht es vor der eigenen Figur dünner.
+  `zhTorTick` läuft jedes Bild und verlässt das Land, sobald die Figur die Linie des Bogens kreuzt. Die Gildenhalle behält ihren
+  Wegstein (`portal`).
+- **Prüfung im Spiel** (3D und 2D): Mauern an allen vier Rändern mit dem Finger, Tor setzen, drehen, verschieben, abreißen, rückgängig;
+  alle acht Stufen heil, beschädigt und eingeschlagen; Überfälle mit 42 Plünderern aus dem Unterholz gegen Mauern am Rand, innen und
+  ohne Mauern; 3.000 zufällige alte Spielstände verbreitert; Hoftor von beiden Seiten durchlaufen, versetzt, beim Überfall und im
+  Baumenü; Besuch, Host-Überfall, Karte, größtes Land.
+
+## Die zwölf Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -769,3 +815,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 9 | Frost- und Feuertürme, Eisen-, Stahl- und Seelensteinmauer, Gießen, Wasserspender, Schilder über den Beeten, 20 Beete, Wachstum in Minuten | 16.53 |
 | 10 | Hohe, detaillierte Türme, Mauern und Tore, neue Geschosse, Fähigkeiten je Turm (Doppelpfeil bis Meteor), Samen von der Gärtnerin, Pflanzen in sechs Ständen | 16.54 |
 | 11 | Leeres, größeres Land im Wald: alles selbst bauen, versetzen und abreißen, gerade Linien, Land für Gold, Karte wie in echt | 16.57 |
+| 12 | Mauern bis ans letzte Feld, Torhäuser mit zwei Flügeln, Hoftor mit Lichtschleier als Ausgang, Unterholz ringsum | 16.58 |

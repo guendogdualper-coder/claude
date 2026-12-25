@@ -465,6 +465,238 @@ function ztTor(b, M, st, kap, dmg, k) {
   }
 }
 
+// --- Torhaus über drei Felder (seit 16.58) -----------------------------------------------------------------------------
+// Bis 16.57 war das Tor eine Kachel breit und der Bogen niedriger als die Figur (rund 1,7 Kacheln hoch): Sie verdeckte ihn
+// ganz, und man sah nicht, dass man hindurchgeht. Jetzt stehen links und rechts Türme, dazwischen ein Bogen, innen 1,76
+// breit und 2,2 hoch. Die Kamera schaut schräg von oben (rund 49°): der Sturz ist nur so tief wie die Mauer, sonst läge
+// er vor dem Kopf der Figur im Durchgang. Die Flügel sind eigene, bewegliche Teile (ztTorblattGeo, zuhause-turmkraft.js).
+// b halbe Breite innen, auf Kämpfer (ab hier rundet sich der Bogen), h Scheitel, x Mitte der Türme, H ihr Gesims, W Wand über dem Bogen
+const ZT_TH = { b: 0.88, auf: 1.55, h: 2.2, x: 1.2, H: 2.86, W: 2.74 };
+const ztBogenY = (x) => ZT_TH.auf + (ZT_TH.h - ZT_TH.auf) * Math.sqrt(Math.max(0, 1 - (x / ZT_TH.b) ** 2));
+// n Punkte in gleichen Abständen auf dem Bogen (halbe Ellipse a × c): [x, y, Winkel nach außen]
+function ztBogen(n, a, c) {
+  const P = Array.from({ length: 181 }, (_, i) => [Math.cos((i / 180) * Math.PI) * a, Math.sin((i / 180) * Math.PI) * c]);
+  const L = [0];
+  for (let i = 1; i <= 180; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  return Array.from({ length: n }, (_, k) => {
+    const [x, y] = P[L.findIndex((l) => l >= ((k + 0.5) / n) * L[180])];
+    return [+x.toFixed(3), +y.toFixed(3), Math.atan2(y / (c * c), x / (a * a))];
+  });
+}
+// Wappentuch je Stufe: Tuch und Zeichen darauf (der Stein, nach dem das Spiel heißt)
+const ZT_WAPPEN = [null, ['#9c3b2c', '#efe0b8'], ['#9c3b2c', '#efe0b8'], ['#86303a', '#e3cf96'], ['#93232f', '#cfd5dd'], ['#2f5597', ZT_GOLD], ['#3b2529', '#e0683a'], ['#2f5388', '#eef4fa'], ['#553599', '#e2ceff']];
+const ztRaute = (w, h, t) => geo3(`ztra${w},${h},${t}`, () => {
+  const R = [[0, h, 0], [-w, 0, 0], [0, -h, 0], [w, 0, 0]];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(R.flatMap((p, i) => [...p, ...R[(i + 1) % 4], 0, 0, t]), 3));
+  g.computeVertexNormals();
+  return g;
+});
+// Tuch mit Stange und Zeichen (Rahmen F: Blick nach +z), oben bei y
+function ztTorBanner(b, F, x, y, z, w, h, st, riss) {
+  const [c, zeichen] = ZT_WAPPEN[st];
+  const hh = riss ? +(h * 0.62).toFixed(3) : h;
+  b.add(ztKante(+(w + 0.1).toFixed(3), 0.05, 0.05), st === 5 ? ZT_GOLD : st >= 6 ? ZT_EISEN : ZT_DUNKEL, { parent: F, p: [x, y, z + 0.02], mat: 'detail' });
+  b.add(ztTuch(w, hh, riss ? 0.2 : 0.13), c, { parent: F, p: [x, y, z + 0.035], r: [-0.05, 0, 0], mat: 'detail' });
+  // heller Saum oben und das Zeichen
+  b.add(tinyBox(w, 0.045, 0.012), zeichen, { parent: F, p: [x, y - 0.09, z + 0.045], mat: 'detail' });
+  if (!riss) b.add(ztRaute(+(w * 0.27).toFixed(3), +(w * 0.42).toFixed(3), 0.03), zeichen, { parent: F, p: [x, y - h * 0.47, z + 0.062], mat: st === 8 ? 'glow' : 'detail' });
+}
+// Fackel im Korb (Rahmen F: Blick nach +z), Fuß bei y an der Wand z
+function ztFackel(b, F, x, y, z, st) {
+  ztStab(b, F, [x, y, z - 0.02], [x, y + 0.24, z + 0.14], 0.03, st === 1 ? ZT_DUNKEL : ZT_EISEN, { kant: true, o: { mat: 'detail' } });
+  b.add(cyl3(0.085, 0.05, 0.1, 6), st === 5 ? ZT_GOLD : ZT_EISEN, { parent: F, p: [x, y + 0.26, z + 0.14], mat: 'detail' });
+  b.add(ztFlamme(0.34, 0.095), st === 8 ? '#c79bff' : '#ff9a3a', { parent: F, p: [x, y + 0.29, z + 0.14], mat: 'glow' });
+  b.add(ztFlamme(0.2, 0.055), st === 8 ? '#f0e0ff' : '#ffe9a0', { parent: F, p: [x, y + 0.29, z + 0.185], mat: 'glow' });
+}
+// Stelle der beiden vorderen Fackeln (Höhe, Abstand vor der Mitte): dort flackert Licht (ztTuerme3)
+const ztFackelOrt = (st) => (st === 1 ? [1.28, 0.6] : [1.42, 0.68]);
+function ztTorhaus(b, M, st, kap, dmg, k) {
+  const S = ztStufe(st);
+  const T = ZT_TH;
+  const vh = [M, ztDreh(M, Math.PI)]; // Rahmen der Vorder- und der Rückseite
+  if (kap) return ztTorhausRuine(b, M, st, k);
+  if (st === 1) {
+    // Palisade: je Seite vier Stämme mit Brettern und Strebe, darüber zwei Balken und ein Strohdach
+    for (const s of [-1, 1]) {
+      ztPfahl(b, M, s * 1.02, 0.25, 2.5, 0.145, s + 1);
+      ztPfahl(b, M, s * 1.02, -0.25, 2.5, 0.145, s + 2);
+      ztPfahl(b, M, s * 1.35, 0.25, dmg && s > 0 ? 1.5 : 2.2, 0.14, s + 3);
+      ztPfahl(b, M, s * 1.35, -0.25, 2.26, 0.14, s + 4);
+      b.add(ztStumpf(0.72, 0.98, 0.56, 0.74, 0.15), '#7a6242', { parent: M, p: [s * 1.19, 0, 0], mat: 'detail' });
+      vh.forEach((F, i) => {
+        const e = i ? -s : s;
+        for (const [y, r] of [[0.46, 0.02], [0.98, -0.03], [1.5, 0.025]]) b.add(ztKante(0.66, 0.17, 0.05), ZT_HOLZ[(Math.round(y * 2) + i) % 4], ztQ(BAU3_BRETTER, { parent: F, p: [e * 1.19, y, 0.405], r: [0, 0, r] }));
+        ztStab(b, F, [e * 0.98, 0.52, 0.45], [e * 1.4, 1.44, 0.45], 0.035, ZT_DUNKEL, { kant: true });
+        ztFackel(b, F, e * 1.02, 0.99, 0.46, st);
+      });
+      for (const y of [0.24, 1.84]) for (const z of [-0.25, 0.25]) b.add(torus3(0.148, 0.028, Math.PI * 2, 4, 10), ZT_SEIL, { parent: M, p: [s * 1.02, y, z], r: [Math.PI / 2, 0, 0], mat: 'detail' });
+      // Bug: schräge Stützen unter dem Balken
+      ztStab(b, M, [s * 0.92, 1.72, 0], [s * 0.56, 2.24, 0], 0.05, ZT_DUNKEL, { kant: true });
+    }
+    for (const z of [-0.25, 0.25]) b.add(cyl3(0.105, 0.115, 3.06, 8), ZT_HOLZ[1], ztQ(BAU3_BALKEN, { parent: M, p: [0, 2.32, z], r: [0, 0, Math.PI / 2] }));
+    for (let i = 0; i < 7; i++) b.add(ztKante(0.27, 0.05, 0.62), ZT_HOLZ[i % 4], ztQ(BAU3_BRETTER, { parent: M, p: [(i - 3) * 0.28, 2.45, 0], r: [0, 0.03 * ((i % 3) - 1), 0] }));
+    // Dach: Stroh auf Sparren, vorn nur wenig über der Wand (sonst verdeckt die Traufe den Balken)
+    for (const s of [-1, 1]) for (const z of [-0.26, 0.26]) ztStab(b, M, [s * 0.66, 2.46, z], [s * 0.66, 2.82, z], 0.045, ZT_HOLZ[1], { kant: true, o: ztQ(BAU3_BALKEN) });
+    b.add(ztStumpf(1.86, 0.98, 1.6, 0.1, 0.52), '#d8b765', ztQ(BAU3_STROH, { parent: M, p: [0, 2.8, 0] }));
+    b.add(ztStumpf(1.92, 1.04, 1.86, 0.98, 0.07), '#b0904a', ztQ(BAU3_STROH, { parent: M, p: [0, 2.75, 0] }));
+    b.add(cyl3(0.06, 0.06, 1.72, 6), '#b0904a', { parent: M, p: [0, 3.32, 0], r: [0, 0, Math.PI / 2], mat: 'detail' });
+    // Hirschschädel mit Geweih am Balken
+    for (const F of vh) {
+      const G = '#e6d8b8';
+      b.add(ztStumpf(0.09, 0.07, 0.19, 0.12, 0.26), G, { parent: F, p: [0, 2.2, 0.42], mat: 'detail' });
+      for (const s of [-1, 1]) {
+        b.add(tinyBox(0.045, 0.05, 0.02), '#2a201a', { parent: F, p: [s * 0.055, 2.38, 0.485], mat: 'detail' });
+        for (const [a, z, r] of [[[0.07, 2.46, 0.42], [0.27, 2.62, 0.48], 0.024], [[0.27, 2.62, 0.48], [0.36, 2.9, 0.5], 0.018], [[0.2, 2.56, 0.46], [0.17, 2.8, 0.53], 0.015], [[0.31, 2.74, 0.49], [0.46, 2.84, 0.52], 0.013]]) ztStab(b, F, [s * a[0], a[1], a[2]], [s * z[0], z[1], z[2]], r, G, { kant: true, o: { mat: 'detail' } });
+      }
+    }
+    // Schwelle aus Bohlen
+    for (let i = 0; i < 4; i++) b.add(ztKante(1.72, 0.05, 0.22), ZT_HOLZ[i], ztQ(BAU3_BRETTER, { parent: M, p: [0, 0.004, (i - 1.5) * 0.235] }));
+    if (dmg) {
+      for (const [x, z, r, l] of [[0.98, 0.62, 0.5, 0.6], [-1.3, 0.6, -0.7, 0.5]]) b.add(cyl3(0.09, 0.1, l, 7), ZT_HOLZ[2], ztQ(BAU3_BALKEN, { parent: M, p: [x, 0.1, z], r: [0, r, Math.PI / 2] }));
+      for (const [x, z, r] of [[-0.98, 0.66, 0.4], [1.42, 0.62, 1.3], [1.1, -0.66, 2.2]]) b.add(tinyBox(0.2, 0.03, 0.05), ZT_HOLZ_HELL, { parent: M, p: [x, 0.03, z], r: [0, r, 0.1], mat: 'detail' });
+    }
+    return undefined;
+  }
+  const metall = st === 6 || st === 7;
+  const Db = +(S.W + 0.14).toFixed(3);
+  // Die beiden Türme
+  for (const s of [-1, 1]) {
+    const x = s * T.x;
+    const leck = dmg && s > 0; // beschädigt: am rechten Turm fehlt ein Stück der Krone
+    b.add(ztStumpf(0.76, 1.14, 0.69, 1.07, 0.3), S.d, ztQ(BAU3_QUADER, { parent: M, p: [x, 0, 0], shade: 0.15 }));
+    b.add(ztStumpf(0.65, 1.03, 0.61, 0.97, T.H), S.s, ztQ(S.t, { parent: M, p: [x, 0, 0], shade: 0.16 }));
+    b.add(ztKante(0.7, 0.08, 1.06), st === 5 ? ZT_GOLD : S.h, ztQ(st === 5 ? BAU3_STONE : metall ? S.t : BAU3_STONE, { parent: M, p: [x, T.H - 0.13, 0] }));
+    b.add(ztKante(0.78, 0.12, 1.14), S.h, ztQ(BAU3_STONE, { parent: M, p: [x, T.H + 0.03, 0] }));
+    const y = T.H + 0.09;
+    // Krone: Zeltdach (2, 5), Zinnen (3, 4), Metallspitzen (6, 7), Kristall in Klauen (8)
+    if (st === 2 || st === 5) {
+      b.add(ztStumpf(0.86, 1.22, 0.05, 0.34, 0.62), st === 2 ? ZT_ZIEGEL : ZT_BLAU, bauRoof3({ parent: M, p: [x, y, 0] }));
+      b.add(ztKante(0.1, 0.07, 0.42), st === 2 ? '#7d3626' : ZT_GOLD, { parent: M, p: [x, y + 0.63, 0], mat: 'detail' });
+      if (st === 5) for (const z of [-0.17, 0.17]) {
+        b.add(sphere3(0.065, 8, 6), ZT_GOLD, { parent: M, p: [x, y + 0.72, z] });
+        b.add(ztStumpf(0.035, 0.035, 0.005, 0.005, 0.16), ZT_GOLD, { parent: M, p: [x, y + 0.76, z] });
+      }
+    } else if (st <= 4) {
+      b.add(ztKante(0.52, 0.03, 0.86), S.d, ztQ(BAU3_QUADER, { parent: M, p: [x, y + 0.02, 0] }));
+      for (const [ex, ez] of [[-0.27, -0.45], [-0.27, 0], [-0.27, 0.45], [0.27, -0.45], [0.27, 0], [0.27, 0.45], [0, -0.45], [0, 0.45]]) {
+        if (!ex && st === 3) continue;
+        if (leck && ez > 0 && ex >= 0) continue;
+        const w = ex ? 0.22 : 0.16;
+        b.add(ztFase(w, 0.28, 0.23, 0.022, 'u'), S.s, ztQ(BAU3_STONE, { parent: M, p: [x + ex, y + 0.13, ez] }));
+        b.add(ztKante(+(w + 0.04).toFixed(3), 0.05, 0.27), S.h, ztQ(BAU3_STONE, { parent: M, p: [x + ex, y + 0.29, ez] }));
+        if (st === 4 && ex) b.add(ztStumpf(0.08, 0.08, 0.006, 0.006, 0.26), ZT_EISEN, { parent: M, p: [x + ex, y + 0.31, ez] });
+      }
+    } else if (metall) {
+      const c = st === 6 ? ZT_EISEN : '#eaf1f8';
+      b.add(ztStumpf(0.7, 1.06, 0.05, 0.28, 0.5), S.s, ztQ(S.t, { parent: M, p: [x, y, 0] }));
+      for (const z of [-0.12, 0.12]) b.add(ztStumpf(0.08, 0.08, 0.006, 0.006, 0.42), c, { parent: M, p: [x, y + 0.44, z] });
+      for (const [ex, ez] of [[-0.33, -0.51], [-0.33, 0.51], [0.33, -0.51], [0.33, 0.51]]) if (!leck || ez < 0 || ex < 0) b.add(ztStumpf(0.09, 0.09, 0.006, 0.006, 0.36), c, { parent: M, p: [x + ex, y - 0.02, ez] });
+      for (const yb of [0.42, 1.5, T.H - 0.36]) b.add(ztKante(0.72, 0.1, 1.08), st === 6 ? ZT_EISEN : '#e3ebf3', ztQ(S.t, { parent: M, p: [x, yb, 0] }));
+    } else {
+      const K = kristallPal3('#b98cff', '#1e1250');
+      for (const [ex, ez] of [[-0.26, -0.44], [-0.26, 0.44], [0.26, -0.44], [0.26, 0.44]]) b.add(ztStumpf(0.17, 0.17, 0.035, 0.035, 0.46), S.d, { parent: ztLage(M, [x + ex, y, ez], [ez * -0.9, 0, ex * 1.3]) });
+      kristall3(b, ztLage(M, [x, y + 0.22, 0], [0, 0.5 + s, 0]), 0.2, 0.52, K, { v: 2 + s, both: true, tip: 2, tipLow: 0.7 });
+      for (const z of [-1, 1]) kristall3(b, ztLage(M, [x, y - 0.02, z * 0.3], [z * 0.5, 0.4, 0]), 0.085, 0.24, K, { v: 1, tip: 1.8, lod: 1 });
+    }
+    vh.forEach((F, i) => {
+      const e = (i ? -s : s) * T.x;
+      // Ecksteine, abwechselnd breit und schmal
+      if (st <= 5) for (const c of [-1, 1]) for (let j = 0; j < 7; j++) {
+        const w = j % 2 ? 0.11 : 0.17;
+        b.add(tinyBox(w, 0.17, 0.03), S.h, { parent: F, p: [e + c * (0.31 - w / 2 + 0.012 - j * 0.0025), 0.46 + j * 0.33, 0.513 - j * 0.0045], mat: 'detail' });
+      }
+      if (st === 4) for (const yb of [0.86, 1.84]) {
+        b.add(ztKante(0.68, 0.1, 0.05), ZT_EISEN, ztQ(BAU3_EISEN, { parent: F, p: [e, yb, 0.5] }));
+        for (const c of [-0.26, 0, 0.26]) b.add(tinyBox(0.055, 0.055, 0.03), '#8b939e', { parent: F, p: [e + c, yb, 0.535], mat: 'detail' });
+      }
+      if (st === 8) for (const [cx, cy, g] of [[-0.2, 0.28, 0.24], [0.17, 0.24, 0.18]]) kristall3(b, ztLage(F, [e + cx, cy, 0.54], [0.5, 0.3, -cx]), g * 0.34, g, kristallPal3('#b98cff', '#1e1250'), { v: 1, tip: 1.8, lod: 1 });
+      if (st === 2) {
+        // Schießscharte im Rahmen
+        b.add(tinyBox(0.2, 0.62, 0.02), S.h, { parent: F, p: [e, 2.14, 0.497], mat: 'detail' });
+        b.add(tinyBox(0.085, 0.5, 0.03), '#1b181c', { parent: F, p: [e, 2.14, 0.5], mat: 'detail' });
+      } else ztTorBanner(b, F, e, 2.6, 0.5, 0.36, 0.88, st, leck && !i);
+      ztFackel(b, F, e, 1.13, 0.52, st);
+    });
+  }
+  // Bogen aus Keilsteinen, der Schlussstein ist größer
+  ztBogen(11, T.b + 0.1, T.h - T.auf + 0.1).forEach(([x, y, a], i) => {
+    const mitte = i === 5;
+    b.add(ztKante(mitte ? 0.27 : 0.245, mitte ? 0.3 : 0.21, +(Db + (mitte ? 0.13 : 0.06)).toFixed(3)), mitte && st === 5 ? ZT_GOLD : i % 2 ? S.h : S.s, ztQ(metall ? S.t : BAU3_STONE, { parent: M, p: [x, T.auf + y + (mitte ? 0.05 : 0), 0], r: [0, 0, a - Math.PI / 2] }));
+  });
+  // Wand darüber: drei Stufen, deren Unterkante im Bogen liegt
+  b.add(ztKante(1.86, +(T.W - 2.27).toFixed(3), Db), S.s, ztQ(S.t, { parent: M, p: [0, (2.27 + T.W) / 2, 0] }));
+  for (const s of [-1, 1]) {
+    b.add(ztKante(0.27, 0.16, Db), S.s, ztQ(S.t, { parent: M, p: [s * 0.575, 2.23, 0] }));
+    b.add(ztKante(0.24, 0.32, Db), S.s, ztQ(S.t, { parent: M, p: [s * 0.8, 2.15, 0] }));
+  }
+  b.add(ztKante(1.88, 0.1, +(Db + 0.13).toFixed(3)), S.h, ztQ(metall ? S.t : BAU3_QUADER, { parent: M, p: [0, T.W + 0.03, 0] }));
+  if (st === 5) b.add(ztKante(1.88, 0.045, +(Db + 0.09).toFixed(3)), ZT_GOLD, { parent: M, p: [0, T.W - 0.06, 0] });
+  if (st === 2) for (let i = 0; i < 5; i++) b.add(ztFase(0.35, 0.14, +(Db + 0.04).toFixed(3), 0.035), i % 2 ? S.h : '#bdb7a8', ztQ(BAU3_STONE, { parent: M, p: [(i - 2) * 0.37, T.W + 0.14, 0] }));
+  else for (const s of [-1, 1]) {
+    const z = s * (Db / 2 - 0.02);
+    b.add(ztKante(1.84, 0.12, 0.13), S.s, ztQ(S.t, { parent: M, p: [0, T.W + 0.13, z] }));
+    if (st <= 5) for (const x of [-0.66, -0.22, 0.22, 0.66]) {
+      if (dmg && s > 0 && x > 0.5) continue;
+      b.add(ztFase(0.27, 0.22, 0.15, 0.02, 'u'), S.s, ztQ(BAU3_STONE, { parent: M, p: [x, T.W + 0.3, z] }));
+      b.add(ztKante(0.31, 0.045, 0.19), st === 5 ? ZT_GOLD : S.h, st === 5 ? { parent: M, p: [x, T.W + 0.43, z] } : ztQ(BAU3_STONE, { parent: M, p: [x, T.W + 0.43, z] }));
+      if (st === 4) b.add(ztStumpf(0.06, 0.06, 0.006, 0.006, 0.18), ZT_EISEN, { parent: M, p: [x, T.W + 0.45, z] });
+    } else if (metall) for (let x = -0.75; x < 0.8; x += 0.25) b.add(ztStumpf(st === 7 ? 0.1 : 0.075, 0.05, 0.006, 0.006, st === 7 ? 0.36 : 0.28), st === 7 ? '#eaf1f8' : '#7a828e', { parent: M, p: [x, T.W + 0.18, z] });
+    else for (const x of [-0.62, 0.62]) {
+      b.add(ztFase(0.26, 0.12, 0.17, 0.02, 'u'), S.h, ztQ(BAU3_STONE, { parent: M, p: [x, T.W + 0.24, z] }));
+      kristall3(b, ztLage(M, [x, T.W + 0.28, z], [0, x * 7 + s, s * 0.12]), 0.07, 0.2, kristallPal3('#b98cff', '#1e1250'), { v: x > 0 ? 1 : 2, tip: 2, lod: 1 });
+    }
+  }
+  if (metall) for (const yb of [2.4]) b.add(ztKante(1.86, 0.08, +(Db + 0.07).toFixed(3)), st === 6 ? ZT_EISEN : '#e3ebf3', ztQ(S.t, { parent: M, p: [0, yb + 0.22, 0] }));
+  if (st === 8) kristall3(b, ztLage(M, [0, T.W + 0.3, 0], [0, 0.4, 0]), 0.17, 0.46, kristallPal3('#b98cff', '#1e1250'), { v: 3, both: true, tip: 2.2, tipLow: 0.8 });
+  // Schild über dem Schlussstein
+  if (st >= 3) for (const F of vh) {
+    const [c, zeichen] = ZT_WAPPEN[st];
+    const z = Db / 2 + 0.05;
+    b.add(ztFase(0.36, 0.4, 0.07, 0.03), st === 5 ? ZT_GOLD : metall ? '#c3cdd9' : S.h, { parent: F, p: [0, 2.6, z] });
+    b.add(ztFase(0.27, 0.31, 0.03, 0.012), c, { parent: F, p: [0, 2.6, z + 0.04], mat: 'detail' });
+    b.add(ztRaute(0.085, 0.125, 0.045), zeichen, { parent: F, p: [0, 2.6, z + 0.056], mat: st === 8 ? 'glow' : 'detail' });
+  }
+  // Schwelle aus sechs Platten
+  for (let i = 0; i < 6; i++) b.add(ztKante(0.575, 0.05, 0.52), i % 2 ? S.h : S.s, ztQ(BAU3_STONE, { parent: M, p: [((i % 3) - 1) * 0.59, 0.002, i < 3 ? -0.27 : 0.27] }));
+  if (dmg) {
+    ztBrocken(b, M, S, [[1.0, 0.09, 0.78, 0.24, 0.5], [1.34, 0.07, 0.86, 0.17, 1.6], [0.74, 0.05, 0.7, 0.13, 2.7], [-1.08, 0.08, 0.76, 0.2, 0.9], [-1.42, 0.06, 0.7, 0.14, 2.2], [1.12, 0.07, -0.78, 0.18, 1.2]]);
+    for (const F of vh) for (const [x, y, r, l] of [[-1.3, 0.9, 0.5, 0.5], [-1.24, 0.5, -0.5, 0.36], [-1.16, 1.24, -0.2, 0.3], [1.28, 1.7, 0.6, 0.5], [1.2, 1.32, -0.4, 0.34], [1.12, 0.66, 0.5, 0.4]]) b.add(tinyBox(0.035, l, 0.02), '#221e1b', { parent: F, p: [x, y, 0.512], r: [0, 0, r], mat: 'detail' });
+  }
+  return undefined;
+}
+// eingeschlagen: niedrige Stümpfe der Türme, Schutt daneben, ein Torblatt am Boden; die Mitte bleibt frei
+function ztTorhausRuine(b, M, st, k) {
+  const S = ztStufe(st);
+  if (st === 1) {
+    for (const s of [-1, 1]) {
+      for (const [x, z, h, i] of [[1.02, 0.25, 0.46, 0], [1.02, -0.25, 0.3, 1], [1.35, 0.25, 0.24, 2], [1.35, -0.25, 0.5, 3]]) b.add(cyl3(0.11, 0.145, h, 7), ZT_HOLZ[i], ztQ(BAU3_HOLZ, { parent: M, p: [s * x, h / 2, z], top: ZT_HOLZ_HELL, topK: 0.8 }));
+      b.add(ztStumpf(0.72, 0.98, 0.5, 0.7, 0.14), '#7a6242', { parent: M, p: [s * 1.19, 0, 0], mat: 'detail' });
+    }
+    for (const [x, z, l, r, y] of [[0.98, 0.62, 1.1, 0.35, 0.12], [-1.1, -0.58, 1.0, -0.6, 0.12], [-1.12, 0.5, 0.8, 1.2, 0.28], [1.24, -0.5, 0.8, -1.2, 0.26]]) b.add(cyl3(0.1, 0.12, l, 7), ZT_HOLZ[(l * 10 | 0) % 4], ztQ(BAU3_BALKEN, { parent: M, p: [x, y, z], r: [0, r, Math.PI / 2] }));
+    b.add(ztStumpf(0.9, 0.6, 0.4, 0.2, 0.26), '#c9a85a', ztQ(BAU3_STROH, { parent: M, p: [-1.2, 0.08, 0.1], r: [0, 0.4, 0] }));
+  } else {
+    for (const s of [-1, 1]) {
+      const x = s * ZT_TH.x;
+      b.add(ztStumpf(0.76, 1.14, 0.69, 1.07, 0.22), S.d, ztQ(BAU3_QUADER, { parent: M, p: [x, 0, 0], shade: 0.15 }));
+      for (const [ex, ez, h] of s > 0 ? [[-0.16, -0.26, 0.62], [0.16, -0.26, 0.5], [-0.16, 0.26, 0.34], [0.16, 0.26, 0.46]] : [[-0.16, -0.26, 0.44], [0.16, -0.26, 0.58], [-0.16, 0.26, 0.5], [0.16, 0.26, 0.3]]) b.add(ztStumpf(0.33, 0.52, 0.3, 0.47, h), S.s, ztQ(S.t, { parent: M, p: [x + ex, 0, ez], shade: 0.14, top: S.d, topK: 0.4 }));
+    }
+    const L = [];
+    for (let i = 0; i < 18; i++) {
+      const s = i % 2 ? 1 : -1;
+      const a = i * 2.39 + k;
+      const r = 0.34 + (i % 5) * 0.09;
+      L.push([s * 1.18 + Math.cos(a) * r, 0.5 - r * 0.78 + (i % 3) * 0.04, Math.sin(a) * r * 1.25, 0.15 + (i % 4) * 0.045, i * 0.73 + 0.2]);
+    }
+    ztBrocken(b, M, S, L.map(([x, y, z, g, r]) => [x, Math.max(0.05, y), z, g, r]));
+  }
+  // zerbrochenes Torblatt
+  const B = ztLage(M, [0.5, 0.09, -0.62], [0, 0.5, 0.05]);
+  const metall = st >= 6;
+  for (let i = 0; i < 4; i++) b.add(ztKante(0.15, 0.06, +(1.05 - (i % 3) * 0.17).toFixed(3)), metall ? (i % 2 ? S.s : S.h) : ZT_HOLZ[i], ztQ(metall ? S.t : BAU3_HOLZ, { parent: B, p: [(i - 1.5) * 0.165, 0, (i % 2) * 0.05] }));
+  for (const z of [-0.24, 0.24]) b.add(ztKante(0.66, 0.085, 0.09), st === 5 ? ZT_GOLD : ZT_EISEN, { parent: B, p: [0, 0, z] });
+}
+
 // --- Türme in 3D -----------------------------------------------------------------------------------------------------
 // Tür mit Rahmen, Bogenstein und Stufe (Blick nach +z, f Vorderkante)
 function ztTuer(b, M, f, C) {
@@ -909,8 +1141,72 @@ function ztWasser(b, M, st, dmg, kap, k) {
   for (const [x, z, a] of ztKreis(8, 0.5)) b.add(ztFase(0.1, 0.07, 0.06, 0.015), B.h, ztQ(BAU3_STONE, { parent: M, p: [x, 0.29, z], r: [0, a, 0] }));
   if (dmg) ztBrocken(b, M, S, [[0.6, 0.08, 0.36, 0.17, 0.4], [-0.5, 0.07, 0.46, 0.14, 1.8]]);
 }
+// --- Ausgang des Landes (seit 16.58) -----------------------------------------------------------------------------------
+// Bis 16.57 stand hier der Wegstein aus der Stadt, er reichte der Figur bis zum Knie. Jetzt ist es ein Hoftor, durch das
+// man aufrecht hindurchgeht: zwei gemauerte Pfeiler, Rundbogen, Ziegeldach, Laternen und Rosen. Im Bogen hängt ein
+// Schleier aus Licht (ztAusgang3, zuhause-turmkraft.js), dort geht es hinaus (zhTick, zuhause.js). Durchgang Nord–Süd.
+// b halbe Breite innen, auf Kämpfer (darüber ein Halbkreis), x Mitte der Pfeiler, W Unterkante des Dachs
+const ZT_AG = { b: 0.78, auf: 1.44, x: 1.02, W: 2.68, s: '#a1977f', h: '#bdb39b', d: '#776e5b' };
+function ztAusgang(b, M) {
+  const A = ZT_AG;
+  const stein = (p, r) => ztQ(BAU3_STONE, { parent: M, p, r: r || [0, 0, 0] });
+  const quader = (p) => ztQ(BAU3_QUADER, { parent: M, p, shade: 0.16 });
+  for (const s of [-1, 1]) {
+    const x = s * A.x;
+    b.add(ztStumpf(0.62, 0.72, 0.57, 0.67, 0.3), A.d, quader([x, 0, 0]));
+    b.add(ztStumpf(0.48, 0.54, 0.46, 0.52, A.W), A.s, quader([x, 0, 0]));
+    b.add(ztKante(0.56, 0.1, 0.62), A.h, stein([x, A.auf - 0.02, 0]));
+    // Ecksteine, abwechselnd breit und schmal
+    for (const c of [-1, 1]) for (let j = 0; j < 6; j++) {
+      const w = j % 2 ? 0.085 : 0.135;
+      b.add(tinyBox(w, 0.17, 0.03), A.h, { parent: M, p: [x + c * (0.243 - w / 2 - j * 0.0016), 0.44 + j * 0.34, 0.266 - j * 0.0014], mat: 'detail' });
+    }
+    // Laterne an einem Eisenarm
+    ztStab(b, M, [x, 1.98, 0.22], [x, 1.98, 0.64], 0.022, ZT_EISEN, { kant: true, o: { mat: 'detail' } });
+    ztStab(b, M, [x, 1.76, 0.25], [x, 1.97, 0.46], 0.017, ZT_EISEN, { kant: true, o: { mat: 'detail' } });
+    b.add(tinyBox(0.02, 0.09, 0.02), ZT_EISEN, { parent: M, p: [x, 1.93, 0.58], mat: 'detail' });
+    b.add(ztStumpf(0.26, 0.26, 0.05, 0.05, 0.11), ZT_EISEN, { parent: M, p: [x, 1.8, 0.58] });
+    b.add(ztStumpf(0.17, 0.17, 0.22, 0.22, 0.34), '#ffd27a', { parent: M, p: [x, 1.46, 0.58], mat: 'glow' });
+    b.add(ztFlamme(0.2, 0.05), '#fff6d8', { parent: M, p: [x, 1.5, 0.675], mat: 'glow' });
+    for (const [ex, ez] of ztEcken(0.1)) b.add(tinyBox(0.022, 0.35, 0.022), ZT_EISEN, { parent: M, p: [x + ex, 1.63, 0.58 + ez], mat: 'detail' });
+    b.add(ztKante(0.23, 0.04, 0.23), ZT_EISEN, { parent: M, p: [x, 1.45, 0.58] });
+    // Wand neben dem Bogen, ihre Unterkante liegt in den Keilsteinen
+    b.add(ztKante(0.46, 0.17, 0.4), A.s, ztQ(BAU3_QUADER, { parent: M, p: [s * 0.59, A.auf + 0.835, 0] }));
+    b.add(ztKante(0.2, 0.26, 0.4), A.s, ztQ(BAU3_QUADER, { parent: M, p: [s * 0.72, A.auf + 0.66, 0] }));
+  }
+  b.add(ztKante(1.62, +(A.W - A.auf - 0.87).toFixed(3), 0.4), A.s, ztQ(BAU3_QUADER, { parent: M, p: [0, (A.auf + 0.87 + A.W) / 2, 0] }));
+  ztBogen(11, A.b + 0.1, A.b + 0.1).forEach(([x, y, a], i) => {
+    const m = i === 5;
+    b.add(ztKante(m ? 0.28 : 0.258, m ? 0.3 : 0.2, m ? 0.56 : 0.48), m || i % 2 ? A.h : A.s, stein([x, A.auf + y + (m ? 0.05 : 0), 0], [0, 0, a - Math.PI / 2]));
+  });
+  b.add(ztRaute(0.085, 0.13, 0.05), '#9fd8ff', { parent: M, p: [0, A.auf + 0.93, 0.278], mat: 'glow' });
+  // Gesims, Balken und Ziegeldach: vorn nur wenig über der Wand, sonst verdeckte die Traufe den Kopf im Durchgang
+  b.add(ztKante(2.62, 0.09, 0.66), A.h, stein([0, A.W + 0.02, 0]));
+  b.add(ztKante(2.96, 0.09, 0.84), ZT_DUNKEL, ztQ(BAU3_HOLZ, { parent: M, p: [0, A.W + 0.1, 0] }));
+  b.add(ztStumpf(3.12, 1.1, 3.04, 1.02, 0.06), '#7d3626', bauRoof3({ parent: M, p: [0, A.W + 0.14, 0] }));
+  b.add(ztStumpf(3.04, 1.02, 2.5, 0.14, 0.48), ZT_ZIEGEL, bauRoof3({ parent: M, p: [0, A.W + 0.19, 0] }));
+  b.add(ztKante(2.52, 0.09, 0.18), '#7d3626', { parent: M, p: [0, A.W + 0.69, 0] });
+  for (const s of [-1, 1]) b.add(ztStumpf(0.16, 0.24, 0.09, 0.12, 0.17), '#7d3626', { parent: M, p: [s * 1.24, A.W + 0.64, 0] });
+  // Schwelle und Trittplatten davor und dahinter
+  for (let i = 0; i < 6; i++) b.add(ztKante(0.5, 0.05, 0.4), i % 2 ? A.h : A.s, stein([((i % 3) - 1) * 0.515, 0.002, i < 3 ? -0.21 : 0.21]));
+  for (const [x, z, w, d, r, k] of [[-0.36, 0.68, 0.6, 0.42, 0.06, 0], [0.34, 0.7, 0.62, 0.4, -0.08, 1], [-0.3, -0.68, 0.64, 0.42, -0.05, 1], [0.38, -0.7, 0.56, 0.4, 0.07, 0]]) b.add(ztKante(w, 0.05, d), k ? A.h : A.s, { parent: M, p: [x, 0.002, z], r: [0, r, 0], mat: 'detail' });
+  // Rosen: links den Pfeiler hinauf und ein Stück über den Bogen, rechts nur am Fuß
+  const ranke = [];
+  for (let k = 0; k < 9; k++) ranke.push([-A.x - 0.04 + 0.13 * Math.sin(k * 1.9), 0.14 + k * 0.235]);
+  for (let k = 0; k < 4; k++) ranke.push([Math.cos(2.5 - k * 0.2) * 0.97, A.auf + Math.sin(2.5 - k * 0.2) * 0.97]);
+  for (let k = 0; k < 4; k++) ranke.push([A.x + 0.05 + 0.12 * Math.sin(k * 2.3 + 1), 0.13 + k * 0.17]);
+  ranke.forEach(([x, y], k) => {
+    const z = y < 0.32 ? 0.37 : 0.3;
+    for (let i = 0; i < 5; i++) {
+      const a = k * 1.3 + i * 1.257;
+      b.add(ztRaute(0.055, 0.09, 0.025), ['#3f7a30', '#4f8f3a', '#356a28'][(k + i) % 3], { parent: M, p: [x + Math.cos(a) * 0.085, y + Math.sin(a) * 0.085, z + 0.008 * (i % 3)], r: [-0.4, 0, a - Math.PI / 2], mat: 'detail' });
+    }
+    if (k % 2 === 0) b.add(sphere3(1, 6, 4), k % 4 ? '#f06a8a' : '#d8283a', { parent: M, p: [x + 0.02, y + 0.02, z + 0.045], s: [0.058, 0.055, 0.045], mat: 'detail' });
+  });
+}
 if (typeof PROP3 !== 'undefined') {
   const wo = (pr) => ((pr && pr.x) / TILE) | 0;
+  PROP3.zhausgang = function (b, M) { ztAusgang(b, M || new THREE.Matrix4()); };
   PROP3.zhmauer = function (b, M, pr) {
     const R = zuRoof(pr && pr.roof);
     const MM = M || new THREE.Matrix4();
@@ -921,7 +1217,7 @@ if (typeof PROP3 !== 'undefined') {
   PROP3.zhtor = function (b, M, pr) {
     const R = zuRoof(pr && pr.roof);
     const MM = M || new THREE.Matrix4();
-    ztTor(b, R.quer ? MM : ztDreh(MM, Math.PI / 2), R.st, R.kap, R.dmg, wo(pr) % 7);
+    (R.gross ? ztTorhaus : ztTor)(b, R.quer ? MM : ztDreh(MM, Math.PI / 2), R.st, R.kap, R.dmg, wo(pr) % 7);
   };
   PROP3.zhturm = function (b, M, pr) {
     const R = zuRoof(pr && pr.roof);
@@ -949,6 +1245,24 @@ function ztWirft3(out, pr, x, z) {
   if (pr.type !== 'zhturm') {
     const S = ztStufe(R.st);
     const c = S.W / 2 + 0.04;
+    if (R.gross) {
+      // Torhaus (seit 16.58): zwei Türme und der Sturz dazwischen; unter dem Bogen fällt Licht durch
+      const V = (a, r, t) => (R.quer ? ztViereck(x + a, z, r, t) : ztViereck(x, z - a, t, r));
+      for (const s of [-1, 1]) {
+        const F = V(s * ZT_TH.x, 0.33, 0.52);
+        if (R.kap) wurf(F, 0, 0.42, 0.36);
+        else {
+          wurf(F, 0, R.st === 1 ? 2.4 : ZT_TH.H + 0.1);
+          if (R.st === 2 || R.st >= 5) spitze(F, x + (R.quer ? s * ZT_TH.x : 0), z - (R.quer ? 0 : s * ZT_TH.x), ZT_TH.H, ZT_TH.H + 0.72);
+        }
+        saum(V(s * ZT_TH.x, 0.38, 0.57));
+      }
+      if (!R.kap) {
+        wurf(V(0, 0.92, c + 0.04), 2.24, ZT_TH.W + 0.3);
+        if (R.st === 1) wurf(V(0, 0.94, 0.5), 2.76, 3.2);
+      }
+      return undefined;
+    }
     if (R.kap) {
       const V = ztViereck(x, z, 0.42);
       wurf(V, 0, 0.26, 0.34);
@@ -1049,9 +1363,12 @@ function ztSchattenNeu(props) {
   if (typeof chunks3 === 'undefined' || typeof CHUNK3 === 'undefined') return;
   ZT_SNR++;
   for (const pr of props) {
+    if (pr.type === 'zhtorh' || pr.type === 'zhtorv') continue;
     const x = pr.x * U3;
     const z = pr.y * U3 - 0.25;
-    for (const dx of [0.8, -2]) for (const dz of [0.8, -2.9]) ZT_SNEU.add(Math.floor((x + dx) / CHUNK3) + ':' + Math.floor((z + dz) / CHUNK3));
+    // das Torhaus (seit 16.58) ist drei Felder breit und höher
+    const g = pr.type === 'zhtor' ? 1.4 : 0;
+    for (const dx of [0.8 + g, -2 - g]) for (const dz of [0.8 + g, -2.9 - g]) ZT_SNEU.add(Math.floor((x + dx) / CHUNK3) + ':' + Math.floor((z + dz) / CHUNK3));
   }
 }
 // der Boden dieses Blocks wurde neu gebaut (zuhause-grund.js), während sich Mauern änderten: sein Schattenbild noch einmal
@@ -1085,19 +1402,38 @@ function ztSchattenTick() {
   }
   ZT_MALT = null;
 }
+function ztWirftAusgang3(out, x, z) {
+  const A = ZT_AG;
+  const K = 0.42;
+  for (const s of [-1, 1]) {
+    shdBox3(out, ztViereck(x + s * A.x, z, 0.23, 0.26), A.W, K);
+    shdBox3(out, ztViereck(x + s * A.x, z, 0.3, 0.35), 0, 0.32, 0.06);
+  }
+  shdBox3(out, ztHoch(ztViereck(x, z, 0.82, 0.2), A.auf + 0.86), A.W - A.auf - 0.86, K);
+  shdBox3(out, [...ztHoch(ztViereck(x, z, 1.54, 0.54), A.W + 0.17), ...ztHoch(ztViereck(x, z, 1.27, 0.08), A.W + 0.7)], 0, K);
+}
 if (typeof shadeCasters3 === 'function' && typeof shdBox3 === 'function') {
   const _ztWerfer = shadeCasters3;
   // eslint-disable-next-line no-global-assign
   shadeCasters3 = function (x0, y0, x1, y1) {
     const out = _ztWerfer(x0, y0, x1, y1);
     const w = game.world;
+    if (w && w.zg) {
+      for (const g of w.zg) {
+        const pr = g && g.props.find((q) => q.type === 'zhausgang');
+        if (!pr) continue;
+        const x = pr.x * U3;
+        const z = pr.y * U3 - 0.25;
+        if (x > x0 - 1.6 && x < x1 + 1.6 && z > y0 - 1.6 && z < y1 + 1.6) ztWirftAusgang3(out, x, z);
+      }
+    }
     if (w && w.zuProps) {
       for (const L of w.zuProps) {
         if (!L) continue;
         for (const pr of L) {
           const x = pr.x * U3;
           const z = pr.y * U3 - 0.25;
-          if (x < x0 - 1 || x > x1 + 1 || z < y0 - 1 || z > y1 + 1 || pr.type === 'zhtruemmer') continue;
+          if (x < x0 - 1.6 || x > x1 + 1.6 || z < y0 - 1.6 || z > y1 + 1.6 || pr.type === 'zhtruemmer' || pr.type === 'zhtorh' || pr.type === 'zhtorv') continue;
           ztWirft3(out, pr, x, z);
         }
       }

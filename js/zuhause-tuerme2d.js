@@ -469,6 +469,475 @@ function zt2Tor(ctx, R, auf) {
   }
 }
 
+// --- Torhaus über drei Felder (seit 16.58) ---------------------------------------------------------------------------------
+// Wie in 3D (ztTorhaus, zuhause-tuerme.js): zwei Türme und dazwischen ein Bogen, höher als die Figur. Damit man sie
+// hindurchgehen sieht, besteht das Bild aus Teilen mit eigener Tiefe:
+// - Mauer von West nach Ost: hinten Schwelle und Flügel (zhtorh), davor Türme und Bogen (zhtor), die Mitte ist wirklich frei.
+// - Mauer von Nord nach Süd: hinten der nördliche Turm mit seinem Flügel (zhtorh), vorn Sturz und südlicher Turm (zhtorv).
+// Alle Teile malen im selben Maß: Mitte des Durchgangs bei (0, −8), 26 Pixel je Kachel Höhe.
+// H Gesims der Türme, W Wand über dem Bogen, k Kämpfer, s Scheitel
+const ZT2_TH = { H: 74, W: 71, k: 40, s: 57 };
+const ZT2_SCHWUNG = 4; // Stellungen der Flügel von zu bis offen
+function zt2Fackel(ctx, x, y, st) {
+  zt2F(ctx, x - 1.1, y, 2.2, 8, '#3a2a1e');
+  zt2F(ctx, x - 3, y - 1, 6, 3.4, st === 5 ? ZT_GOLD : '#2b2f36');
+  zt2P(ctx, [[x - 3.2, y - 1], [x - 1.6, y - 6], [x + 0.4, y - 12], [x + 2, y - 6.4], [x + 3.2, y - 1]], st === 8 ? '#b07aff' : '#ff8f2e');
+  zt2P(ctx, [[x - 1.7, y - 1], [x + 0.2, y - 7.6], [x + 1.8, y - 1]], st === 8 ? '#f0e0ff' : '#ffedaa');
+}
+// Spitze oder Klinge aus Metall
+const zt2Dorn = (ctx, x, y, w, h, c) => { zt2P(ctx, [[x - w, y], [x, y - h], [x + w, y]], c, true); zt2P(ctx, [[x - w * 0.7, y - 0.6], [x, y - h * 0.86], [x - 0.1, y - 0.6]], lighter(c, 0.45)); };
+// ein Turm des Torhauses: Mitte x, Vorderkante yv, halbe Breite b, Tiefe der Oberseite t; vorn: mit Tuch und Fackel
+function zt2Torturm(ctx, x, yv, b, t, R, k, vorn) {
+  const st = R.st;
+  const S = ztStufe(st);
+  const leck = R.dmg && k > 0;
+  if (st === 1) {
+    // Holz: hinten und vorn je zwei Stämme, Bretter, Strebe und Seile
+    const a = b - 4.4;
+    zt2Pfahl(ctx, x - k * a, yv - t * 0.72, 64, 1);
+    zt2Pfahl(ctx, x + k * a, yv - t * 0.72, 58, 2);
+    zt2Pfahl(ctx, x - k * a, yv, 64, 0);
+    zt2Pfahl(ctx, x + k * a, yv, leck ? 36 : 57, 2);
+    for (const [y, c] of [[14, 0], [28, 1], [42, 2]]) {
+      const B = leck && y > 30 ? b * 0.9 : b * 2;
+      zt2F(ctx, k > 0 ? x - b : x + b - B, yv - y - 5, B, 5.4, ['#9b7650', '#8f6a45', '#a98155'][c]);
+      zt2F(ctx, k > 0 ? x - b : x + b - B, yv - y - 5, B, 1.4, '#c9a271');
+      zt2F(ctx, k > 0 ? x - b : x + b - B, yv - y, B, 1.2, ZT2_RAND);
+    }
+    zt2L(ctx, [[x - k * (b - 2), yv - 13], [x + k * (b - 2), yv - 40]], '#5a3d26', 3);
+    zt2F(ctx, x - k * a - 4.6, yv - 53, 9.2, 4, '#d8c49a');
+    zt2F(ctx, x - b - 2, yv - 4, b * 2 + 4, 5, '#7a5a3a');
+    zt2F(ctx, x - b - 2, yv - 4, b * 2 + 4, 1.3, '#96724a');
+    if (vorn) zt2Fackel(ctx, x - k * a, yv - 27, st);
+    return;
+  }
+  const { H } = ZT2_TH;
+  const o = yv - H;
+  const platte = st === 6 || st === 7;
+  zt2F(ctx, x - b, o - t, b * 2, t, lighter(S.s, 0.08));
+  zt2F(ctx, x - b + 3, o - t + 3, b * 2 - 6, t - 4, S.d);
+  zt2Werk(ctx, x - b, o, b * 2, H, S, platte ? b : 7.4, platte ? H / 5 : 6.2, st + 4 + k);
+  zt2Licht(ctx, x - b, o, b * 2, H);
+  if (st <= 5) for (let i = 0; i < 6; i++) for (const c of [-1, 1]) {
+    const w = i % 2 ? 3.2 : 5;
+    zt2F(ctx, c < 0 ? x - b : x + b - w, yv - 15 - i * 9.4, w, 5.4, c < 0 ? lighter(S.h, 0.08) : S.h);
+  }
+  // Sockel, Gesims, Schmuck der Stufe
+  zt2F(ctx, x - b - 1.6, yv - 8, b * 2 + 3.2, 8, S.d);
+  zt2F(ctx, x - b - 1.6, yv - 8, b * 2 + 3.2, 1.6, S.s);
+  zt2F(ctx, x - b - 2, o - 1, b * 2 + 4, 5, S.h);
+  zt2F(ctx, x - b - 2, o + 4, b * 2 + 4, 1.4, darker(S.s, 0.4));
+  if (st === 5) zt2F(ctx, x - b, o + 6, b * 2, 2, ZT_GOLD);
+  if (st === 4) for (const q of [22, 47]) {
+    zt2F(ctx, x - b, yv - q, b * 2, 3, '#2b2f36');
+    for (const c of [-0.66, 0, 0.66]) zt2O(ctx, x + c * b, yv - q + 1.5, 1, 1, '#8b939e');
+  }
+  if (platte) for (const q of [12, 40, 66]) {
+    zt2F(ctx, x - b - 0.6, yv - q, b * 2 + 1.2, 3.4, st === 6 ? '#2b2f36' : '#e3ebf3');
+    for (const c of [-0.72, 0.72]) zt2O(ctx, x + c * b, yv - q + 1.7, 1, 1, st === 6 ? '#a9b1bb' : '#8f9db1');
+  }
+  if (st === 8) zt2L(ctx, [[x - b + 1, yv - 14], [x - b * 0.3, yv - 24], [x + b * 0.3, yv - 18], [x + b - 1, yv - 30]], '#a274ff', 1.6);
+  ctx.strokeStyle = ZT2_RAND;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(x - b, o, b * 2, H);
+  // Krone
+  if (st === 2 || st === 5) {
+    // Zeltdach: links hell, rechts dunkel, vorn die Traufe
+    const c = st === 2 ? ZT_ZIEGEL : ZT_BLAU;
+    const B = b + 2.8;
+    const u = o + 1.4;
+    const hi = o - t - 2;
+    const f1 = o - t * 0.36 - 17;
+    const f2 = o - t * 0.64 - 17;
+    zt2P(ctx, [[x + B, u], [x, f1], [x, f2], [x + B, hi]], darker(c, 0.22), true);
+    zt2P(ctx, [[x - B, u], [x, f1], [x, f2], [x - B, hi]], lighter(c, 0.16), true);
+    zt2P(ctx, [[x - B, u], [x, f1], [x + B, u]], c, true);
+    for (const q of [0.3, 0.56, 0.78]) zt2L(ctx, [[x - B * (1 - q), u + (f1 - u) * q], [x + B * (1 - q), u + (f1 - u) * q]], darker(c, 0.24), 1.1);
+    zt2F(ctx, x - B, u - 1.2, B * 2, 2.4, darker(c, 0.32));
+    if (st === 5) for (const y of [f2, f1]) { zt2L(ctx, [[x, y - 2], [x, y - 8]], ZT_GOLD, 1.6); zt2O(ctx, x, y - 2.4, 2.4, 2.4, ZT_GOLD, true); }
+    else zt2F(ctx, x - 1.6, f2 - 1.6, 3.2, f1 - f2 + 2.6, darker(c, 0.3));
+  } else if (st <= 4) {
+    const X = b > 12 ? [-11.2, -3.7, 3.7, 11.2] : [-7, 0, 7];
+    for (const q of X) zt2Zinne(ctx, x + q, o - t + 4, st, S, true);
+    for (const q of [X[0], X[X.length - 1]]) zt2Zinne(ctx, x + q, o - t * 0.5 + 2.6, st, S, true);
+    for (const q of X) if (!leck || q < 2) zt2Zinne(ctx, x + q, o + 1, st, S, false);
+  } else if (platte) {
+    const c = st === 6 ? '#2b2f36' : '#dfe8f1';
+    for (const q of [-1, 1]) zt2Dorn(ctx, x + q * (b - 1.6), o - t + 3, 2, 9, c);
+    zt2P(ctx, [[x + b, o], [x, o - t * 0.36 - 13], [x, o - t * 0.64 - 13], [x + b, o - t]], darker(S.s, 0.24), true);
+    zt2P(ctx, [[x - b, o], [x, o - t * 0.36 - 13], [x, o - t * 0.64 - 13], [x - b, o - t]], lighter(S.s, 0.18), true);
+    zt2P(ctx, [[x - b, o], [x, o - t * 0.36 - 13], [x + b, o]], S.s, true);
+    for (const q of [0.64, 0.36]) zt2Dorn(ctx, x, o - t * q - 11, 2.2, 12, c);
+    for (const q of [-1, 1]) if (!leck || q < 0) zt2Dorn(ctx, x + q * (b - 1.6), o + 1, 2.2, 10, c);
+  } else {
+    for (const q of [-1, 1]) zt2P(ctx, [[x + q * (b - 1), o - t + 4], [x + q * b, o - t - 7], [x + q * (b - 5), o - t - 12], [x + q * (b - 5), o - t + 3]], S.d, true);
+    zt2Kristall(ctx, x, o - t * 0.4, 5.6, 30, '#7a4fd0', '#d2b2ff');
+    for (const q of [-1, 1]) zt2P(ctx, [[x + q * (b - 1), o], [x + q * (b + 0.4), o - 11], [x + q * (b - 4.6), o - 16], [x + q * (b - 5), o - 1]], S.d, true);
+  }
+  if (vorn) {
+    if (st === 2) zt2Scharte(ctx, x, o + 20, S);
+    else {
+      const [c, zeichen] = ZT_WAPPEN[st];
+      const y = o + 8;
+      const l = leck ? 13 : 25;
+      zt2P(ctx, [[x - 5.6, y], [x + 5.6, y], [x + 5.6, y + l], [x + (leck ? 2 : 0), y + l - 4.4], [x - 5.6, y + l]], c, darker(c, 0.35));
+      zt2F(ctx, x - 5.6, y + 2, 11.2, 1.4, zeichen);
+      zt2F(ctx, x - 7, y - 1.4, 14, 2.8, st === 5 ? ZT_GOLD : '#3a2a1e');
+      if (!leck) zt2P(ctx, [[x, y + 6.4], [x + 3, y + 12], [x, y + 17.6], [x - 3, y + 12]], zeichen);
+    }
+    zt2Fackel(ctx, x, yv - 25, st);
+  }
+  if (R.dmg) zt2Risse(ctx, x, yv - (k > 0 ? 34 : 16));
+}
+// ein Flügel von der Angel (hx, hy) zum freien Ende (fx, fy), beide am Boden; außen 47, in der Mitte 56 Pixel hoch
+function zt2Fluegel(ctx, hx, hy, fx, fy, st, S) {
+  const holz = st === 7 ? '#8f9db1' : st === 6 ? '#5b616b' : st === 8 ? '#4a3569' : '#96693e';
+  const band = st === 1 ? '#5a3d26' : st === 5 ? ZT_GOLD : st === 7 ? '#e3ebf3' : st === 8 ? '#a274ff' : '#2b2f36';
+  const h0 = st === 1 ? 53 : 47;
+  const h1 = st === 1 ? 54 : 56;
+  const an = (q, h) => [hx + (fx - hx) * q, hy + (fy - hy) * q - h];
+  const oben = (q) => h0 + (h1 - h0) * Math.sqrt(q);
+  const b = Math.abs(fx - hx);
+  if (b > 3) {
+    zt2P(ctx, [an(0, 0), an(0, oben(0)), an(0.25, oben(0.25)), an(0.6, oben(0.6)), an(1, oben(1)), an(1, 0)], holz, true);
+    for (let i = 0; i < 5; i++) if (i % 2) zt2P(ctx, [an(i / 5, 1), an(i / 5, oben(i / 5) - 1), an((i + 1) / 5, oben((i + 1) / 5) - 1), an((i + 1) / 5, 1)], lighter(holz, 0.1));
+    for (let i = 1; i < 5; i++) zt2L(ctx, [an(i / 5, 1), an(i / 5, oben(i / 5) - 1)], darker(holz, 0.4), 1);
+    for (const h of [9, 27, 42]) {
+      zt2P(ctx, [an(0.02, h), an(0.02, h + 3.6), an(0.98, h + 3.6), an(0.98, h)], band);
+      for (const q of [0.12, 0.5, 0.88]) zt2O(ctx, ...an(q, h + 1.8), 0.9, 0.9, st === 5 ? '#fff2c0' : st === 8 ? '#efe0ff' : '#cfd5dd');
+    }
+    const [rx, ry] = an(0.8, 21);
+    zt2L(ctx, [[rx - 1.9, ry - 1], [rx, ry + 2], [rx + 1.9, ry - 1]], '#e6c56a', 1.4);
+  }
+  // Dicke: Oberkante und freie Kante
+  zt2L(ctx, [an(0, h0), an(0.3, oben(0.3)), an(1, h1), an(1, 0)], ZT2_RAND, b > 14 ? 1.4 : 4.6);
+  if (b <= 14) zt2L(ctx, [an(0, h0), an(0.3, oben(0.3)), an(1, h1), an(1, 1)], lighter(holz, 0.12), 2.8);
+}
+// Schwelle: Platten zwischen den Türmen, nach Norden im Schatten des Bogens
+function zt2Schwelle(ctx, quer, st) {
+  const S = ztStufe(st);
+  const [bx, by] = quer ? [28, 15] : [16, 28];
+  if (st === 1) for (let i = 0; i < 4; i++) {
+    const c = ['#9b7650', '#8f6a45', '#a98155', '#82603e'][i];
+    if (quer) { zt2F(ctx, -bx, -8 - by + i * 7.5, bx * 2, 7, c); zt2F(ctx, -bx, -8 - by + i * 7.5, bx * 2, 1.2, '#c9a271'); } else { zt2F(ctx, -bx + i * 8, -8 - by, 7.4, by * 2, c); zt2F(ctx, -bx + i * 8, -8 - by, 1.2, by * 2, '#c9a271'); }
+  } else for (let i = 0; i < 6; i++) {
+    const [w, h] = quer ? [bx * 2 / 3, by] : [bx, by * 2 / 3];
+    const x = -bx + (quer ? i % 3 : i % 2) * w;
+    const y = -8 - by + (quer ? (i / 3) | 0 : (i / 2) | 0) * h;
+    zt2F(ctx, x + 0.4, y + 0.4, w - 0.8, h - 0.8, (quer ? i : i + ((i / 2) | 0)) % 2 ? S.h : lighter(S.s, 0.08));
+    zt2F(ctx, x + 0.4, y + 0.4, w - 0.8, 1.2, lighter(S.h, 0.2));
+  }
+  if (quer) zt2F(ctx, -bx, -8 - by, bx * 2, 11, 'rgba(20,14,26,0.26)');
+}
+// Bogen und Wand zwischen den Türmen (Mauer von West nach Ost), die Öffnung bleibt frei
+function zt2Torbogen(ctx, R) {
+  const st = R.st;
+  const S = ztStufe(st);
+  if (st === 1) {
+    // zwei Balken, Strohdach, Hirschschädel
+    for (const [y, c] of [[-74, '#7d5a38'], [-64, '#8f6a45']]) {
+      zt2F(ctx, -49, y, 98, 7.4, c);
+      zt2F(ctx, -49, y, 98, 2, lighter(c, 0.22));
+      ctx.strokeStyle = ZT2_RAND;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-49, y, 98, 7.4);
+    }
+    for (const q of [-1, 1]) zt2L(ctx, [[q * 29, -44], [q * 17, -57]], '#5a3d26', 3.2);
+    zt2P(ctx, [[-31, -66], [-26, -95], [26, -95], [31, -66]], '#d8b765', true);
+    for (let r = 0; r < 4; r++) for (let x = -28 + r * 1.2 + (r % 2) * 2.6; x < 29 - r * 1.2; x += 5.2) zt2L(ctx, [[x, -67.4 - r * 7], [x + 1, -72.4 - r * 7]], r % 2 ? '#b0904a' : '#eccf86', 1.5);
+    zt2F(ctx, -31, -68, 62, 2.4, '#b0904a');
+    zt2F(ctx, -27, -97.4, 54, 4, '#b0904a');
+    const G = '#e6d8b8';
+    for (const q of [-1, 1]) {
+      zt2L(ctx, [[q * 2, -63], [q * 7.4, -68], [q * 9.6, -76]], G, 2);
+      zt2L(ctx, [[q * 5.4, -66.4], [q * 4.6, -73]], G, 1.5);
+      zt2L(ctx, [[q * 8.4, -71], [q * 12.4, -74]], G, 1.5);
+    }
+    zt2P(ctx, [[-3.4, -64], [3.4, -64], [2, -55], [-2, -55]], G, true);
+    for (const q of [-1.5, 1.5]) zt2F(ctx, q - 0.7, -62, 1.4, 1.6, '#2a201a');
+    return;
+  }
+  const T = ZT2_T[st] + 5;
+  const yv = -8 + T / 2;
+  const { W, k, s } = ZT2_TH;
+  const o = yv - W;
+  const platte = st === 6 || st === 7;
+  const B = 28.4;
+  // Oberseite mit hinterer Reihe
+  zt2F(ctx, -B, o - T, B * 2, T, lighter(S.s, 0.12));
+  zt2F(ctx, -B, o - T, B * 2, 1.2, ZT2_RAND);
+  zt2F(ctx, -B, o - T * 0.5, B * 2, 1, darker(S.s, 0.14));
+  const X = [-21.4, -10.7, 0, 10.7, 21.4];
+  if (st >= 3) for (const x of X) zt2Zinne(ctx, x, o - T + 3, st, S, true);
+  // Vorderseite mit Bogen
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-B, o);
+  ctx.lineTo(B, o);
+  ctx.lineTo(B, yv - k);
+  ctx.ellipse(0, yv - k, B, s - k, 0, 0, Math.PI, true);
+  ctx.closePath();
+  ctx.clip();
+  zt2Werk(ctx, -B, o, B * 2, W - k + 1, S, platte ? 14 : 8, platte ? 8 : 5, st + 3);
+  zt2F(ctx, -B, o, B * 2, 3, S.h);
+  ctx.restore();
+  // Keilsteine
+  for (let i = 0; i < 13; i++) {
+    const a = Math.PI * (0.055 + 0.89 * ((i + 0.5) / 13));
+    const p = (r, d) => [Math.cos(a + d) * (B + r), yv - k - Math.sin(a + d) * (s - k + r)];
+    const d = 0.105;
+    zt2P(ctx, [p(-0.4, -d), p(5.4, -d), p(5.4, d), p(-0.4, d)], i === 6 ? (st === 5 ? ZT_GOLD : lighter(S.h, 0.15)) : i % 2 ? S.s : S.h, darker(S.s, 0.45));
+  }
+  zt2L(ctx, Array.from({ length: 21 }, (_, i) => { const a = (Math.PI * i) / 20; return [Math.cos(a) * (B - 0.6), yv - k - Math.sin(a) * (s - k - 0.6)]; }), ZT2_RAND, 1.6);
+  zt2F(ctx, -B, o - 1, B * 2, 4, S.h);
+  zt2F(ctx, -B, o + 3, B * 2, 1.2, darker(S.s, 0.38));
+  if (st === 5) zt2F(ctx, -B, o + 4.2, B * 2, 1.6, ZT_GOLD);
+  if (platte) zt2F(ctx, -B, o + 4.6, B * 2, 2.4, st === 6 ? '#2b2f36' : '#e3ebf3');
+  if (st === 2) for (let i = 0; i < 6; i++) { zt2F(ctx, -B + i * 9.5, o - 6, 8.9, 6, i % 2 ? S.h : '#cfc8b6'); zt2F(ctx, -B + i * 9.5, o - 6, 8.9, 1.4, lighter(S.h, 0.25)); }
+  else for (const x of X) if (!R.dmg || x < 15) zt2Zinne(ctx, x, o + 1, st, S, false);
+  if (st === 8) zt2Kristall(ctx, 0, o + 2, 4.6, 24, '#7a4fd0', '#d2b2ff');
+  if (st >= 3) {
+    // Schild über dem Scheitel
+    const [c, zeichen] = ZT_WAPPEN[st];
+    const y = o + 2.6;
+    zt2P(ctx, [[-5.2, y], [5.2, y], [5.2, y + 6.4], [0, y + 12], [-5.2, y + 6.4]], st === 5 ? ZT_GOLD : '#c3cdd9', true);
+    zt2P(ctx, [[-3.7, y + 1.4], [3.7, y + 1.4], [3.7, y + 6], [0, y + 10], [-3.7, y + 6]], c);
+    zt2P(ctx, [[0, y + 2], [1.9, y + 5], [0, y + 8], [-1.9, y + 5]], zeichen);
+  }
+}
+// Sturz von oben gesehen (Mauer von Nord nach Süd)
+function zt2Torsturz(ctx, st) {
+  const { W } = ZT2_TH;
+  if (st === 1) {
+    zt2P(ctx, [[16, -110], [16, -48], [0, -67], [0, -122]], '#c4a254', true);
+    zt2P(ctx, [[-16, -110], [-16, -48], [0, -67], [0, -122]], '#e2c274', true);
+    zt2P(ctx, [[-16, -48], [0, -67], [16, -48]], '#d8b765', true);
+    for (let i = 0; i < 5; i++) for (const q of [-1, 1]) zt2L(ctx, [[q * 14, -56 - i * 12], [q * 4, -66 - i * 12]], q > 0 ? '#a5853f' : '#f0d892', 1.4);
+    zt2F(ctx, -2, -122, 4, 56, '#b0904a');
+    return;
+  }
+  const H = ZT2_H[st];
+  for (const q of [0, 2 * 32 / 3]) {
+    ctx.save();
+    ctx.translate(0, -107 + 28 + H + q);
+    zt2Laengs(ctx, -28, 12, st);
+    ctx.restore();
+  }
+  for (const x of [-8, 8]) zt2L(ctx, [[x, -107], [x, -8 - W + 32]], ZT2_RAND, 1.2);
+}
+// Reste eines Turms, unten Schutt
+function zt2Torstumpf(ctx, x, yv, b, t, st, k) {
+  const S = ztStufe(st);
+  if (st === 1) {
+    for (const [dx, dy, h] of [[-b + 5, -t * 0.7, 12], [b - 5, -t * 0.7, 7], [-b + 5, 0, 8], [b - 5, 0, 13]]) { zt2F(ctx, x + dx - 4, yv + dy - h, 8, h, '#82603e'); zt2P(ctx, [[x + dx - 4, yv + dy - h + 1], [x + dx - 2, yv + dy - h - 6], [x + dx + 1, yv + dy - h], [x + dx + 4, yv + dy - h - 4], [x + dx + 4, yv + dy - h + 1]], '#d9b27c', true); }
+    for (const [dx, dy, r] of [[-3, 3, 0.2 * k], [4, -9, -0.5 * k], [1, 6, -0.15]]) zt2Splitter(ctx, x + dx, yv + dy, r);
+    return;
+  }
+  zt2Kasten(ctx, x - b, yv - 9, b * 2, 9, t, S);
+  zt2Kasten(ctx, x - (k > 0 ? 0 : b), yv - 17, b, 12, t * 0.6, S);
+  zt2Brocken(ctx, S, [[x - k * b * 0.5, yv - 9, 5], [x + k * 2, yv - 6, 4], [x - b * 0.6, yv + 5, 4.4], [x + b * 0.5, yv + 6, 3.8], [x, yv + 3, 3]]);
+}
+// Teil 0 hinten, 1 vorn (Mauer West–Ost), 2 vorn (Mauer Nord–Süd); auf 0 … 1, ri Richtung der Flügel (−1 Norden/Westen)
+function zt2Torhaus(ctx, R, teil, auf, ri) {
+  const st = R.st;
+  const S = ztStufe(st);
+  const a = auf * 1.52;
+  const c = Math.cos(a);
+  const n = Math.sin(a) * ri;
+  if (teil === 0) {
+    if (R.quer) {
+      zt2Schwelle(ctx, true, st);
+      if (R.kap) { for (const [x, y, r] of [[14, -14, 0.5], [18, -19, 0.35]]) zt2Splitter(ctx, x, y, r); return; }
+      for (const q of [-1, 1]) zt2Fluegel(ctx, q * 28, -8, q * 28 * (1 - c), -8 + n * 25, st, S);
+      return;
+    }
+    zt2Schwelle(ctx, false, st);
+    if (R.kap) { zt2Torstumpf(ctx, 0, -37, 15, 17, st, -1); for (const [x, y, r] of [[-16, -12, 0.5], [-20, -6, 0.35]]) zt2Splitter(ctx, x, y, r); return; }
+    zt2Torturm(ctx, 0, -37, 15, 17, R, -1, false);
+    zt2Fluegel(ctx, 0, -36, n * 28, -36 + c * 28, st, S);
+    return;
+  }
+  if (teil === 1) {
+    if (R.kap) { for (const q of [-1, 1]) zt2Torstumpf(ctx, q * 38, 4, 10.4, 24, st, q); return; }
+    if (st === 1) { for (const q of [-1, 1]) zt2Torturm(ctx, q * 38, 4, 10.4, 24, R, q, true); zt2Torbogen(ctx, R); } else { zt2Torbogen(ctx, R); for (const q of [-1, 1]) zt2Torturm(ctx, q * 38, 4, 10.4, 24, R, q, true); }
+    if (R.dmg) { if (st === 1) for (const [x, y, r] of [[34, 6, 0.3], [-40, 8, -0.2]]) zt2Splitter(ctx, x, y, r); else zt2Brocken(ctx, S, [[33, 9, 4], [44, 10, 3], [-36, 10, 3.4]]); }
+    return;
+  }
+  if (R.kap) { zt2Torstumpf(ctx, 0, 39, 15, 17, st, 1); return; }
+  zt2Fluegel(ctx, 0, 20, n * 28, 20 - c * 28, st, S);
+  if (st === 1) { zt2Torturm(ctx, 0, 39, 15, 17, R, 1, false); zt2Torsturz(ctx, st); } else { zt2Torsturz(ctx, st); zt2Torturm(ctx, 0, 39, 15, 17, R, 1, false); }
+  if (R.dmg) zt2Brocken(ctx, S, [[-14, 44, 3.6], [12, 45, 3]]);
+}
+// Rahmen der Teile: [Bild, Verschiebung des Ursprungs gegen das Tor]
+const ZT2_TEIL = [[{ x: -36, y: -176, w: 72, h: 214 }, 33.6], [{ x: -56, y: -128, w: 112, h: 148 }, 0], [{ x: -36, y: -134, w: 72, h: 190 }, -33.6]];
+const ZT2_GANZ = [{ x: -56, y: -128, w: 112, h: 148 }, { x: -36, y: -176, w: 72, h: 232 }];
+// das ganze Torhaus in einem Bild (Baukasten: Schattenbild und Symbol)
+function zt2TorGanz(roof) {
+  const R = zt2Roof(roof);
+  return getSprite('p:zhtorg:' + roof, ZT2_GANZ[R.quer ? 0 : 1], (ctx) => { for (const t of R.quer ? [0, 1] : [0, 2]) zt2Torhaus(ctx, R, t, R.quer ? 0 : 1, 1); });
+}
+// Ausgang des Landes (seit 16.58): Hoftor wie in 3D (ztAusgang, zuhause-tuerme.js). Die Platten am Boden sind ein eigenes
+// Bild und liegen unter der Figur (zhausgangb), Pfeiler, Bogen und Dach stehen davor (zhausgang). Die Öffnung bleibt frei,
+// darin hängt der Schleier aus Licht (zt2Schleier, jedes Bild neu gemalt).
+// B halbe Breite innen, k Kämpfer, s Scheitel, x Mitte der Pfeiler, W Unterkante des Dachs
+const ZT2_AG = { B: 25, k: 37, s: 57, x: 33, W: 65 };
+function zt2AusgangBoden(ctx) {
+  const S = ZT_AG;
+  for (const q of [-1, 1]) zt2O(ctx, q * ZT2_AG.x - 3, -5, 14, 8, 'rgba(20,14,26,0.22)');
+  const platte = (x, y, w, h, c) => {
+    zt2F(ctx, x, y, w, h, c);
+    zt2F(ctx, x, y, w, 1.3, lighter(c, 0.22));
+    zt2F(ctx, x, y + h - 1.2, w, 1.2, darker(c, 0.28));
+  };
+  for (const [x, y, w, h, k] of [[-20, -36, 19, 11, 1], [3, -37, 17, 12, 0], [-22, 9, 20, 12, 0], [1, 9, 20, 11, 1]]) platte(x, y, w, h, k ? S.h : S.s);
+  for (let i = 0; i < 6; i++) platte(-24.6 + (i % 3) * 16.5, i < 3 ? -22 : -8, 16, 13.4, i % 2 ? S.h : lighter(S.s, 0.05));
+}
+function zt2Ausgang(ctx) {
+  const S = ZT_AG;
+  const { B, k, s, x: px, W } = ZT2_AG;
+  const b = 7.6;
+  for (const q of [-1, 1]) {
+    // Pfeiler mit Ecksteinen, Sockel und Kämpferplatte
+    const x = q * px;
+    zt2Werk(ctx, x - b, -W, b * 2, W, S, 7.6, 6, 6 + q);
+    zt2Licht(ctx, x - b, -W, b * 2, W);
+    for (let i = 0; i < 6; i++) for (const c of [-1, 1]) {
+      const w = i % 2 ? 2.8 : 4.4;
+      zt2F(ctx, c < 0 ? x - b : x + b - w, -14 - i * 8.6, w, 5, c < 0 ? lighter(S.h, 0.1) : S.h);
+    }
+    ctx.strokeStyle = ZT2_RAND;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x - b, -W, b * 2, W);
+    zt2F(ctx, x - b - 2.4, -8.4, b * 2 + 4.8, 8.6, S.d);
+    zt2F(ctx, x - b - 2.4, -8.4, b * 2 + 4.8, 1.6, S.s);
+    ctx.strokeRect(x - b - 2.4, -8.4, b * 2 + 4.8, 8.6);
+    zt2F(ctx, x - b - 1.6, -k - 2, b * 2 + 3.2, 4, S.h);
+    zt2F(ctx, x - b - 1.6, -k + 2, b * 2 + 3.2, 1.2, darker(S.s, 0.4));
+  }
+  // Wand über dem Bogen
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-B, -W);
+  ctx.lineTo(B, -W);
+  ctx.lineTo(B, -k);
+  ctx.ellipse(0, -k, B, s - k, 0, 0, Math.PI, true);
+  ctx.closePath();
+  ctx.clip();
+  zt2Werk(ctx, -B, -W, B * 2, W - k + 1, S, 8, 5, 5);
+  ctx.restore();
+  for (let i = 0; i < 11; i++) {
+    const a = Math.PI * (0.05 + 0.9 * ((i + 0.5) / 11));
+    const p = (r, d) => [Math.cos(a + d) * (B + r), -k - Math.sin(a + d) * (s - k + r)];
+    const d = 0.125;
+    zt2P(ctx, [p(-0.4, -d), p(5.6, -d), p(5.6, d), p(-0.4, d)], i % 2 ? S.h : S.s, darker(S.s, 0.45));
+  }
+  zt2L(ctx, Array.from({ length: 21 }, (_, i) => { const a = (Math.PI * i) / 20; return [Math.cos(a) * (B - 0.6), -k - Math.sin(a) * (s - k - 0.6)]; }), ZT2_RAND, 1.6);
+  for (const q of [-1, 1]) zt2L(ctx, [[q * (B - 0.3), -k], [q * (B - 0.3), 0]], ZT2_RAND, 1.2);
+  zt2P(ctx, [[-4, -s + 1], [4, -s + 1], [5, -s - 8], [-5, -s - 8]], S.h, true);
+  zt2P(ctx, [[0, -s - 7], [2.2, -s - 3.4], [0, -s], [-2.2, -s - 3.4]], '#9fd8ff');
+  // Ziegeldach: hinten ein schmaler Streifen, vorn die Schräge mit versetzten Reihen, First und Traufe
+  const c = ZT_ZIEGEL;
+  const y0 = -W + 1;
+  const y1 = -W - 23;
+  zt2P(ctx, [[-41, y1], [-47, y1 - 6], [47, y1 - 6], [41, y1]], lighter(c, 0.14), true);
+  zt2P(ctx, [[-50, y0], [-41, y1], [41, y1], [50, y0]], c, true);
+  for (let r = 0; r < 4; r++) {
+    const y = y0 - 1.6 - r * 5.6;
+    const w = 49 - r * 2.2;
+    for (let i = 0, x = -w + (r % 2 ? 3.4 : 0); x < w - 1; x += 6.8, i++) {
+      const v = Math.min(6.4, w - x);
+      zt2P(ctx, [[x, y - 5], [x + v, y - 5], [x + v, y - 1.4], [x + v / 2, y + 0.4], [x, y - 1.4]], (i * 7 + r * 3) % 5 === 0 ? darker(c, 0.12) : (i + r) % 3 ? c : lighter(c, 0.1));
+      zt2L(ctx, [[x, y - 1.4], [x + v / 2, y + 0.4], [x + v, y - 1.4]], darker(c, 0.34), 1);
+    }
+  }
+  zt2F(ctx, -50.6, y0 - 1.4, 101.2, 3, '#7d3626');
+  zt2F(ctx, -50.6, y0 + 1.6, 101.2, 1.2, ZT2_RAND);
+  zt2F(ctx, -42, y1 - 2, 84, 3.6, '#7d3626');
+  zt2F(ctx, -42, y1 - 2, 84, 1.1, lighter('#7d3626', 0.25));
+  for (const q of [-1, 1]) {
+    zt2O(ctx, q * 41, y1 - 2.6, 2.8, 2.8, S.h, true);
+    zt2P(ctx, [[q * 41 - 1.6, y1 - 5], [q * 41, y1 - 10], [q * 41 + 1.6, y1 - 5]], S.h);
+    // Laterne vor dem Pfeiler
+    const x = q * px;
+    zt2F(ctx, x - 0.8, -51, 1.6, 5, '#2b2f36');
+    zt2P(ctx, [[x - 5, -42], [x - 1.4, -46.6], [x + 1.4, -46.6], [x + 5, -42]], '#3b3f46', true);
+    zt2P(ctx, [[x - 3, -42], [x + 3, -42], [x + 2.5, -35], [x - 2.5, -35]], '#ffd27a', true);
+    zt2F(ctx, x - 1.1, -41, 2.2, 5, '#fff3cc');
+    zt2F(ctx, x - 3.6, -35.4, 7.2, 1.8, '#3b3f46');
+  }
+  // Rosen: links den Pfeiler hinauf und über den Bogen, rechts nur am Fuß
+  const ranke = [];
+  for (let i = 0; i < 9; i++) ranke.push([-px - 1 + 4.6 * Math.sin(i * 1.9), -4 - i * 5.8]);
+  for (let i = 0; i < 4; i++) ranke.push([Math.cos(2.5 - i * 0.2) * (B + 4), -k - Math.sin(2.5 - i * 0.2) * (s - k + 4)]);
+  for (let i = 0; i < 4; i++) ranke.push([px + 1 + 4 * Math.sin(i * 2.3 + 1), -3 - i * 4.4]);
+  ranke.forEach(([x, y], i) => {
+    zt2O(ctx, x - 1.8, y + 1, 2.3, 1.5, '#356a28');
+    zt2O(ctx, x + 1.8, y - 0.2, 2.4, 1.5, i % 3 ? '#3f7a30' : '#4f8f3a');
+    zt2O(ctx, x + 0.2, y - 2.2, 1.5, 2.1, '#4f8f3a');
+    if (i % 2 === 0) { zt2O(ctx, x, y - 0.6, 2, 1.8, i % 4 ? '#f06a8a' : '#d8283a'); zt2O(ctx, x - 0.4, y - 1, 0.7, 0.6, i % 4 ? '#ffc2d0' : '#ff8a94'); }
+  });
+}
+// Schleier aus Licht im Bogen: heller Kern, zwei langsam drehende Spiralarme, leuchtender Rand
+function zt2Schleier(ctx, x, y, t, a = 0.62) {
+  const { B, k, s } = ZT2_AG;
+  const pfad = (e) => {
+    ctx.beginPath();
+    ctx.moveTo(-B + e, -1);
+    ctx.lineTo(-B + e, -k);
+    ctx.ellipse(0, -k, B - e, s - k - e, 0, Math.PI, 0);
+    ctx.lineTo(B - e, -1);
+    ctx.closePath();
+  };
+  ctx.save();
+  ctx.translate(x, y);
+  const ga = ctx.globalAlpha;
+  ctx.save();
+  pfad(0.6);
+  ctx.clip();
+  const g = ctx.createRadialGradient(0, -28, 2, 0, -28, 40);
+  g.addColorStop(0, '#eaf7ff');
+  g.addColorStop(0.24, '#a6d6ff');
+  g.addColorStop(0.62, '#4c90df');
+  g.addColorStop(1, '#1d4c94');
+  ctx.globalAlpha = ga * a;
+  ctx.fillStyle = g;
+  ctx.fillRect(-B, -s, B * 2, s);
+  ctx.lineCap = 'round';
+  for (let n = 0; n < 3; n++) {
+    ctx.strokeStyle = n ? '#c4e4ff' : '#ffffff';
+    for (const [w, o] of [[6, 0.2], [2.6, 0.42]]) {
+      ctx.globalAlpha = ga * a * o;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      for (let i = 0; i <= 14; i++) {
+        const q = i / 14;
+        const v = t * 1.2 + n * 2.094 - q * 3.1;
+        const r = 3 + q * 38;
+        ctx[i ? 'lineTo' : 'moveTo'](Math.cos(v) * r * 0.82, -28 + Math.sin(v) * r);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  pfad(1.6);
+  ctx.globalAlpha = ga * a * (1.05 + 0.15 * Math.sin(t * 2.3));
+  ctx.strokeStyle = '#c9eaff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+// alles in einem Bild (Baukasten: Schattenbild beim Versetzen)
+const zt2AusgangGanz = () => getSprite('p:zhausgangg', { x: -56, y: -108, w: 112, h: 134 }, (ctx) => { zt2AusgangBoden(ctx); zt2Schleier(ctx, 0, 0, 0.8, 0.5); zt2Ausgang(ctx); });
+// Stellung der Flügel im 2D-Bild (in 3D rechnet ztTuerme3): [Stufe 0 … ZT2_SCHWUNG, Richtung]
+function zt2Stand(tor, R) {
+  const t = (game && game.time) || 0;
+  if (tor.zt2T !== t && !R.kap && typeof ztTorAuf === 'function') {
+    ztTorAuf(tor, R.quer, ztLeute(), Math.max(0, Math.min(0.1, t - (tor.zt2T == null ? t : tor.zt2T))));
+    tor.zt2T = t;
+  }
+  return [Math.round((tor.ztAuf || 0) * ZT2_SCHWUNG), tor.ztRi || 1];
+}
+
 // --- Türme --------------------------------------------------------------------------------------------------------------
 // Höhe der Plattform in Pixeln (26 je Kachel der 3D-Höhe)
 const zt2PH = (ai, st) => Math.round(ZT_PH[ai][st] * 26);
@@ -912,7 +1381,13 @@ function zt2Roof(r) {
 }
 if (typeof PROP_ART !== 'undefined') {
   PROP_ART.zhmauer = (ctx, pr) => zt2Mauer(ctx, zt2Roof(pr && pr.roof));
-  PROP_ART.zhtor = (ctx, pr) => zt2Tor(ctx, zt2Roof(pr && pr.roof), false);
+  PROP_ART.zhtor = (ctx, pr) => { const R = zt2Roof(pr && pr.roof); if (R.gross) { for (const t of R.quer ? [0, 1] : [0, 2]) zt2Torhaus(ctx, R, t, 0, 1); } else zt2Tor(ctx, R, false); };
+  // Teile des großen Tors (seit 16.58), nur für die 2D-Ansicht
+  PROP_ART.zhtorh = (ctx, pr) => { ctx.translate(0, ZT2_TEIL[0][1]); zt2Torhaus(ctx, zt2Roof(pr && pr.roof), 0, 0, 1); };
+  PROP_ART.zhtorv = (ctx, pr) => { ctx.translate(0, ZT2_TEIL[2][1]); zt2Torhaus(ctx, zt2Roof(pr && pr.roof), 2, 0, 1); };
+  // Ausgang des Landes (seit 16.58)
+  PROP_ART.zhausgang = zt2Ausgang;
+  PROP_ART.zhausgangb = (ctx) => { ctx.translate(0, 40); zt2AusgangBoden(ctx); };
   PROP_ART.zhturm = (ctx, pr, fr) => {
     const R = zt2Roof(pr && pr.roof);
     ([zt2Pfeilturm, zt2Frostturm, zt2Feuerturm, zt2Wasser][R.ai] || zt2Pfeilturm)(ctx, R, fr | 0);
@@ -921,6 +1396,8 @@ if (typeof PROP_ART !== 'undefined') {
     PROP_BOUNDS.zhmauer = { x: -16, y: -86, w: 32, h: 98 };
     PROP_BOUNDS.zhtor = { x: -18, y: -88, w: 36, h: 100 };
     PROP_BOUNDS.zhturm = { x: -36, y: -158, w: 76, h: 172 };
+    PROP_BOUNDS.zhausgang = { x: -56, y: -108, w: 112, h: 114 };
+    PROP_BOUNDS.zhausgangb = { x: -52, y: -2, w: 104, h: 66 };
   }
 }
 if (typeof propSprite === 'function') {
@@ -932,6 +1409,14 @@ if (typeof propSprite === 'function') {
       const R = zt2Roof(pr.roof);
       const fr = R.kap || (R.dmg && R.ai === 3) ? 0 : Math.floor(((game && game.time) || 0) * 6 + (pr.x || 0) * 0.13) & 3;
       return getSprite('p:zhturm:' + pr.roof + ':' + fr, PROP_BOUNDS.zhturm, (ctx) => PROP_ART.zhturm(ctx, pr, fr));
+    }
+    if (typ === 'zhtorh' || typ === 'zhtorv' || (typ === 'zhtor' && zt2Roof(pr.roof).gross)) {
+      const R = zt2Roof(pr.roof);
+      const teil = typ === 'zhtorh' ? 0 : typ === 'zhtorv' ? 2 : 1;
+      const [B, dy] = ZT2_TEIL[teil];
+      // vorn (Mauer West–Ost) bewegt sich nichts
+      const [n, ri] = teil === 1 ? [0, 1] : zt2Stand(pr.tor || pr, R);
+      return getSprite('p:zhtort' + teil + (n ? n + (ri > 0 ? 'p' : 'm') : '') + ':' + pr.roof, { x: B.x, y: B.y + dy, w: B.w, h: B.h }, (ctx) => { ctx.translate(0, dy); zt2Torhaus(ctx, R, teil, n / ZT2_SCHWUNG, ri); });
     }
     if (typ === 'zhtor') {
       const R = zt2Roof(pr.roof);
@@ -973,6 +1458,24 @@ if (typeof occludesPlayer === 'function') {
   const _zt2Verdeckt = occludesPlayer;
   // eslint-disable-next-line no-global-assign
   occludesPlayer = function (o) {
+    const typ = o.worldObj === 'prop' ? o.prop.type : '';
+    if (typ === 'zhausgang') {
+      const p = game.player;
+      if (!p || !game.running || p.dead) return false;
+      const dy = feetY(p) - o.y;
+      return Math.abs(p.x - o.x) < 56 && dy < -18 && dy > -104;
+    }
+    if (typ === 'zhtorh' || typ === 'zhtorv' || (typ === 'zhtor' && zt2Roof(o.prop.roof).gross)) {
+      // großes Tor (seit 16.58): im Durchgang bleibt es ganz, dahinter scheint die Figur durch
+      const p = game.player;
+      const R = zt2Roof(o.prop.roof);
+      if (!p || !game.running || p.dead || R.kap) return false;
+      const T = o.prop.tor || o.prop;
+      const dx = Math.abs(p.x - T.x);
+      const dy = feetY(p) - (T.y - 8);
+      if (R.quer) return typ === 'zhtor' && dx < 60 && dy < -20 && dy > -112;
+      return dx < 28 && (typ === 'zhtorv' ? dy < 34 && dy > -84 : dy < -44 && dy > -150);
+    }
     if (o.worldObj === 'prop' && (o.prop.type === 'zhmauer' || o.prop.type === 'zhtor' || o.prop.type === 'zhturm')) {
       const p = game.player;
       if (!p || !game.running || p.dead) return false;
@@ -981,5 +1484,56 @@ if (typeof occludesPlayer === 'function') {
       return Math.abs(p.x - o.x) < (turm ? 27 : 21) && fy < o.y - 6 && fy > o.y - (turm && !/w3/.test(o.prop.roof) ? 118 : 54);
     }
     return _zt2Verdeckt(o);
+  };
+}
+// Das große Tor in einer Mauer von Nord nach Süd malen nur zhtorh und zhtorv (seit 16.58); an den Fackeln flackert Licht
+if (typeof drawWorldObject === 'function') {
+  const _zt2Malen = drawWorldObject;
+  // eslint-disable-next-line no-global-assign
+  drawWorldObject = function (ctx, o) {
+    const typ = o.worldObj === 'prop' ? o.prop.type : '';
+    const aus = typ === 'zhausgang' || typ === 'zhausgangb';
+    if (typ !== 'zhtor' && typ !== 'zhtorh' && typ !== 'zhtorv' && !aus) return _zt2Malen(ctx, o);
+    const R = aus ? { kap: false } : zt2Roof(o.prop.roof);
+    if (!aus && !R.gross) return _zt2Malen(ctx, o);
+    if (typ === 'zhtor' && !R.quer) return undefined;
+    const t = (game && game.time) || 0;
+    if (typ === 'zhausgang') {
+      // steht die eigene Figur darin, wird das Licht vor ihr dünner: man sieht sie hindurchgehen
+      const p = game.player;
+      const nah = p ? clamp01(1.4 - Math.abs(p.x - o.x) / 34) * clamp01(1.6 - Math.abs(p.y - o.y + 12) / 32) : 0;
+      zt2Schleier(ctx, o.x, o.y, t, 0.62 - 0.26 * nah);
+    }
+    // ohne den runden Schatten einfacher Bauten: er läge mitten im Durchgang
+    const sp = propSprite(o.prop);
+    const malen = (x0, x1, a) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(o.x + x0, o.y + sp.bounds.y, x1 - x0, sp.bounds.h);
+      ctx.clip();
+      ctx.globalAlpha *= a;
+      ctx.drawImage(sp.img, o.x + sp.bounds.x, o.y + sp.bounds.y, sp.bounds.w, sp.bounds.h);
+      ctx.restore();
+    };
+    if ((typ === 'zhtor' || typ === 'zhausgang') && occludesPlayer(o)) {
+      // durchsichtig wird nur, wohinter die Figur steht: der Bogen oder einer der beiden Türme
+      const dx = game.player.x - o.x;
+      malen(-60, -28, dx < -16 ? 0.45 : 1);
+      malen(-28, 28, Math.abs(dx) < 40 ? 0.45 : 1);
+      malen(28, 60, dx > 16 ? 0.45 : 1);
+    } else {
+      ctx.save();
+      if (occludesPlayer(o)) ctx.globalAlpha = 0.45;
+      ctx.drawImage(sp.img, o.x + sp.bounds.x, o.y + sp.bounds.y, sp.bounds.w, sp.bounds.h);
+      ctx.restore();
+    }
+    if (typ === 'zhausgang' && typeof glow === 'function') {
+      glow(ctx, o.x, o.y - 26, 34, '#8fd0ff', 0.2 + 0.05 * Math.sin(t * 1.7));
+      for (const q of [-1, 1]) glow(ctx, o.x + q * ZT2_AG.x, o.y - 39, 14, '#ffc35a', 0.34 + 0.05 * Math.sin(t * 9 + q * 2));
+    }
+    if (typ === 'zhtor' && !R.kap && typeof glow === 'function') {
+      for (const q of [-1, 1]) glow(ctx, o.x + q * (R.st === 1 ? 32 : 38), o.y - 27, 13, R.st === 8 ? '#a870ff' : '#ff8a34', 0.3 + 0.08 * Math.sin(t * 11 + q * 2) + 0.05 * Math.sin(t * 17));
+    }
+    return undefined;
   };
 }

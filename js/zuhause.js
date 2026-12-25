@@ -71,7 +71,7 @@ function zhSpot(s, what) {
   const dx = R.cx * TILE - tor.x;
   const dy = R.cy * TILE - tor.y;
   const d = hyp(dx, dy) || 1;
-  const at = { x: tor.x + (d > TILE ? dx / d : 0) * 2.6 * TILE, y: tor.y + (d > TILE ? dy / d : -1) * 2.6 * TILE };
+  const at = { x: tor.x + (d > TILE ? dx / d : 0) * 3.4 * TILE, y: tor.y + (d > TILE ? dy / d : -1) * 3.4 * TILE };
   if (typeof canStand === 'function' && !canStand(at.x, at.y, 11, false)) return zgFreieStelle(at.x, at.y) || at;
   return at;
 }
@@ -175,11 +175,11 @@ function zhEnter() {
   zhWarp(zhSpot(s, 'entry'));
   if (zgLeer(Z)) {
     ui.banner('Zuhause', 'Dein eigenes Land – hier baust du alles selbst');
-    zhMsg('Zuhause · Das Land ist noch leer. Mit „Bauen“ setzt du Haus, Wege, Beete und alles andere selbst. Hinaus geht es durch das Tor.', 'level');
+    zhMsg('Zuhause · Das Land ist noch leer. Mit „Bauen“ setzt du Haus, Wege, Beete und alles andere selbst. Hinaus geht es durch das Hoftor mit dem blauen Licht.', 'level');
     zgErsterTag(p);
   } else {
     ui.banner('Zuhause', 'Dein eigenes Land');
-    zhMsg('Zuhause · Mit „Bauen“ (oben links) baust du weiter · Hinaus geht es durch das Tor');
+    zhMsg('Zuhause · Mit „Bauen“ (oben links) baust du weiter · Hinaus geht es durch das Hoftor');
   }
   return true;
 }
@@ -302,6 +302,27 @@ function zhHud() {
     zhHudPlace(zh.el);
   }
 }
+// Ausgang (seit 16.58), jedes Bild (update, spiel.js): Wer durch den Bogen geht, verlässt das Land genau im Schleier; wer
+// darin stehen bleibt, nach einer halben Sekunde (zhTick). Beim Bauen nicht, und auch nicht, solange das Land angegriffen
+// wird – im Kampf läuft man leicht aus Versehen hindurch, dann zählt nur das Stehenbleiben.
+function zhTorTick() {
+  const p = game.player;
+  const v = zh.torV;
+  zh.torV = null;
+  const g = p && !p.dead && game.world && game.world.zg && zhImFeld(p.x, p.y) ? game.world.zg[zhSlotAt(p.x, p.y)] : null;
+  if (!g || !g.tor || (typeof WAECHTER !== 'undefined' && WAECHTER) || (typeof ZBK !== 'undefined' && ZBK.an)) return;
+  const dx = p.x - g.tor.x;
+  const dy = feetY(p) - 4 - g.tor.y;
+  if (Math.abs(dx) > 2 * TILE || Math.abs(dy) > 2 * TILE) return;
+  zh.torV = { g, dx, dy };
+  if (!v || v.g !== g || (v.dy < 0) === (dy < 0)) return;
+  // Stelle, an der die Figur die Mitte des Tors gekreuzt hat
+  if (Math.abs(v.dx + (dx - v.dx) * (v.dy / (v.dy - dy))) > 0.8 * TILE) return;
+  const s = zhSlotAt(p.x, p.y);
+  if ((typeof ZUL !== 'undefined' && ZUL && ZUL.s === s) || (typeof ZUH !== 'undefined' && ZUH.has(s))) return;
+  zh.torV = null;
+  zhLeave();
+}
 // Viermal je Sekunde: Tor, Hinweis ab Stufe 10, Anzeige
 function zhTick() {
   const p = game.player;
@@ -315,6 +336,7 @@ function zhTick() {
     zhMsg('Neu · Dein eigenes Zuhause · Charakterfenster → Zuhause');
   }
   zgUmzugAbschluss(p);
+  if (typeof zuTorGeld === 'function') zuTorGeld(p);
   zhGartenTick();
   zhBesuchTick();
   const s = zhSlotAt(p.x, p.y);
@@ -329,7 +351,9 @@ function zhTick() {
   } else zh.fremd = 0;
   if (s >= 0 && !p.dead && !(typeof ZBK !== 'undefined' && ZBK.an)) {
     const t = zhSpot(s, 'portal');
-    if (hyp(p.x - t.x, feetY(p) - 4 - t.y) < 30) {
+    const steht = zh.stand && hyp(p.x - zh.stand.x, p.y - zh.stand.y) < 5;
+    zh.stand = { x: p.x, y: p.y };
+    if (steht && hyp(p.x - t.x, feetY(p) - 4 - t.y) < 30) {
       zh.portalT += 0.25;
       if (zh.portalT >= 0.5) {
         zh.portalT = 0;
@@ -441,7 +465,7 @@ function zhSeiteHtml(p) {
       : `<button type="button" class="zh-knopf" data-zh="heim"${why ? ' disabled' : ''}>Nach Hause</button>`) +
     (why && !drin ? `<p class="hint-text">${zhEsc(why)}</p>` : '') +
     '<p class="hint-text">Nach Hause kommst du von überall – nur nicht mitten im Kampf, in der Arena, im Turm, im Risslauf oder ' +
-    'im Duell. Zurück geht es durch das Tor oder mit „Verlassen“, genau dorthin, wo du losgegangen bist.</p>' +
+    'im Duell. Zurück geht es durch das Hoftor mit dem blauen Licht oder mit „Verlassen“, genau dorthin, wo du losgegangen bist.</p>' +
     '</section>' + zhDekoHtml(p) + zhGartenHtml(p) + zhBesuchHtml(p) + zhTroHtml(p) + zhStandHtml(p) + '</div>';
 }
 function zhTroHtml(p) {
@@ -508,7 +532,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       'alles selbst: Boden und Wege, dein Haus samt Möbeln, Beete, Teich, Bäume, Mauern, Türme und Schmuck. Von vielem ist eine Grundmenge ' +
       'umsonst, alles Weitere kostet Gold; Abreißen gibt die Hälfte zurück. Mehr Land kaufst du unter <b>Bauen → Land</b>. ' +
       'Hin kommst du mit dem Haus-Knopf an der Karte oder im Charakterfenster unter „Zuhause“ – von überall, nur nicht mitten im Kampf, ' +
-      'in der Arena, im Turm, im Risslauf oder im Duell. Zurück geht es durch das Tor oder mit „Verlassen“, genau an die Stelle, an der du ' +
+      'in der Arena, im Turm, im Risslauf oder im Duell. Zurück geht es durch das Hoftor mit dem blauen Licht oder mit „Verlassen“, genau an die Stelle, an der du ' +
       'losgegangen bist. In jedem Teich, den du dort gräbst, beißen fünf Fischarten, die es nirgends sonst gibt. ' +
       'Für besiegte Endbosse stellst du <b>Trophäen</b> auf, der <b>Rüstungsständer</b> trägt das Aussehen, das du ihm anziehst. ' +
       'Je mehr du einrichtest, desto höher die Wohnstufe. Gruppe und Freunde darfst du zu dir einladen.',
@@ -1780,7 +1804,7 @@ function zhBesuchen(name) {
   zgLeeresLand(s, name);
   zhWarp(zhSpot(s, 'entry'));
   ui.banner('Zu Besuch', `bei ${name}`);
-  zhMsg(`Zu Besuch bei ${name} · Angeln und kochen darfst du hier auch · Hinaus geht es durch das Tor`);
+  zhMsg(`Zu Besuch bei ${name} · Angeln und kochen darfst du hier auch · Hinaus geht es durch das Hoftor`);
   zhBesuchFragen();
   return true;
 }
@@ -1962,7 +1986,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     a: () => 'Ja – alle aus deiner Gruppe, die gerade im Kanal sind. Im Charakterfenster unter „Zuhause“ tippst du auf ' +
       '<b>Gruppe einladen</b>: Du gehst nach Hause, und die anderen bekommen eine Einladung. Wer annimmt, kommt auf dein Land ' +
       'und sieht alles, was du gebaut hast. Gäste dürfen in deinem Teich angeln und an deiner Kochstelle kochen; bauen, säen und ' +
-      'ernten kannst nur du. Zurück geht es für alle durch das Tor oder mit „Verlassen“ – ' +
+      'ernten kannst nur du. Zurück geht es für alle durch das Hoftor oder mit „Verlassen“ – ' +
       'genau dorthin, wo jede und jeder losgegangen ist. Freunde lädst du auch ohne Gruppe ein: Freundesliste (Taste G) → ' +
       '<b>Einladen</b> neben einem Freund, der im Kanal ist. Nach Hause reist du am schnellsten mit dem Haus-Knopf unten an der Karte.',
     k: 'besuch besuchen einladen einladung gast gäste gruppe zuhause zeigen freunde mitnehmen'

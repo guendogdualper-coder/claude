@@ -20,6 +20,9 @@
 // art: prop (Bauteil, PROP3) · furn (Möbel im Haus, FURN3) · baum (OBJ) · busch (DECO) · herd, puppe, tro, tor (eigene)
 // g: Gemütlichkeit, je Gruppe grp zählt das beste Stück einmal · ws/gs: nötige Wohn-/Gartenstufe · flach: man läuft darüber
 // wand: steht an der Rückwand des Hauses · dreh: lässt sich drehen
+// Unterholz rings um das Land, so viele Kacheln breit (seit 16.58): Mauern stehen bis ans letzte Feld; dahinter kommt man noch durch
+// die Büsche (durch ein Tor am Rand nach draußen, und die Plünderer aus den Bäumen bis an die Mauer), dann beginnt der dichte Wald
+const ZG_SAUM = 2;
 const ZG = {
   kats: [
     { id: 'haus', name: 'Haus' }, { id: 'moebel', name: 'Möbel' }, { id: 'boden', name: 'Boden' }, { id: 'garten', name: 'Garten' },
@@ -27,8 +30,8 @@ const ZG = {
   ],
   st: {}, liste: [], tro: new Map(),
   maxBau: 240, maxBoden: 2200,
-  // halbe Größe des Feldes, das ein Grundstück höchstens braucht (größtes Land und der Waldrand)
-  hw: ZH.landMax[0] + MAP_BORDER, hh: ZH.landMax[1] + MAP_BORDER,
+  // halbe Größe des Feldes, das ein Grundstück höchstens braucht (größtes Land, Unterholz und der Waldrand)
+  hw: ZH.landMax[0] + ZG_SAUM + MAP_BORDER, hh: ZH.landMax[1] + ZG_SAUM + MAP_BORDER,
   slot: -1, bauNr: 0, landNr: 0
 };
 function zgStueck(kat, id, name, o) {
@@ -431,7 +434,7 @@ function zgAnkunft(p, save, alt) {
   const eigen = alt ? zgAltSlot(save.x, save.y) === s : zhSlotAt(save.x, save.y) === s;
   if (!eigen || p.level < ZH.minLevel) return;
   zhDekoAnwenden(s, zhQuelle(p, null));
-  let at = alt || !zhInPlot(s, save.x / TILE, save.y / TILE) ? zhSpot(s, 'entry') : { x: save.x, y: save.y };
+  let at = alt || !zhImSaum(s, save.x / TILE, save.y / TILE) ? zhSpot(s, 'entry') : { x: save.x, y: save.y };
   if (!canStand(at.x, at.y, p.r * 0.7, false)) at = zgFreieStelle(at.x, at.y) || zhSpot(s, 'entry');
   p.x = at.x;
   p.y = at.y;
@@ -485,6 +488,14 @@ function zgWaldKachel(x, y) {
   if (k < 54) return [k < 3 ? OBJ.BLOSSOM : nadel ? (k < 12 ? OBJ.TREE : OBJ.PINE) : k < 14 ? OBJ.PINE : OBJ.TREE, DECO.NONE];
   return [OBJ.PILLAR, (h >>> 8) % 100 < 42 ? DECO.SHRUB : (h >>> 8) % 100 < 60 ? DECO.TUFT : DECO.NONE];
 }
+// Unterholz am Rand des Landes (r: Reihe, 1 direkt daneben): so dicht wie der Wald dahinter, aber man kommt hindurch. In der äußeren
+// Reihe stehen schon einzelne Bäume – nicht im Süden, dort ständen sie vor der Mauer im Bild
+function zgSaumKachel(x, y, r, sued) {
+  const h = zgMix(x, y);
+  if (r > 1 && !sued && h % 100 < 32) return zgWaldKachel(x, y);
+  const k = (h >>> 8) % 100;
+  return [OBJ.NONE, k < 48 ? DECO.SHRUB : k < 80 ? DECO.TUFT : k < 86 ? DECO.MUSHROOM : k < 90 ? DECO.LOG : k < 93 ? DECO.STUMP : k < 96 ? DECO.FLOWER_WHITE : DECO.NONE];
+}
 function zgWieseKachel(x, y) {
   const h = tileHash(x, y);
   return [h % 5 === 0 ? GROUND.MEADOW : GROUND.GRASS, h % 13 === 0 ? DECO.TUFT : h % 29 === 0 ? [DECO.FLOWER_WHITE, DECO.FLOWER_YELLOW, DECO.FLOWER_RED][h % 3] : DECO.NONE];
@@ -511,6 +522,11 @@ const zgLandVon = (s) => (game.world && game.world.zg && game.world.zg[s] ? game
 function zhInPlot(s, tx, ty) {
   const R = zhRect(s);
   return zgImLand(zgLandVon(s), Math.floor(tx) - R.cx, Math.floor(ty) - R.cy);
+}
+// Land und Unterholz: überall, wo man zu Hause gehen kann
+function zhImSaum(s, tx, ty) {
+  const R = zhRect(s);
+  return zgImLand(zgLandVon(s).map((v) => v + ZG_SAUM), Math.floor(tx) - R.cx, Math.floor(ty) - R.cy);
 }
 // Haus-Eintrag für w.houses
 function zgHausBau(s, hs) {
@@ -553,12 +569,16 @@ function zgZiel(s, Q, weg) {
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const k = y * W + x;
-      if (zgImLand(land, x - ZG.hw, y - ZG.hh)) {
+      const ox = x - ZG.hw;
+      const oy = y - ZG.hh;
+      // Reihen außerhalb des Landes (0 und weniger: darin)
+      const r = Math.max(-land[0] - ox, ox - land[2] + 1, -land[1] - oy, oy - land[3] + 1);
+      if (r <= 0) {
         const [g, d] = zgWieseKachel(bx + x, by + y);
         G[k] = g;
         D[k] = d;
       } else {
-        const [o, d] = zgWaldKachel(bx + x, by + y);
+        const [o, d] = r <= ZG_SAUM ? zgSaumKachel(bx + x, by + y, r, oy >= land[3]) : zgWaldKachel(bx + x, by + y);
         G[k] = GROUND.FOREST;
         O[k] = o;
         D[k] = d;
@@ -634,7 +654,9 @@ function zgZiel(s, Q, weg) {
     else if (S.art === 'herd') out.herde.push({ x: px, y: (R.cy + my) * TILE });
     else if (S.art === 'tor') {
       out.tor = { x: px, y: (R.cy + my) * TILE };
-      out.props.push({ type: 'portal', roof: '', x: px, y: py });
+      out.props.push({ type: 'zhausgang', roof: '', x: px, y: py });
+      // 2D: die Platten am Boden sind ein eigenes Bild und liegen unter der Figur
+      out.props.push({ type: 'zhausgangb', roof: '', x: px, y: py - 40 });
     }
   }
   // Beete
@@ -652,6 +674,18 @@ function zgZiel(s, Q, weg) {
     for (const key of zu) {
       const [ox, oy] = key.split(',').map(Number);
       if (Math.abs(ox) < ZG.hw && Math.abs(oy) < ZG.hh && D[K(ox, oy)] !== DECO.BRIDGE) D[K(ox, oy)] = DECO.NONE;
+    }
+  }
+  // Tor am Rand des Landes: der Weg hindurch bleibt frei von Büschen und Bäumen (zuAnwenden: Kachel → 1 Weg, 0 nur frei)
+  const vor = game.world.zuVor && game.world.zuVor[s];
+  if (vor) {
+    for (const [key, weg2] of vor) {
+      const [ox, oy] = key.split(',').map(Number);
+      if (Math.abs(ox) >= ZG.hw || Math.abs(oy) >= ZG.hh || zgImLand(land, ox, oy)) continue;
+      const k = K(ox, oy);
+      O[k] = OBJ.NONE;
+      D[k] = DECO.NONE;
+      if (weg2) G[k] = GROUND.PATH;
     }
   }
   const blk = game.world.zuBlk && game.world.zuBlk[s];
@@ -748,10 +782,11 @@ function zhDekoAnwenden(s, Q) {
     return pr;
   });
   const wirft = typeof PROP_CASTER3 !== 'undefined' ? PROP_CASTER3 : {};
-  const licht = (pr) => pr.type === 'lantern' || pr.type === 'brazier';
+  const licht = (pr) => pr.type === 'lantern' || pr.type === 'brazier' || pr.type === 'zhausgang';
   const merkProp = (pr) => {
     merk(kO, pr.x / TILE, pr.y / TILE, 0);
     if (wirft[pr.type]) merk(kB, pr.x / TILE, pr.y / TILE - 0.3, 3);
+    else if (pr.type === 'zhausgang') merk(kB, pr.x / TILE, pr.y / TILE - 0.25, 4); // ztWirftAusgang3
     if (licht(pr)) licht3 = true;
   };
   if (vorher.size) {
@@ -811,7 +846,7 @@ function zgAufforsten(s) {
   const weg = new Set([...g.props, ...((w.zuProps && w.zuProps[s]) || [])]);
   if (weg.size) w.props = w.props.filter((pr) => !weg.has(pr));
   if (g.herde.length) w.npcs = w.npcs.filter((n) => !g.herde.includes(n));
-  for (const k of ['zg', 'zuProps', 'zuBlk', 'zuSet', 'zuSetSig', 'zuSig', 'zuHaus', 'zhFurn', 'zhLage', 'zhSig']) if (w[k]) w[k][s] = undefined;
+  for (const k of ['zg', 'zuProps', 'zuBlk', 'zuSet', 'zuSetSig', 'zuVor', 'zuSig', 'zuHaus', 'zhFurn', 'zhLage', 'zhSig']) if (w[k]) w[k][s] = undefined;
   if (typeof ZU_TORE !== 'undefined') ZU_TORE.delete('l' + s);
   zg2Flicken(T, null);
   if (typeof lightSpots3 !== 'undefined') lightSpots3.length = 0;
@@ -881,7 +916,8 @@ function zgBelegung(Z, ohne) {
     const o = zhBeetDa(i, Z.plus) && Z.lage['b' + i];
     if (o && !weg('b' + i)) setz(o[0], o[1], ZH.beete.breit, 1, 'b' + i);
   }
-  for (const e of Z.mauer || []) if (!weg('m|' + e[0] + '|' + e[1])) M.set(e[0] + ',' + e[1], 'm|' + e[0] + '|' + e[1]);
+  // große Tore belegen drei Kacheln (seit 16.58), die Kennung ist immer die ihrer Mitte
+  for (const e of Z.mauer || []) if (!weg('m|' + e[0] + '|' + e[1])) for (const [x, y] of zuKacheln(e)) M.set(x + ',' + y, 'm|' + e[0] + '|' + e[1]);
   for (const e of Z.turm || []) if (!weg('t|' + e[0] + '|' + e[1])) M.set(e[0] + ',' + e[1], 't|' + e[0] + '|' + e[1]);
   return M;
 }
@@ -1051,13 +1087,13 @@ if (typeof v3UpdateChunks === 'function') {
 }
 
 // === Gebiet: eigener Waldrand, Karte =======================================================================================
-// Gebiet (3D, Randkulisse) = Land und vier Kacheln Wald ringsum; die Kennung wechselt mit dem Land (gekauft, zu Besuch)
+// Gebiet (3D, Randkulisse) = Land, Unterholz und vier Kacheln Wald ringsum; die Kennung wechselt mit dem Land (gekauft, zu Besuch)
 function zgGebiet(s) {
   const R = zhRect(s);
   const g = game.world && game.world.zg && game.world.zg[s];
   const L = zgLandVon(s);
-  const B = MAP_BORDER;
-  return { r: [R.cx - L[0] - B, R.cy - L[1] - B, L[0] + L[2] + 2 * B, L[1] + L[3] + 2 * B], inset: B - 1, key: 'zh' + s + ':' + (g ? g.nr : 0) };
+  const B = ZG_SAUM + MAP_BORDER;
+  return { r: [R.cx - L[0] - B, R.cy - L[1] - B, L[0] + L[2] + 2 * B, L[1] + L[3] + 2 * B], inset: MAP_BORDER - 1, key: 'zh' + s + ':' + (g ? g.nr : 0) };
 }
 if (typeof regionRect3 === 'function') {
   const _zgRegionRect3 = regionRect3;
@@ -1076,7 +1112,7 @@ if (typeof mapAreaAt === 'function') {
     if (s < 0) return _zgMapAreaAt(tx, ty);
     const R = zhRect(s);
     const L = zgLandVon(s);
-    const B = MAP_BORDER;
+    const B = ZG_SAUM + MAP_BORDER;
     const g = game.world.zg && game.world.zg[s];
     const w = L[0] + L[2];
     const h = L[1] + L[3];

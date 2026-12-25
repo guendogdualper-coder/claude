@@ -581,6 +581,51 @@ function ztFluegelGeo(b, st, r) {
   for (const y of [0.24, 0.7]) b.add(ztKante(0.29, 0.055, 0.085), band, ztQ(BAU3_EISEN, { parent: M, p: [r * 0.15, y, 0] }));
   for (const s of [-1, 1]) b.add(torus3(0.04, 0.012, Math.PI * 2, 4, 10), band, { parent: M, p: [r * 0.24, 0.5, s * 0.045], mat: 'detail' });
 }
+// großes Torblatt (seit 16.58): Angel bei x = 0, reicht um 0,87 in Richtung r; fünf Bohlen, deren Köpfe dem Bogen folgen
+function ztTorblattGeo(b, st, r) {
+  const M = new THREE.Matrix4();
+  const S = ztStufe(st);
+  const metall = st >= 6;
+  for (let i = 0; i < 5; i++) {
+    const x = +(0.0875 + i * 0.173).toFixed(4);
+    const hh = +(st === 1 ? 2.0 + (i % 2) * 0.08 : ztBogenY(ZT_TH.b - x) - 0.05).toFixed(3);
+    b.add(ztKante(0.168, hh, 0.08), metall ? (i % 2 ? S.s : S.h) : ZT_HOLZ[(i + st) % 4], ztQ(metall ? S.t : BAU3_HOLZ, { parent: M, p: [r * x, 0.03 + hh / 2, 0], shade: 0.16 }));
+  }
+  const band = st === 5 ? ZT_GOLD : st === 7 ? '#e3ebf3' : st === 8 ? '#2f2543' : st === 1 ? ZT_DUNKEL : '#4a4f58';
+  const niete = st === 5 ? '#fff0c0' : st === 8 ? '#b98cff' : st === 1 ? ZT_SEIL : '#a8b0ba';
+  for (const y of [0.36, 1.02, 1.6]) {
+    b.add(ztKante(0.83, 0.1, 0.12), band, ztQ(st === 1 ? BAU3_BALKEN : BAU3_EISEN, { parent: M, p: [r * 0.425, y, 0] }));
+    for (const x of [0.09, 0.34, 0.6, 0.79]) b.add(tinyBox(0.05, 0.05, 0.145), niete, { parent: M, p: [r * x, y, 0], mat: 'detail' });
+  }
+  for (const s of [-1, 1]) {
+    // Strebe (Holz) oder Zeichen (ab der Zitadelle), dazu der Ring zum Ziehen
+    if (st <= 4) ztStab(b, M, [r * 0.1, 0.42, s * 0.052], [r * 0.76, 0.96, s * 0.052], 0.03, st === 1 ? ZT_HOLZ[3] : band, { kant: true, o: { mat: 'detail' } });
+    else b.add(ztRaute(0.13, 0.19, 0.05), ZT_WAPPEN[st][1], { parent: s > 0 ? M : ztDreh(M, Math.PI), p: [s * r * 0.43, 1.31, 0.042], mat: st === 8 ? 'glow' : 'detail' });
+    b.add(torus3(0.07, 0.018, Math.PI * 2, 5, 12), st === 5 ? ZT_GOLD : metall ? '#dfe6ee' : ZT_EISEN, { parent: M, p: [r * 0.7, 0.82, s * 0.07], mat: 'detail' });
+    b.add(tinyBox(0.06, 0.06, 0.03), st === 5 ? ZT_GOLD : metall ? '#dfe6ee' : ZT_EISEN, { parent: M, p: [r * 0.7, 0.89, s * 0.055], mat: 'detail' });
+  }
+}
+// Wer öffnet das große Tor? Wer im Durchgang steht oder darauf zugeht (nicht, wer nur an der Mauer entlangläuft).
+// Ergebnis: Lage entlang des Durchgangs in Pixeln (> 0: Süden bzw. Osten), sonst null. Auch für die 2D-Ansicht.
+function ztTorNah(pr, quer, leute) {
+  const py = pr.y - 0.25 * TILE;
+  let best = null;
+  for (const o of leute) {
+    const l = quer ? o.y - py : o.x - pr.x;
+    const q = quer ? o.x - pr.x : o.y - py;
+    if (Math.abs(q) < 1.3 * TILE && Math.abs(l) < 2.5 * TILE && (best === null || Math.abs(l) < Math.abs(best))) best = l;
+  }
+  return best;
+}
+// Stellung der Flügel weiterrechnen: pr.ztAuf 0 … 1, pr.ztRi Richtung. Sie schwingen von der Figur weg und behalten die
+// Richtung, bis das Tor wieder zu ist (sonst schlügen sie in der Mitte des Durchgangs um)
+function ztTorAuf(pr, quer, leute, dt) {
+  const l = ztTorNah(pr, quer, leute);
+  const z = pr.ztAuf || 0;
+  if (l !== null && z <= 0) pr.ztRi = l > 0 ? -1 : 1;
+  pr.ztAuf = l !== null ? Math.min(1, z + dt * 2.9) : Math.max(0, z - dt * 1.7);
+  return pr.ztAuf * pr.ztAuf * (3 - 2 * pr.ztAuf);
+}
 
 // --- Bewegliche Teile in 3D: je Bild ---------------------------------------------------------------------------------------------
 const _ztP = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
@@ -963,6 +1008,25 @@ function ztTuerme3(h, t, low) {
       const py = pr.y - 0.25 * TILE;
       const z = py * U3;
       const sd = (pr.x * 0.013 + pr.y * 0.007) % 7;
+      if (!turm && R.gross) {
+        // großes Tor (seit 16.58): zwei hohe Flügel und vorn zwei Fackeln, deren Licht flackert
+        leute = leute || ztLeute();
+        const q = ztTorAuf(pr, R.quer, leute, dt);
+        for (const s of [-1, 1]) {
+          const o = ztTeil(h, 'torblatt' + R.st + (s < 0 ? 'a' : 'b'), (b) => ztTorblattGeo(b, R.st, -s));
+          const a = s * (pr.ztRi || 1) * q * 1.52;
+          const an = s * (ZT_TH.b - 0.01);
+          if (R.quer) o.position.set(x + an, 0, z);
+          else o.position.set(x, 0, z - an);
+          o.rotation.set(0, R.quer ? a : Math.PI / 2 + a, 0);
+          if (low) continue;
+          const [fy, fz] = ztFackelOrt(R.st);
+          const fx = s * (R.st === 1 ? 1.02 : ZT_TH.x);
+          const p = 0.5 + 0.3 * Math.sin(t * 11 + s * 2 + sd) + 0.2 * Math.sin(t * 17.3 + sd * 3);
+          for (const v of R.quer ? [1] : [1, -1]) ztGlow(h, x + (R.quer ? fx : v * fz), fy + 0.14, z + (R.quer ? fz : -fx), 0.62 + 0.12 * p, R.st === 8 ? '#a870ff' : '#ff8a34', 0.3 + 0.1 * p);
+        }
+        continue;
+      }
       if (!turm) {
         // Torflügel: schwingen nach innen auf, wenn ein Spieler davor steht
         leute = leute || ztLeute();
@@ -1108,6 +1172,48 @@ function ztTuerme3(h, t, low) {
     }
   }
 }
+// Ausgang des Landes (seit 16.58): im Bogen des Hoftors hängt ein Schleier aus Licht, derselbe Wirbel wie in den
+// Weltentoren, nur durchscheinend – wer hindurchgeht, verschwindet darin. Dazu flackern die beiden Laternen
+const ztSchleierGeo = () => geo3('ztschleier', () => {
+  const { b, auf } = ZT_AG;
+  const s = new THREE.Shape();
+  s.moveTo(-b, 0.04);
+  s.lineTo(b, 0.04);
+  s.lineTo(b, auf);
+  s.absarc(0, auf, b, 0, Math.PI, false);
+  s.lineTo(-b, 0.04);
+  const g = new THREE.ShapeGeometry(s, 20);
+  const P = g.attributes.position;
+  const U = g.attributes.uv;
+  for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / 2.2 + 0.5, (P.getY(i) - 1.2) / 2.2 + 0.5);
+  return g;
+});
+function ztAusgang3(h, t, low) {
+  const w = game.world;
+  if (!w || !w.zg || typeof vortexMat !== 'function') return;
+  for (const g of w.zg) {
+    const pr = g && g.props.find((q) => q.type === 'zhausgang');
+    if (!pr || (typeof v3InView === 'function' && !v3InView(pr.x, pr.y, 160))) continue;
+    const x = pr.x * U3;
+    const z = pr.y * U3 - 0.25;
+    PORTAL_T.value = t;
+    const o = fx3Own(h, 'ztschleier', () => {
+      const m = vortexMat(Object.assign({}, WELTTOR_LOOK, { id: 'zhausgang' }), false, [(ZT_AG.auf - 1.2) / 1.1, ZT_AG.b / 1.1, 1.16 / 1.1]);
+      m.uniforms.uAlpha.value = 0.62;
+      return new THREE.Mesh(ztSchleierGeo(), m);
+    });
+    o.position.set(x, 0, z);
+    if (low) continue;
+    ztGlow(h, x, 1.15, z + 0.1, 2.5 + 0.12 * Math.sin(t * 1.7), '#7ab8ff', 0.2);
+    // feine Lichtpunkte lösen sich aus dem Schleier und steigen auf
+    for (let i = 0; i < 5; i++) {
+      const k = (t * 0.28 + i * 0.37) % 1;
+      const n = Math.floor(t * 0.28 + i * 0.37) + i * 7;
+      ztFunke(h, x + Math.sin(n * 2.4) * 0.6 + Math.sin(t + i) * 0.05, 0.3 + k * 1.7, z + 0.12 + 0.3 * k, 0.1, '#d8f0ff', 0.75 * Math.sin(k * Math.PI));
+    }
+    for (const s of [-1, 1]) ztGlow(h, x + s * ZT_AG.x, 1.62, z + 0.7, 0.85, '#ffb84a', 0.42 + 0.05 * Math.sin(t * 9 + s * 2) + 0.03 * Math.sin(t * 14.7 + s));
+  }
+}
 function ztBild3(h) {
   if (typeof V3 === 'undefined' || !V3.on || typeof fx3Take !== 'function' || typeof fx3Own !== 'function' || !_ztP) return;
   const t = game.time;
@@ -1115,6 +1221,7 @@ function ztBild3(h) {
   ZT_BILD.t = t;
   const low = ztNiedrig();
   ztTuerme3(h, t, low);
+  ztAusgang3(h, t, low);
   if (ZT_FLUG.length) ztGeschosse3(h, t, low);
   if (ZT_NACH.length || ZT_STECK.length) ztNachbilder3(h, t, low);
   ztZustand3(h, t, low);
@@ -1254,7 +1361,7 @@ if (typeof drawParticles === 'function') {
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: 'karten', q: 'Wie verteidige ich mein Zuhause?',
-    a: () => 'Ist die Leiste „Überfall“ voll und du bist daheim, kommen Plünderer. Unter <b>Bauen</b> stellst du <b>Mauern</b>, <b>Tore</b> und <b>Türme</b> auf: ' +
+    a: () => 'Ist die Leiste „Überfall“ voll und du bist daheim, kommen Plünderer. Unter <b>Bauen</b> stellst du <b>Mauern</b>, <b>Tore</b> und <b>Türme</b> auf, wenn du willst bis ans letzte Feld deines Landes. Ein Tor ist drei Felder breit; seine Flügel öffnen sich für dich und deine Gäste, für Plünderer nicht. ' +
       'Pfeiltürme treffen einzelne Plünderer, Frosttürme bremsen, Feuertürme treffen alle rund um das Ziel. ' +
       'Tippst du unter <b>Bauen → Versetzen</b> auf einen Turm, kannst du ihn ausbauen und seine <b>Fähigkeiten</b> verbessern: Schussrate, Reichweite und Schaden – jede höchstens so hoch wie die Turmstufe. ' +
       'Dazu hat jede Art ihre eigene Fähigkeit in drei Schritten (ab Turmstufe 2, 3 und 5): ' +

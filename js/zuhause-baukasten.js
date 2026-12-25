@@ -164,7 +164,12 @@ function zbkTeile(Z) {
     const c = b && ZH.saatBy[b.c];
     L.push({ key: 'b' + i, art: 'beet', id: 'beet', i, name: c ? `Beet mit ${c.name}` : 'Beet', S: null, x: o[0], y: o[1], w: ZH.beete.breit, h: 1, rot: 0 });
   }
-  for (const e of Z.mauer || []) L.push({ key: 'm|' + e[0] + '|' + e[1], art: e[2] ? 'mtor' : 'mauer', id: e[2] ? 'mtor' : 'mauer', name: e[2] ? 'Mauertor' : zuStufe(Z.ms || 1).name, S: null, x: e[0], y: e[1], w: 1, h: 1, rot: 0, e });
+  for (const e of Z.mauer || []) {
+    // große Tore (seit 16.58) liegen über drei Kacheln; die Kennung ist die ihrer Mitte
+    const b = zuTorB(e);
+    const [x, y] = zuKacheln(e)[0];
+    L.push({ key: 'm|' + e[0] + '|' + e[1], art: e[2] ? 'mtor' : 'mauer', id: e[2] ? 'mtor' : 'mauer', name: e[2] ? 'Tor' : zuStufe(Z.ms || 1).name, S: null, x, y, w: b === 1 ? 3 : 1, h: b === 2 ? 3 : 1, rot: b === 2 ? 1 : 0, e });
+  }
   for (const e of Z.turm || []) L.push({ key: 't|' + e[0] + '|' + e[1], art: 'turm', id: 'turm' + zuTAi(e[2]), name: zuTDef(e[2]).name, S: null, x: e[0], y: e[1], w: 1, h: 1, rot: 0, e });
   return L;
 }
@@ -202,11 +207,11 @@ function zbkHoch(T) {
   if (T.art === 'moebel') return T.S.flach ? 0.05 : T.S.wand ? 1.4 : 0.8;
   if (T.art === 'beet') return 0.25;
   if (T.art === 'mauer') return 1;
-  if (T.art === 'mtor') return 1.6;
+  if (T.art === 'mtor') return zuTorB(T.e) ? 2.7 : 1.6;
   if (T.art === 'turm') return 3;
   if (T.S.art === 'baum') return T.S.obj === 'ROCK' ? 0.6 : 2.2;
   if (T.S.art === 'busch') return 0.5;
-  if (T.S.art === 'tor') return 1.8;
+  if (T.S.art === 'tor') return 2.8;
   const b = typeof PROP_BOUNDS !== 'undefined' && PROP_BOUNDS[T.S.typ];
   return b ? Math.max(0.4, Math.min(2.6, -b.y / 40)) : 1.2;
 }
@@ -238,7 +243,7 @@ function zbkTreffer(fx, fy, touch) {
 // Ergebnis: { ok, grund, k: [[x, y, w, h, frei] …] }
 const ZBK_GRUND = {
   land: 'Das liegt außerhalb deines Landes', wasser: 'Im Wasser geht das nicht', voll: 'Hier steht schon etwas', vor: 'Vor der Haustür muss Platz bleiben',
-  rand: 'Am Rand des Landes bleibt Platz für die Plünderer', tuer: 'Die Haustür muss frei bleiben', haus: 'Möbel gehören ins Haus', wand: 'Das hängt an der Rückwand'
+  tor: 'Hier steht schon ein Tor', tuer: 'Die Haustür muss frei bleiben', haus: 'Möbel gehören ins Haus', wand: 'Das hängt an der Rückwand'
 };
 function zbkKachelGrund(Z, C, x, y, innen) {
   if (!zgImLand(Z.land, x, y)) return 'land';
@@ -288,12 +293,78 @@ function zbkStueckPruef(Z, id, x, y, rot, ohne) {
   }
   return { ok: !grund, grund, k };
 }
-// Turm, Wasserspender, Mauertor, Mauer: eine Kachel, nicht am Rand des Landes
+// Turm, Wasserspender, Mauer: eine Kachel, seit 16.58 bis ans letzte Feld des Landes
 function zbkWehrPruef(Z, x, y, ohne, C) {
   C = C || zbkBelegt(Z, ohne);
-  let g = zbkKachelGrund(Z, C, x, y, false);
-  if (!g && zuAmRand(Z.land, x, y)) g = 'rand';
+  const g = zbkKachelGrund(Z, C, x, y, false);
   return { ok: !g, grund: g, k: [[x, y, 1, 1, !g]] };
+}
+// Tor mit der Mitte (x, y), b 1 quer, 2 längs: drei Kacheln. Mauerstücke dort gehen im Tor auf (weg; die Hälfte ihres Preises
+// zurück), alles andere muss frei sein
+function zbkTorPruef(Z, x, y, b, ohne, C) {
+  C = C || zbkBelegt(Z, ohne);
+  const k = [];
+  const weg = [];
+  let grund = '';
+  for (const [a, c] of zuKacheln([x, y, 1, 100, b])) {
+    const da = C.B.get(a + ',' + c);
+    let g = '';
+    if (da && da.slice(0, 2) === 'm|') {
+      const e = (Z.mauer || []).find((q) => 'm|' + q[0] + '|' + q[1] === da);
+      if (e && !e[2]) weg.push(e);
+      else g = 'tor';
+    } else g = zbkKachelGrund(Z, C, a, c, false);
+    grund = grund || g;
+    k.push([a, c, 1, 1, !g]);
+  }
+  return { ok: !grund, grund, k, weg, preis: ZU.tor.preis - weg.reduce((s, e) => s + zuRueckgabe(Z, e, false), 0) };
+}
+const zbkTorV = (Q, x, y, b, T) => Object.assign(Q, {
+  art: 'mtor', id: 'mtor', mx: x, my: y, b, x: b === 1 ? x - 1 : x, y: b === 2 ? y - 1 : y, w: b === 1 ? 3 : 1, h: b === 2 ? 3 : 1, rot: b - 1, T, preis: T ? 0 : Q.preis, ersetzt: !T && Q.weg.length ? 'tor' : ''
+});
+// Wo rastet das Tor ein, wenn der Finger bei (fx, fy) ist? In der Mauer daneben (bis anderthalb Kacheln weit) liegt es in ihrer
+// Richtung und rutscht so, dass es ganz in ihr steht oder ihre Lücke schließt; sonst steht es frei, gedreht mit dem Knopf
+function zbkTorOrt(Z, fx, fy, rot, T, C) {
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const M = new Set([...(Z.mauer || []).flatMap(zuKacheln), ...(Z.turm || []).filter((e) => !zuIstWasser(e[2]))].map(([x, y]) => x + ',' + y));
+  const wehr = (x, y) => M.has(x + ',' + y);
+  let best = null;
+  let bw = 1e9;
+  for (let y = y0 - 2; y <= y0 + 2; y++) {
+    for (let x = x0 - 2; x <= x0 + 2; x++) {
+      const d = Math.hypot(fx - x - 0.5, fy - y - 0.5);
+      if (d > 1.5) continue;
+      for (const b of [1, 2]) {
+        const [dx, dy] = b === 1 ? [1, 0] : [0, 1];
+        const an = (i) => wehr(x + dx * i, y + dy * i);
+        // Kachel i in einer Lücke: Mauer auf beiden Seiten, höchstens drei Kacheln weiter
+        const luecke = (i) => !an(i) && [1, 2, 3].some((n) => an(i - n)) && [1, 2, 3].some((n) => an(i + n));
+        let mauer = 0;
+        let ueber = 0;
+        for (const i of [-1, 0, 1]) {
+          if (an(i)) mauer += an(i - 1) || an(i + 1) || !(wehr(x + dx * i + dy, y + dy * i + dx) || wehr(x + dx * i - dy, y + dy * i - dx)) ? 1 : 0;
+          else if (luecke(i)) mauer++;
+          else ueber++;
+        }
+        // höchstens am Ende einer Mauer angesetzt
+        if (!mauer && !an(-2) && !an(2)) continue;
+        const loch = (luecke(-2) ? 1 : 0) + (luecke(2) ? 1 : 0);
+        // läuft die Mauer am Ende des Tors quer weiter, ist fast immer ein Tor in ihr gemeint
+        const n = an(2) ? 2 : -2;
+        const ecke = wehr(x + dx * n + dy, y + dy * n + dx) || wehr(x + dx * n - dy, y + dy * n - dx);
+        const w = d + 1.5 * loch + (mauer ? 1.1 * ueber : ecke ? 1.3 : 0.4);
+        if (w >= bw) continue;
+        const Q = zbkTorPruef(Z, x, y, b, null, C);
+        if (!Q.ok) continue;
+        bw = w;
+        best = zbkTorV(Q, x, y, b, T);
+      }
+    }
+  }
+  if (best) return best;
+  const b = rot & 1 ? 2 : 1;
+  return zbkTorV(zbkTorPruef(Z, x0, y0, b, null, C), x0, y0, b, T);
 }
 function zbkHausPruef(Z, hs, ohne) {
   const C = zbkBelegt(Z, ohne);
@@ -631,12 +702,22 @@ function zbkZugVorschau(id, liste) {
   V.ok = V.n > 0;
   return V;
 }
+// Der Finger ist knapp über den Rand des Landes hinaus: das letzte Feld zählt (dort stehen seit 16.58 die Mauern)
+function zbkAnsLand(Z, x, y, n) {
+  const [W, N, O, S] = Z.land;
+  const q = (v, a, b) => (v < a && v >= a - n ? a : v >= b && v < b + n ? b - 1 : v);
+  return [q(x, -W, O), q(y, -N, S)];
+}
 // Vorschau für ein einzelnes Stück mit der Mitte an der Stelle (fx, fy) – oder für eines, das gerade versetzt wird (T)
 function zbkSetzVorschau(id, fx, fy, rot, T) {
   const Z = zbkZ();
   const p = game.player;
   const ohne = T ? new Set([T.key]) : null;
   const S = zgSt(id);
+  if (id === 'mtor') {
+    const V = zbkTorOrt(Z, fx, fy, rot, T, zbkBelegt(Z, ohne));
+    return Object.assign(V, { teuer: V.preis > p.gold });
+  }
   if (!S || !S.dreh) rot = 0;
   if (id === 'haus') {
     const P = T ? Z.hs.slice(2) : zbkPlan();
@@ -647,22 +728,11 @@ function zbkSetzVorschau(id, fx, fy, rot, T) {
     const preis = T ? 0 : zgHausWert(hs);
     return Object.assign(Q, { art: 'haus', id, hs, x: hs[0], y: hs[1], w, h, rot: 0, T, preis, teuer: preis > p.gold });
   }
-  if (id === 'mauer' || id === 'mtor' || id.slice(0, 4) === 'turm') {
-    const x = Math.floor(fx);
-    const y = Math.floor(fy);
-    const C = zbkBelegt(Z, ohne);
-    let Q = zbkWehrPruef(Z, x, y, ohne, C);
-    let preis = 0;
-    if (!T) {
-      if (id === 'mtor') {
-        preis = ZU.tor.preis;
-        const e = (Z.mauer || []).find((q) => q[0] === x && q[1] === y);
-        // auf einer Mauer wird das Stück zum Tor, auf einem Tor wieder zur Mauer
-        if (e) Q = { ok: true, grund: '', k: [[x, y, 1, 1, true]], ersetzt: e[2] ? 'mauer' : 'tor' };
-        if (e && e[2]) preis = -Math.round(ZU.tor.preis * ZU.rueck);
-      } else preis = ZU.arten[+id[4]].stufen[0].preis;
-    }
-    return Object.assign(Q, { art: id === 'mtor' ? 'mtor' : id === 'mauer' ? 'mauer' : 'turm', id, x, y, w: 1, h: 1, rot: 0, T, preis, teuer: preis > p.gold });
+  if (id === 'mauer' || id.slice(0, 4) === 'turm') {
+    const [x, y] = zbkAnsLand(Z, Math.floor(fx), Math.floor(fy), 1);
+    const Q = zbkWehrPruef(Z, x, y, ohne);
+    const preis = T || id === 'mauer' ? 0 : ZU.arten[+id[4]].stufen[0].preis;
+    return Object.assign(Q, { art: id === 'mauer' ? 'mauer' : 'turm', id, x, y, w: 1, h: 1, rot: 0, T, preis, teuer: preis > p.gold });
   }
   const [w, h] = id === 'beet' ? [ZH.beete.breit, 1] : zgMass(S, rot);
   let x;
@@ -736,7 +806,7 @@ function zbkBaueStueck(V) {
   if (!V) return false;
   if (!V.ok) return zbkMeld(`${ZBK_GRUND[V.grund] || 'Hier geht das nicht'}.`);
   if (V.teuer) return zbkMeld(`Zu wenig Gold – das kostet ${zhGold(V.preis)} Gold.`);
-  if (V.art === 'mtor') return zbkMach('Tor', () => (zuTorSetzen([V.x, V.y]) === true ? true : false), true);
+  if (V.art === 'mtor') return zbkMach('Tor', () => zuTorBauen(V.mx, V.my, V.b) === true, true);
   if (V.art === 'turm') return zbkMach('Turm', () => (zuTurmBauen(V.x, V.y, +V.id[4]) === true ? true : false), true);
   let ok = false;
   if (V.art === 'haus') {
@@ -780,13 +850,35 @@ function zbkBaueStueck(V) {
 }
 
 // === Versetzen, drehen, Haus ändern ========================================================================================
+// Tor versetzen: Mauerstücke am neuen Platz wechseln an den alten, wenn das Tor dort in einer Mauer stand – die Mauer bleibt so
+// geschlossen, wenn man es an ihr entlangschiebt. Was übrig ist, wird zur Hälfte erstattet
+function zbkTorVersetzen(Z, p, T, V) {
+  const e = T.e;
+  const gleich = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const weg = V.weg.slice();
+  const neu = [V.mx, V.my, 1, zuH(e[3]) === null ? 100 : e[3], V.b];
+  const drauf = new Set(zuKacheln(neu).map(([x, y]) => x + ',' + y));
+  const rest = Z.mauer.filter((q) => !gleich(q, e) && !weg.some((w) => gleich(w, q)));
+  const steht = new Set([...drauf, ...[...rest.flatMap(zuKacheln), ...(Z.turm || []).filter((q) => !zuIstWasser(q[2]))].map(([x, y]) => x + ',' + y)]);
+  const alt = zuKacheln(e);
+  const [dx, dy] = (zuTorB(e) || V.b) === 1 ? [1, 0] : [0, 1];
+  const [a, z] = [alt[0], alt[alt.length - 1]];
+  const vorn = steht.has(a[0] - dx + ',' + (a[1] - dy));
+  if (vorn || steht.has(z[0] + dx + ',' + (z[1] + dy))) {
+    for (const [x, y] of vorn ? alt : alt.slice().reverse()) {
+      if (!drauf.has(x + ',' + y) && weg.length) rest.push([x, y].concat(weg.shift().slice(2)));
+    }
+  }
+  for (const w of weg) p.gold += zuRueckgabe(Z, w, false);
+  Z.mauer = rest.concat([neu]);
+}
 function zbkVersetze(V) {
   const T = V && V.T;
   if (!T) return false;
   if (V.x === T.x && V.y === T.y && (V.rot | 0) === (T.rot | 0)) return true;
   if (!V.ok) return zbkMeld(`${ZBK_GRUND[V.grund] || 'Hier ist kein Platz'}. Es bleibt, wo es war.`);
   let neu = T.key;
-  const ok = zbkMach(`${T.name} versetzt`, (Z) => {
+  const ok = zbkMach(`${T.name} versetzt`, (Z, p) => {
     if (T.art === 'haus') {
       const dx = V.x - Z.hs[0];
       const dy = V.y - Z.hs[1];
@@ -795,7 +887,10 @@ function zbkVersetze(V) {
       Z.hs = [V.x, V.y].concat(Z.hs.slice(2));
     } else if (T.art === 'beet') {
       Z.lage = Object.assign({}, Z.lage, { [T.key]: [V.x, V.y] });
-    } else if (T.art === 'mauer' || T.art === 'mtor') {
+    } else if (T.art === 'mtor') {
+      zbkTorVersetzen(Z, p, T, V);
+      neu = 'm|' + V.mx + '|' + V.my;
+    } else if (T.art === 'mauer') {
       Z.mauer = Z.mauer.map((e) => (e[0] === T.x && e[1] === T.y ? [V.x, V.y].concat(e.slice(2)) : e));
       neu = 'm|' + V.x + '|' + V.y;
     } else if (T.art === 'turm') {
@@ -817,14 +912,14 @@ function zbkDrehe() {
   // beim Setzen: das Stück in der Hand
   if (ZBK.wz === 'bauen') {
     const S = zgSt(ZBK.stk);
-    if (!S || !S.dreh) return zbkMeld('Dieses Stück hat keine Vorderseite – drehen ändert nichts.');
+    if (ZBK.stk !== 'mtor' && (!S || !S.dreh)) return zbkMeld('Dieses Stück hat keine Vorderseite – drehen ändert nichts.');
     ZBK.rot = (ZBK.rot + 1) & 3;
     zbkZiehAktuell();
     zbkNeu();
     return true;
   }
   if (ZBK.g && ZBK.g.art === 'griff' && ZBK.g.zieht) {
-    if (!ZBK.g.T.S || !ZBK.g.T.S.dreh) return false;
+    if (ZBK.g.T.art !== 'mtor' && (!ZBK.g.T.S || !ZBK.g.T.S.dreh)) return false;
     ZBK.g.rot = (ZBK.g.rot + 1) & 3;
     zbkZiehAktuell();
     zbkNeu();
@@ -834,6 +929,17 @@ function zbkDrehe() {
   const T = zbkTeil(Z, ZBK.sel);
   if (!T) return zbkMeld('Erst ein Stück antippen.');
   if (T.art === 'haus') return zbkMeld('Das Haus schaut immer nach vorn – die Tür kannst du nach links oder rechts setzen.');
+  if (T.art === 'mtor') {
+    const b = zuTorB(T.e) === 1 ? 2 : 1;
+    const C = zbkBelegt(Z, new Set([T.key]));
+    for (const m of [0, 1, -1]) {
+      const x = T.e[0] + (b === 1 ? m : 0);
+      const y = T.e[1] + (b === 2 ? m : 0);
+      const Q = zbkTorPruef(Z, x, y, b, null, C);
+      if (Q.ok) return zbkVersetze(zbkTorV(Q, x, y, b, T));
+    }
+    return zbkMeld('Zum Drehen ist hier zu wenig Platz.');
+  }
   if (!T.S || !T.S.dreh) return zbkMeld('Dieses Stück lässt sich nicht drehen.');
   const rot = (T.rot + 1) & 3;
   const [w, h] = zgMass(T.S, rot);
@@ -1093,7 +1199,7 @@ function zbkFang(x, y, id) {
   const Z = zbkZ();
   let gleich;
   if (id === 'mauer') {
-    const M = new Set([...(Z.mauer || []), ...(Z.turm || []).filter((e) => !zuIstWasser(e[2]))].map((e) => e[0] + ',' + e[1]));
+    const M = new Set([...(Z.mauer || []).flatMap(zuKacheln), ...(Z.turm || []).filter((e) => !zuIstWasser(e[2]))].map((e) => e[0] + ',' + e[1]));
     gleich = (a, b) => M.has(a + ',' + b);
   } else {
     const t = id.slice(6);
@@ -1145,8 +1251,7 @@ function zbkBeginn(cx, cy, touch, id) {
   if (!ZBK.stk) return;
   const art = zbkZugArt(ZBK.stk);
   if (art) {
-    let x = Math.floor(q.fx);
-    let y = Math.floor(q.fy);
+    let [x, y] = zbkAnsLand(zbkZ(), Math.floor(q.fx), Math.floor(q.fy), 2);
     if (touch && art !== 'baum' && zbkForm() !== 'flaeche') [x, y] = zbkFang(x, y, ZBK.stk);
     Object.assign(G, { art: 'zug', x0: x, y0: y, x1: x, y1: y, achse: 'x', frei: [[x, y]] });
   } else {
@@ -1170,8 +1275,7 @@ function zbkZiehAktuell() {
     const art = zbkZugArt(ZBK.stk);
     let V;
     if (art) {
-      const x = Math.floor(q.fx);
-      const y = Math.floor(q.fy);
+      const [x, y] = zbkAnsLand(zbkZ(), Math.floor(q.fx), Math.floor(q.fy), 2);
       if (ZBK.v && ZBK.v.hov === x + ',' + y + ',' + ZBK.nr0) return;
       V = zbkZugVorschau(ZBK.stk, zbkFormKacheln(art === 'baum' || zbkForm() !== 'linie' ? 'flaeche' : 'linie', x, y, x, y, 'x', art === 'boden' ? ZBK.breit : 1, 1));
       V.hov = x + ',' + y + ',' + ZBK.nr0;
@@ -1185,8 +1289,7 @@ function zbkZiehAktuell() {
   if (G.art === 'setz') zbkVorschauSetzen(zbkSetzVorschau(ZBK.stk, q.fx, q.fy, ZBK.rot, null));
   else if (G.art === 'griff' && G.zieht) zbkVorschauSetzen(zbkSetzVorschau(G.T.id, q.fx - G.gx, q.fy - G.gy, G.rot, G.T));
   else if (G.art === 'zug') {
-    const x = Math.floor(q.fx);
-    const y = Math.floor(q.fy);
+    const [x, y] = zbkAnsLand(zbkZ(), Math.floor(q.fx), Math.floor(q.fy), 6);
     const form = zbkForm();
     const art = zbkZugArt(ZBK.stk);
     if (form === 'einzeln') {
