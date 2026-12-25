@@ -25,16 +25,11 @@ class RewardsScreen extends StatelessWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
-          Text(l.rewardsTitle, style: display(32)),
+          PageTitle(title: l.rewardsTitle),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: WColors.deepWater,
-              borderRadius: BorderRadius.circular(24),
-            ),
+          CardBox(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -49,31 +44,40 @@ class RewardsScreen extends StatelessWidget {
                             style: body(
                               13,
                               weight: 600,
-                              color: WColors.onDeepMuted,
+                              color: WColors.secondary,
                             ),
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             context.levelTitle(lvl.level),
-                            style: display(26, color: Colors.white),
+                            style: display(26),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
-                      Icons.star_rounded,
-                      size: 48,
-                      color: WColors.sparkle,
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: const BoxDecoration(
+                        color: WColors.accentTint,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.star_rounded,
+                        size: 30,
+                        color: WColors.accent,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),
                   child: LinearProgressIndicator(
                     value: lvl.progress,
-                    minHeight: 12,
-                    backgroundColor: WColors.deepWaterLight,
-                    color: WColors.splash,
+                    minHeight: 8,
+                    backgroundColor: WColors.fill,
+                    color: WColors.accent,
                     semanticsLabel: l.xpToNextLevel,
                   ),
                 ),
@@ -85,18 +89,13 @@ class RewardsScreen extends StatelessWidget {
                     lvl.xpRemaining,
                     context.levelTitle(lvl.level + 1),
                   ),
-                  style: body(14, color: WColors.onDeepMuted),
+                  style: body(14, color: WColors.secondary),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-            ),
+          CardBox(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -108,11 +107,11 @@ class RewardsScreen extends StatelessWidget {
                     Text(l.streakTitle(state.streak), style: display(20)),
                     Text(
                       l.bestStreak(state.longestStreak),
-                      style: body(13, color: WColors.textSubtle),
+                      style: body(14, color: WColors.secondary),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     for (final d in last7)
@@ -125,6 +124,7 @@ class RewardsScreen extends StatelessWidget {
                               ? l.dayGoalReached
                               : l.dayGoalNotReached)(context.shortDate(d)),
                           done: state.goalReachedOn(dayKey(d)),
+                          today: dayKey(d) == state.todayKey,
                         ),
                       ),
                   ],
@@ -132,12 +132,7 @@ class RewardsScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          Text(
-            l.badgesCount(unlocked.length, badgeIds.length),
-            style: body(15, weight: 600),
-          ),
-          const SizedBox(height: 10),
+          GroupHeader(l.badgesCount(unlocked.length, badgeIds.length)),
           // Rows of three; each row grows with its text (large font sizes).
           for (var i = 0; i < badgeIds.length; i += 3)
             Padding(
@@ -161,11 +156,7 @@ class RewardsScreen extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 10),
-          Text(l.notesHeader(notes, noteCount), style: body(15, weight: 600)),
-          const SizedBox(height: 4),
-          Text(l.notesExplain, style: body(13, color: WColors.textSubtle)),
-          const SizedBox(height: 10),
+          GroupHeader(l.notesHeader(notes, noteCount)),
           for (var i = notes - 1; i >= 0; i--)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -175,18 +166,13 @@ class RewardsScreen extends StatelessWidget {
               ),
             ),
           if (notes < noteCount)
-            Container(
+            CardBox(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: WColors.line),
-              ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.lock_outline_rounded,
-                    color: WColors.textSubtle,
+                    color: WColors.tertiary,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -194,12 +180,13 @@ class RewardsScreen extends StatelessWidget {
                       state.goalReachedToday
                           ? l.noteLockedTomorrow(notes + 1)
                           : l.noteLockedToday(notes + 1),
-                      style: body(14, color: WColors.textMuted),
+                      style: body(15, color: WColors.secondary),
                     ),
                   ),
                 ],
               ),
             ),
+          GroupFooter(l.notesExplain),
         ],
       ),
     );
@@ -211,11 +198,13 @@ class _DayDot extends StatelessWidget {
     required this.label,
     required this.semantics,
     required this.done,
+    required this.today,
   });
 
   final String label;
   final String semantics;
   final bool done;
+  final bool today;
 
   @override
   Widget build(BuildContext context) {
@@ -229,10 +218,10 @@ class _DayDot extends StatelessWidget {
             height: 34,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: done ? WColors.brightBlue : Colors.white,
-              border: done
-                  ? null
-                  : Border.all(color: WColors.brightBlue, width: 2.5),
+              color: done ? WColors.water : WColors.fill,
+              border: today && !done
+                  ? Border.all(color: WColors.water, width: 2)
+                  : null,
             ),
             child: done
                 ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
@@ -244,7 +233,11 @@ class _DayDot extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: body(12, color: WColors.textSubtle),
+            style: body(
+              12,
+              weight: today ? 600 : 400,
+              color: today ? WColors.label : WColors.secondary,
+            ),
           ),
         ],
       ),
@@ -270,10 +263,10 @@ class _BadgeTile extends StatelessWidget {
       label: on ? l.badgeUnlocked(name, sub) : l.badgeLocked(name, sub),
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          color: WColors.card,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -283,15 +276,15 @@ class _BadgeTile extends StatelessWidget {
               height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: on ? WColors.ice : const Color(0xFFEEF2F5),
+                color: on ? WColors.accentTint : WColors.fill,
               ),
               child: Icon(
-                on ? Icons.water_drop : Icons.lock_outline_rounded,
-                color: on ? WColors.brightBlue : const Color(0xFF8C9BA8),
+                on ? Icons.water_drop_rounded : Icons.lock_outline_rounded,
+                color: on ? WColors.accent : WColors.tertiary,
                 size: 24,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               name,
               textAlign: TextAlign.center,
@@ -301,7 +294,7 @@ class _BadgeTile extends StatelessWidget {
             Text(
               sub,
               textAlign: TextAlign.center,
-              style: body(11, color: WColors.textSubtle),
+              style: body(12, color: WColors.secondary),
             ),
           ],
         ),

@@ -7,8 +7,7 @@ import 'package:flutter/services.dart';
 /// (otherwise tests use a placeholder font with extra-wide glyphs).
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   final families = {
-    'Inter': ['Inter-400', 'Inter-500', 'Inter-600'],
-    'SpaceGrotesk': ['SpaceGrotesk-700'],
+    'Inter': ['Inter-400', 'Inter-500', 'Inter-600', 'Inter-700'],
   };
   for (final MapEntry(key: family, value: files) in families.entries) {
     final loader = FontLoader(family);

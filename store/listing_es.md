@@ -26,6 +26,9 @@ Todos los ingresos de Wateroo (tras las comisiones de la tienda) se donan a UNIC
 LLENA TU VASO
 Toca +150, +250 o +500 ml cada vez que bebas. Tu vaso se llena en directo hasta que alcanzas tu meta diaria.
 
+TUS VASOS, MEDIDOS
+Guarda los vasos que usas cada día y regístralos con un toque. ¿No sabes cuánto cabe? Haz una foto con una tarjeta bancaria junto al vaso, marca ambos y Wateroo calcula el volumen en tu teléfono. La foto no se guarda.
+
 AVISOS QUE SE ADAPTAN A TU DÍA
 Recibe un aviso suave cada hora o cada 15 a 120 minutos, solo en el horario que tú elijas. Cuando tu vaso esté lleno, Wateroo puede pausar los avisos el resto del día.
 

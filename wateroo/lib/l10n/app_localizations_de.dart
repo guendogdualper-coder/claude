@@ -606,4 +606,100 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get donationNote =>
       'Alle Erlöse aus Wateroo (nach Abzug der App-Store-Gebühren) spenden wir an UNICEF – für Kinder in Gaza.';
+
+  @override
+  String get myGlasses => 'Meine Gläser';
+
+  @override
+  String get addGlass => 'Glas hinzufügen';
+
+  @override
+  String get addGlassTitle => 'Neues Glas';
+
+  @override
+  String get measureWithCamera => 'Mit der Kamera messen';
+
+  @override
+  String get measureWithCameraSub => 'Foto mit einer Bankkarte als Maßstab';
+
+  @override
+  String get enterSize => 'Größe eingeben';
+
+  @override
+  String get enterSizeSub => 'Wenn du weißt, wie viel reinpasst';
+
+  @override
+  String get glassName => 'Name';
+
+  @override
+  String get glassNameHint => 'z. B. Lieblingsglas';
+
+  @override
+  String get defaultGlassName => 'Mein Glas';
+
+  @override
+  String get saveGlass => 'Glas speichern';
+
+  @override
+  String deleteGlass(String name) {
+    return '$name löschen';
+  }
+
+  @override
+  String get measureTitle => 'Glas messen';
+
+  @override
+  String get measureIntro =>
+      'Stell eine Bankkarte aufrecht direkt neben das Glas, genauso weit von der Kamera entfernt. Fotografiere gerade von der Seite, mit dem Handy auf Höhe des Glases.';
+
+  @override
+  String get measureCardNote =>
+      'Jede Karte im Bankkartenformat passt (85,6 × 54 mm).';
+
+  @override
+  String get photoStaysOnPhone =>
+      'Das Foto bleibt auf deinem Handy und wird nicht gespeichert.';
+
+  @override
+  String get takePhoto => 'Foto aufnehmen';
+
+  @override
+  String get choosePhoto => 'Foto auswählen';
+
+  @override
+  String get stepCard => 'Karte markieren';
+
+  @override
+  String get stepCardHint =>
+      'Zieh beide Punkte an die Enden der langen Kartenseite.';
+
+  @override
+  String get stepGlass => 'Glas markieren';
+
+  @override
+  String get stepGlassHint =>
+      'Schieb die vier Punkte an die Innenseite des Glases: oben an den Rand, unten an den Boden.';
+
+  @override
+  String get next => 'Weiter';
+
+  @override
+  String get measureResultTitle => 'In dein Glas passen etwa';
+
+  @override
+  String get measureAccuracy =>
+      'Eine Schätzung, etwa ±15 %. Pass sie an, wenn du es genauer weißt.';
+
+  @override
+  String get retake => 'Neues Foto';
+
+  @override
+  String get photoFailed =>
+      'Das Foto konnte nicht geladen werden. Bitte versuch ein anderes.';
+
+  @override
+  String get decreaseSize => '10 ml weniger';
+
+  @override
+  String get increaseSize => '10 ml mehr';
 }

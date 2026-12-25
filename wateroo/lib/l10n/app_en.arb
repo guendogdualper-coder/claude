@@ -469,5 +469,41 @@
   },
   "@donationNote": {
     "description": "In Settings: who receives the proceeds. Keep \"after app store fees\"; do not imply a partnership with UNICEF."
-  }
+  },
+  "myGlasses": "My glasses",
+  "addGlass": "Add glass",
+  "addGlassTitle": "Add a glass",
+  "measureWithCamera": "Measure with camera",
+  "measureWithCameraSub": "Photo with a bank card as a ruler",
+  "enterSize": "Enter size",
+  "enterSizeSub": "If you know how much fits in",
+  "glassName": "Name",
+  "glassNameHint": "e.g. Favourite glass",
+  "defaultGlassName": "My glass",
+  "saveGlass": "Save glass",
+  "deleteGlass": "Delete {name}",
+  "@deleteGlass": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "measureTitle": "Measure a glass",
+  "measureIntro": "Stand a bank card upright right next to the glass, at the same distance from the camera. Take the photo straight from the side, with the phone at the height of the glass.",
+  "measureCardNote": "Any card in bank card size works (85.6 × 54 mm).",
+  "photoStaysOnPhone": "The photo stays on your phone and is not saved.",
+  "takePhoto": "Take photo",
+  "choosePhoto": "Choose photo",
+  "stepCard": "Mark the card",
+  "stepCardHint": "Drag both dots to the ends of the card's long side.",
+  "stepGlass": "Mark the glass",
+  "stepGlassHint": "Move the four dots to the inside of the glass: the rim at the top, the base at the bottom.",
+  "next": "Next",
+  "measureResultTitle": "Your glass holds about",
+  "measureAccuracy": "An estimate, about ±15 %. Adjust it if you know better.",
+  "retake": "New photo",
+  "photoFailed": "The photo couldn't be loaded. Please try another one.",
+  "decreaseSize": "10 ml less",
+  "increaseSize": "10 ml more"
 }

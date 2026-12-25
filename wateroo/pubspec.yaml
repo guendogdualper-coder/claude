@@ -43,6 +43,7 @@ dependencies:
   flutter_timezone: ^5.1.1
   intl: any
   url_launcher: ^6.3.3
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -76,7 +77,5 @@ flutter:
           weight: 500
         - asset: assets/fonts/Inter-600.ttf
           weight: 600
-    - family: SpaceGrotesk
-      fonts:
-        - asset: assets/fonts/SpaceGrotesk-700.ttf
+        - asset: assets/fonts/Inter-700.ttf
           weight: 700

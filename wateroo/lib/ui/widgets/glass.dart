@@ -10,8 +10,8 @@ class GlassView extends StatelessWidget {
     super.key,
     required this.fill,
     this.size = 190,
-    this.outline = Colors.white,
-    this.water = WColors.splash,
+    this.outline = WColors.label,
+    this.water = WColors.water,
     this.sparkle = false,
     this.semanticLabel,
   });

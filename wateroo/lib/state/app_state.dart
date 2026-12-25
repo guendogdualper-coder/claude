@@ -48,6 +48,24 @@ class DrinkResult {
       goalJustReached || levelUpTo != null || newBadges.isNotEmpty;
 }
 
+/// A glass the user saved with its size, e.g. "Favourite glass, 330 ml".
+class SavedGlass {
+  const SavedGlass({required this.id, required this.name, required this.ml});
+
+  final String id;
+  final String name;
+  final int ml;
+
+  Map<String, Object> toJson() => {'id': id, 'name': name, 'ml': ml};
+
+  static SavedGlass? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'], name = j['name'], ml = j['ml'];
+    if (id is! String || name is! String || ml is! int) return null;
+    return SavedGlass(id: id, name: name, ml: ml.clamp(50, 3000));
+  }
+}
+
 class _UndoEntry {
   _UndoEntry(this.day, this.ml, this.xp, this.goalJustReached);
   final String day;
@@ -77,6 +95,7 @@ class AppState extends ChangeNotifier {
   final Set<String> _goalDays = {};
   int _totalXp = 0;
   final Map<String, String> _badges = {}; // badge id -> day key
+  final List<SavedGlass> _glasses = [];
   _UndoEntry? _lastDrink;
   late String _shownDay;
 
@@ -104,6 +123,12 @@ class AppState extends ChangeNotifier {
   Map<String, String> get unlockedBadges => Map.unmodifiable(_badges);
 
   /// Daily notes unlocked so far: one per day the glass was filled.
+  /// The user's saved glasses, newest last.
+  List<SavedGlass> get glasses => List.unmodifiable(_glasses);
+
+  /// At most this many saved glasses (they show as buttons on Today).
+  static const maxGlasses = 8;
+
   int get notesUnlocked =>
       _goalDays.length < noteCount ? _goalDays.length : noteCount;
 
@@ -142,6 +167,25 @@ class AppState extends ChangeNotifier {
     final result = _checkGoal(now, drankMl: 0, drinkXp: 0);
     await _commit();
     return result.goalJustReached ? result : null;
+  }
+
+  Future<void> addGlass(String name, int ml) async {
+    if (_glasses.length >= maxGlasses) _glasses.removeAt(0);
+    // Unique even when two glasses are added in the same instant.
+    var n = 0;
+    String id() => '${now.microsecondsSinceEpoch}-$n';
+    while (_glasses.any((g) => g.id == id())) {
+      n++;
+    }
+    _glasses.add(
+      SavedGlass(id: id(), name: name.trim(), ml: ml.clamp(50, 3000)),
+    );
+    await _commit();
+  }
+
+  Future<void> removeGlass(String id) async {
+    _glasses.removeWhere((g) => g.id == id);
+    await _commit();
   }
 
   Future<void> setReminders(ReminderSettings settings) async {
@@ -228,6 +272,7 @@ class AppState extends ChangeNotifier {
     _goalDays.clear();
     _totalXp = 0;
     _badges.clear();
+    _glasses.clear();
     _lastDrink = null;
     await _prefs.remove(_storageKey);
     try {
@@ -282,6 +327,9 @@ class AppState extends ChangeNotifier {
           (k, v) => MapEntry(k as String, v as String),
         ),
       );
+      _glasses.addAll(
+        (j['glasses'] as List? ?? const []).map(SavedGlass.fromJson).nonNulls,
+      );
     } catch (e) {
       debugPrint('Wateroo: could not read saved state ($e). Starting fresh.');
     }
@@ -300,6 +348,7 @@ class AppState extends ChangeNotifier {
         'goalDays': _goalDays.toList()..sort(),
         'totalXp': _totalXp,
         'badges': _badges,
+        'glasses': [for (final g in _glasses) g.toJson()],
       }),
     );
     // Planning notifications can take a moment; the UI doesn't wait for it.

@@ -5,9 +5,10 @@ import '../../config.dart';
 import '../app_scope.dart';
 import '../texts.dart';
 import '../theme.dart';
+import 'glasses.dart';
 import 'today_screen.dart' show editGoal;
 
-/// Name, goal, legal links and "delete all data".
+/// Name, goal, glasses, legal links and "delete all data" – a grouped list.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -15,108 +16,139 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.stateOf(context);
     final l = context.l;
+    Widget chevron() =>
+        const Icon(Icons.chevron_right_rounded, color: WColors.tertiary);
+    Widget value(String v) =>
+        Text(v, style: body(17, color: WColors.secondary));
+
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: WColors.mist,
-        surfaceTintColor: WColors.mist,
-        title: Text(l.settingsTitle, style: display(22)),
-      ),
+      appBar: AppBar(title: Text(l.settingsTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
-            _Section(
+            Group(
               children: [
                 ListTile(
-                  title: Text(l.yourName, style: body(16, weight: 600)),
-                  subtitle: Text(
-                    state.name.isEmpty ? l.nameNotSet : state.name,
-                    style: body(14, color: WColors.textSubtle),
+                  title: Text(l.yourName, style: body(17)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      value(state.name.isEmpty ? l.nameNotSet : state.name),
+                      chevron(),
+                    ],
                   ),
-                  trailing: const Icon(Icons.edit_outlined),
                   onTap: () => _editName(context),
                 ),
                 ListTile(
-                  title: Text(l.dailyGoal, style: body(16, weight: 600)),
-                  subtitle: Text(
-                    '${context.ml(state.goalMl)} ml',
-                    style: body(14, color: WColors.textSubtle),
+                  title: Text(l.dailyGoal, style: body(17)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      value('${context.ml(state.goalMl)} ml'),
+                      chevron(),
+                    ],
                   ),
-                  trailing: const Icon(Icons.edit_outlined),
                   onTap: () => editGoal(context),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            _Section(
+            GroupHeader(l.myGlasses),
+            Group(
+              children: [
+                for (final g in state.glasses)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.local_drink_outlined,
+                      color: WColors.accent,
+                    ),
+                    title: Text(g.name, style: body(17)),
+                    subtitle: Text(
+                      '${context.ml(g.ml)} ml',
+                      style: body(14, color: WColors.secondary),
+                    ),
+                    trailing: IconButton(
+                      tooltip: l.deleteGlass(g.name),
+                      onPressed: () => state.removeGlass(g.id),
+                      icon: const Icon(
+                        Icons.remove_circle_outline_rounded,
+                        color: WColors.danger,
+                      ),
+                    ),
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.add_rounded, color: WColors.accent),
+                  title: Text(
+                    l.addGlass,
+                    style: body(17, color: WColors.accent),
+                  ),
+                  onTap: () => showAddGlass(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Group(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: Text(l.privacyPolicy, style: body(16, weight: 600)),
-                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  title: Text(l.privacyPolicy, style: body(17)),
+                  trailing: const Icon(
+                    Icons.open_in_new_rounded,
+                    size: 18,
+                    color: WColors.tertiary,
+                  ),
                   onTap: () => _open(context, privacyUrl),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.info_outline_rounded),
-                  title: Text(l.imprint, style: body(16, weight: 600)),
-                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  title: Text(l.imprint, style: body(17)),
+                  trailing: const Icon(
+                    Icons.open_in_new_rounded,
+                    size: 18,
+                    color: WColors.tertiary,
+                  ),
                   onTap: () => _open(context, imprintUrl),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             // Plain text on purpose: no in-app donation button or link
             // (App Store guideline 3.2.2, Google Play payments policy).
-            Container(
+            CardBox(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF4F6),
-                borderRadius: BorderRadius.circular(18),
-              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(
                     Icons.favorite_rounded,
-                    color: Color(0xFFE0446A),
+                    color: WColors.heart,
                     size: 22,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      l.donationNote,
-                      style: body(14, weight: 500, height: 1.4),
-                    ),
+                    child: Text(l.donationNote, style: body(15, height: 1.4)),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            Text(l.dataNote, style: body(14, color: WColors.textMuted)),
-            const SizedBox(height: 8),
-            Text(
-              l.medicalDisclaimer,
-              style: body(14, color: WColors.textMuted),
-            ),
+            GroupFooter(l.dataNote),
+            GroupFooter(l.medicalDisclaimer),
             const SizedBox(height: 24),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFB3261E),
-                side: const BorderSide(color: Color(0xFFE6B8B5)),
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+            Group(
+              children: [
+                ListTile(
+                  title: Text(
+                    l.deleteAllData,
+                    textAlign: TextAlign.center,
+                    style: body(17, color: WColors.danger),
+                  ),
+                  onTap: () => _confirmDelete(context),
                 ),
-              ),
-              onPressed: () => _confirmDelete(context),
-              icon: const Icon(Icons.delete_outline_rounded),
-              label: Text(l.deleteAllData, style: body(15, weight: 600)),
+              ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             Center(
               child: Text(
                 l.version(appVersion),
-                style: body(13, color: WColors.textSubtle),
+                style: body(13, color: WColors.secondary),
               ),
             ),
           ],
@@ -158,10 +190,8 @@ class SettingsScreen extends StatelessWidget {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFB3261E),
-            ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: WColors.danger),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(l.delete),
           ),
@@ -211,25 +241,11 @@ class _NameDialogState extends State<_NameDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l.cancel),
         ),
-        FilledButton(
+        TextButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
           child: Text(l.save),
         ),
       ],
     );
   }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-    child: Column(children: children),
-  );
 }

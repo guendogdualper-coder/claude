@@ -26,6 +26,9 @@ All proceeds from Wateroo (after app store fees) are donated to UNICEF to help c
 FILL YOUR GLASS
 Tap +150, +250 or +500 ml whenever you drink. Your glass fills up live until you reach your daily goal.
 
+YOUR GLASSES, MEASURED
+Save the glasses you use every day and log them with one tap. Don't know how much fits in? Take a photo with a bank card next to the glass, mark both and Wateroo works out the volume – right on your phone. The photo is not saved.
+
 REMINDERS THAT FIT YOUR DAY
 Get a gentle reminder every hour or every 15 to 120 minutes – only during the hours you choose. Once your glass is full, Wateroo can pause the reminders for the rest of the day.
 

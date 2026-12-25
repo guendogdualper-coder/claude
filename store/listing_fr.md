@@ -26,6 +26,9 @@ Tous les revenus de Wateroo (après les frais de la boutique d’applications) s
 REMPLIS TON VERRE
 Appuie sur +150, +250 ou +500 ml chaque fois que tu bois. Ton verre se remplit en direct jusqu’à ce que tu atteignes ton objectif du jour.
 
+TES VERRES, MESURÉS
+Enregistre les verres que tu utilises chaque jour et ajoute-les d'un geste. Tu ne sais pas combien ils contiennent ? Prends une photo avec une carte bancaire à côté du verre, marque les deux et Wateroo calcule le volume directement sur ton téléphone. La photo n'est pas enregistrée.
+
 DES RAPPELS ADAPTÉS À TA JOURNÉE
 Reçois un petit rappel tout doux toutes les heures ou toutes les 15 à 120 minutes – uniquement pendant les heures que tu choisis. Une fois ton verre plein, Wateroo peut mettre les rappels en pause jusqu’au lendemain.
 

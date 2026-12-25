@@ -26,6 +26,9 @@ Alle Erlöse aus Wateroo (nach Abzug der App-Store-Gebühren) spenden wir an UNI
 FÜLL DEIN GLAS
 Tippe auf +150, +250 oder +500 ml, wann immer du etwas trinkst. Dein Glas füllt sich live, bis du dein Tagesziel erreichst.
 
+DEINE GLÄSER, AUSGEMESSEN
+Speichere die Gläser, die du jeden Tag benutzt, und trag sie mit einem Tipp ein. Du weißt nicht, wie viel reinpasst? Fotografiere das Glas mit einer Bankkarte daneben, markiere beides – Wateroo berechnet das Volumen direkt auf deinem Handy. Das Foto wird nicht gespeichert.
+
 ERINNERUNGEN, DIE ZU DEINEM TAG PASSEN
 Lass dich sanft erinnern – stündlich oder alle 15 bis 120 Minuten, nur in den Stunden, die du auswählst. Sobald dein Glas voll ist, kann Wateroo die Erinnerungen für den Rest des Tages pausieren.
 

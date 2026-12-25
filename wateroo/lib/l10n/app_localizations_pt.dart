@@ -601,4 +601,98 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get donationNote =>
       'Toda a receita do Wateroo (após as taxas da loja de apps) é doada ao UNICEF para ajudar as crianças de Gaza.';
+
+  @override
+  String get myGlasses => 'Meus copos';
+
+  @override
+  String get addGlass => 'Adicionar copo';
+
+  @override
+  String get addGlassTitle => 'Novo copo';
+
+  @override
+  String get measureWithCamera => 'Medir com a câmera';
+
+  @override
+  String get measureWithCameraSub => 'Foto com um cartão bancário como régua';
+
+  @override
+  String get enterSize => 'Informar tamanho';
+
+  @override
+  String get enterSizeSub => 'Se você sabe quanto cabe';
+
+  @override
+  String get glassName => 'Nome';
+
+  @override
+  String get glassNameHint => 'ex.: Copo favorito';
+
+  @override
+  String get defaultGlassName => 'Meu copo';
+
+  @override
+  String get saveGlass => 'Salvar copo';
+
+  @override
+  String deleteGlass(String name) {
+    return 'Apagar $name';
+  }
+
+  @override
+  String get measureTitle => 'Medir um copo';
+
+  @override
+  String get measureIntro =>
+      'Coloque um cartão bancário em pé bem ao lado do copo, à mesma distância da câmera. Tire a foto reta, de lado, com o celular na altura do copo.';
+
+  @override
+  String get measureCardNote =>
+      'Serve qualquer cartão do tamanho de um cartão bancário (85,6 × 54 mm).';
+
+  @override
+  String get photoStaysOnPhone => 'A foto fica no seu celular e não é salva.';
+
+  @override
+  String get takePhoto => 'Tirar foto';
+
+  @override
+  String get choosePhoto => 'Escolher foto';
+
+  @override
+  String get stepCard => 'Marque o cartão';
+
+  @override
+  String get stepCardHint =>
+      'Arraste os dois pontos até as pontas do lado maior do cartão.';
+
+  @override
+  String get stepGlass => 'Marque o copo';
+
+  @override
+  String get stepGlassHint =>
+      'Mova os quatro pontos para a parte de dentro do copo: a borda em cima, o fundo embaixo.';
+
+  @override
+  String get next => 'Próximo';
+
+  @override
+  String get measureResultTitle => 'No seu copo cabem cerca de';
+
+  @override
+  String get measureAccuracy =>
+      'É uma estimativa, cerca de ±15%. Ajuste se você souber o valor exato.';
+
+  @override
+  String get retake => 'Nova foto';
+
+  @override
+  String get photoFailed => 'Não foi possível carregar a foto. Tente outra.';
+
+  @override
+  String get decreaseSize => '10 ml a menos';
+
+  @override
+  String get increaseSize => '10 ml a mais';
 }

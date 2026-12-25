@@ -26,6 +26,9 @@ Toda a receita do Wateroo (após as taxas da loja de apps) é doada ao UNICEF pa
 ENCHA SEU COPO
 Toque em +150, +250 ou +500 ml sempre que beber. Seu copo enche ao vivo até você bater sua meta diária.
 
+SEUS COPOS, MEDIDOS
+Salve os copos que você usa todo dia e registre com um toque. Não sabe quanto cabe? Tire uma foto com um cartão bancário ao lado do copo, marque os dois e o Wateroo calcula o volume no seu celular. A foto não é salva.
+
 LEMBRETES QUE COMBINAM COM SEU DIA
 Receba um lembrete gentil a cada hora ou a cada 15 a 120 minutos – só nos horários que você escolher. Quando seu copo estiver cheio, o Wateroo pode pausar os lembretes pelo resto do dia.
 

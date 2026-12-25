@@ -611,4 +611,101 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get donationNote =>
       'Tous les revenus de Wateroo (après les frais de la boutique d’applications) sont reversés à l’UNICEF pour aider les enfants de Gaza.';
+
+  @override
+  String get myGlasses => 'Mes verres';
+
+  @override
+  String get addGlass => 'Ajouter un verre';
+
+  @override
+  String get addGlassTitle => 'Nouveau verre';
+
+  @override
+  String get measureWithCamera => 'Mesurer avec l’appareil photo';
+
+  @override
+  String get measureWithCameraSub =>
+      'Photo avec une carte bancaire comme règle';
+
+  @override
+  String get enterSize => 'Saisir la contenance';
+
+  @override
+  String get enterSizeSub => 'Si tu sais combien il contient';
+
+  @override
+  String get glassName => 'Nom';
+
+  @override
+  String get glassNameHint => 'p. ex. Verre préféré';
+
+  @override
+  String get defaultGlassName => 'Mon verre';
+
+  @override
+  String get saveGlass => 'Enregistrer le verre';
+
+  @override
+  String deleteGlass(String name) {
+    return 'Supprimer $name';
+  }
+
+  @override
+  String get measureTitle => 'Mesurer un verre';
+
+  @override
+  String get measureIntro =>
+      'Pose une carte bancaire debout juste à côté du verre, à la même distance de l’appareil photo. Prends la photo bien de profil, avec le téléphone à hauteur du verre.';
+
+  @override
+  String get measureCardNote =>
+      'N’importe quelle carte au format carte bancaire convient (85,6 × 54 mm).';
+
+  @override
+  String get photoStaysOnPhone =>
+      'La photo reste sur ton téléphone et n’est pas enregistrée.';
+
+  @override
+  String get takePhoto => 'Prendre une photo';
+
+  @override
+  String get choosePhoto => 'Choisir une photo';
+
+  @override
+  String get stepCard => 'Repère la carte';
+
+  @override
+  String get stepCardHint =>
+      'Fais glisser les deux points aux extrémités du grand côté de la carte.';
+
+  @override
+  String get stepGlass => 'Repère le verre';
+
+  @override
+  String get stepGlassHint =>
+      'Place les quatre points à l’intérieur du verre : le bord en haut, le fond en bas.';
+
+  @override
+  String get next => 'Suivant';
+
+  @override
+  String get measureResultTitle => 'Ton verre contient environ';
+
+  @override
+  String get measureAccuracy =>
+      'Une estimation, à ±15 % près. Corrige-la si tu connais la valeur exacte.';
+
+  @override
+  String get retake => 'Nouvelle photo';
+
+  @override
+  String get photoFailed =>
+      'Impossible de charger la photo. Essaie avec une autre.';
+
+  @override
+  String get decreaseSize => '10 ml de moins';
+
+  @override
+  String get increaseSize => '10 ml de plus';
 }

@@ -603,4 +603,98 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get donationNote =>
       'Wateroo’nun tüm gelirleri (uygulama mağazası kesintilerinden sonra) Gazze’deki çocuklara yardım için UNICEF’e bağışlanır.';
+
+  @override
+  String get myGlasses => 'Bardaklarım';
+
+  @override
+  String get addGlass => 'Bardak ekle';
+
+  @override
+  String get addGlassTitle => 'Yeni bardak';
+
+  @override
+  String get measureWithCamera => 'Kamerayla ölç';
+
+  @override
+  String get measureWithCameraSub => 'Cetvel yerine banka kartıyla fotoğraf';
+
+  @override
+  String get enterSize => 'Hacmi gir';
+
+  @override
+  String get enterSizeSub => 'İçine ne kadar sığdığını biliyorsan';
+
+  @override
+  String get glassName => 'Ad';
+
+  @override
+  String get glassNameHint => 'ör. En sevdiğim bardak';
+
+  @override
+  String get defaultGlassName => 'Bardağım';
+
+  @override
+  String get saveGlass => 'Bardağı kaydet';
+
+  @override
+  String deleteGlass(String name) {
+    return 'Sil: $name';
+  }
+
+  @override
+  String get measureTitle => 'Bardak ölç';
+
+  @override
+  String get measureIntro =>
+      'Bir banka kartını bardağın hemen yanına dik koy; kameraya bardakla aynı uzaklıkta olsun. Fotoğrafı tam yandan çek, telefon bardağın hizasında olsun.';
+
+  @override
+  String get measureCardNote =>
+      'Banka kartı boyutundaki her kart olur (85,6 × 54 mm).';
+
+  @override
+  String get photoStaysOnPhone => 'Fotoğraf telefonunda kalır ve kaydedilmez.';
+
+  @override
+  String get takePhoto => 'Fotoğraf çek';
+
+  @override
+  String get choosePhoto => 'Fotoğraf seç';
+
+  @override
+  String get stepCard => 'Kartı işaretle';
+
+  @override
+  String get stepCardHint =>
+      'İki noktayı kartın uzun kenarının iki ucuna sürükle.';
+
+  @override
+  String get stepGlass => 'Bardağı işaretle';
+
+  @override
+  String get stepGlassHint =>
+      'Dört noktayı bardağın iç kenarlarına taşı: üsttekileri ağzına, alttakileri dibine.';
+
+  @override
+  String get next => 'İleri';
+
+  @override
+  String get measureResultTitle => 'Bardağının hacmi yaklaşık';
+
+  @override
+  String get measureAccuracy =>
+      'Bu bir tahmin, yaklaşık ±%15. Doğrusunu biliyorsan düzelt.';
+
+  @override
+  String get retake => 'Yeni fotoğraf';
+
+  @override
+  String get photoFailed => 'Fotoğraf yüklenemedi. Lütfen başka bir tane dene.';
+
+  @override
+  String get decreaseSize => '10 ml azalt';
+
+  @override
+  String get increaseSize => '10 ml artır';
 }

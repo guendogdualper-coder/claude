@@ -16,6 +16,10 @@
 		<string>pt</string>
 		<string>tr</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Wateroo uses the camera to measure how much fits in your glass. The photo stays on your phone and is not saved.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Wateroo uses a photo you pick to measure how much fits in your glass. The photo stays on your phone and is not saved.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>

@@ -601,4 +601,100 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get donationNote =>
       'All proceeds from Wateroo (after app store fees) are donated to UNICEF to help children in Gaza.';
+
+  @override
+  String get myGlasses => 'My glasses';
+
+  @override
+  String get addGlass => 'Add glass';
+
+  @override
+  String get addGlassTitle => 'Add a glass';
+
+  @override
+  String get measureWithCamera => 'Measure with camera';
+
+  @override
+  String get measureWithCameraSub => 'Photo with a bank card as a ruler';
+
+  @override
+  String get enterSize => 'Enter size';
+
+  @override
+  String get enterSizeSub => 'If you know how much fits in';
+
+  @override
+  String get glassName => 'Name';
+
+  @override
+  String get glassNameHint => 'e.g. Favourite glass';
+
+  @override
+  String get defaultGlassName => 'My glass';
+
+  @override
+  String get saveGlass => 'Save glass';
+
+  @override
+  String deleteGlass(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String get measureTitle => 'Measure a glass';
+
+  @override
+  String get measureIntro =>
+      'Stand a bank card upright right next to the glass, at the same distance from the camera. Take the photo straight from the side, with the phone at the height of the glass.';
+
+  @override
+  String get measureCardNote =>
+      'Any card in bank card size works (85.6 × 54 mm).';
+
+  @override
+  String get photoStaysOnPhone =>
+      'The photo stays on your phone and is not saved.';
+
+  @override
+  String get takePhoto => 'Take photo';
+
+  @override
+  String get choosePhoto => 'Choose photo';
+
+  @override
+  String get stepCard => 'Mark the card';
+
+  @override
+  String get stepCardHint =>
+      'Drag both dots to the ends of the card\'s long side.';
+
+  @override
+  String get stepGlass => 'Mark the glass';
+
+  @override
+  String get stepGlassHint =>
+      'Move the four dots to the inside of the glass: the rim at the top, the base at the bottom.';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get measureResultTitle => 'Your glass holds about';
+
+  @override
+  String get measureAccuracy =>
+      'An estimate, about ±15 %. Adjust it if you know better.';
+
+  @override
+  String get retake => 'New photo';
+
+  @override
+  String get photoFailed =>
+      'The photo couldn\'t be loaded. Please try another one.';
+
+  @override
+  String get decreaseSize => '10 ml less';
+
+  @override
+  String get increaseSize => '10 ml more';
 }

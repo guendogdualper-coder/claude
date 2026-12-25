@@ -26,6 +26,9 @@ Tutti i ricavi di Wateroo (al netto delle commissioni dello store) vengono donat
 RIEMPI IL BICCHIERE
 Tocca +150, +250 o +500 ml ogni volta che bevi. Il bicchiere si riempie in tempo reale fino a raggiungere il tuo obiettivo giornaliero.
 
+I TUOI BICCHIERI, MISURATI
+Salva i bicchieri che usi ogni giorno e registrali con un tocco. Non sai quanto contengono? Scatta una foto con una carta bancaria accanto al bicchiere, segna entrambi e Wateroo calcola il volume direttamente sul telefono. La foto non viene salvata.
+
 PROMEMORIA SU MISURA PER TE
 Ricevi un promemoria gentile ogni ora oppure ogni 15–120 minuti – solo nelle ore che scegli tu. Quando il bicchiere è pieno, Wateroo può mettere in pausa i promemoria per il resto della giornata.
 

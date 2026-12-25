@@ -168,6 +168,9 @@ Die App sammelt nichts, deshalb sind die Antworten kurz.
 - *Erfassen Sie oder Drittanbieter Daten von dieser App?* → **Nein, wir erfassen keine Daten**
   → Ergebnis: „Keine Daten erfasst“
 - Tracking: **Nein**
+- Kamera/Fotos: Das Foto zum Glas-Messen wird nur auf dem Gerät ausgewertet und nicht
+  gespeichert oder gesendet. Laut Apple gilt das **nicht** als „Erfassen“ – Antwort bleibt
+  „Keine Daten erfasst“.
 - Datenschutz-URL: `https://guendogdualper-coder.github.io/wateroo/privacy.html`
 
 **Google – Datensicherheit (Data safety):**
@@ -178,19 +181,28 @@ Die App sammelt nichts, deshalb sind die Antworten kurz.
 - Berechtigungen: nur Benachrichtigungen und „nach Neustart Erinnerungen wiederherstellen“
   (`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`). Keine genauen Wecker, keine
   besonderen Erklärungen nötig.
+- Kamera/Fotos: Die App öffnet die System-Kamera bzw. die System-Fotoauswahl. Dafür ist
+  keine Kamera- oder Speicher-Berechtigung im Manifest nötig, und Fotos verlassen das
+  Gerät nicht → bei *Fotos und Videos* **nichts** ankreuzen.
 
 **Hinweis für die Apple-Prüfung** (Feld *Notizen für die Prüfung*):
 
 > Wateroo works fully offline and needs no account. To see all features: enter
 > a name (optional), pick a goal, allow notifications, then tap +500 ml a few
 > times to fill the glass and unlock a badge and a note.
+>
+> Camera: under "My glasses → Add glass → Measure with camera" the user takes
+> a photo of a glass with a bank card next to it as a size reference and marks
+> both on the photo; the app calculates the volume on the device. The photo is
+> not stored or sent anywhere. The feature is optional.
 
 ## 9. Vor dem Absenden noch prüfen
 
 - [ ] Homepage online
 - [ ] Name „Wateroo“ in Markenregistern geprüft (WIPO, EUIPO, DPMA)
 - [ ] App einmal auf einem echten iPhone und Android-Handy getestet,
-      besonders: kommen die Erinnerungen pünktlich?
+      besonders: kommen die Erinnerungen pünktlich? Und: ein echtes Glas mit
+      Bankkarte ausmessen und mit einem Messbecher vergleichen.
 - [ ] Übersetzungen kurz von Muttersprachlern gegenlesen lassen (sie sind
       sorgfältig, aber maschinell erstellt)
 - [ ] `version:` in `pubspec.yaml` und `appVersion` in `lib/config.dart` gleich (1.0.0)

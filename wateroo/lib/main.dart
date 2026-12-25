@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +32,7 @@ class WaterooApp extends StatefulWidget {
     required this.state,
     required this.requestPermission,
     this.locale,
+    this.photoPicker,
   });
 
   final AppState state;
@@ -38,6 +40,9 @@ class WaterooApp extends StatefulWidget {
 
   /// Forces a language (tests, screenshots). Normally the phone's language.
   final Locale? locale;
+
+  /// Replaces the camera / photo library (tests, screenshots).
+  final Future<Uint8List?> Function({required bool camera})? photoPicker;
 
   @override
   State<WaterooApp> createState() => _WaterooAppState();
@@ -87,6 +92,7 @@ class _WaterooAppState extends State<WaterooApp> with WidgetsBindingObserver {
     return AppScope(
       state: widget.state,
       requestPermission: widget.requestPermission,
+      photoPicker: widget.photoPicker,
       child: MaterialApp(
         onGenerateTitle: (_) => 'Wateroo',
         debugShowCheckedModeBanner: false,

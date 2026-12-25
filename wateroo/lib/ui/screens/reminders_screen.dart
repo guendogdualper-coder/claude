@@ -17,148 +17,159 @@ class RemindersScreen extends StatelessWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
-          Text(l.remindersTitle, style: display(32)),
+          PageTitle(title: l.remindersTitle),
           const SizedBox(height: 16),
-          _Card(
-            child: SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.remindMeToDrink, style: body(16, weight: 600)),
-              subtitle: Text(
-                s.enabled ? l.remindersPerDay(s.perDay) : l.remindersAreOff,
-                style: body(13, color: WColors.textSubtle),
-              ),
-              value: s.enabled,
-              onChanged: (on) async {
-                if (!on) return update(s.copyWith(enabled: false));
-                final messenger = ScaffoldMessenger.of(context);
-                final blocked = l.notificationsBlocked;
-                final allowed = await AppScope.permissionOf(context)();
-                if (allowed) {
-                  update(s.copyWith(enabled: true));
-                } else {
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        blocked,
-                        style: body(14, color: Colors.white),
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(l.howOften, style: body(15, weight: 600)),
-          const SizedBox(height: 10),
-          SegmentedButton<ReminderMode>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: ReminderMode.hourly,
-                label: Text(l.everyHour),
-              ),
-              ButtonSegment(
-                value: ReminderMode.custom,
-                label: Text(l.customInterval),
+          Group(
+            children: [
+              SwitchListTile.adaptive(
+                title: Text(l.remindMeToDrink, style: body(17)),
+                value: s.enabled,
+                activeTrackColor: WColors.switchOn,
+                onChanged: (on) async {
+                  if (!on) return update(s.copyWith(enabled: false));
+                  final messenger = ScaffoldMessenger.of(context);
+                  final blocked = l.notificationsBlocked;
+                  final allowed = await AppScope.permissionOf(context)();
+                  if (allowed) {
+                    update(s.copyWith(enabled: true));
+                  } else {
+                    messenger.showSnackBar(SnackBar(content: Text(blocked)));
+                  }
+                },
               ),
             ],
-            selected: {s.mode},
-            onSelectionChanged: (sel) => update(s.copyWith(mode: sel.first)),
           ),
-          if (s.mode == ReminderMode.custom) ...[
-            const SizedBox(height: 12),
-            Text(
-              l.everyMinutesLabel,
-              style: body(13, color: WColors.textSubtle),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final m in ReminderSettings.intervalChoices)
-                  ChoiceChip(
-                    label: Text(l.minutesShort(m)),
-                    labelStyle: body(15, weight: 600),
-                    selected: s.intervalMinutes == m,
-                    selectedColor: WColors.ice,
-                    onSelected: (_) => update(s.copyWith(intervalMinutes: m)),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 20),
-          Text(l.activeHours, style: body(15, weight: 600)),
-          const SizedBox(height: 10),
-          _Card(
-            child: Column(
-              children: [
-                _HourRow(
-                  label: l.fromLabel,
-                  hour: s.fromHour,
-                  minusTooltip: l.startEarlier,
-                  plusTooltip: l.startLater,
-                  onMinus: s.fromHour > 0
-                      ? () => update(s.copyWith(fromHour: s.fromHour - 1))
-                      : null,
-                  onPlus: s.fromHour < s.toHour - 1
-                      ? () => update(s.copyWith(fromHour: s.fromHour + 1))
-                      : null,
-                ),
-                const Divider(height: 1, color: WColors.line),
-                _HourRow(
-                  label: l.untilLabel,
-                  hour: s.toHour,
-                  minusTooltip: l.endEarlier,
-                  plusTooltip: l.endLater,
-                  onMinus: s.toHour > s.fromHour + 1
-                      ? () => update(s.copyWith(toHour: s.toHour - 1))
-                      : null,
-                  onPlus: s.toHour < 23
-                      ? () => update(s.copyWith(toHour: s.toHour + 1))
-                      : null,
-                ),
-              ],
-            ),
+          GroupFooter(
+            s.enabled ? l.remindersPerDay(s.perDay) : l.remindersAreOff,
           ),
-          const SizedBox(height: 20),
-          _Card(
-            child: SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.pauseWhenFull, style: body(16, weight: 600)),
-              subtitle: Text(
-                l.pauseWhenFullSub,
-                style: body(13, color: WColors.textSubtle),
+          GroupHeader(l.howOften),
+          Group(
+            children: [
+              _ChoiceRow(
+                label: l.everyHour,
+                selected: s.mode == ReminderMode.hourly,
+                onTap: () => update(s.copyWith(mode: ReminderMode.hourly)),
               ),
-              value: s.pauseWhenFull,
-              onChanged: (v) => update(s.copyWith(pauseWhenFull: v)),
-            ),
+              _ChoiceRow(
+                label: l.customInterval,
+                selected: s.mode == ReminderMode.custom,
+                onTap: () => update(s.copyWith(mode: ReminderMode.custom)),
+              ),
+              if (s.mode == ReminderMode.custom)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.everyMinutesLabel,
+                        style: body(13, color: WColors.secondary),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final m in ReminderSettings.intervalChoices)
+                            ChoiceChip(
+                              label: Text(l.minutesShort(m)),
+                              labelStyle: body(
+                                15,
+                                weight: 500,
+                                color: s.intervalMinutes == m
+                                    ? Colors.white
+                                    : WColors.label,
+                              ),
+                              selected: s.intervalMinutes == m,
+                              showCheckmark: false,
+                              selectedColor: WColors.accent,
+                              backgroundColor: WColors.fill,
+                              side: BorderSide.none,
+                              shape: const StadiumBorder(),
+                              onSelected: (_) =>
+                                  update(s.copyWith(intervalMinutes: m)),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
+          GroupHeader(l.activeHours),
+          Group(
+            children: [
+              _HourRow(
+                label: l.fromLabel,
+                hour: s.fromHour,
+                minusTooltip: l.startEarlier,
+                plusTooltip: l.startLater,
+                onMinus: s.fromHour > 0
+                    ? () => update(s.copyWith(fromHour: s.fromHour - 1))
+                    : null,
+                onPlus: s.fromHour < s.toHour - 1
+                    ? () => update(s.copyWith(fromHour: s.fromHour + 1))
+                    : null,
+              ),
+              _HourRow(
+                label: l.untilLabel,
+                hour: s.toHour,
+                minusTooltip: l.endEarlier,
+                plusTooltip: l.endLater,
+                onMinus: s.toHour > s.fromHour + 1
+                    ? () => update(s.copyWith(toHour: s.toHour - 1))
+                    : null,
+                onPlus: s.toHour < 23
+                    ? () => update(s.copyWith(toHour: s.toHour + 1))
+                    : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Group(
+            children: [
+              SwitchListTile.adaptive(
+                title: Text(l.pauseWhenFull, style: body(17)),
+                value: s.pauseWhenFull,
+                activeTrackColor: WColors.switchOn,
+                onChanged: (v) => update(s.copyWith(pauseWhenFull: v)),
+              ),
+            ],
+          ),
+          GroupFooter(l.pauseWhenFullSub),
         ],
       ),
     );
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
+/// A list row with a checkmark when selected (iOS-style single choice).
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final Widget child;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    // A Material (not a decorated box) so switch tiles can show ink.
-    color: Colors.white,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      child: ListTile(
+        title: Text(label, style: body(17)),
+        trailing: selected
+            ? const Icon(Icons.check_rounded, color: WColors.accent)
+            : null,
+        onTap: onTap,
+      ),
+    );
+  }
 }
 
 class _HourRow extends StatelessWidget {
@@ -180,29 +191,32 @@ class _HourRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 60,
+    Widget btn(IconData icon, String tip, VoidCallback? onTap) => IconButton(
+      tooltip: tip,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        backgroundColor: WColors.fill,
+        foregroundColor: WColors.label,
+        disabledBackgroundColor: WColors.ground,
+        minimumSize: const Size(40, 40),
+      ),
+      icon: Icon(icon, size: 20),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: body(15))),
-          IconButton.filledTonal(
-            tooltip: minusTooltip,
-            onPressed: onMinus,
-            icon: const Icon(Icons.remove),
-          ),
+          Expanded(child: Text(label, style: body(17))),
+          btn(Icons.remove_rounded, minusTooltip, onMinus),
           SizedBox(
             width: 92,
             child: Text(
               context.hour(hour),
               textAlign: TextAlign.center,
-              style: body(16, weight: 600),
+              style: body(17, weight: 500),
             ),
           ),
-          IconButton.filledTonal(
-            tooltip: plusTooltip,
-            onPressed: onPlus,
-            icon: const Icon(Icons.add),
-          ),
+          btn(Icons.add_rounded, plusTooltip, onPlus),
         ],
       ),
     );

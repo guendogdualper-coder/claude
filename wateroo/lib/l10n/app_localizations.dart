@@ -1067,6 +1067,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All proceeds from Wateroo (after app store fees) are donated to UNICEF to help children in Gaza.'**
   String get donationNote;
+
+  /// No description provided for @myGlasses.
+  ///
+  /// In en, this message translates to:
+  /// **'My glasses'**
+  String get myGlasses;
+
+  /// No description provided for @addGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Add glass'**
+  String get addGlass;
+
+  /// No description provided for @addGlassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a glass'**
+  String get addGlassTitle;
+
+  /// No description provided for @measureWithCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure with camera'**
+  String get measureWithCamera;
+
+  /// No description provided for @measureWithCameraSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo with a bank card as a ruler'**
+  String get measureWithCameraSub;
+
+  /// No description provided for @enterSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter size'**
+  String get enterSize;
+
+  /// No description provided for @enterSizeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'If you know how much fits in'**
+  String get enterSizeSub;
+
+  /// No description provided for @glassName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get glassName;
+
+  /// No description provided for @glassNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Favourite glass'**
+  String get glassNameHint;
+
+  /// No description provided for @defaultGlassName.
+  ///
+  /// In en, this message translates to:
+  /// **'My glass'**
+  String get defaultGlassName;
+
+  /// No description provided for @saveGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Save glass'**
+  String get saveGlass;
+
+  /// No description provided for @deleteGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String deleteGlass(String name);
+
+  /// No description provided for @measureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure a glass'**
+  String get measureTitle;
+
+  /// No description provided for @measureIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand a bank card upright right next to the glass, at the same distance from the camera. Take the photo straight from the side, with the phone at the height of the glass.'**
+  String get measureIntro;
+
+  /// No description provided for @measureCardNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Any card in bank card size works (85.6 × 54 mm).'**
+  String get measureCardNote;
+
+  /// No description provided for @photoStaysOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo stays on your phone and is not saved.'**
+  String get photoStaysOnPhone;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhoto;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get choosePhoto;
+
+  /// No description provided for @stepCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the card'**
+  String get stepCard;
+
+  /// No description provided for @stepCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag both dots to the ends of the card\'s long side.'**
+  String get stepCardHint;
+
+  /// No description provided for @stepGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the glass'**
+  String get stepGlass;
+
+  /// No description provided for @stepGlassHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the four dots to the inside of the glass: the rim at the top, the base at the bottom.'**
+  String get stepGlassHint;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @measureResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your glass holds about'**
+  String get measureResultTitle;
+
+  /// No description provided for @measureAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'An estimate, about ±15 %. Adjust it if you know better.'**
+  String get measureAccuracy;
+
+  /// No description provided for @retake.
+  ///
+  /// In en, this message translates to:
+  /// **'New photo'**
+  String get retake;
+
+  /// No description provided for @photoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo couldn\'t be loaded. Please try another one.'**
+  String get photoFailed;
+
+  /// No description provided for @decreaseSize.
+  ///
+  /// In en, this message translates to:
+  /// **'10 ml less'**
+  String get decreaseSize;
+
+  /// No description provided for @increaseSize.
+  ///
+  /// In en, this message translates to:
+  /// **'10 ml more'**
+  String get increaseSize;
 }
 
 class _AppLocalizationsDelegate

@@ -607,4 +607,100 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get donationNote =>
       'Tutti i ricavi di Wateroo (al netto delle commissioni dello store) vengono donati all’UNICEF per aiutare i bambini di Gaza.';
+
+  @override
+  String get myGlasses => 'I miei bicchieri';
+
+  @override
+  String get addGlass => 'Aggiungi bicchiere';
+
+  @override
+  String get addGlassTitle => 'Nuovo bicchiere';
+
+  @override
+  String get measureWithCamera => 'Misura con la fotocamera';
+
+  @override
+  String get measureWithCameraSub =>
+      'Foto con una carta bancaria come righello';
+
+  @override
+  String get enterSize => 'Inserisci capienza';
+
+  @override
+  String get enterSizeSub => 'Se sai quanto ci sta';
+
+  @override
+  String get glassName => 'Nome';
+
+  @override
+  String get glassNameHint => 'es. Bicchiere preferito';
+
+  @override
+  String get defaultGlassName => 'Il mio bicchiere';
+
+  @override
+  String get saveGlass => 'Salva bicchiere';
+
+  @override
+  String deleteGlass(String name) {
+    return 'Elimina $name';
+  }
+
+  @override
+  String get measureTitle => 'Misura un bicchiere';
+
+  @override
+  String get measureIntro =>
+      'Metti una carta bancaria in piedi proprio accanto al bicchiere, alla stessa distanza dalla fotocamera. Scatta la foto dritta di lato, con il telefono all’altezza del bicchiere.';
+
+  @override
+  String get measureCardNote =>
+      'Va bene qualsiasi carta in formato carta bancaria (85,6 × 54 mm).';
+
+  @override
+  String get photoStaysOnPhone =>
+      'La foto resta sul tuo telefono e non viene salvata.';
+
+  @override
+  String get takePhoto => 'Scatta foto';
+
+  @override
+  String get choosePhoto => 'Scegli foto';
+
+  @override
+  String get stepCard => 'Segna la carta';
+
+  @override
+  String get stepCardHint =>
+      'Trascina i due punti alle estremità del lato lungo della carta.';
+
+  @override
+  String get stepGlass => 'Segna il bicchiere';
+
+  @override
+  String get stepGlassHint =>
+      'Sposta i quattro punti all’interno del bicchiere: il bordo in alto, il fondo in basso.';
+
+  @override
+  String get next => 'Avanti';
+
+  @override
+  String get measureResultTitle => 'Il tuo bicchiere contiene circa';
+
+  @override
+  String get measureAccuracy =>
+      'È una stima, circa ±15%. Correggila se conosci il valore esatto.';
+
+  @override
+  String get retake => 'Nuova foto';
+
+  @override
+  String get photoFailed => 'Impossibile caricare la foto. Provane un’altra.';
+
+  @override
+  String get decreaseSize => '10 ml in meno';
+
+  @override
+  String get increaseSize => '10 ml in più';
 }

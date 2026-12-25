@@ -8,13 +8,18 @@ const path = require('path');
 const [appUrl, outDir] = process.argv.slice(2);
 const langs = ['en', 'de', 'es', 'fr', 'it', 'pt', 'tr'];
 const names = { en: 'Alex', de: 'Lena', es: 'Lucía', fr: 'Camille', it: 'Giulia', pt: 'Ana', tr: 'Elif' };
+const glassNames = {
+  en: ['Favourite glass', 'Bottle'], de: ['Lieblingsglas', 'Flasche'], es: ['Vaso favorito', 'Botella'],
+  fr: ['Verre préféré', 'Bouteille'], it: ['Bicchiere preferito', 'Bottiglia'], pt: ['Copo favorito', 'Garrafa'],
+  tr: ['Sevdiğim bardak', 'Şişe'],
+};
 const devices = {
   ios: { width: 440, height: 956, scale: 3 }, // 1320 × 2868 (6.9")
   android: { width: 360, height: 640, scale: 3 }, // 1080 × 1920
 };
 
 const key = (d) => d.toISOString().slice(0, 10);
-function progress(name) {
+function progress(name, lang) {
   const now = new Date();
   const day = (n) => key(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n, 12));
   const past = [5, 4, 3, 2, 1].map(day);
@@ -27,6 +32,10 @@ function progress(name) {
     goalDays: past,
     totalXp: 1080,
     badges: { first_glass: past[0], glass_full: past[0], early_bird: past[1], streak_3: past[2] },
+    glasses: [
+      { id: 'a', name: glassNames[lang][0], ml: 330 },
+      { id: 'b', name: glassNames[lang][1], ml: 500 },
+    ],
   };
 }
 
@@ -42,7 +51,7 @@ function progress(name) {
         deviceScaleFactor: dev.scale,
         locale: lang,
       });
-      const state = progress(names[lang]);
+      const state = progress(names[lang], lang);
       await context.addInitScript((json) => {
         // shared_preferences on the web stores each value JSON-encoded;
         // the app's own value is itself a JSON string, hence twice.
@@ -72,6 +81,14 @@ function progress(name) {
       await shot('3-rewards.png');
       await tab(arb.tabReminders);
       await shot('4-reminders.png');
+      await tab(arb.tabToday);
+      await page.waitForTimeout(500);
+      await page.getByRole('button', { name: arb.settingsTitle }).first().click();
+      await page.waitForTimeout(800);
+      await page.getByRole('button', { name: arb.addGlass }).first().click();
+      await page.waitForTimeout(800);
+      await page.getByRole('button', { name: arb.measureWithCamera }).first().click();
+      await shot('5-measure.png');
       await context.close();
       console.log(platform, lang, 'done');
     }

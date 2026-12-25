@@ -71,7 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         if (!didPop && _step > 0) _go(_step - 1);
       },
       child: Scaffold(
-        backgroundColor: dark ? WColors.deepWater : WColors.mist,
+        backgroundColor: WColors.ground,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -137,8 +137,8 @@ class _ProgressHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on = dark ? WColors.splash : WColors.actionBlue;
-    final off = dark ? const Color(0xFF2C4C6E) : WColors.line;
+    final on = WColors.accent;
+    final off = WColors.separator;
     return SizedBox(
       height: 44,
       child: Row(
@@ -147,7 +147,7 @@ class _ProgressHeader extends StatelessWidget {
             IconButton.filledTonal(
               tooltip: context.l.back,
               onPressed: onBack,
-              style: IconButton.styleFrom(backgroundColor: Colors.white),
+              style: IconButton.styleFrom(backgroundColor: WColors.card),
               icon: const Icon(Icons.chevron_left_rounded),
             ),
             const SizedBox(width: 12),
@@ -189,7 +189,7 @@ class _Welcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    const muted = Color(0xFFC8DFEE);
+    const muted = WColors.secondary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -206,10 +206,7 @@ class _Welcome extends StatelessWidget {
                       child: GlassView(fill: 0.6, size: 200, sparkle: true),
                     ),
                     const SizedBox(height: 24),
-                    Text(
-                      l.welcomeTitle,
-                      style: display(40, color: Colors.white, height: 1.05),
-                    ),
+                    Text(l.welcomeTitle, style: display(40, height: 1.05)),
                     const SizedBox(height: 12),
                     Text(
                       l.welcomeBody,
@@ -221,13 +218,13 @@ class _Welcome extends StatelessWidget {
                         const Icon(
                           Icons.favorite_rounded,
                           size: 18,
-                          color: Color(0xFFFF8FA8),
+                          color: WColors.heart,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             l.donationShort,
-                            style: body(15, weight: 600, color: Colors.white),
+                            style: body(15, weight: 600),
                           ),
                         ),
                       ],
@@ -235,7 +232,7 @@ class _Welcome extends StatelessWidget {
                     const SizedBox(height: 20),
                     Text(
                       l.nameLabel,
-                      style: body(14, weight: 600, color: Colors.white),
+                      style: body(14, weight: 600, color: WColors.secondary),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -243,12 +240,12 @@ class _Welcome extends StatelessWidget {
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.done,
                       maxLength: 30,
-                      style: body(17, color: WColors.deepWater),
+                      style: body(17),
                       decoration: InputDecoration(
                         hintText: l.nameHint,
-                        hintStyle: body(17, color: WColors.textSubtle),
+                        hintStyle: body(17, color: WColors.secondary),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: WColors.card,
                         counterText: '',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -264,12 +261,7 @@ class _Welcome extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        PrimaryButton(
-          label: l.getStarted,
-          background: WColors.splash,
-          foreground: WColors.deepWater,
-          onPressed: onNext,
-        ),
+        PrimaryButton(label: l.getStarted, onPressed: onNext),
       ],
     );
   }
@@ -303,7 +295,7 @@ class _GoalStep extends StatelessWidget {
             children: [
               Text(l.goalQuestion, style: display(30, height: 1.15)),
               const SizedBox(height: 8),
-              Text(l.goalSub, style: body(15, color: WColors.textMuted)),
+              Text(l.goalSub, style: body(15, color: WColors.secondary)),
               const SizedBox(height: 20),
               GoalStepper(value: goal, onChanged: onChanged),
               const SizedBox(height: 16),
@@ -361,7 +353,7 @@ class _ReminderStep extends StatelessWidget {
                   context.hour(base.fromHour),
                   context.hour(base.toHour),
                 ),
-                style: body(15, color: WColors.textMuted),
+                style: body(15, color: WColors.secondary),
               ),
               const SizedBox(height: 20),
               for (final m in const [60, 45, 30, 90])
@@ -384,7 +376,7 @@ class _ReminderStep extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 l.previewLabel,
-                style: body(13, weight: 600, color: WColors.textSubtle),
+                style: body(13, weight: 600, color: WColors.secondary),
               ),
               const SizedBox(height: 8),
               Container(
@@ -400,10 +392,14 @@ class _ReminderStep extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: WColors.deepWater,
+                        color: WColors.brandNavy,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const GlassView(fill: 0.6, size: 40),
+                      child: const GlassView(
+                        fill: 0.6,
+                        size: 40,
+                        outline: Colors.white,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -413,7 +409,7 @@ class _ReminderStep extends StatelessWidget {
                           Text('Wateroo', style: body(14, weight: 600)),
                           Text(
                             preview,
-                            style: body(14, color: WColors.textMuted),
+                            style: body(14, color: WColors.secondary),
                           ),
                         ],
                       ),
@@ -431,7 +427,7 @@ class _ReminderStep extends StatelessWidget {
           style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           child: Text(
             l.notNow,
-            style: body(15, weight: 500, color: WColors.actionBlue),
+            style: body(15, weight: 500, color: WColors.accent),
           ),
         ),
       ],
@@ -455,7 +451,7 @@ class _Ready extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    const muted = Color(0xFFC8DFEE);
+    const muted = WColors.secondary;
     const base = ReminderSettings();
     final from = context.hour(base.fromHour), to = context.hour(base.toHour);
     final rows = [
@@ -480,7 +476,7 @@ class _Ready extends StatelessWidget {
               Text(
                 l.readyTitle,
                 textAlign: TextAlign.center,
-                style: display(34, color: Colors.white),
+                style: display(34),
               ),
               const SizedBox(height: 8),
               Text(
@@ -492,7 +488,7 @@ class _Ready extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF17375A),
+                  color: WColors.card,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
@@ -504,9 +500,7 @@ class _Ready extends StatelessWidget {
                         decoration: BoxDecoration(
                           border: i < rows.length - 1
                               ? const Border(
-                                  bottom: BorderSide(
-                                    color: WColors.deepWaterLight,
-                                  ),
+                                  bottom: BorderSide(color: WColors.separator),
                                 )
                               : null,
                         ),
@@ -521,7 +515,7 @@ class _Ready extends StatelessWidget {
                                 style: body(
                                   15,
                                   weight: 600,
-                                  color: Colors.white,
+                                  color: WColors.label,
                                 ),
                               ),
                             ),
@@ -535,12 +529,12 @@ class _Ready extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: WColors.sparkle,
+                  color: WColors.card,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.star_rounded, color: WColors.deepWater),
+                    const Icon(Icons.star_rounded, color: WColors.sparkle),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -555,12 +549,7 @@ class _Ready extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        PrimaryButton(
-          label: l.startFirstGlass,
-          background: WColors.splash,
-          foreground: WColors.deepWater,
-          onPressed: onStart,
-        ),
+        PrimaryButton(label: l.startFirstGlass, onPressed: onStart),
       ],
     );
   }
@@ -587,11 +576,11 @@ class _OptionTile extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? WColors.ice : Colors.white,
+        color: selected ? WColors.accentTint : WColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: selected ? WColors.actionBlue : WColors.line,
+            color: selected ? WColors.accent : WColors.separator,
             width: selected ? 2 : 1.5,
           ),
         ),
@@ -607,7 +596,7 @@ class _OptionTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, style: body(16, weight: 600)),
-                      Text(subtitle, style: body(13, color: WColors.textMuted)),
+                      Text(subtitle, style: body(13, color: WColors.secondary)),
                     ],
                   ),
                 ),

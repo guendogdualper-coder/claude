@@ -26,6 +26,9 @@ Wateroo’nun tüm gelirleri (uygulama mağazası kesintilerinden sonra) Gazze�
 BARDAĞINI DOLDUR
 Her içtiğinde +150, +250 ya da +500 ml'ye dokun. Bardağın, günlük hedefine ulaşana kadar canlı olarak dolar.
 
+BARDAKLARIN, ÖLÇÜLMÜŞ
+Her gün kullandığın bardakları kaydet ve tek dokunuşla ekle. İçine ne kadar sığdığını bilmiyor musun? Bardağın yanına bir banka kartı koyup fotoğraf çek, ikisini işaretle; Wateroo hacmi doğrudan telefonunda hesaplasın. Fotoğraf kaydedilmez.
+
 GÜNÜNE UYAN HATIRLATMALAR
 Her saat ya da 15 ila 120 dakikada bir nazik bir hatırlatma al – yalnızca seçtiğin saatlerde. Bardağın dolduğunda Wateroo, günün geri kalanı için hatırlatmaları duraklatabilir.
 

@@ -120,7 +120,7 @@ void main() {
     // Rewards tab shows badges and the note collection
     await tester.tap(find.text('Rewards').last);
     await tester.pumpAndSettle();
-    expect(find.text('Badges · 2 of 6'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Badges · 2 of 6'), 300);
     expect(find.text('1-day streak'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Note #1'), 300);
     expect(find.text('Notes · 1 of 10'), findsOneWidget);
@@ -274,6 +274,7 @@ void main() {
             await tester.tap(find.text(l.keepGoing));
             await tester.pumpAndSettle();
           }
+          await tester.scrollUntilVisible(add500, 200);
           await tester.tap(add500);
           await tester.pumpAndSettle();
         }
@@ -292,9 +293,14 @@ void main() {
 
         await tester.tap(find.text(l.tabToday).last);
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.byTooltip(l.settingsTitle), -300);
         await tester.tap(find.byTooltip(l.settingsTitle));
         await tester.pumpAndSettle();
-        expect(find.text(l.donationNote), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text(l.donationNote),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
         await tester.scrollUntilVisible(
           find.text(l.deleteAllData),
           200,
