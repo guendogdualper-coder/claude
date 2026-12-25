@@ -188,7 +188,7 @@ function zsLadenRender(msg) {
   const Z = zhState(p);
   const gs = zhGs(Z);
   const zuJung = p.level < ZH.minLevel;
-  const samen = (zuJung ? `<p class="hint-text">Ab Stufe ${ZH.minLevel} hast du ein eigenes Tal mit Gemüsegarten – dann komm wieder.</p>` : '') +
+  const samen = (zuJung ? `<p class="hint-text">Ab Stufe ${ZH.minLevel} hast du ein eigenes Zuhause mit Gemüsegarten – dann komm wieder.</p>` : '') +
     '<div class="shop shop-klein zs-laden">' + ZH.saat.map((c) => {
       const zu = zuJung || !zsOffen(c, gs);
       const n = zsZahl(Z, c.id);

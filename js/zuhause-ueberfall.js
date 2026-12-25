@@ -1,11 +1,12 @@
 'use strict';
-// Zuhause Teil 7 (16.51, docs/zuhause.md): Mauern und Tore im Bauen-Modus, Überfälle in Wellen.
-// - Mauern zieht man im Bauen-Modus mit dem Werkzeug „Mauer“ über freie Kacheln (Gold je Stück). „Tor“ macht aus einem
-//   Mauerstück ein Tor: die eigene Figur und Gäste gehen hindurch, Plünderer nicht. „Abreißen“ gibt die Hälfte zurück.
+// Zuhause Teil 7 (16.51, docs/zuhause.md): Mauern und Tore, Überfälle in Wellen.
+// - Mauern, Tore und Türme baut man im Baukasten (seit 16.57 zuhause-baukasten.js; hier: Werte, Aufstellen in der Welt,
+//   Ausbauen, Reparieren). Durch ein Tor gehen die eigene Figur und Gäste, Plünderer nicht. Abreißen gibt die Hälfte zurück.
 //   Alle Stücke haben die Stufe der Mauer: Holzpalisade, Steinmauer, Festungsmauer, Bollwerk, Zitadellenmauer (je
 //   fester, desto teurer; die letzten beiden seit 16.52).
 // - Überfall-Leiste: füllt sich mit der Zeit (vor Welle 1 in 30 Minuten, vor Welle 2 in einer Stunde, danach in zwei
-//   Stunden), die Uhrzeit steht dabei. Ist sie voll und man ist im eigenen Tal, kommt nach 12 Sekunden die Welle.
+//   Stunden), die Uhrzeit steht dabei. Ist sie voll und man ist daheim, kommt nach 12 Sekunden die Welle. Seit 16.57
+//   beginnt sie erst, wenn ein Haus steht.
 // - Welle n: Plünderer (erst Banditen, später Orks) aus mehreren Richtungen, je Welle mehr und stärker, ab Welle 3 mit
 //   Elite, jede fünfte mit einem Anführer. Sie ziehen zu den bepflanzten Beeten und zertrampeln, was sie erreichen.
 //   Mauern und Tore halten sie auf, bis sie sie eingeschlagen haben. Wer alle besiegt, bekommt Gold und Erfahrung, und
@@ -13,18 +14,20 @@
 // - Mehrspieler: die Plünderer führt, wer die Monster führt (allein man selbst, im Kanal der Host bzw. der
 //   Welt-Wächter). Mitspieler bitten den Host ('zur' mit Mauern und Beeten), der Host meldet den Stand ('zus'),
 //   eingeschlagene Mauern ('zuw'), zertrampelte Beete ('zut'), das Ende ('zue') oder eine Absage ('zua').
-// Teil 8 (16.52): Wachtürme (Werkzeug „Turm“: tippen baut, antippen wählt zum Verbessern, ziehen versetzt; fünf Stufen)
-// schießen Pfeile über die Mauern auf Plünderer in Reichweite. Größere Wellen in drei Gruppen; die Plünderer greifen auch
+// Teil 8 (16.52): Wachtürme (fünf Stufen) schießen Pfeile über die Mauern auf Plünderer in Reichweite. Größere Wellen in drei Gruppen; die Plünderer greifen auch
 // das Haus (Leben 100 % … 0 %) und die Türme an. Der Schaden bleibt: eingeschlagene Stücke liegen als Schutt da, bis man
-// sie repariert („Reparieren“ im Tal und im Bauen-Modus, kostet Gold). Ein zerstörtes Haus kostet die Welle nicht, aber
+// sie repariert („Reparieren“ in der Anzeige oben links, kostet Gold). Ein zerstörtes Haus kostet die Welle nicht, aber
 // bis zur Reparatur gibt es kein Ausruhen im Bett. Neue Meldungen: 'zuh' (Haus zerstört), 'zuf' (Schüsse der Türme, nur
 // zum Ansehen); 'zus' trägt den Schaden (h, hh), 'zue' den ganzen Stand (wm, hh).
 // Teil 9 (16.53): Turmarten – neben dem Pfeilturm der Frostturm (Eis bremst die Plünderer) und der Feuerturm (Feuerkugeln
-// treffen alle um das Ziel), je fünf Stufen; dazu der Wasserspender (Werkzeug „Wasser“), der die Beete in seiner Nähe gießt
+// treffen alle um das Ziel), je fünf Stufen; dazu der Wasserspender, der die Beete in seiner Nähe gießt
 // (zuhause-garten.js). Drei Mauerstufen mehr bis Metall: Eisenmauer, Stahlmauer, Seelensteinmauer – sie brauchen auch
 // abgewehrte Überfälle. Geschosse von Frost- und Feuerturm fliegen im Bogen von der Turmspitze.
 // Seit 16.54 liegen Aussehen und Geschosse in eigenen Dateien: zuhause-tuerme.js (3D), zuhause-tuerme2d.js (2D),
 // zuhause-turmkraft.js (Fähigkeiten der Türme, Schüsse und ihre Bilder).
+// Seit 16.57 (Teil 11, freies Grundstück): Haus, Beete und Land sind bei jedem anders. Plünderer kommen aus dem Waldrand;
+// Mauern und Türme halten deshalb zwei Kacheln Abstand vom Rand des Landes (ZU.rand). Führt ein Mitspieler den Überfall,
+// schickt der Besitzer Land und Bauten mit ('zur'), und der Host baut sie so lange bei sich auf (zuHostLand).
 // Keine Bodenringe, Runen oder Sterne als Effekt – nur Partikel.
 
 const ZU = {
@@ -53,17 +56,18 @@ const ZU = {
   // Reparatur: Mauerstück und Tor ein Teil ihres Preises, Turm je Stufe, Haus je fehlendem Prozent
   // (höher von [0] und Stufe × [1], dazu [2] je Wohnstufe: Stufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
   rep: { mauer: 0.3, tor: 0.25, turm: 350, haus: [2, 0.2, 2] },
-  max: 160, maxTore: 6, rueck: 0.5,
+  max: 320, maxTore: 10, rueck: 0.5,
+  rand: 2,                  // so viele Kacheln am Rand des Landes bleiben frei von Mauern und Türmen (Platz für die Plünderer)
   leiste: [30, 60, 120],    // Minuten, bis die Leiste voll ist: vor Welle 1, vor Welle 2, danach
-  warn: 12,                 // Sekunden Vorwarnung, wenn die Leiste voll ist und man im Tal steht
+  warn: 12,                 // Sekunden Vorwarnung, wenn die Leiste voll ist und man daheim ist
   dauer: 240,               // so lange (s) dauert ein Überfall höchstens
   zweite: 15,               // jede weitere Gruppe kommt so viel später (s)
   seek: 8,                  // Plünderer jagen Spieler in dieser Nähe (Kacheln)
   trampel: 2.2,             // so lange (s) an einem Beet, dann ist es zertrampelt
   hit: { mob: 1, elite: 2, leader: 4 },
-  weg: 8,                   // so lange (s) darf man während des Überfalls aus dem Tal sein
+  weg: 8,                   // so lange (s) darf man während des Überfalls weg sein
   warte: 10,                // so lange (s) wartet man als Mitspieler auf die Antwort des Hosts
-  lebend: 22                // höchstens so viele Plünderer zugleich im Tal (seit 16.52, vorher 14)
+  lebend: 22                // höchstens so viele Plünderer zugleich (seit 16.52, vorher 14)
 };
 // seit 16.53: drei Mauerstufen mehr (sieg: so viele abgewehrte Überfälle braucht der Ausbau), mehr Türme je Wohnstufe,
 // Wasserspender je Wohnstufe und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
@@ -108,7 +112,7 @@ const zuTCode = (ai, st) => ai * 10 + st;
 const zuIstWasser = (c) => zuTAi(c) === 3;
 const zuTGueltig = (c) => Number.isInteger(c) && !!ZU.arten[Math.floor(c / 10)] && c % 10 >= 1 && c % 10 <= ZU.arten[Math.floor(c / 10)].stufen.length;
 // Welche Beete gießen die Wasserspender (seit 16.53)? Ganze Spender (nicht zerstört), Abstand Spendermitte–Beetmitte in
-// Kacheln höchstens „giess“. Lage der Beete wie im Tal gezeigt, sonst wie gespeichert (auch unterwegs, zhGartenTick)
+// Kacheln höchstens „giess“. Lage der Beete wie gespeichert (auch unterwegs, zhGartenTick)
 function zuGiessBeete(s, Z) {
   const out = new Set();
   if (!ZH.beete || !Array.isArray(Z.turm) || !Array.isArray(Z.beet)) return out;
@@ -119,11 +123,10 @@ function zuGiessBeete(s, Z) {
     if (T && T.giess) sp.push([e[0] + 0.5, e[1] + 0.5, T.giess]);
   }
   if (!sp.length) return out;
-  const w = game.world;
-  const L = (w && w.zhLage && w.zhLage[s]) || Z.lage || {};
+  const L = Z.lage || {};
   for (let i = 0; i < ZH.beete.n; i++) {
-    if (!zhBeetDa(i, Z.plus)) continue;
-    const o = L['b' + i] || zhLageStd('b' + i);
+    const o = L['b' + i];
+    if (!o || !zhBeetDa(i, Z.plus)) continue;
     const bx = o[0] + ZH.beete.breit / 2;
     const by = o[1] + 0.5;
     if (sp.some(([x, y, r]) => hyp(bx - x, by - y) <= r)) out.add(i);
@@ -143,7 +146,7 @@ const ZU_ANFUEHRER = ['orkhauptmann', 'kriegsherr', 'banditenfuerst', 'oger', 'o
 const zuArt = (id) => typeof MONSTER_TYPES !== 'undefined' && MONSTER_TYPES[id] && !MONSTER_TYPES[id].boss ? id : null;
 
 // --- Stand -------------------------------------------------------------------------------------------------------------
-// Z.mauer: [[ox, oy, t, h]] (Kachel ab der Mitte des Tals, t: 0 Mauer, 1 Tor; h seit 16.52: Schaden in Prozent, der
+// Z.mauer: [[ox, oy, t, h]] (Kachel ab der Mitte des Grundstücks, t: 0 Mauer, 1 Tor; h seit 16.52: Schaden in Prozent, der
 // bleibt – 0 eingeschlagen, ohne h ist das Stück heil) · Z.ms: Stufe 1–8 (seit 16.53) · Z.welle: nächste Welle
 // Z.ueb: seit wann sich die Leiste füllt (ms) · Z.siege: abgewehrte Überfälle · Z.uebMeld: Leiste schon gemeldet
 // seit 16.52: Z.turm [[ox, oy, Stufe, h]] · Z.hausHp: Leben des Hauses in Prozent (fehlt: 100)
@@ -157,7 +160,7 @@ function zuMauerPruefen(m) {
   for (const e of m) {
     if (!Array.isArray(e) || out.length >= ZU.max + ZU.maxTore) break;
     const [x, y, t] = e;
-    if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > ZH.hw + 1 || Math.abs(y) > ZH.hh + 1) continue;
+    if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > ZH.landMax[0] || Math.abs(y) > ZH.landMax[1]) continue;
     const k = x + ',' + y;
     if (seen.has(k)) continue;
     const tor = t === 1 && tore < ZU.maxTore;
@@ -180,7 +183,7 @@ function zuTurmPruefen(m, mauer) {
   for (const e of m) {
     if (!Array.isArray(e) || out.length >= maxT + maxW) break;
     const [x, y, st] = e;
-    if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > ZH.hw + 1 || Math.abs(y) > ZH.hh + 1) continue;
+    if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > ZH.landMax[0] || Math.abs(y) > ZH.landMax[1]) continue;
     const k = x + ',' + y;
     if (seen.has(k)) continue;
     const c = zuCodePruefen(st);
@@ -196,6 +199,8 @@ function zuTurmPruefen(m, mauer) {
 function zuPruefen(Z) {
   Z.mauer = zuMauerPruefen(Z.mauer);
   Z.turm = zuTurmPruefen(Z.turm, Z.mauer);
+  // seit 16.57 nur auf dem eigenen Land (sonst stünden sie im Wald)
+  if (Z.land) for (const k of ['mauer', 'turm']) if (Z[k].some((e) => !zgImLand(Z.land, e[0], e[1]))) Z[k] = Z[k].filter((e) => zgImLand(Z.land, e[0], e[1]));
   if (zuH(Z.hausHp) === null) delete Z.hausHp;
   Z.ms = Number.isInteger(Z.ms) && Z.ms >= 1 ? Math.min(Z.ms, ZU.stufen.length) : 1;
   Z.welle = Number.isInteger(Z.welle) && Z.welle >= 1 ? Math.min(Z.welle, 999) : 1;
@@ -223,9 +228,9 @@ function zuLeiste(Z, now = Date.now()) {
 }
 const zuUhr = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-// --- Mauern im Tal aufstellen --------------------------------------------------------------------------------------------
+// --- Mauern in der Welt aufstellen ---------------------------------------------------------------------------------------
 // Tore sind feste Kacheln (PILLAR) wie Mauern – Monster suchen sich keinen Weg hindurch und rutschen auch nicht
-// durch. Spieler (canStand ohne isMonster) gehen hindurch. Je Tal eine Menge (l: eigenes Bild, d: Überfall beim Host).
+// durch. Spieler (canStand ohne isMonster) gehen hindurch. Je Grundstück eine Menge (l: eigenes Bild, d: Überfall beim Host).
 const ZU_TORE = new Map();
 const zuTorKachel = (i) => {
   for (const set of ZU_TORE.values()) if (set.has(i)) return true;
@@ -245,7 +250,7 @@ if (typeof canStand === 'function') {
     return true;
   };
 }
-// Woher kommen die Mauern dieses Tals? Eigenes Tal: eigener Stand; zu Besuch: was der Gastgeber geschickt hat
+// Woher kommen die Mauern dieses Grundstücks? Eigenes: eigener Stand; zu Besuch: was der Gastgeber geschickt hat
 // (seit 16.52 auch Türme, das Leben des Hauses hh und während des Überfalls der Stand der Stücke hp)
 function zuQuelle(s) {
   const p = game.player;
@@ -254,11 +259,16 @@ function zuQuelle(s) {
     const d = B.dat || {};
     return { m: d.mauer || [], st: d.ms || 1, turm: d.turm || [], hh: Number.isInteger(d.hh) ? d.hh : 100, kaputt: null, hp: null };
   }
-  if (p && zhSlotOf(p.name) === s) {
+  // gerade steht dort das Land eines anderen (Überfall beim Host, zuHostLand): dessen Mauern führt zuHostMauern
+  const g = game.world && game.world.zg && game.world.zg[s];
+  if (p && zhSlotOf(p.name) === s && !(g && g.wer)) {
     const Z = zhState(p);
     const L = ZUL && ZUL.s === s ? ZUL : null;
     const hh = L && L.ph === 'lauf' && Number.isFinite(L.hh) ? L.hh : Number.isInteger(Z.hausHp) ? Z.hausHp : 100;
-    return { m: Z.mauer || [], st: Z.ms || 1, turm: Z.turm || [], hh, kaputt: L ? L.kaputt : null, hp: L ? L.hp : null };
+    // was gerade am Finger hängt, fehlt so lange an seinem Platz (zuhause-baukasten.js)
+    const weg = zgWegSet();
+    const da = (L2, art) => (weg.size ? (L2 || []).filter((e) => !weg.has(art + '|' + e[0] + '|' + e[1])) : L2 || []);
+    return { m: da(Z.mauer, 'm'), st: Z.ms || 1, turm: da(Z.turm, 't'), hh, kaputt: L ? L.kaputt : null, hp: L ? L.hp : null };
   }
   return { m: [], st: 1, turm: [], hh: 100, kaputt: null, hp: null };
 }
@@ -266,14 +276,15 @@ const zuKey3 = (x, y) => {
   const C = typeof CHUNK3 !== 'undefined' ? CHUNK3 : 16;
   return Math.floor(x / TILE / C) + ':' + Math.floor(y / TILE / C);
 };
-// Kacheln, auf denen Mauer oder Tor stehen (auch eingeschlagene), je Tal: für zhKachelFrei und die Bodendeko
+// Kacheln, auf denen Mauer oder Tor stehen (auch eingeschlagene), je Grundstück: für zhKachelFrei und die Bodendeko
 function zuBelegt(s) {
   const w = game.world;
   return (w && w.zuSet && w.zuSet[s]) || null;
 }
 function zuAnwenden(s) {
   const w = game.world;
-  if (!w || !w.props) return;
+  // ist das Land gerade nicht gerodet (Wald), gibt es dort auch keine Mauern
+  if (!w || !w.props || !w.zg || !w.zg[s]) return;
   const Q = zuQuelle(s);
   // Zustand je Stück (seit 16.52): 'x' eingeschlagen, 'd' beschädigt (unter der Hälfte), '' heil – nur das kommt ins Bild,
   // so wird nicht bei jedem Treffer neu gebacken; der Schaden bleibt auch nach dem Überfall, bis repariert ist
@@ -348,7 +359,7 @@ function zuAnwenden(s) {
   w.zuSet[s] = nb;
   if (tore.size) ZU_TORE.set('l' + s, tore);
   else ZU_TORE.delete('l' + s);
-  // neu gebacken werden nur die Blöcke, in denen sich ein Stück geändert hat (sonst bei jedem Treffer das ganze Tal)
+  // neu gebacken werden nur die Blöcke, in denen sich ein Stück geändert hat (sonst bei jedem Treffer alles)
   const keys = new Set();
   const art = (pr) => pr.type + ':' + pr.x + ':' + pr.y;
   const vorher = new Map(alt.map((pr) => [art(pr), pr.roof]));
@@ -366,7 +377,7 @@ function zuAnwenden(s) {
   }
   if (schatten.length && typeof ztSchattenNeu === 'function') ztSchattenNeu(schatten);
   // Bodendeko und die Sperren der Stücke neu, wenn sich die belegten Kacheln geändert haben (zhDekoAnwenden läuft dann
-  // ganz durch, zhDecoFrei nimmt die Mauern dazu)
+  // noch einmal durch: unter Mauern keine Blumen)
   const setSig = [...nb].join(';');
   if (w.zuSetSig[s] !== setSig) {
     w.zuSetSig[s] = setSig;
@@ -394,12 +405,17 @@ function zuAnwenden(s) {
     }
   }
 }
+// erst das Land (Wald roden, Haus, Stücke), dann die Mauern darauf; danach das Land noch einmal, wenn sich ihre Kacheln
+// geändert haben
 if (typeof zhDekoAnwenden === 'function') {
   const _zuDeko = zhDekoAnwenden;
   // eslint-disable-next-line no-global-assign
-  zhDekoAnwenden = function (s, dk, gs, lage, plus) {
+  zhDekoAnwenden = function (s) {
+    let r = _zuDeko.apply(this, arguments);
     try { zuAnwenden(s); } catch (err) { console.warn('Mauern:', err); }
-    return _zuDeko.apply(this, arguments);
+    const w = game.world;
+    if (w && w.zhSig && w.zg && w.zg[s] && w.zhSig[s] === '') r = _zuDeko.apply(this, arguments) || r;
+    return r;
   };
 }
 // Mauern und Tore belegen ihre Kacheln: dort kein Beet und kein Schmuck
@@ -412,53 +428,16 @@ if (typeof zhKachelFrei === 'function') {
     return _zuFrei(s, ox, oy, mein);
   };
 }
-// unter Mauern keine Blumen
-if (typeof zhDecoFrei === 'function') {
-  const _zuDecoFrei = zhDecoFrei;
-  // eslint-disable-next-line no-global-assign
-  zhDecoFrei = function (s, tiles, keys) {
-    const B = zuBelegt(s);
-    if (B && B.size) {
-      const R = zhRect(s);
-      const alle = new Set(tiles);
-      for (const k of B) {
-        const [x, y] = k.split(',').map(Number);
-        alle.add((R.cy + y) * MAP_W + R.cx + x);
-      }
-      tiles = [...alle];
-    }
-    return _zuDecoFrei(s, tiles, keys);
-  };
-}
-// Darf hier eine Mauer stehen? Wiese, Sand und Wege im Tal; nicht im Haus, auf dem Platz vor der Tür, im Wasser, in der
-// Nische mit dem Ausgang, auf festen Stücken (Laternen, Bank …) oder unter Beeten und Schmuck
-function zuKachelOk(s, ox, oy) {
-  const R = zhRect(s);
-  const x = R.cx + ox;
-  const y = R.cy + oy;
-  if (!zhInPlot(s, x, y) || oy >= ZH.hh - 1 || Math.abs(ox) > ZH.hw || oy < -ZH.hh) return false;
-  if (ox >= -2 && ox <= 1 && oy >= -9 && oy <= -8) return false;
-  // vorgemerkte Plätze (Kochstelle, Laternen, Fass …): Mauern nur, wo dort nichts steht – sonst blieben Lücken im Ring
-  if (typeof ZH_BAU_RES !== 'undefined' && ZH_BAU_RES.has(ox + ',' + oy) && !zuResFrei(s, ox, oy)) return false;
-  const H = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
-  if (H && x >= H.x && x < H.x + H.w && y >= H.y && y <= H.y + H.h) return false;
-  const w = game.world;
-  const i = y * MAP_W + x;
-  if (w.ground[i] === GROUND.WATER) return false;
-  return w.obj[i] === OBJ.NONE;
-}
-
-function zuResFrei(s, ox, oy) {
-  const w = game.world;
-  const R = zhRect(s);
-  const cx = R.cx + ox + 0.5;
-  const cy = R.cy + oy + 0.5;
-  for (const pr of w.props) {
-    if (pr.zuS !== undefined || pr.type === 'zhbeet' || pr.type === 'planter' || pr.type === 'zhdeko') continue;
-    if (Math.abs(pr.x / TILE - cx) < 0.95 && Math.abs(pr.y / TILE - 0.25 - cy) < 0.95) return false;
-  }
-  for (const n of w.npcs || []) if (Math.abs(n.x / TILE - cx) < 0.95 && Math.abs(n.y / TILE - cy) < 0.95) return false;
-  return true;
+// Zwei Kacheln am Rand des Landes bleiben frei von Mauern und Türmen: dort kommen die Plünderer aus dem Wald
+const zuAmRand = (land, ox, oy) => ox < -land[0] + ZU.rand || ox >= land[2] - ZU.rand || oy < -land[1] + ZU.rand || oy >= land[3] - ZU.rand;
+// Darf hier eine Mauer, ein Tor oder ein Turm stehen? Eigenes Land ohne den Rand, sonst nichts da (zgBelegung: Haus, die
+// Stelle vor der Haustür, Beete, Stücke, Ausgang, Mauern und Türme), kein Wasser
+// C: Stand der Kacheln für viele Prüfungen hintereinander (zgKachelStand)
+function zuKachelOk(s, ox, oy, C) {
+  const p = game.player;
+  if (!p || zhSlotOf(p.name) !== s) return false;
+  const Z = zhState(p);
+  return zgImLand(Z.land, ox, oy) && !zuAmRand(Z.land, ox, oy) && zgKachelBau(Z, ox, oy, C);
 }
 
 // --- Besuch: Gäste sehen die Mauern ----------------------------------------------------------------------------------
@@ -638,12 +617,11 @@ if (typeof PROP_ART !== 'undefined') {
   if (typeof PROP_BOUNDS !== 'undefined') PROP_BOUNDS.zhtruemmer = { x: -26, y: -34, w: 52, h: 44 };
 }
 
-// --- Bauen: Werkzeuge Mauer, Tor, Abreißen ---------------------------------------------------------------------------------
-// Mauer: drücken und ziehen legt einen Mauerzug (waagerecht und senkrecht verbunden), losgelassen wird gebaut, so weit das
-// Gold reicht. Tor: tippen macht aus Mauer ein Tor (oder setzt eines auf eine freie Kachel), auf einem Tor wieder Mauer.
-// Abreißen: tippen oder darüberziehen, die Hälfte des Preises kommt zurück.
-// Turm (seit 16.52): auf eine freie Kachel tippen baut, einen Turm antippen wählt ihn (Verbessern), ziehen versetzt ihn
-const ZUB = { zug: null, wahl: null, art: 0 };
+// --- Bauen: Mauern, Tore, Türme und Wasserspender ----------------------------------------------------------------------------
+// Bedienung, Markierung und Vorschau macht der Baukasten (zuhause-baukasten.js, seit 16.57); hier stehen Preise, Grenzen
+// und was beim Bauen, Versetzen, Abreißen und Ausbauen passiert. ZUB.wahl: der gewählte Turm („x,y“ ab der Mitte)
+const ZUB = { wahl: null };
+const zuMeinS = () => (game.player ? zhSlotOf(game.player.name) : -1);
 const zuWerte = (st, t) => (t ? ZU.tor.preis : zuStufe(st).preis);
 const zuWsVon = (p) => (typeof zhWs === 'function' ? zhWs(p) : 1);
 const zuTurmMax = (p) => ZU.turm.max[Math.max(1, Math.min(ZU.turm.max.length, zuWsVon(p))) - 1];
@@ -651,7 +629,6 @@ const zuWasserMax = (p) => ZU.wasserMax[Math.max(1, Math.min(ZU.wasserMax.length
 // Wert eines Turms (seit 16.53 je Art): alle Stufen bis zur jetzigen
 const zuTurmWert = (c) => zuTArt(c).stufen.slice(0, zuTSt(c)).reduce((a, T) => a + T.preis, 0) + ztFkWert(c);
 const zuTurmZahl = (Z, wasser) => (Z.turm || []).filter((e) => zuIstWasser(e[2]) === wasser).length;
-const zuIstTurmWz = (wz) => wz === 'turm' || wz === 'wasser';
 const zuAnteil = (h) => (h == null ? 1 : h / 100);
 const zuTurmAt = (Z, x, y) => (Z.turm || []).findIndex(([a, b]) => a === x && b === y);
 function zuZaehlen(m) {
@@ -659,201 +636,14 @@ function zuZaehlen(m) {
   for (const e of m) if (e[2]) tore++;
   return { mauer: m.length - tore, tore };
 }
-function zuBauHud(p) {
-  if (ZHB.werkzeug === 'ziehen' && !ZHB.an) return null;
-  zuCss();
-  const Z = zhState(p);
-  const st = Z.ms || 1;
-  const S = zuStufe(st);
-  const N = ZU.stufen[st];
-  const z = zuZaehlen(Z.mauer || []);
-  const nt = zuTurmZahl(Z, false);
-  const nw = zuTurmZahl(Z, true);
-  const tmax = zuTurmMax(p);
-  const wmax = zuWasserMax(p);
-  const wz = ZHB.werkzeug;
-  const ws = zuWsVon(p);
-  const sg = Z.siege || 0;
-  // seit 16.52 „Verbessern“ mit dem Namen der nächsten Stufe; seit 16.53 brauchen Eisen, Stahl und Seelenstein auch
-  // abgewehrte Überfälle (sieg)
-  const auf = !N ? `<small class="zb-klein">Höchste Stufe: ${zhEsc(S.name)}</small>`
-    : ws < N.ws ? `<small class="zb-klein">${zhEsc(N.name)} ab Wohnstufe ${N.ws}</small>`
-      : sg < (N.sieg || 0) ? `<small class="zb-klein">${zhEsc(N.name)} nach ${N.sieg} abgewehrten Überfällen (${sg}/${N.sieg})</small>`
-        : `<button type="button" data-zu="aus"${p.gold >= N.auf ? '' : ' disabled'}>Verbessern: ${zhEsc(N.name)} · ${zhGold(N.auf)} Gold</button>`;
-  const knopf = (id, t) => `<button type="button" data-zu="${id}" class="${wz === id ? 'zu-an' : ''}">${t}</button>`;
-  const oben = `<div class="zh-b zu-wz">${knopf('ziehen', 'Verschieben')}${knopf('mauer', 'Mauer')}${knopf('tor', 'Tor')}${knopf('turm', 'Turm')}${knopf('wasser', 'Wasser')}${knopf('abriss', 'Abreißen')}</div>`;
-  // gewählter Turm oder Wasserspender: Stufe, Reichweite und Verbessern
-  const wi = ZUB.wahl ? (Z.turm || []).findIndex(([x, y]) => x + ',' + y === ZUB.wahl) : -1;
-  if (wi < 0) ZUB.wahl = null;
-  const TW = wi >= 0 ? Z.turm[wi] : null;
-  const TA = TW ? zuTArt(TW[2]) : null;
-  const TN = TW ? TA.stufen[zuTSt(TW[2])] : null;
-  let zeile = '';
-  let tk = '';
-  let arten = '';
-  let fk = '';
-  const zug = ZUB.zug;
-  if (wz === 'mauer') zeile = zug ? `${zug.ok.length} Stück · ${zhGold(zug.ok.length * S.preis)} Gold` : `${zhEsc(S.name)} · ${S.preis} Gold je Stück · ziehen zum Bauen`;
-  else if (wz === 'tor') zeile = `Tor · ${zhGold(ZU.tor.preis)} Gold · auf eine Mauer tippen (Plünderer kommen nicht durch, du schon)`;
-  else if (wz === 'abriss') zeile = 'Mauer, Tor, Turm oder Wasserspender antippen · die Hälfte kommt zurück (bei Schaden weniger)';
-  else if (zuIstTurmWz(wz)) {
-    const wasser = wz === 'wasser';
-    // Turmart wählen (seit 16.53): Pfeil, Frost, Feuer
-    if (!wasser) {
-      arten = '<div class="zh-b zu-arten">' + [0, 1, 2].map((ai) => {
-        const A = ZU.arten[ai];
-        const ab = A.stufen[0].ws;
-        return ws < ab ? `<button type="button" disabled title="ab Wohnstufe ${ab}">${A.kurz} · ab Wohnstufe ${ab}</button>`
-          : `<button type="button" data-zu="art${ai}" class="${(ZUB.art || 0) === ai ? 'zu-an' : ''}">${A.kurz}</button>`;
-      }).join('') + '</div>';
-    }
-    if (TW) {
-      const T = zuTWerte(TW[2]);
-      const was = zuIstWasser(TW[2]) ? `gießt ${String(T.giess).replace('.', ',')} Kacheln weit` : `${String(T.reich).replace('.', ',')} Kacheln weit`;
-      zeile = `${zhEsc(T.name)} (Stufe ${zuTSt(TW[2])}) · ${was}${TW[3] != null ? ` · ${TW[3]} % heil` : ''} · ziehen zum Versetzen`;
-      tk = !TN ? '<small class="zb-klein">Höchste Stufe</small>' : ws >= TN.ws ? `<button type="button" data-zu="turmauf"${p.gold >= TN.preis ? '' : ' disabled'}>Verbessern: ${zhEsc(TN.name)} · ${zhGold(TN.preis)} Gold</button>`
-        : `<small class="zb-klein">${zhEsc(TN.name)} ab Wohnstufe ${TN.ws}</small>`;
-      // seit 16.54: Fähigkeiten des Turms
-      fk = ztFkHtml(p, TW);
-    } else if (wasser) {
-      const T = ZU.arten[3].stufen[0];
-      zeile = nw >= wmax ? `Höchstens ${wmax} Wasserspender bei Wohnstufe ${ws} · einen antippen zum Verbessern`
-        : `${zhEsc(T.name)} · ${zhGold(T.preis)} Gold · gießt Beete bis ${String(T.giess).replace('.', ',')} Kacheln weit · auf eine freie Kachel tippen`;
-    } else if (nt >= tmax) zeile = `Höchstens ${tmax} Türme bei Wohnstufe ${ws} · einen Turm antippen zum Verbessern`;
-    else {
-      const A = ZU.arten[ZUB.art || 0];
-      const T = A.stufen[0];
-      zeile = `${zhEsc(T.name)} · ${zhGold(T.preis)} Gold · ${zhEsc(A.text)} · auf eine freie Kachel tippen`;
-    }
-  }
-  // Reparieren (seit 16.52): auch im Bauen-Modus
-  const SD = zuSchaden(p);
-  const rep = SD.summe ? `<button type="button" data-zu="rep">Reparieren · ${zhGold(SD.summe)} Gold</button>` : '';
-  const turmWz = zuIstTurmWz(wz);
-  // Turm gewählt: statt Turmarten und Zählung stehen da sein Ausbau und seine Fähigkeiten („Turm“ führt zurück)
-  const unten = wz === 'ziehen' ? (rep ? `<div class="zh-b">${rep}</div>` : '')
-    : (TW ? '' : arten + `<div class="zh-l zu-klein">Mauern ${z.mauer}/${ZU.max} · Tore ${z.tore}/${ZU.maxTore} · Türme ${nt}/${tmax} · Wasser ${nw}/${wmax}</div>`) +
-      ((turmWz ? tk : auf) || rep ? `<div class="zh-b">${turmWz ? tk : auf}${rep}</div>` : '') + (turmWz ? fk : '');
-  return {
-    key: [wz, st, z.mauer, z.tore, nt, nw, tmax, wmax, ZUB.art || 0, zug ? zug.ok.length + ':' + zug.bad : '', N && p.gold >= N.auf ? 1 : 0, ws, sg, TW ? TW.join(':') : '',
-      TN && p.gold >= TN.preis ? 1 : 0, SD.summe, TW ? ztFkKey(p, TW[2]) : ''].join(','),
-    oben, unten, zeile, ohneBeet: wz !== 'ziehen'
-  };
-}
-function zuWerkzeug(wz) {
-  if (!ZHB.an || ZHB.griff) return;
-  // Turmart gewählt (seit 16.53): bleibt beim Werkzeug „Turm“
-  const m = /^art(\d)$/.exec(wz || '');
-  if (m) {
-    ZUB.art = Math.max(0, Math.min(2, +m[1]));
-    ZUB.wahl = null;
-    zh.key = '';
-    zbGitterMalen();
-    return;
-  }
-  ZHB.werkzeug = wz;
-  ZUB.zug = null;
-  ZUB.wahl = null;
-  zh.key = '';
-  if (renderer && renderer.canvas) renderer.canvas.style.cursor = wz === 'ziehen' ? '' : 'crosshair';
-  zbGitterMalen();
-}
-// Kacheln vom letzten Punkt zum neuen, waagerecht und senkrecht verbunden (Bresenham mit Ecken)
-function zuLinie(a, b) {
-  const out = [];
-  let [x, y] = a;
-  const [x1, y1] = b;
-  const dx = Math.abs(x1 - x);
-  const dy = Math.abs(y1 - y);
-  const sx = x < x1 ? 1 : -1;
-  const sy = y < y1 ? 1 : -1;
-  let err = dx - dy;
-  let guard = 0;
-  while ((x !== x1 || y !== y1) && guard++ < 200) {
-    const e2 = 2 * err;
-    if (e2 > -dy && (dx >= dy || e2 >= dx)) { err -= dy; x += sx; } else { err += dx; y += sy; }
-    out.push([x, y]);
-  }
-  return out;
-}
-function zuKachelAus(e) {
-  const q = zbWelt(e);
-  return q ? [Math.floor(q.fx), Math.floor(q.fy)] : null;
-}
-function zuZugPlus(ox, oy) {
-  const zug = ZUB.zug;
-  const k = ox + ',' + oy;
-  if (zug.seen.has(k)) return;
-  zug.seen.add(k);
-  const B = zuBelegt(ZHB.s);
-  if (B && B.has(k)) return;
-  const Z = zhState(game.player);
-  const S = zuStufe(Z.ms || 1);
-  const frei = ZU.max - zuZaehlen(Z.mauer || []).mauer;
-  if (zuKachelOk(ZHB.s, ox, oy) && zug.ok.length < frei && (zug.ok.length + 1) * S.preis <= game.player.gold) zug.ok.push([ox, oy]);
-  else {
-    zug.nein.push([ox, oy]);
-    zug.bad++;
-  }
-}
-function zuDown(e) {
-  if (!ZHB.an || ZHB.griff || ZHB.werkzeug === 'ziehen' || !renderer || e.target !== renderer.canvas) return;
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  if (zbEigenesTal() !== ZHB.s || (ZUL && ZUL.s === ZHB.s && ZUL.ph !== 'warte')) return;
-  const t = zuKachelAus(e);
-  if (!t) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  try { renderer.canvas.setPointerCapture(e.pointerId); } catch (err) { /* Finger schon weg */ }
-  ZUB.zug = { id: e.pointerId, last: t, ok: [], nein: [], bad: 0, seen: new Set(), wz: ZHB.werkzeug, von: null };
-  if (ZHB.werkzeug === 'mauer') zuZugPlus(t[0], t[1]);
-  else ZUB.zug.ok.push(t);
-  // Turm und Wasserspender: darauf gedrückt wird er gewählt bzw. versetzt
-  if (zuIstTurmWz(ZHB.werkzeug) && zuTurmAt(zhState(game.player), t[0], t[1]) >= 0) ZUB.zug.von = t;
-  zh.key = '';
-  zbGitterMalen();
-}
-function zuMove(e) {
-  const zug = ZUB.zug;
-  if (!zug || e.pointerId !== zug.id) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  const t = zuKachelAus(e);
-  if (!t || (t[0] === zug.last[0] && t[1] === zug.last[1])) return;
-  const neu = zuLinie(zug.last, t);
-  zug.last = t;
-  if (zug.wz === 'mauer') {
-    for (const [x, y] of neu) zuZugPlus(x, y);
-  } else if (zug.wz === 'abriss') {
-    for (const [x, y] of neu) if (!zug.ok.some(([a, b]) => a === x && b === y)) zug.ok.push([x, y]);
-  } else if (zuIstTurmWz(zug.wz) && zug.von) zug.ok = [t];
-  else return;
-  zh.key = '';
-  zbGitterMalen();
-}
-function zuUp(e) {
-  const zug = ZUB.zug;
-  if (!zug || e.pointerId !== zug.id) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  ZUB.zug = null;
-  if (e.type === 'pointerup') {
-    if (zug.wz === 'mauer') zuMauernBauen(zug.ok);
-    else if (zug.wz === 'tor') zuTorSetzen(zug.ok[0]);
-    else if (zug.wz === 'abriss') zuAbreissen(zug.ok);
-    else if (zuIstTurmWz(zug.wz)) zuTurmTippen(zug);
-  }
-  zh.key = '';
-  zbGitterMalen();
-}
-function zuNeuStellen(s = ZHB.s) {
+function zuNeuStellen(s = zuMeinS()) {
   if (typeof zuAnwenden === 'function') zuAnwenden(s);
   zh.key = '';
   zh.showKey = '';
   zhShowUpdate();
   if (typeof saveGame === 'function') saveGame();
 }
-function zuFunken(ox, oy, farben, n = 10, s = ZHB.s) {
+function zuFunken(ox, oy, farben, n = 10, s = zuMeinS()) {
   const R = zhRect(s);
   if (typeof particles === 'function') particles((R.cx + ox + 0.5) * TILE, (R.cy + oy + 0.6) * TILE, { count: n, color: farben, angle: -Math.PI / 2, spread: 2.6, speed: [16, 46], life: [0.35, 0.8], size: [1.4, 2.8], drag: 1.8, jitter: 12 });
 }
@@ -862,21 +652,25 @@ function zuMauernBauen(liste) {
   const Z = zhState(p);
   const S = zuStufe(Z.ms || 1);
   const neu = [];
+  const C = zgKachelStand(Z);
   for (const [x, y] of liste) {
     if (p.gold < S.preis || zuZaehlen(Z.mauer).mauer + neu.length >= ZU.max) break;
-    if (!zuKachelOk(ZHB.s, x, y)) continue;
+    if (!zuKachelOk(zuMeinS(), x, y, C)) continue;
     p.gold -= S.preis;
     neu.push([x, y, 0]);
   }
   if (!neu.length) {
-    zhMsg(p.gold < S.preis ? `Zu wenig Gold – ein Stück ${S.name} kostet ${S.preis} Gold.` : 'Hier kann keine Mauer stehen.');
-    return;
+    zhMsg(p.gold < S.preis ? `Zu wenig Gold – ein Stück ${S.name} kostet ${S.preis} Gold.`
+      : zuZaehlen(Z.mauer).mauer >= ZU.max ? `Mehr als ${ZU.max} Mauerstücke gehen nicht.` : 'Hier kann keine Mauer stehen.');
+    return 0;
   }
   Z.mauer = (Z.mauer || []).concat(neu);
-  for (const [x, y] of neu) zuFunken(x, y, ['#c8b896', '#8e8270', '#fff2d0'], 6);
+  for (const [x, y] of neu) zuFunken(x, y, ['#c8b896', '#8e8270', '#fff2d0'], neu.length > 20 ? 3 : 6);
   if (typeof anTon === 'function') anTon('block', { vol: 0.3 }, 'item');
   zuNeuStellen();
+  return neu.length;
 }
+// Tor: auf einer Mauer wird sie zum Tor, auf freier Kachel entsteht eines, auf einem Tor wird es wieder Mauer
 function zuTorSetzen(t) {
   if (!t) return;
   const p = game.player;
@@ -890,10 +684,9 @@ function zuTorSetzen(t) {
     p.gold += Math.round(ZU.tor.preis * ZU.rueck);
     zhMsg('Das Tor ist wieder eine Mauer.');
   } else {
-    if (z.tore >= ZU.maxTore) return zhMsg(`Höchstens ${ZU.maxTore} Tore je Tal.`);
+    if (z.tore >= ZU.maxTore) return zhMsg(`Mehr als ${ZU.maxTore} Tore gehen nicht.`);
     if (p.gold < ZU.tor.preis) return zhMsg(`Zu wenig Gold – ein Tor kostet ${zhGold(ZU.tor.preis)} Gold.`);
-    const B = zuBelegt(ZHB.s);
-    if (i < 0 && ((B && B.has(x + ',' + y)) || !zuKachelOk(ZHB.s, x, y))) return zhMsg('Hier kann kein Tor stehen.');
+    if (i < 0 && !zuKachelOk(zuMeinS(), x, y)) return zhMsg('Hier kann kein Tor stehen.');
     p.gold -= ZU.tor.preis;
     if (i >= 0) Z.mauer[i] = zuMitH([x, y, 1], Z.mauer[i][3]);
     else Z.mauer.push([x, y, 1]);
@@ -902,7 +695,13 @@ function zuTorSetzen(t) {
   zuFunken(x, y, ['#a07850', '#d8c8a0', '#fff2d0'], 12);
   if (typeof anTon === 'function') anTon('block', { vol: 0.3 }, 'item');
   zuNeuStellen();
+  return true;
 }
+// Was käme beim Abreißen zurück? (Vorschau im Baukasten)
+function zuRueckgabe(Z, e, turm) {
+  return Math.round((turm ? zuTurmWert(e[2]) : zuWerte(Z.ms || 1, e[2])) * ZU.rueck * zuAnteil(e[3]));
+}
+// liste: Kacheln [x, y]; gibt das zurückgezahlte Gold an
 function zuAbreissen(liste) {
   const p = game.player;
   const Z = zhState(p);
@@ -912,24 +711,23 @@ function zuAbreissen(liste) {
   // zurück kommt die Hälfte – bei beschädigten Stücken entsprechend weniger, für Schutt nichts (seit 16.52)
   Z.mauer = (Z.mauer || []).filter(([x, y, t, h]) => {
     if (!weg.has(x + ',' + y)) return true;
-    geld += Math.round(zuWerte(Z.ms || 1, t) * ZU.rueck * zuAnteil(h));
+    geld += zuRueckgabe(Z, [x, y, t, h], false);
     n++;
     zuFunken(x, y, ['#8e8270', '#6a5a48', '#c8b896'], 8);
     return false;
   });
   Z.turm = (Z.turm || []).filter(([x, y, st, h]) => {
     if (!weg.has(x + ',' + y)) return true;
-    geld += Math.round(zuTurmWert(st) * ZU.rueck * zuAnteil(h));
+    geld += zuRueckgabe(Z, [x, y, st, h], true);
     if (ZUB.wahl === x + ',' + y) ZUB.wahl = null;
     n++;
     zuFunken(x, y, ['#8e8270', '#6a5a48', '#c8b896'], 14);
     return false;
   });
-  if (!n) return;
+  if (!n) return 0;
   p.gold += geld;
-  if (geld && typeof addText === 'function') addText(p.x + 12, p.y - 44, '+' + zhGold(geld) + ' Gold', 'gold');
-  if (typeof anTon === 'function') anTon('schwung_leicht', { vol: 0.25 }, 'item');
   zuNeuStellen();
+  return geld;
 }
 function zuAusbauen() {
   const p = game.player;
@@ -951,28 +749,11 @@ function zuAusbauen() {
 }
 
 // --- Türme bauen, wählen, versetzen, verbessern (seit 16.52) ---------------------------------------------------------------
-function zuTurmFrei(s, x, y) {
-  const B = zuBelegt(s);
-  return !(B && B.has(x + ',' + y)) && zuKachelOk(s, x, y);
-}
-function zuTurmTippen(zug) {
-  const t = zug.ok[0];
-  if (!t) return;
-  if (zug.von) {
-    if (zug.von[0] === t[0] && zug.von[1] === t[1]) {
-      ZUB.wahl = t[0] + ',' + t[1];
-      return;
-    }
-    return zuTurmVersetzen(zug.von, t);
-  }
-  zuTurmBauen(t[0], t[1]);
-}
-function zuTurmBauen(x, y) {
+// ai: 0 Pfeilturm, 1 Frostturm, 2 Feuerturm, 3 Wasserspender
+function zuTurmBauen(x, y, ai) {
   const p = game.player;
   const Z = zhState(p);
-  // seit 16.53: die gewählte Turmart bzw. (Werkzeug „Wasser“) ein Wasserspender
-  const wasser = ZHB.werkzeug === 'wasser';
-  const ai = wasser ? 3 : Math.max(0, Math.min(2, ZUB.art || 0));
+  const wasser = ai === 3;
   const A = ZU.arten[ai];
   const T = A.stufen[0];
   const ws = zuWsVon(p);
@@ -981,7 +762,7 @@ function zuTurmBauen(x, y) {
   const alle = wasser ? ZU.wasserMax : ZU.turm.max;
   if (zuTurmZahl(Z, wasser) >= max) return zhMsg(`Höchstens ${max} ${wasser ? 'Wasserspender' : 'Türme'} bei deiner Wohnstufe${max < alle[alle.length - 1] ? ' – mit der nächsten Wohnstufe mehr' : ''}.`);
   if (p.gold < T.preis) return zhMsg(`Zu wenig Gold – ${T.name} kostet ${zhGold(T.preis)} Gold.`);
-  if (!zuTurmFrei(ZHB.s, x, y)) return zhMsg(wasser ? 'Hier kann kein Wasserspender stehen.' : 'Hier kann kein Turm stehen.');
+  if (!zuKachelOk(zuMeinS(), x, y)) return zhMsg(wasser ? 'Hier kann kein Wasserspender stehen.' : 'Hier kann kein Turm stehen.');
   p.gold -= T.preis;
   Z.turm = (Z.turm || []).concat([[x, y, zuTCode(ai, 1)]]);
   ZUB.wahl = x + ',' + y;
@@ -990,17 +771,7 @@ function zuTurmBauen(x, y) {
   zhMsg(wasser ? `${T.name} gebaut · gießt die Beete bis ${String(T.giess).replace('.', ',')} Kacheln weit.`
     : `${T.name} gebaut · ${A.text} – bis ${String(T.reich).replace('.', ',')} Kacheln weit, auch über Mauern.`);
   zuNeuStellen();
-}
-function zuTurmVersetzen(von, nach) {
-  const Z = zhState(game.player);
-  const i = zuTurmAt(Z, von[0], von[1]);
-  if (i < 0) return;
-  if (!zuTurmFrei(ZHB.s, nach[0], nach[1])) return zhMsg('Dort kann der Turm nicht stehen.');
-  Z.turm[i] = [nach[0], nach[1]].concat(Z.turm[i].slice(2));
-  ZUB.wahl = nach[0] + ',' + nach[1];
-  zuFunken(nach[0], nach[1], ['#c8b896', '#8e8270', '#fff2d0'], 10);
-  if (typeof anTon === 'function') anTon('block', { vol: 0.3 }, 'item');
-  zuNeuStellen();
+  return true;
 }
 function zuTurmAusbauen() {
   const p = game.player;
@@ -1111,13 +882,9 @@ function zuReparieren() {
   zuNeuStellen(s);
 }
 if (typeof window !== 'undefined') {
-  window.addEventListener('pointerdown', (e) => { try { zuDown(e); } catch (err) { console.warn('Mauern:', err); } }, true);
-  window.addEventListener('pointermove', (e) => { try { zuMove(e); } catch (err) { console.warn('Mauern:', err); } }, true);
-  window.addEventListener('pointerup', (e) => { try { zuUp(e); } catch (err) { console.warn('Mauern:', err); } }, true);
-  window.addEventListener('pointercancel', (e) => { try { zuUp(e); } catch (err) { console.warn('Mauern:', err); } }, true);
-  // Knöpfe der Anzeige (data-zu): Werkzeuge und Ausbau
+  // Knöpfe der Anzeige und des Baukastens (data-zu): Ausbau, Reparieren, Fähigkeiten
   window.addEventListener('click', (e) => {
-    const b = e.target && e.target.closest ? e.target.closest('#zhHud [data-zu]') : null;
+    const b = e.target && e.target.closest ? e.target.closest('#zhHud [data-zu],#zbkDock [data-zu]') : null;
     if (!b) return;
     e.stopPropagation();
     const id = b.dataset.zu;
@@ -1125,100 +892,9 @@ if (typeof window !== 'undefined') {
     else if (id === 'rep') zuReparieren();
     else if (id === 'turmauf') zuTurmAusbauen();
     else if (/^fk\d$/.test(id)) ztFkAusbauen(+id[2]);
-    else zuWerkzeug(id);
+    if (typeof zbkNeu === 'function') zbkNeu();
   }, true);
 }
-// Raster: Mauern (blaugrau), Tore (orange), der Zug (grün/rot) und beim Abreißen die gewählten Stücke (rot)
-function zuGitterMalen(g, R, K) {
-  const s = ZHB.s;
-  const Z = zhState(game.player);
-  const zug = ZUB.zug;
-  const wz = ZHB.werkzeug;
-  if (wz === 'mauer' || wz === 'tor' || zuIstTurmWz(wz)) {
-    // Wege: dort dürfen Mauern auch stehen (das Raster der Stücke lässt sie frei)
-    for (let y = 0; y < R.h; y++) {
-      for (let x = 0; x < R.w; x++) {
-        const ox = R.x + x - R.cx;
-        const oy = R.y + y - R.cy;
-        if (zhKachelFrei(s, ox, oy, null) || !zuKachelOk(s, ox, oy)) continue;
-        const B = zuBelegt(s);
-        if (B && B.has(ox + ',' + oy)) continue;
-        g.fillStyle = 'rgba(255,255,255,0.08)';
-        g.fillRect(x * K + 1, y * K + 1, K - 2, K - 2);
-        g.strokeStyle = 'rgba(255,255,255,0.26)';
-        g.lineWidth = 1;
-        g.strokeRect(x * K + 1.5, y * K + 1.5, K - 3, K - 3);
-      }
-    }
-  }
-  const abr = zug && zug.wz === 'abriss' ? new Set(zug.ok.map(([a, b]) => a + ',' + b)) : null;
-  for (const [ox, oy, t, h] of Z.mauer || []) {
-    const x = (ox + R.cx - R.x) * K;
-    const y = (oy + R.cy - R.y) * K;
-    const rot = abr && abr.has(ox + ',' + oy);
-    // eingeschlagen (Schutt, seit 16.52): braun mit hellrotem Rand
-    const weg = h === 0;
-    g.fillStyle = rot ? 'rgba(240,70,60,0.6)' : weg ? 'rgba(120,96,80,0.55)' : t ? 'rgba(255,160,60,0.55)' : 'rgba(150,170,200,0.5)';
-    g.fillRect(x + 1, y + 1, K - 2, K - 2);
-    g.strokeStyle = rot ? 'rgba(255,190,180,1)' : weg ? 'rgba(255,150,120,0.95)' : t ? 'rgba(255,214,150,0.95)' : 'rgba(210,222,240,0.9)';
-    g.lineWidth = 1.5;
-    g.strokeRect(x + 1.5, y + 1.5, K - 3, K - 3);
-  }
-  // Türme (seit 16.52): violett, Frost hellblau, Feuer orange, Wasserspender blau (seit 16.53); der gewählte golden mit
-  // seiner Reichweite; beim Versetzen das Ziel grün oder rot
-  const FARBE = [['rgba(176,124,226,0.55)', 'rgba(225,200,255,0.95)'], ['rgba(120,200,255,0.55)', 'rgba(210,240,255,0.95)'],
-    ['rgba(240,140,60,0.55)', 'rgba(255,215,170,0.95)'], ['rgba(60,130,230,0.55)', 'rgba(170,210,255,0.95)']];
-  for (const [ox, oy, c, h] of Z.turm || []) {
-    const k = ox + ',' + oy;
-    const x = (ox + R.cx - R.x) * K;
-    const y = (oy + R.cy - R.y) * K;
-    const rot = abr && abr.has(k);
-    const wahl = ZUB.wahl === k || !!(zug && zug.von && zug.von[0] === ox && zug.von[1] === oy);
-    const F = FARBE[zuTAi(c)];
-    g.fillStyle = rot ? 'rgba(240,70,60,0.6)' : wahl ? 'rgba(255,215,90,0.6)' : h === 0 ? 'rgba(120,96,80,0.55)' : F[0];
-    g.fillRect(x + 1, y + 1, K - 2, K - 2);
-    g.strokeStyle = rot ? 'rgba(255,190,180,1)' : wahl ? 'rgba(255,240,180,1)' : F[1];
-    g.lineWidth = wahl ? 2.5 : 1.5;
-    g.strokeRect(x + 1.5, y + 1.5, K - 3, K - 3);
-    // Reichweite des gewählten (Wasserspender: wie weit er gießt): die Kacheln darin leicht getönt (kein Ring am Boden)
-    if (wahl && ZUB.wahl === k) {
-      const T = zuTWerte(c);
-      const r = zuIstWasser(c) ? T.giess : T.reich;
-      const n = Math.ceil(r);
-      g.fillStyle = zuIstWasser(c) ? 'rgba(120,190,255,0.16)' : 'rgba(255,230,150,0.13)';
-      for (let dy = -n; dy <= n; dy++) {
-        for (let dx = -n; dx <= n; dx++) {
-          if ((dx || dy) && Math.hypot(dx, dy) <= r) g.fillRect(x + dx * K + 1, y + dy * K + 1, K - 2, K - 2);
-        }
-      }
-    }
-  }
-  if (zug && zuIstTurmWz(zug.wz) && zug.von && zug.ok[0] && (zug.ok[0][0] !== zug.von[0] || zug.ok[0][1] !== zug.von[1])) {
-    const [ox, oy] = zug.ok[0];
-    const ok = zuTurmFrei(s, ox, oy);
-    const x = (ox + R.cx - R.x) * K;
-    const y = (oy + R.cy - R.y) * K;
-    g.fillStyle = ok ? 'rgba(70,225,110,0.6)' : 'rgba(240,70,60,0.5)';
-    g.fillRect(x, y, K, K);
-    g.strokeStyle = ok ? 'rgba(190,255,205,1)' : 'rgba(255,185,175,1)';
-    g.lineWidth = 2;
-    g.strokeRect(x + 1, y + 1, K - 2, K - 2);
-  }
-  if (zug && zug.wz === 'mauer') {
-    for (const [list, ok] of [[zug.ok, true], [zug.nein, false]]) {
-      for (const [ox, oy] of list) {
-        const x = (ox + R.cx - R.x) * K;
-        const y = (oy + R.cy - R.y) * K;
-        g.fillStyle = ok ? 'rgba(70,225,110,0.6)' : 'rgba(240,70,60,0.5)';
-        g.fillRect(x, y, K, K);
-        g.strokeStyle = ok ? 'rgba(190,255,205,1)' : 'rgba(255,185,175,1)';
-        g.lineWidth = 2;
-        g.strokeRect(x + 1, y + 1, K - 2, K - 2);
-      }
-    }
-  }
-}
-
 // --- Überfall: eigener Stand (ZUL) -----------------------------------------------------------------------------------------
 // ph: 'warn' (Glocke, Countdown), 'warte' (Mitspieler: Anfrage beim Host), 'lauf'
 let ZUL = null;
@@ -1228,7 +904,7 @@ let zuNextId = 1;
 const zuJetzt = () => game.time;
 const zuRand = (a) => a[Math.floor(Math.random() * a.length)];
 const zuIstMein = (p, s) => !!p && zhSlotOf(p.name) === s && zhSlotAt(p.x, p.y) === s && !(typeof zhBesuchHier === 'function' && zhBesuchHier(p, s));
-// bepflanzte Beete (Kacheln ab der Mitte des Tals) – dorthin ziehen die Plünderer
+// bepflanzte Beete (Kacheln ab der Mitte des Grundstücks) – dorthin ziehen die Plünderer
 function zuBeeteListe(s, Z) {
   const R = zhRect(s);
   const out = [];
@@ -1252,6 +928,8 @@ function zuStarten(p, Z, s) {
   const d = { s, n: Z.welle || 1, l: p.level, m: Z.mauer || [], ms: Z.ms || 1, b: zuBeeteListe(s, Z), g: zh.gaeste ? [...zh.gaeste.keys()].slice(0, 8) : [],
     tu: Z.turm || [], hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100, ws: typeof zhWs === 'function' ? zhWs(p) : 1 };
   if (net.mode === 'client') {
+    // seit 16.57 mit Land und Bauten: beim Host steht dort sonst Wald (zuHostLand)
+    Object.assign(d, zgPaket(Z));
     ZUL.ph = 'warte';
     ZUL.at = Date.now();
     netSocial('host', Object.assign({ k: 'zur' }, d));
@@ -1288,7 +966,7 @@ function zuEnde(win, why, n, dat) {
   // seit 16.52 bleibt der Schaden: eingeschlagene Stücke liegen als Schutt da, beschädigte behalten ihren Stand
   zuSchadenMerken(Z, L, dat);
   const SD = zuSchaden(p);
-  const schaden = SD.summe ? ` Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold (im Tal: „Reparieren“).` : '';
+  const schaden = SD.summe ? ` Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold (oben links: „Reparieren“).` : '';
   if (win) {
     const w = n || L.n || Z.welle || 1;
     const lv = Math.max(1, Math.min(p.level + 3, p.level - 2 + Math.floor(w / 3)));
@@ -1305,7 +983,7 @@ function zuEnde(win, why, n, dat) {
     zuChat(`Überfall abgewehrt – Welle ${w}. Die nächste Welle wird stärker. +${zhGold(gold)} Gold, +${zhGold(xp)} Erfahrung.${schaden}`);
     if (typeof anTon === 'function') anTon('stufe', { vol: 0.4 }, 'item');
   } else {
-    const grund = why === 'tot' ? 'Du bist gefallen' : why === 'weg' ? 'Du hast das Tal verlassen' : why === 'zeit' ? 'Die Zeit ist um' : 'Die Plünderer ziehen ab';
+    const grund = why === 'tot' ? 'Du bist gefallen' : why === 'weg' ? 'Du hast dein Zuhause verlassen' : why === 'zeit' ? 'Die Zeit ist um' : 'Die Plünderer ziehen ab';
     zuBanner('Überfall verloren', `${grund} · Welle ${L.n || Z.welle} kommt wieder`);
     zuChat(`Überfall verloren (${grund}). Welle ${L.n || Z.welle} kommt beim nächsten Mal noch einmal.${schaden}`);
   }
@@ -1371,7 +1049,7 @@ function zuWandStand(s, h, lokal) {
   if (!ZUL || ZUL.s !== s || !h || typeof h !== 'object') return;
   const R = zhRect(s);
   const Z = zhState(game.player);
-  for (const k of Object.keys(h).slice(0, 200)) {
+  for (const k of Object.keys(h).slice(0, ZU.max + 60)) {
     const v = +h[k];
     if (!Number.isFinite(v) || !/^-?\d+,-?\d+$/.test(k)) continue;
     const alt = ZUL.hp.has(k) ? ZUL.hp.get(k) : 100;
@@ -1436,24 +1114,26 @@ function zuSpotFrei(s, ox, oy) {
   const y = (R.cy + oy + 0.5) * TILE;
   return zhInPlot(s, R.cx + ox, R.cy + oy) && canStand(x, y, 12, true) ? { x, y } : null;
 }
-// Anlaufpunkte: Süden (das Tor des Tals), Westen, Osten, Norden – je von der Kante nach innen die erste freie Stelle
+// Anlaufpunkte: am Waldrand im Süden, Westen, Osten und Norden, je Seite irgendwo im mittleren Teil (seit 16.57 ist das Land
+// bei jedem anders); ist dort etwas im Weg, die nächste freie Stelle daneben oder ein paar Kacheln weiter innen
 function zuSpawnPunkte(s) {
   const out = {};
-  const suche = (k, x0, y0, dx, dy) => {
-    for (let d = 0; d < 14; d++) {
-      for (const q of [0, 1, -1, 2, -2, 3, -3]) {
-        const ox = x0 + dx * d + (dy ? q : 0);
-        const oy = y0 + dy * d + (dx ? q : 0);
-        const P = zuSpotFrei(s, ox, oy);
+  const [W, N, O, S] = zgLandVon(s);
+  const suche = (k, fest, dx, dy, von, bis) => {
+    const m0 = Math.round((von + bis) / 2 + (Math.random() - 0.5) * (bis - von) * 0.45);
+    for (let j = 0; j <= (bis - von) * 2; j++) {
+      const q = m0 + (j & 1 ? -1 : 1) * Math.ceil(j / 2);
+      if (q < von || q > bis) continue;
+      for (let d = 0; d < 4; d++) {
+        const P = dx ? zuSpotFrei(s, fest + dx * d, q) : zuSpotFrei(s, q, fest + dy * d);
         if (P) { out[k] = P; return; }
       }
     }
   };
-  suche('S', 0, ZH.hh + 1, 0, -1);
-  const vy = Math.round((Math.random() - 0.5) * 10);
-  suche('W', -ZH.hw, vy, 1, 0);
-  suche('E', ZH.hw, vy + Math.round((Math.random() - 0.5) * 8), -1, 0);
-  suche('N', Math.round((Math.random() - 0.5) * 16), -ZH.hh, 0, 1);
+  suche('S', S - 1, 0, -1, -W + 3, O - 4);
+  suche('W', -W, 1, 0, -N + 3, S - 4);
+  suche('E', O - 1, -1, 0, -N + 3, S - 4);
+  suche('N', -N, 0, 1, -W + 3, O - 4);
   return out;
 }
 function zuBeetZiele(s, liste) {
@@ -1462,7 +1142,7 @@ function zuBeetZiele(s, liste) {
   for (const e of Array.isArray(liste) ? liste.slice(0, 24) : []) {
     if (!Array.isArray(e)) continue;
     const [i, ox, oy] = e;
-    if (![i, ox, oy].every(Number.isInteger) || Math.abs(ox) > ZH.hw || Math.abs(oy) > ZH.hh) continue;
+    if (![i, ox, oy].every(Number.isInteger) || Math.abs(ox) > ZH.landMax[0] || Math.abs(oy) > ZH.landMax[1]) continue;
     const breit = ZH.beete ? ZH.beete.breit : 3;
     const x = (R.cx + ox + breit / 2) * TILE;
     const y = (R.cy + oy + 0.5) * TILE;
@@ -1476,13 +1156,17 @@ function zuBeetZiele(s, liste) {
   }
   return out;
 }
+// Sammelpunkt: vor der Haustür, ohne Haus die Mitte des Landes
 const zuTuer = (s) => {
+  const H = zhHausRect(s);
+  if (H) return { x: (H.x + H.enter.door + 1) * TILE, y: (H.y + H.h + 1.2) * TILE };
   const R = zhRect(s);
-  return { x: (R.cx + ZH.haus.dx + ZH.haus.door + 0.5) * TILE, y: (R.cy + ZH.haus.dy + ZH.haus.h + 1.2) * TILE };
+  const L = zgLandVon(s);
+  return { x: (R.cx + (L[2] - L[0]) / 2) * TILE, y: (R.cy + (L[3] - L[1]) / 2) * TILE };
 };
 const zuPct = (hp, max) => (hp <= 0 ? 0 : Math.max(1, Math.min(100, Math.round((hp / max) * 100))));
 const zuSchlag = (m) => (m.zuRole === 'leader' ? ZU.hit.leader : m.zuRole === 'elite' ? ZU.hit.elite : ZU.hit.mob);
-// Plätze am Haus, an denen Plünderer zuschlagen: vor der Vorderwand und an den Seiten (seit 16.52)
+// Plätze am Haus, an denen Plünderer zuschlagen: vor der Vorderwand, an den Seiten (seit 16.52) und hinten (seit 16.57)
 function zuHausSpots(s) {
   const H = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
   if (!H) return [];
@@ -1490,9 +1174,14 @@ function zuHausSpots(s) {
   const add = (tx, ty, hx, hy) => {
     const x = (tx + 0.5) * TILE;
     const y = (ty + 0.5) * TILE;
-    if (zhInPlot(s, tx, ty) && canStand(x, y, 10, true)) out.push({ fx: x, fy: y, hx: (hx + 0.5) * TILE, hy: (hy + 0.5) * TILE });
+    if (!zhInPlot(s, tx, ty) || !canStand(x, y, 10, true)) return false;
+    out.push({ fx: x, fy: y, hx: (hx + 0.5) * TILE, hy: (hy + 0.5) * TILE });
+    return true;
   };
-  for (let x = H.x; x < H.x + H.w; x++) add(x, H.y + H.h + 1, x, H.y + H.h);
+  for (let x = H.x; x < H.x + H.w; x++) {
+    if (!add(x, H.y + H.h + 1, x, H.y + H.h)) add(x, H.y + H.h, x, H.y + H.h);
+    add(x, H.y - 1, x, H.y);
+  }
   for (let y = H.y + 1; y <= H.y + H.h; y++) {
     add(H.x - 1, y, H.x, y);
     add(H.x + H.w, y, H.x + H.w - 1, y);
@@ -1613,7 +1302,57 @@ function zuSpawn(R, q) {
   if (typeof particles === 'function') particles(x, y - 10, { count: 12, color: ['#d8cfc0', '#b8ad9a', '#8a7e6e'], angle: -Math.PI / 2, spread: 3, speed: [20, 70], life: [0.5, 1.0], size: [2.4, 5], drag: 2.5, jitter: 16 });
   return m;
 }
-// Mauern im Tal des Mitspielers beim Host aufstellen (allein und als Host im eigenen Tal stehen sie schon, zuAnwenden)
+// Bäume, Felsen, Wasser und Schmuck im Weg: seit 16.57 baut jeder sein Land selbst, auch dicht zu. Kommt ein Plünderer
+// nicht weiter und ist keine Mauer schuld, schlägt er sich in gerader Linie hindurch; Mauern, Tore und Türme muss er
+// einschlagen, durchs Haus geht es nicht
+function zuKletterZiel(R, m, gx, gy) {
+  const RR = zhRect(R.s);
+  const w = game.world;
+  const l = hyp(gx - m.x, gy - m.y) || 1;
+  let drin = false;
+  for (let d = 0.4; d <= Math.min(12, l / TILE); d += 0.25) {
+    const x = m.x + ((gx - m.x) / l) * d * TILE;
+    const y = m.y + ((gy - m.y) / l) * d * TILE;
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    const W = R.walls.get(tx - RR.cx + ',' + (ty - RR.cy));
+    if ((W && W.hp > 0) || w.obj[ty * MAP_W + tx] === OBJ.HOUSE) return null;
+    if (tileBlocked(tx, ty)) drin = true;
+    else if (drin && canStand(x, y, 11, true)) return { x, y };
+  }
+  return null;
+}
+function zuKlettern(R, m, Z, now) {
+  m.zuBreach = null;
+  m.zuFehl = 0;
+  m.nav = null;
+  m.zuKl = { x0: m.x, y0: m.y, x1: Z.x, y1: Z.y, t0: now, dur: Math.max(0.5, (hyp(Z.x - m.x, Z.y - m.y) / TILE) * 0.28), staub: 0 };
+}
+// in jedem Bild: wer sich gerade durchschlägt
+function zuKletterBild(R, now) {
+  for (const m of R.mons) {
+    const K = m.zuKl;
+    if (!K || m.dead) continue;
+    const k = Math.min(1, (now - K.t0) / K.dur);
+    m.x = K.x0 + (K.x1 - K.x0) * k;
+    m.y = K.y0 + (K.y1 - K.y0) * k;
+    m.stun = Math.max(m.stun || 0, 0.12);
+    if (now >= K.staub && typeof particles === 'function') {
+      K.staub = now + 0.12;
+      particles(m.x, m.y - 6, { count: 4, color: ['#5a8a3a', '#7a9a4a', '#8a7e6e', '#4a6a2e'], angle: -Math.PI / 2, spread: 2.6, speed: [20, 60], life: [0.3, 0.7], size: [1.6, 3.2], drag: 2, jitter: 10 });
+    }
+    if (k < 1) continue;
+    m.zuKl = null;
+    m.zuBestT = now;
+    m.zuBestD = undefined;
+  }
+}
+// Land und Bauten des Besitzers beim Host aufstellen (seit 16.57): dort steht sonst Wald, durch den kein Weg führt. Nach dem
+// Überfall wächst der Wald wieder zu (zgAufforsten)
+function zuHostLand(s, name, d) {
+  zhDekoAnwenden(s, Object.assign({ wer: name || 'gast', gs: 1 }, zgPaketPruefen(d)));
+}
+// Mauern des Mitspielers beim Host aufstellen (allein und als Host daheim stehen sie schon, zuAnwenden)
 function zuHostMauern(R, an) {
   if (R.lokal) return;
   const w = game.world;
@@ -1639,6 +1378,7 @@ function zuHostMauern(R, an) {
 function zuHostStart(d, pid, o) {
   const s = d && d.s;
   if (!Number.isInteger(s) || s < 0 || s >= ZH.slots || ZUH.has(s)) return null;
+  if (pid) zuHostLand(s, (o && (o.realName || o.name)) || '', d);
   const n = Number.isInteger(d.n) ? Math.max(1, Math.min(999, d.n)) : 1;
   const lvl = Math.max(1, Math.min(200, (o && o.level) || d.l || 1));
   const ms = Number.isInteger(d.ms) ? Math.max(1, Math.min(ZU.stufen.length, d.ms)) : 1;
@@ -1664,9 +1404,12 @@ function zuHostStart(d, pid, o) {
     id: zuNextId++, s, pid, lokal: !pid, n, L, ms, walls,
     beds: zuBeetZiele(s, d.b), mons: new Set(), queue: [], t0: zuJetzt(), end: zuJetzt() + ZU.dauer, spawns: zuSpawnPunkte(s),
     gesamt: 0, tot: 0, tickAt: 0, seekAt: 0, tellAt: 0, wegAt: 0, hp: new Set(), ende: 0, tonAt: 0,
-    haus: { hp: (hmax * hh) / 100, max: hmax, spots: hh > 0 ? zuHausSpots(s) : [] }, turmDmg: 1
+    haus: { hp: zhHausRect(s) ? (hmax * hh) / 100 : 0, max: hmax, spots: hh > 0 ? zuHausSpots(s) : [] }, turmDmg: 1
   };
-  if (!zuWelleBauen(R)) return null;
+  if (!zuWelleBauen(R)) {
+    if (pid) zgAufforsten(s);
+    return null;
+  }
   // Turmschaden nach dem Leben der einfachen Plünderer dieser Welle: ein Holzturm braucht etwa 10 Treffer, ein
   // Zitadellenturm 3–4 (Elite 2,4-mal so viele) – die Türme helfen, die Welle abwehren muss man selbst
   const mobs = R.queue.filter((q) => q.role === 'mob' && MONSTER_TYPES[q.type]);
@@ -1678,7 +1421,7 @@ function zuHostStart(d, pid, o) {
   zuHostSagen(R, { k: 'zus', s, n, g: R.gesamt, r: R.gesamt, t: ZU.dauer, dirs: R.dirs, start: 1, hh: zuPct(R.haus.hp, R.haus.max) });
   return R;
 }
-// Meldung an den Besitzer (allein bzw. Host im eigenen Tal: direkt)
+// Meldung an den Besitzer (allein bzw. Host daheim: direkt)
 function zuHostSagen(R, d) {
   if (R.lokal) zuOnMsg(d, true);
   else if (net.mode === 'host') netSocial(R.pid, d);
@@ -1770,6 +1513,8 @@ function zuHostEnde(R, win, why) {
   if (gone.length && net.mode === 'host') netBroadcast({ t: 'gone', ids: gone });
   R.mons.clear();
   ZUH.delete(R.s);
+  // das Land des Mitspielers wird beim Host wieder Wald (außer er steht gerade selbst dort)
+  if (!R.lokal && !(game.player && zhSlotAt(game.player.x, game.player.y) === R.s)) zgAufforsten(R.s);
   // der ganze Schaden geht mit (seit 16.52 bleibt er beim Besitzer, bis er repariert)
   const wm = {};
   for (const [k, W] of R.walls) if (W.hp < W.max) wm[k] = zuPct(W.hp, W.max);
@@ -1781,10 +1526,11 @@ function zuHostTick() {
   for (const R of [...ZUH.values()]) {
     // seit 16.54 schießen die Türme in jedem Bild (genaue Abstände), der Rest läuft viermal je Sekunde
     zuTuermeSchiessen(R, now);
+    zuKletterBild(R, now);
     if (now < R.tickAt) continue;
     const dt = Math.min(0.5, now - (R.tickAt ? R.tickAt - 0.25 : now));
     R.tickAt = now + 0.25;
-    // Besitzer: da, lebendig, im Tal?
+    // Besitzer: da, lebendig, daheim?
     const o = R.lokal ? game.player : net.players.get(R.pid);
     if (!o || o.gone) { zuHostEnde(R, false, 'weg'); continue; }
     if (o.dead) { zuHostEnde(R, false, 'tot'); continue; }
@@ -1792,6 +1538,11 @@ function zuHostTick() {
       if (!R.wegAt) R.wegAt = now;
       else if (now - R.wegAt > ZU.weg) { zuHostEnde(R, false, 'weg'); continue; }
     } else R.wegAt = 0;
+    // der Host geht selbst heim und hat denselben Platz: dort steht jetzt sein eigenes Land
+    if (!R.lokal && game.player && !(typeof WAECHTER !== 'undefined' && WAECHTER) && zhSlotAt(game.player.x, game.player.y) === R.s && !zhBesuchHier(game.player, R.s)) {
+      zuHostEnde(R, false, 'platz');
+      continue;
+    }
     if (now > R.end) { zuHostEnde(R, false, 'zeit'); continue; }
     // neue Plünderer (höchstens ZU.lebend zugleich)
     let alive = 0;
@@ -1808,13 +1559,13 @@ function zuHostTick() {
       else { R.gesamt--; R.dirty = true; }
     }
     if (!R.queue.length && !alive) { zuHostEnde(R, true); continue; }
-    // Ziele: Spieler im Tal in der Nähe jagen; sind alle Beete zertrampelt, das ganze Tal
+    // Ziele: Spieler in der Nähe jagen; sind alle Beete zertrampelt, auf dem ganzen Grundstück
     if (now >= R.seekAt) {
       R.seekAt = now + 0.5;
       const hunt = huntablePlayers().filter((h) => h && !h.dead && !h.gone && !playerHidden(h) && zhSlotAt(h.x, h.y) === R.s);
-      // ist nichts mehr da (Beete zertrampelt, Haus zerstört, Türme gefallen), jagen sie im ganzen Tal
+      // ist nichts mehr da (Beete zertrampelt, Haus zerstört, Türme gefallen), jagen sie auf dem ganzen Grundstück
       const nichts = R.beds.every((b) => b.weg) && !(R.haus.hp > 0) && ![...R.walls.values()].some((W) => W.turm && W.hp > 0);
-      const weit = nichts ? 40 : ZU.seek;
+      const weit = nichts ? 80 : ZU.seek;
       for (const m of R.mons) {
         if (m.zuBreach || (m.state === 'chase' && m.target && !m.target.dead && !m.target.gone)) continue;
         let best = null;
@@ -1834,7 +1585,7 @@ function zuHostTick() {
     // am nächsten zum Ziel liegt), stellt sich davor und schlägt es ein. Danach geht es weiter zu den Beeten.
     const RR = zhRect(R.s);
     for (const m of R.mons) {
-      if (m.dead || m.stun > 0 || m.windup > 0 || m.rush) continue;
+      if (m.dead || m.zuKl || m.stun > 0 || m.windup > 0 || m.rush) continue;
       if (m.zuBreach && m.zuBreach.hp <= 0) {
         m.zuBreach = null;
         zuZielSetzen(R, m);
@@ -1889,6 +1640,12 @@ function zuHostTick() {
       if (!m.zuBreach) {
         if (dg < 1.6 * TILE || now - m.zuBestT < 2.5) continue;
         const W = zuBresche(R, m, gx, gy);
+        // keine Mauer in der Nähe (oder schon zweimal vergeblich): Bäume, Wasser oder Schmuck sind im Weg
+        const nah = W && hyp((RR.cx + W.x + 0.5) * TILE - m.x, (RR.cy + W.y + 0.5) * TILE - m.y) <= 2.2 * TILE;
+        if (!nah || (m.zuFehl || 0) >= 2) {
+          const K = zuKletterZiel(R, m, gx, gy);
+          if (K) { zuKlettern(R, m, K, now); continue; }
+        }
         if (!W) { m.zuBestT = now; continue; }
         m.zuBreach = W;
         const wx = (RR.cx + W.x + 0.5) * TILE;
@@ -1912,6 +1669,7 @@ function zuHostTick() {
         if (m.state === 'idle') m.state = 'return';
         // kommt nicht hin: eine andere Stelle suchen
         if (now - m.zuBreachT > 6) {
+          m.zuFehl = (m.zuFehl || 0) + 1;
           m.zuBreach = null;
           m.zuBestT = now - 2;
           zuZielSetzen(R, m);
@@ -1974,7 +1732,7 @@ function zuHostAnfrage(pid, d) {
   const own = zhSlotOf(rp.name) === d.s || (rp.realName && zhSlotOf(rp.realName) === d.s);
   if (!own || zhSlotAt(rp.x, rp.y) !== d.s) return nein('ort');
   if (ZUH.has(d.s)) return nein('belegt');
-  // im selben Tal steht der Host selbst (eigenes Bild) oder jemand Fremdes: später
+  // auf demselben Platz steht der Host selbst (eigenes Bild) oder jemand Fremdes: später
   const p = game.player;
   if (p && !(typeof WAECHTER !== 'undefined' && WAECHTER) && zhSlotAt(p.x, p.y) === d.s) return nein('belegt');
   // Gäste des Besitzers (seine Liste) dürfen dabei sein
@@ -2012,7 +1770,7 @@ function zuOnMsg(d, lokal) {
       ZUL = null;
       const Z = zhState(game.player);
       Z.uebWarte = Date.now() + (d.why === 'belegt' ? 30e3 : 60e3);
-      zhMsg(d.why === 'belegt' ? 'Die Plünderer warten noch – gerade ist jemand anderes in diesem Tal.' : 'Die Plünderer zögern noch … gleich noch einmal.');
+      zhMsg(d.why === 'belegt' ? 'Die Plünderer warten noch – gerade ist dort jemand anderes.' : 'Die Plünderer zögern noch … gleich noch einmal.');
     }
   }
 }
@@ -2055,10 +1813,10 @@ function zuTick() {
       if (!hier || p.dead) {
         ZUL = null;
         zh.key = '';
-        zhMsg('Die Plünderer warten, bis du wieder in deinem Tal bist.');
+        zhMsg('Die Plünderer warten, bis du wieder daheim bist.');
         return;
       }
-      if (ZHB.an) zhBauEnde();
+      if (ZBK.an) zhBauEnde();
       if (now >= ZUL.at) zuStarten(p, Z, s);
       return;
     }
@@ -2070,7 +1828,7 @@ function zuTick() {
       }
       return;
     }
-    if (ZHB.an) zhBauEnde();
+    if (ZBK.an) zhBauEnde();
     // Mitspieler: der Host entscheidet; meldet er sich nicht mehr, endet der Überfall von selbst
     if (!ZUL.lokal) {
       if (now - (ZUL.seen || now) > 15000) zuEnde(false, 'still');
@@ -2087,7 +1845,11 @@ function zuTick() {
     }
     return;
   }
-  // die Leiste beginnt beim ersten Heimkommen
+  // die Leiste beginnt, sobald daheim ein Haus steht (seit 16.57); ohne Haus kommt niemand
+  if (!Z.hs) {
+    if (Number.isFinite(Z.ueb)) delete Z.ueb;
+    return;
+  }
   if (!Number.isFinite(Z.ueb)) {
     if (hier) Z.ueb = now;
     return;
@@ -2098,7 +1860,7 @@ function zuTick() {
     Z.uebMeld = 1;
     if (!hier) zuChat(`Die Überfall-Leiste ist voll · Welle ${Z.welle || 1} wartet in deinem Zuhause. Geh heim, um sie abzuwehren.`);
   }
-  if (!hier || ZHB.an || p.dead || now < (Z.uebWarte || 0)) return;
+  if (!hier || ZBK.an || p.dead || now < (Z.uebWarte || 0)) return;
   ZUL = { s, n: Z.welle || 1, ph: 'warn', at: now + ZU.warn * 1000, kaputt: new Set(), hp: new Map(), rest: 0, gesamt: 0, endAt: 0,
     hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100 };
   zh.key = '';
@@ -2132,7 +1894,7 @@ if (typeof zhAusruhen === 'function') {
   zhAusruhen = function () {
     const p = game.player;
     if (p && !zh.besuch && zhSlotAt(p.x, p.y) === zhSlotOf(p.name) && zhState(p).hausHp === 0) {
-      zhMsg('Dein Haus ist zerstört – repariere es zuerst (im Tal: „Reparieren“).', 'warn');
+      zhMsg('Dein Haus ist zerstört – repariere es zuerst (oben links: „Reparieren“).', 'warn');
       return false;
     }
     return _zuRuhen.apply(this, arguments);
@@ -2144,7 +1906,7 @@ const zuDauerText = (ms) => {
   return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
 };
 const zuUhrText = (sek) => `${Math.floor(sek / 60)}:${String(Math.floor(sek % 60)).padStart(2, '0')}`;
-// Inhalt der Leiste (eigenes Tal): füllt sich, mit Uhrzeit; voll / Vorwarnung / Überfall läuft
+// Inhalt der Leiste (daheim): füllt sich, mit Uhrzeit; voll / Vorwarnung / Überfall läuft
 function zuLeisteHtml(p) {
   const Z = zhState(p);
   const now = Date.now();
@@ -2165,7 +1927,7 @@ function zuLeisteHtml(p) {
     k = L.k;
     txt = L.voll ? 'Bereit – gleich geht es los' : `um ${zuUhr(L.at)} Uhr · in ${zuDauerText(L.at - now)}`;
     if (L.voll) cls = ' zu-warn';
-  } else txt = 'beginnt, wenn du daheim bist';
+  } else txt = Z.hs ? 'beginnt, wenn du daheim bist' : 'beginnt, sobald dein Haus steht';
   // seit 16.52: das Leben des Hauses (während des Überfalls), danach der Schaden und „Reparieren“
   let extra = '';
   let ek = '';
@@ -2202,20 +1964,19 @@ function zuCss() {
     '#zhHud .zu-balken.zu-hp i{background:linear-gradient(90deg,#3f8a3a,#8fd04a)}#zhHud .zu-balken.zu-hp.zu-tief i{background:linear-gradient(90deg,#a02a2a,#e0703a)}' +
     '#zhHud .zu-schaden{color:#ffc9a0;margin-top:4px}' +
     // seit 16.54: Fähigkeiten des gewählten Turms, zwei Knöpfe je Zeile
-    '#zhHud .zt-fks{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;max-width:340px}' +
-    '#zhHud .zt-fk{display:grid;grid-template-columns:20px 1fr auto;gap:1px 5px;align-content:start;align-items:center;text-align:left;padding:5px 7px;line-height:1.2;font-size:11px}' +
-    '#zhHud .zt-fk svg{width:20px;height:20px;grid-row:1/3;fill:none;stroke:#7a4a10;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
-    '#zhHud .zt-fk b{font-size:12px;grid-column:2/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#zhHud .zt-p{display:flex;gap:2px;grid-column:2/4}' +
-    '#zhHud .zt-fk small{grid-column:1/4;font-size:10.5px;font-weight:400;opacity:.92;margin-top:2px}#zhHud .zt-fk em{grid-column:1/4;font-style:normal;font-weight:700;font-size:11.5px}' +
-    '#zhHud .zt-p i{width:9px;height:5px;border-radius:2px;background:rgba(60,40,10,.25);border:1px solid rgba(60,40,10,.35)}#zhHud .zt-p i.an{background:#e8791e;border-color:#7a3a00}' +
-    '#zhHud .zt-fk[disabled]{background:linear-gradient(180deg,#b9b096,#978c6c);cursor:default;opacity:.82}#zhHud .zt-fk.voll[disabled]{background:linear-gradient(180deg,#cdeeb4,#86c46c);border-color:#3f7a34;opacity:1}' +
-    '#zhHud .zu-wz button{padding:4px 8px;font-size:12px}#zhHud .zu-wz button.zu-an{background:linear-gradient(180deg,#bff0b0,#6ac060);border-color:#2f6a2a}' +
+    ':is(#zhHud,#zbkDock) .zt-fks{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;max-width:340px}' +
+    ':is(#zhHud,#zbkDock) .zt-fk{display:grid;grid-template-columns:20px 1fr auto;gap:1px 5px;align-content:start;align-items:center;text-align:left;padding:5px 7px;line-height:1.2;font-size:11px}' +
+    ':is(#zhHud,#zbkDock) .zt-fk svg{width:20px;height:20px;grid-row:1/3;fill:none;stroke:#7a4a10;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    ':is(#zhHud,#zbkDock) .zt-fk b{font-size:12px;grid-column:2/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}:is(#zhHud,#zbkDock) .zt-p{display:flex;gap:2px;grid-column:2/4}' +
+    ':is(#zhHud,#zbkDock) .zt-fk small{grid-column:1/4;font-size:10.5px;font-weight:400;opacity:.92;margin-top:2px}:is(#zhHud,#zbkDock) .zt-fk em{grid-column:1/4;font-style:normal;font-weight:700;font-size:11.5px}' +
+    ':is(#zhHud,#zbkDock) .zt-p i{width:9px;height:5px;border-radius:2px;background:rgba(60,40,10,.25);border:1px solid rgba(60,40,10,.35)}:is(#zhHud,#zbkDock) .zt-p i.an{background:#e8791e;border-color:#7a3a00}' +
+    ':is(#zhHud,#zbkDock) .zt-fk[disabled]{background:linear-gradient(180deg,#b9b096,#978c6c);cursor:default;opacity:.82}:is(#zhHud,#zbkDock) .zt-fk.voll[disabled]{background:linear-gradient(180deg,#cdeeb4,#86c46c);border-color:#3f7a34;opacity:1}' +
     '@keyframes zuPuls{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}' +
     '.zh-seite .zu-balken{height:10px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;margin:6px 0 2px}' +
     '.zh-seite .zu-balken i{display:block;height:100%;background:linear-gradient(90deg,#c0392b,#e8833a)}';
   document.head.appendChild(st);
 }
-// Anzeige im Tal: unter der normalen Anzeige die Leiste (nur im eigenen Tal, nicht im Bauen-Modus)
+// Anzeige daheim: unter der normalen Anzeige die Leiste (nicht zu Besuch und nicht beim Bauen)
 if (typeof zhHud === 'function') {
   const _zuHud = zhHud;
   // eslint-disable-next-line no-global-assign
@@ -2225,7 +1986,7 @@ if (typeof zhHud === 'function') {
     const p = game.player;
     if (!el || el.hidden || !p) return;
     let box = el.querySelector('.zu-box');
-    if (ZHB.an || !zuIstMein(p, zhSlotOf(p.name)) || p.level < ZH.minLevel) {
+    if (ZBK.an || !zuIstMein(p, zhSlotOf(p.name)) || p.level < ZH.minLevel) {
       if (box) box.remove();
       return;
     }
@@ -2262,16 +2023,16 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
         const zeile = (a, b) => `<p class="zh-zeile"><span>${a}</span> <b>${b}</b></p>`;
         const karte = '<section class="zh-karte"><h3>Überfälle</h3>' +
           '<p>Plünderer haben es auf Haus und Garten abgesehen. Die Leiste füllt sich mit der Zeit – ist sie voll und du bist daheim, ' +
-          'kommt eine Welle. Mit jeder abgewehrten Welle werden sie stärker. Mauern, Tore und Türme baust du im Bauen-Modus. ' +
+          'kommt eine Welle. Mit jeder abgewehrten Welle werden sie stärker. Mauern, Tore und Türme baust du mit „Bauen“. ' +
           'Was die Plünderer einschlagen, bleibt kaputt, bis du es reparierst – auch das Haus.</p>' +
           (L ? `<div class="zu-balken"><i style="width:${Math.round(L.k * 100)}%"></i></div>` +
             zeile('Nächster Überfall', L.voll ? 'bereit, sobald du daheim bist' : `um ${zuUhr(L.at)} Uhr (in ${zuDauerText(L.at - Date.now())})`)
-            : zeile('Nächster Überfall', 'die Leiste beginnt beim ersten Heimkommen')) +
+            : zeile('Nächster Überfall', Z.hs ? 'die Leiste beginnt beim Heimkommen' : 'erst, wenn dein Haus steht')) +
           zeile('Nächste Welle', Z.welle || 1) + zeile('Abgewehrt', Z.siege || 0) +
           zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) +
-          zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen-Modus, „Turm“: Pfeil, Frost, Feuer)') +
-          zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen-Modus, „Wasser“)') +
-          zeile('Haus', Number.isInteger(Z.hausHp) ? (Z.hausHp <= 0 ? 'zerstört – reparieren!' : `${Z.hausHp} %`) : '100 %') +
+          zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen → Türme)') +
+          zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen → Türme)') +
+          zeile('Haus', !Z.hs ? 'steht noch nicht' : Number.isInteger(Z.hausHp) ? (Z.hausHp <= 0 ? 'zerstört – reparieren!' : `${Z.hausHp} %`) : '100 %') +
           (SD.summe ? zeile('Schaden', `${zhEsc(zuSchadenText(SD))} · Reparieren ${zhGold(SD.summe)} Gold`) : '') + '</section>';
         const i = html.indexOf('<section class="zh-karte">', 30);
         return i > 0 ? html.slice(0, i) + karte + html.slice(i) : html.replace(/<\/div>$/, karte + '</div>');

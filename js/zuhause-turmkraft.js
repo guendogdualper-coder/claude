@@ -98,7 +98,7 @@ const ZT_SYMBOL = [
     '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z"/>', '<path d="M12 21V10M12 12C7 12 4 9 4 4c5 0 8 3 8 8zM12 15c4 0 8-2 8-7-5 0-8 2-8 7z"/>']
 ];
 const ztSymbol = (c, i) => `<svg viewBox="0 0 24 24" aria-hidden="true">${i === 3 ? ZT_SYMBOL[3][zuTAi(c)] : ZT_SYMBOL[i]}</svg>`;
-// Knöpfe der Fähigkeiten für den gewählten Turm (Bauen-Modus)
+// Knöpfe der Fähigkeiten für den gewählten Turm (Baukasten)
 function ztFkHtml(p, e) {
   const c = e[2];
   const k = ztFkListe(c).map((i) => {
@@ -135,7 +135,7 @@ function ztFkAusbauen(i) {
   e[2] += ZT_STELLE[i];
   const F = [['#ffe7a0', '#ffd27a', '#ffffff'], ['#dff6ff', '#9ff6ff', '#ffffff'], ['#ffb347', '#ffd36a', '#ffffff'], ['#bfe4ff', '#ffffff', '#8fd04a']][zuTAi(e[2])];
   zuFunken(e[0], e[1], F, i === 3 ? 26 : 16);
-  const R = zhRect(ZHB.s);
+  const R = zhRect(zuMeinS());
   if (typeof particles === 'function') particles((R.cx + e[0] + 0.5) * TILE, (R.cy + e[1] + 0.5) * TILE - zuSpitzeH(e[2]) * TILE, { count: 12, color: F, speed: [20, 70], life: [0.4, 0.9], size: [1.6, 3], drag: 2, shape: 'spark' });
   zuBanner(i === 3 ? name : `${name} ${n}`, `${zuTDef(e[2]).name} · ${text}`);
   if (typeof anTon === 'function') anTon(i === 3 ? 'seele' : 'stufe', { vol: 0.32 }, 'item');
@@ -1256,11 +1256,11 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     c: 'karten', q: 'Wie verteidige ich mein Zuhause?',
     a: () => 'Ist die Leiste „Überfall“ voll und du bist daheim, kommen Plünderer. Unter <b>Bauen</b> stellst du <b>Mauern</b>, <b>Tore</b> und <b>Türme</b> auf: ' +
       'Pfeiltürme treffen einzelne Plünderer, Frosttürme bremsen, Feuertürme treffen alle rund um das Ziel. ' +
-      'Tippst du beim Werkzeug „Turm“ auf einen Turm, kannst du ihn ausbauen und seine <b>Fähigkeiten</b> verbessern: Schussrate, Reichweite und Schaden – jede höchstens so hoch wie die Turmstufe. ' +
+      'Tippst du unter <b>Bauen → Versetzen</b> auf einen Turm, kannst du ihn ausbauen und seine <b>Fähigkeiten</b> verbessern: Schussrate, Reichweite und Schaden – jede höchstens so hoch wie die Turmstufe. ' +
       'Dazu hat jede Art ihre eigene Fähigkeit in drei Schritten (ab Turmstufe 2, 3 und 5): ' +
       [0, 1, 2].map((ai) => `${ZU.arten[ai].name}: ${ZT_EIGEN[ai].map((e) => e.name).join(' → ')}`).join('; ') + '. ' +
       'Nach dem Überfall bleibt der Schaden, bis du auf „Reparieren“ tippst.',
     k: 'turm türme mauer tor überfall plünderer welle verteidigen fähigkeit skillen doppelpfeil schussrate reichweite schaden frostturm feuerturm reparieren'
   });
 }
-if (typeof MAPLOAD_TIPPS !== 'undefined') MAPLOAD_TIPPS.push(['', () => 'Tippe im Bauen-Modus einen Turm an: Schussrate, Reichweite, Schaden und sogar 2 oder 3 Pfeile auf einmal kannst du verbessern.', ZH.minLevel]);
+if (typeof MAPLOAD_TIPPS !== 'undefined') MAPLOAD_TIPPS.push(['', () => 'Bauen → Versetzen, dann einen Turm antippen: Schussrate, Reichweite, Schaden und sogar 2 oder 3 Pfeile auf einmal kannst du verbessern.', ZH.minLevel]);

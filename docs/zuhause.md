@@ -8,8 +8,11 @@ Teil 7 bringt Mauern und Tore und Überfälle in Wellen, die mit jeder Welle st�
 Teil 8 bringt Wachtürme, stärkere Mauern und Schaden, der bis zur Reparatur bleibt. Teil 9 macht daraus ein kleines
 Verteidigungsspiel mit Frost- und Feuertürmen und Mauern bis Metall, dazu einen Garten, den man gießen muss.
 Teil 10 macht Türme und Mauern höher und schöner, gibt Türmen eigene Fähigkeiten, bringt Samen und neue Pflanzen.
+Teil 11 fängt noch einmal von vorn an: Aus dem fertigen Tal wird ein eigenes, größeres Stück Land im Wald, das am Anfang
+leer ist. Alles darauf baut man selbst, mehr Land gibt es für Gold. **Was in Teil 1, 2, 5 und 6 über das fertige Tal,
+feste Plätze und den alten Bauen-Modus steht, gilt seit 16.57 nicht mehr** – maßgeblich ist Teil 11.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -373,6 +376,53 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Schmetterling, über reifen glitzert es. Die Erde hat Hügelreihen, nass steht Wasser in den Furchen, trocken reißt sie.
 - **Hilfe:** Antworten „Woher bekomme ich Samen?“ und „Wie verteidige ich mein Zuhause?“ im Ratgeber, zwei Ladebild-Tipps.
 
+## Teil 11 (16.57): Alles selbst bauen, größeres Land, Karte wie in echt
+
+- **Leerer Anfang:** Wer sein Zuhause zum ersten Mal betritt, steht auf einer leeren Wiese im Wald. Nur das Tor nach
+  draußen ist schon da (es lässt sich versetzen, aber nicht abreißen). Das Baumenü geht von selbst auf und führt in fünf
+  kurzen Schritten durch Haus, Weg, Beet und Bett; „Überspringen“ beendet die Anleitung.
+- **Das Land** ist zu Beginn 48 × 36 Felder groß (vorher 46 × 34 mit runden Ecken) und wächst auf bis zu 80 × 68. Unter **Bauen → Land**
+  wählt man eine Seite (in der Leiste oder direkt im Bild, der neue Streifen ist markiert): je Kauf vier Felder dazu,
+  16 Käufe für 1.500 bis 220.000 Gold (zusammen 1.019.500).
+- **Rundherum nur Wald:** Um das Land steht dichter Mischwald, wie am Rand der übrigen Karten. Nachbarn sieht man
+  nirgends, weder im Spiel noch auf der Karte.
+- **Bauen, Versetzen, Abreißen** sind die drei Werkzeuge im Baumenü unten. Die Kamera schwebt dabei frei über dem Land:
+  ein Finger baut, zwei Finger schieben und zoomen das Bild (am PC rechte Maustaste, Mausrad und WASD).
+  - *Bauen:* Stück wählen, auf den Boden tippen oder ziehen. Unter dem Finger steht das echte Stück als Vorschau, die Felder
+    darunter leuchten **grün** (passt) oder **rot** (passt nicht), daneben stehen Anzahl, Preis oder der Grund.
+  - *Gerade Linien:* Wege, Boden, Mauern und Bäume entstehen beim Ziehen als Linie, die waagerecht oder senkrecht
+    einrastet, auch wenn der Finger schräg läuft; sie schließt an vorhandene Stücke an. Dazu Rahmen, Fläche und freies Malen,
+    Wege ein bis drei Felder breit. Gebaut wird erst beim Loslassen.
+  - *Versetzen:* antippen, ziehen, loslassen. Am alten Platz bleibt ein Rahmen, das Stück hängt am Finger; passt es nicht,
+    kommt es zurück. Drehen in Viertelschritten. Zieht man das Haus, kommt alles mit, was darin steht.
+  - *Abreißen:* antippen oder einen Rahmen ziehen. Alles Betroffene leuchtet rot, erst „Abreißen“ entfernt es. Die Hälfte
+    des Goldes kommt zurück.
+  - *Rückgängig* nimmt bis zu 40 Schritte zurück, das Gold stimmt danach wieder genau.
+- **Was es gibt** (fast 80 Stücke; von vielem ist eine Grundmenge umsonst, danach kostet jedes weitere Gold):
+
+  | Gruppe | Inhalt |
+  |---|---|
+  | Haus | 6 × 5 bis 14 × 10 Felder (8 × 6 umsonst, jedes weitere Feld 400 Gold), vier Wände, fünf Dächer, sechs Farben, Tür nach links oder rechts |
+  | Möbel | 27 Stücke; frei im Haus auf halbe Felder genau, Wandstücke an der Rückwand |
+  | Boden | Erdweg, Kopfsteinpflaster, Steinplatten, Sand, Blumenwiese, Wasser (wird Teich, darin beißen die Hausteich-Fische), Holzsteg |
+  | Garten | bis zu 20 Beete (6 umsonst), Kochstelle, Laub-, Nadel- und Kirschbäume, Büsche, Felsen, Regentonne, Vogelscheuche, Bienenstock, Heuballen |
+  | Mauern, Türme | wie in Teil 7 bis 10, jetzt bis 320 Mauerstücke und 10 Tore; zwei Felder am Rand des Landes bleiben frei |
+  | Deko | 27 Stücke von der Laterne bis zum großen Springbrunnen |
+  | Trophäen | eine Bronzestatue je besiegtem Endboss und der Rüstungsständer, frei aufstellbar |
+
+- **Karte:** Kleine und große Karte zeigen das eigene Land so, wie es wirklich aussieht: Haus mit Dach, Wege, Beete, Teich,
+  Mauern und Türme, Bäume und den Wald ringsum. Das Spiel macht dafür ein Foto von oben und erneuert es, sobald 1,2
+  Sekunden nichts mehr gebaut wurde. Auf der großen Karte stehen dazu Ausgang und „Reif!“ über fertigen Beeten.
+- **Wohnstufe:** Gemütlichkeit bringt jede Sorte einmal (das beste Stück der Gruppe zählt), dazu die angezogene Puppe und
+  jede aufgestellte Trophäe.
+- **Überfälle** beginnen erst, wenn ein Haus steht. Plünderer kommen aus dem Wald.
+- **Bestehende Zuhause** fangen ebenfalls auf dem leeren, größeren Land an. Alles Bezahlte (Möbel, Schmuck, Beete, Mauern,
+  Türme samt Fähigkeiten) kommt **voll als Gold zurück**, gesäte Beete als Samen. Wohnstufe (als Freischaltung),
+  Gartenstufe, Samen, Vorrat, Trophäen, Puppe und die Welle der Überfälle bleiben. Beim ersten Bauen steht oben, wie viel
+  Gold zurückgekommen ist. Der alte Stand liegt als Sicherung im Spielstand (`Z.alt`).
+- **Hilfe:** Antworten „Habe ich ein eigenes Zuhause?“, „Wie baue ich mein Zuhause?“ und „Wie verteidige ich mein
+  Zuhause?“ im Ratgeber neu geschrieben, dazu die Ladebild-Tipps.
+
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
 - **Haus-Knopf:** Ab Stufe 10 sitzt unten rechts auf dem Rand der kleinen Karte ein runder Knopf mit einem Haus (am Handy
@@ -387,6 +437,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   höchstens eine Einladung alle 10 s; warum es nicht geht, steht im Fenster.
 
 ## Technik
+
+(Lage, Bau und die festen Plätze der Teile 1, 2, 5 und 6 sind seit 16.57 abgelöst, siehe „Technik Teil 11“.)
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
   vorher war dort nur Fels, geprüft über die ganze Karte). Jedes Feld 52 × 44 Kacheln, 60 bzw. 54 Kacheln Abstand.
@@ -663,7 +715,38 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Fähigkeiten, Welle 8 und 25; Laden, Säen und Ernten mit echten Klicks (1280 × 720, 844 × 390, 667 × 330); alle zehn Saaten in
   sechs Ständen, Bauen-Modus, Gastdaten, trockene und nasse Erde.
 
-## Die zehn Teile
+### Technik Teil 11
+
+- **Dateien:** `js/zuhause-grund.js` (Land, Stücke, Preise, Spielstand, Aufbau in der Welt, Umbau der 3D-Blöcke, Umzug),
+  `js/zuhause-baukasten.js` (Werkzeuge, Regeln, Gesten, Kamera, Rückgängig, Anleitung), `js/zuhause-bauansicht.js` (Leiste,
+  Symbole, Markierungen und Vorschau in 3D und 2D), `js/zuhause-karte.js` (Foto für die Karten).
+- **Lage:** 16 Grundstücke im Osten der Welt, Mitte `cx = 1142 + 102 · (s mod 8)`, `cy = 1355 + 109 · floor(s / 8)`. Der ganze
+  Streifen ist Wald (`zgWaldKachel`, fester Zufall je Kachel). Gerodet ist nur das Land, das man gerade sieht (eigenes, zu
+  Besuch oder beim Host während eines Überfalls); `zgAufraeumen` forstet die anderen wieder auf. Zwischen zwei größten
+  Grundstücken liegen mindestens 22 Felder Wald. `WORLD_VERSION` bleibt 15.
+- **Spielstand** (`p.zuhause`, `v: 2`): `land` [West, Nord, Ost, Süd] ab der Mitte, `bd` (Boden als Lauflängen-Text, `zgBdLesen`,
+  `zgBdSchreiben`), `hs` [x, y, Breite, Höhe, Wand, Dach, Farbe, Tür] oder `null`, `bau` [[Stück, x, y, Drehung] …], `lage` und
+  `plus` für die Beete, `mauer`, `turm`, `ms` wie bisher, `tut` (Anleitung, 9 = fertig), `alt` (Sicherung). `zhState` prüft alles beim
+  Lesen (`zgPaketPruefen`), Gäste und Host bekommen dasselbe als Paket (`zgPaket`).
+- **Aufbau:** `zhDekoAnwenden(s, Q)` rechnet aus dem Stand das ganze Grundstück (`zgZiel`), vergleicht es mit der Welt und ändert nur,
+  was anders ist. 3D: `zhRebake3` merkt die betroffenen Blöcke, `zg3Arbeit` baut sie in Zeitscheiben und tauscht sie erst dann. 2D:
+  `zg2Flicken` flickt Bodenbild und Bodenblöcke. Neues Land gibt dem Gebiet eine neue Kennung (`zh<Platz>:<Nr>`).
+- **Kosten:** `zgWert(Z)` rechnet den Wert aller Bauten; `zbkMach` bucht den Unterschied (bauen voll, abreißen halb zurück) und legt
+  den alten Stand für „Rückgängig“ ab. So kann kein Weg Gold erzeugen.
+- **Vorschau:** `zbkZugVorschau` (Linie, Rahmen, Fläche, frei) und `zbkSetzVorschau` (einzelne Stücke) liefern Felder, Preis und
+  Grund; `zbvBild` zeichnet daraus Marken und das durchscheinende Stück. Was am Finger hängt, fehlt so lange am alten
+  Platz (`w.zhVersteckt`, `zgWegSet`).
+- **Karte:** `zkFoto3` fotografiert die 3D-Szene mit gerader Projektion in Teilen von 512 × 512 Punkten (Tag, ohne Nebel, Figuren
+  und Marken; auch Blöcke, die gerade nicht in der Szene hängen), `zkFoto2` malt mit den 2D-Bildern. Ein Teil je Bild, danach
+  ist die Karte nur noch ein Bild. Fehlen am Handy Blöcke (Speicher), malt die 2D-Fassung.
+- **Überfall beim Host:** Mitspieler schicken Land und Bauten mit (`zur`), der Host baut sie für die Dauer auf (`zuHostLand`) und forstet
+  danach wieder auf.
+- **Prüfung im Spiel** (3D und 2D, Handy und PC): erster Besuch mit Anleitung, alle Stücke setzen und drehen, gerade Linien und
+  Rahmen mit dem Finger, versetzen, abreißen, rückgängig (Gold auf den Punkt), Haus vergrößern und umbauen mit Möbeln und Figur
+  darin, Land kaufen, größtes Land mit 239 Stücken, 150 Mauern und 728 Bodenfeldern (Aufwand je Bild wie im Dorf), Übernahme
+  eines Standes von 16.56, Überfälle allein und beim Host, Besuch, Kochen, Angeln, Säen und Gießen, Karte bei Tag und Nacht.
+
+## Die elf Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -677,3 +760,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 8 | Wachtürme (5 Stufen), Bollwerk und Zitadellenmauer, größere Wellen, Haus mit Leben, Schaden bleibt bis zur Reparatur | 16.52 |
 | 9 | Frost- und Feuertürme, Eisen-, Stahl- und Seelensteinmauer, Gießen, Wasserspender, Schilder über den Beeten, 20 Beete, Wachstum in Minuten | 16.53 |
 | 10 | Hohe, detaillierte Türme, Mauern und Tore, neue Geschosse, Fähigkeiten je Turm (Doppelpfeil bis Meteor), Samen von der Gärtnerin, Pflanzen in sechs Ständen | 16.54 |
+| 11 | Leeres, größeres Land im Wald: alles selbst bauen, versetzen und abreißen, gerade Linien, Land für Gold, Karte wie in echt | 16.57 |

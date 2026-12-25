@@ -1762,7 +1762,8 @@ function v3UpdateHome(fx, fy) {
     const [rx, ry, rw, rh] = rr.r;
     const dungeon = key[0] === 'd';
     const style = dungeon ? '' : ZONES[game.world.zoneIdx[(ry + 1) * MAP_W + rx + 1]].id;
-    V3.home = { key, x0: rx, y0: ry, x1: rx + rw, y1: ry + rh, dungeon, style, B: dungeon ? null : kulStyle3(style) };
+    // heim (seit 16.57): eigenes Grundstück (zuhause-grund.js)
+    V3.home = { key, x0: rx, y0: ry, x1: rx + rw, y1: ry + rh, dungeon, heim: key.startsWith('zh'), style, B: dungeon ? null : kulStyle3(style) };
     // seit 14.70: Karte, deren Rand im Wolkenmeer oder offenen Meer liegt – draußen geht die Flüssigkeit weiter
     V3.home.voidG = !dungeon && typeof mapFormVoidEdge === 'function' ? mapFormVoidEdge(rx, ry) : null;
     // seit 14.79: Karte mit Meer nur an einer Seite (kartenrand.js)
@@ -3343,8 +3344,8 @@ function full3Next(minX, minY, maxX, maxY, px, pz) {
   const key = x + ':' + y;
   return ch ? { key, x, y, part: 'objects', gen: objectJob(x, y), rest: true } : { key, x, y, part: 'terrain', gen: terrainJob(x, y), rest: true };
 }
-// Wechsel der Karte (v3UpdateHome): in den Dungeon → Karte beiseitelegen; zurück auf dieselbe Karte → wieder holen;
-// sonst alles verwerfen und die neue Karte hinter dem Ladebild bauen
+// Wechsel der Karte (v3UpdateHome): in den Dungeon oder nach Hause → Karte beiseitelegen; zurück auf dieselbe Karte →
+// wieder holen; sonst alles verwerfen und die neue Karte hinter dem Ladebild bauen
 function full3Switch(old, now) {
   const S = FULL3.stash;
   chunkJob = null;
@@ -3360,17 +3361,21 @@ function full3Switch(old, now) {
     FULL3.loading = null;
     return;
   }
-  if (old && !old.dungeon && now && now.dungeon && chunks3.size) {
+  // seit 16.57: das eigene Grundstück selbst wird nie beiseitegelegt (klein, und sein Land kann wachsen)
+  const neben = !!now && (now.dungeon || now.heim);
+  if (old && !old.dungeon && !old.heim && neben && chunks3.size) {
     if (S) for (const ch of S.list) { disposeTree(ch.terrain); if (ch.objects) disposeTree(ch.objects); }
     const list = [...chunks3.values()];
     for (const ch of list) full3Attach(ch, false);
     FULL3.stash = { key: old.key, list, bytes: FULL3.bytes, gfx: opts.graphics };
     chunks3.clear();
     FULL3.bytes = 0;
-    return;
-  }
-  if (now && now.dungeon) {
-    v3ClearChunks(true);
+  } else if (neben) v3ClearChunks(true);
+  if (neben) {
+    if (now.heim) {
+      FULL3.loading = { t0: performance.now(), key: now.key, shown: false };
+      FULL3.gap = 0;
+    }
     return;
   }
   v3ClearChunks();
@@ -3570,7 +3575,9 @@ function v3UpdateChunks(fx, fy, msBudget, ax = 0, ay = 0) {
       tiere = v3PrewarmMap(40, L.tried || (L.tried = new Set()));
       L.pw = (L.pw || 0) + performance.now() - t0;
     }
-    if ((fertig && tiere) || performance.now() - L.t0 > 15000) {
+    // seit 16.57: zu Besuch erst aufdecken, wenn der Gastgeber sein Zuhause geschickt hat (zuhause-grund.js)
+    const warten = typeof zgWarten === 'function' && zgWarten();
+    if ((fertig && tiere && !warten) || performance.now() - L.t0 > 15000) {
       // seit Wärme 2: auf „Niedrig“ noch hinter dem Ladebild alle Programme der Karte für beide Lichtlagen übersetzen
       v3WarmLights();
       FULL3.loading = null;
@@ -3917,6 +3924,11 @@ function renderDrei() {
   if (game.player && game.running) {
     fx = game.player.x;
     fy = game.player.y;
+    // seit 16.57: beim Bauen daheim schwebt die Kamera frei über dem Land (zuhause-baukasten.js)
+    if (typeof ZBK !== 'undefined' && ZBK.cam) {
+      fx = ZBK.cam.x;
+      fy = ZBK.cam.y;
+    }
   } else {
     const t = performance.now() / 1000;
     fx = CENTER_X * TILE + Math.cos(t * 0.05) * 300;

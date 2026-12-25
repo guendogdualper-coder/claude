@@ -1494,8 +1494,9 @@ function renderMinimap() {
   const area = mapAreaAt(cx, cy);
   if (!area || !game.world) return;
   // noch im Bau (seit 13.91): hier ein weiteres Stück mitbauen, falls zwischen den Bildern wenig Zeit bleibt
-  const art = mapArtStep(mapArt(area), 8);
-  const T = MINIMAP_TILES;
+  const art = mapArtStep(mapArt(area, true), 8);
+  // seit 16.57: zu Hause näher dran (zuhause-karte.js)
+  const T = area.zh >= 0 ? 36 : MINIMAP_TILES;
   const ox = area.w <= T ? area.x + (area.w - T) / 2 : Math.max(area.x, Math.min(area.x + area.w - T, cx - T / 2));
   const oy = area.h <= T ? area.y + (area.h - T) / 2 : Math.max(area.y, Math.min(area.y + area.h - T, cy - T / 2));
   ctx.save();
@@ -1613,7 +1614,7 @@ function renderBigMap() {
   // Kopfzeile
   const z = zoneAt(p.x, p.y);
   const title = document.getElementById('mapTitle');
-  const name = area.wm ? `${area.wm.name} · ${area.wm.levels}` : `${z.name}`;
+  const name = area.wm ? `${area.wm.name} · ${area.wm.levels}` : area.titel || `${z.name}`;
   if (title.textContent !== name) title.textContent = name;
   document.getElementById('mapClearPin').hidden = !guide.pin;
   const nav = document.getElementById('mapNav');

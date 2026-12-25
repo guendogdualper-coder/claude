@@ -145,6 +145,11 @@ function render() {
     fx = game.player.x;
     // seit 14.39: hoch auf dem Drachen folgt das Bild ein Stück nach oben (Figur und Name bleiben im Bild)
     fy = game.player.y - 0.6 * dragonHighLift2d(game.player);
+    // seit 16.57: beim Bauen daheim schwebt die Kamera frei über dem Land (zuhause-baukasten.js)
+    if (typeof ZBK !== 'undefined' && ZBK.cam) {
+      fx = ZBK.cam.x;
+      fy = ZBK.cam.y;
+    }
   } else {
     const t = performance.now() / 1000;
     fx = CENTER_X * TILE + Math.cos(t * 0.05) * 420;
