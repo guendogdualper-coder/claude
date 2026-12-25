@@ -7,22 +7,22 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleLocalizations</key>
-	<array>
-		<string>en</string>
-		<string>de</string>
-		<string>es</string>
-		<string>fr</string>
-		<string>it</string>
-		<string>pt</string>
-		<string>tr</string>
-	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>Wateroo uses the camera to measure how much fits in your glass. The photo stays on your phone and is not saved.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Wateroo uses a photo you pick to measure how much fits in your glass. The photo stays on your phone and is not saved.</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-	<key>CFBundleDisplayName</key>
+		<array>
+			<string>en</string>
+			<string>de</string>
+			<string>es</string>
+			<string>fr</string>
+			<string>it</string>
+			<string>pt</string>
+			<string>tr</string>
+		</array>
+		<key>NSCameraUsageDescription</key>
+		<string>Wateroo uses the camera to measure how much fits in your glass. The photo stays on your phone and is not saved.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Wateroo uses a photo you pick to measure how much fits in your glass. The photo stays on your phone and is not saved.</string>
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
+		<key>CFBundleDisplayName</key>
 		<string>Wateroo</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
@@ -72,8 +72,6 @@
 		<key>UISupportedInterfaceOrientations</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>
-			<string>UIInterfaceOrientationLandscapeLeft</string>
-			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>UISupportedInterfaceOrientations~ipad</key>
 		<array>

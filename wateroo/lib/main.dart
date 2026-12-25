@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +14,8 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The layout is made for portrait (iOS: Info.plist says the same).
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final notifications = NotificationService();
   await notifications.init();
   final prefs = await SharedPreferences.getInstance();

@@ -3,6 +3,9 @@
 Alles, was im Code geht, ist erledigt. Diese Liste enthält, was **du** tun musst
 (Konten, persönliche Angaben, Signatur, Hochladen), in sinnvoller Reihenfolge.
 
+> **Nur iPhone zuerst?** Dann reicht [`APP_STORE.md`](APP_STORE.md) – dort steht
+> alles für den App Store Schritt für Schritt. Android (Schritt 5) kommt später.
+
 > Die Rechtstexte (Datenschutz, Impressum) sind sorgfältige Vorlagen, aber
 > keine Rechtsberatung. Wenn du mit der App Geld verdienen willst, lass sie
 > einmal prüfen.
@@ -123,18 +126,18 @@ In der Play Console: App erstellen → *Testen → Geschlossener Test* → AAB h
 
 ## 6. iPhone: bauen und hochladen
 
-Dafür brauchst du einen **Mac mit Xcode** (oder einen Cloud-Build-Dienst wie
-Codemagic oder GitHub Actions mit macOS).
+**Ausführliche Anleitung ohne Mac: [`APP_STORE.md`](APP_STORE.md)** – Codemagic baut die
+App in der Cloud (`codemagic.yaml` im Hauptordner) und lädt sie zu TestFlight hoch.
+
+Mit eigenem Mac geht es auch:
 
 ```bash
 cd wateroo
 flutter build ipa --release
 ```
 
-1. `ios/Runner.xcworkspace` in Xcode öffnen → Runner → *Signing & Capabilities* →
-   dein Team wählen.
-2. Das erzeugte Archiv mit Xcode (*Organizer*) oder der App *Transporter* hochladen.
-3. In App Store Connect: erst über **TestFlight** testen, dann zur Prüfung einreichen.
+Dann `ios/Runner.xcworkspace` in Xcode öffnen → *Signing & Capabilities* → Team wählen →
+Archiv über den *Organizer* oder die App *Transporter* hochladen.
 
 ## 7. Store-Einträge ausfüllen
 
