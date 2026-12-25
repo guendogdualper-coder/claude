@@ -1516,6 +1516,11 @@ function v3OrbitReset() {
   V3.yawGoal = Math.round((V3.yaw || 0) / (Math.PI * 2)) * Math.PI * 2;
   V3.orbitTilt = 0;
 }
+// Abstand der festen Kamera bei Zoom 1 (30° Bildwinkel): so weit weg, dass etwa so viel Welt zu sehen ist wie im 2D-Spiel
+// (etwas mehr Überblick)
+function v3FixDist() {
+  return (renderer.h / renderer.zoom * U3 * Math.sin(V3.pitch)) / (2 * Math.tan(Math.PI / 12)) * 0.98 * (CAM3[opts.camera] || 1);
+}
 function v3PlaceCamera(fx, fy, dt = 0.016) {
   const r = renderer;
   const cam = V3.camera;
@@ -1586,11 +1591,8 @@ function v3PlaceCamera(fx, fy, dt = 0.016) {
   V3.camPitch = null;
   // seit 14.44: vom Schulterblick (bis 3,2) zurück zur festen Kamera auf deren Grenze
   if (V3.zoomMul > ZOOM3.max) V3.zoomMul = ZOOM3.max;
-  // so weit weg, dass etwa so viel Welt zu sehen ist wie im 2D-Spiel (etwas mehr Überblick)
-  const viewH = r.h / r.zoom * U3;
-  const fov = (cam.fov * Math.PI) / 180;
   // seit 14.52: im Flug auf dem Drachen (weich mit dem Abheben) 20 % weiter weg – man sitzt hoch und sieht sonst zu wenig
-  const dist = (viewH * Math.sin(V3.pitch)) / (2 * Math.tan(fov / 2)) * 0.98 * (CAM3[opts.camera] || 1) * (V3.zoomMul || 1) * (1 + 0.2 * v3CamDragonAir());
+  const dist = v3FixDist() * (V3.zoomMul || 1) * (1 + 0.2 * v3CamDragonAir());
   const tx = fx * U3;
   const tz = fy * U3;
   const ty = 0.7 + lift * CAM3_HIGH.normal + CAM3_HIGH.airNormal * v3CamDragonAir();
@@ -1671,7 +1673,11 @@ function v3ScreenToWorld(sx, sy) {
   // Figur. Jetzt höchstens 60 Kacheln weit in Blickrichtung. Die normale Kamera schaut steil nach unten (unverändert).
   let t = _ray.y < 0 ? -cam.position.y / _ray.y : Infinity;
   if (v3Shoulder()) t = Math.min(t, 60 / (hyp(_ray.x, _ray.z) || 1));
-  else if (V3.orbit) t = Math.min(t, 90 / (hyp(_ray.x, _ray.z) || 1));
+  // seit 16.58.1 wächst die Grenze mit dem Abstand der Kamera (vorher fest 90 Kacheln): im Zuhause beim Bauen ganz
+  // herausgezoomt liegt der hintere Rand des Landes am großen Bildschirm weiter weg. Die Mauer landete dort vor dem Zeiger,
+  // bei 1920 × 1080 in den hinteren Ecken bis zu 7, bei 2560 × 1440 bis zu 20 Kacheln. Drei Abstände reichen immer: der
+  // obere Bildrand liegt höchstens bei gut dem 1,6-Fachen.
+  else if (V3.orbit) t = Math.min(t, Math.max(90, (V3.camDist || 0) * 3) / (hyp(_ray.x, _ray.z) || 1));
   return { x: (cam.position.x + _ray.x * t) * TILE, y: (cam.position.z + _ray.z * t) * TILE };
 }
 

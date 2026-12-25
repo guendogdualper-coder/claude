@@ -43,6 +43,16 @@ const zbkDrei = () => typeof V3 !== 'undefined' && V3.on;
 const zbkZ = () => zhState(game.player);
 const zbkNeu = () => { ZBK.nr++; };
 
+// Wie weit man beim Bauen herauszoomen kann. Seit 16.58.1 am Handy quer bis 4,4 (vorher überall 3,2): dann steht das ganze
+// Land über der Leiste, und ein Rahmen rundherum geht in einem Zug. Auf sehr großen oder breiten Bildschirmen weniger,
+// sonst sähe man zu beiden Seiten hinter den Wald (ZBK_WALD).
+function zbkZoomMax() {
+  const D = v3FixDist();
+  return Math.min(Math.max(3.2, Math.min(4.4, 78 / D)), (ZBK_WALD.seite + 6) / (0.33 * D * renderer.w / renderer.h));
+}
+// So weit steht rund um die Landmitte sicher Wald (Kacheln; dahinter kommt nichts mehr)
+const ZBK_WALD = { seite: 70, hinten: 60, vorn: 54 };
+
 function zhBauStart() {
   const s = zbkEigen();
   if (s < 0 || ZBK.an || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on)) return false;
@@ -64,7 +74,7 @@ function zhBauStart() {
   if (typeof V3 !== 'undefined') {
     ZBK.alt = { yaw: V3.yaw || 0, tilt: V3.orbitTilt || 0, schulter: V3.tilt || 0, zoom: V3.zoomMul || 1, kind: V3.camKind, max: ZOOM3.max };
     if (V3.on) {
-      ZOOM3.max = 3.2;
+      ZOOM3.max = zbkZoomMax();
       V3.camKind = 'f';
       V3.yaw = V3.yawGoal = 0;
       V3.orbitTilt = 0.12;
@@ -1188,11 +1198,22 @@ function zbkSchwenk(ax, ay, bx, by) {
 }
 function zbkSchieb(dx, dy) {
   if (!ZBK.cam) return;
-  const Z = zbkZ();
-  const R = zhRect(ZBK.s);
   ZBK.gleit = null;
-  ZBK.cam.x = Math.max((R.cx - Z.land[0] - 3) * TILE, Math.min((R.cx + Z.land[2] + 3) * TILE, ZBK.cam.x + dx));
-  ZBK.cam.y = Math.max((R.cy - Z.land[1] - 2) * TILE, Math.min((R.cy + Z.land[3] + 4) * TILE, ZBK.cam.y + dy));
+  Object.assign(ZBK.cam, zbkGrenze(ZBK.cam.x + dx, ZBK.cam.y + dy));
+}
+// Die Kamera darf bis knapp über den Rand des Landes. Seit 16.58.1 bleibt sie weit herausgezoomt näher an der Mitte, damit
+// man in den Ecken nicht hinter den Wald sieht (0,33 / 0,4 / 0,27: aus dem Abstand der Kamera die halbe Breite des oberen
+// Bildrands, mal Seitenverhältnis, und der Weg zum oberen und unteren Bildrand)
+function zbkGrenze(x, y, zoom = V3.zoomMul) {
+  const L = zbkZ().land;
+  const R = zhRect(ZBK.s);
+  const D = zbkDrei() ? v3FixDist() * (zoom || 1) : 0;
+  const bis = (land, wald) => Math.min(land, Math.max(0, wald));
+  const s = ZBK_WALD.seite - 0.33 * D * renderer.w / renderer.h;
+  return {
+    x: Math.max(R.cx - bis(L[0] + 3, s), Math.min(R.cx + bis(L[2] + 3, s), x / TILE)) * TILE,
+    y: Math.max(R.cy - bis(L[1] + 2, ZBK_WALD.hinten - 0.4 * D), Math.min(R.cy + bis(L[3] + 4, ZBK_WALD.vorn - 0.27 * D), y / TILE)) * TILE
+  };
 }
 // beginnt eine Linie schräg neben dem Ende einer bestehenden, rastet sie dort an (Finger treffen selten genau)
 function zbkFang(x, y, id) {
@@ -1640,13 +1661,15 @@ function zbkVorBild() {
     if (v > 0) zbkSchieb(rand[0] * v, rand[1] * v);
   } else if (G) G.rand = 0;
   if (ZBK.gleit && !G) {
-    const Q = ZBK.gleit;
+    const Q = Object.assign(ZBK.gleit, zbkGrenze(ZBK.gleit.x, ZBK.gleit.y, ZBK.gleit.zoom || undefined));
     const q = 1 - Math.exp(-dt * 7);
     ZBK.cam.x += (Q.x - ZBK.cam.x) * q;
     ZBK.cam.y += (Q.y - ZBK.cam.y) * q;
     if (Q.zoom && zbkDrei()) V3.zoomMul += (Q.zoom - V3.zoomMul) * q;
     if (Math.hypot(Q.x - ZBK.cam.x, Q.y - ZBK.cam.y) < 1.5) ZBK.gleit = null;
   }
+  // beim Herauszoomen rückt das Bild von selbst wieder zur Mitte
+  Object.assign(ZBK.cam, zbkGrenze(ZBK.cam.x, ZBK.cam.y));
   if (ZBK.nr0 !== ZBK.nr) {
     ZBK.nr0 = ZBK.nr;
     ZBK.vSig = '';

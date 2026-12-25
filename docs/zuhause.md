@@ -431,6 +431,15 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Rand hinaus, zählt das letzte Feld, die Mauer liegt also genau auf der Kante. Rings um das Land liegt dafür ein zwei Felder breiter
   Streifen Unterholz mit Büschen und jungen Bäumen: Dort kommt man durch, wenn ein Tor am Rand steht, und dort brechen die
   Plünderer aus den Bäumen. Dahinter beginnt der dichte Wald.
+- **Das ganze Land im Blick** (seit 16.58.1): Beim Bauen am Handy quer lässt sich bis 4,4 statt 3,2 herauszoomen. Dann steht das ganze
+  Land (48 × 36) über der Leiste, und „Rahmen“ zieht die Mauer in einem Zug einmal rundherum: 164 Mauerstücke, von Ecke zu Ecke. Bei
+  1920 × 1080 bleibt es bei 3,2, dort passt das Land ohnehin ins Bild; auf noch größeren oder sehr breiten Bildschirmen ist früher
+  Schluss (`zbkZoomMax`).
+- **Nirgends hinter den Wald** (seit 16.58.1): Der Wald reicht rund 70 Kacheln zu beiden Seiten der Landmitte, 60 nach hinten und 54 nach
+  vorn (`ZBK_WALD`). Weit herausgezoomt bleibt die Kamera deshalb näher an der Mitte (`zbkGrenze`), beim Herauszoomen rückt sie von selbst
+  dorthin. Vorher sah man in den Ecken das Ende der Karte. Nah am Boden reicht sie wie bisher bis knapp über den Rand des Landes.
+- **Der Zeiger trifft auch hinten** (seit 16.58.1): Er reichte vorher höchstens 90 Kacheln weit. Ganz herausgezoomt landete die Mauer am
+  hinteren Rand auf großen Bildschirmen davor: bei 1920 × 1080 in den Ecken bis zu 7, bei 2560 × 1440 bis zu 20 Felder.
 - **Das Tor in der Mauer** ist ein Torhaus und drei Felder breit: zwei Türme (2,9 Felder hoch), dazwischen ein Bogen, unter dem die
   Figur mit Abstand hindurchpasst (2,2 Felder, die Figur ist 1,7 hoch). Die zwei Flügel schwingen von der Figur weg auf und hinter ihr
   zu. Jede der acht Mauerstufen hat ihr eigenes Torhaus, vom Holztor mit Strohdach bis zum Seelensteintor. Plünderer müssen es
@@ -815,4 +824,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 9 | Frost- und Feuertürme, Eisen-, Stahl- und Seelensteinmauer, Gießen, Wasserspender, Schilder über den Beeten, 20 Beete, Wachstum in Minuten | 16.53 |
 | 10 | Hohe, detaillierte Türme, Mauern und Tore, neue Geschosse, Fähigkeiten je Turm (Doppelpfeil bis Meteor), Samen von der Gärtnerin, Pflanzen in sechs Ständen | 16.54 |
 | 11 | Leeres, größeres Land im Wald: alles selbst bauen, versetzen und abreißen, gerade Linien, Land für Gold, Karte wie in echt | 16.57 |
-| 12 | Mauern bis ans letzte Feld, Torhäuser mit zwei Flügeln, Hoftor mit Lichtschleier als Ausgang, Unterholz ringsum | 16.58 |
+| 12 | Mauern bis ans letzte Feld, Torhäuser mit zwei Flügeln, Hoftor mit Lichtschleier als Ausgang, Unterholz ringsum; am Handy so weit herauszoomen, dass das ganze Land im Bild ist (16.58.1) | 16.58 |
