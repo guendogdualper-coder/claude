@@ -1043,14 +1043,20 @@ function ztWirft3(out, pr, x, z) {
 }
 const ZT_SNEU = new Set();
 let ZT_MALT = null;
+let ZT_SNR = 0; // zählt jede Änderung an Mauern und Türmen, die Schatten wirft
 // diese Stücke kamen dazu, fielen weg oder sehen anders aus: Schattenbilder ringsum neu
 function ztSchattenNeu(props) {
   if (typeof chunks3 === 'undefined' || typeof CHUNK3 === 'undefined') return;
+  ZT_SNR++;
   for (const pr of props) {
     const x = pr.x * U3;
     const z = pr.y * U3 - 0.25;
     for (const dx of [0.8, -2]) for (const dz of [0.8, -2.9]) ZT_SNEU.add(Math.floor((x + dx) / CHUNK3) + ':' + Math.floor((z + dz) / CHUNK3));
   }
+}
+// der Boden dieses Blocks wurde neu gebaut (zuhause-grund.js), während sich Mauern änderten: sein Schattenbild noch einmal
+function ztSchattenBlock(key) {
+  ZT_SNEU.add(key);
 }
 function ztSchattenTick() {
   if (!ZT_MALT) {

@@ -930,14 +930,15 @@ function zg2Flicken(T, tiles, boden = true) {
   if (typeof chunkCache === 'undefined' || !chunkCache.size) return;
   const C2 = typeof CHUNK !== 'undefined' ? CHUNK : 8;
   const zwei = new Set();
+  // zwei Kacheln Rand: so weit reicht der weiche Übergang der Bodenfarben in den Nachbarblock
   const merk = (x, y) => zwei.add(Math.floor(x / C2) + ':' + Math.floor(y / C2));
   if (tiles) {
     for (const i of tiles) {
       const x = i % MAP_W;
       const y = Math.floor(i / MAP_W);
-      for (const dx of [-1, 1]) for (const dy of [-1, 1]) merk(x + dx, y + dy);
+      for (const dx of [-2, 2]) for (const dy of [-2, 2]) merk(x + dx, y + dy);
     }
-  } else for (let y = T.by - 1; y <= T.by + T.H; y += 1) for (let x = T.bx - 1; x <= T.bx + T.W; x += 1) merk(x, y);
+  } else for (let y = T.by - 2; y <= T.by + T.H + 1; y += 1) for (let x = T.bx - 2; x <= T.bx + T.W + 1; x += 1) merk(x, y);
   for (const k of [...chunkCache.keys()]) {
     const m = /^(-?\d+:-?\d+)/.exec(k);
     if (m && zwei.has(m[1])) chunkCache.delete(k);
@@ -1015,11 +1016,11 @@ function zg3Arbeit(ms) {
       if (E.o && !ch.objects) { E.o = false; continue; }
       const teil = E.o ? 'o' : 'b';
       E[teil] = false;
-      ZG3.job = { key, teil, ch, gen: teil === 'o' ? objectJob(ch.x, ch.y) : terrainJob(ch.x, ch.y) };
+      ZG3.job = { key, teil, ch, snr: typeof ZT_SNR !== 'undefined' ? ZT_SNR : 0, gen: teil === 'o' ? objectJob(ch.x, ch.y) : terrainJob(ch.x, ch.y) };
     }
     const r = ZG3.job.gen.next();
     if (!r.done) continue;
-    const { key, teil, ch } = ZG3.job;
+    const { key, teil, ch, snr } = ZG3.job;
     ZG3.job = null;
     if (chunks3.get(key) !== ch) {
       disposeTree(r.value);
@@ -1036,7 +1037,7 @@ function zg3Arbeit(ms) {
     FULL3.bytes += nb - ob;
     if (ch.on) (teil === 'o' ? V3.objects : V3.terrain).add(r.value);
     V3.chunkGen = (V3.chunkGen || 0) + 1;
-    if (teil === 'b' && typeof ztSchattenBlock === 'function') ztSchattenBlock(key);
+    if (teil === 'b' && typeof ZT_SNR !== 'undefined' && ZT_SNR !== snr) ztSchattenBlock(key);
   } while (performance.now() - t0 < ms);
 }
 if (typeof v3UpdateChunks === 'function') {

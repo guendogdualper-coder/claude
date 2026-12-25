@@ -637,6 +637,7 @@ function zbkSetzVorschau(id, fx, fy, rot, T) {
   const p = game.player;
   const ohne = T ? new Set([T.key]) : null;
   const S = zgSt(id);
+  if (!S || !S.dreh) rot = 0;
   if (id === 'haus') {
     const P = T ? Z.hs.slice(2) : zbkPlan();
     const [w, h] = P;

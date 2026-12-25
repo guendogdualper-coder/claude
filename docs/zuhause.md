@@ -740,6 +740,10 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Bildrand** (seit 16.57.1): `zbkAmRand` liefert die Richtung, in die das Land beim Ziehen wandert – nur am Rand des Bildschirms, nur
   wenn der Finger mindestens 24 Pixel dorthin gezogen wurde, nie quer zu einer geraden Linie; nach 0,25 s, höchstens 11 Felder je
   Sekunde. Vorher begann das über der Leiste und war mehr als doppelt so schnell.
+- **Umbau in Scheiben, saubere Schatten** (seit 16.57.2): ändern sich Mauern oder Türme, während der Boden eines Blocks neu gebaut wird,
+  kennt dessen Schattenbild noch den alten Stand. `ztSchattenNeu` zählt deshalb jede Änderung (`ZT_SNR`); `zg3Arbeit` merkt sich den Stand beim
+  Beginn und lässt das Bild sonst mit `ztSchattenBlock` noch einmal malen. In 2D erneuert `zg2Flicken` jeden Bodenblock bis zwei Kacheln neben
+  einer Änderung (so weit reicht der weiche Übergang der Bodenfarben).
 - **Karte:** `zkFoto3` fotografiert die 3D-Szene mit gerader Projektion in Teilen von 512 × 512 Punkten (Tag, ohne Nebel, Figuren
   und Marken; auch Blöcke, die gerade nicht in der Szene hängen), `zkFoto2` malt mit den 2D-Bildern. Ein Teil je Bild, danach
   ist die Karte nur noch ein Bild. Fehlen am Handy Blöcke (Speicher), malt die 2D-Fassung.
