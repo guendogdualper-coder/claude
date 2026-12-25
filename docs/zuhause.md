@@ -392,7 +392,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
     darunter leuchten **grün** (passt) oder **rot** (passt nicht), daneben stehen Anzahl, Preis oder der Grund.
   - *Gerade Linien:* Wege, Boden, Mauern und Bäume entstehen beim Ziehen als Linie, die waagerecht oder senkrecht
     einrastet, auch wenn der Finger schräg läuft; sie schließt an vorhandene Stücke an. Dazu Rahmen, Fläche und freies Malen,
-    Wege ein bis drei Felder breit. Gebaut wird erst beim Loslassen.
+    Wege ein bis drei Felder breit. Gebaut wird erst beim Loslassen. Das Bild steht dabei still, auch wenn der Finger in die
+    Leiste rutscht; erst am Rand des Bildschirms wandert das Land langsam mit (seit 16.57.1).
   - *Versetzen:* antippen, ziehen, loslassen. Am alten Platz bleibt ein Rahmen, das Stück hängt am Finger; passt es nicht,
     kommt es zurück. Drehen in Viertelschritten. Zieht man das Haus, kommt alles mit, was darin steht.
   - *Abreißen:* antippen oder einen Rahmen ziehen. Alles Betroffene leuchtet rot, erst „Abreißen“ entfernt es. Die Hälfte
@@ -736,6 +737,9 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Vorschau:** `zbkZugVorschau` (Linie, Rahmen, Fläche, frei) und `zbkSetzVorschau` (einzelne Stücke) liefern Felder, Preis und
   Grund; `zbvBild` zeichnet daraus Marken und das durchscheinende Stück. Was am Finger hängt, fehlt so lange am alten
   Platz (`w.zhVersteckt`, `zgWegSet`).
+- **Bildrand** (seit 16.57.1): `zbkAmRand` liefert die Richtung, in die das Land beim Ziehen wandert – nur am Rand des Bildschirms, nur
+  wenn der Finger mindestens 24 Pixel dorthin gezogen wurde, nie quer zu einer geraden Linie; nach 0,25 s, höchstens 11 Felder je
+  Sekunde. Vorher begann das über der Leiste und war mehr als doppelt so schnell.
 - **Karte:** `zkFoto3` fotografiert die 3D-Szene mit gerader Projektion in Teilen von 512 × 512 Punkten (Tag, ohne Nebel, Figuren
   und Marken; auch Blöcke, die gerade nicht in der Szene hängen), `zkFoto2` malt mit den 2D-Bildern. Ein Teil je Bild, danach
   ist die Karte nur noch ein Bild. Fehlen am Handy Blöcke (Speicher), malt die 2D-Fassung.

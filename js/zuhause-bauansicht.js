@@ -4,7 +4,7 @@
 // kommt weg), gold (gewählt), Hilfslinien beim Ziehen, das Modell unter dem Finger und das Schildchen mit Anzahl und Preis.
 // Regeln und Gesten: zuhause-baukasten.js.
 const ZBV = {
-  dock: null, schild: null, teile: {}, h: {}, oben: 0, obenT: 0, zeitT: 0, sig: '',
+  dock: null, schild: null, teile: {}, h: {}, zeitT: 0, sig: '',
   m3: null, m3sig: '', geist: null, geistSig: '', ueber: new Map(), mat: {}, over: {},
   icon: new Map(), warte: [], ic: null, bild2: new Map()
 };
@@ -950,7 +950,7 @@ body.zbk-an #hud *{pointer-events:none!important}
  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"wz . re" "ka ka ka" "un un un";gap:6px 9px;align-items:center;
  background:linear-gradient(180deg,rgba(44,54,32,.95),rgba(20,25,15,.97));border:1px solid rgba(214,200,140,.55);border-bottom:0;border-radius:14px 14px 0 0;
  box-shadow:0 -4px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,240,190,.12);transition:opacity .15s}
-#zbkDock.zieht .zbk-kasten{opacity:.35;pointer-events:none}
+#zbkDock.zieht .zbk-kasten,#zbkDock.zieht .zbk-hilfe{opacity:.35;pointer-events:none}#zbkDock.zieht .zbk-info{opacity:0}
 #zbkDock .zbk-wz{grid-area:wz;display:flex;border-radius:10px;overflow:hidden;border:1px solid #7a6334;background:#17150d}
 #zbkDock .zbk-wz button{display:flex;align-items:center;gap:6px;padding:7px 12px;border:0;border-right:1px solid #4a3e22;background:none;font-weight:700;color:#d8cba0}
 #zbkDock .zbk-wz button:last-child{border-right:0}
@@ -1027,16 +1027,6 @@ body.zbk-an #hud *{pointer-events:none!important}
 @media (max-height:480px) and (max-width:760px){#zbkDock .zbk-wz button span,#zbkDock .zbk-gold{display:none}}
 `;
   document.head.appendChild(st);
-}
-// obere Kante der Leiste (Pixel): darüber darf gebaut werden, am Rand wandert das Bild
-function zbvObenDerLeiste() {
-  const now = performance.now();
-  if (now - ZBV.obenT > 400) {
-    ZBV.obenT = now;
-    const k = ZBV.dock && ZBV.dock.querySelector('.zbk-kasten');
-    ZBV.oben = k ? k.getBoundingClientRect().top : innerHeight;
-  }
-  return ZBV.oben || innerHeight;
 }
 const zbvK = (b, t, cls = '', o = '') => `<button type="button" class="zbk-k ${cls}" data-b="${b}"${o}>${t}</button>`;
 const zbvPreis = (n) => (n > 0 ? `${zhGold(n)} Gold` : 'umsonst');
@@ -1190,7 +1180,6 @@ function zbvDock() {
   if (el.hidden) {
     el.hidden = false;
     ZBV.h = {};
-    ZBV.obenT = 0;
   }
   const G = ZBK.g;
   el.classList.toggle('zieht', !!(G && G.bewegt && G.art !== 'schwenk' && G.art !== 'zwei' && G.art !== 'rest'));
@@ -1202,7 +1191,6 @@ function zbvDock() {
     q.innerHTML = html;
     q.__m = merk;
     q.scrollLeft = x;
-    ZBV.obenT = 0;
   };
   const [info, art] = zbvInfo();
   if (ZBV.h.info !== info + art) {

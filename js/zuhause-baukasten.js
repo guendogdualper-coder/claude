@@ -1489,6 +1489,22 @@ if (typeof houseAt === 'function') {
 // steht ein Fenster oder eine Frage offen? (Tagesbelohnung, Handel, Einladung)
 const zbkFenster = () => !!document.getElementById('ssDialog') || (typeof ui !== 'undefined' && !!ui.anyPanelOpen && ui.anyPanelOpen());
 
+// Finger am Bildrand: Richtung [x, y], in die das Land wandern soll, sonst null. Nur, wenn er ein Stück dorthin gezogen
+// wurde (wer am Rand ansetzt, soll in Ruhe bauen), und nie quer zu einer geraden Linie. Die Leiste unten ist beim Ziehen
+// durchsichtig, deshalb zählt der Rand des Bildschirms und nicht ihre Oberkante.
+function zbkAmRand(G) {
+  if (!G || !G.bewegt || !['zug', 'setz', 'griff', 'rahmen'].includes(G.art)) return null;
+  const k = (d) => Math.max(0, Math.min(1, (34 - d) / 34));
+  const hin = 24;
+  let x = (G.cx - G.cx0 > hin ? k(innerWidth - G.cx) : 0) - (G.cx0 - G.cx > hin ? k(G.cx) : 0);
+  let y = (G.cy - G.cy0 > hin ? k(innerHeight - G.cy) : 0) - (G.cy0 - G.cy > hin ? k(G.cy - 14) : 0);
+  if (G.art === 'zug' && zbkForm() === 'linie') {
+    if (G.achse === 'x') y = 0;
+    else x = 0;
+  }
+  return x || y ? [x, y] : null;
+}
+
 // === Jedes Bild ============================================================================================================
 // vor dem Zeichnen: Kamera, Vorschau am Finger, Modelle · danach: Markierungen in 2D und die Schildchen
 function zbkVorBild() {
@@ -1511,17 +1527,14 @@ function zbkVorBild() {
   }
   const schnell = 17 * TILE * (zbkDrei() ? V3.zoomMul || 1 : 1);
   if (kx || ky) zbkSchieb(kx * schnell * dt, ky * schnell * dt);
-  // am Bildrand wandert das Land unter dem Finger mit
+  // am Bildrand wandert das Land unter dem Finger mit (kurz warten, dann langsam anlaufen)
   const G = ZBK.g;
-  if (G && G.bewegt && (G.art === 'zug' || G.art === 'setz' || G.art === 'griff' || G.art === 'rahmen')) {
-    const oben = 34;
-    const unten = zbvObenDerLeiste();
-    const m = 34;
-    const k = (d) => Math.max(0, Math.min(1, (m - d) / m));
-    const sx = k(innerWidth - G.cx) - k(G.cx);
-    const sy = k(unten - G.cy) - k(G.cy - oben + m * 0.4);
-    if (sx || sy) zbkSchieb(sx * schnell * 0.8 * dt, sy * schnell * 0.8 * dt);
-  }
+  const rand = zbkAmRand(G);
+  if (rand) {
+    G.rand = (G.rand || 0) + dt;
+    const v = 11 * TILE * (zbkDrei() ? (V3.zoomMul || 1) / 1.5 : 1) * Math.max(0, Math.min(1, (G.rand - 0.25) / 0.9)) * dt;
+    if (v > 0) zbkSchieb(rand[0] * v, rand[1] * v);
+  } else if (G) G.rand = 0;
   if (ZBK.gleit && !G) {
     const Q = ZBK.gleit;
     const q = 1 - Math.exp(-dt * 7);
