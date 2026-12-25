@@ -12,7 +12,7 @@ const IMG = path.join(OUT, 'bilder');
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await (await b.newContext({ viewport: { width: 1280, height: 720 }, bypassCSP: true })).newPage();
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 720 }, bypassCSP: true, locale: 'de-DE' })).newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.text().startsWith('[wiki]')) console.log(m.text()); });
@@ -28,6 +28,8 @@ const IMG = path.join(OUT, 'bilder');
     s.level = 30;
     startGame(s);
     ui.closePanels();
+    // Titelbild immer bei Tag
+    if (typeof dayNight !== 'undefined') dayNight.force = 0;
     const pl = game.player;
     pl.x = CENTER_X * TILE;
     pl.y = (CENTER_Y + 6) * TILE;
