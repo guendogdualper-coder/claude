@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v500';
+const VERSION = 'seelenstein-v501';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -240,6 +240,8 @@ const FILES = [
   'js/zuhause-tuerme2d.js', // seit 16.54: Mauern, Tore und Türme in der 2D-Ansicht
   'js/zuhause-samen.js', // seit 16.54: Samen, Gärtnerin mit Samenstand
   'js/zuhause-pflanzen.js', // seit 16.54: Pflanzen in den Beeten (3D und 2D)
+  'js/zuhause-land.js', // seit 16.57: Land kaufen, Roden, Haus und Hof versetzen
+  'js/zuhause-mine.js', // seit 16.57: Goldmine mit zehn Stufen
   'js/peerjs.min.js',
   'js/nativ.js',
   'js/spiel.js',

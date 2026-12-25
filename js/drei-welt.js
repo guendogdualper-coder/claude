@@ -513,6 +513,58 @@ function clumpGeo3(k, fine = true) {
   });
 }
 
+// Laub-Büschel (seit 16.57): statt einer glatten Kugel ein kantiges Bündel aus Blatt-Spitzen. Jede Fläche des
+// Ikosaeders wird zu einer kleinen Pyramide (drei Dreiecke um eine nach außen gezogene Spitze); flach schattiert fängt
+// jede Spitze das Licht anders – das sieht nach Blättern aus und nicht nach Watte. Die Form (Ausbeulungen, unten
+// abgeflacht) wie bei clumpGeo3; die Verschiebung hängt nur vom Ort ab, damit keine Risse zwischen den Flächen entstehen.
+const LEAF3_LOBES = [0, 1, 2].map((k) => {
+  const rnd = mulberry32(211 + k * 37);
+  return Array.from({ length: 9 }, (_, j) => {
+    const a = (j / 9) * Math.PI * 2 * 2.618 + rnd() * 0.6;
+    const e = j < 6 ? -0.15 + rnd() * 0.55 : 0.55 + rnd() * 0.35;
+    return [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), 0.14 + rnd() * 0.1];
+  });
+});
+const hash3 = (x, y, z) => {
+  const h = Math.sin(Math.round(x * 997) * 12.9898 + Math.round(y * 997) * 78.233 + Math.round(z * 997) * 37.719) * 43758.5453;
+  return h - Math.floor(h);
+};
+function leafGeo3(k, fine = true) {
+  const d = GEO3_LOD < 1 || !fine ? 0 : 1;
+  return geo3(`leaf3:${k},${d}`, () => {
+    const src = new THREE.IcosahedronGeometry(1, d).attributes.position;
+    const B = LEAF3_LOBES[k];
+    const v = new THREE.Vector3();
+    const form = (x, y, z, plus) => {
+      v.set(x, y, z).normalize();
+      let r = 0.78 + (hash3(v.x + k, v.y, v.z) - 0.5) * 0.12 + plus;
+      for (const [bx, by, bz, a] of B) r += a * Math.pow(Math.max(0, v.x * bx + v.y * by + v.z * bz), 4);
+      let yy = v.y * r;
+      if (yy < -0.3) yy = -0.3 + (yy + 0.3) * 0.3;
+      return [v.x * r, yy, v.z * r];
+    };
+    const out = [];
+    for (let i = 0; i < src.count; i += 3) {
+      const P = [0, 1, 2].map((j) => form(src.getX(i + j), src.getY(i + j), src.getZ(i + j), 0));
+      const mx = (src.getX(i) + src.getX(i + 1) + src.getX(i + 2)) / 3;
+      const my = (src.getY(i) + src.getY(i + 1) + src.getY(i + 2)) / 3;
+      const mz = (src.getZ(i) + src.getZ(i + 1) + src.getZ(i + 2)) / 3;
+      // Spitze: nach außen, oben länger als unten, etwas zur Seite gekippt
+      const h = hash3(mx * 3.1, my * 2.7 + k, mz * 1.9);
+      const T = form(mx + (h - 0.5) * 0.12, my, mz + (0.5 - h) * 0.12, (d ? 0.06 : 0.09) + h * (d ? 0.06 : 0.08) + Math.max(0, my) * 0.04);
+      for (let j = 0; j < 3; j++) {
+        const a = P[j];
+        const b = P[(j + 1) % 3];
+        out.push(a[0], a[1], a[2], b[0], b[1], b[2], T[0], T[1], T[2]);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
 // Dreiecke nach außen drehen: vom Punkt (0, iy, 0) im Inneren aus muss die Vorderseite zu sehen sein
 function faceOut3(pos, idx, iy) {
   for (let i = 0; i < idx.length; i += 3) {
@@ -540,7 +592,7 @@ function faceOut3(pos, idx, iy) {
 // Etagen zerknittert). Die Dreiecke zeigen nach außen (gegen einen Punkt im Inneren geprüft).
 function pineTierGeo3(k) {
   const S = GEO3_LOD < 1 ? 8 : k % 2 ? 10 : 12;
-  return geo3(`pinetier3b:${k},${S}`, () => {
+  return geo3(`pinetier3c:${k},${S}`, () => {
     const rnd = mulberry32(401 + k * 53);
     const pos = [0, 0.1, 0];
     const ring = (fn) => {
@@ -576,8 +628,10 @@ function pineTierGeo3(k) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
-    g.computeVertexNormals();
-    return g;
+    // seit 16.57 flach schattiert: jede Nadelspitze fängt das Licht für sich (vorher weich wie Gummi)
+    const f = g.toNonIndexed();
+    f.computeVertexNormals();
+    return f;
   });
 }
 
@@ -600,14 +654,40 @@ function treeCrown3(b, M, v, o) {
   roots3(b, M, 4, 0.2, 0.46, bark, v * 0.7);
   const cols = o.cols;
   const top = o.top || lighter(cols[2], 0.18);
+  // Rinde (seit 16.57): dunkle Furchen, ein Astloch, ein abgebrochener Aststumpf
+  const furche = darker(bark, 0.28);
+  for (let k = 0; k < 4; k++) {
+    const a = v * 0.9 + k * 1.57 + 0.3;
+    stick3(b, [Math.cos(a) * 0.19, 0.08, Math.sin(a) * 0.19], [Math.cos(a + 0.25) * 0.12, yMid - 0.75, Math.sin(a + 0.25) * 0.12], 0.025, 0.014, furche, { parent: M, seg: 3, mat: 'detail' });
+  }
+  b.add(sphere3(0.07, 6, 5), furche, { parent: M, p: [Math.cos(v * 2) * 0.14, 0.62 + v * 0.1, Math.sin(v * 2) * 0.14], s: [0.7, 1, 0.5] });
+  const sa = v * 2.3 + 1.2;
+  stick3(b, [Math.cos(sa) * 0.1, 0.78, Math.sin(sa) * 0.1], [Math.cos(sa) * 0.34, 0.98, Math.sin(sa) * 0.34], 0.045, 0.03, bark, { parent: M, seg: 4 });
+  // Farbe je Büschel leicht verschieden (heller, dunkler, gelblicher) – kein Baum aus einem Guss
+  const tint = (col, k) => {
+    const h = (k * 7 + v * 3) % 5;
+    return h === 0 ? lighter(col, 0.08) : h === 1 ? darker(col, 0.07) : h === 3 ? mixColor(col, '#b8b040', 0.12) : col;
+  };
   C.forEach(([x, y, z, rx, ry, rz, lage], k) => {
-    // Äste vom Stamm in den Kranz (zwischen den Büscheln sichtbar)
-    if (lage === 1) stick3(b, [x * 0.12, yMid - 0.62 + (k % 3) * 0.08, z * 0.12], [x * 0.78, y - ry * 0.35, z * 0.78], 0.075, 0.035, bark, { parent: M, seg: 4 });
-    const col = lage === 2 ? cols[k === 0 ? 2 : 1] : lage === 1 ? cols[k % 2 ? 1 : 0] : cols[0];
-    // feines Netz oben; der Kranz am Handy gröber (spart dort fast die Hälfte der Dreiecke je Baum)
-    b.add(clumpGeo3((v + k) % 3, lage === 2 || (lage === 1 && IS_PC)), col, {
-      parent: M, p: [x, y, z], s: [rx, ry, rz], r: [0, k * 1.7 + v, 0], top, topK: lage === 2 ? 0.85 : lage === 1 ? 0.7 : 0.5, shade: 0.5, ao: 0.32
+    // Äste vom Stamm in den Kranz (zwischen den Büscheln sichtbar), gegabelt
+    if (lage === 1) {
+      const ax = x * 0.78;
+      const ay = y - ry * 0.35;
+      const az = z * 0.78;
+      stick3(b, [x * 0.12, yMid - 0.62 + (k % 3) * 0.08, z * 0.12], [ax, ay, az], 0.075, 0.035, bark, { parent: M, seg: 4 });
+      if (k % 2) stick3(b, [ax * 0.7, ay - 0.08, az * 0.7], [ax * 0.95 + z * 0.2, ay + 0.22, az * 0.95 - x * 0.2], 0.03, 0.014, bark, { parent: M, seg: 3 });
+    }
+    const col = tint(lage === 2 ? cols[k === 0 ? 2 : 1] : lage === 1 ? cols[k % 2 ? 1 : 0] : cols[0], k);
+    // Blatt-Büschel: oben feiner; der Kranz am Handy gröber (spart Dreiecke)
+    b.add(leafGeo3((v + k) % 3, lage === 2 || IS_PC), col, {
+      parent: M, p: [x, y, z], s: [rx, ry, rz], r: [0, k * 1.7 + v, 0], top, topK: lage === 2 ? 0.8 : lage === 1 ? 0.62 : 0.42, shade: 0.6, ao: 0.38
     });
+    // kleine Zweigbüschel, die aus dem Umriss ragen (brechen die runde Kuppel)
+    if (lage === 1 && k % 2 === 0) {
+      const a = Math.atan2(z, x) + 0.4;
+      const d = Math.hypot(x, z) + rx * 0.85;
+      b.add(leafGeo3((v + k + 1) % 3, false), tint(cols[1], k + 2), { parent: M, p: [Math.cos(a) * d, y + ry * 0.1, Math.sin(a) * d], s: [rx * 0.38, ry * 0.36, rz * 0.38], r: [0, k, 0], top, topK: 0.55, shade: 0.55, ao: 0.3 });
+    }
   });
   if (o.dots) {
     C.forEach(([x, y, z, rx, ry, rz, lage], k) => {
@@ -634,7 +714,8 @@ function pineTiers3(b, M, v, o) {
     // obere Etagen flacher; die Spitze neigt sich leicht
     const tip = k === last ? (v === 1 ? -0.1 : 0.08) : 0;
     const hy = 0.8 + 0.3 * r;
-    b.add(pineTierGeo3((v * 3 + k) % 5), o.cols[k % 2], {
+    const c0 = o.cols[k % 2];
+    b.add(pineTierGeo3((v * 3 + k) % 5), (k + v) % 3 === 1 ? lighter(c0, 0.06) : (k + v) % 3 === 2 ? darker(c0, 0.05) : c0, {
       parent: M, p: [dx + lean * y * 0.7, y, dz], s: [rs * (o.sx || 1), hy, rs * (o.sz || 1)], r: [tip, k * 1.3 + v * 0.6, lean + tip * 0.5],
       top: o.top, topK: o.topK == null ? 0.5 : o.topK, shade: 0.42, ao: 0.3
     });
@@ -3308,7 +3389,7 @@ const KUL3_FORM = {
       const top = T(alt ? '#ffdce6' : '#86c262');
       const m = v === 1 ? -1 : 1;
       [[-0.75, 1.0, 0.1, 1.05], [0.72, 1.1, -0.1, 1.1], [0.05, 2.3, 0.15, 1.15], [-0.6, 3.4, -0.1, 0.95], [0.55, 3.5, 0.1, 0.9], [v === 2 ? 0.35 : -0.1, 4.55, 0, 0.75]]
-        .forEach(([x, y, z, r], k) => b.add(clumpGeo3((k + v) % 3, false), T(c[Math.min(2, k >> 1)]), { p: [x * m, y, z], s: [r * 1.08, r, r * 0.92], top, topK: 0.45, shade: 0.3 }));
+        .forEach(([x, y, z, r], k) => b.add(leafGeo3((k + v) % 3, false), T(c[Math.min(2, k >> 1)]), { p: [x * m, y, z], s: [r * 1.08, r, r * 0.92], top, topK: 0.45, shade: 0.3 }));
       if (alt) for (const [x, y, z] of [[-0.5, 3.9, 0.75], [0.6, 2.9, 0.95], [0.1, 4.95, 0.55], [-0.9, 1.8, 0.9]]) b.add(sphere3(0.13, 4, 3), T('#ffffff'), { p: [x * m, y, z] });
     },
     fern(b, v, T) {
@@ -3345,7 +3426,7 @@ const KUL3_FORM = {
       const c = ['#2e5a2a', '#3d7633', '#4a8a3c'];
       const m = v === 1 ? -1 : 1;
       [[-0.7, 1.2, 0, 1.15], [0.7, 1.4, 0.1, 1.2], [-0.2, 2.8, -0.1, 1.2], [0.5, 3.9, 0.05, 0.95]]
-        .forEach(([x, y, z, r], k) => b.add(clumpGeo3((k + v) % 3, false), T(c[k % 3]), { p: [x * m, y, z], s: [r * 1.1, r * 0.9, r], top: T('#6aa84e'), topK: 0.4, shade: 0.3 }));
+        .forEach(([x, y, z, r], k) => b.add(leafGeo3((k + v) % 3, false), T(c[k % 3]), { p: [x * m, y, z], s: [r * 1.1, r * 0.9, r], top: T('#6aa84e'), topK: 0.4, shade: 0.3 }));
       for (const [x, y, l] of [[-0.45, 3.4, 2.4], [0.35, 2.9, 1.8]]) b.add(limb3(l, 0.05, 0.035, 4), T('#4a7a3a'), { p: [x * m, y, 1.0] });
       b.add(sphere3(1, 6, 4), T('#5a9a46'), { p: [0.9 * m, 2.2, 0.85], s: [0.9, 0.1, 0.4], r: [0.5, 0.3 * m, 0.4 * m] });
       if (v !== 2) for (const [x, y] of [[-0.9, 1.9], [0.2, 1.3]]) b.add(sphere3(1, 5, 4), T('#e04a3a'), { p: [x * m, y, 1.1], s: 0.16 });

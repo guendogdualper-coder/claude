@@ -26,3 +26,12 @@ Alles in `js/drei-welt.js` (Abschnitt „Bäume“), die Schatten in `js/drei-ke
 ## Test
 
 `baeume.js` und `reihe.js` (Scratchpad): Übersichtsbilder je Gebiet vor/nach, Baumreihen (Laub, Tanne, tot) in Sonnenwiesen, Dunkelwald, Frostgipfel, Totenmoor, Nagadschungel, Dämmerwiesen, Aschewald, Knochenwüste, Himmelsterrassen, Nebelküste, Blutsteppe, bei festem Tageslicht (`dayNight.force = 0`). `dreiecke.js`: Dreiecke je Vorlage vorher/nachher. Keine Fehler auf der Seite.
+
+## Seit 16.57: Blatt-Spitzen statt Watte
+
+Die glatten Büschel wirkten weich und gleichförmig. `leafGeo3` macht aus jeder Fläche eines Ikosaeders eine kleine Pyramide
+(drei Dreiecke um eine nach außen gezogene Spitze), flach schattiert; die Verschiebung hängt nur vom Ort ab (`hash3`), damit
+keine Risse entstehen. Feines Netz (240 Dreiecke) am PC und oben, sonst grob (60). Dazu je Büschel ein leicht anderer Ton
+(heller, dunkler, gelblicher), Zweigbüschel am Rand des Kranzes, gegabelte Äste, Rinde mit vier Furchen, Astloch und Stumpf.
+Tannen-Etagen sind flach schattiert (`toNonIndexed`), jede zweite bis dritte Etage etwas heller oder dunkler. Auch die
+Hecke am Kartenrand nimmt die neuen Büschel.

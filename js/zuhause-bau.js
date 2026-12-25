@@ -519,7 +519,8 @@ function zbTreffer(fx, fy) {
   let best = null;
   let bd = 0.5;
   for (const T of zbTeile()) {
-    const hoch = T.art === 'beet' ? 0.3 : T.art === 'kuebel' ? 0.6 : 1.1;
+    // seit 16.57 auch Haus, Goldmine, Mauern und Türme (zuhause-land.js): eigene Höhe T.hoch
+    const hoch = T.hoch != null ? T.hoch : T.art === 'beet' ? 0.3 : T.art === 'kuebel' ? 0.6 : 1.1;
     const dx = Math.max(T.tx - fx, 0, fx - (T.tx + T.w));
     const dy = Math.max(T.ty - hoch - fy, 0, fy - (T.ty + T.h));
     const d = Math.hypot(dx, dy);
@@ -531,11 +532,13 @@ function zbTreffer(fx, fy) {
   return best;
 }
 function zbPasst(T, tx, ty, mein) {
+  if (T.passt) return T.passt(tx, ty);
   for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (!zhKachelFrei(ZHB.s, tx + x, ty + y, mein)) return false;
   return true;
 }
 // Stück als Requisit an einer Stelle (wie zhDekoAnwenden es stellt)
 function zbProp(T, tx, ty) {
+  if (T.prop) return T.prop(tx, ty);
   const R = zhRect(ZHB.s);
   const Z = zhState(game.player);
   if (T.art === 'beet') return { type: 'zhbeet', roof: zhRahmen(zhGs(Z)), x: (R.cx + tx + ZH.beete.breit / 2) * TILE, y: (R.cy + ty + 0.5) * TILE };
@@ -545,9 +548,25 @@ function zbProp(T, tx, ty) {
 }
 function zbDown(e) {
   // seit 16.51: mit den Werkzeugen Mauer, Tor und Abreißen greift man keine Stücke (zuhause-ueberfall.js)
-  if (!ZHB.an || ZHB.griff || ZHB.werkzeug !== 'ziehen' || !renderer || e.target !== renderer.canvas) return;
+  if (!ZHB.an || ZHB.werkzeug !== 'ziehen' || !renderer || e.target !== renderer.canvas) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (zbEigenesTal() !== ZHB.s) return;
+  // seit 16.57: ein angetipptes Stück hängt am nächsten Tippen – dorthin rückt es, beim Loslassen steht es (ziehen geht
+  // dabei weiter); so geht Versetzen am Handy, ohne dass der Finger das Stück verdeckt
+  const GT = ZHB.griff;
+  if (GT) {
+    if (!GT.trag || GT.id != null) return;
+    const q = zbWelt(e);
+    if (!q) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    try { renderer.canvas.setPointerCapture(e.pointerId); } catch (err) { /* Finger schon weg */ }
+    GT.id = e.pointerId;
+    GT.gx = GT.T.w / 2;
+    GT.gy = GT.T.h / 2;
+    zbZiel(GT, q);
+    return;
+  }
   const q = zbWelt(e);
   const T = q && zbTreffer(q.fx, q.fy);
   // daneben: das Spiel bekommt den Klick (laufen, Kamera drehen)
@@ -557,7 +576,7 @@ function zbDown(e) {
   try { renderer.canvas.setPointerCapture(e.pointerId); } catch (err) { /* Finger schon weg */ }
   const R = zhRect(ZHB.s);
   const mein = new Set(T.blk.map(([dx, dy]) => (R.cy + dy) * MAP_W + (R.cx + dx)));
-  ZHB.griff = { T, id: e.pointerId, gx: q.fx - T.tx, gy: q.fy - T.ty, tx: T.tx, ty: T.ty, ok: true, mein };
+  ZHB.griff = { T, id: e.pointerId, gx: q.fx - T.tx, gy: q.fy - T.ty, tx: T.tx, ty: T.ty, ok: true, mein, trag: false, t0: performance.now() };
   game.world.zhVersteckt = T.key;
   zh.showKey = '';
   zhShowUpdate();
@@ -581,11 +600,22 @@ function zbMove(e) {
     }
     return;
   }
+  // getragen (seit 16.57): mit der Maus zeigt der Platz unter dem Zeiger schon, wo es hinkäme
+  if (G.trag && G.id == null) {
+    if (e.pointerType !== 'mouse' || !renderer || e.target !== renderer.canvas) return;
+    const q = zbWelt(e);
+    if (q) zbZiel(Object.assign(G, { gx: G.T.w / 2, gy: G.T.h / 2 }), q);
+    return;
+  }
   if (e.pointerId !== G.id) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   const q = zbWelt(e);
   if (!q) return;
+  zbZiel(G, q);
+}
+// Ziel des gegriffenen Stücks unter dem Zeiger (Kacheln mit Bruchteil): Raster, Geist und Farbe neu
+function zbZiel(G, q) {
   const T = G.T;
   const tx = Math.max(-ZH.hw, Math.min(ZH.hw - T.w + 1, Math.round(q.fx - G.gx)));
   const ty = Math.max(-ZH.hh, Math.min(ZH.hh - T.h, Math.round(q.fy - G.gy)));
@@ -604,6 +634,20 @@ function zbUp(e) {
   if (!G || e.pointerId !== G.id) return;
   e.preventDefault();
   e.stopImmediatePropagation();
+  // seit 16.57: nur angetippt (nicht verschoben) – das Stück bleibt in der Hand, das nächste Tippen stellt es ab
+  if (e.type === 'pointerup' && !G.trag && G.tx === G.T.tx && G.ty === G.T.ty) {
+    G.trag = true;
+    G.id = null;
+    zh.key = '';
+    return;
+  }
+  if (e.type === 'pointerup' && G.trag && !G.ok) {
+    // getragen und kein Platz: weiter tragen
+    G.id = null;
+    if (typeof zhMsg === 'function') zhMsg('Hier ist kein Platz – tippe auf einen grünen Platz.');
+    zh.key = '';
+    return;
+  }
   zbLoslassen(e.type === 'pointerup');
 }
 function zbLoslassen(setzen) {
@@ -614,7 +658,9 @@ function zbLoslassen(setzen) {
   const bewegt = G.tx !== G.T.tx || G.ty !== G.T.ty;
   if (setzen && G.ok && bewegt && p) {
     const Z = zhState(p);
-    Z.lage = Object.assign({}, Z.lage || {}, { [G.T.key]: [G.tx, G.ty] });
+    // Mauern und Türme (seit 16.57) stellen sich selbst um (T.setzen), alles andere über die Lage im Tal
+    if (G.T.setzen) G.T.setzen(G.tx, G.ty);
+    else Z.lage = Object.assign({}, Z.lage || {}, { [G.T.key]: [G.tx, G.ty] });
     const pr = zbProp(G.T, G.tx, G.ty);
     if (typeof particles === 'function') particles(pr.x, pr.y - 4, { count: 14, color: ['#d8c8a0', '#a8916a', '#fff6d8'], angle: -Math.PI / 2, spread: 2.4, speed: [14, 40], life: [0.4, 0.8], size: [1.4, 2.6], drag: 1.8, jitter: 18 });
     if (typeof anTon === 'function') anTon('block', { vol: 0.3 }, 'item');
@@ -705,9 +751,10 @@ function zbGitterMalen() {
       g.strokeRect(x * K + 1.5, y * K + 1.5, K - 3, K - 3);
     }
   }
-  // Umrisse der Stücke (gold), das gegriffene gestrichelt an seinem alten Platz
+  // Umrisse der Stücke (gold), das gegriffene gestrichelt an seinem alten Platz (Mauern und Türme malt zuGitterMalen)
   for (const T of teile) {
     const weg = G && G.T.key === T.key;
+    if (T.rahmen === false && !weg) continue;
     g.strokeStyle = weg ? 'rgba(255,255,255,0.7)' : 'rgba(255,214,120,0.9)';
     g.lineWidth = 2;
     g.setLineDash(weg ? [4, 3] : []);
@@ -736,6 +783,17 @@ function zbGitterMalen() {
 function zbGeistNeu(T, ok = true) {
   zbGeistWeg();
   if (!zbDrei() || typeof Bake3 === 'undefined' || typeof tplProp === 'undefined' || typeof PROP3 === 'undefined') return;
+  // eigenes Modell (seit 16.57: das Haus)
+  if (T.geist3) {
+    const grp = T.geist3(ok);
+    if (!grp) return;
+    grp.frustumCulled = false;
+    V3.scene.add(grp);
+    ZHB.geist = grp;
+    ZHB.geistOk = ok;
+    zbGeistSetzen();
+    return;
+  }
   const pr = zbProp(T, T.tx, T.ty);
   if (!PROP3[pr.type]) return;
   const geos = new Bake3(false).addTemplate(tplProp(pr), placeAt(0, -0.25, 0), ok ? [0.88, 1.18, 0.9] : [1.45, 0.62, 0.58]).build();
@@ -803,15 +861,18 @@ if (typeof zhHud === 'function') {
     const gs = zhGs(Z);
     const G = ZHB.griff;
     const zu = typeof zuBauHud === 'function' ? zuBauHud(p) : null;
-    const key = ['bau', k, gs, K && p.gold >= K.preis ? 1 : 0, G ? G.T.key + ':' + G.ok : '', zu ? zu.key : ''].join('|');
+    const key = ['bau', k, gs, K && p.gold >= K.preis ? 1 : 0, G ? G.T.key + ':' + G.ok + ':' + !!G.trag : '', zu ? zu.key : ''].join('|');
     if (key !== zh.key) {
       zh.key = key;
       const nr = ZH.beete.basis + k + 1;
       const kauf = !K ? '' : gs >= K.gs ? `<button type="button" data-zh="beetkauf"${p.gold >= K.preis ? '' : ' disabled'}>Beet ${nr} bauen · ${zhGold(K.preis)} Gold</button>`
         : `<small class="zb-klein">Beet ${nr}: bauen ab Gartenstufe ${K.gs}</small>`;
-      const zeile = G ? (G.ok ? 'Loslassen zum Abstellen' : 'Hier ist kein Platz') : zu && zu.zeile ? zu.zeile : 'Stück greifen und auf einen freien Platz ziehen';
+      // seit 16.57: angetippt und getragen – „Tippe auf den neuen Platz“, Abbrechen
+      const zeile = G && G.trag ? `${zhEsc(G.T.name || 'Stück')} · tippe auf den neuen Platz` : G ? (G.ok ? 'Loslassen zum Abstellen' : 'Hier ist kein Platz')
+        : zu && zu.zeile ? zu.zeile : 'Antippen und auf einen freien Platz tippen – oder greifen und ziehen';
+      const ab = G && G.trag ? '<div class="zh-b"><button type="button" data-zh="tragab">Abbrechen</button></div>' : '';
       zh.el.innerHTML = `<div class="zb-kopf"><div class="zh-t">Bauen</div><button type="button" data-zh="fertig">Fertig</button></div>${zu ? zu.oben : ''}` +
-        `<div class="zh-l">${zeile}</div>${zu ? zu.unten : ''}${zu && zu.ohneBeet ? '' : `<div class="zh-b">${kauf}</div>`}`;
+        `<div class="zh-l">${zeile}</div>${ab}${G && G.trag ? '' : (zu ? zu.unten : '') + (zu && zu.ohneBeet ? '' : `<div class="zh-b">${kauf}</div>`)}`;
       zh.el.classList.add('zb-bau');
       zh.placeAt = 0;
     }

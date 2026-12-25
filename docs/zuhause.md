@@ -677,3 +677,27 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 8 | Wachtürme (5 Stufen), Bollwerk und Zitadellenmauer, größere Wellen, Haus mit Leben, Schaden bleibt bis zur Reparatur | 16.52 |
 | 9 | Frost- und Feuertürme, Eisen-, Stahl- und Seelensteinmauer, Gießen, Wasserspender, Schilder über den Beeten, 20 Beete, Wachstum in Minuten | 16.53 |
 | 10 | Hohe, detaillierte Türme, Mauern und Tore, neue Geschosse, Fähigkeiten je Turm (Doppelpfeil bis Meteor), Samen von der Gärtnerin, Pflanzen in sechs Ständen | 16.54 |
+
+## Seit 16.57: leichter bauen, Land, Roden, Goldmine
+
+- **Antippen statt Ziehen** (`js/zuhause-bau.js`): Ein Tippen ohne Bewegen hebt ein Stück auf (`ZHB.griff.trag`), das nächste
+  Tippen stellt es ab (`zbZiel` prüft und setzt). Ist der Platz nicht frei, bleibt es in der Hand. „Abbrechen“ (`tragab`) legt es
+  zurück. Am PC folgt der Geist der Maus. Ziehen wie bisher geht weiter.
+- **Mauern als Linie, Abreißen als Rechteck** (`js/zuhause-ueberfall.js`): `zuZugGerade` legt vom Startpunkt eine gerade Linie
+  entlang der längeren Achse, `zuRahmen` markiert alle Mauern, Türme und Tore im Rechteck (rot gestrichelt).
+- **Größeres Tal, Land kaufen** (`js/zuhause-land.js`): Das Tal ist mit der größten Fläche angelegt (`ZH.w/h` 74 × 60,
+  Halbachsen 33 × 25). Land in sechs Stufen (`ZH.land`: Grundstück, Erste Wiese … Das ganze Tal; 15.000 bis 350.000 Gold).
+  Stufe 0 ist genau das alte Tal, alte Spielstände bleiben gültig; gespeicherte Orte im alten Tal ziehen beim Laden um
+  (`Z.geo = 2`). Gebaut wird nur auf eigenem Land (`zlBaubar` in `zhKachelFrei` und `zuKachelOk`). Plünderer kommen an der
+  Grenze des eigenen Lands.
+- **Wildnis und Roden**: Außerhalb von Stufe 0 stehen Bäume, Tannen, Blütenbäume und Felsen (`w.zlHin`, nie auf dem Weg, nie
+  nebeneinander). Werkzeug „Roden“ (Linie ziehen oder antippen) kostet je Stück 350–600 Gold (`ZL_HIN`), mit 35 % fällt ein
+  Samen. Gerodete Kacheln stehen in `Z.frei` (Codes `zlCode`), auch für Gäste.
+- **Alles verschieben**: Haus (`zlHausPasst`, `zlHausAnwenden` mit neuer Gasse zum Weg und neuer Tür für Überfälle),
+  Hofstücke `ZL_HOF` (Laternen, Bank, Brunnen, Holz, Fass, Wäscheleine, Kübel, Kochstelle), Mine, Mauern und Türme
+  (`m:x,y`, `t:x,y` in `zbTeile`). Lagen in `Z.lage`.
+- **Goldmine** (`js/zuhause-mine.js`): `Z.mine = { st, t }`, zehn Stufen in `ZM.stufen` (60 bis 1.300 Gold je Stunde, Bau
+  3.000, Ausbau bis 220.000 Gold), Lager für zehn Stunden (`zmVorrat`). Einsammeln im Tal oder im Bauen-Modus, beim
+  Verbessern wird erst eingesammelt. Modelle `PROP3.zhmine` und `PROP_ART.zhmine` je Stufe: Holzrahmen, Schienen, Karren,
+  Laternen, Dach (3–4), Förderturm aus Holz (4–6), Eisen (7–9), Gold (10), Steinbogen ab 5, Goldadern und Fahne ab 6,
+  Schornstein ab 7, goldener Bogen ab 8, Kristalle ab 9, Goldmünze auf 10; mit der Stufe wächst sie um 4 % je Stufe.

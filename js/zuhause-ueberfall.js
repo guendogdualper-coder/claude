@@ -681,7 +681,9 @@ function zuBauHud(p) {
       : sg < (N.sieg || 0) ? `<small class="zb-klein">${zhEsc(N.name)} nach ${N.sieg} abgewehrten Überfällen (${sg}/${N.sieg})</small>`
         : `<button type="button" data-zu="aus"${p.gold >= N.auf ? '' : ' disabled'}>Verbessern: ${zhEsc(N.name)} · ${zhGold(N.auf)} Gold</button>`;
   const knopf = (id, t) => `<button type="button" data-zu="${id}" class="${wz === id ? 'zu-an' : ''}">${t}</button>`;
-  const oben = `<div class="zh-b zu-wz">${knopf('ziehen', 'Verschieben')}${knopf('mauer', 'Mauer')}${knopf('tor', 'Tor')}${knopf('turm', 'Turm')}${knopf('wasser', 'Wasser')}${knopf('abriss', 'Abreißen')}</div>`;
+  // seit 16.57: Roden, Land und Goldmine (zuhause-land.js, zuhause-mine.js)
+  const neu = typeof zlBauHud === 'function' ? knopf('roden', 'Roden') + knopf('land', 'Land') + (typeof zmHud === 'function' ? knopf('mine', 'Goldmine') : '') : '';
+  const oben = `<div class="zh-b zu-wz">${knopf('ziehen', 'Verschieben')}${knopf('mauer', 'Mauer')}${knopf('tor', 'Tor')}${knopf('turm', 'Turm')}${knopf('wasser', 'Wasser')}${knopf('abriss', 'Abreißen')}${neu}</div>`;
   // gewählter Turm oder Wasserspender: Stufe, Reichweite und Verbessern
   const wi = ZUB.wahl ? (Z.turm || []).findIndex(([x, y]) => x + ',' + y === ZUB.wahl) : -1;
   if (wi < 0) ZUB.wahl = null;
@@ -693,9 +695,10 @@ function zuBauHud(p) {
   let arten = '';
   let fk = '';
   const zug = ZUB.zug;
-  if (wz === 'mauer') zeile = zug ? `${zug.ok.length} Stück · ${zhGold(zug.ok.length * S.preis)} Gold` : `${zhEsc(S.name)} · ${S.preis} Gold je Stück · ziehen zum Bauen`;
+  // seit 16.57: Mauern als gerade Linie, Abreißen mit einem Rahmen
+  if (wz === 'mauer') zeile = zug ? `${zug.ok.length} Stück · ${zhGold(zug.ok.length * S.preis)} Gold · loslassen zum Bauen` : `${zhEsc(S.name)} · ${S.preis} Gold je Stück · ziehen: eine gerade Mauer`;
   else if (wz === 'tor') zeile = `Tor · ${zhGold(ZU.tor.preis)} Gold · auf eine Mauer tippen (Plünderer kommen nicht durch, du schon)`;
-  else if (wz === 'abriss') zeile = 'Mauer, Tor, Turm oder Wasserspender antippen · die Hälfte kommt zurück (bei Schaden weniger)';
+  else if (wz === 'abriss') zeile = zug ? `${zuAbrissZahl(Z, zug)} Stück im Rahmen · loslassen zum Abreißen` : 'Antippen oder einen Rahmen ziehen · alles darin kommt weg, die Hälfte des Preises zurück';
   else if (zuIstTurmWz(wz)) {
     const wasser = wz === 'wasser';
     // Turmart wählen (seit 16.53): Pfeil, Frost, Feuer
@@ -730,18 +733,48 @@ function zuBauHud(p) {
   const SD = zuSchaden(p);
   const rep = SD.summe ? `<button type="button" data-zu="rep">Reparieren · ${zhGold(SD.summe)} Gold</button>` : '';
   const turmWz = zuIstTurmWz(wz);
+  const zl = typeof zlBauHud === 'function' ? zlBauHud(p, wz) : null;
+  if (zl) zeile = zl.zeile;
   // Turm gewählt: statt Turmarten und Zählung stehen da sein Ausbau und seine Fähigkeiten („Turm“ führt zurück)
-  const unten = wz === 'ziehen' ? (rep ? `<div class="zh-b">${rep}</div>` : '')
+  const unten = zl ? zl.unten : wz === 'ziehen' ? (rep ? `<div class="zh-b">${rep}</div>` : '') + (typeof zlZiehenHud === 'function' ? zlZiehenHud(p) : '')
     : (TW ? '' : arten + `<div class="zh-l zu-klein">Mauern ${z.mauer}/${ZU.max} · Tore ${z.tore}/${ZU.maxTore} · Türme ${nt}/${tmax} · Wasser ${nw}/${wmax}</div>`) +
       ((turmWz ? tk : auf) || rep ? `<div class="zh-b">${turmWz ? tk : auf}${rep}</div>` : '') + (turmWz ? fk : '');
   return {
     key: [wz, st, z.mauer, z.tore, nt, nw, tmax, wmax, ZUB.art || 0, zug ? zug.ok.length + ':' + zug.bad : '', N && p.gold >= N.auf ? 1 : 0, ws, sg, TW ? TW.join(':') : '',
-      TN && p.gold >= TN.preis ? 1 : 0, SD.summe, TW ? ztFkKey(p, TW[2]) : ''].join(','),
+      TN && p.gold >= TN.preis ? 1 : 0, SD.summe, TW ? ztFkKey(p, TW[2]) : '', zl ? zl.key : '', wz === 'ziehen' && typeof zlZiehenKey === 'function' ? zlZiehenKey(p) : ''].join(','),
     oben, unten, zeile, ohneBeet: wz !== 'ziehen'
   };
 }
+// Stücke im Abriss-Rahmen (seit 16.57)
+function zuAbrissZahl(Z, zug) {
+  const set = new Set(zug.ok.map(([a, b]) => a + ',' + b));
+  return (Z.mauer || []).filter(([x, y]) => set.has(x + ',' + y)).length + (Z.turm || []).filter(([x, y]) => set.has(x + ',' + y)).length;
+}
+// Mauerzug als gerade Linie vom ersten Punkt (seit 16.57): waagerecht oder senkrecht, je nachdem, wohin weiter gezogen wird
+function zuZugGerade(zug, t) {
+  const [sx, sy] = zug.start;
+  const waag = Math.abs(t[0] - sx) >= Math.abs(t[1] - sy);
+  const n = waag ? t[0] - sx : t[1] - sy;
+  const d = Math.sign(n);
+  zug.ok = [];
+  zug.nein = [];
+  zug.bad = 0;
+  zug.seen = new Set();
+  for (let k = 0; k <= Math.abs(n); k++) zuZugPlus(waag ? sx + k * d : sx, waag ? sy : sy + k * d);
+}
+// Rahmen vom ersten Punkt zum Finger (seit 16.57): alle Kacheln darin
+function zuRahmen(zug, t) {
+  const [sx, sy] = zug.start;
+  zug.ok = [];
+  for (let y = Math.min(sy, t[1]); y <= Math.max(sy, t[1]); y++) for (let x = Math.min(sx, t[0]); x <= Math.max(sx, t[0]); x++) zug.ok.push([x, y]);
+}
 function zuWerkzeug(wz) {
-  if (!ZHB.an || ZHB.griff) return;
+  if (!ZHB.an) return;
+  // ein angetipptes Stück (seit 16.57) legt der Wechsel des Werkzeugs zurück
+  if (ZHB.griff) {
+    if (!ZHB.griff.trag) return;
+    zbLoslassen(false);
+  }
   // Turmart gewählt (seit 16.53): bleibt beim Werkzeug „Turm“
   const m = /^art(\d)$/.exec(wz || '');
   if (m) {
@@ -799,13 +832,15 @@ function zuZugPlus(ox, oy) {
 function zuDown(e) {
   if (!ZHB.an || ZHB.griff || ZHB.werkzeug === 'ziehen' || !renderer || e.target !== renderer.canvas) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
+  // Land (seit 16.57) und die schon gebaute Goldmine: Tippen bewegt wie sonst die Kamera
+  if (ZHB.werkzeug === 'land' || (ZHB.werkzeug === 'mine' && typeof zmDa === 'function' && zmDa())) return;
   if (zbEigenesTal() !== ZHB.s || (ZUL && ZUL.s === ZHB.s && ZUL.ph !== 'warte')) return;
   const t = zuKachelAus(e);
   if (!t) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   try { renderer.canvas.setPointerCapture(e.pointerId); } catch (err) { /* Finger schon weg */ }
-  ZUB.zug = { id: e.pointerId, last: t, ok: [], nein: [], bad: 0, seen: new Set(), wz: ZHB.werkzeug, von: null };
+  ZUB.zug = { id: e.pointerId, last: t, start: t, ok: [], nein: [], bad: 0, seen: new Set(), wz: ZHB.werkzeug, von: null };
   if (ZHB.werkzeug === 'mauer') zuZugPlus(t[0], t[1]);
   else ZUB.zug.ok.push(t);
   // Turm und Wasserspender: darauf gedrückt wird er gewählt bzw. versetzt
@@ -822,11 +857,12 @@ function zuMove(e) {
   if (!t || (t[0] === zug.last[0] && t[1] === zug.last[1])) return;
   const neu = zuLinie(zug.last, t);
   zug.last = t;
-  if (zug.wz === 'mauer') {
-    for (const [x, y] of neu) zuZugPlus(x, y);
-  } else if (zug.wz === 'abriss') {
+  if (zug.wz === 'mauer') zuZugGerade(zug, t);
+  else if (zug.wz === 'abriss') zuRahmen(zug, t);
+  else if (zug.wz === 'roden') {
     for (const [x, y] of neu) if (!zug.ok.some(([a, b]) => a === x && b === y)) zug.ok.push([x, y]);
-  } else if (zuIstTurmWz(zug.wz) && zug.von) zug.ok = [t];
+  } else if (zug.wz === 'mine') zug.ok = [t];
+  else if (zuIstTurmWz(zug.wz) && zug.von) zug.ok = [t];
   else return;
   zh.key = '';
   zbGitterMalen();
@@ -842,6 +878,8 @@ function zuUp(e) {
     else if (zug.wz === 'tor') zuTorSetzen(zug.ok[0]);
     else if (zug.wz === 'abriss') zuAbreissen(zug.ok);
     else if (zuIstTurmWz(zug.wz)) zuTurmTippen(zug);
+    else if (zug.wz === 'roden' && typeof zlRoden === 'function') zlRoden(zug.ok);
+    else if (zug.wz === 'mine' && typeof zmBauenAt === 'function') zmBauenAt(zug.ok[0]);
   }
   zh.key = '';
   zbGitterMalen();
@@ -1204,6 +1242,20 @@ function zuGitterMalen(g, R, K) {
     g.lineWidth = 2;
     g.strokeRect(x + 1, y + 1, K - 2, K - 2);
   }
+  // Abriss-Rahmen (seit 16.57)
+  if (zug && zug.wz === 'abriss' && zug.ok.length > 1) {
+    const xs = zug.ok.map((e) => e[0]);
+    const ys = zug.ok.map((e) => e[1]);
+    const x0 = (Math.min(...xs) + R.cx - R.x) * K;
+    const y0 = (Math.min(...ys) + R.cy - R.y) * K;
+    g.fillStyle = 'rgba(240,70,60,0.12)';
+    g.fillRect(x0, y0, (Math.max(...xs) - Math.min(...xs) + 1) * K, (Math.max(...ys) - Math.min(...ys) + 1) * K);
+    g.strokeStyle = 'rgba(255,150,140,1)';
+    g.lineWidth = 2;
+    g.setLineDash([5, 3]);
+    g.strokeRect(x0 + 1, y0 + 1, (Math.max(...xs) - Math.min(...xs) + 1) * K - 2, (Math.max(...ys) - Math.min(...ys) + 1) * K - 2);
+    g.setLineDash([]);
+  }
   if (zug && zug.wz === 'mauer') {
     for (const [list, ok] of [[zug.ok, true], [zug.nein, false]]) {
       for (const [ox, oy] of list) {
@@ -1449,11 +1501,14 @@ function zuSpawnPunkte(s) {
       }
     }
   };
-  suche('S', 0, ZH.hh + 1, 0, -1);
+  // seit 16.57 am Rand des gekauften Landes (dahinter Wildnis, zuhause-land.js)
+  const hw = typeof zlHw === 'function' ? Math.round(zlHw(s)) : ZH.hw;
+  const hh = typeof zlHh === 'function' ? Math.round(zlHh(s)) : ZH.hh;
+  suche('S', 0, hh + 1, 0, -1);
   const vy = Math.round((Math.random() - 0.5) * 10);
-  suche('W', -ZH.hw, vy, 1, 0);
-  suche('E', ZH.hw, vy + Math.round((Math.random() - 0.5) * 8), -1, 0);
-  suche('N', Math.round((Math.random() - 0.5) * 16), -ZH.hh, 0, 1);
+  suche('W', -hw, vy, 1, 0);
+  suche('E', hw, vy + Math.round((Math.random() - 0.5) * 8), -1, 0);
+  suche('N', Math.round((Math.random() - 0.5) * 16), -hh, 0, 1);
   return out;
 }
 function zuBeetZiele(s, liste) {
@@ -1476,9 +1531,10 @@ function zuBeetZiele(s, liste) {
   }
   return out;
 }
+// seit 16.57 am Haus, wo es steht (versetzbar)
 const zuTuer = (s) => {
-  const R = zhRect(s);
-  return { x: (R.cx + ZH.haus.dx + ZH.haus.door + 0.5) * TILE, y: (R.cy + ZH.haus.dy + ZH.haus.h + 1.2) * TILE };
+  const o = typeof zhHausEcke === 'function' ? zhHausEcke(s) : { x: zhRect(s).cx + ZH.haus.dx, y: zhRect(s).cy + ZH.haus.dy };
+  return { x: (o.x + ZH.haus.door + 0.5) * TILE, y: (o.y + ZH.haus.h + 1.2) * TILE };
 };
 const zuPct = (hp, max) => (hp <= 0 ? 0 : Math.max(1, Math.min(100, Math.round((hp / max) * 100))));
 const zuSchlag = (m) => (m.zuRole === 'leader' ? ZU.hit.leader : m.zuRole === 'elite' ? ZU.hit.elite : ZU.hit.mob);

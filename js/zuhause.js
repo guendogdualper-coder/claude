@@ -18,9 +18,11 @@
 
 const ZH = {
   minLevel: 10,
-  slots: 16, cols: 8, x0: WORLD_W + 14, y0: DUNGEON_H + 990, w: 52, h: 44, pitchX: 60, pitchY: 54,
-  // halbe Breite und Höhe der Wiese (Kacheln ab der Mitte)
-  hw: 23, hh: 17,
+  // seit 16.57 größer (vorher 52 × 44 im Abstand 60 × 54, Wiese 23 × 17): Platz für fünf Stufen Land (zuhause-land.js)
+  slots: 16, cols: 8, x0: WORLD_W + 14, y0: DUNGEON_H + 990, w: 74, h: 60, pitchX: 82, pitchY: 70,
+  // halbe Breite und Höhe der Wiese (Kacheln ab der Mitte): ganz ausgebaut; das Grundstück am Anfang ist so groß wie bis
+  // 16.56 das ganze Tal (ZH.land), dahinter Wildnis
+  hw: 33, hh: 25,
   gate: '#ffd890',
   wall: { top: '#62744a', face: '#2c3620', line: '#86965c' },
   // das Haus: 8 × 6 Kacheln, Tür in der Mitte (Aussehen wie die Häuser im Dorf, welt.js)
@@ -93,7 +95,7 @@ const zhGarten = (dx, dy) => ((dx - ZH.garten.x) / ZH.garten.rx) ** 2 + ((dy - Z
 // Stellen (Pixel): Ankunft vor dem Tor, das Tor
 function zhSpot(s, what) {
   const R = zhRect(s);
-  const dy = what === 'portal' ? ZH.hh + 2.3 : ZH.hh - 3;
+  const dy = what === 'portal' ? ZH.hh + 2.3 : (typeof zlHh === 'function' ? zlHh(s) : ZH.hh) - 3;
   return { x: R.cx * TILE, y: (R.cy + dy) * TILE };
 }
 
@@ -206,7 +208,7 @@ function zhBuild(w) {
       block(k.x / TILE, k.y / TILE);
       w.props.push({ type: 'zhsockel', rot: k.rot, x: k.x, y: k.y });
     }
-    const pa = zhPuppeAt(s);
+    const pa = zhPuppeAt(s, hs);
     block(pa.x / TILE, pa.y / TILE);
     w.props.push({ type: 'zhpuppe', x: pa.x, y: pa.y });
     // Teil 3 (seit 16.47): Hochbeete im Gemüsegarten (die Pflanzen setzt zhShowUpdate, den Rahmen zhDekoAnwenden)
@@ -421,6 +423,7 @@ function zhHud() {
       else if (b.dataset.zh === 'ruhen') zhAusruhen();
       else if (b.dataset.zh === 'bauen') zhBauStart();
       else if (b.dataset.zh === 'fertig') zhBauEnde();
+      else if (b.dataset.zh === 'tragab') { if (typeof ZHB !== 'undefined' && ZHB.griff) zbLoslassen(false); }
       else if (ZH.beete && zhGartenKlick(b)) {
         zh.key = '';
         if (typeof ui !== 'undefined' && ui.charTab === 'zuhause' && !$('panelChar').hidden && ui.renderCharPanel) ui.renderCharPanel();
@@ -448,7 +451,9 @@ function zhHud() {
   const gs = !ZH.deko ? 0 : own ? zhGs(zhState(p)) : B && B.dat ? B.dat.gs || 1 : 0;
   // seit 16.54: beim ersten Betreten einmal sagen, dass Säen jetzt Samen braucht (zuhause-samen.js)
   if (own && ZH.beete) zsHinweis(zhState(p));
-  const key = [s, own, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id + zsKey(zhState(p)) : '', gaeste.join(','), platz ? platz.platz : '', ws, gs].join('|');
+  // seit 16.57: was die Goldmine geschürft hat (zuhause-mine.js)
+  const mine = own && typeof zmZeile === 'function' ? zmZeile(p) : null;
+  const key = [s, own, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id + zsKey(zhState(p)) : '', gaeste.join(','), platz ? platz.platz : '', ws, gs, mine ? mine.key : ''].join('|');
   if (key !== zh.key) {
     zh.key = key;
     const knopf = beet && beet.act === 'ernten' ? `<button type="button" data-zh="ernten" data-i="${beet.i}">Ernten</button>`
@@ -459,8 +464,8 @@ function zhHud() {
     const stufe = ws ? `Wohnstufe ${ws} „${ZH.wohn[ws - 1].name}“ · Gartenstufe ${gs}` : '';
     const zeile = near ? zhEsc(near) : stufe || (own ? 'Haus, Garten und Hausteich' : B ? 'Trophäen, Garten und Hausteich' : 'Hier wohnt jemand anderes');
     zh.el.innerHTML = `<div class="zh-t">${titel}</div><div class="zh-l">${zeile}</div>` +
-      (gaeste.length ? `<div class="zh-l zh-g">Zu Besuch: ${gaeste.map(zhEsc).join(', ')}</div>` : '') +
-      `<div class="zh-b">${knopf}${own && typeof zhBauStart === 'function' ? '<button type="button" data-zh="bauen">Bauen</button>' : ''}` +
+      (gaeste.length ? `<div class="zh-l zh-g">Zu Besuch: ${gaeste.map(zhEsc).join(', ')}</div>` : '') + (mine ? mine.html : '') +
+      `<div class="zh-b">${knopf}${mine ? mine.knopf : ''}${own && typeof zhBauStart === 'function' ? '<button type="button" data-zh="bauen">Bauen</button>' : ''}` +
       '<button type="button" data-zh="raus">Verlassen</button></div>';
     zh.placeAt = 0;
   }
@@ -727,9 +732,17 @@ function zhSockel(s) {
   }
   return out;
 }
-function zhPuppeAt(s) {
+// seit 16.57 am Haus, wo es gerade steht (es lässt sich versetzen, zuhause-land.js)
+function zhPuppeAt(s, H) {
+  const o = zhHausEcke(s, H);
+  return { x: (o.x + ZH.puppe.x) * TILE, y: (o.y + ZH.puppe.y) * TILE };
+}
+// linke obere Ecke des Hauses (Kacheln): wie es im Tal steht, sonst Standard
+function zhHausEcke(s, H) {
+  if (!H && game.world && game.world.houses && typeof zhHausRect === 'function') H = zhHausRect(s);
+  if (H) return { x: H.x, y: H.y };
   const R = zhRect(s);
-  return { x: (R.cx + ZH.haus.dx + ZH.puppe.x) * TILE, y: (R.cy + ZH.haus.dy + ZH.puppe.y) * TILE };
+  return { x: R.cx + ZH.haus.dx, y: R.cy + ZH.haus.dy };
 }
 const zhBosse = () => (typeof raidBossList === 'function' ? raidBossList().filter((id) => MONSTER_TYPES[id]).slice(0, 9) : []);
 // Trophäen der Figur (bereinigt), dazu was der Endboss-Auftrag schon kennt
@@ -1849,12 +1862,14 @@ function zhKoerper(rp, alt) {
 function zhQuelle(p, B) {
   if (B) {
     const D = B.dat;
-    return { tro: D ? D.tro : [], warte: null, st: D ? D.st : null, beet: D ? D.beet : [], body: B.body, dk: D ? D.dk : null, gs: D ? D.gs : 1, lage: D ? D.lage : null, plus: D ? D.plus || 0 : 0 };
+    return { tro: D ? D.tro : [], warte: null, st: D ? D.st : null, beet: D ? D.beet : [], body: B.body, dk: D ? D.dk : null, gs: D ? D.gs : 1, lage: D ? D.lage : null, plus: D ? D.plus || 0 : 0,
+      land: D ? D.land || 0 : 0, frei: D ? D.frei || [] : [], mine: D ? D.mine || 0 : 0 };
   }
   const Z = zhState(p);
   const bosse = zhBosse();
   const tro = zhTro(p);
-  return { tro: bosse.map((id) => (tro.includes(id) ? id : '')), warte: bosse, st: Z.st ? Z.st.k : null, beet: ZH.beete ? Z.beet : [], body: p, dk: Z.dk, gs: ZH.deko ? zhGs(Z) : 1, lage: Z.lage, plus: Z.plus || 0 };
+  return { tro: bosse.map((id) => (tro.includes(id) ? id : '')), warte: bosse, st: Z.st ? Z.st.k : null, beet: ZH.beete ? Z.beet : [], body: p, dk: Z.dk, gs: ZH.deko ? zhGs(Z) : 1, lage: Z.lage, plus: Z.plus || 0,
+    land: Z.land || 0, frei: Z.frei || [], mine: Z.mine ? Z.mine.st : 0 };
 }
 
 // --- Gastgeber ---------------------------------------------------------------------------------------------------------
@@ -1868,8 +1883,10 @@ function zhBesuchStand(p) {
   const ws = ZH.deko ? zhWs(p) : 1;
   return {
     // seit 16.53 je Beet dazu, wie lange es noch nass ist (Sekunden, -1: Wasserspender)
-    d: { k: 'zhd', tro: Q.tro, st, beet: Q.beet.map((b) => (b ? zhBeetGast(b, now) : 0)), dk, gs: Q.gs || 1, ws, lage: Q.lage && Object.keys(Q.lage).length ? Q.lage : 0, plus: Q.plus || 0 },
-    sig: JSON.stringify([Q.tro, st, Q.beet.map((b) => (b ? b.c + ':' + b.t + ':' + (b.gz ? 'z' : b.w || 0) : 0)), dk, Q.gs || 1, ws, Q.lage || 0, Q.plus || 0])
+    // seit 16.57: gekauftes Land, gerodete Bäume und Steine, Stufe der Goldmine
+    d: { k: 'zhd', tro: Q.tro, st, beet: Q.beet.map((b) => (b ? zhBeetGast(b, now) : 0)), dk, gs: Q.gs || 1, ws, lage: Q.lage && Object.keys(Q.lage).length ? Q.lage : 0, plus: Q.plus || 0,
+      land: Q.land || 0, frei: Q.frei.length ? Q.frei : 0, mine: Q.mine || 0 },
+    sig: JSON.stringify([Q.tro, st, Q.beet.map((b) => (b ? b.c + ':' + b.t + ':' + (b.gz ? 'z' : b.w || 0) : 0)), dk, Q.gs || 1, ws, Q.lage || 0, Q.plus || 0, Q.land || 0, Q.frei.length, Q.mine || 0])
   };
 }
 function zhBeetGast(b, now) {
@@ -2082,7 +2099,11 @@ function zhStandBekommen(pid, name, d) {
   const on = onlinePlayer(name);
   B.pid = pid;
   B.body = zhKoerper(on && on.rp, B.body);
-  B.dat = { tro, st: Object.keys(st).length ? st : null, beet, at: now, dk, gs, ws, lage, plus };
+  // seit 16.57 (zuhause-land.js, zuhause-mine.js)
+  const land = typeof zlLandPruefen === 'function' ? zlLandPruefen(d.land) : 0;
+  const frei = typeof zlFreiPruefen === 'function' ? zlFreiPruefen(d.frei) : [];
+  const mine = Number.isInteger(d.mine) && d.mine >= 1 && d.mine <= 10 ? d.mine : 0;
+  B.dat = { tro, st: Object.keys(st).length ? st : null, beet, at: now, dk, gs, ws, lage, plus, land, frei, mine };
   zh.showKey = '';
   zh.key = '';
 }
@@ -2454,7 +2475,10 @@ function zhDekoAnker(platz, id, s) {
 function zhPlatzAt(s, platz, id) {
   const R = zhRect(s);
   const P = ZH.dkPlatz[platz];
-  if (P.drin) return { x: (R.cx + ZH.haus.dx + P.drin[0]) * TILE, y: (R.cy + ZH.haus.dy + P.drin[1]) * TILE };
+  if (P.drin) {
+    const o = zhHausEcke(s);
+    return { x: (o.x + P.drin[0]) * TILE, y: (o.y + P.drin[1]) * TILE };
+  }
   const A = zhDekoAnker(platz, id, s)[0];
   return { x: (R.cx + A.x) * TILE, y: (R.cy + A.y) * TILE };
 }
