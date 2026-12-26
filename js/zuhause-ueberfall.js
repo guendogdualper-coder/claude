@@ -21,8 +21,8 @@
 // zum Ansehen); 'zus' trägt den Schaden (h, hh), 'zue' den ganzen Stand (wm, hh).
 // Teil 9 (16.53): Turmarten – neben dem Pfeilturm der Frostturm (Eis bremst die Plünderer) und der Feuerturm (Feuerkugeln
 // treffen alle um das Ziel), je fünf Stufen; dazu der Wasserspender, der die Beete in seiner Nähe gießt
-// (zuhause-garten.js). Drei Mauerstufen mehr bis Metall: Eisenmauer, Stahlmauer, Seelensteinmauer – sie brauchen auch
-// abgewehrte Überfälle. Geschosse von Frost- und Feuerturm fliegen im Bogen von der Turmspitze.
+// (zuhause-garten.js). Drei Mauerstufen mehr bis Metall: Eisenmauer, Stahlmauer, Seelensteinmauer. Seit 16.59
+// schaltet die Stufe der Mainbase Türme und Mauern frei, der Ausbau braucht Zeit (zuhause-ausbau.js). Geschosse von Frost- und Feuerturm fliegen im Bogen von der Turmspitze.
 // Seit 16.54 liegen Aussehen und Geschosse in eigenen Dateien: zuhause-tuerme.js (3D), zuhause-tuerme2d.js (2D),
 // zuhause-turmkraft.js (Fähigkeiten der Türme, Schüsse und ihre Bilder).
 // Seit 16.57 (Teil 11, freies Grundstück): Haus, Beete und Land sind bei jedem anders. Plünderer kommen aus dem Waldrand.
@@ -36,29 +36,29 @@
 const ZU = {
   stufen: [
     { name: 'Holzpalisade', preis: 40, hp: 12, ws: 1, auf: 0, farbe: '#a07850' },
-    { name: 'Steinmauer', preis: 90, hp: 24, ws: 2, auf: 6000, farbe: '#b0aa9e' },
-    { name: 'Festungsmauer', preis: 160, hp: 40, ws: 4, auf: 25000, farbe: '#7d8590' },
-    { name: 'Bollwerk', preis: 240, hp: 60, ws: 5, auf: 60000, farbe: '#5c636e' },
-    { name: 'Zitadellenmauer', preis: 330, hp: 85, ws: 6, auf: 120000, farbe: '#d6cdb6' }
+    { name: 'Steinmauer', preis: 90, hp: 24, ws: 2, auf: 2000, farbe: '#b0aa9e' },
+    { name: 'Festungsmauer', preis: 160, hp: 40, ws: 3, auf: 12000, farbe: '#7d8590' },
+    { name: 'Bollwerk', preis: 240, hp: 60, ws: 5, auf: 35000, farbe: '#5c636e' },
+    { name: 'Zitadellenmauer', preis: 330, hp: 85, ws: 6, auf: 90000, farbe: '#d6cdb6' }
   ],
   // seit 16.58 drei Kacheln breit; weit: so weit neben der Mitte ist der Durchgang frei (Bildpunkte, zwischen den Pfeilern)
   tor: { preis: 400, hp: 2.5, weit: 28 },
   // seit 16.52: Wachtürme – preis: Bau bzw. Ausbau auf diese Stufe, dmg: Anteil am Leben eines Plünderers je Pfeil,
-  // reich: Reichweite (Kacheln), cd: Sekunden je Schuss, ws: ab Wohnstufe; max: so viele Türme je Wohnstufe 1–6
+  // reich: Reichweite (Kacheln), cd: Sekunden je Schuss, ws: ab Stufe der Mainbase (bis 16.58: Wohnstufe), Bauzeit in ZA.turm
   turm: {
     stufen: [
       { name: 'Holzturm', preis: 1500, hp: 30, ws: 1, dmg: 0.1, reich: 6, cd: 1.2 },
       { name: 'Steinturm', preis: 4000, hp: 50, ws: 2, dmg: 0.14, reich: 6.5, cd: 1.1 },
-      { name: 'Wehrturm', preis: 10000, hp: 75, ws: 3, dmg: 0.19, reich: 7, cd: 1.0 },
-      { name: 'Bollwerkturm', preis: 24000, hp: 105, ws: 4, dmg: 0.25, reich: 7.5, cd: 0.9 },
-      { name: 'Zitadellenturm', preis: 50000, hp: 140, ws: 5, dmg: 0.32, reich: 8, cd: 0.8 }
+      { name: 'Wehrturm', preis: 10000, hp: 75, ws: 4, dmg: 0.19, reich: 7, cd: 1.0 },
+      { name: 'Bollwerkturm', preis: 24000, hp: 105, ws: 6, dmg: 0.25, reich: 7.5, cd: 0.9 },
+      { name: 'Zitadellenturm', preis: 50000, hp: 140, ws: 8, dmg: 0.32, reich: 8, cd: 0.8 }
     ],
-    max: [2, 3, 4, 5, 6, 8]
+    max: [2]
   },
-  // seit 16.52: das Haus hält hp + proWs × Wohnstufe Treffer aus
-  haus: { hp: 120, proWs: 40 },
+  // seit 16.52: das Haus hält hp + proWs × Stufe der Mainbase Treffer aus
+  haus: { hp: 130, proWs: 30 },
   // Reparatur: Mauerstück und Tor ein Teil ihres Preises, Turm je Stufe, Haus je fehlendem Prozent
-  // (höher von [0] und Stufe × [1], dazu [2] je Wohnstufe: Stufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
+  // (höher von [0] und Stufe × [1], dazu [2] je Stufe der Mainbase: Stufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
   rep: { mauer: 0.3, tor: 0.25, turm: 350, haus: [2, 0.2, 2] },
   max: 320, maxTore: 10, rueck: 0.5,
   leiste: [30, 60, 120],    // Minuten, bis die Leiste voll ist: vor Welle 1, vor Welle 2, danach
@@ -72,38 +72,37 @@ const ZU = {
   warte: 10,                // so lange (s) wartet man als Mitspieler auf die Antwort des Hosts
   lebend: 22                // höchstens so viele Plünderer zugleich (seit 16.52, vorher 14)
 };
-// seit 16.53: drei Mauerstufen mehr (sieg: so viele abgewehrte Überfälle braucht der Ausbau), mehr Türme je Wohnstufe,
-// Wasserspender je Wohnstufe und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
+// seit 16.53: drei Mauerstufen mehr, mehr Türme und Wasserspender (seit 16.59 je Stufe der Mainbase 1–10) und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
 // bisher, Frost 11–15, Feuer 21–25, Wasser 31–33) – so bleiben alte Spielstände und Meldungen gültig.
 ZU.stufen.push(
-  { name: 'Eisenmauer', preis: 420, hp: 115, ws: 6, sieg: 8, auf: 180000, farbe: '#4a4f57' },
-  { name: 'Stahlmauer', preis: 520, hp: 150, ws: 6, sieg: 15, auf: 320000, farbe: '#9aa6b6' },
-  { name: 'Seelensteinmauer', preis: 650, hp: 200, ws: 6, sieg: 25, auf: 500000, farbe: '#4a3a62' }
+  { name: 'Eisenmauer', preis: 420, hp: 115, ws: 7, auf: 180000, farbe: '#4a4f57' },
+  { name: 'Stahlmauer', preis: 520, hp: 150, ws: 8, auf: 320000, farbe: '#9aa6b6' },
+  { name: 'Seelensteinmauer', preis: 650, hp: 200, ws: 10, auf: 500000, farbe: '#4a3a62' }
 );
-ZU.turm.max = [2, 3, 4, 6, 8, 10];
-ZU.wasserMax = [1, 2, 2, 3, 3, 4];
+ZU.turm.max = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10];
+ZU.wasserMax = [1, 1, 2, 2, 3, 3, 3, 4, 4, 4];
 // slow: so viel langsamer (Anteil), slowDur: so lange (s); flaeche: Radius der Feuerkugel (Kacheln); giess: Reichweite des
 // Wasserspenders (Kacheln)
 ZU.arten = [
   { id: 'pfeil', name: 'Pfeilturm', kurz: 'Pfeil', text: 'schießt Pfeile über die Mauern', stufen: ZU.turm.stufen },
   { id: 'frost', name: 'Frostturm', kurz: 'Frost', text: 'Eis bremst die Plünderer', stufen: [
     { name: 'Reifturm', preis: 3000, hp: 28, ws: 2, dmg: 0.04, reich: 5, cd: 1.6, slow: 0.35, slowDur: 2 },
-    { name: 'Frostturm', preis: 7000, hp: 45, ws: 2, dmg: 0.05, reich: 5.5, cd: 1.45, slow: 0.42, slowDur: 2.2 },
-    { name: 'Eisturm', preis: 16000, hp: 68, ws: 3, dmg: 0.07, reich: 6, cd: 1.3, slow: 0.5, slowDur: 2.5 },
-    { name: 'Gletscherturm', preis: 34000, hp: 95, ws: 4, dmg: 0.09, reich: 6.5, cd: 1.15, slow: 0.56, slowDur: 2.8 },
-    { name: 'Frostzitadelle', preis: 70000, hp: 125, ws: 5, dmg: 0.12, reich: 7, cd: 1.0, slow: 0.62, slowDur: 3 }
+    { name: 'Frostturm', preis: 7000, hp: 45, ws: 3, dmg: 0.05, reich: 5.5, cd: 1.45, slow: 0.42, slowDur: 2.2 },
+    { name: 'Eisturm', preis: 16000, hp: 68, ws: 5, dmg: 0.07, reich: 6, cd: 1.3, slow: 0.5, slowDur: 2.5 },
+    { name: 'Gletscherturm', preis: 34000, hp: 95, ws: 7, dmg: 0.09, reich: 6.5, cd: 1.15, slow: 0.56, slowDur: 2.8 },
+    { name: 'Frostzitadelle', preis: 70000, hp: 125, ws: 9, dmg: 0.12, reich: 7, cd: 1.0, slow: 0.62, slowDur: 3 }
   ] },
   { id: 'feuer', name: 'Feuerturm', kurz: 'Feuer', text: 'Feuerkugeln treffen alle um das Ziel', stufen: [
     { name: 'Glutturm', preis: 4000, hp: 32, ws: 3, dmg: 0.08, reich: 5.5, cd: 2.2, flaeche: 1.2 },
-    { name: 'Feuerturm', preis: 9000, hp: 50, ws: 3, dmg: 0.11, reich: 6, cd: 2.0, flaeche: 1.35 },
-    { name: 'Flammenturm', preis: 20000, hp: 75, ws: 4, dmg: 0.14, reich: 6.5, cd: 1.85, flaeche: 1.5 },
-    { name: 'Glutbastion', preis: 42000, hp: 105, ws: 5, dmg: 0.18, reich: 7, cd: 1.7, flaeche: 1.65 },
-    { name: 'Feuerzitadelle', preis: 85000, hp: 140, ws: 6, dmg: 0.22, reich: 7.5, cd: 1.55, flaeche: 1.8 }
+    { name: 'Feuerturm', preis: 9000, hp: 50, ws: 4, dmg: 0.11, reich: 6, cd: 2.0, flaeche: 1.35 },
+    { name: 'Flammenturm', preis: 20000, hp: 75, ws: 6, dmg: 0.14, reich: 6.5, cd: 1.85, flaeche: 1.5 },
+    { name: 'Glutbastion', preis: 42000, hp: 105, ws: 8, dmg: 0.18, reich: 7, cd: 1.7, flaeche: 1.65 },
+    { name: 'Feuerzitadelle', preis: 85000, hp: 140, ws: 10, dmg: 0.22, reich: 7.5, cd: 1.55, flaeche: 1.8 }
   ] },
   { id: 'wasser', name: 'Wasserspender', kurz: 'Wasser', text: 'gießt die Beete in seiner Nähe', stufen: [
     { name: 'Regentonne', preis: 2000, hp: 20, ws: 1, giess: 3.5 },
-    { name: 'Wasserspender', preis: 8000, hp: 35, ws: 2, giess: 5 },
-    { name: 'Sprühbrunnen', preis: 25000, hp: 55, ws: 4, giess: 7 }
+    { name: 'Wasserspender', preis: 8000, hp: 35, ws: 3, giess: 5 },
+    { name: 'Sprühbrunnen', preis: 25000, hp: 55, ws: 5, giess: 7 }
   ] }
 ];
 // seit 16.54 stehen über den letzten zwei Ziffern die Fähigkeiten des Turms (zuhause-turmkraft.js)
@@ -189,7 +188,7 @@ function zuMauerPruefen(m) {
   }
   return out;
 }
-// Türme: je eine Kachel, nicht auf einem Mauerstück, höchstens so viele wie bei der höchsten Wohnstufe
+// Türme: je eine Kachel, nicht auf einem Mauerstück, höchstens so viele wie bei der höchsten Stufe der Mainbase
 function zuTurmPruefen(m, mauer) {
   if (!Array.isArray(m)) return [];
   const out = [];
@@ -612,9 +611,11 @@ function zuRoof(roof) {
 // fünf Löcher mit Ruß, mehr Bretter vor den Fenstern, Ruß über der Tür. Gebaut wie house3Open (drei-welt.js) mit dem
 // Satteldach 'giebel' (First längs z); es kommt mit ins Dach-Mesh (S), das beim Betreten ausgeblendet wird.
 const ZU_DACHLOCH = [[-1.3, 1.9, 1, 1], [0.8, 2.2, -1, 1.15], [1.9, 2.9, -1, 0.9], [-0.5, 1.1, -1, 1.3], [2.3, 2.6, 1, 0.85]];
+// ab Mainbase 7 sitzt in der Mitte ein Obergeschoss: Löcher vorn davor und zwischen den Gauben (Anteile von Tiefe und Breite)
+const ZU_DACHLOCH_GROSS = [[0.37, 0.17, -1, 1.25], [0.02, 0.36, -1, 1.3], [0.4, 0.07, 1, 1.1], [-0.05, 0.37, 1, 1.35], [0.33, 0.27, 1, 1]];
 function zuDachSchaden3(S, h, hs) {
   const Lk = h.look || {};
-  if (Lk.roof !== 'giebel' || !hs) return;
+  if (!hs) return;
   const W = h.w;
   const D = h.h;
   const M = placeAt(h.x + W / 2, h.y + D / 2);
@@ -627,7 +628,13 @@ function zuDachSchaden3(S, h, hs) {
   // Punkt auf der Dachfläche: x längs des Firsts, u Abstand vom First, sz Seite, n Abstand über der Fläche, v längs der Neigung
   const auf = (x, u, sz, n, v = 0) => [x, rise - Math.tan(a) * u + n * ca - v * sa, sz * (u + n * sa + v * ca)];
   const n = hs === 1 ? 1 : hs === 2 ? 2 : 5;
-  ZU_DACHLOCH.slice(0, n).forEach(([x, u, sz, g], k) => {
+  // die Löcher sind für ein Haus mit 8 × 6 Kacheln gesetzt; auf kleineren Dächern rücken sie zusammen (seit 16.59)
+  const fu = Math.min(1, (W - 0.7) / 7.3);
+  const fx = Math.min(1, (D - 0.5) / 5.5);
+  const gross = Lk.stufe >= 7;
+  // Löcher nur im Giebeldach (First längs z); vernagelte Fenster und Ruß bekommt jedes Haus
+  if (Lk.roof === 'giebel') (gross ? ZU_DACHLOCH_GROSS : ZU_DACHLOCH).slice(0, n).forEach(([x0, u0, sz, g0], k) => {
+    const [x, u, g] = gross ? [x0 * D, u0 * W, g0] : [x0 * fx, u0 * fu, g0 * Math.max(0.55, Math.min(fu, fx))];
     const r = [sz * a, (k % 2 ? 0.22 : -0.18), 0];
     // zerstört: Brandflecken (drei verdrehte Flecken, kein Rahmen)
     if (hs === 3) {
@@ -660,7 +667,7 @@ function zuDachSchaden3(S, h, hs) {
   // zerstört: Ruß über der Tür und an den Ecken
   if (hs === 3) {
     S.add(tinyBox(1.7, 0.42, 0.012), '#2e2622', { parent: M, p: [(d0 + d1) / 2, 1.72, D / 2 - 0.25 + 0.012] });
-    for (const x of [-W / 2 + 0.9, W / 2 - 1.1]) S.add(tinyBox(0.9, 0.35, 0.012), '#3a302a', { parent: M, p: [x, wh - 0.2, D / 2 - 0.25 + 0.012] });
+    if (W > 5) for (const x of [-W / 2 + 0.9, W / 2 - 1.1]) S.add(tinyBox(0.9, 0.35, 0.012), '#3a302a', { parent: M, p: [x, wh - 0.2, D / 2 - 0.25 + 0.012] });
   }
 }
 if (typeof WORLD3 !== 'undefined' && typeof WORLD3.house === 'function') {
@@ -735,7 +742,8 @@ if (typeof PROP_ART !== 'undefined') {
 const ZUB = { wahl: null };
 const zuMeinS = () => (game.player ? zhSlotOf(game.player.name) : -1);
 const zuWerte = (st, t) => (t ? ZU.tor.preis : zuStufe(st).preis);
-const zuWsVon = (p) => (typeof zhWs === 'function' ? zhWs(p) : 1);
+// seit 16.59 schaltet die Mainbase Türme und Mauern frei (vorher die Wohnstufe)
+const zuWsVon = (p) => zaMb(zhState(p));
 const zuTurmMax = (p) => ZU.turm.max[Math.max(1, Math.min(ZU.turm.max.length, zuWsVon(p))) - 1];
 const zuWasserMax = (p) => ZU.wasserMax[Math.max(1, Math.min(ZU.wasserMax.length, zuWsVon(p))) - 1];
 // Wert eines Turms (seit 16.53 je Art): alle Stufen bis zur jetzigen
@@ -833,23 +841,22 @@ function zuAbreissen(liste) {
   zuNeuStellen();
   return geld;
 }
+// Alle Mauern und Tore auf die nächste Stufe – seit 16.59 mit Bauzeit (zuhause-ausbau.js: zaFertig trägt sie ein); true, wenn
+// der Bau beginnt
 function zuAusbauen() {
   const p = game.player;
   const Z = zhState(p);
-  const N = ZU.stufen[Z.ms || 1];
-  if (!N) return;
-  const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
-  if (ws < N.ws) return zhMsg(`${N.name} gibt es ab Wohnstufe ${N.ws}.`);
-  if ((Z.siege || 0) < (N.sieg || 0)) return zhMsg(`${N.name} gibt es nach ${N.sieg} abgewehrten Überfällen (bisher ${Z.siege || 0}).`);
-  if (p.gold < N.auf) return zhMsg(`Zu wenig Gold – ${N.name} kostet ${zhGold(N.auf)} Gold.`);
-  p.gold -= N.auf;
-  Z.ms = (Z.ms || 1) + 1;
-  const fk = Z.ms >= 8 ? ['#b98cff', '#e0c8ff', '#fff2d0'] : Z.ms >= 6 ? ['#c8d2de', '#8a96a6', '#fff2d0'] : ['#d8d2c4', '#9aa1ac', '#fff2d0'];
-  for (const [x, y] of Z.mauer || []) zuFunken(x, y, fk, 4);
-  if (typeof ui !== 'undefined' && ui.banner) ui.banner('Mauern ausgebaut', `${N.name} · ${N.hp} Treffer je Stück`);
-  if (typeof anTon === 'function') anTon('stufe', { vol: 0.35 }, 'item');
-  zh.key = '';
-  zuNeuStellen();
+  const st = Z.ms || 1;
+  const N = ZU.stufen[st];
+  if (!N) return zaNein('Deine Mauern haben schon die höchste Stufe.');
+  if (zaJob(Z, 'ms')) return zaNein('An den Mauern wird schon gebaut.');
+  if (zuWsVon(p) < N.ws) return zaNein(`${N.name} gibt es ab Mainbase Stufe ${N.ws}.`);
+  const G = zaGeht(p, Z, N.auf);
+  if (G) return zaNein(G);
+  zaAuftrag(p, Z, { a: 'ms', z: st + 1 }, N.auf, ZA.mauer[st]);
+  for (const [x, y] of Z.mauer || []) zuFunken(x, y, ['#d8c8a0', '#a8916a', '#fff6d8'], 3);
+  zaBauBeginn(null);
+  return true;
 }
 
 // --- Türme bauen, wählen, versetzen, verbessern (seit 16.52) ---------------------------------------------------------------
@@ -861,14 +868,15 @@ function zuTurmBauen(x, y, ai) {
   const A = ZU.arten[ai];
   const T = A.stufen[0];
   const ws = zuWsVon(p);
-  if (ws < T.ws) return zhMsg(`${A.name} gibt es ab Wohnstufe ${T.ws}.`);
+  if (ws < T.ws) return zhMsg(`${A.name} gibt es ab Mainbase Stufe ${T.ws}.`);
   const max = wasser ? zuWasserMax(p) : zuTurmMax(p);
   const alle = wasser ? ZU.wasserMax : ZU.turm.max;
-  if (zuTurmZahl(Z, wasser) >= max) return zhMsg(`Höchstens ${max} ${wasser ? 'Wasserspender' : 'Türme'} bei deiner Wohnstufe${max < alle[alle.length - 1] ? ' – mit der nächsten Wohnstufe mehr' : ''}.`);
+  if (zuTurmZahl(Z, wasser) >= max) return zhMsg(`Höchstens ${max} ${wasser ? 'Wasserspender' : 'Türme'} bei Mainbase Stufe ${ws}${max < alle[alle.length - 1] ? ' – verbessere sie für mehr' : ''}.`);
   if (p.gold < T.preis) return zhMsg(`Zu wenig Gold – ${T.name} kostet ${zhGold(T.preis)} Gold.`);
   if (!zuKachelOk(zuMeinS(), x, y)) return zhMsg(wasser ? 'Hier kann kein Wasserspender stehen.' : 'Hier kann kein Turm stehen.');
   p.gold -= T.preis;
   Z.turm = (Z.turm || []).concat([[x, y, zuTCode(ai, 1)]]);
+  zaTurmNeu(Z, x, y);
   ZUB.wahl = x + ',' + y;
   zuFunken(x, y, wasser ? ['#9fd8ff', '#e8f6ff', '#c8b896'] : ai === 1 ? ['#bfe8ff', '#e8f6ff', '#c8b896'] : ai === 2 ? ['#ffb347', '#ffd36a', '#c8b896'] : ['#c8b896', '#8e8270', '#fff2d0'], 14);
   if (typeof anTon === 'function') anTon(wasser ? 'wasser' : 'amboss', { vol: 0.3, clip: 0 }, 'item');
@@ -881,30 +889,26 @@ function zuTurmAusbauen() {
   const p = game.player;
   const Z = zhState(p);
   const i = ZUB.wahl ? (Z.turm || []).findIndex(([x, y]) => x + ',' + y === ZUB.wahl) : -1;
-  if (i < 0) return zhMsg('Erst einen Turm antippen.');
+  if (i < 0) return zaNein('Erst einen Turm antippen.');
   const e = Z.turm[i];
-  const N = zuTArt(e[2]).stufen[zuTSt(e[2])];
-  if (!N) return zhMsg(zuIstWasser(e[2]) ? 'Der Wasserspender hat schon die höchste Stufe.' : 'Der Turm hat schon die höchste Stufe.');
-  const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
-  if (ws < N.ws) return zhMsg(`${N.name} gibt es ab Wohnstufe ${N.ws}.`);
-  if (p.gold < N.preis) return zhMsg(`Zu wenig Gold – ${N.name} kostet ${zhGold(N.preis)} Gold.`);
-  p.gold -= N.preis;
-  // der Ausbau macht den Turm auch wieder heil
-  const neu = zuCodeStufe(e[2], zuTSt(e[2]) + 1);
-  Z.turm[i] = [e[0], e[1], neu];
-  const NW = zuTWerte(neu);
-  zuFunken(e[0], e[1], ['#d8d2c4', '#ffd27a', '#fff2d0'], 16);
-  if (zuIstWasser(e[2])) zuBanner('Wasserspender verbessert', `${N.name} · gießt ${ztKomma(NW.giess)} Kacheln weit`);
-  else zuBanner('Turm verbessert', `${N.name} · ${ztKomma(NW.reich)} Kacheln weit · ${N.hp} Treffer`);
-  if (typeof anTon === 'function') anTon('stufe', { vol: 0.35 }, 'item');
-  zuNeuStellen();
+  const st = zuTSt(e[2]);
+  const N = zuTArt(e[2]).stufen[st];
+  if (!N) return zaNein(zuIstWasser(e[2]) ? 'Der Wasserspender hat schon die höchste Stufe.' : 'Der Turm hat schon die höchste Stufe.');
+  if (zaJob(Z, 't', e[0], e[1])) return zaNein(`${zuTDef(e[2]).name}: Hier wird schon gebaut.`);
+  if (zuWsVon(p) < N.ws) return zaNein(`${N.name} gibt es ab Mainbase Stufe ${N.ws}.`);
+  const G = zaGeht(p, Z, N.preis);
+  if (G) return zaNein(G);
+  // seit 16.59 mit Bauzeit: solange arbeitet er auf seiner alten Stufe weiter (zuhause-ausbau.js: zaFertig)
+  zaAuftrag(p, Z, { a: 't', z: st + 1, x: e[0], y: e[1] }, N.preis, ZA.turm[st]);
+  zaBauBeginn([e[0], e[1], 1, 1]);
+  return true;
 }
 
 // --- Schaden und Reparatur (seit 16.52) ----------------------------------------------------------------------------------
 // Was ist kaputt und was kostet es? Reihenfolge: Haus, Türme, dann eingeschlagene vor beschädigten Mauern und Toren
 function zuSchaden(p) {
   const Z = zhState(p);
-  const ws = typeof zhWs === 'function' ? zhWs(p) : 1;
+  const ws = zuWsVon(p);
   const S = zuStufe(Z.ms || 1);
   const L = [];
   const haus = Number.isInteger(Z.hausHp) ? Z.hausHp : 100;
@@ -933,7 +937,7 @@ function zuSchaden(p) {
 }
 function zuSchadenText(SD) {
   const t = [];
-  if (SD.haus < 100) t.push(SD.haus <= 0 ? 'Haus zerstört' : `Haus ${SD.haus} %`);
+  if (SD.haus < 100) t.push(SD.haus <= 0 ? 'Mainbase zerstört' : `Mainbase ${SD.haus} %`);
   if (SD.kaputt) t.push(`${SD.kaputt} eingeschlagen`);
   if (SD.angeschlagen) t.push(`${SD.angeschlagen} beschädigt`);
   return t.join(', ');
@@ -989,7 +993,7 @@ function zuReparieren() {
 if (typeof window !== 'undefined') {
   // Knöpfe der Anzeige und des Baukastens (data-zu): Ausbau, Reparieren, Fähigkeiten
   window.addEventListener('click', (e) => {
-    const b = e.target && e.target.closest ? e.target.closest('#zhHud [data-zu],#zbkDock [data-zu]') : null;
+    const b = e.target && e.target.closest ? e.target.closest('#zhHud [data-zu],#zbkDock [data-zu],#zaKarte [data-zu]') : null;
     if (!b) return;
     e.stopPropagation();
     const id = b.dataset.zu;
@@ -997,6 +1001,7 @@ if (typeof window !== 'undefined') {
     else if (id === 'rep') zuReparieren();
     else if (id === 'turmauf') zuTurmAusbauen();
     else if (/^fk\d$/.test(id)) ztFkAusbauen(+id[2]);
+    zaK.key = '';
     if (typeof zbkNeu === 'function') zbkNeu();
   }, true);
 }
@@ -1029,9 +1034,9 @@ function zuChat(t) {
 }
 const zuRichtungName = { S: 'Süden', W: 'Westen', E: 'Osten', N: 'Norden' };
 function zuStarten(p, Z, s) {
-  // seit 16.52 mit Türmen (tu), dem Leben des Hauses (hh) und der Wohnstufe (ws, für die Treffer des Hauses)
+  // seit 16.52 mit Türmen (tu), dem Leben des Hauses (hh) und seiner Stufe (ws, seit 16.59 die der Mainbase: Treffer des Hauses)
   const d = { s, n: Z.welle || 1, l: p.level, m: Z.mauer || [], ms: Z.ms || 1, b: zuBeeteListe(s, Z), g: zh.gaeste ? [...zh.gaeste.keys()].slice(0, 8) : [],
-    tu: Z.turm || [], hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100, ws: typeof zhWs === 'function' ? zhWs(p) : 1 };
+    tu: Z.turm || [], hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100, ws: zuWsVon(p) };
   if (net.mode === 'client') {
     // seit 16.57 mit Land und Bauten: beim Host steht dort sonst Wald (zuHostLand)
     Object.assign(d, zgPaket(Z));
@@ -1092,7 +1097,7 @@ function zuEnde(win, why, n, dat) {
     zuBanner('Überfall verloren', `${grund} · Welle ${L.n || Z.welle} kommt wieder`);
     zuChat(`Überfall verloren (${grund}). Welle ${L.n || Z.welle} kommt beim nächsten Mal noch einmal.${schaden}`);
   }
-  if (Z.hausHp === 0) zhMsg('Dein Haus ist zerstört – repariere es, um wieder im Bett auszuruhen.', 'warn');
+  if (Z.hausHp === 0) zhMsg('Deine Mainbase ist zerstört – repariere sie, um wieder im Bett auszuruhen.', 'warn');
   zh.key = '';
   zuAnwenden(L.s);
   if (typeof saveGame === 'function') saveGame();
@@ -1190,8 +1195,8 @@ function zuHausWeg(s) {
   zuAnwenden(s);
   const H = typeof zhHausRect === 'function' ? zhHausRect(s) : null;
   if (H && typeof particles === 'function') for (const f of [0.2, 0.5, 0.8]) particles((H.x + f * H.w) * TILE, (H.y + H.h * 0.6) * TILE, { count: 18, color: ['#5a5550', '#8a6240', '#c8b896', '#3e3a36'], angle: -Math.PI / 2, spread: 2.2, speed: [30, 90], life: [0.6, 1.3], size: [2.5, 5], drag: 1.6, jitter: 20 });
-  zuBanner('Dein Haus ist zerstört!', 'Der Überfall geht weiter · danach reparieren');
-  zuChat('Dein Haus ist zerstört. Die Welle läuft weiter – repariere das Haus danach (bis dahin kein Ausruhen im Bett).');
+  zuBanner('Deine Mainbase ist zerstört!', 'Der Überfall geht weiter · danach reparieren');
+  zuChat('Deine Mainbase ist zerstört. Die Welle läuft weiter – repariere sie danach (bis dahin kein Ausruhen im Bett).');
   if (typeof anTon === 'function') anTon('stein_bruch', { vol: 0.5 }, 'item');
   if (typeof shakeScreen === 'function') shakeScreen(6);
   zh.key = '';
@@ -1518,7 +1523,7 @@ function zuHostStart(d, pid, o) {
   // Kachel → Stück (große Tore stehen auf dreien)
   const feld = new Map();
   for (const W of walls.values()) for (const [x, y] of W.feld) feld.set(x + ',' + y, W);
-  const ws = Number.isInteger(d.ws) ? Math.max(1, Math.min(6, d.ws)) : 1;
+  const ws = Number.isInteger(d.ws) ? Math.max(1, Math.min(ZA.base.length, d.ws)) : 1;
   const hh = typeof d.hh === 'number' && Number.isFinite(d.hh) ? Math.max(0, Math.min(100, d.hh)) : 100;
   const hmax = ZU.haus.hp + ZU.haus.proWs * ws;
   const L = Math.max(1, Math.min(lvl + 3, lvl - 2 + Math.floor(n / 3)));
@@ -1998,7 +2003,7 @@ function zuTick() {
   ZUL = { s, n: Z.welle || 1, ph: 'warn', at: now + ZU.warn * 1000, kaputt: new Set(), hp: new Map(), rest: 0, gesamt: 0, endAt: 0,
     hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100 };
   zh.key = '';
-  zuBanner('Plünderer im Anmarsch!', `Welle ${ZUL.n} · in ${ZU.warn} Sekunden · verteidige Haus und Garten`);
+  zuBanner('Plünderer im Anmarsch!', `Welle ${ZUL.n} · in ${ZU.warn} Sekunden · verteidige Mainbase und Garten`);
   if (typeof anTon === 'function') anTon('glocke', { vol: 0.5 }, 'item');
 }
 setInterval(() => {
@@ -2028,7 +2033,7 @@ if (typeof zhAusruhen === 'function') {
   zhAusruhen = function () {
     const p = game.player;
     if (p && !zh.besuch && zhSlotAt(p.x, p.y) === zhSlotOf(p.name) && zhState(p).hausHp === 0) {
-      zhMsg('Dein Haus ist zerstört – repariere es zuerst (oben links: „Reparieren“).', 'warn');
+      zhMsg('Deine Mainbase ist zerstört – repariere sie zuerst (antippen oder oben links „Reparieren“).', 'warn');
       return false;
     }
     return _zuRuhen.apply(this, arguments);
@@ -2061,14 +2066,14 @@ function zuLeisteHtml(p) {
     k = L.k;
     txt = L.voll ? 'Bereit – gleich geht es los' : `um ${zuUhr(L.at)} Uhr · in ${zuDauerText(L.at - now)}`;
     if (L.voll) cls = ' zu-warn';
-  } else txt = Z.hs ? 'beginnt, wenn du daheim bist' : 'beginnt, sobald dein Haus steht';
+  } else txt = Z.hs ? 'beginnt, wenn du daheim bist' : 'beginnt, sobald deine Mainbase steht';
   // seit 16.52: das Leben des Hauses (während des Überfalls), danach der Schaden und „Reparieren“
   let extra = '';
   let ek = '';
   if (ZUL && ZUL.ph === 'lauf') {
     const hh = Math.max(0, Math.round(Number.isFinite(ZUL.hh) ? ZUL.hh : 100));
     ek = 'h' + hh;
-    extra = `<div class="zu-haus"><span>Haus</span><div class="zu-balken zu-hp${hh < 35 ? ' zu-tief' : ''}"><i style="width:${hh}%"></i></div><b>${hh <= 0 ? 'zerstört' : hh + ' %'}</b></div>`;
+    extra = `<div class="zu-haus"><span>Mainbase</span><div class="zu-balken zu-hp${hh < 35 ? ' zu-tief' : ''}"><i style="width:${hh}%"></i></div><b>${hh <= 0 ? 'zerstört' : hh + ' %'}</b></div>`;
   } else if (!ZUL) {
     const SD = zuSchaden(p);
     if (SD.summe) {
@@ -2156,17 +2161,17 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
         const SD = zuSchaden(p);
         const zeile = (a, b) => `<p class="zh-zeile"><span>${a}</span> <b>${b}</b></p>`;
         const karte = '<section class="zh-karte"><h3>Überfälle</h3>' +
-          '<p>Plünderer haben es auf Haus und Garten abgesehen. Die Leiste füllt sich mit der Zeit – ist sie voll und du bist daheim, ' +
-          'kommt eine Welle. Mit jeder abgewehrten Welle werden sie stärker. Mauern, Tore und Türme baust du mit „Bauen“. ' +
-          'Was die Plünderer einschlagen, bleibt kaputt, bis du es reparierst – auch das Haus.</p>' +
+          '<p>Plünderer haben es auf Mainbase und Garten abgesehen. Die Leiste füllt sich mit der Zeit – ist sie voll und du bist daheim, ' +
+          'kommt eine Welle. Mit jeder abgewehrten Welle werden sie stärker. Mauern, Tore und Türme baust du mit „Bauen“; verbessern: antippen. ' +
+          'Was die Plünderer einschlagen, bleibt kaputt, bis du es reparierst – auch die Mainbase.</p>' +
           (L ? `<div class="zu-balken"><i style="width:${Math.round(L.k * 100)}%"></i></div>` +
             zeile('Nächster Überfall', L.voll ? 'bereit, sobald du daheim bist' : `um ${zuUhr(L.at)} Uhr (in ${zuDauerText(L.at - Date.now())})`)
-            : zeile('Nächster Überfall', Z.hs ? 'die Leiste beginnt beim Heimkommen' : 'erst, wenn dein Haus steht')) +
+            : zeile('Nächster Überfall', Z.hs ? 'die Leiste beginnt beim Heimkommen' : 'erst, wenn deine Mainbase steht')) +
           zeile('Nächste Welle', Z.welle || 1) + zeile('Abgewehrt', Z.siege || 0) +
           zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) +
           zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen → Türme)') +
           zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen → Türme)') +
-          zeile('Haus', !Z.hs ? 'steht noch nicht' : Number.isInteger(Z.hausHp) ? (Z.hausHp <= 0 ? 'zerstört – reparieren!' : `${Z.hausHp} %`) : '100 %') +
+          zeile('Mainbase', !Z.hs ? 'steht noch nicht' : Number.isInteger(Z.hausHp) ? (Z.hausHp <= 0 ? 'zerstört – reparieren!' : `${Z.hausHp} %`) : '100 %') +
           (SD.summe ? zeile('Schaden', `${zhEsc(zuSchadenText(SD))} · Reparieren ${zhGold(SD.summe)} Gold`) : '') + '</section>';
         const i = html.indexOf('<section class="zh-karte">', 30);
         return i > 0 ? html.slice(0, i) + karte + html.slice(i) : html.replace(/<\/div>$/, karte + '</div>');

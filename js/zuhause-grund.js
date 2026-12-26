@@ -9,6 +9,8 @@
 //   Tür] oder null; bau = [[Stück, ox, oy, Drehung] …] (linke obere Kachel ab der Mitte, im Haus auf halbe Kacheln genau);
 //   lage = { b0: [ox, oy] … } und plus (Bitmaske) für die gesetzten Beete; Mauern und Türme wie bisher (zuhause-ueberfall.js).
 // - Kosten: Von vielem ist eine Grundmenge umsonst (frei), alles Weitere kostet Gold. Abreißen gibt die Hälfte zurück.
+// - Seit 16.59 (Teil 13, zuhause-ausbau.js): Das Haus ist die Mainbase mit zehn Stufen (mb), Größe je Stufe; dazu Goldmine
+//   (gm), Wasserblöcke und Bauzeiten (jobs). Aussehen: zuhause-werk.js.
 // - Umzug (zgUmzug): Zuhause bis 16.56 fangen auf dem leeren Land neu an. Bezahltes kommt voll als Gold zurück, Trophäen,
 //   Samen, Garten- und Wohnstufe und die Wellen bleiben; der alte Stand liegt in Z.alt.
 // - Welt: zhDekoAnwenden rechnet das ganze Grundstück aus dem Stand (zgZiel), vergleicht es mit der Welt und ändert nur, was
@@ -25,7 +27,7 @@
 const ZG_SAUM = 2;
 const ZG = {
   kats: [
-    { id: 'haus', name: 'Haus' }, { id: 'moebel', name: 'Möbel' }, { id: 'boden', name: 'Boden' }, { id: 'garten', name: 'Garten' },
+    { id: 'haus', name: 'Mainbase' }, { id: 'moebel', name: 'Möbel' }, { id: 'boden', name: 'Boden' }, { id: 'garten', name: 'Garten' },
     { id: 'mauer', name: 'Mauern' }, { id: 'turm', name: 'Türme' }, { id: 'deko', name: 'Deko' }, { id: 'tro', name: 'Trophäen' }, { id: 'land', name: 'Land' }
   ],
   st: {}, liste: [], tro: new Map(),
@@ -70,7 +72,12 @@ function zgStueck(kat, id, name, o) {
   M('vase', 'Blumenvase', 'zhvase', 'geschirr', 2, 500, { w: 0.5, h: 0.5 });
   M('sessel', 'Lesesessel', 'zhsessel', 'sessel', 3, 35000, { w: 1, h: 1, ws: 3 });
 
+  // seit 16.59 (Teil 13): sammelt von selbst Gold, zwanzig Stufen (zuhause-ausbau.js)
+  zgStueck('haus', 'goldmine', 'Goldmine', { typ: 'zhmine', w: 3, h: 3, max: 1, frei: 1 });
+
   const G = (id, name, o) => zgStueck('garten', id, name, o);
+  // seit 16.59: tränkt bis zu fünf Beete daneben (zaTraenkt)
+  G('wasserblock', 'Wasserblock', { typ: 'zhwasserblock', frei: 1, preis: 250, max: 8 });
   G('herd', 'Kochstelle', { art: 'herd', w: 2, h: 2, frei: 1, preis: 4000, max: 2 });
   G('baum', 'Laubbaum', { art: 'baum', obj: 'TREE', frei: 6, preis: 150, max: 80 });
   G('tanne', 'Tanne', { art: 'baum', obj: 'PINE', frei: 4, preis: 150, max: 80 });
@@ -141,14 +148,15 @@ ZG.boden = {
 };
 ZG.bodenBy = {};
 for (const t in ZG.boden) ZG.bodenBy[ZG.boden[t].id] = ZG.boden[t];
-// Haus: Wände, Dächer, Farben (Kennungen wie im Dorf, welt.js), kleinstes und größtes Haus, umsonst bis 48 Kacheln
+// Haus: Wände, Dächer, Farben (Kennungen wie im Dorf, welt.js), kleinstes und größtes Haus. Die Größe kommt seit 16.59 von der
+// Stufe der Mainbase (ZA.base); frei und preis (je Kachel über 48) galten bis 16.58 und zählen nur noch für alte Stände
 ZG.haus = {
   wand: [['fachwerk', 'Fachwerk'], ['holz', 'Holz'], ['stein', 'Stein'], ['lehm', 'Lehm']],
   dach: [['giebel', 'Giebel'], ['sattel', 'Satteldach'], ['walm', 'Walmdach'], ['pagode', 'Pagode'], ['flach', 'Flachdach']],
   farbe: [['#7c3a2c', 'Ziegelrot'], ['#3e5470', 'Schieferblau'], ['#56683a', 'Moosgrün'], ['#8a6434', 'Schindelbraun'], ['#4c4452', 'Schiefergrau'], ['#2f5f5a', 'Grünspan']],
-  min: [6, 5], max: [14, 10], start: [8, 6], frei: 48, preis: 400
+  min: [4, 4], max: [14, 10], start: [4, 4], frei: 48, preis: 400
 };
-ZG.hausS = { id: 'haus', kat: 'haus', name: 'Haus', art: 'haus', fest: false };
+ZG.hausS = { id: 'haus', kat: 'haus', name: 'Mainbase', art: 'haus', fest: false };
 
 // === Rechnen ==============================================================================================================
 // Grundfläche nach Drehung (viertel Umdrehungen)
@@ -211,7 +219,7 @@ function zgBdZahl(bd) {
 const zgImLand = (land, x, y) => x >= -land[0] && x < land[2] && y >= -land[1] && y < land[3];
 // Gebautes insgesamt in Gold (ohne die Freimengen): so viel kostet, was dazukommt; Abreißen gibt die Hälfte davon zurück
 function zgWert(Z) {
-  let g = zgHausWert(Z.hs);
+  let g = zaBauWert(Z);
   const n = {};
   for (const e of Z.bau || []) n[e[0]] = (n[e[0]] || 0) + 1;
   for (const id in n) {
@@ -314,10 +322,10 @@ function zgPaketPruefen(d) {
       delete lage['b' + i];
     } else if (!((plus >>> i) & 1)) delete lage['b' + i];
   }
-  return { land, bd, hs, bau, lage, plus };
+  return Object.assign({ land, bd, hs, bau, lage, plus }, zaPruefen(d, land, hs, bau));
 }
 // was ein Gast von Land und Bauten wissen muss (zhBesuchStand)
-const zgPaket = (Z) => ({ land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus });
+const zgPaket = (Z) => Object.assign({ land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus }, zaPaket(Z));
 // aus zhState: einmal je Spielstand prüfen (alles Weitere ändern nur noch die Funktionen des Baukastens)
 function zhDekoPruefen(Z) {
   if (Z.v !== 2) zgUmzug(Z);
@@ -342,6 +350,7 @@ const ZG_ALT = {
   farn: 400, tanne: 900, pilz: 6000, palme: 30000,
   tonne: 800, laterne: 1500, vogel: 2000, bank: 2500, scheuche: 4000, rosen: 9000, uhr: 12000, bienen: 12000, brunnen: 250000
 };
+const ZG_ALT_MAUER = [0, 6000, 25000, 60000, 120000, 180000, 320000, 500000]; // Ausbau der Mauern bis 16.58
 // Was im alten Zuhause bezahlt war (Einrichtung, Beete, Mauern samt Ausbau, Türme samt Fähigkeiten)
 function zgAltWert(Z) {
   let g = 0;
@@ -351,7 +360,7 @@ function zgAltWert(Z) {
   try {
     const st = Number.isInteger(Z.ms) ? Math.max(1, Math.min(ZU.stufen.length, Z.ms)) : 1;
     if (Array.isArray(Z.mauer)) for (const e of Z.mauer) if (Array.isArray(e)) g += zuWerte(st, e[2]);
-    for (let i = 1; i < st; i++) g += ZU.stufen[i - 1].auf || 0;
+    for (let i = 1; i < st; i++) g += ZG_ALT_MAUER[i - 1] || 0;
     if (Array.isArray(Z.turm)) for (const e of Z.turm) if (Array.isArray(e) && Number.isInteger(e[2])) g += zuTurmWert(zuCodePruefen(e[2]));
   } catch (err) { /* ohne Mauern und Türme */ }
   return Math.max(0, Math.round(g));
@@ -407,7 +416,8 @@ function zgLandHtml(p) {
   const mehr = ZG.seiten.some(([, i]) => zgLandGeht(Z.land, i));
   return `<p class="zh-zeile"><span>Dein Land</span> <b>${w} × ${h} Felder</b>` +
     (mehr ? ` <span>· mehr Land: Bauen → Land, der nächste Streifen kostet</span> <b>${zhGold(zgLandPreis(Z.land))} Gold</b>` : ' <span>· größer geht es nicht</span>') + '</p>' +
-    `<p class="zh-zeile"><span>Dein Haus</span> <b>${Z.hs ? `${Z.hs[2]} × ${Z.hs[3]} Felder` : 'steht noch nicht'}</b></p>`;
+    `<p class="zh-zeile"><span>Mainbase</span> <b>${Z.hs ? `Stufe ${zaMb(Z)} · ${zaBase(zaMb(Z)).name}` : 'steht noch nicht'}</b></p>` +
+    (Z.gm ? `<p class="zh-zeile"><span>Goldmine</span> <b>Stufe ${Z.gm[0]} · ${zhGold(ZA.mine.std[Z.gm[0] - 1])} Gold in der Stunde</b></p>` : '');
 }
 
 // === Laden und Besuch =====================================================================================================
@@ -528,13 +538,13 @@ function zhImSaum(s, tx, ty) {
   const R = zhRect(s);
   return zgImLand(zgLandVon(s).map((v) => v + ZG_SAUM), Math.floor(tx) - R.cx, Math.floor(ty) - R.cy);
 }
-// Haus-Eintrag für w.houses
-function zgHausBau(s, hs) {
+// Haus-Eintrag für w.houses; stufe: der Mainbase (Schmuck in zuhause-werk.js, einen Schornstein gibt es ab der zweiten)
+function zgHausBau(s, hs, stufe) {
   const R = zhRect(s);
   const H = ZG.haus;
   return {
     x: R.cx + hs[0], y: R.cy + hs[1], w: hs[2], h: hs[3], roof: H.farbe[hs[6]][0],
-    look: { roof: H.dach[hs[5]][0], wall: H.wand[hs[4]][0], chimney: 0.3 }, enter: { door: zgHausTuer(hs), room: 'heim' }, zuhause: s
+    look: { roof: H.dach[hs[5]][0], wall: H.wand[hs[4]][0], chimney: stufe > 6 ? 0.42 : stufe > 1 ? 0.3 : null, stufe: stufe || 1, tall: zaBase(stufe || 1).hoch || 1 }, enter: { door: zgHausTuer(hs), room: 'heim' }, zuhause: s
   };
 }
 // Mitte eines Stücks in Kacheln ab der Mitte des Grundstücks
@@ -601,7 +611,7 @@ function zgZiel(s, Q, weg) {
   let hs = Q.hs;
   if (hs && weg.has('haus')) hs = null;
   if (hs) {
-    const h = zgHausBau(s, hs);
+    const h = zgHausBau(s, hs, Q.mb);
     out.haus = h;
     for (let y = 0; y < h.h; y++) {
       for (let x = 0; x < h.w; x++) {
@@ -648,7 +658,7 @@ function zgZiel(s, Q, weg) {
       continue;
     }
     frei(e[1], e[2], w, h, !S.flach && S.art !== 'herd');
-    if (S.art === 'prop') out.props.push(Object.assign({ type: S.typ, roof: S.roof || '', x: px, y: py }, rot ? { rot } : null));
+    if (S.art === 'prop') out.props.push(Object.assign({ type: S.typ, roof: S.id === 'goldmine' ? zaMineBild(Q) : S.roof || '', x: px, y: py }, rot ? { rot } : null));
     else if (S.art === 'tro') out.props.push({ type: 'zhsockel', roof: '', rot, x: px, y: py });
     else if (S.art === 'puppe') out.props.push({ type: 'zhpuppe', roof: '', x: px, y: zgPuppeAt(s, e).y });
     else if (S.art === 'herd') out.herde.push({ x: px, y: (R.cy + my) * TILE });
@@ -667,6 +677,11 @@ function zgZiel(s, Q, weg) {
     if (!o) continue;
     frei(o[0], o[1], ZH.beete.breit, 1, true);
     out.props.push({ type: 'zhbeet', roof: rahmen, x: (R.cx + o[0] + ZH.beete.breit / 2) * TILE, y: (R.cy + o[1] + 0.5) * TILE });
+  }
+  // Gerüste an den Baustellen (seit 16.59, zuhause-ausbau.js): y ist die Vorderkante, eine Viertelkachel weiter südlich
+  for (const J of Q.jobs || []) {
+    const B = zaGeruest(Q, J, weg);
+    if (B) out.props.push({ type: 'zhgeruest', roof: B.bild, x: (R.cx + B.x + B.w / 2) * TILE, y: (R.cy + B.y + B.h + 0.25) * TILE });
   }
   // Mauern und Türme (zuhause-ueberfall.js setzt sie selbst): keine Blumen darunter, ihre Sperren bleiben
   const zu = typeof zuBelegt === 'function' ? zuBelegt(s) : null;
@@ -706,7 +721,7 @@ function zhDekoAnwenden(s, Q) {
   if (!w || !w.zg || !Q || !Q.land) return false;
   const weg = zgWegSet();
   const wer = Q.wer || '';
-  const sig = [wer, Q.land.join(','), Q.bd, JSON.stringify(Q.hs), JSON.stringify(Q.bau), JSON.stringify(Q.lage), Q.plus, zhRahmen(Q.gs || 1), w.zhVersteckt || ''].join('|');
+  const sig = [wer, Q.land.join(','), Q.bd, JSON.stringify(Q.hs), JSON.stringify(Q.bau), JSON.stringify(Q.lage), Q.plus, zhRahmen(Q.gs || 1), zaSig(Q), w.zhVersteckt || ''].join('|');
   if (w.zhSig[s] === sig) return false;
   w.zhSig[s] = sig;
   const alt = w.zg[s];
@@ -890,7 +905,8 @@ function zhHausRect(s) {
   return (w && w.zg && w.zg[s] && w.zg[s].haus) || null;
 }
 // Was steht wo? Karte „x,y“ (Kacheln ab der Mitte) → Kennung: 'haus' (Mauer), 'innen', 'vor' (Stelle vor der Haustür), 'b3'
-// (Beet), 'm|x|y' (Mauer, Tor), 't|x|y' (Turm, Wasserspender), sonst zgKey (Stück). Möbel zählen nicht (halbe Kacheln).
+// (Beet), 'm|x|y' (Mauer, Tor), 't|x|y' (Turm, Wasserspender), 'bau' (dort wächst die Mainbase gerade hin), sonst zgKey (Stück).
+// Möbel zählen nicht (halbe Kacheln).
 // ohne: Kennungen, die gerade weggenommen sind
 function zgBelegung(Z, ohne) {
   const M = new Map();
@@ -919,6 +935,13 @@ function zgBelegung(Z, ohne) {
   // große Tore belegen drei Kacheln (seit 16.58), die Kennung ist immer die ihrer Mitte
   for (const e of Z.mauer || []) if (!weg('m|' + e[0] + '|' + e[1])) for (const [x, y] of zuKacheln(e)) M.set(x + ',' + y, 'm|' + e[0] + '|' + e[1]);
   for (const e of Z.turm || []) if (!weg('t|' + e[0] + '|' + e[1])) M.set(e[0] + ',' + e[1], 't|' + e[0] + '|' + e[1]);
+  const bs = !weg('haus') && Z.hs && zaBaustelle(Z);
+  if (bs) {
+    const d = zgHausTuer(bs.concat(Z.hs.slice(4)));
+    const halt = (x, y) => { if (!M.has(x + ',' + y)) M.set(x + ',' + y, 'bau'); };
+    for (let y = 0; y < bs[3]; y++) for (let x = 0; x < bs[2]; x++) halt(bs[0] + x, bs[1] + y);
+    for (const x of [d, d + 1]) halt(bs[0] + x, bs[1] + bs[3]);
+  }
   return M;
 }
 // Darf auf diese Kachel des eigenen Landes etwas gebaut werden? (kein Wasser, nichts da)

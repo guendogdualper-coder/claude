@@ -1363,11 +1363,12 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     c: 'karten', q: 'Wie verteidige ich mein Zuhause?',
     a: () => 'Ist die Leiste „Überfall“ voll und du bist daheim, kommen Plünderer. Unter <b>Bauen</b> stellst du <b>Mauern</b>, <b>Tore</b> und <b>Türme</b> auf, wenn du willst bis ans letzte Feld deines Landes. Ein Tor ist drei Felder breit; seine Flügel öffnen sich für dich und deine Gäste, für Plünderer nicht. ' +
       'Pfeiltürme treffen einzelne Plünderer, Frosttürme bremsen, Feuertürme treffen alle rund um das Ziel. ' +
-      'Tippst du unter <b>Bauen → Versetzen</b> auf einen Turm, kannst du ihn ausbauen und seine <b>Fähigkeiten</b> verbessern: Schussrate, Reichweite und Schaden – jede höchstens so hoch wie die Turmstufe. ' +
+      '<b>Tippst du auf einen Turm oder eine Mauer</b>, siehst du sofort, was du verbessern kannst. Ausbauen kostet Gold und etwas Zeit; wie hoch es geht, bestimmt die Stufe deiner Mainbase. ' +
+      'Bei Türmen verbesserst du dort auch die <b>Fähigkeiten</b>: Schussrate, Reichweite und Schaden – jede höchstens so hoch wie die Turmstufe. ' +
       'Dazu hat jede Art ihre eigene Fähigkeit in drei Schritten (ab Turmstufe 2, 3 und 5): ' +
       [0, 1, 2].map((ai) => `${ZU.arten[ai].name}: ${ZT_EIGEN[ai].map((e) => e.name).join(' → ')}`).join('; ') + '. ' +
       'Nach dem Überfall bleibt der Schaden, bis du auf „Reparieren“ tippst.',
     k: 'turm türme mauer tor überfall plünderer welle verteidigen fähigkeit skillen doppelpfeil schussrate reichweite schaden frostturm feuerturm reparieren'
   });
 }
-if (typeof MAPLOAD_TIPPS !== 'undefined') MAPLOAD_TIPPS.push(['', () => 'Bauen → Versetzen, dann einen Turm antippen: Schussrate, Reichweite, Schaden und sogar 2 oder 3 Pfeile auf einmal kannst du verbessern.', ZH.minLevel]);
+if (typeof MAPLOAD_TIPPS !== 'undefined') MAPLOAD_TIPPS.push(['', () => 'Tipp im Zuhause auf einen Turm: Schussrate, Reichweite, Schaden und sogar 2 oder 3 Pfeile auf einmal kannst du verbessern.', ZH.minLevel]);

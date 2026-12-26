@@ -1,6 +1,6 @@
 'use strict';
 // Baukasten fürs Zuhause (seit 16.57, Teil 11): alles auf dem eigenen Land selbst bauen, versetzen und abreißen – Boden und
-// Wege, Haus, Möbel, Beete, Kochstelle, Bäume, Mauern, Türme, Schmuck, Trophäen – und Land dazukaufen.
+// Wege, Mainbase, Goldmine, Möbel, Beete, Kochstelle, Bäume, Mauern, Türme, Schmuck, Trophäen – und Land dazukaufen.
 // Hier: Werkzeuge, Regeln, Gesten, Kamera, Rückgängig und die Anleitung beim ersten Betreten. Aussehen (Leiste unten,
 // Symbole, Markierungen in 3D und 2D): zuhause-bauansicht.js. Stücke, Preise und Spielstand: zuhause-grund.js.
 // - Drei Werkzeuge: „Bauen“ (Stück wählen, auf den Boden tippen oder ziehen), „Versetzen“ (antippen, ziehen, drehen) und
@@ -143,7 +143,7 @@ if (typeof zhMsg === 'function') {
   const _zbkMsg = zhMsg;
   // eslint-disable-next-line no-global-assign
   zhMsg = function (t, kind) {
-    if (ZBK.an) zbkMeld(String(t), kind === 'level' ? 'gut' : /^(Zu wenig|Hier kann|Mehr als|Höchstens|Erst )/.test(t) ? 'warn' : 'gut');
+    if (ZBK.an) zbkMeld(String(t), kind === 'level' ? 'gut' : kind === 'warn' || /^(Zu wenig|Hier kann|Mehr als|Höchstens|Erst )/.test(t) ? 'warn' : 'gut');
     return _zbkMsg.apply(this, arguments);
   };
 }
@@ -160,7 +160,7 @@ function zbkSpeichern() {
 // art: haus | beet | stueck | moebel | mauer | mtor | turm
 function zbkTeile(Z) {
   const L = [];
-  if (Z.hs) L.push({ key: 'haus', art: 'haus', id: 'haus', name: 'Haus', S: ZG.hausS, x: Z.hs[0], y: Z.hs[1], w: Z.hs[2], h: Z.hs[3], rot: 0 });
+  if (Z.hs) L.push({ key: 'haus', art: 'haus', id: 'haus', name: 'Mainbase', S: ZG.hausS, x: Z.hs[0], y: Z.hs[1], w: Z.hs[2], h: Z.hs[3], rot: 0 });
   for (const e of Z.bau || []) {
     const S = zgSt(e[0]);
     if (!S) continue;
@@ -253,12 +253,13 @@ function zbkTreffer(fx, fy, touch) {
 // Ergebnis: { ok, grund, k: [[x, y, w, h, frei] …] }
 const ZBK_GRUND = {
   land: 'Das liegt außerhalb deines Landes', wasser: 'Im Wasser geht das nicht', voll: 'Hier steht schon etwas', vor: 'Vor der Haustür muss Platz bleiben',
-  tor: 'Hier steht schon ein Tor', tuer: 'Die Haustür muss frei bleiben', haus: 'Möbel gehören ins Haus', wand: 'Das hängt an der Rückwand'
+  tor: 'Hier steht schon ein Tor', tuer: 'Die Haustür muss frei bleiben', haus: 'Möbel gehören ins Haus', wand: 'Das hängt an der Rückwand',
+  bau: 'Hier wächst gerade die Mainbase hin'
 };
 function zbkKachelGrund(Z, C, x, y, innen) {
   if (!zgImLand(Z.land, x, y)) return 'land';
   const k = C.B.get(x + ',' + y);
-  if (k && !(innen && k === 'innen')) return k === 'vor' ? 'vor' : k === 'tuer' ? 'tuer' : 'voll';
+  if (k && !(innen && k === 'innen')) return k === 'vor' || k === 'tuer' || k === 'bau' ? k : 'voll';
   const t = C.G.get(x + ',' + y);
   return t === 'f' || t === 'g' ? 'wasser' : '';
 }
@@ -396,7 +397,7 @@ function zbkHausPruef(Z, hs, ohne) {
 }
 
 // === Rückgängig und Ausführen ==============================================================================================
-const ZBK_FELDER = ['land', 'bd', 'hs', 'bau', 'lage', 'plus', 'beet', 'mauer', 'turm', 'ms', 'samen', 'hausHp'];
+const ZBK_FELDER = ['land', 'bd', 'hs', 'bau', 'lage', 'plus', 'beet', 'mauer', 'turm', 'ms', 'samen', 'hausHp', 'mb', 'mbG', 'gm', 'jobs'];
 function zbkStand(Z) {
   const S = {};
   for (const k of ZBK_FELDER) S[k] = Z[k] === undefined ? undefined : JSON.parse(JSON.stringify(Z[k]));
@@ -502,7 +503,7 @@ function zbkListe(kat) {
     ZU.arten.forEach((A, ai) => {
       const T = A.stufen[0];
       const w = ai === 3;
-      out.push({ id: 'turm' + ai, name: T.name, preis: T.preis, n: zuTurmZahl(Z, w), max: w ? zuWasserMax(p) : zuTurmMax(p), zu: ws < T.ws ? `ab Wohnstufe ${T.ws}` : '' });
+      out.push({ id: 'turm' + ai, name: T.name, preis: T.preis, n: zuTurmZahl(Z, w), max: w ? zuWasserMax(p) : zuTurmMax(p), zu: zaMb(Z) < T.ws ? `ab Mainbase Stufe ${T.ws}` : '' });
     });
     return out;
   }
@@ -514,7 +515,7 @@ function zbkListe(kat) {
   for (const S of ZG.liste) {
     if (S.kat !== kat) continue;
     const n = zahl[S.id] || 0;
-    out.push({ id: S.id, name: S.name, preis: zgPreis(S, n), n, max: S.max, zu: S.ws && ws < S.ws ? `ab Wohnstufe ${S.ws}` : S.gs && gs < S.gs ? `ab Gartenstufe ${S.gs}` : '' });
+    out.push({ id: S.id, name: S.name, preis: zgPreis(S, n), n, max: S.max, zu: S.id === 'goldmine' && !Z.hs ? 'erst die Mainbase setzen' : S.ws && ws < S.ws ? `ab Wohnstufe ${S.ws}` : S.gs && gs < S.gs ? `ab Gartenstufe ${S.gs}` : '' });
   }
   if (kat === 'tro') {
     const tro = zhTro(p);
@@ -565,7 +566,7 @@ function zbkGruppe(kat) {
   // Möbel sieht man nur ohne Dach
   zbkDach(kat === 'moebel');
   if (kat === 'haus' && Z.hs) zbkZeige(Z.hs[0] + Z.hs[2] / 2, Z.hs[1] + Z.hs[3] / 2, 0);
-  if (kat === 'moebel' && !Z.hs) zbkMeld('Möbel stehen im Haus – baue zuerst dein Haus.');
+  if (kat === 'moebel' && !Z.hs) zbkMeld('Möbel stehen im Haus – setz zuerst deine Mainbase.');
   zbkNeu();
 }
 // Dach ab (und näher heran) oder wieder drauf (und zurück zur Übersicht)
@@ -735,8 +736,7 @@ function zbkSetzVorschau(id, fx, fy, rot, T) {
     const hs = [Math.round(fx - w / 2), Math.round(fy - h / 2), ...P];
     if (T) for (const k of zbkImHaus(Z)) ohne.add(k);
     const Q = zbkHausPruef(Z, hs, ohne);
-    const preis = T ? 0 : zgHausWert(hs);
-    return Object.assign(Q, { art: 'haus', id, hs, x: hs[0], y: hs[1], w, h, rot: 0, T, preis, teuer: preis > p.gold });
+    return Object.assign(Q, { art: 'haus', id, hs, x: hs[0], y: hs[1], w, h, rot: 0, T, preis: 0, teuer: false });
   }
   if (id === 'mauer' || id.slice(0, 4) === 'turm') {
     const [x, y] = zbkAnsLand(Z, Math.floor(fx), Math.floor(fy), 1);
@@ -767,7 +767,8 @@ function zbkSetzVorschau(id, fx, fy, rot, T) {
   const preis = E ? E.preis : 0;
   return Object.assign(Q, { art: id === 'beet' ? 'beet' : S.art === 'furn' ? 'moebel' : 'stueck', id, S, x, y, w, h, rot, T, preis, teuer: preis > p.gold });
 }
-const zbkPlan = () => ZBK.plan || (ZBK.plan = [ZG.haus.start[0], ZG.haus.start[1], 0, 0, 0, 1]);
+// neue Mainbase: Stufe 1, eine kleine Hütte aus Holz (seit 16.59; größer wird sie mit den Stufen, zuhause-ausbau.js)
+const zbkPlan = () => ZBK.plan || (ZBK.plan = [ZG.haus.start[0], ZG.haus.start[1], 1, 0, 0, 1]);
 
 // === Bauen =================================================================================================================
 function zbkBaueZug(V) {
@@ -820,14 +821,15 @@ function zbkBaueStueck(V) {
   if (V.art === 'turm') return zbkMach('Turm', () => (zuTurmBauen(V.x, V.y, +V.id[4]) === true ? true : false), true);
   let ok = false;
   if (V.art === 'haus') {
-    ok = zbkMach('Haus', (Z) => {
+    ok = zbkMach('Mainbase', (Z) => {
       Z.hs = V.hs.slice();
       Z.hausHp = 100;
+      zaHausNeu(Z);
     });
     if (ok) {
       if (ZBK.stk === 'haus') ZBK.stk = '';
       zbkTon('amboss', 0.32);
-      if (typeof ui !== 'undefined' && ui.banner && !ZBK.hilfe) ui.banner('Dein Haus steht', 'Wände, Dach, Farbe und Größe änderst du jederzeit');
+      if (typeof ui !== 'undefined' && ui.banner && !ZBK.hilfe) ui.banner('Deine Mainbase entsteht', 'Antippen und verbessern – mit jeder Stufe wird sie größer');
     }
   } else if (V.art === 'beet') {
     ok = zbkMach('Beet', (Z) => {
@@ -848,6 +850,7 @@ function zbkBaueStueck(V) {
       if (!E || E.zu) return zbkMeld(E ? `${E.name}: ${E.zu}.` : 'Das gibt es noch nicht.');
       if (E.n >= E.max || Z.bau.length >= ZG.maxBau) return zbkMeld(E.n >= E.max ? `Mehr als ${E.max} gehen nicht (${E.name}).` : `Mehr als ${ZG.maxBau} Stücke gehen nicht.`);
       Z.bau = Z.bau.concat([V.rot ? [V.id, V.x, V.y, V.rot] : [V.id, V.x, V.y]]);
+      if (V.id === 'goldmine') zaMineNeu(Z);
     });
     if (ok) zbkTon(V.art === 'moebel' ? 'schwung_leicht' : 'block');
   }
@@ -886,6 +889,7 @@ function zbkVersetze(V) {
   const T = V && V.T;
   if (!T) return false;
   if (V.x === T.x && V.y === T.y && (V.rot | 0) === (T.rot | 0)) return true;
+  if (T.art === 'haus' && zaBaustelle(zbkZ())) return zbkMeld('Solange die Mainbase größer wird, bleibt sie, wo sie ist.');
   if (!V.ok) return zbkMeld(`${ZBK_GRUND[V.grund] || 'Hier ist kein Platz'}. Es bleibt, wo es war.`);
   let neu = T.key;
   const ok = zbkMach(`${T.name} versetzt`, (Z, p) => {
@@ -905,6 +909,7 @@ function zbkVersetze(V) {
       neu = 'm|' + V.x + '|' + V.y;
     } else if (T.art === 'turm') {
       Z.turm = Z.turm.map((e) => (e[0] === T.x && e[1] === T.y ? [V.x, V.y].concat(e.slice(2)) : e));
+      zaZug(Z, T.x, T.y, V.x, V.y);
       neu = 't|' + V.x + '|' + V.y;
     } else {
       Z.bau = Z.bau.map((e) => (zgKey(e) === T.key ? (V.rot ? [e[0], V.x, V.y, V.rot] : [e[0], V.x, V.y]) : e));
@@ -938,7 +943,7 @@ function zbkDrehe() {
   const Z = zbkZ();
   const T = zbkTeil(Z, ZBK.sel);
   if (!T) return zbkMeld('Erst ein Stück antippen.');
-  if (T.art === 'haus') return zbkMeld('Das Haus schaut immer nach vorn – die Tür kannst du nach links oder rechts setzen.');
+  if (T.art === 'haus') return zbkMeld('Die Mainbase schaut immer nach vorn – die Tür kannst du nach links oder rechts setzen.');
   if (T.art === 'mtor') {
     const b = zuTorB(T.e) === 1 ? 2 : 1;
     const C = zbkBelegt(Z, new Set([T.key]));
@@ -975,66 +980,23 @@ function zbkHausAendern(i, v) {
   const hs = Z.hs.slice();
   hs[i] = v;
   if (i === 7) {
+    if (zaBaustelle(Z)) return zbkMeld('Solange die Mainbase größer wird, bleibt die Tür, wo sie ist.');
     const ohne = new Set(['haus', ...zbkImHaus(Z)]);
     if (!zbkHausPruef(Z, hs, ohne).ok) return zbkMeld('Vor der neuen Tür ist kein Platz.');
   }
-  const ok = zbkMach('Haus geändert', (q) => { q.hs = hs; });
+  const ok = zbkMach('Mainbase geändert', (q) => { q.hs = hs; });
   if (ok) {
     zbkFunken(hs[0], hs[1], hs[2], hs[3]);
     zbkTon('block', 0.24);
   }
   return ok;
 }
-function zbkHausGroesse(dw, dh) {
-  const Z = zbkZ();
-  const H = ZG.haus;
-  if (!Z.hs) {
-    const P = zbkPlan();
-    P[0] = Math.max(H.min[0], Math.min(H.max[0], P[0] + dw));
-    P[1] = Math.max(H.min[1], Math.min(H.max[1], P[1] + dh));
-    zbkNeu();
-    return true;
-  }
-  const [x, y, w0, h0] = Z.hs;
-  const w = w0 + dw;
-  const h = h0 + dh;
-  if (w < H.min[0] || h < H.min[1]) return zbkMeld('Kleiner geht das Haus nicht.');
-  if (w > H.max[0] || h > H.max[1]) return zbkMeld('Größer geht das Haus nicht.');
-  const drin = zbkImHaus(Z);
-  const ohne = new Set(['haus', ...drin]);
-  // zuerst nach rechts und vorn, sonst nach links und hinten
-  for (const [ax, ay] of [[0, 0], [dw > 0 ? -dw : 0, 0], [0, dh > 0 ? -dh : 0], [dw > 0 ? -dw : 0, dh > 0 ? -dh : 0]]) {
-    const hs = [x + ax, y + ay, w, h].concat(Z.hs.slice(4));
-    if (!zbkHausPruef(Z, hs, ohne).ok) continue;
-    const [ix0, iy0, ix1, iy1] = zgHausInnen(hs);
-    const mit = new Set(drin);
-    // Wandstücke wandern mit der Rückwand; was nicht mehr hineinpasst, hält das Verkleinern auf
-    const bau = Z.bau.map((e) => (mit.has(zgKey(e)) && zgSt(e[0]).wand ? [e[0], e[1], iy0].concat(e.slice(3)) : e));
-    const raus = bau.some((e, i) => {
-      if (!mit.has(zgKey(Z.bau[i]))) return false;
-      const [ew, eh] = zgMass(zgSt(e[0]), e[3]);
-      return e[1] < ix0 || e[2] < iy0 || e[1] + ew > ix1 || e[2] + eh > iy1;
-    });
-    if (raus) return zbkMeld('Erst die Möbel vom Rand wegstellen – sonst stünden sie in der Wand.');
-    const ok = zbkMach('Haus vergrößert', (q) => {
-      q.hs = hs;
-      q.bau = bau;
-    });
-    if (ok) {
-      zbkFunken(hs[0], hs[1], hs[2], hs[3]);
-      zbkTon('amboss', 0.26);
-    }
-    return ok;
-  }
-  return zbkMeld('Rings um das Haus ist zu wenig Platz zum Vergrößern.');
-}
-
 // === Abreißen ==============================================================================================================
 // Was käme zurück? { n, gold, boden }
 function zbkAbrissWert(keys) {
   const Z = zbkZ();
   const K = zbkOhne(Z, keys);
-  let gold = Math.round((zgWert(Z) - zgWert(K)) / 2);
+  let gold = Math.round((zgWert(Z) - zgWert(K)) / 2) + zaAbrissPlus(Z, keys);
   let n = 0;
   let boden = 0;
   for (const k of keys) {
@@ -1053,7 +1015,7 @@ function zbkAbrissWert(keys) {
 }
 // Spielstand ohne diese Stücke (nur Land und Bauten; Mauern und Türme macht zuAbreissen)
 function zbkOhne(Z, keys) {
-  const K = { land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus };
+  const K = { land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, mbG: Z.mbG, gm: Z.gm };
   const haus = keys.has('haus');
   if (haus) K.hs = null;
   K.bau = (Z.bau || []).filter((e) => {
@@ -1101,6 +1063,7 @@ function zbkAbreissen(keys) {
     Z.bau = K.bau;
     Z.plus = K.plus;
     p.gold += Math.round((vor - zgWert(Z)) / 2);
+    zaAbgerissen(p, Z);
   }, true);
   if (!ok) return false;
   const jede = Math.max(1, Math.ceil(teile.length / 16));
@@ -1248,9 +1211,9 @@ function zbkBeginn(cx, cy, touch, id) {
     zbkNeu();
     return;
   }
-  if (ZBK.wz === 'hand' || (ZBK.kat === 'haus' && zbkZ().hs)) {
+  if (ZBK.wz === 'hand' || (ZBK.kat === 'haus' && !ZBK.stk)) {
     let T = zbkTreffer(q.fx, q.fy, touch);
-    if (ZBK.wz !== 'hand' && T && T.art !== 'haus') T = null;
+    if (ZBK.wz !== 'hand' && T && T.art !== 'haus' && T.id !== 'goldmine') T = null;
     // ein gewähltes Stück lässt sich auch greifen, wenn ein anderes davor steht
     const S = zbkTeil(zbkZ(), ZBK.sel);
     if (S && T !== S && q.fx > S.x - 0.4 && q.fx < S.x + S.w + 0.4 && q.fy > S.y - 0.4 && q.fy < S.y + S.h + 0.4) T = S;
@@ -1708,13 +1671,16 @@ if (typeof zhHud === 'function') {
 }
 
 // === Anleitung beim ersten Betreten ========================================================================================
-// Fünf kurze Schritte; jeder ist erledigt, sobald das Gebaute da ist. Z.tut: Schritt, 9 = fertig oder übersprungen
+// Kurze Schritte; jeder ist erledigt, sobald das Gebaute da ist. Z.tut: Schritt, 9 = fertig oder übersprungen
+const zbkHat = (id) => (Z) => (Z.bau || []).some((e) => e[0] === id);
 const ZBK_HILFE = [
-  { t: 'Baue zuerst dein Haus', x: () => `${zbkTipp()} auf die Wiese, wo es stehen soll. Wände, Dach und Farbe wählst du unten.`, da: (Z) => !!Z.hs, geh: () => zbkGruppe('haus') },
+  { t: 'Setz zuerst deine Mainbase', x: () => `${zbkTipp()} auf die Wiese. Sie fängt als kleine Hütte an und wird mit jeder Stufe größer.`, da: (Z) => !!Z.hs, geh: () => zbkGruppe('haus') },
+  { t: 'Stell deine Goldmine auf', x: () => `${zbkTipp()} neben die Mainbase. Sie sammelt von selbst Gold, auch wenn du nicht spielst.`, da: zbkHat('goldmine'), geh: () => { zbkGruppe('haus'); ZBK.stk = 'goldmine'; } },
   { t: 'Zieh einen Weg zur Tür', x: () => 'Vor der Haustür ansetzen und ziehen – die Linie bleibt von selbst gerade. Loslassen baut.', da: (Z) => !!Z.bd, geh: () => { zbkGruppe('boden'); ZBK.stk = 'boden:a'; ZBK.form = 'linie'; ZBK.breit = 2; zbkZurTuer(); } },
   { t: 'Setz dein erstes Beet', x: () => `${zbkTipp()} auf eine freie Stelle. Dort pflanzt du später Karotten, Obst und Kräuter.`, da: (Z) => !!Z.plus, geh: () => { zbkGruppe('garten'); ZBK.stk = 'beet'; } },
-  { t: 'Richte dein Haus ein', x: () => 'Das Dach ist jetzt offen: Bett, Tisch, Kamin und mehr – von allem Schlichten ist eins umsonst.', da: (Z) => (Z.bau || []).some((e) => zgSt(e[0]) && zgSt(e[0]).art === 'furn'), geh: () => { zbkGruppe('moebel'); ZBK.stk = 'bett'; } },
-  { t: 'Der Rest gehört dir', x: () => 'Mauern, Türme, Bäume, Trophäen, mehr Land – alles steht unten in den Gruppen. „Fertig“ beendet das Bauen.', da: () => false, geh: () => zbkGruppe('garten') }
+  { t: 'Setz einen Wasserblock daneben', x: () => 'Zum Wachsen braucht alles Wasser. Ein Block bewässert bis zu fünf Beete ringsum.', da: zbkHat('wasserblock'), geh: () => { zbkGruppe('garten'); ZBK.stk = 'wasserblock'; } },
+  { t: 'Stell dein Bett auf', x: () => 'Das Dach ist jetzt offen. Im Bett ruhst du dich aus; mit jeder Stufe der Mainbase passt mehr hinein.', da: (Z) => (Z.bau || []).some((e) => zgSt(e[0]) && zgSt(e[0]).art === 'furn'), geh: () => { zbkGruppe('moebel'); ZBK.stk = 'bett'; } },
+  { t: 'Der Rest gehört dir', x: () => 'Mauern, Türme, Bäume, mehr Land – alles steht unten in den Gruppen. Nach „Fertig“ tippst du an, was du verbessern willst.', da: () => false, geh: () => zbkGruppe('garten') }
 ];
 // die Haustür ins obere Drittel holen, davor ist Platz für den Weg
 function zbkZurTuer() {

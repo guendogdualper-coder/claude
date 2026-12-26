@@ -538,6 +538,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'angeln') ? 'angeln' : 'karten',
     q: 'Woher bekomme ich Samen?',
     a: () => 'Samen verkauft die <b>Gärtnerin</b>. Sie steht mit ihrem Samenstand in jeder Stadt und jedem Lager – auf der großen Karte ist sie mit Namen eingetragen. ' +
+      'Zum Pflanzen <b>tippst du auf ein leeres Beet</b> und wählst einen Samen aus deinem Inventar. ' +
       'Ein Samen reicht für ein Beet, und <b>jede Ernte gibt 1–2 Samen zurück</b>: So wächst dein Vorrat von selbst, und mit höherer Gartenstufe bekommst du öfter zwei. ' +
       'Neue Sorten (Erdbeeren, Tomaten, Mais, Sonnenblumen) verkauft sie dir, sobald deine Gartenstufe reicht. Bei ihr kannst du auch deine Ernte verkaufen.',
     k: 'samen saatgut säen kaufen gärtnerin garten beet ernte saatkartoffeln sorte'

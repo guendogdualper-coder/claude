@@ -274,9 +274,11 @@ function zhHud() {
   const gaeste = own ? [...zh.gaeste.keys()] : [];
   const ws = own ? zhWs(p) : B && B.dat ? B.dat.ws || 1 : 0;
   const gs = own ? zhGs(zhState(p)) : B && B.dat ? B.dat.gs || 1 : 0;
+  // seit 16.59: Stufe der Mainbase statt der Wohnstufe (0: steht noch nicht)
+  const mb = own ? (zhState(p).hs ? zaMb(zhState(p)) : 0) : B && B.dat && B.dat.hs ? zaMb(B.dat) : 0;
   // seit 16.54: beim ersten Betreten einmal sagen, dass Säen jetzt Samen braucht (zuhause-samen.js)
   if (own && ZH.beete) zsHinweis(zhState(p));
-  const key = [s, own, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id + zsKey(zhState(p)) : '', gaeste.join(','), platz ? platz.id : '', ws, gs].join('|');
+  const key = [s, own, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id + zsKey(zhState(p)) : '', gaeste.join(','), platz ? platz.id : '', ws, gs, mb].join('|');
   if (key !== zh.key) {
     zh.key = key;
     const knopf = beet && beet.act === 'ernten' ? `<button type="button" data-zh="ernten" data-i="${beet.i}">Ernten</button>`
@@ -284,7 +286,7 @@ function zhHud() {
       : wahl ? zsHudKnoepfe(zhState(p), beet.i)
         : platz && own && platz.bett ? '<button type="button" data-zh="ruhen">Ausruhen</button>' : '';
     const titel = own ? 'Dein Zuhause' : B ? `Zu Besuch bei ${zhEsc(B.name)}` : 'Tief im Wald';
-    const stufe = ws ? `Wohnstufe ${ws} „${ZH.wohn[ws - 1].name}“ · Gartenstufe ${gs}` : '';
+    const stufe = ws ? `${mb ? `Mainbase Stufe ${mb}` : 'Noch keine Mainbase'} · Gartenstufe ${gs}` : '';
     const zeile = near ? zhEsc(near) : stufe || (B ? 'Haus und Garten' : 'Hier wohnt jemand anderes');
     zh.el.innerHTML = `<div class="zh-t">${titel}</div><div class="zh-l">${zeile}</div>` +
       (gaeste.length ? `<div class="zh-l zh-g">Zu Besuch: ${gaeste.map(zhEsc).join(', ')}</div>` : '') +
@@ -455,8 +457,8 @@ function zhSeiteHtml(p) {
     if (n) fische = `<p class="zh-zeile"><span>Fische aus dem Hausteich</span> <b>0 / ${n}</b></p>`;
   }
   return '<div class="zh-seite"><section class="zh-karte"><h3>Dein Zuhause</h3>' +
-    '<p>Dein eigenes Land mitten im Wald. Am Anfang ist es leer: Haus, Möbel, Wege, Beete, Teich, Mauern, Türme und Schmuck baust du alles ' +
-    'selbst („Bauen“, oben links). In einem selbst gegrabenen Teich beißen Fische, die es nirgends sonst gibt.</p>' +
+    '<p>Dein eigenes Land mitten im Wald. Am Anfang ist es leer: Mainbase, Goldmine, Beete, Mauern, Türme, Wege, Möbel und Schmuck baust du alles ' +
+    'selbst („Bauen“, oben links). Was steht, tippst du an, um es zu verbessern. In einem selbst gegrabenen Teich beißen Fische, die es nirgends sonst gibt.</p>' +
     zgLandHtml(p) +
     fische +
     `<p class="zh-zeile"><span>Heimkehren</span> <b>${Z.n}</b></p>` +
@@ -529,7 +531,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: 'karten', q: 'Habe ich ein eigenes Zuhause?',
     a: () => `Ja, ab Stufe ${ZH.minLevel}: ein eigenes Stück Land mitten im Wald. Am Anfang ist es leer – mit <b>Bauen</b> (oben links) setzt du ` +
-      'alles selbst: Boden und Wege, dein Haus samt Möbeln, Beete, Teich, Bäume, Mauern, Türme und Schmuck. Von vielem ist eine Grundmenge ' +
+      'alles selbst: zuerst deine <b>Mainbase</b> (eine kleine Hütte, die mit jeder Stufe größer wird), dann Goldmine, Mauern, Türme, Beete, Wege, Möbel und Schmuck. Von vielem ist eine Grundmenge ' +
       'umsonst, alles Weitere kostet Gold; Abreißen gibt die Hälfte zurück. Mehr Land kaufst du unter <b>Bauen → Land</b>. ' +
       'Hin kommst du mit dem Haus-Knopf an der Karte oder im Charakterfenster unter „Zuhause“ – von überall, nur nicht mitten im Kampf, ' +
       'in der Arena, im Turm, im Risslauf oder im Duell. Zurück geht es durch das Hoftor mit dem blauen Licht oder mit „Verlassen“, genau an die Stelle, an der du ' +
@@ -1083,7 +1085,7 @@ function zhSaeen(i, cid) {
   zsSaatBild(zhSlotOf(p.name), i, c.id);
   if (typeof anTon === 'function') anTon('erde_wirken', { vol: 0.16 }, 'item');
   if (typeof saveGame === 'function') saveGame();
-  return `Gesät · ${c.name} in Beet ${i + 1} – ${gz ? 'der Wasserspender gießt, ' : 'jetzt gießen, '}reif in ${zhDauerText(d * 60000)}`;
+  return `Gesät · ${c.name} in Beet ${i + 1} – ${gz ? 'wird bewässert, ' : 'jetzt gießen, '}reif in ${zhDauerText(d * 60000)}`;
 }
 // Gießen (seit 16.53): Beet i ist für ZH.wasser.dauer nass; still = ohne Bild und Ton (alle auf einmal: einmal am Ende)
 function zhGiessen(i, still) {
@@ -1095,7 +1097,7 @@ function zhGiessen(i, still) {
   const now = Date.now();
   const S = zhBeetStand(b, now);
   if (S.reif) return `${S.c.name} in Beet ${i + 1} sind schon reif.`;
-  if (b.gz) return `Beet ${i + 1} gießt schon der Wasserspender.`;
+  if (b.gz) return `Beet ${i + 1} wird schon bewässert.`;
   zhBeetFalten(b, now);
   b.w = now + ZH.wasser.dauer;
   delete b.tm;
@@ -1228,7 +1230,7 @@ function zhBeetNahe(p, s, B) {
   if (S.reif) return { i: best, t: `Beet ${best + 1}: ${S.c.name} sind reif`, act: B ? '' : 'ernten' };
   // seit 16.53: trockene Beete wachsen nicht – gießen (Gäste sehen nur den Stand)
   if (S.trocken) return { i: best, t: `Beet ${best + 1}: ${S.c.name} – trocken, ${B ? 'wächst gerade nicht' : 'bitte gießen'}`, act: B ? '' : 'giessen' };
-  const wasser = b.gz ? ' · Wasserspender' : ` · nass noch ${zhDauerText(S.wRest)}`;
+  const wasser = b.gz ? ' · wird bewässert' : ` · nass noch ${zhDauerText(S.wRest)}`;
   return { i: best, t: `Beet ${best + 1}: ${S.c.name} – reif in ${zhDauerText(S.rest)}${wasser}`, act: !B && !b.gz && S.wRest < S.rest ? 'giessen' : '' };
 }
 // Reiter „Zuhause“ öffnen und zum Garten blättern
@@ -1372,15 +1374,15 @@ function zhGartenHtml(p) {
     // seit 16.53: nass (wie lange noch), trocken (gießen) oder vom Wasserspender gegossen
     if (!b.gz && S.wRest < Math.min(S.rest, ZH.wasser.dauer - 20000)) durst++;
     const wasser = S.trocken ? `<button type="button" class="zh-mini zh-giess" data-zh="giessen" data-i="${i}">Gießen</button>`
-      : b.gz ? '<small class="zh-nass">Wasserspender</small>' : `<small class="zh-nass" data-zh-nass="${i}">nass ${zhUhr(S.wRest)}</small>`;
+      : b.gz ? '<small class="zh-nass">bewässert</small>' : `<small class="zh-nass" data-zh-nass="${i}">nass ${zhUhr(S.wRest)}</small>`;
     return `<li class="zh-beet${S.trocken ? ' zh-trocken' : ''}"><b>Beet ${i + 1}</b>${icon(S.c.ernte)}<span>${zhEsc(S.c.name)}${S.trocken ? ' – trocken' : ''}</span>` +
       `<i class="zh-bar"><i style="width:${(S.k * 100).toFixed(1)}%"></i></i><small data-zh-rest="${i}" data-tr="${+S.trocken}">${zhUhr(S.rest)}</small>${wasser}</li>`;
   }).join('');
   const saatN = Math.min(frei, vorrat);
   return '<section class="zh-karte zh-garten"><h3>Gemüsegarten</h3>' +
     '<p>Bis zu zwanzig Hochbeete, die du zu Hause aufstellst, wo du willst (Bauen → Garten). Was du säst, wächst in Minuten, aber nur, ' +
-    `solange die Erde nass ist: Gieß die Beete (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}) oder stell einen <b>Wasserspender</b> auf (Bauen → Wasser) – ` +
-    'der gießt die Beete in seiner Nähe von selbst, auch wenn du nicht spielst. ' +
+    `solange die Erde nass ist: Gieß die Beete (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}) oder stell einen <b>Wasserblock</b> daneben (Bauen → Garten) – ` +
+    'er bewässert bis zu fünf Beete von selbst, auch wenn du nicht spielst. ' +
     'Reifes erntest du hier oder direkt am Beet; die Ernte liegt im Vorrat (Angeln &amp; Kochen). Mit jeder Ernte steigt deine Gartenstufe.</p>' +
     zhGartenStufeHtml(Z) +
     `<div class="zh-saaten">${chips}</div>` +
@@ -1560,10 +1562,11 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     q: 'Wie baue ich Gemüse an?',
     a: () => `In deinem Zuhause (ab Stufe ${ZH.minLevel}) stellst du <b>Hochbeete</b> auf, wo du willst (Bauen → Garten): die ersten sechs umsonst, bis zu zwanzig insgesamt. ` +
       'Zum Säen brauchst du <b>Samen</b>: Ein paar liegen zum Start bereit, neue verkauft die <b>Gärtnerin</b> in jeder Stadt, und jede Ernte gibt 1–2 zurück. ' +
-      'Am freien Beet tippst du oben links auf die Samentüte – oder du säst im Charakterfenster unter „Zuhause“ alle freien Beete auf einmal. ' +
+      'Tippe ein freies Beet an und wähle die Samen – auf Wunsch gleich für alle freien Beete. ' +
       'Es wächst in Minuten: ' + ZH.saat.map((c) => `${c.name} ${zhDauerText(c.min * 60000)}`).join(', ') + ' – aber nur, solange die Erde nass ist. ' +
-      `<b>Gießen</b> kannst du am Beet oder im Reiter (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}); eine <b>Regentonne</b> (Bauen → Türme, ausbaubar zum ` +
-      'Wasserspender und Sprühbrunnen) gießt alle Beete in seiner Nähe von selbst, auch wenn du nicht spielst. Über jedem Beet steht, was wächst und wie lange noch. ' +
+      `<b>Gießen</b> kannst du am Beet oder im Reiter (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}); ein <b>Wasserblock</b> (Bauen → Garten) ` +
+      'bewässert bis zu fünf Beete daneben von selbst, auch wenn du nicht spielst; ein Teich aus gemaltem Wasser wirkt genauso, und die Regentonne ' +
+      '(Bauen → Türme) gießt alles in ihrer Reichweite. Über jedem Beet steht, was wächst und wie lange noch. ' +
       'Reifes erntest du im Reiter oder am Beet; manchmal gibt es eine gute Ernte mit einem Stück mehr. Mit jeder Ernte steigt deine <b>Gartenstufe</b> ' +
       '(1–10): Alles wächst schneller (bis 30 %), du erntest mehr je Beet und öfter eine gute Ernte, dazu kommen mehr Beete, Rahmen aus Stein und ' +
       'edle Rahmen, neue Saaten (Erdbeeren, Tomaten, Mais, Sonnenblumen), Vogelscheuche und Bienenstock zum Aufstellen. Die Ernte liegt im Vorrat und kommt in die ' +
@@ -1631,15 +1634,15 @@ function zhKoerper(rp, alt) {
 // Was zu Hause steht: das eigene (Spielstand) oder beim Besuch (B) das, was der Gastgeber geschickt hat.
 // tro: besiegte Endbosse (Monsterarten), st: Schlüssel der Puppe oder null, beet: je Beet { c, t } oder null, body: Figur für
 // die Puppe, wer: '' oder der Gastgeber, dazu Land und Bauten (Teil 11: land, bd, hs, bau, lage, plus; land null: noch
-// nichts bekommen)
+// nichts bekommen; Teil 13: mb Stufe der Mainbase, gm Goldmine, jobs Baustellen)
 function zhQuelle(p, B) {
   if (B) {
     const D = B.dat;
-    if (!D) return { tro: [], st: null, beet: [], body: B.body, gs: 1, wer: B.name, land: null, bd: '', hs: null, bau: [], lage: {}, plus: 0 };
-    return { tro: D.tro, st: D.st, beet: D.beet, body: B.body, gs: D.gs, wer: B.name, land: D.land, bd: D.bd, hs: D.hs, bau: D.bau, lage: D.lage, plus: D.plus };
+    if (!D) return { tro: [], st: null, beet: [], body: B.body, gs: 1, wer: B.name, land: null, bd: '', hs: null, bau: [], lage: {}, plus: 0, mb: 1, gm: null, jobs: [] };
+    return { tro: D.tro, st: D.st, beet: D.beet, body: B.body, gs: D.gs, wer: B.name, land: D.land, bd: D.bd, hs: D.hs, bau: D.bau, lage: D.lage, plus: D.plus, mb: D.mb, gm: D.gm, jobs: D.jobs };
   }
   const Z = zhState(p);
-  return { tro: zhTro(p), st: Z.st ? Z.st.k : null, beet: Z.beet, body: p, gs: zhGs(Z), wer: '', land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus };
+  return { tro: zhTro(p), st: Z.st ? Z.st.k : null, beet: Z.beet, body: p, gs: zhGs(Z), wer: '', land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, mb: Z.mb, gm: Z.gm, jobs: Z.jobs };
 }
 
 // --- Gastgeber ---------------------------------------------------------------------------------------------------------
@@ -1650,11 +1653,12 @@ function zhBesuchStand(p) {
   const st = Q.st ? Object.assign({}, Q.st) : 0;
   const ws = zhWs(p);
   // seit 16.57 Land und alle Bauten (v: 2)
-  const bau = zgPaket(zhState(p));
+  const Z = zhState(p);
+  const bau = zgPaket(Z);
   return {
     // seit 16.53 je Beet dazu, wie lange es noch nass ist (Sekunden, -1: Wasserspender)
     d: Object.assign({ k: 'zhd', v: 2, tro: Q.tro, st, beet: Q.beet.map((b) => (b ? zhBeetGast(b, now) : 0)), gs: Q.gs || 1, ws }, bau),
-    sig: JSON.stringify([Q.tro, st, Q.beet.map((b) => (b ? b.c + ':' + b.t + ':' + (b.gz ? 'z' : b.w || 0) : 0)), Q.gs || 1, ws, bau])
+    sig: JSON.stringify([Q.tro, st, Q.beet.map((b) => (b ? b.c + ':' + b.t + ':' + (b.gz ? 'z' : b.w || 0) : 0)), Q.gs || 1, ws, Z.land, Z.bd, Z.hs, Z.bau, Z.lage, Z.plus, zaSig(Z), (Z.jobs || []).map((J) => J.e)])
   };
 }
 function zhBeetGast(b, now) {
@@ -2488,7 +2492,7 @@ if (typeof anErfolgeEintragen === 'function') {
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: 'karten', q: 'Wie baue ich mein Zuhause?',
-    a: () => 'Zu Hause oben links auf <b>Bauen</b>: Unten öffnet sich das Baumenü mit Haus, Möbeln, Boden und Wegen, Garten, Mauern, Türmen, ' +
+    a: () => 'Zu Hause oben links auf <b>Bauen</b>: Unten öffnet sich das Baumenü mit Mainbase und Goldmine, Möbeln, Boden und Wegen, Garten, Mauern, Türmen, ' +
       'Deko, Trophäen und Land. Stück antippen, dann ins Gelände tippen oder ziehen – was gebaut wird, ist grün markiert, was nicht passt, rot. ' +
       'Wege und Mauern ziehst du als <b>gerade Linie</b>, als Rahmen oder als Fläche; gebaut wird erst beim Loslassen. ' +
       'Mit <b>Versetzen</b> hebst du etwas hoch und setzt es woanders ab, mit <b>Abreißen</b> markierst du erst rot und bestätigst dann ' +

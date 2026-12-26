@@ -1025,6 +1025,9 @@ function prismGeo() {
 function house3Roof(b, M, L, color, cx, cz, W, D, ry, wallC) {
   const form = L.roof || 'pagode';
   const dark = darker(color, 0.4);
+  // seit 16.59: Das geschwungene Dach hängt in der Fläche durch. Bei großen Häusern (Mainbase) schaute deshalb die
+  // Mauerkrone heraus; dort sitzt es etwas höher.
+  if (L.stufe && (form === 'pagode' || form === 'walm')) ry += Math.max(0, (Math.max(W, D) - 6) * 0.022);
   if (form === 'pagode') {
     b.add(roofGeo(W + 0.9, D + 0.8, 1.35, 0.42), color, bauRoof3({ parent: M, p: [cx, ry - 0.06, cz], shade: 0.25, top: lighter(color, 0.18), topK: 0.6 }));
     b.add(wbox(Math.max(0.6, W - D + 0.6), 0.16, 0.2, 0.07), dark, { parent: M, p: [cx, ry + 1.25, cz] });

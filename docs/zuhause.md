@@ -12,8 +12,11 @@ Teil 11 fängt noch einmal von vorn an: Aus dem fertigen Tal wird ein eigenes, g
 leer ist. Alles darauf baut man selbst, mehr Land gibt es für Gold. **Was in Teil 1, 2, 5 und 6 über das fertige Tal,
 feste Plätze und den alten Bauen-Modus steht, gilt seit 16.57 nicht mehr** – maßgeblich ist Teil 11.
 Teil 12 lässt Mauern bis an den Rand des Landes zu und macht die Tore so groß, dass man die Figur hindurchgehen sieht.
+Teil 13 macht aus dem Haus eine Mainbase mit zehn Stufen, die als kleine Hütte anfängt. Alles lässt sich antippen und
+verbessern, der Ausbau braucht Zeit und nur Gold; dazu kommen Goldmine und Wasserblock. **Was in Teil 7 bis 11 über
+Hausgröße nach Feldern, Freischalten nach Wohnstufe oder abgewehrten Überfällen und sofort fertige Ausbauten steht, gilt seit 16.59 nicht mehr.**
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -404,7 +407,7 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 
   | Gruppe | Inhalt |
   |---|---|
-  | Haus | 6 × 5 bis 14 × 10 Felder (8 × 6 umsonst, jedes weitere Feld 400 Gold), vier Wände, fünf Dächer, sechs Farben, Tür nach links oder rechts |
+  | Haus | vier Wände, fünf Dächer, sechs Farben, Tür nach links oder rechts; die Größe kommt seit 16.59 von der Stufe der Mainbase (Teil 13) |
   | Möbel | 27 Stücke; frei im Haus auf halbe Felder genau, Wandstücke an der Rückwand |
   | Boden | Erdweg, Kopfsteinpflaster, Steinplatten, Sand, Blumenwiese, Wasser (wird Teich, darin beißen die Hausteich-Fische), Holzsteg |
   | Garten | bis zu 20 Beete (6 umsonst), Kochstelle, Laub-, Nadel- und Kirschbäume, Büsche, Felsen, Regentonne, Vogelscheuche, Bienenstock, Heuballen |
@@ -453,6 +456,48 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Schlussstein, Ziegeldach, zwei Laternen, Kletterrosen und ein Schleier aus blauem Licht. Wer hindurchgeht, ist genau in der Mitte
   draußen; wer darin stehen bleibt, nach einer halben Sekunde. Während eines Überfalls zählt nur das Stehenbleiben, beim Bauen gar
   nichts. Der Platz bleibt 2 × 2 Felder, versetzen geht wie bisher.
+
+## Teil 13 (16.59): Mainbase mit Stufen, alles antippen, Goldmine, Wasserblock
+
+- **Mainbase:** Das Haus fängt als kleine Hütte an (4 × 4 Felder, vorher 8 × 6) und wird mit jeder Stufe größer, höher und
+  schöner: Schornstein, Blumenkästen, Gauben, Vordach, Ecktürme, Obergeschoss, Dachreiter mit Fahne, zuletzt goldene Firste und
+  ein Wappen mit Seelenstein. Wände, Dach, Farbe und Tür wählt man weiter frei.
+
+  | Stufe | Name | Felder | Gold | Bauzeit | Türme | Goldmine bis | Bauarbeiter |
+  |---|---|---|---|---|---|---|---|
+  | 1 | Hütte | 4 × 4 | umsonst | 10 Sek. | 2 | 2 | 2 |
+  | 2 | Holzhaus | 6 × 4 | 500 | 20 Sek. | 3 | 4 | 2 |
+  | 3 | Wohnhaus | 6 × 5 | 1.500 | 1 Min. | 4 | 6 | 3 |
+  | 4 | Großes Haus | 8 × 6 | 4.000 | 5 Min. | 5 | 8 | 3 |
+  | 5 | Landhaus | 8 × 7 | 12.000 | 15 Min. | 6 | 10 | 3 |
+  | 6 | Gutshaus | 10 × 7 | 30.000 | 45 Min. | 7 | 12 | 4 |
+  | 7 | Herrenhaus | 10 × 8 | 70.000 | 2 Std. | 8 | 14 | 4 |
+  | 8 | Residenz | 12 × 8 | 140.000 | 4 Std. | 9 | 16 | 4 |
+  | 9 | Palais | 12 × 9 | 260.000 | 8 Std. | 10 | 18 | 5 |
+  | 10 | Palast | 14 × 10 | 500.000 | 12 Std. | 10 | 20 | 5 |
+
+- **Alles antippen:** Ein Tipp auf Mainbase, Turm, Mauer, Tor, Goldmine, Wasserblock oder Beet öffnet unten eine Karte: was das Stück
+  jetzt kann, was die nächste Stufe bringt, was sie kostet und wie lange sie dauert. „Verbessern“ legt los, „Umstellen“ öffnet
+  das Baumenü mit diesem Stück, Türme haben dazu „Skills“. Dasselbe geht im Baumenü.
+- **Nur Gold:** Jeder Ausbau kostet nur Gold. Türme und Mauern werden durch die Stufe der Mainbase freigeschaltet (vorher Wohnstufe und
+  abgewehrte Überfälle).
+- **Bauzeit:** Die ersten Ausbauten dauern 10 bis 20 Sekunden, dann immer länger. Türme: 10 Sek., 20 Sek., 2 Min., 15 Min., 1 Std.;
+  Mauern (alle auf einmal): 20 Sek., 1 Min., 5 Min., 15 Min., 45 Min., 2 Std., 4 Std. Um die Baustelle steht ein Gerüst, darüber läuft die
+  Restzeit. Gebaut wird auch, wenn man nicht spielt. Solange arbeitet alles auf seiner alten Stufe weiter. Während eines Überfalls wird
+  nichts fertig. Gleichzeitig laufen so viele Ausbauten, wie Bauarbeiter da sind.
+- **Goldmine** (Bauen → Mainbase, eine je Zuhause, umsonst): fördert von selbst Gold, auch offline. 20 Stufen: 100, 160, 230, 310,
+  400, 500, 620, 750, 880, 1.000, 1.200, 1.400, 1.650, 1.900, 2.200, 2.550, 2.950, 3.400, 4.000 und 5.000 Gold in der Stunde. Der Ausbau
+  kostet 500 bis 150.000 Gold und dauert 20 Sekunden bis 8 Stunden. Das Lager fasst 24 Stunden; über der Mine schwebt eine Münze, sobald sich das
+  Einsammeln lohnt. Antippen sammelt alles ein.
+- **Pflanzen:** Ein freies Beet antippen und unter den Samen wählen, die man hat – auf Wunsch gleich für alle freien Beete. Am bepflanzten Beet zeigt
+  die Karte die Restzeit, dazu „Gießen“ oder „Ernten“.
+- **Pflanzkästen** in drei Ausführungen: Holz mit Eckpfosten und Schildchen, Stein (ab Gartenstufe 4), weiß mit goldenen Kappen (ab Gartenstufe 8).
+- **Wasserblock** (Bauen → Garten, der erste umsonst, dann je 250 Gold, höchstens 8): Wachsen braucht Wasser. Ein Block bewässert
+  bis zu fünf Beete: die nächsten im Umkreis von drei Feldern, und von einem Beet fließt es ins angrenzende weiter. Beim
+  Setzen leuchten die Beete blau, die Wasser bekommen. Ein selbst gemalter Teich wirkt genauso, Gießen von Hand und die Regentonne gehen weiter.
+- **Bestehende Zuhause** behalten ihr Haus, ihre Mauern und Türme. Die Stufe der Mainbase ergibt sich aus der Größe des Hauses (6 × 5 → 3,
+  8 × 6 → 4, höchstens 6). Wer mit der kleinen Hütte anfangen will, reißt das Haus ab und setzt es neu.
+- **Anleitung** beim ersten Betreten: Mainbase, Goldmine, Weg, Beet, Wasserblock, Bett.
 
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
@@ -809,7 +854,32 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   ohne Mauern; 3.000 zufällige alte Spielstände verbreitert; Hoftor von beiden Seiten durchlaufen, versetzt, beim Überfall und im
   Baumenü; Besuch, Host-Überfall, Karte, größtes Land.
 
-## Die zwölf Teile
+### Technik Teil 13
+
+- **Regeln** stehen in `js/zuhause-ausbau.js` (Vorsilbe `za`): `ZA.base` (zehn Stufen: Größe, Gold, Sekunden, Wandhöhe `hoch`), `ZA.mine`, `ZA.turm`,
+  `ZA.mauer`, `ZA.bauer`, `ZA.wasser`. **Aussehen** steht in `js/zuhause-werk.js` (Vorsilbe `zw`), 3D und 2D.
+- **Spielstand:** `mb` (Stufe der Mainbase), `mbG` (darin verbautes Gold, für die Erstattung), `gm` = [Stufe, Zeit, Rest] der Goldmine,
+  `jobs` = [{ a, z, s, e, g, x, y, hs }] mit a = `mb`, `ms` (Mauern), `gm` oder `t` (Turm bei x, y), z = Zielstufe (1: neu gebaut), s/e = Beginn und Ende
+  (`Date.now()`), g = bezahltes Gold, hs = Platz des größeren Hauses. `zaPruefen` putzt alles beim Lesen; Stände ohne `mb` bekommen die Stufe aus der
+  Größe (`zaStufeAus`).
+- **Bauaufträge:** `zaAuftrag` legt an, `zaTick` (aus `zhTick`) trägt Fertiges ein (`zaFertig`), auch nach dem Laden. Uhr zurückgestellt: Der
+  Auftrag beginnt neu, die Mine zählt ab jetzt.
+- **Platz für das größere Haus:** `zaHausZiel` sucht die Lage mit der Tür am alten Platz, `zaPlatz` rückt Beete, Türme und Kleinkram zur
+  Seite und nennt sonst den Grund (Mauer, Ausgang, Landrand). Der Platz bleibt bis zum Ende des Baus frei (`zaBaustelle`, Kachel `'bau'` in `zgBelegung`).
+- **Antippen:** `selectAt` ist umhüllt: Trifft der Tipp nichts anderes, sucht `zaTreffer` das vorderste Stück, dessen Umriss auf dem Bildschirm
+  (`zaHuelle`, Kasten über der Grundfläche) unter dem Finger liegt. Mit der Maus bleibt die Haustür zum Hineingehen frei. Karte: `#zaKarte`,
+  Angaben aus `zaInfo`, Knöpfe `data-za`.
+- **Wasser:** `zaTraenkt` verteilt je Wasserstelle fünf Beete (nächste zuerst, dann angrenzende), `zaWasserBeete` alle Stellen nacheinander;
+  `zuGiessBeete` nimmt sie dazu. Beete, die schon ein Wasserspender gießt, zählen nicht mit.
+- **Mainbase 3D:** `zwHaus3` hängt sich an `house3Open` und baut den Schmuck je Stufe an; `zgHausBau` gibt `look.stufe` und `look.tall` mit. In 2D
+  hängt sich `zwHaus2` an `houseSprite` (eigener Schlüssel je Stufe). Walm- und Pagodendach liegen auf großen Häusern etwas höher (`house3Roof`), sonst
+  stach die Mauerkrone durch.
+- **Besuch und Host-Überfall** schicken `mb`, `gm` und `jobs` mit (`zaPaket`, Zeiten als Abstand zu jetzt).
+- **Prüfung im Spiel** (3D und 2D, Handy und PC): alle Karten, Ausbau von Mainbase, Mauern, Turm und Mine samt Gold und Zeit, Einsammeln, volles
+  Lager, offline fertig, Uhr zurück, Bauarbeiter belegt, Platz schaffen, Abreißen und Rückgängig, Pflanzen einzeln und überall, Wasserblock mit sechs Beeten
+  (genau fünf nass), alte und kaputte Spielstände, Besuch, Überfall, Anleitung.
+
+## Die dreizehn Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -825,3 +895,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 10 | Hohe, detaillierte Türme, Mauern und Tore, neue Geschosse, Fähigkeiten je Turm (Doppelpfeil bis Meteor), Samen von der Gärtnerin, Pflanzen in sechs Ständen | 16.54 |
 | 11 | Leeres, größeres Land im Wald: alles selbst bauen, versetzen und abreißen, gerade Linien, Land für Gold, Karte wie in echt | 16.57 |
 | 12 | Mauern bis ans letzte Feld, Torhäuser mit zwei Flügeln, Hoftor mit Lichtschleier als Ausgang, Unterholz ringsum; am Handy so weit herauszoomen, dass das ganze Land im Bild ist (16.58.1) | 16.58 |
+| 13 | Mainbase mit zehn Stufen von der Hütte bis zum Palast, alles antippen und verbessern, Bauzeiten, nur Gold, Goldmine mit 20 Stufen, Samen direkt am Beet wählen, neue Pflanzkästen, Wasserblock für fünf Beete | 16.59 |

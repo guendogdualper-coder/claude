@@ -11,18 +11,19 @@ const ZBV = {
 // Farben der Markierungen: Fläche, Rand
 const ZBV_F = {
   ok: ['#3fe07a', '#d2ffdc'], nein: ['#ff4a3c', '#ffd0c8'], teuer: ['#ffa02e', '#ffe2b0'], da: ['#ffffff', '#ffffff'], weg: ['#ff3a2c', '#ffb0a4'],
-  wahl: ['#ffcf3a', '#fff0b0'], belegt: ['#ffd27a', '#ffd98a'], alt: ['#ffffff', '#ffffff'], land: ['#fff2c4', '#fff2c4'], kauf: ['#5ad0ff', '#d4f4ff'], linie: ['#fff6cf', '#fff6cf']
+  wahl: ['#ffcf3a', '#fff0b0'], belegt: ['#ffd27a', '#ffd98a'], alt: ['#ffffff', '#ffffff'], land: ['#fff2c4', '#fff2c4'], kauf: ['#5ad0ff', '#d4f4ff'], nass: ['#2f9cff', '#c8ecff'], linie: ['#fff6cf', '#fff6cf']
 };
 
 // === Modelle und Bilder der Stücke =========================================================================================
-// Beschreibung wie in zbkTeile, für ein Stück aus dem Katalog
+// Beschreibung wie in zbkTeile, für ein Stück aus dem Katalog; mit Stufe im Namen: „turm0:3“, „goldmine:L5F2“ (Karte beim Antippen)
+const zbvS = () => (ZBK.an ? ZBK.s : Math.max(0, zuMeinS()));
 function zbvKatalogTeil(id, hs) {
   if (id === 'haus') return { art: 'haus', id, x: 0, y: 0, w: hs[2], h: hs[3], rot: 0, hs };
   if (id === 'beet') return { art: 'beet', id, x: 0, y: 0, w: ZH.beete.breit, h: 1, rot: 0 };
   if (id === 'mauer') return { art: id, id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
   if (id === 'mtor') return { art: id, id, x: 0, y: 0, w: 3, h: 1, rot: 0 };
   if (id.slice(0, 4) === 'turm') return { art: 'turm', id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
-  const S = zgSt(id);
+  const S = zgSt(id.slice(0, 9) === 'goldmine:' ? 'goldmine' : id);
   if (!S) return null;
   return { art: S.art === 'furn' ? 'moebel' : 'stueck', id, S, x: 0, y: 0, w: S.w, h: S.h, rot: 0 };
 }
@@ -41,12 +42,12 @@ function zbvProp(T) {
     const ms = Z.ms || 1;
     if (T.art === 'mauer') return [{ type: 'zhmauer', roof: 'm' + ms + '-0' }, 0.25, 0];
     if (T.art === 'mtor') return [{ type: 'zhtor', roof: 't' + ms + (T.rot ? 'v3' : 'h3') }, 0.25, 0];
-    const c = T.e ? T.e[2] : zuTCode(+T.id[4], 1);
+    const c = T.e ? T.e[2] : zuTCode(+T.id[4], +T.id.slice(6) || 1);
     return [{ type: 'zhturm', roof: 'w' + zuBasis(c), zuCode: c }, 0.25, 0];
   }
   const S = T.S;
   if (!S) return null;
-  if (S.art === 'prop') return [{ type: S.typ, roof: S.roof || '' }, 0.25, S.typ === 'stall' ? -0.2 : 0];
+  if (S.art === 'prop') return [{ type: S.typ, roof: S.id === 'goldmine' ? T.id.slice(9) || zaMineBild(Z) : S.roof || '' }, 0.25, S.typ === 'stall' ? -0.2 : 0];
   if (S.art === 'tro') return [{ type: 'zhsockel', roof: '' }, 0.25, 0];
   if (S.art === 'puppe') return [{ type: 'zhpuppe', roof: '' }, 0.1, -0.15];
   if (S.art === 'tor') return [{ type: 'zhausgang', roof: '' }, 0.25, 0];
@@ -56,7 +57,7 @@ function zbvProp(T) {
 function zbvBacke(b, T, innen) {
   const rot = zgWinkel(T.rot);
   if (T.art === 'haus') {
-    const H = Object.assign(zgHausBau(ZBK.s, T.hs || zbkZ().hs), { x: -T.w / 2, y: -T.h / 2 });
+    const H = Object.assign(zgHausBau(zbvS(), T.hs || zbkZ().hs, zaMb(zbkZ())), { x: -T.w / 2, y: -T.h / 2 });
     WORLD3.house(b, H, innen ? new Bake3(false) : null);
     return;
   }
@@ -88,7 +89,7 @@ function zbvBacke(b, T, innen) {
   }
 }
 const zbvSig3 = (T, innen) => [T.art, T.id, T.rot | 0, T.hs ? T.hs.slice(2).join() : '', T.key ? T.key + '@' + ((game.world.zuSig && game.world.zuSig[ZBK.s]) || '').length : '', innen ? 'i' : '',
-  T.art === 'haus' && !T.hs ? JSON.stringify(zbkZ().hs.slice(2)) : '', T.art[0] === 'm' || T.art === 'turm' ? zbkZ().ms || 1 : '', T.e ? T.e[2] : ''].join('|');
+  T.art === 'haus' ? zaMb(zbkZ()) + (T.hs ? '' : JSON.stringify(zbkZ().hs.slice(2))) : T.id === 'goldmine' ? zaMineBild(zbkZ()) : '', T.art[0] === 'm' || T.art === 'turm' ? zbkZ().ms || 1 : '', T.e ? T.e[2] : ''].join('|');
 // Deckfarbe über einem Modell (gewählt, frei, belegt, Abriss)
 function zbvOver(farbe, alpha) {
   const k = farbe + alpha;
@@ -127,7 +128,7 @@ function zbvIcon(id, hs) {
   const Z = zbkZ();
   const drei = zbkDrei();
   if (id.slice(0, 6) === 'boden:') return zbvBodenBild(id.slice(6));
-  const key = (drei ? '3|' : '2|') + id + (hs ? '|' + hs.slice(2, 7).join() : '') + (id === 'mauer' || id === 'mtor' ? '|' + (Z.ms || 1) : '') + (id === 'beet' ? '|' + zhRahmen(zhGs(Z)) : '');
+  const key = (drei ? '3|' : '2|') + id + (hs ? '|' + zaMb(Z) + '|' + hs.slice(2).join() : '') + (id === 'mauer' || id === 'mtor' ? '|' + (Z.ms || 1) : '') + (id === 'beet' ? '|' + zhRahmen(zhGs(Z)) : '');
   const da = ZBV.icon.get(key);
   if (da !== undefined) return da;
   if (!drei) {
@@ -242,7 +243,7 @@ function zbvBild2(T) {
     return aus(propSprite(P[0]), 0, P[1] * TILE);
   }
   if (T.art === 'haus') {
-    const H = Object.assign(zgHausBau(ZBK.s, T.hs || zbkZ().hs), { x: 0, y: 0 });
+    const H = Object.assign(zgHausBau(zbvS(), T.hs || zbkZ().hs, zaMb(zbkZ())), { x: 0, y: 0 });
     return aus(houseSprite(H), T.w * TILE * (H.enter ? 0 : 0), (T.h / 2) * TILE);
   }
   const S = T.S;
@@ -434,6 +435,9 @@ function zbvSchichten() {
     const W = zuTWerte(turm.e ? turm.e[2] : turm.T ? turm.T.e[2] : zuTCode(+turm.id[4], 1));
     L.push({ kreis: [turm.x + 0.5, turm.y + 0.5, W.reich || W.giess || 0], k: ZBV_F.wahl[1], ka: 0.75, d: 1.1, vorn: true });
   }
+  // Wasserblock in der Hand oder gewählt: diese Beete bekommen sein Wasser
+  const nass = V && V.id === 'wasserblock' ? (V.ok ? zaWasserProbe(Z, V.x, V.y, V.T) : []) : S && S.id === 'wasserblock' ? zaBlockBeete(Z, S.x, S.y) : [];
+  if (nass.length) L.push({ r: nass.map((i) => [Z.lage['b' + i][0], Z.lage['b' + i][1], ZH.beete.breit, 1]), f: ZBV_F.nass[0], a: 0.38, k: ZBV_F.nass[1], ka: 1, d: 1.4, vorn: true, einzeln: true });
   // Abreißen
   if (ZBK.wz === 'weg') {
     const st = [];
@@ -860,6 +864,16 @@ function zbvAus() {
 }
 
 // === Schildchen am Finger ==================================================================================================
+// Wasserblock oder Beet in der Hand: Was bekommt hier Wasser?
+function zbvNass(V) {
+  const Z = zbkZ();
+  if (V.id === 'wasserblock') return ` · bewässert ${zaWasserProbe(Z, V.x, V.y, V.T).length} von ${ZA.wasser.beete} Beeten`;
+  if (V.art !== 'beet') return '';
+  let i = V.T ? V.T.i : 0;
+  if (!V.T) while (i < ZH.beete.n && zhBeetDa(i, Z.plus)) i++;
+  const K = Object.assign({}, Z, { lage: Object.assign({}, Z.lage, { ['b' + i]: [V.x, V.y] }), plus: (Z.plus || 0) | (1 << i) });
+  return zuGiessBeete(ZBK.s, K).has(i) ? ' · wird bewässert' : ' · noch ohne Wasser';
+}
 function zbvSchildText() {
   const G = ZBK.g;
   const V = ZBK.v;
@@ -878,10 +892,11 @@ function zbvSchildText() {
     return [`${V.n} ${V.n === 1 && wort === 'Kacheln' ? 'Kachel' : wort || (V.n === 1 ? 'Stück' : 'Stücke')} · ${gold(V.preis)}${V.teuer ? ' · mehr Gold reicht nicht' : nein ? ` · ${nein} ${nein === 1 ? 'geht' : 'gehen'} nicht` : ''}`, V.teuer ? 'teuer' : 'ok'];
   }
   if (!V.ok) return [ZBK_GRUND[V.grund] || 'Hier ist kein Platz', 'nein'];
-  if (V.T) return [G ? 'Loslassen zum Abstellen' : '', 'ok'];
+  const nass = zbvNass(V);
+  if (V.T) return [G ? 'Loslassen zum Abstellen' + nass : '', 'ok'];
   if (V.teuer) return [`kostet ${zhGold(V.preis)} Gold – zu wenig Gold`, 'teuer'];
   if (V.ersetzt) return [`Tor in die Mauer setzen · ${gold(V.preis)}`, 'ok'];
-  return [`${V.art === 'haus' ? `Haus ${V.w} × ${V.h}` : V.art === 'beet' ? 'Beet' : V.S ? V.S.name : zbkEintrag(V.id) ? zbkEintrag(V.id).name : ''} · ${gold(V.preis)}`, 'ok'];
+  return [`${V.art === 'haus' ? 'Mainbase' : V.art === 'beet' ? 'Beet' : V.S ? V.S.name : zbkEintrag(V.id) ? zbkEintrag(V.id).name : ''} · ${gold(V.preis)}${nass}`, 'ok'];
 }
 function zbvSchild() {
   const G = ZBK.g;
@@ -997,8 +1012,7 @@ body.zbk-an #hud *{pointer-events:none!important}
 #zbkDock .zbk-gr .zbk-t{width:62px}#zbkDock .zbk-gr .zbk-t img,#zbkDock .zbk-gr .zbk-leer{width:46px;height:38px}
 #zbkDock .zbk-farbe{width:27px;height:58px;padding:0;border-radius:8px;border:2px solid rgba(0,0,0,.5)}
 #zbkDock .zbk-farbe.an{border-color:#ffe08a;box-shadow:0 0 0 1px #ffe08a}
-#zbkDock .zbk-mass{display:grid;grid-template-columns:auto auto auto;gap:3px 5px;align-items:center;font-size:12px}
-#zbkDock .zbk-mass .zbk-k{min-height:27px;min-width:34px;padding:0 8px;font-size:15px;line-height:1}
+#zbkDock .zbk-auf{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left}#zbkDock .zbk-auf small{font-size:11px;font-weight:600}
 #zbkDock .zbk-text{align-self:center;padding:2px 4px;max-width:560px;font-size:12.5px}
 #zbkDock .zbk-text b{color:#ffe6a0}
 #zbkDock .zbk-pan{display:flex;align-items:center;gap:8px}
@@ -1026,7 +1040,7 @@ body.zbk-an #hud *{pointer-events:none!important}
  #zbkDock .zbk-wz button{padding:5px 9px}#zbkDock .zbk-k{min-height:29px;padding:3px 9px}#zbkDock .zbk-kats button{padding:4px 10px}#zbkDock .zbk-info{margin-bottom:4px;font-size:12px;padding:3px 11px 4px}
  #zbkDock .zbk-li{min-height:62px;gap:5px}#zbkDock .zbk-t{width:70px;padding:2px 2px 3px}#zbkDock .zbk-t img,#zbkDock .zbk-t .zbk-leer{width:40px;height:32px}#zbkDock .zbk-t b{font-size:10px;max-height:21px}
  #zbkDock .zbk-t small{font-size:9.5px}#zbkDock .zbk-form .zbk-k{min-height:26px;padding:2px 7px;font-size:11px}#zbkDock .zbk-breit .zbk-k{min-height:17px;font-size:10.5px}#zbkDock .zbk-farbe{height:44px;width:25px}
- #zbkDock .zbk-gr>span{font-size:9.5px}#zbkDock .zbk-gr .zbk-t{width:56px}#zbkDock .zbk-gr .zbk-t img,#zbkDock .zbk-gr .zbk-leer{height:28px}#zbkDock .zbk-mass .zbk-k{min-height:23px}
+ #zbkDock .zbk-gr>span{font-size:9.5px}#zbkDock .zbk-gr .zbk-t{width:56px}#zbkDock .zbk-gr .zbk-t img,#zbkDock .zbk-gr .zbk-leer{height:28px}
  #zbkDock .zbk-hilfe{padding:5px 8px 6px 9px;max-width:min(560px,calc(100vw - 150px))}#zbkDock .zbk-hilfe b{font-size:13px}#zbkDock .zbk-hilfe span{font-size:11.5px}}
 @media (max-height:480px) and (max-width:760px){#zbkDock .zbk-wz button span,#zbkDock .zbk-gold{display:none}}
 `;
@@ -1039,24 +1053,37 @@ const zbvTrenn = (t) => zhEsc(t).replace(/(Kopfstein|Kräuter|Vogel|Bienen|Wasse
 function zbvKachel(b, name, bild, unten, cls = '', ecke = '') {
   return `<button type="button" class="zbk-t ${cls}" data-b="${b}">${bild && bild[0] !== '?' ? `<img alt="" src="${bild}">` : `<span class="zbk-leer"${bild ? ` data-ic="${zhEsc(bild.slice(1))}"` : ''}></span>`}${ecke ? `<em>${ecke}</em>` : ''}<b>${zbvTrenn(name)}</b>${unten}</button>`;
 }
-// Haus: Größe, Wände, Dach, Farbe, Tür (gilt für das gebaute Haus, sonst für die Vorlage)
+// Knopf „Verbessern“ für ein Stück mit Stufen (Mainbase, Goldmine, Turm, Mauern): Preis und Bauzeit; wird schon gebaut, die Restzeit
+function zbvAuf(T, id) {
+  const p = game.player;
+  const Z = zbkZ();
+  const I = zaInfo(p, Z, T);
+  if (!I) return '';
+  const was = id === 'ms' ? 'Alle Mauern' : `Stufe ${I.n ? I.n.st : I.st}`;
+  if (I.job) return `<div class="zbk-text"><b>${I.job.z > 1 ? `Stufe ${I.job.z} wird gebaut` : 'wird gerade gebaut'}</b><br>noch <span data-uhr="${I.job.e}">${zaUhr(I.job.e - Date.now())}</span></div>`;
+  if (!I.n) return '<div class="zbk-text"><b>Höchste Stufe</b><br>mehr geht nicht</div>';
+  const N = I.n;
+  const zu = N.zu || (zaFrei(Z) < 1 ? 'alle Bauarbeiter beschäftigt' : '');
+  return `<div class="zbk-pan">${zbvK('auf:' + id, `${ZBV_SVG.auf}<span class="zbk-auf"><b>${was}${id === 'ms' || (id === 't' && N.name) ? `: ${zhEsc(N.name)}` : ''}</b><small>${zu || `${zhGold(N.gold)} Gold · ${zaDauer(N.s)}`}</small></span>`, 'gold', zu || p.gold < N.gold ? ' disabled' : '')}</div>`;
+}
+const zbvAlsKachel = (E) => {
+  const voll = E.max != null && E.n >= E.max;
+  const unten = E.zu ? `<small>${E.zu}</small>` : voll ? `<small>${E.max === 1 ? 'steht schon' : 'alle gebaut'}</small>` : E.gras ? '<small class="frei">umsonst</small>'
+    : `<small class="${E.preis ? '' : 'frei'}">${E.preis ? `${zhGold(E.preis)} Gold` : E.frei ? `${E.frei} umsonst` : 'umsonst'}</small>`;
+  return zbvKachel('st:' + E.id, E.name, zbvIcon(E.id), unten, (ZBK.stk === E.id ? 'an' : '') + (E.zu || voll ? ' zu' : ''), E.n && E.max !== 1 ? '×' + E.n : '');
+};
+// Mainbase: Stufe und Verbessern, Goldmine, dazu Wände, Dach, Farbe, Tür (gilt für die gebaute, sonst für die Vorlage)
 function zbvHausHtml() {
   const Z = zbkZ();
   const P = Z.hs ? Z.hs.slice(2) : zbkPlan();
   const H = ZG.haus;
   const hs = [0, 0].concat(P);
-  const jetzt = zgHausWert(hs);
-  const k = (w, h) => {
-    const d = zgHausWert([0, 0, w, h]) - jetzt;
-    return d > 0 ? `+${zhGold(d)} Gold` : 'umsonst';
-  };
-  const mass = `<div class="zbk-mass"><span>Breite</span>${zbvK('hg:-1,0', '−', '', P[0] <= H.min[0] ? ' disabled' : '')}${zbvK('hg:1,0', '+', '', `${P[0] >= H.max[0] ? ' disabled' : ''} title="${k(P[0] + 1, P[1])}"`)}` +
-    `<span>Tiefe</span>${zbvK('hg:0,-1', '−', '', P[1] <= H.min[1] ? ' disabled' : '')}${zbvK('hg:0,1', '+', '', `${P[1] >= H.max[1] ? ' disabled' : ''} title="${k(P[0], P[1] + 1)}"`)}</div>`;
   const mit = (i, v) => { const q = hs.slice(); q[i] = v; return q; };
   const reihe = (i, L) => L.map((e, n) => zbvKachel(`ha:${i},${n}`, e[1], zbvIcon('haus', mit(i, n)), '', P[i - 2] === n ? 'an' : '')).join('');
   const gr = (t, html) => `<div class="zbk-gr"><span>${t}</span><div>${html}</div></div>`;
-  return (Z.hs ? '' : zbvKachel('st:haus', 'Haus bauen', zbvIcon('haus', hs), `<small class="${jetzt ? '' : 'frei'}">${zbvPreis(jetzt)}</small>`, ZBK.stk === 'haus' ? 'an' : '')) +
-    gr(`Größe ${P[0]} × ${P[1]} · breiter ${k(P[0] + 1, P[1])}`, mass) + gr('Wände', reihe(4, H.wand)) + gr('Dach', reihe(5, H.dach)) +
+  return (Z.hs ? gr(`Mainbase · Stufe ${zaMb(Z)} von ${ZA.base.length}`, zbvAuf({ art: 'haus' }, 'mb'))
+    : zbvKachel('st:haus', 'Mainbase', zbvIcon('haus', hs), '<small class="frei">umsonst</small>', ZBK.stk === 'haus' ? 'an' : '')) +
+    zbkListe('haus').map(zbvAlsKachel).join('') + gr('Wände', reihe(4, H.wand)) + gr('Dach', reihe(5, H.dach)) +
     gr('Dachfarbe', H.farbe.map((e, n) => `<button type="button" class="zbk-farbe${P[4] === n ? ' an' : ''}" style="background:linear-gradient(180deg,${lighter(e[0], 0.22)},${e[0]} 55%,${darker(e[0], 0.25)})" data-b="ha:6,${n}" title="${e[1]}" aria-label="${e[1]}"></button>`).join('')) +
     gr('Haustür', [['Links', 0], ['Mitte', 1], ['Rechts', 2]].map(([t, n]) => zbvK(`ha:7,${n}`, t, P[5] === n ? 'an' : '')).join(''));
 }
@@ -1069,21 +1096,28 @@ function zbvReihe() {
     if (!n) return '<div class="zbk-text">Tippe an, was weg soll – oder zieh einen <b>Rahmen</b> darum. Alles, was rot leuchtet, wird erst nach „Abreißen“ entfernt. Die Hälfte des Goldes kommt zurück.</div>';
     const T = ZBK.weg.size === 1 ? zbkTeil(Z, [...ZBK.weg][0]) : null;
     const was = T ? T.name : [W.n ? `${W.n} ${W.n === 1 ? 'Stück' : 'Stücke'}` : '', W.boden ? `${W.boden} ${W.boden === 1 ? 'Kachel' : 'Kacheln'} Boden` : ''].filter(Boolean).join(' und ');
-    return `<div class="zbk-pan">${zbvK('abriss', `${ZBV_SVG.weg}Abreißen`, 'rot')}${zbvK('wegleer', 'Doch nicht')}</div><div class="zbk-text"><b>${zhEsc(was)}</b>${ZBK.weg.has('haus') ? ' – mit allen Möbeln' : ''}<br>${W.gold ? `${zhGold(W.gold)} Gold kommen zurück` : 'kostet nichts, bringt nichts zurück'}</div>`;
+    return `<div class="zbk-pan">${zbvK('abriss', `${ZBV_SVG.weg}Abreißen`, 'rot')}${zbvK('wegleer', 'Doch nicht')}</div><div class="zbk-text"><b>${zhEsc(was)}</b>${ZBK.weg.has('haus') ? ` – mit allen Möbeln${zaMb(Z) > 1 ? '; eine neue fängt wieder bei Stufe 1 an' : ''}` : ''}<br>${W.gold ? `${zhGold(W.gold)} Gold kommen zurück` : 'kostet nichts, bringt nichts zurück'}</div>`;
   }
   if (ZBK.wz === 'hand') {
     const T = zbkTeil(Z, ZBK.sel);
     if (!T) return '<div class="zbk-text">Tippe ein Stück an: Es leuchtet <b>gold</b>. Dann zieh es an seinen neuen Platz – <b>grün</b> heißt frei, <b>rot</b> heißt belegt. Möbel siehst du mit offenem Dach.</div>';
-    if (T.art === 'haus') return `<div class="zbk-pan">${zbvK('weg1', `${ZBV_SVG.weg}Abreißen`, 'rot')}</div>${zbvHausHtml()}`;
+    if (T.art === 'haus') return zbvHausHtml() + `<div class="zbk-pan">${zbvK('wegwahl', `${ZBV_SVG.weg}Abreißen …`, 'rot')}</div>`;
     const W = zbkAbrissWert(new Set([T.key]));
     const fest = T.S && T.S.fest;
     let mehr = '';
     if (T.art === 'turm') {
       const c = T.e[2];
-      const N = zuTArt(c).stufen[zuTSt(c)];
       const TW = zuTWerte(c);
       mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>${zuIstWasser(c) ? `gießt ${ztKomma(TW.giess)} Kacheln weit` : `${ztKomma(TW.reich)} Kacheln weit`}</div>` +
-        (N ? `<div class="zbk-pan">${zbvK('turmauf', `${ZBV_SVG.auf}${zhEsc(N.name)} · ${zhGold(N.preis)} Gold`, 'gold', p.gold >= N.preis && zuWsVon(p) >= N.ws ? '' : ' disabled')}</div>` : '') + ztFkHtml(p, T.e).replace(/data-zu="fk(\d)"/g, 'data-b="fk:$1"');
+        zbvAuf(T, 't') + ztFkHtml(p, T.e).replace(/data-zu="fk(\d)"/g, 'data-b="fk:$1"');
+    } else if (T.id === 'goldmine') {
+      const M = zaMine(Z);
+      mehr = `<div class="zbk-text"><b>Goldmine · Stufe ${M ? M.st : 1}</b><br>${M ? `${zhGold(M.std)} Gold in der Stunde` : ''}</div>` + zbvAuf(T, 'gm');
+    } else if (T.id === 'wasserblock') {
+      const n = zaBlockBeete(Z, T.x, T.y).length;
+      mehr = `<div class="zbk-text"><b>Wasserblock</b><br>bewässert ${n} von ${ZA.wasser.beete} Beeten</div>`;
+    } else if (T.art === 'mauer' || T.art === 'mtor') {
+      mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>zieh es an seinen neuen Platz</div>` + zbvAuf(T, 'ms');
     } else if (T.art === 'beet') mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>zieh es an einen freien Platz</div>`;
     else mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>${fest ? 'bleibt immer stehen, lässt sich aber versetzen' : 'zieh es an seinen neuen Platz'}</div>`;
     return `<div class="zbk-pan">${(T.S && T.S.dreh) || T.art === 'mtor' ? zbvK('dreh', `${ZBV_SVG.dreh}Drehen`) : ''}${fest ? '' : zbvK('weg1', `${ZBV_SVG.weg}Abreißen${W.gold ? ` · ${zhGold(W.gold)} zurück` : ''}`, 'rot')}</div>${mehr}`;
@@ -1104,21 +1138,9 @@ function zbvReihe() {
     return html + (i >= 0 ? `<div class="zbk-pan">${zbvK('landkauf', `Kaufen · ${zhGold(preis)} Gold`, 'gold', p.gold >= preis ? '' : ' disabled')}</div>` : '') +
       `<div class="zbk-text">Dein Land: <b>${w} × ${h} Felder</b><br>${i >= 0 ? `Im ${ZG.seiten[i][0]} kommen ${ZH.landSchritt} Felder dazu, der Wald wird dort gerodet.` : 'Wähle eine Seite – unten in der Leiste oder direkt auf dem Land.'}</div>`;
   }
-  if (ZBK.kat === 'moebel' && !Z.hs) return '<div class="zbk-text">Möbel stehen im Haus. <b>Baue zuerst dein Haus</b>, dann geht hier das Dach auf.</div>';
-  const L = zbkListe(ZBK.kat).map((E) => {
-    const voll = E.max != null && E.n >= E.max;
-    const unten = E.zu ? `<small>${E.zu}</small>` : voll ? `<small>${E.max === 1 ? 'steht schon' : 'alle gebaut'}</small>` : E.gras ? '<small class="frei">umsonst</small>'
-      : `<small class="${E.preis ? '' : 'frei'}">${E.preis ? `${zhGold(E.preis)} Gold` : E.frei ? `${E.frei} umsonst` : 'umsonst'}</small>`;
-    return zbvKachel('st:' + E.id, E.name, zbvIcon(E.id), unten, (ZBK.stk === E.id ? 'an' : '') + (E.zu || voll ? ' zu' : ''), E.n ? '×' + E.n : '');
-  });
-  if (ZBK.kat === 'mauer') {
-    const N = ZU.stufen[Z.ms || 1];
-    if (N) {
-      const ws = zuWsVon(p);
-      const zu = ws < N.ws ? `ab Wohnstufe ${N.ws}` : (Z.siege || 0) < (N.sieg || 0) ? `nach ${N.sieg} Siegen` : '';
-      L.push(`<div class="zbk-pan">${zbvK('mauerauf', `${ZBV_SVG.auf}Alle Mauern: ${zhEsc(N.name)} · ${zu || `${zhGold(N.auf)} Gold`}`, 'gold', zu || p.gold < N.auf ? ' disabled' : '')}</div>`);
-    }
-  }
+  if (ZBK.kat === 'moebel' && !Z.hs) return '<div class="zbk-text">Möbel stehen im Haus. <b>Setz zuerst deine Mainbase</b>, dann geht hier das Dach auf.</div>';
+  const L = zbkListe(ZBK.kat).map(zbvAlsKachel);
+  if (ZBK.kat === 'mauer') L.push(zbvAuf({ art: 'mauer' }, 'ms'));
   if (ZBK.kat === 'mauer' || ZBK.kat === 'turm') {
     const SD = zuSchaden(p);
     if (SD && SD.summe > 0) L.push(`<div class="zbk-pan">${zbvK('rep', `${ZBV_SVG.flick}Reparieren · ${zhGold(SD.summe)} Gold`, 'gold')}</div>`);
@@ -1147,10 +1169,10 @@ function zbvInfo() {
   if (ZBK.wz === 'hand') return [ZBK.sel ? 'Ziehen verschiebt das gewählte Stück.' : `${t} ein Stück an.${satz}`, ''];
   if (ZBK.wz === 'weg') return [ZBK.weg.size ? 'Rot kommt weg. Noch etwas dazu? Sonst „Abreißen“.' : `${t} etwas an oder zieh einen Rahmen.${satz}`, ''];
   if (ZBK.kat === 'land') return ['Mehr Land: Wähle eine Seite.', ''];
-  if (ZBK.kat === 'haus' && zbkZ().hs) return ['Dein Haus: hier änderst du Größe, Wände, Dach und Tür. Ziehen versetzt es.', ''];
+  if (ZBK.kat === 'haus' && zbkZ().hs && !ZBK.stk) return ['Deine Mainbase: verbessern, Wände, Dach und Tür ändern. Ziehen versetzt sie.', ''];
   if (!ZBK.stk) return ['Wähle unten, was du bauen willst.' + (touch ? ' Ein Finger schiebt das Bild.' : ''), ''];
   const art = zbkZugArt(ZBK.stk);
-  const E = ZBK.stk === 'haus' ? { name: 'Haus' } : zbkEintrag(ZBK.stk);
+  const E = ZBK.stk === 'haus' ? { name: 'Mainbase' } : zbkEintrag(ZBK.stk);
   if (!E) return ['', ''];
   if (art) {
     const f = zbkForm();
@@ -1205,7 +1227,11 @@ function zbvDock() {
   }
   // der Rest nur, wenn sich etwas geändert hat
   const p = game.player;
-  const sig = [ZBK.nr, p.gold, ZBK.undo.length, ZBK.hilfe, input.touchUi].join('|');
+  for (const q of el.querySelectorAll('[data-uhr]')) {
+    const u = zaUhr(+q.dataset.uhr - Date.now());
+    if (q.textContent !== u) q.textContent = u;
+  }
+  const sig = [ZBK.nr, p.gold, ZBK.undo.length, ZBK.hilfe, input.touchUi, zaJobs(zbkZ()).length].join('|');
   if (sig === ZBV.sig && ZBV.h.wz) return;
   ZBV.sig = sig;
   const Z = zbkZ();
@@ -1252,8 +1278,7 @@ function zbvKlick(e) {
     zbkDach(!ZBK.innen);
     if (!ZBK.innen && zbkTeil(Z, ZBK.sel) && zbkTeil(Z, ZBK.sel).art === 'moebel') zbkWaehle('');
     zbkNeu();
-  } else if (a === 'hg') zbkHausGroesse(...w.split(',').map(Number));
-  else if (a === 'ha') zbkHausAendern(...w.split(',').map(Number));
+  } else if (a === 'ha') zbkHausAendern(...w.split(',').map(Number));
   else if (a === 'land') zbkLandWahl(+w);
   else if (a === 'landkauf') zbkLandKaufen();
   else if (a === 'wegart') { ZBK.wegArt = w; zbkNeu(); } else if (a === 'wegleer') { ZBK.weg.clear(); zbkNeu(); } else if (a === 'abriss') zbkAbreissen(ZBK.weg);
@@ -1265,8 +1290,17 @@ function zbvKlick(e) {
       ztFkAusbauen(+w);
       return zbkZ().turm.some((q) => q[0] === e.x && q[1] === e.y && q[2] !== vor);
     }, true);
-  } else if (a === 'turmauf') zbkMach('Turm verbessert', () => zuTurmAusbauen(), true);
-  else if (a === 'mauerauf') zbkMach('Mauern ausgebaut', () => zuAusbauen(), true);
+  } else if (a === 'auf') {
+    // Verbessern: Mainbase, Goldmine, alle Mauern oder der gewählte Turm
+    const T = w === 'mb' ? { art: 'haus' } : w === 'ms' ? { art: 'mauer' } : w === 'gm' ? { id: 'goldmine' } : zbkTeil(Z, ZBK.sel);
+    zbkMach('Verbessert', () => zaVerbessern(T), true);
+  } else if (a === 'wegwahl') {
+    // die Mainbase reißt man nicht mit einem Tipp ab: erst rot zeigen, was alles wegkommt
+    const k = ZBK.sel;
+    zbkWerkzeug('weg');
+    ZBK.weg.add(k);
+    zbkNeu();
+  }
   else if (a === 'rep') { zuReparieren(); zbkNeu(); } else if (a === 'hilfeaus') zbkHilfe(99);
   else if (a === 'gruss') { ZBK.gruss = null; zbkNeu(); }
 }
