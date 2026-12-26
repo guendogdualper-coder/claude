@@ -1265,6 +1265,8 @@ const HOUSE2_WALL = {
   holz: { face: '#9a7044', base: '#7a746a', trim: '#5a3a22', inner: '#c8a878' },
   lehm: { face: '#d8b888', base: '#b0906a', trim: '#7a5a3a', inner: '#e4cca0' }
 };
+// Farben eines Hauses; die Mainbase bringt ihren Baustoff mit (zuhause-baustoff.js: m2 Muster, zier2 Wandschmuck, fenster2)
+const haus2C = (L) => (L.stoff ? zfStoff2(L) : HOUSE2_WALL[L.wall] || HOUSE2_WALL.fachwerk);
 // Mitte der Tür (Pixel ab der Hausmitte)
 function houseDoorX(h) {
   const L = h.look || {};
@@ -1275,6 +1277,11 @@ function houseDoorX(h) {
 }
 // Wandschmuck zwischen x0 und x1 (Wand von top bis -6)
 function houseFace2(ctx, L, C, x0, x1, top) {
+  if (C.zier2) {
+    zfMuster2(ctx, C.m2.wand, x0, top, x1, -6, C.face);
+    C.zier2(ctx, C, x0, x1, top);
+    return;
+  }
   const w = L.wall || 'fachwerk';
   if (w === 'fachwerk') {
     const posts = Math.max(3, Math.round((x1 - x0) / TILE) + 2);
@@ -1300,6 +1307,11 @@ function houseFace2(ctx, L, C, x0, x1, top) {
 }
 // Fenster (Mitte x, Wand oben bei top)
 function houseWindow2(ctx, L, C, x, top, w, roof) {
+  if (C.fenster2) {
+    C.fenster2(ctx, C, x, top + 10.5, w);
+    if (ZF_BRETT.n) zfBretter2(ctx, x, top + 10.5, w);
+    return;
+  }
   const k = L.wall || 'fachwerk';
   if (k === 'fachwerk') {
     box(ctx, x - w / 2, top + 10, w, 14, 1, '#f3e2b0');
@@ -1334,6 +1346,7 @@ function roofFill2(ctx, path, color, y0, y1) {
 }
 // Dach über x0..x1; gibt die Höhe des Firsts (y) zurück
 function houseRoof2(ctx, L, C, roof, x0, x1, eave, ridge) {
+  if (C.m2) return zfHausDach2(ctx, L, C, roof, x0, x1, eave, ridge);
   const form = L.roof || 'pagode';
   const W = x1 - x0;
   const mx = (x0 + x1) / 2;
@@ -1477,7 +1490,7 @@ function houseRoof2(ctx, L, C, roof, x0, x1, eave, ridge) {
 }
 function houseArt(ctx, h) {
   const L = h.look || {};
-  const C = HOUSE2_WALL[L.wall] || HOUSE2_WALL.fachwerk;
+  const C = haus2C(L);
   const W = h.w * TILE;
   const H = h.h * TILE;
   const wallTop = -Math.min(H * 0.52, 58) - ((L.tall || 1) - 1) * 26 - (h.enter ? 6 : 0);
@@ -1545,8 +1558,8 @@ function houseArt(ctx, h) {
   if (L.chimney != null) {
     const cx = L.roof === 'giebel' ? (x0 + x1) / 2 - (x1 - x0) * 0.27 : (x0 + x1) / 2 + L.chimney * (x1 - x0) * 0.75;
     const cy = L.roof === 'giebel' ? top + 14 : top + 2;
-    box(ctx, cx - 5.5, cy - 14, 11, 20, 1, '#8a8276');
-    box(ctx, cx - 7, cy - 17, 14, 4, 1, '#5e584f');
+    box(ctx, cx - 5.5, cy - 14, 11, 20, 1, C.schlot || '#8a8276');
+    box(ctx, cx - 7, cy - 17, 14, 4, 1, C.schlot ? C.ring : '#5e584f');
     // seit 15.57: Lage der Schornsteinmündung merken (Rauch im Pixel-Stil, pixeldeko.js)
     if (houseArtKey) HOUSE_CHIMNEY.set(houseArtKey, [cx, cy - 17]);
   }
@@ -1598,18 +1611,29 @@ function houseLamps2(h) {
 const ROOM2_WALL = 52; // Höhe der Wände im Bild
 function houseRoomArt(ctx, h) {
   const L = h.look || {};
-  const C = HOUSE2_WALL[L.wall] || HOUSE2_WALL.fachwerk;
+  const C = haus2C(L);
   const T = TILE;
   const W = h.w * T;
   const H = h.h * T;
   const hp = ROOM2_WALL;
-  // Dielenboden
-  box(ctx, 0.75 * T, 0.75 * T, W - 1.5 * T, H - 1.25 * T, 1, '#9a7448');
-  for (let x = 0.75 * T + 13; x < W - 0.75 * T; x += 13) stroke(ctx, '#7a5a36', 0.8, [[x, 0.75 * T], [x, H - 0.5 * T]]);
-  for (let k = 0; k < 9; k++) {
-    const x = 0.75 * T + ((k * 41) % (W - 1.6 * T));
-    const y = 0.8 * T + ((k * 67) % (H - 1.5 * T));
-    stroke(ctx, '#7a5a36', 0.8, [[x - 6, y], [x + 6, y]]);
+  // Dielenboden, in der Mainbase aus Stein und Metall Fliesen im Schachbrett
+  box(ctx, 0.75 * T, 0.75 * T, W - 1.5 * T, H - 1.25 * T, 1, C.boden || '#9a7448');
+  if (C.boden2) {
+    const [n, m] = [Math.round((W - 1.5 * T) / 24), Math.round((H - 1.25 * T) / 24)];
+    const [fw, fh] = [(W - 1.5 * T) / n, (H - 1.25 * T) / m];
+    for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) {
+      ctx.fillStyle = (i + k) & 1 ? C.boden : C.boden2;
+      ctx.fillRect(0.75 * T + i * fw, 0.75 * T + k * fh, fw, fh);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(0.75 * T + i * fw, 0.75 * T + k * fh, fw, 1);
+    }
+  } else {
+    for (let x = 0.75 * T + 13; x < W - 0.75 * T; x += 13) stroke(ctx, '#7a5a36', 0.8, [[x, 0.75 * T], [x, H - 0.5 * T]]);
+    for (let k = 0; k < 9; k++) {
+      const x = 0.75 * T + ((k * 41) % (W - 1.6 * T));
+      const y = 0.8 * T + ((k * 67) % (H - 1.5 * T));
+      stroke(ctx, '#7a5a36', 0.8, [[x - 6, y], [x + 6, y]]);
+    }
   }
   const room = HOUSE_ROOMS[h.enter.room];
   const rug = room && room.furn.find((f) => f[0] === 'teppich');
@@ -1638,7 +1662,7 @@ function houseRoomArt(ctx, h) {
 // angeschnittene Vorderwand: Sockel und Krone links und rechts der Tür
 function houseFrontArt(ctx, h) {
   const L = h.look || {};
-  const C = HOUSE2_WALL[L.wall] || HOUSE2_WALL.fachwerk;
+  const C = haus2C(L);
   const T = TILE;
   const W = h.w * T;
   const H = h.h * T;

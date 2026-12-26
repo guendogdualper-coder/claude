@@ -5,8 +5,8 @@
 // - Lage: 16 Grundstücke im Osten der Welt (zhRect, zuhause.js), jedes mit eigenem Land, Z.land = [West, Nord, Ost, Süd]
 //   in Kacheln ab der Mitte. Der ganze Streifen ist Wald; nur auf dem Grundstück, das man gerade sieht (eigenes oder zu
 //   Besuch), ist das Land gerodet. Nachbarn gibt es deshalb nie zu sehen, weder im Spiel noch auf der Karte.
-// - Spielstand (p.zuhause, v: 2): land; bd (gestalteter Boden, siehe zgBdLesen); hs = [ox, oy, w, h, Wand, Dach, Farbe,
-//   Tür] oder null; bau = [[Stück, ox, oy, Drehung] …] (linke obere Kachel ab der Mitte, im Haus auf halbe Kacheln genau);
+// - Spielstand (p.zuhause, v: 2): land; bd (gestalteter Boden, siehe zgBdLesen); hs = [ox, oy, w, h, Baustoff, Dach,
+//   Dachfarbe, Tür, Wandfarbe] oder null (Baustoff und Farben: zuhause-baustoff.js); bau = [[Stück, ox, oy, Drehung] …] (linke obere Kachel ab der Mitte, im Haus auf halbe Kacheln genau);
 //   lage = { b0: [ox, oy] … } und plus (Bitmaske) für die gesetzten Beete; Mauern und Türme wie bisher (zuhause-ueberfall.js).
 // - Kosten: Von vielem ist eine Grundmenge umsonst (frei), alles Weitere kostet Gold. Abreißen gibt die Hälfte zurück.
 // - Seit 16.59 (Teil 13, zuhause-ausbau.js): Das Haus ist die Mainbase mit zehn Stufen (mb), Größe je Stufe; dazu Goldmine
@@ -148,12 +148,12 @@ ZG.boden = {
 };
 ZG.bodenBy = {};
 for (const t in ZG.boden) ZG.bodenBy[ZG.boden[t].id] = ZG.boden[t];
-// Haus: Wände, Dächer, Farben (Kennungen wie im Dorf, welt.js), kleinstes und größtes Haus. Die Größe kommt seit 16.59 von der
+// Haus: Dachformen (Kennungen wie im Dorf, welt.js), Farben für Dach und Wände, kleinstes und größtes Haus. Woraus es gebaut ist,
+// folgt seit 16.60 aus der Stufe (zuhause-baustoff.js), die Größe kommt seit 16.59 von der
 // Stufe der Mainbase (ZA.base); frei und preis (je Kachel über 48) galten bis 16.58 und zählen nur noch für alte Stände
 ZG.haus = {
-  wand: [['fachwerk', 'Fachwerk'], ['holz', 'Holz'], ['stein', 'Stein'], ['lehm', 'Lehm']],
   dach: [['giebel', 'Giebel'], ['sattel', 'Satteldach'], ['walm', 'Walmdach'], ['pagode', 'Pagode'], ['flach', 'Flachdach']],
-  farbe: [['#7c3a2c', 'Ziegelrot'], ['#3e5470', 'Schieferblau'], ['#56683a', 'Moosgrün'], ['#8a6434', 'Schindelbraun'], ['#4c4452', 'Schiefergrau'], ['#2f5f5a', 'Grünspan']],
+  farbe: ZF_DACH, wandF: ZF_WAND,
   min: [4, 4], max: [14, 10], start: [4, 4], frei: 48, preis: 400
 };
 ZG.hausS = { id: 'haus', kat: 'haus', name: 'Mainbase', art: 'haus', fest: false };
@@ -257,7 +257,9 @@ function zgHausPruefen(h, land) {
   if (w < H.min[0] || d < H.min[1] || w > H.max[0] || d > H.max[1]) return null;
   if (!zgImLand(land, x, y) || !zgImLand(land, x + w - 1, y + d)) return null;
   const in3 = (L, v) => (Number.isInteger(v) && L[v] ? v : 0);
-  return [x, y, w, d, in3(H.wand, h[4]), in3(H.dach, h[5]), in3(H.farbe, h[6]), Number.isInteger(h[7]) && h[7] >= 0 && h[7] <= 2 ? h[7] : 1];
+  // bis 16.59 acht Einträge: Stelle 4 war die Wandart (heute der Baustoff, 0 = immer der neueste), eine Wandfarbe gab es nicht
+  const alt = h.length < 9;
+  return [x, y, w, d, alt ? 0 : in3(ZF_STOFF, h[4]), in3(H.dach, h[5]), in3(H.farbe, h[6]), Number.isInteger(h[7]) && h[7] >= 0 && h[7] <= 2 ? h[7] : 1, alt ? 0 : in3(H.wandF, h[8])];
 }
 // Inneres des Hauses in Kacheln ab der Mitte: [x0, y0, x1, y1]
 const zgHausInnen = (hs) => [hs[0] + 1, hs[1] + 1, hs[0] + hs[2] - 1, hs[1] + hs[3] - 1];
@@ -541,10 +543,10 @@ function zhImSaum(s, tx, ty) {
 // Haus-Eintrag für w.houses; stufe: der Mainbase (Schmuck in zuhause-werk.js, einen Schornstein gibt es ab der zweiten)
 function zgHausBau(s, hs, stufe) {
   const R = zhRect(s);
-  const H = ZG.haus;
+  const st = stufe || 1;
   return {
-    x: R.cx + hs[0], y: R.cy + hs[1], w: hs[2], h: hs[3], roof: H.farbe[hs[6]][0],
-    look: { roof: H.dach[hs[5]][0], wall: H.wand[hs[4]][0], chimney: stufe > 6 ? 0.42 : stufe > 1 ? 0.3 : null, stufe: stufe || 1, tall: zaBase(stufe || 1).hoch || 1 }, enter: { door: zgHausTuer(hs), room: 'heim' }, zuhause: s
+    x: R.cx + hs[0], y: R.cy + hs[1], w: hs[2], h: hs[3], roof: zfDachF(hs, st),
+    look: Object.assign({ roof: ZG.haus.dach[hs[5]][0], chimney: st > 6 ? 0.42 : st > 1 ? 0.3 : null, stufe: st, tall: zaBase(st).hoch || 1 }, zfLook(hs, st)), enter: { door: zgHausTuer(hs), room: 'heim' }, zuhause: s
   };
 }
 // Mitte eines Stücks in Kacheln ab der Mitte des Grundstücks

@@ -484,6 +484,8 @@ const ztNiedrig = () => typeof opts !== 'undefined' && opts.graphics === 'niedri
 // Teil aus dem Effekt-Vorrat: einmal gebacken, mit den Materialien und dem Umriss der Welt
 function ztTeil(h, art, bau) {
   const low = ztNiedrig();
+  // nach einem Verlust der Grafikkarte (V3.ctxGen steigt) entstehen die Teile neu
+  if (ZT_GEO.gen !== (V3.ctxGen || 0)) { ZT_GEO.clear(); ZT_GEO.gen = V3.ctxGen || 0; }
   return fx3Own(h, 'zt' + (low ? 'L' : '') + art, () => {
     let g = ZT_GEO.get(art);
     if (!g) {
@@ -496,6 +498,34 @@ function ztTeil(h, art, bau) {
     for (const key of Object.keys(g)) if (g[key]) worldMesh(grp, key, g[key], low);
     return grp;
   });
+}
+// Was sich im Spiel bewegt, einmal still in die Vorlage b gelegt: für das Bild in der Leiste und das Stück in der Hand
+// (Armbrust, Kristall, Flammen; die Besatzung stellt twStehend3 dazu)
+function ztStill3(b, code) {
+  const ai = zuTAi(code);
+  const st = zuTSt(code);
+  const H = zuSpitzeH(code);
+  const c = new Bake3(false);
+  if (ai === 0) {
+    const g = st <= 2 ? 0.92 : 0.96;
+    const k = new Bake3(false);
+    ztArmbrust(c, st, 1, 1, true);
+    ztKurbel(k, st, 1);
+    const M = new THREE.Matrix4().makeRotationY(0.5).scale(new THREE.Vector3(g, g, g)).setPosition(0, H, 0);
+    b.addTemplate(c.raw(), M);
+    b.addTemplate(k.raw(), M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.02, ZT_DREH.vor - 0.33)));
+  } else if (ai === 1) {
+    const KL = ZT_KRISTALL[st];
+    kristall3(c, ztLage(new THREE.Matrix4(), [0, H - KL * 0.42, 0]), 0.17 + st * 0.012, +(KL * 0.84).toFixed(3), kristallPal3(...ZT_EIS), { v: 2, both: true, tip: 1.7, tipLow: 1.3, lod: 1 });
+    b.addTemplate(c.raw(), new THREE.Matrix4());
+  } else if (ai === 2) {
+    const r = ZT_SCHALE[st];
+    const y = ZT_PH[2][st] + 0.42;
+    for (const [x, z, w, l, f] of [[0, 0, 1, 3, '#e8501c'], [-0.42, 0.05, 0.62, 1.9, '#f0641e'], [0.44, 0.02, 0.6, 1.7, '#f0641e'], [0, 0.3, 0.66, 2.1, '#ff9a2e'], [0.04, 0.5, 0.4, 1.35, '#ffe39a']]) {
+      c.add(new THREE.ConeGeometry(r * w * 0.72, r * l, 6), f, { p: [x * r, y + (r * l) / 2, z * r], r: [0, w * 5, -x * 0.24], mat: 'glow' });
+    }
+    b.addTemplate(c.raw(), new THREE.Matrix4());
+  }
 }
 // Bolzen der Türme, Spitze nach +z, Mitte bei 0 (Länge 0,66)
 const ZT_BOLZEN = [null, ['#a8b0ba', '#efe8da', '#9a7650'], ['#b4bcc6', '#d24a34', '#9a7650'], ['#c3cbd5', '#d24a34', '#8f6a45'], ['#5b626d', '#9c2f38', '#4d3a2a'], ['#f0cc66', '#3a6fd0', '#6b4a2c']];
@@ -518,58 +548,62 @@ const ztFeder = () => geo3('ztfeder', () => {
   g.computeVertexNormals();
   return g;
 });
-// Wache hinter der Armbrust: Fuß bei y = 0, Blick nach +z, 0,98 hoch
-function ztWache(b, M, st) {
-  const tuch = ['', '#7a5a3a', '#b8402a', '#b8402a', '#7d2430', '#2f5db0'][st];
-  const helm = st >= 5 ? ZT_GOLD : st >= 2 ? '#aab3bf' : '#8a6a44';
-  const haut = '#e0ac80';
-  for (const s of [-1, 1]) {
-    b.add(ztKante(0.095, 0.24, 0.12), '#4a3a2c', { parent: M, p: [s * 0.065, 0.13, 0] });
-    b.add(ztKante(0.1, 0.07, 0.17), '#2f2620', { parent: M, p: [s * 0.065, 0.035, 0.025] });
-  }
-  b.add(ztStumpf(0.33, 0.25, 0.25, 0.18, 0.4), tuch, { parent: M, p: [0, 0.2, 0], shade: 0.2 });
-  b.add(ztKante(0.3, 0.045, 0.22), st >= 5 ? ZT_GOLD : '#3a2a1c', { parent: M, p: [0, 0.36, 0], mat: 'detail' });
-  b.add(sphere3(1, 9, 6), st >= 3 ? helm : tuch, { parent: M, p: [0, 0.59, 0], s: [0.17, 0.075, 0.115] });
-  for (const s of [-1, 1]) {
-    b.add(tube3([[s * 0.15, 0.58, 0], [s * 0.19, 0.46, 0.07], [s * 0.1, 0.44, 0.23]], 0.05, 0.036, 6, 6), st >= 3 ? '#6d747f' : tuch, { parent: M });
-    b.add(sphere3(0.043, 7, 5), haut, { parent: M, p: [s * 0.085, 0.44, 0.25], mat: 'detail' });
-  }
-  b.add(cyl3(0.05, 0.055, 0.08, 7), haut, { parent: M, p: [0, 0.66, 0.005], mat: 'detail' });
-  b.add(sphere3(1, 10, 8), haut, { parent: M, p: [0, 0.76, 0.01], s: [0.095, 0.108, 0.1] });
-  for (const s of [-1, 1]) b.add(tinyBox(0.02, 0.026, 0.012), '#231a14', { parent: M, p: [s * 0.036, 0.765, 0.106], mat: 'detail' });
-  // Eisenhut mit Krempe, ab der Festung mit Federbusch
-  b.add(lathe3('zthut', [[0.165, 0], [0.16, 0.022], [0.112, 0.035], [0.105, 0.09], [0.06, 0.135], [0, 0.145]], 12), helm, { parent: M, p: [0, 0.795, 0] });
-  if (st >= 3) b.add(horn3(0.2, 0.045, 6), st >= 5 ? '#3a6fd0' : '#c8452f', { parent: M, p: [0, 0.92, -0.02], r: [-0.55, 0, 0] });
-}
-// Armbrust auf dem Drehkranz: Drehpunkt bei 0 (0,5 über der Plattform), Blick nach +z. n Bolzen nebeneinander,
-// q Spannung 0 … 1, geladen: die Bolzen liegen auf
+// Drehkranz auf der Plattform (seit 16.60): vorn die Armbrust auf ihrem Fuß, dahinter der Schütze (zuhause-turmwache.js).
+// vor: Drehpunkt der Armbrust vor der Turmmitte, hinten: Stand des Schützen, fuss: Höhe des Drehpunkts über dem Boden
+const ZT_DREH = { vor: 0.17, hinten: 0.4, fuss: 0.58, dick: 0.04 };
+// Armbrust auf dem Drehkranz: Turmmitte bei 0, Höhe 0 ist der Drehpunkt (fuss über der Plattform), Blick nach +z. n Bolzen
+// nebeneinander, q Spannung 0 … 1, geladen: die Bolzen liegen auf. Die Kurbeln der Winde sind ein eigenes Teil (ztKurbel)
 function ztArmbrust(b, st, n, q, geladen) {
-  const M = new THREE.Matrix4();
+  const M0 = new THREE.Matrix4();
+  const M = ztLage(M0, [0, 0, ZT_DREH.vor]);
   const holz = st >= 4 ? '#5a4028' : '#96683f';
   const metall = st >= 5 ? ZT_GOLD : st >= 3 ? '#6a727d' : '#5b4a3a';
   const B = 0.1 + 0.075 * (n - 1);
-  b.add(cyl3(0.17, 0.2, 0.06, 10), metall, { parent: M, p: [0, -0.47, 0] });
-  b.add(cyl3(0.065, 0.1, 0.32, 8), ZT_DUNKEL, { parent: M, p: [0, -0.28, 0] });
-  for (const s of [-1, 1]) b.add(ztKante(0.035, 0.2, 0.17), metall, { parent: M, p: [s * (B / 2 + 0.028), -0.05, 0.02] });
+  const F = -ZT_DREH.fuss;
+  // Drehkranz: Scheibe aus Dielen mit Reif und Nieten
+  b.add(cyl3(0.5, 0.52, ZT_DREH.dick, 22), metall, { parent: M0, p: [0, F + ZT_DREH.dick / 2, 0] });
+  b.add(cyl3(0.46, 0.46, 0.012, 22), st >= 5 ? '#e8dcc0' : '#a07c54', ztQ(BAU3_BRETTER, { parent: M0, p: [0, F + ZT_DREH.dick + 0.002, 0] }));
+  for (const [x, z] of ztKreis(8, 0.482, 0.2)) b.add(sphere3(0.017, 5, 3), st >= 5 ? '#fff0c0' : '#9aa2ad', { parent: M0, p: [x, F + ZT_DREH.dick, z], mat: 'detail' });
+  // Fuß: Sockel, Säule mit drei Streben, Gabel
+  b.add(cyl3(0.13, 0.17, 0.06, 10), metall, { parent: M, p: [0, F + 0.07, 0] });
+  b.add(cyl3(0.055, 0.085, -F - 0.14, 8), ZT_DUNKEL, { parent: M, p: [0, F / 2 - 0.02, 0] });
+  for (const a of [0, 2.1, -2.1]) ztStab(b, M, [Math.sin(a) * 0.17, F + 0.07, Math.cos(a) * 0.17], [Math.sin(a) * 0.05, F + 0.36, Math.cos(a) * 0.05], 0.02, metall, { kant: true, o: { mat: 'detail' } });
+  b.add(cyl3(0.085, 0.085, 0.05, 10), metall, { parent: M, p: [0, -0.12, 0] });
+  for (const s of [-1, 1]) {
+    b.add(ztKante(0.035, 0.2, 0.17), metall, { parent: M, p: [s * (B / 2 + 0.028), -0.05, 0.02] });
+    b.add(cyl3(0.03, 0.03, 0.03, 8), st >= 5 ? '#fff0c0' : '#9aa2ad', { parent: M, p: [s * (B / 2 + 0.05), 0, 0.02], r: [0, 0, Math.PI / 2], mat: 'detail' });
+  }
+  // Schaft mit Rinne je Bolzen, hinten ein geschwungener Kolben
   b.add(ztKante(+B.toFixed(3), 0.1, 0.84), holz, { parent: M, p: [0, 0, 0.02] });
+  b.add(tube3([[0, -0.01, -0.36], [0, -0.03, -0.46], [0, -0.085, -0.53]], 0.045, 0.034, 5, 6), holz, { parent: M });
+  for (const z of [-0.2, 0.2]) b.add(ztKante(+(B + 0.022).toFixed(3), 0.112, 0.035), metall, { parent: M, p: [0, 0, z], mat: 'detail' });
   for (let i = 0; i < n; i++) b.add(tinyBox(0.032, 0.012, 0.8), '#d9bd8e', { parent: M, p: [(i - (n - 1) / 2) * 0.075, 0.052, 0.03], mat: 'detail' });
   // Bogen: zwei Arme aus dem Mittelstück, gespannt biegen sie sich nach hinten
   b.add(ztKante(+(B + 0.11).toFixed(3), 0.15, 0.1), metall, { parent: M, p: [0, 0.02, 0.4] });
+  if (st >= 3) b.add(ztStumpf(0.07, 0.1, 0.01, 0.01, 0.12), st >= 5 ? '#6fb4ff' : '#b9c2cd', { parent: M, p: [0, 0.09, 0.4], mat: st >= 5 ? 'glow' : 'detail' });
   const zs = 0.29 - 0.23 * q;
-  const xs = 0.5 - 0.07 * q;
+  const xs = 0.47 - 0.07 * q;
   for (const s of [-1, 1]) {
-    b.add(tube3([[s * (B / 2), 0.02, 0.41], [s * (B / 2 + 0.17), 0.02, 0.45 - 0.05 * q], [s * xs, 0.02, zs]], 0.042, 0.02, 8, 6), st >= 4 ? '#474d57' : holz, { parent: M });
+    b.add(tube3([[s * (B / 2), 0.02, 0.41], [s * (B / 2 + 0.16), 0.02, 0.45 - 0.05 * q], [s * xs, 0.02, zs]], 0.042, 0.02, 8, 6), st >= 4 ? '#474d57' : holz, { parent: M });
     b.add(sphere3(0.034, 7, 5), metall, { parent: M, p: [s * xs, 0.02, zs] });
+    b.add(torus3(0.036, 0.011, Math.PI * 2, 4, 10), metall, { parent: M, p: [s * (B / 2 + 0.17), 0.02, 0.448 - 0.05 * q], r: [0, Math.PI / 2, 0], mat: 'detail' });
     ztStab(b, M, [s * xs, 0.03, zs], [s * B * 0.3, 0.065, 0.29 - 0.5 * q], 0.011, '#fff4dc', { kant: true, o: { mat: 'detail' } });
   }
-  // Winde hinten mit zwei Kurbeln (dreht sich beim Spannen)
+  // Winde hinten, darauf das Seil
   b.add(cyl3(0.045, 0.045, +(B + 0.14).toFixed(3), 8), metall, { parent: M, p: [0, 0.02, -0.33], r: [0, 0, Math.PI / 2] });
-  for (const s of [-1, 1]) {
-    const a = q * Math.PI * 3 + (s > 0 ? Math.PI : 0);
-    ztStab(b, M, [s * (B / 2 + 0.085), 0.02, -0.33], [s * (B / 2 + 0.085), 0.02 + Math.sin(a) * 0.1, -0.33 + Math.cos(a) * 0.1], 0.013, metall, { kant: true, o: { mat: 'detail' } });
-  }
+  b.add(cyl3(0.056, 0.056, +(B * 0.7).toFixed(3), 8), ZT_SEIL, { parent: M, p: [0, 0.02, -0.33], r: [0, 0, Math.PI / 2], mat: 'detail' });
   if (geladen) for (let i = 0; i < n; i++) ztBolzenGeo(b, ztLage(M, [(i - (n - 1) / 2) * 0.075, 0.085, 0.16]), st);
-  ztWache(b, ztLage(M, [0, -0.5, -0.4]), st);
+}
+// die beiden Kurbeln der Winde (gegenläufig), Achse bei 0; der Schütze dreht sie mit den Händen
+const ztKurbelX = (n) => (0.1 + 0.075 * (n - 1)) / 2 + 0.085;
+function ztKurbel(b, st, n) {
+  const M = new THREE.Matrix4();
+  const metall = st >= 5 ? ZT_GOLD : st >= 3 ? '#6a727d' : '#5b4a3a';
+  const x = ztKurbelX(n);
+  for (const s of [-1, 1]) {
+    b.add(tinyBox(0.024, 0.03, 0.12), metall, { parent: M, p: [s * x, 0, -s * 0.05] });
+    b.add(cyl3(0.017, 0.017, 0.085, 6), '#b98a56', { parent: M, p: [s * (x + 0.045), 0, -s * 0.1], r: [0, 0, Math.PI / 2] });
+  }
 }
 // Torflügel: Angel bei x = 0, reicht um 0,3 in Richtung r (+1 oder −1); drei Bohlen (zur Mitte höher) mit Bändern
 function ztFluegelGeo(b, st, r) {
@@ -1075,18 +1109,35 @@ function ztTuerme3(h, t, low) {
         // Spannung: nach dem Schuss 0, dann in vier Schritten gespannt, zuletzt liegen neue Bolzen auf
         const n = Math.min(3, 1 + T.eigen);
         const ph = alt / Math.max(0.3, T.cd);
-        const f = ph < 0.12 ? 0 : ph < 0.78 ? Math.min(3, 1 + Math.floor((ph - 0.12) / 0.22)) : 4;
-        const geladen = ph >= 0.78;
-        const o = ztTeil(h, `arm${R.st}-${n}-${f}${geladen ? 'g' : ''}`, (b) => ztArmbrust(b, R.st, n, f / 4, geladen));
-        const stoss = alt < 0.5 ? 0.11 * Math.exp(-alt * 13) : 0;
-        // Fuß auf dem Boden der Plattform (0,5 unter dem Drehpunkt), auf den schmalen Türmen etwas kleiner
+        const spann = clamp01((ph - 0.12) / 0.62);
+        const f = Math.round(spann * 8);
+        const geladen = ph >= 0.82;
+        const o = ztTeil(h, `arm${R.st}-${n}-${f}${geladen ? 'g' : ''}`, (b) => ztArmbrust(b, R.st, n, f / 8, geladen));
+        const stoss = alt < 0.5 ? 0.08 * Math.exp(-alt * 13) : 0;
+        // Fuß auf dem Boden der Plattform, auf den schmalen Türmen etwas kleiner
         const g = R.st <= 2 ? 0.92 : 0.96;
-        o.position.set(x - Math.sin(pr.ztW) * stoss, Hp - 0.5 + 0.5 * g, z - Math.cos(pr.ztW) * stoss);
+        const sw = Math.sin(pr.ztW);
+        const cw = Math.cos(pr.ztW);
+        const yb = Hp - ZT_DREH.fuss;
+        o.position.set(x - sw * stoss, yb + ZT_DREH.fuss * g, z - cw * stoss);
         o.rotation.set(0, pr.ztW, 0);
         o.scale.setScalar(g);
+        // Kurbeln der Winde und der Schütze, der sie dreht: zwei Umdrehungen je Schuss, bei hoher Schussrate eine
+        const kurbel = spann * Math.PI * (T.cd > 1.1 ? 4 : 2);
+        const kw = (ZT_DREH.vor - 0.33) * g - stoss;
+        const kb = ztTeil(h, `kurbel${R.st}-${n}`, (b) => ztKurbel(b, R.st, n));
+        kb.position.set(x + sw * kw, yb + (ZT_DREH.fuss + 0.02) * g, z + cw * kw);
+        kb.rotation.set(-kurbel, pr.ztW, 0, 'YXZ');
+        kb.scale.setScalar(g);
+        const w = twHole3(h, 0, R.st, low);
+        const hw = ZT_DREH.hinten * g + stoss * 0.4;
+        w.position.set(x - sw * hw, yb + ZT_DREH.dick * g, z - cw * hw);
+        w.rotation.set(0, pr.ztW, 0);
+        w.scale.setScalar(TURMW.gr[0] * g);
+        twSchuetze3(w.userData.tw, t, sd, { ph, kurbel, kx: ztKurbelX(n), ziel: !!m, alt });
         if (alt < 0.12) {
-          const vx = x + Math.sin(pr.ztW) * 0.55;
-          const vz = z + Math.cos(pr.ztW) * 0.55;
+          const vx = x + sw * 0.68;
+          const vz = z + cw * 0.68;
           ztGlow(h, vx, Hp + 0.06, vz, 0.5, '#fff0c0', 0.7 * (1 - alt / 0.12));
         }
       } else if (R.ai === 1) {
@@ -1110,6 +1161,7 @@ function ztTuerme3(h, t, low) {
           const tw = 0.5 + 0.5 * Math.sin(t * 9 + i * 2.1 + sd);
           ztFunke(h, x + Math.cos(a - 0.35) * 0.42, y - 0.05 + 0.13 * Math.sin(t * 1.9 + i * 2 - 0.3), z + Math.sin(a - 0.35) * 0.42, 0.05 + 0.08 * tw, '#eafcff', 0.5 + 0.45 * tw);
         }
+        twKanzel3(h, t, dt, low, pr, R, S, alt, x, z, sd, y);
         // Schneeflocken rieseln von der Krone
         for (let i = 0; i < (low ? 2 : 6); i++) {
           const u = (t * 0.24 + zuHash(i, sd)) % 1;
@@ -1139,6 +1191,7 @@ function ztTuerme3(h, t, low) {
           n3Smoke(h, x + 0.25 * ph + 0.05 * Math.sin(t + i), yb + R0 * 2.6 + ph * 1.1, z, 0.24 + ph * 0.5, '#3a302c', 0.24 * Math.min(1, ph * 5) * (1 - ph));
         }
         if (typeof fireLight3 === 'function') fireLight3(x, yb + 0.5, z, 0.75 * auf, 6);
+        twKanzel3(h, t, dt, low, pr, R, S, alt, x, z, sd, yb + 0.02);
       } else if (R.st === 1) {
         // Regentonne: ab und zu fällt ein Tropfen aus der Rinne
         const u = (t * 0.9 + sd) % 1;

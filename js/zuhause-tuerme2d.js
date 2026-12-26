@@ -954,14 +954,201 @@ function zt2Fahne(ctx, x, y, l, h, c, saum, fr) {
   zt2P(ctx, [...O, ...U.reverse()], c, true);
   zt2L(ctx, O, saum, 1.4);
 }
-// Wache mit Helm und Armbrust; (x, y) Boden der Plattform
+// Besatzung der Türme (seit 16.60 wie in 3D, zuhause-turmwache.js): (x, y) Boden, etwa 32 hoch, Gesicht zum Betrachter
+const zt2Arm = (ctx, pts, c, w = 3.4) => { zt2L(ctx, pts, ZT2_RAND, w + 1.8); zt2L(ctx, pts, c, w); };
+// Gesicht: Augen, Brauen, Nase; bart: Farbe oder null, art 'kurz' | 'schnurr' | 'lang' | 'zopf'
+function zt2Gesicht(ctx, x, y, haut, haar, bart, art) {
+  zt2O(ctx, x, y, 4.6, 5, haut, true);
+  if (bart && art !== 'schnurr') {
+    const l = art === 'kurz' ? 5.6 : art === 'zopf' ? 8.4 : 9.6;
+    zt2P(ctx, [[x - 4.6, y + 0.2], [x - 4, y + 4], [x, y + l], [x + 4, y + 4], [x + 4.6, y + 0.2], [x + 2.4, y + 2.4], [x - 2.4, y + 2.4]], bart, darker(bart, 0.45));
+    if (art === 'zopf') for (const q of [-1.6, 1.6]) { zt2F(ctx, x + q - 0.8, y + 6, 1.7, 5, bart); zt2F(ctx, x + q - 0.8, y + 9, 1.7, 1, '#f0c755'); }
+  }
+  for (const q of [-2, 2]) {
+    zt2F(ctx, x + q - 1, y - 1.3, 2.1, 2.2, '#fbf8f0');
+    zt2F(ctx, x + q - 0.3, y - 1.2, 1.2, 2.1, '#2b2320');
+    zt2F(ctx, x + q - 1.3, y - 2.7, 2.6, 1, haar);
+  }
+  zt2F(ctx, x - 0.5, y + 0.4, 1.2, 1.7, darker(haut, 0.2));
+  if (bart) zt2F(ctx, x - 2.5, y + 2, 5, 1.4, darker(bart, 0.12));
+  else zt2F(ctx, x - 1.1, y + 2.9, 2.3, 0.9, '#b4574a');
+}
+const ZT2_WACHE = [null,
+  { rumpf: '#8c8a50', arm: '#e3d2a6', rock: '#7a7844', hose: '#5b4632', stiefel: '#4b3423', hand: '#6b4a2e', haut: '#e2ad82', bart: '#7a4a26', art: 'kurz' },
+  { rumpf: '#8b939d', arm: '#8b939d', rock: '#c03c2c', hose: '#4a3c34', stiefel: '#3c2c20', hand: '#6b4a2e', haut: '#edc49c', bart: '#b0702e', art: 'schnurr' },
+  { rumpf: '#c4ccd6', arm: '#9aa3ae', rock: '#c5352a', hose: '#aeb7c2', stiefel: '#4a505a', hand: '#5a4030', haut: '#d29a70', bart: '#3b281c', art: 'kurz' },
+  { rumpf: '#626c79', arm: '#4a515c', rock: '#7d2430', hose: '#525a66', stiefel: '#2c3038', hand: '#2c2a2e', haut: '#c98f68', bart: '#241c1a', art: 'lang' },
+  { rumpf: '#f0c755', arm: '#e9edf4', rock: '#2f5fc0', hose: '#e2b444', stiefel: '#c99a34', hand: '#f4f6fa', haut: '#efc8a4', bart: '#d9a24a', art: 'kurz' }];
+// Armbrustschütze (die Hände malt zt2Haende, wenn die Armbrust davor steht)
 function zt2Wache(ctx, x, y, st) {
-  const [rock, helm, busch] = st >= 5 ? [ZT_BLAU, ZT_GOLD, '#2f5db0'] : st >= 4 ? ['#8a2730', '#aab3bf', '#c8452f'] : ['#c8452f', st === 1 ? '#8a6a45' : '#aab3bf', '#c8452f'];
-  zt2P(ctx, [[x - 5, y], [x - 4, y - 11], [x + 4, y - 11], [x + 5, y]], rock, true);
-  zt2F(ctx, x - 4.6, y - 4, 9.2, 2, '#4a3222');
-  zt2O(ctx, x, y - 14, 4.2, 4.2, '#e6b98e', true);
-  zt2P(ctx, [[x - 5, y - 14], [x - 4.4, y - 18.6], [x, y - 20.6], [x + 4.4, y - 18.6], [x + 5, y - 14]], helm, true);
-  if (st > 1) zt2P(ctx, [[x - 1.4, y - 20], [x + 0.4, y - 25], [x + 2, y - 20]], busch, true);
+  const C = ZT2_WACHE[st];
+  const gold = st >= 5 ? '#fff0bc' : st >= 3 ? '#d6ac50' : '#c9a35a';
+  if (st >= 4) {
+    const u = st >= 5 ? '#2f5fc0' : '#7a2231';
+    zt2P(ctx, [[x - 6, y - 19], [x - 9.6, y - 2], [x + 9.6, y - 2], [x + 6, y - 19]], darker(u, 0.2), true);
+    zt2L(ctx, [[x - 9.4, y - 2.8], [x + 9.4, y - 2.8]], st >= 5 ? '#f0cc66' : '#8e97a3', 1.4);
+  }
+  // Beine, Rock, Rumpf
+  for (const q of [-3, 3]) { zt2F(ctx, x + q - 2.2, y - 8, 4.4, 6, C.hose); zt2P(ctx, [[x + q - 2.6, y], [x + q - 2.4, y - 3.6], [x + q + 2.4, y - 3.6], [x + q + 2.8, y]], C.stiefel, true); }
+  zt2P(ctx, [[x - 6, y - 4.6], [x - 4.6, y - 11], [x + 4.6, y - 11], [x + 6, y - 4.6]], C.rock, true);
+  if (st >= 2) { zt2F(ctx, x - 1.9, y - 10, 3.8, 6.6, lighter(C.rock, 0.12)); zt2F(ctx, x - 1.9, y - 4.4, 3.8, 1, gold); }
+  zt2P(ctx, [[x - 4.8, y - 10], [x - 6.4, y - 17], [x - 4.2, y - 19.6], [x + 4.2, y - 19.6], [x + 6.4, y - 17], [x + 4.8, y - 10]], C.rumpf, true);
+  zt2P(ctx, [[x - 4.8, y - 18.6], [x - 1.4, y - 19], [x - 2.2, y - 11], [x - 4.2, y - 11]], lighter(C.rumpf, 0.2));
+  if (st === 1) {
+    for (const q of [-3, 0, 3]) zt2L(ctx, [[x + q, y - 18.6], [x + q * 0.8, y - 11]], darker(C.rumpf, 0.28), 0.9);
+    zt2L(ctx, [[x + 5, y - 19], [x - 4.4, y - 10.6]], '#5a3a20', 2);
+    zt2P(ctx, [[x - 4.6, y - 20.6], [x + 4.6, y - 20.6], [x + 3.4, y - 17.6], [x - 3.4, y - 17.6]], '#c4532c', true);
+  } else if (st === 2) {
+    for (let r = 0; r < 4; r++) for (let q = -4; q <= 4; q += 2) zt2F(ctx, x + q - 0.5 + (r % 2), y - 18 + r * 1.9, 1, 1, '#5d656f');
+    zt2P(ctx, [[x - 2.8, y - 19], [x + 2.8, y - 19], [x + 2.6, y - 11], [x - 2.6, y - 11]], C.rock, '#f1dcae');
+    zt2L(ctx, [[x - 1.5, y - 17], [x + 1.5, y - 13]], '#fbeed0', 1);
+    zt2L(ctx, [[x + 1.5, y - 17], [x - 1.5, y - 13]], '#fbeed0', 1);
+  } else {
+    zt2L(ctx, [[x, y - 19], [x, y - 11.4]], darker(C.rumpf, 0.25), 1);
+    zt2L(ctx, [[x - 5.6, y - 17.4], [x, y - 14.8], [x + 5.6, y - 17.4]], gold, 1.2);
+    zt2O(ctx, x, y - 14.6, 1.5, 1.5, st >= 5 ? '#6fb4ff' : gold);
+  }
+  zt2F(ctx, x - 5, y - 11.4, 10, 2, '#3a261a');
+  zt2F(ctx, x - 1.2, y - 11.6, 2.4, 2.4, gold);
+  // Schultern, ab Stufe 3 mit Schulterstücken
+  for (const q of [-1, 1]) {
+    zt2O(ctx, x + q * 6, y - 16.8, st >= 3 ? 3.4 : 2.7, st >= 3 ? 3.2 : 2.9, st >= 3 ? C.rumpf : C.arm, true);
+    if (st >= 3) zt2L(ctx, [[x + q * 3.6, y - 14.6], [x + q * 8.6, y - 14.8]], gold, 1.2);
+  }
+  // Kopf und Helm
+  const k = y - 24.6;
+  if (st === 2) zt2O(ctx, x, k + 1, 5.9, 6.6, '#8b939d', true);
+  zt2Gesicht(ctx, x, k, C.haut, darker(C.bart, 0.1), C.bart, C.art);
+  if (st === 1) {
+    zt2P(ctx, [[x - 5.6, k - 1.6], [x - 5.2, k - 5.4], [x - 2, k - 8], [x + 2, k - 8], [x + 5.2, k - 5.4], [x + 5.6, k - 1.6]], '#8d6238', true);
+    zt2L(ctx, [[x, k - 7.8], [x, k - 2.4]], '#5f3f22', 1);
+    zt2F(ctx, x - 5.6, k - 3, 11.2, 1.7, '#d8c8a8');
+    for (const q of [-1, 1]) zt2P(ctx, [[x + q * 5.8, k - 2], [x + q * 5.8, k + 4], [x + q * 3.8, k + 3], [x + q * 4, k - 2]], '#7a5030', true);
+  } else if (st === 2) {
+    zt2P(ctx, [[x - 5, k - 3], [x - 4.4, k - 6.4], [x, k - 8.8], [x + 4.4, k - 6.4], [x + 5, k - 3]], '#b4bcc6', true);
+    zt2P(ctx, [[x - 4.2, k - 4], [x - 3.4, k - 6.4], [x - 0.6, k - 7.8], [x - 1, k - 4]], '#e6ebf0');
+    zt2P(ctx, [[x - 8.4, k - 1.8], [x - 5, k - 4], [x + 5, k - 4], [x + 8.4, k - 1.8]], '#c8d0d9', true);
+  } else {
+    const h = st === 3 ? '#c8d0da' : st === 4 ? '#6a7482' : '#f2ca5a';
+    if (st === 5) for (const q of [-1, 1]) zt2P(ctx, [[x + q * 5, k - 3], [x + q * 9.8, k - 11.6], [x + q * 10, k - 6.6], [x + q * 8.6, k - 3.4], [x + q * 5.4, k - 0.8]], '#fdf6e4', true);
+    zt2P(ctx, [[x - 5.6, k - 0.8], [x - 5.2, k - 5.2], [x - 2.4, k - 8.2], [x + 2.4, k - 8.2], [x + 5.2, k - 5.2], [x + 5.6, k - 0.8], [x + 5.8, k + 3.8], [x + 4, k + 3.4], [x + 3.8, k - 1.6], [x - 3.8, k - 1.6], [x - 4, k + 3.4], [x - 5.8, k + 3.8]], h, true);
+    zt2P(ctx, [[x - 4.4, k - 3.4], [x - 3.8, k - 5.4], [x - 1.4, k - 7.2], [x - 1.6, k - 3.2]], lighter(h, 0.35));
+    zt2F(ctx, x - 5.4, k - 3, 10.8, 1.5, st === 4 ? '#a83a46' : gold);
+    zt2F(ctx, x - 0.8, k - 2.6, 1.7, 3.6, h);
+    const f = st === 3 ? '#d2392a' : st === 4 ? '#a02c3a' : '#3a72d8';
+    if (st === 4) zt2P(ctx, [[x - 6.4, k - 5.4], [x - 5, k - 10.6], [x, k - 12.8], [x + 5, k - 10.6], [x + 6.4, k - 5.4], [x + 3.4, k - 8], [x, k - 9], [x - 3.4, k - 8]], f, true);
+    else { zt2P(ctx, [[x - 1.6, k - 7.8], [x - 3.4, k - 14], [x + 1, k - 16.4], [x + 5, k - 14.4], [x + 5.8, k - 10.6], [x + 2.4, k - 11.4], [x + 1.6, k - 7.8]], f, true); zt2L(ctx, [[x, k - 8.6], [x + 0.4, k - 13.6]], lighter(f, 0.3), 1.2); }
+  }
+}
+// Arme und Hände am Schaft der Armbrust
+function zt2Haende(ctx, x, y, st) {
+  const C = ZT2_WACHE[st];
+  const metall = st >= 5 ? '#eec04a' : st >= 4 ? '#525a66' : st >= 3 ? '#aeb7c2' : '#7a5030';
+  for (const [q, hx, hy, ex, ey] of [[-1, x + 3.4, y - 11.4, x - 7, y - 10.4], [1, x + 9.6, y - 10, x + 8.4, y - 13.4]]) {
+    zt2Arm(ctx, [[x + q * 6.2, y - 15.6], [ex, ey], [hx, hy]], C.arm);
+    zt2L(ctx, [[ex + (hx - ex) * 0.25, ey + (hy - ey) * 0.25], [ex + (hx - ex) * 0.72, ey + (hy - ey) * 0.72]], metall, 3.2);
+    zt2O(ctx, hx, hy, 2.1, 2, C.hand, true);
+  }
+}
+// Kanzel rechts an der Krone: Kragstein, Platte, Geländer (vorn erst nach der Figur: vorne = true)
+function zt2Kanzel(ctx, y, S, metall, knauf, vorne) {
+  if (!vorne) {
+    zt2P(ctx, [[15, y + 16], [15, y + 5], [36, y + 5]], S.d, true);
+    zt2F(ctx, 16, y - 6, 21, 10, S.h);
+    zt2F(ctx, 17.4, y - 4.6, 18.2, 7.6, '#a37a4c');
+    for (let x = 21; x < 35; x += 4.4) zt2F(ctx, x, y - 4.6, 1, 7.6, '#7d5a36');
+    zt2L(ctx, [[36, y - 5], [36, y - 14]], ZT2_RAND, 3.2);
+    zt2L(ctx, [[36, y - 5], [36, y - 14]], metall, 1.6);
+    return;
+  }
+  zt2F(ctx, 16, y + 3, 21, 4.6, S.s);
+  zt2F(ctx, 16, y + 3, 21, 1.4, S.h);
+  ctx.strokeStyle = ZT2_RAND;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(16, y + 3, 21, 4.6);
+  for (const h of [-1, -5]) { zt2L(ctx, [[18, y + h + 2], [36, y + h + 2]], ZT2_RAND, 2.8); zt2L(ctx, [[18, y + h + 2], [36, y + h + 2]], metall, 1.4); }
+  for (const x of [18, 36]) { zt2L(ctx, [[x, y + 3], [x, y - 5]], ZT2_RAND, 3.6); zt2L(ctx, [[x, y + 3], [x, y - 5]], metall, 2); zt2O(ctx, x, y - 6, 1.9, 1.9, knauf, true); }
+}
+// Eismagierin am Frostturm: links die Hand zum Kristall, rechts der Eisstab
+const ZT2_MAGIE = [null, ['#7fa6c6', '#c9a368', '#dfe9f2'], ['#6a9ccb', '#dcb766', '#dfe9f2'], ['#4f8fd0', '#a9512c', '#e6eef6'], ['#3c74c4', '#33272c', '#e6eef6'], ['#2d5cb4', '#dfe8f4', '#f4e6b0']];
+function zt2Magierin(ctx, x, y, st, fr) {
+  const [robe, haar, saum] = ZT2_MAGIE[st];
+  const w = fr % 2 ? 0.8 : 0;
+  if (st >= 2) { zt2P(ctx, [[x - 5, y - 20], [x - 9, y - 1], [x + 9, y - 1], [x + 5, y - 20]], darker(robe, 0.24), true); zt2L(ctx, [[x - 8.8, y - 1.8], [x + 8.8, y - 1.8]], saum, 1.4); }
+  if (st >= 4) zt2P(ctx, [[x - 5.6, y - 27], [x - 6.6, y - 14], [x + 6.6, y - 14], [x + 5.6, y - 27]], haar, true);
+  // Robe mit Saum, Gürtel und Schärpe
+  zt2P(ctx, [[x - 7.4, y], [x - 3.6, y - 11.6], [x - 4.8, y - 19.4], [x + 4.8, y - 19.4], [x + 3.6, y - 11.6], [x + 7.4, y]], robe, true);
+  zt2P(ctx, [[x - 6, y - 1], [x - 2.8, y - 11], [x - 0.8, y - 11], [x - 2.4, y - 1]], lighter(robe, 0.18));
+  zt2F(ctx, x - 7.2, y - 2.2, 14.4, 2, saum);
+  zt2F(ctx, x - 4, y - 12.6, 8, 1.8, st >= 3 ? '#eef4fa' : '#8a6a4a');
+  if (st >= 3) { zt2F(ctx, x - 1.5, y - 11, 3, 8.4, '#eaf3fa'); zt2F(ctx, x - 0.6, y - 8, 1.2, 1.2, robe); zt2F(ctx, x - 0.6, y - 5.2, 1.2, 1.2, robe); }
+  // Stab und rechter Arm
+  zt2L(ctx, [[x + 9, y + 1], [x + 9.6, y - 28]], ZT2_RAND, 3.2);
+  zt2L(ctx, [[x + 9, y + 1], [x + 9.6, y - 28]], st >= 4 ? '#dfe8f2' : '#8fa2b6', 1.6);
+  zt2P(ctx, [[x + 9.6, y - 38], [x + 6.8, y - 32], [x + 9.6, y - 26.6], [x + 12.4, y - 32]], '#7fd4ff', true);
+  zt2P(ctx, [[x + 9.4, y - 36.4], [x + 7.8, y - 32], [x + 9.4, y - 29]], '#e6fbff');
+  zt2Arm(ctx, [[x + 4.6, y - 17], [x + 7.6, y - 13.6]], robe, 4);
+  zt2P(ctx, [[x + 5.6, y - 15.6], [x + 9.4, y - 16], [x + 9, y - 10.4], [x + 5.2, y - 11.6]], darker(robe, 0.12), true);
+  zt2O(ctx, x + 9.2, y - 13.4, 1.8, 1.8, '#f0cfb4', true);
+  // linker Arm zum Kristall
+  zt2Arm(ctx, [[x - 4.6, y - 17.4], [x - 8, y - 19], [x - 11, y - 23 - w]], robe, 3.6);
+  zt2P(ctx, [[x - 7.4, y - 20.6], [x - 11.4, y - 23.6 - w], [x - 11.6, y - 18.4 - w], [x - 8.4, y - 16.6]], darker(robe, 0.12), true);
+  zt2O(ctx, x - 11.8, y - 24 - w, 1.8, 1.8, '#f0cfb4', true);
+  // Pelzkragen, Kopf
+  for (let i = -2; i <= 2; i++) zt2O(ctx, x + i * 2.3, y - 19 + Math.abs(i) * 0.3, 1.9, 1.8, i % 2 ? '#e2ecf4' : '#ffffff', i === -2 || i === 2 ? '#8fa3b6' : null);
+  const k = y - 25;
+  if (st === 1) {
+    zt2O(ctx, x, k - 0.6, 6.4, 7, robe, true);
+    zt2Gesicht(ctx, x, k + 0.4, '#f3d2b8', haar, null);
+    for (let i = 0; i <= 8; i++) { const a = Math.PI + (i / 8) * Math.PI; zt2O(ctx, x + Math.cos(a) * 5, k + Math.sin(a) * 5.6, 1.4, 1.3, i % 2 ? '#dfeaf3' : '#ffffff'); }
+    return;
+  }
+  zt2O(ctx, x, k - 1.4, 5.8, 6.2, haar, true);
+  zt2Gesicht(ctx, x, k + 0.4, '#f3d2b8', haar, null);
+  zt2P(ctx, [[x - 4.8, k - 0.6], [x - 4.4, k - 4.8], [x, k - 6.2], [x + 4.4, k - 4.8], [x + 4.8, k - 0.6], [x + 2.4, k - 3], [x - 1, k - 3.4]], haar);
+  if (st < 4) zt2P(ctx, [[x + 4.6, k - 2], [x + 7, k + 2], [x + 6, k + 7], [x + 4.6, k + 2]], haar, true);
+  const n = st + 0;
+  for (let i = 0; i < n; i++) { const q = i - (n - 1) / 2; zt2P(ctx, [[x + q * 2.1 - 1, k - 5.2 + Math.abs(q) * 0.5], [x + q * 2.5, k - 9.6 - st * 0.5 + Math.abs(q) * 1.3], [x + q * 2.1 + 1, k - 5.2 + Math.abs(q) * 0.5]], '#9fe6ff', '#3f8fc0'); }
+  zt2L(ctx, [[x - 5, k - 4.4], [x, k - 5.6], [x + 5, k - 4.4]], st >= 5 ? '#f0cc66' : '#dfe8f0', 1.6);
+}
+// Feuerhüter am Feuerturm: Schürze, Vollbart, Schürhaken in der Glut
+function zt2Hueter(ctx, x, y, st, fr) {
+  const haut = ['', '#d79a70', '#c98a62', '#b87a54', '#cf9068', '#d99c74'][st];
+  const bart = ['', '#a8401c', '#c04a1a', '#8a2f14', '#d0581c', '#e0682a'][st];
+  const leder = ['', '#8a5a34', '#7d4f2e', '#6a4028', '#5a3422', '#6a2f20'][st];
+  const metall = st >= 5 ? '#f0c755' : st >= 3 ? '#77706c' : '#5a5048';
+  const w = [0, 1, 1.6, 0.6][fr & 3];
+  if (st >= 4) { const u = st >= 5 ? '#a32a18' : '#5a1e16'; zt2P(ctx, [[x - 5, y - 19], [x - 6, y - 2], [x + 10, y - 2], [x + 6, y - 19]], u, true); zt2L(ctx, [[x - 6, y - 2.8], [x + 9.8, y - 2.8]], metall, 1.4); }
+  for (const q of [-3, 3]) { zt2F(ctx, x + q - 2.4, y - 7, 4.8, 5, '#3a2a24'); zt2P(ctx, [[x + q - 3, y], [x + q - 2.6, y - 3.6], [x + q + 2.6, y - 3.6], [x + q + 2.8, y]], '#2a201c', true); }
+  zt2P(ctx, [[x - 6.4, y - 5], [x - 6.8, y - 17], [x - 4.4, y - 19.6], [x + 4.4, y - 19.6], [x + 6.8, y - 17], [x + 6.4, y - 5]], '#6b3a28', true);
+  zt2P(ctx, [[x - 4.4, y - 2.6], [x - 3.8, y - 16], [x + 3.8, y - 16], [x + 4.4, y - 2.6]], leder, true);
+  zt2P(ctx, [[x - 3.6, y - 3.6], [x - 3.2, y - 15.2], [x - 1.4, y - 15.2], [x - 1.6, y - 3.6]], lighter(leder, 0.16));
+  zt2F(ctx, x - 6.4, y - 10, 12.8, 2.2, '#2a1c16');
+  zt2F(ctx, x - 1.4, y - 10.2, 2.8, 2.6, metall);
+  // Haken in die Glut
+  zt2L(ctx, [[x + 1, y - 13], [x - 17 - w, y - 9.6]], ZT2_RAND, 3);
+  zt2L(ctx, [[x + 1, y - 13], [x - 17 - w, y - 9.6]], '#77747c', 1.5);
+  zt2F(ctx, x - 19.4 - w, y - 11.4, 3.6, 3, '#ffb347');
+  // Arme, Handschuhe, Schulterstücke
+  for (const [q, hx, hy, ex, ey] of [[-1, x - 7.6 - w * 0.6, y - 11.4, x - 8.6, y - 13.4], [1, x + 0.6 - w * 0.6, y - 12.8, x + 7.6, y - 11.6]]) {
+    zt2Arm(ctx, [[x + q * 6.4, y - 16.4], [ex, ey], [hx, hy]], haut, 3.8);
+    zt2F(ctx, ex - 1.8, ey - 0.8, 3.6, 1.8, metall);
+    zt2O(ctx, hx, hy, 2.4, 2.2, '#3a2c26', true);
+    if (st >= 3) { zt2O(ctx, x + q * 6.6, y - 17.2, 3.6, 3, metall, true); zt2L(ctx, [[x + q * 4, y - 15.2], [x + q * 9.4, y - 15.4]], st >= 5 ? '#fff0bc' : '#c8602a', 1.2); }
+  }
+  const k = y - 24.4;
+  zt2Gesicht(ctx, x, k, haut, darker(bart, 0.1), bart, st >= 3 ? 'zopf' : 'lang');
+  if (st <= 2) {
+    if (st === 2) zt2P(ctx, [[x - 5.2, k - 1.8], [x - 4.8, k - 5.4], [x, k - 7.6], [x + 4.8, k - 5.4], [x + 5.2, k - 1.8], [x + 8.4, k + 1.8], [x + 5.4, k + 0.6]], '#c8361e', true);
+    zt2F(ctx, x - 4.8, k - 4.4, 9.6, 1.6, '#3a2418');
+    for (const q of [-2, 2]) { zt2O(ctx, x + q, k - 3.8, 1.9, 1.8, '#8a6a3a', true); zt2O(ctx, x + q, k - 3.8, 1, 0.9, '#ffb44a'); }
+    return;
+  }
+  const h = st >= 5 ? '#f0c755' : '#6a6460';
+  if (st < 5) for (const q of [-1, 1]) zt2P(ctx, [[x + q * 4.4, k - 4.6], [x + q * 8.6, k - 5.6], [x + q * 9.8, k - 11], [x + q * 7.2, k - 7.6], [x + q * 4.4, k - 6.8]], '#e6d8b8', true);
+  zt2P(ctx, [[x - 5.6, k - 0.8], [x - 5.2, k - 5], [x - 2.4, k - 7.8], [x + 2.4, k - 7.8], [x + 5.2, k - 5], [x + 5.6, k - 0.8], [x + 5.8, k + 3], [x + 4, k + 2.6], [x + 3.8, k - 1.6], [x - 3.8, k - 1.6], [x - 4, k + 2.6], [x - 5.8, k + 3]], h, true);
+  if (st >= 5) for (let i = -2; i <= 2; i++) zt2P(ctx, [[x + i * 2.1 - 1.2, k - 3], [x + i * 2.5, k - 9.6 + Math.abs(i) * 1.4 - (fr + i & 1)], [x + i * 2.1 + 1.2, k - 3]], i % 2 ? '#ff7a2a' : '#ffc24a', '#9c3a10');
+  zt2F(ctx, x - 5.4, k - 3, 10.8, 1.5, st >= 5 ? '#fff0bc' : '#c8602a');
 }
 // Armbrust auf der Brüstung: Bogen quer, Schaft und Bolzen
 function zt2Armbrust(ctx, x, y, st) {
@@ -1132,24 +1319,26 @@ function zt2Holzturm(ctx, R, fr) {
   ctx.strokeStyle = ZT2_RAND;
   ctx.lineWidth = 1.2;
   ctx.strokeRect(-19, y - 13, 38, 16);
-  for (const x of [-16, 16]) zt2L(ctx, [[x, y - 12], [x, y - 42]], '#6f5132', 3);
-  zt2Wache(ctx, -4, y - 3, 1);
-  zt2Armbrust(ctx, 3, y - 4, 1);
+  // Schutzdach aus Stroh über der hinteren Hälfte (seit 16.60 wie in 3D), auf zwei Stützen mit Streben
+  const d = y - 45;
+  for (const x of [-16, 16]) { zt2L(ctx, [[x, y - 9], [x, d]], ZT2_RAND, 5); zt2L(ctx, [[x, y - 9], [x, d]], '#8f6a45', 3); zt2L(ctx, [[x, d + 9], [x * 0.5, d]], '#6f5132', 2); }
+  zt2L(ctx, [[-17, d - 8], [-17, d - 24]], ZT2_RAND, 3.4);
+  zt2L(ctx, [[-17, d - 8], [-17, d - 24]], '#6b4a2e', 1.8);
+  zt2O(ctx, -17, d - 25, 1.9, 1.9, ZT_GOLD, true);
+  zt2Fahne(ctx, -16, d - 24, 16, 9, '#c8452f', '#f1d48a', fr);
+  zt2P(ctx, [[-24, d + 1], [-21, d - 12], [21, d - 12], [24, d + 1]], '#d8b765', true);
+  zt2P(ctx, [[-21, d - 12], [21, d - 12], [21.6, d - 9], [-21.6, d - 9]], '#efd58c');
+  for (const [q, w] of [[0, 23.6], [6, 22]]) for (let x = -w + 2; x < w; x += 3.9) zt2P(ctx, [[x - 1.8, d - q - 1], [x + 1.8, d - q - 1], [x, d - q + 4]], (x * 7 | 0) % 2 ? '#a98740' : '#c9a655');
+  zt2Wache(ctx, -4, y - 4, 1);
+  zt2Armbrust(ctx, 3, y - 5, 1);
+  zt2Haende(ctx, -4, y - 4, 1);
   // Brüstung
   zt2F(ctx, -19, y - 1, 38, 11, '#8f6a45');
   for (let x = -19; x < 19; x += 5.4) zt2F(ctx, x, y - 1, 1.2, 11, '#5a3d26');
   zt2F(ctx, -20, y - 3, 40, 3.4, '#b48a5c');
   zt2F(ctx, -19, y + 8.4, 38, 2.4, '#5a3d26');
   ctx.strokeRect(-19, y - 3, 38, 13);
-  for (const x of [-18, 18]) { zt2L(ctx, [[x, y + 2], [x, y - 38]], ZT2_RAND, 5); zt2L(ctx, [[x, y + 2], [x, y - 38]], '#8f6a45', 3); }
-  // Strohdach mit drei Lagen
-  const d = y - 36;
-  zt2P(ctx, [[-24, d], [-3, d - 30], [3, d - 30], [24, d]], '#d8b765', true);
-  zt2P(ctx, [[2, d], [0, d - 30], [3, d - 30], [24, d]], '#bd9a4e');
-  for (const [q, w] of [[0, 24], [10, 16.6], [20, 9.4]]) for (let x = -w + 2; x < w - 1; x += 4.4) zt2P(ctx, [[x - 2, d - q - 2], [x + 2, d - q - 2], [x, d - q + 3]], x > 0 ? '#a98740' : '#c9a655');
-  zt2F(ctx, -4, d - 32, 8, 4, '#a98740');
-  zt2L(ctx, [[0, d - 31], [0, d - 47]], '#6b4a2e', 2);
-  zt2Fahne(ctx, 1, d - 47, 15, 9, '#c8452f', '#f1d48a', fr);
+  for (const x of [-18, 18]) { zt2L(ctx, [[x, y + 2], [x, y - 8]], ZT2_RAND, 5); zt2L(ctx, [[x, y + 2], [x, y - 8]], '#8f6a45', 3); zt2O(ctx, x, y - 9, 2.4, 2.4, '#d0a876', true); }
   if (R.dmg) { zt2Splitter(ctx, -9, 6, 0.4); zt2Splitter(ctx, 8, 7, -0.3); zt2P(ctx, [[-16, d - 3], [-8, d - 13], [-4, d - 4]], '#3a2a1e'); }
   return undefined;
 }
@@ -1188,11 +1377,12 @@ function zt2Pfeilturm(ctx, R, fr) {
   if (st === 3) zt2Erker(ctx, 19, y - 8, S, dach, kn);
   const mast = (x, yy, h, c, k, tuch, saum, l) => { zt2L(ctx, [[x, yy], [x, yy - h]], ZT2_RAND, 3.4); zt2L(ctx, [[x, yy], [x, yy - h]], c, 1.8); zt2O(ctx, x, yy - h - 1, 2, 2, k, true); zt2Fahne(ctx, x + 1, yy - h + 1, l, 10, tuch, saum, fr); };
   zt2Krone(ctx, y, K, 17, S, st, rund, false, kappe);
-  if (st === 2) mast(-4, y - 13, 36, '#6b4a2e', ZT_GOLD, '#c8452f', '#f1d48a', 17);
-  else if (st === 3) mast(-17, y - 14, 38, '#6b4a2e', ZT_GOLD, '#c8452f', '#f1d48a', 20);
-  else if (st === 4) mast(0, y - 14, 44, '#3a3f47', '#c9ced6', '#8a2730', '#c9ced6', 23);
-  zt2Wache(ctx, -5, y - 1, st);
-  zt2Armbrust(ctx, 3, y - 3, st);
+  if (st === 2) mast(-15, y - 10, 46, '#6b4a2e', ZT_GOLD, '#c8452f', '#f1d48a', 17);
+  else if (st === 3) mast(-17, y - 14, 48, '#6b4a2e', ZT_GOLD, '#c8452f', '#f1d48a', 20);
+  else if (st === 4) mast(-13, y - 14, 58, '#3a3f47', '#c9ced6', '#8a2730', '#c9ced6', 23);
+  zt2Wache(ctx, -5, y - 3, st);
+  zt2Armbrust(ctx, 3, y - 5, st);
+  zt2Haende(ctx, -5, y - 3, st);
   zt2Krone(ctx, y, K, 17, S, st, rund, true, kappe);
   if (st === 5) {
     for (const s of [-1, 1]) {
@@ -1219,6 +1409,7 @@ function zt2Frostturm(ctx, R, fr) {
   if (st >= 4) zt2Banner(ctx, y + 18, 1, '#2f6fb0', '#dfe9f2');
   else zt2Scharte(ctx, 0, y + 25, S, '#7fe0ff');
   for (const [x, h, r] of [[-15, 9 + st, -0.3], [15, 11 + st, 0.3], [-11, 6 + st, 0.1], [11, 6 + st, -0.1]]) { ctx.save(); ctx.translate(x, 5); ctx.rotate(r); zt2Kristall(ctx, 0, 0, 2.6, h, '#4aa8e0', '#d8f6ff'); ctx.restore(); }
+  zt2Kanzel(ctx, y, S, '#a9bccf', st >= 5 ? ZT_GOLD : '#bfeaff', false);
   zt2Krone(ctx, y, 19, 16, S, st, true, false, '#f2f9ff');
   // Klauen und schwebender Kristall
   const kl = 24 + st * 3;
@@ -1236,6 +1427,8 @@ function zt2Frostturm(ctx, R, fr) {
     zt2P(ctx, [[Math.cos(a) * 14, yk - kl * 0.45 + Math.sin(a) * 4 - 4], [Math.cos(a) * 14 + 1.8, yk - kl * 0.45 + Math.sin(a) * 4], [Math.cos(a) * 14, yk - kl * 0.45 + Math.sin(a) * 4 + 4], [Math.cos(a) * 14 - 1.8, yk - kl * 0.45 + Math.sin(a) * 4]], '#d8f6ff', '#2a78b8');
   }
   zt2Krone(ctx, y, 19, 16, S, st, true, true, '#f2f9ff');
+  zt2Magierin(ctx, 26, y - 0.5, st, fr);
+  zt2Kanzel(ctx, y, S, '#a9bccf', st >= 5 ? ZT_GOLD : '#bfeaff', true);
   // Eiszapfen am Kranz
   for (const x of [-15, -9, -3, 4, 10, 15]) zt2P(ctx, [[x - 1.7, y + 6 + (Math.abs(x) < 12 ? 2 : 0)], [x + 1.7, y + 6 + (Math.abs(x) < 12 ? 2 : 0)], [x, y + 14 + ((x * 3) & 3)]], '#d8f6ff', '#5f9fc4');
   if (R.dmg) zt2TurmSchaden(ctx, S, H);
@@ -1253,6 +1446,7 @@ function zt2Feuerturm(ctx, R, fr) {
   zt2Tuer(ctx, 4, S);
   if (st >= 4) zt2Banner(ctx, y + 18, 2, '#a5261d', ZT_GOLD);
   else zt2Scharte(ctx, 0, y + 24, S, '#ffb347');
+  zt2Kanzel(ctx, y, S, st >= 5 ? ZT_GOLD : '#6a6460', st >= 5 ? '#fff0c0' : '#ff9a3a', false);
   zt2Krone(ctx, y, 20, 16, S, st, false, false);
   // Feuerschale mit Flammen
   const r = 8 + st * 0.9;
@@ -1268,10 +1462,12 @@ function zt2Feuerturm(ctx, R, fr) {
   zt2Krone(ctx, y, 20, 16, S, st, false, true);
   // Hörner an den Ecken
   for (const s of [-1, 1]) {
-    zt2P(ctx, [[s * 17, y + 3], [s * 24, y - 1], [s * 26, y - 12], [s * 20, y - 21], [s * 21.4, y - 11], [s * 17, y - 5]], '#4a3c35', true);
+    if (s < 0) zt2P(ctx, [[s * 17, y + 3], [s * 24, y - 1], [s * 26, y - 12], [s * 20, y - 21], [s * 21.4, y - 11], [s * 17, y - 5]], '#4a3c35', true);
     zt2P(ctx, [[s * 13, y - 13], [s * 19, y - 17], [s * 20, y - 25], [s * 15, y - 32], [s * 16, y - 24], [s * 12, y - 18]], '#3f332d', true);
   }
   if (st >= 3) zt2F(ctx, -20, y + 2, 40, 1.6, st >= 5 ? ZT_GOLD : '#8a5a2c');
+  zt2Hueter(ctx, 27, y - 0.5, st, fr);
+  zt2Kanzel(ctx, y, S, st >= 5 ? ZT_GOLD : '#6a6460', st >= 5 ? '#fff0c0' : '#ff9a3a', true);
   if (R.dmg) zt2TurmSchaden(ctx, S, H);
   return undefined;
 }
@@ -1395,7 +1591,7 @@ if (typeof PROP_ART !== 'undefined') {
   if (typeof PROP_BOUNDS !== 'undefined') {
     PROP_BOUNDS.zhmauer = { x: -16, y: -86, w: 32, h: 98 };
     PROP_BOUNDS.zhtor = { x: -18, y: -88, w: 36, h: 100 };
-    PROP_BOUNDS.zhturm = { x: -36, y: -158, w: 76, h: 172 };
+    PROP_BOUNDS.zhturm = { x: -36, y: -164, w: 78, h: 178 };
     PROP_BOUNDS.zhausgang = { x: -56, y: -108, w: 112, h: 114 };
     PROP_BOUNDS.zhausgangb = { x: -52, y: -2, w: 104, h: 66 };
   }

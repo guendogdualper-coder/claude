@@ -607,12 +607,15 @@ function zuRoof(roof) {
   if (r[0] === 't') return { tor: true, st, quer: r[2] !== 'v', gross: r[3] === '3', kap, dmg, mask: 0 };
   return { tor: false, st, mask: parseInt(r.slice(3), 10) || 0, pf: r.includes('p'), kap, dmg };
 }
-// Schaden am Dach des Zuhauses (seit 16.52, nur 3D): Stufe 1 ein Loch, 2 zwei Löcher und vernagelte Fenster, 3 (zerstört)
+// Schaden am Dach des Zuhauses in 3D (seit 16.52; 2D seit 16.60: zfLoecher2, zuhause-baustoff.js): Stufe 1 ein Loch, 2 zwei Löcher und vernagelte Fenster, 3 (zerstört)
 // fünf Löcher mit Ruß, mehr Bretter vor den Fenstern, Ruß über der Tür. Gebaut wie house3Open (drei-welt.js) mit dem
 // Satteldach 'giebel' (First längs z); es kommt mit ins Dach-Mesh (S), das beim Betreten ausgeblendet wird.
 const ZU_DACHLOCH = [[-1.3, 1.9, 1, 1], [0.8, 2.2, -1, 1.15], [1.9, 2.9, -1, 0.9], [-0.5, 1.1, -1, 1.3], [2.3, 2.6, 1, 0.85]];
 // ab Mainbase 7 sitzt in der Mitte ein Obergeschoss: Löcher vorn davor und zwischen den Gauben (Anteile von Tiefe und Breite)
 const ZU_DACHLOCH_GROSS = [[0.37, 0.17, -1, 1.25], [0.02, 0.36, -1, 1.3], [0.4, 0.07, 1, 1.1], [-0.05, 0.37, 1, 1.35], [0.33, 0.27, 1, 1]];
+// seit 16.60: Stufe 4 hat eine Gaube je Seite in der Mitte, 5 und 6 je zwei – die Löcher sitzen daneben
+const ZU_DACHLOCH_4 = [[0.31, 0.24, -1, 1.1], [0.3, 0.2, 1, 1.15], [-0.3, 0.27, 1, 1], [-0.28, 0.2, -1, 1.2], [0.36, 0.08, 1, 0.85]];
+const ZU_DACHLOCH_5 = [[0.03, 0.27, -1, 1.15], [0.41, 0.2, 1, 1.05], [0.4, 0.15, -1, 1], [0.02, 0.31, 1, 1.1], [-0.12, 0.1, -1, 1.1]];
 function zuDachSchaden3(S, h, hs) {
   const Lk = h.look || {};
   if (!hs) return;
@@ -631,9 +634,9 @@ function zuDachSchaden3(S, h, hs) {
   // die Löcher sind für ein Haus mit 8 × 6 Kacheln gesetzt; auf kleineren Dächern rücken sie zusammen (seit 16.59)
   const fu = Math.min(1, (W - 0.7) / 7.3);
   const fx = Math.min(1, (D - 0.5) / 5.5);
-  const gross = Lk.stufe >= 7;
+  const gross = Lk.stufe >= 7 ? ZU_DACHLOCH_GROSS : Lk.stufe >= 5 ? ZU_DACHLOCH_5 : Lk.stufe === 4 ? ZU_DACHLOCH_4 : null;
   // Löcher nur im Giebeldach (First längs z); vernagelte Fenster und Ruß bekommt jedes Haus
-  if (Lk.roof === 'giebel') (gross ? ZU_DACHLOCH_GROSS : ZU_DACHLOCH).slice(0, n).forEach(([x0, u0, sz, g0], k) => {
+  if (Lk.roof === 'giebel') (gross || ZU_DACHLOCH).slice(0, n).forEach(([x0, u0, sz, g0], k) => {
     const [x, u, g] = gross ? [x0 * D, u0 * W, g0] : [x0 * fx, u0 * fu, g0 * Math.max(0.55, Math.min(fu, fx))];
     const r = [sz * a, (k % 2 ? 0.22 : -0.18), 0];
     // zerstört: Brandflecken (drei verdrehte Flecken, kein Rahmen)

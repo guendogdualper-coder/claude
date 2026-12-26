@@ -15,8 +15,10 @@ Teil 12 lässt Mauern bis an den Rand des Landes zu und macht die Tore so groß,
 Teil 13 macht aus dem Haus eine Mainbase mit zehn Stufen, die als kleine Hütte anfängt. Alles lässt sich antippen und
 verbessern, der Ausbau braucht Zeit und nur Gold; dazu kommen Goldmine und Wasserblock. **Was in Teil 7 bis 11 über
 Hausgröße nach Feldern, Freischalten nach Wohnstufe oder abgewehrten Überfällen und sofort fertige Ausbauten steht, gilt seit 16.59 nicht mehr.**
+Teil 14 gibt der Mainbase mit jeder Stufe einen besseren Baustoff (von Holz und Stroh bis Seelenstein), lässt Wände und Dach
+in 15 Farben streichen und stellt richtige Figuren auf die Türme.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -407,7 +409,7 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 
   | Gruppe | Inhalt |
   |---|---|
-  | Haus | vier Wände, fünf Dächer, sechs Farben, Tür nach links oder rechts; die Größe kommt seit 16.59 von der Stufe der Mainbase (Teil 13) |
+  | Haus | fünf Dächer, 15 Farben für das Dach und 15 für die Wände (seit 16.60, Teil 14), Tür links, in der Mitte oder rechts; die Größe kommt seit 16.59 von der Stufe der Mainbase (Teil 13), der Baustoff seit 16.60 auch |
   | Möbel | 27 Stücke; frei im Haus auf halbe Felder genau, Wandstücke an der Rückwand |
   | Boden | Erdweg, Kopfsteinpflaster, Steinplatten, Sand, Blumenwiese, Wasser (wird Teich, darin beißen die Hausteich-Fische), Holzsteg |
   | Garten | bis zu 20 Beete (6 umsonst), Kochstelle, Laub-, Nadel- und Kirschbäume, Büsche, Felsen, Regentonne, Vogelscheuche, Bienenstock, Heuballen |
@@ -461,20 +463,20 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 
 - **Mainbase:** Das Haus fängt als kleine Hütte an (4 × 4 Felder, vorher 8 × 6) und wird mit jeder Stufe größer, höher und
   schöner: Schornstein, Blumenkästen, Gauben, Vordach, Ecktürme, Obergeschoss, Dachreiter mit Fahne, zuletzt goldene Firste und
-  ein Wappen mit Seelenstein. Wände, Dach, Farbe und Tür wählt man weiter frei.
+  ein Wappen mit Seelenstein. Dach, Farben und Tür wählt man weiter frei. Name und Baustoff je Stufe: seit 16.60 (Teil 14).
 
   | Stufe | Name | Felder | Gold | Bauzeit | Türme | Goldmine bis | Bauarbeiter |
   |---|---|---|---|---|---|---|---|
-  | 1 | Hütte | 4 × 4 | umsonst | 10 Sek. | 2 | 2 | 2 |
-  | 2 | Holzhaus | 6 × 4 | 500 | 20 Sek. | 3 | 4 | 2 |
-  | 3 | Wohnhaus | 6 × 5 | 1.500 | 1 Min. | 4 | 6 | 3 |
-  | 4 | Großes Haus | 8 × 6 | 4.000 | 5 Min. | 5 | 8 | 3 |
-  | 5 | Landhaus | 8 × 7 | 12.000 | 15 Min. | 6 | 10 | 3 |
-  | 6 | Gutshaus | 10 × 7 | 30.000 | 45 Min. | 7 | 12 | 4 |
-  | 7 | Herrenhaus | 10 × 8 | 70.000 | 2 Std. | 8 | 14 | 4 |
-  | 8 | Residenz | 12 × 8 | 140.000 | 4 Std. | 9 | 16 | 4 |
-  | 9 | Palais | 12 × 9 | 260.000 | 8 Std. | 10 | 18 | 5 |
-  | 10 | Palast | 14 × 10 | 500.000 | 12 Std. | 10 | 20 | 5 |
+  | 1 | Holzhütte | 4 × 4 | umsonst | 10 Sek. | 2 | 2 | 2 |
+  | 2 | Bretterhaus | 6 × 4 | 500 | 20 Sek. | 3 | 4 | 2 |
+  | 3 | Fachwerkhaus | 6 × 5 | 1.500 | 1 Min. | 4 | 6 | 3 |
+  | 4 | Steinhaus | 8 × 6 | 4.000 | 5 Min. | 5 | 8 | 3 |
+  | 5 | Backsteinhaus | 8 × 7 | 12.000 | 15 Min. | 6 | 10 | 3 |
+  | 6 | Eisenfeste | 10 × 7 | 30.000 | 45 Min. | 7 | 12 | 4 |
+  | 7 | Stahlburg | 10 × 8 | 70.000 | 2 Std. | 8 | 14 | 4 |
+  | 8 | Marmorschloss | 12 × 8 | 140.000 | 4 Std. | 9 | 16 | 4 |
+  | 9 | Goldpalast | 12 × 9 | 260.000 | 8 Std. | 10 | 18 | 5 |
+  | 10 | Seelenpalast | 14 × 10 | 500.000 | 12 Std. | 10 | 20 | 5 |
 
 - **Alles antippen:** Ein Tipp auf Mainbase, Turm, Mauer, Tor, Goldmine, Wasserblock oder Beet öffnet unten eine Karte: was das Stück
   jetzt kann, was die nächste Stufe bringt, was sie kostet und wie lange sie dauert. „Verbessern“ legt los, „Umstellen“ öffnet
@@ -498,6 +500,38 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Bestehende Zuhause** behalten ihr Haus, ihre Mauern und Türme. Die Stufe der Mainbase ergibt sich aus der Größe des Hauses (6 × 5 → 3,
   8 × 6 → 4, höchstens 6). Wer mit der kleinen Hütte anfangen will, reißt das Haus ab und setzt es neu.
 - **Anleitung** beim ersten Betreten: Mainbase, Goldmine, Weg, Beet, Wasserblock, Bett.
+
+## Teil 14 (16.60): Baustoff je Stufe, Farben für das Haus, Besatzung auf den Türmen
+
+- **Baustoff:** Mit jeder Stufe wird die Mainbase nicht nur größer, sie wird aus etwas Besserem gebaut. Wände, Sockel, Ecken, Fenster, Säulen,
+  Türme, Dach, Schornstein und der Boden im Haus gehören dazu:
+
+  | Stufe | Name | Wände | Dach |
+  |---|---|---|---|
+  | 1 | Holzhütte | Rundholz | Stroh |
+  | 2 | Bretterhaus | Bretter mit hellem Rahmen | Schindeln |
+  | 3 | Fachwerkhaus | Fachwerk mit Putz | Tonziegel |
+  | 4 | Steinhaus | Bruchstein mit hellen Ecken | Schiefer |
+  | 5 | Backsteinhaus | Backstein | Kupfer |
+  | 6 | Eisenfeste | Eisenplatten mit Nieten | Eisenblech |
+  | 7 | Stahlburg | Stahlplatten | Stahlblech |
+  | 8 | Marmorschloss | Marmor mit goldenen Kanten | königsblaue Ziegel |
+  | 9 | Goldpalast | Gold und heller Marmor | Goldblech |
+  | 10 | Seelenpalast | Seelenstein mit Kristallen | Seelenstein |
+
+  Die Karte zum Verbessern zeigt den Baustoff der nächsten Stufe. Wem ein früherer besser gefällt, der wählt ihn unter „Farben“ → „Baustoff“; die Größe
+  bleibt.
+- **Farben:** Mainbase antippen → „Farben“: Wände und Dach je in 15 Farben oder „Natur“ (die Farbe des Baustoffs). Umsonst, sofort und jederzeit zu ändern.
+  Das Muster des Baustoffs bleibt sichtbar. Dasselbe steht im Baumenü unter Mainbase, dort auch rückgängig. Besucher und beide Karten zeigen die Farben.
+- **Besatzung der Türme:** Statt einer einfachen Wache steht auf jedem Turm eine richtige Figur mit Gesicht, Händen und eigener Ausrüstung.
+  - *Pfeilturm:* Späher (Steppwams, Lederkappe), Armbrustschütze (Kettenhemd, Eisenhut), Burgwache (Harnisch, Federbusch), Festungswache (dunkler Stahl,
+    Umhang), Königsgarde (Gold und Blau, Flügelhelm). Kurbelt die Armbrust auf, legt an, zielt und fängt den Rückstoß ab.
+  - *Frostturm:* eine Eismagierin auf einer Kanzel neben dem Kristall; sie hält ihn in der Schwebe und stößt beim Schuss den Stab zum Ziel.
+  - *Feuerturm:* ein Feuerhüter mit Lederschürze und Schürhaken; er stochert in der Glut und schleudert sie zum Ziel.
+  - Das Strohdach des ersten Pfeilturms liegt nur noch über der hinteren Hälfte, damit man den Späher sieht.
+- **Bestehende Zuhause** bekommen den Baustoff ihrer Stufe. Die Dachfarbe bleibt (nur das frühere „Ziegelrot“, die Vorgabe, wird zu „Natur“).
+- **2D-Ansicht:** Häuser zum Hineingehen passen jetzt zur Vorderwand (vorher war das Zimmer schmaler und ragte unten heraus), und eine beschädigte Mainbase
+  zeigt Löcher im Dach und vernagelte Fenster wie in 3D.
 
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
@@ -889,7 +923,33 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Lager, offline fertig, Uhr zurück, Bauarbeiter belegt, Platz schaffen, Abreißen und Rückgängig, Pflanzen einzeln und überall, Wasserblock mit sechs Beeten
   (genau fünf nass), alte und kaputte Spielstände, Besuch, Überfall, Anleitung.
 
-## Die dreizehn Teile
+### Technik Teil 14
+
+- **Baustoffe und Farben** stehen in `js/zuhause-baustoff.js` (Vorsilbe `zf`), geladen vor `js/zuhause-grund.js`: `ZF_STOFF` (zehn Baustoffe mit allen Farben),
+  `ZF_WAND` und `ZF_DACH` (je 16 Einträge, Stelle 0 = „Natur“).
+- **Spielstand:** `hs` = [x, y, b, t, Baustoff, Dachform, Dachfarbe, Tür, Wandfarbe] – neun Einträge. Baustoff 0 heißt: immer der neueste der Stufe;
+  ein höherer als die Stufe wird beim Zeichnen begrenzt (`zfStoffNr`). `zgHausPruefen` stellt Stände mit acht Einträgen um (dort war Stelle 4 die Wandart). Ist ein
+  Ausbau fertig, bleiben die Stellen ab 4, wie sie gerade sind – Streichen während des Baus geht nicht verloren.
+- **Farbe über dem Muster:** `deck` je Baustoff sagt, wie stark eine gewählte Wandfarbe ihn überdeckt (`zfFarben`). In 3D kommt das Muster aus dem Shader der
+  Bauten (`BAU3_FRAG` in `js/drei-welt.js`, neu: Ziegel, Marmor, Blech, Rostblech und runde Fassungen davon für Säulen und Ecktürme), in 2D malen es `zfMuster2`
+  (Wände) und `zfDach2` (Dach).
+- **Haken:** `house3Open`, `haus3C`, `haus3Wand` und `haus3Dach` (`js/drei-welt.js`), `haus2C` (`js/umgebung.js`), `zwHaus3`/`zwHaus2` (`js/zuhause-werk.js`). Schmuck je Baustoff:
+  `ZF_ZIER3`, `ZF_ECKEN3`, `ZF_FENSTER3` und `zfDachZier3`, in 2D `ZF_ZIER2`, `ZF_FENSTER2` und `zfHausDach2`. `zfSig` gehört in jeden Schlüssel eines gemerkten
+  Bildes, sonst zeigt es die alte Farbe.
+- **Schaden:** 3D-Löcher neben den Gauben (`ZU_DACHLOCH_4`, `ZU_DACHLOCH_5` in `js/zuhause-ueberfall.js`), in 2D `zfLoecher2` und `zfBretter2` (`ZF_BRETT` trägt die Stufe
+  des Schadens in `houseWindow2`).
+- **Zimmer in der geneigten 2D-Ansicht:** `tiltRaum` (`js/pixel2d.js`) verzieht den Boden Zeile für Zeile und stellt Seitenwände, Rückwand und Vorderseite einzeln auf.
+  Vorher hatte das ganze Zimmer den Maßstab seiner hinteren Kante und passte nicht zur Vorderwand. Gilt für alle Häuser zum Hineingehen.
+- **Besatzung:** `js/zuhause-turmwache.js` (Vorsilbe `tw`) baut die Figuren mit `humanoid3`. `twModell3` hält ein Modell je Art und Stufe, `twFigur3` je Turm ein
+  eigenes Skelett, `twHaltung3` stellt es je Bild (Stand, Kurbeln, Zielen, Schuss). Frost- und Feuerturm haben dafür an der Ostseite eine Kanzel
+  (`ZT_KANZEL`, `ztKanzel` in `js/zuhause-tuerme.js`). 2D: `zt2Wache`, `zt2Magierin` und `zt2Hueter`. Bilder im Baumenü: `ztStill3` und `twStehend3`.
+- **Last** (zehn Türme der Stufe 5, Mainbase 10, ganze Base im Bild): 352.000 statt 248.000 Dreiecke bei Mittel, 186.000 statt 134.000 bei Niedrig, zwei bis fünf Zeichenaufrufe
+  mehr, gleiche Zeit je Bild bei Niedrig.
+- **Prüfung im Spiel** (3D und 2D, Handy und PC): alle zehn Stufen in allen Dachformen, natürlich und gestrichen, Tag und Nacht, hohe und niedrige Grafik; Zimmer,
+  Gerüst, drei Stufen Schaden; Streichen über Karte und Baumenü, Rückgängig, Speichern; Stände mit vier, acht und neun Einträgen, kaputte Werte, Besuchspaket; Überfall
+  (39 Plünderer, 3D und 2D); kleine und große Karte samt neuem Foto nach dem Streichen; Haus in der Stadt von innen.
+
+## Die vierzehn Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -906,3 +966,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 11 | Leeres, größeres Land im Wald: alles selbst bauen, versetzen und abreißen, gerade Linien, Land für Gold, Karte wie in echt | 16.57 |
 | 12 | Mauern bis ans letzte Feld, Torhäuser mit zwei Flügeln, Hoftor mit Lichtschleier als Ausgang, Unterholz ringsum; am Handy so weit herauszoomen, dass das ganze Land im Bild ist (16.58.1) | 16.58 |
 | 13 | Mainbase mit zehn Stufen von der Hütte bis zum Palast, alles antippen und verbessern, Bauzeiten, nur Gold, Goldmine mit 20 Stufen, Samen direkt am Beet wählen, neue Pflanzkästen, Wasserblock für fünf Beete | 16.59 |
+| 14 | Baustoff je Stufe von Holz bis Seelenstein (Wände, Dach, Zimmer, Ecktürme), Wände und Dach in 15 Farben streichen, Schützen, Eismagierinnen und Feuerhüter auf den Türmen | 16.60 |

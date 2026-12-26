@@ -46,6 +46,18 @@ const BAU3_HOLZ = 0.91;
 const BAU3_BALKEN = 0.94;
 const BAU3_BRETTER = 0.97;
 const BAU3_STROH = 1.0;
+// seit 16.60 (Baustoffe der Mainbase, zuhause-baustoff.js), Werte 0,06 … 0,30:
+//   ZIEGEL Backstein mit hellen Fugen · MARMOR große Platten mit Adern · BLECH Dach aus Blechbahnen mit Stehfalz ·
+//   ROSTBLECH dasselbe mit Rostfahnen · RUNDEISEN … RUNDMARMOR dieselben Muster rings um runde Türme
+const BAU3_ZIEGEL = 0.06;
+const BAU3_MARMOR = 0.09;
+const BAU3_BLECH = 0.12;
+const BAU3_ROSTBLECH = 0.15;
+const BAU3_RUNDEISEN = 0.18;
+const BAU3_RUNDSTAHL = 0.21;
+const BAU3_RUNDSEELE = 0.24;
+const BAU3_RUNDZIEGEL = 0.27;
+const BAU3_RUNDMARMOR = 0.3;
 const bauArt3 = (art, o) => Object.assign({ mat: 'bau', shine: art }, o);
 const bauRoof3 = (o) => Object.assign({ mat: 'bau', shine: BAU3_ROOF }, o);
 const bauStone3 = (o) => Object.assign({ mat: 'bau', shine: BAU3_STONE }, o);
@@ -123,13 +135,19 @@ const BAU3_FRAG = `
 			float up = smoothstep(0.55, 0.9, bn.y);
 			float mo = up * smoothstep(0.5, 0.8, bauN3(vBauW.xz * 2.6 + 1.7)) * 0.6;
 			diffuseColor.rgb *= k * mix(vec3(1.0), vec3(0.66, 0.74, 0.52), mo);
-		} else if (vBauT > 0.685) {
+		} else if (vBauT > 0.685 || (vBauT > 0.045 && vBauT < 0.345)) {
 			// seit 16.54: Mauerwerk, Metall, Holz, Stroh (BAU3_QUADER … BAU3_STROH)
-			float bt = 1.0 + 0.1 * floor((vBauT - 0.685) / 0.03); // 1.0 QUADER, 1.1 RUND … 2.0 STROH
+			// seit 16.60 dazu bu 0 ZIEGEL, 1 MARMOR, 2 BLECH, 3 ROSTBLECH, 4 … 8 rund: EISEN, STAHL, SEELE, ZIEGEL, MARMOR
+			float bu = vBauT < 0.5 ? floor((vBauT - 0.045) / 0.03) : -1.0;
+			float bt = bu < -0.5 ? 1.0 + 0.1 * floor((vBauT - 0.685) / 0.03) : bu > 3.5 && bu < 4.5 ? 1.5 : bu > 4.5 && bu < 5.5 ? 1.6 : bu > 5.5 && bu < 6.5 ? 1.2 : 1.0; // 1.0 QUADER, 1.1 RUND … 2.0 STROH
+			bool zie = (bu > -0.5 && bu < 0.5) || (bu > 6.5 && bu < 7.5);
+			bool mar = (bu > 0.5 && bu < 1.5) || bu > 7.5;
+			bool ble = bu > 1.5 && bu < 3.5;
 			bool ob = bn.y > 0.72;
 			vec2 p = ob ? vBauW.xz : vec2(abs(bn.x) > abs(bn.z) ? vBauW.z : vBauW.x, vBauW.y);
 			bool rund = (bt > 1.05 && bt < 1.15) || (bt > 1.35 && bt < 1.45);
 			if (rund && !ob) p.x = atan(bn.x, bn.z) * 0.487;
+			else if (bu > 3.5 && !ob) p.x = atan(bn.x, bn.z) * (mar ? 0.592 : bt > 1.15 && bt < 1.25 ? 0.5953 : 0.6366);
 #if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
 			vec2 fw = max(fwidth(p), vec2(1e-5));
 #else
@@ -139,20 +157,55 @@ const BAU3_FRAG = `
 			float n2 = bauN3(p * 2.1 + 8.7);
 			float k = 1.0;
 			vec3 tc = vec3(1.0);
-			if (bt < 1.45) {
-				vec2 g = ob ? vec2(0.34) : vec2(0.34, 0.2);
+			if (ble) {
+				// Blechbahnen den Hang hinab, dazwischen aufgestellte Falze, je Bahn ein Stoß, breiter Glanz
+				vec2 hz = abs(bn.x) > abs(bn.z) ? vec2(sign(bn.x), 0.0) : vec2(0.0, sign(bn.z));
+				float u = dot(vBauW.xz, vec2(-hz.y, hz.x)) / 0.3;
+				float v = -dot(vBauW.xz, hz) - vBauW.y * step(bn.y, 0.3);
+				float fu = fract(u);
+				float fm = max(fw.x, fw.y) / 0.3;
+				float aa = 1.0 - smoothstep(0.25, 0.7, fm);
+				float h = bauH3(vec2(floor(u), 2.3));
+				float fs = fract(v / 0.95 + h);
+				float na = 1.0 - smoothstep(0.05, 0.05 + max(fm * 1.2, 0.05), min(fu, 1.0 - fu));
+				float gl = smoothstep(0.06, 0.13, fu) * (1.0 - smoothstep(0.13, 0.32, fu));
+				float stz = 1.0 - smoothstep(0.014, 0.014 + max(fm * 0.4, 0.02), fs);
+				float gz = 0.5 + 0.5 * sin((vBauW.x + vBauW.z) * 1.5 + v * 2.2 + h * 1.1 * aa);
+				k = (0.88 + 0.1 * h * aa) * (0.96 + 0.08 * n2);
+				k += (0.13 * gl - 0.36 * na) * aa + 0.15 * gz * gz * gz;
+				k *= 1.0 - 0.28 * stz * aa;
+				if (bu > 2.5) tc = mix(vec3(1.0), vec3(1.34, 0.84, 0.58), smoothstep(0.55, 0.8, bauN3(vec2(u * 2.2, v * 1.3) + 4.0)) * 0.55);
+			} else if (mar) {
+				// Marmor: große Platten, haarfeine Fugen, graublaue Adern, leichter Glanz
+				vec2 g = vec2(0.62, 0.44);
 				float ry = p.y / g.y;
 				float row = floor(ry);
 				float ux = p.x / g.x + 0.5 * mod(row, 2.0);
 				vec2 c = vec2(floor(ux), row);
 				vec2 d = vec2(ux - c.x, ry - row);
-				vec2 e = min(d, 1.0 - d) * g + (n1 - 0.5) * 0.013;
+				vec2 e = min(d, 1.0 - d) * g;
+				float aa = 1.0 - smoothstep(0.2, 0.6, max(fw.x, fw.y) / 0.4);
+				vec2 jl = 1.0 - smoothstep(vec2(0.004), vec2(0.004) + max(fw * 1.2, vec2(0.005)), e);
+				float h = bauH3(c + 3.7);
+				float q = p.x * 1.1 + p.y * 1.7 + h * 6.0 + bauN3(p * 2.3 + h * 9.0) * 1.5;
+				float ad = (1.0 - smoothstep(0.0, 0.07, abs(fract(q) - 0.5))) * smoothstep(0.3, 0.7, bauN3(p * 3.1 + 7.0)) * aa;
+				float gz = 0.5 + 0.5 * sin((p.x - p.y * 0.7) * 2.6 + h * 2.0);
+				k = (0.94 + 0.06 * h * aa + 0.06 * gz * gz) * (1.0 - 0.3 * max(jl.x, jl.y) * aa);
+				tc = mix(vec3(1.0), vec3(0.74, 0.77, 0.86), ad * 0.7);
+			} else if (bt < 1.45) {
+				vec2 g = zie ? vec2(0.25, ob ? 0.125 : 0.1) : ob ? vec2(0.34) : vec2(0.34, 0.2);
+				float ry = p.y / g.y;
+				float row = floor(ry);
+				float ux = p.x / g.x + 0.5 * mod(row, 2.0);
+				vec2 c = vec2(floor(ux), row);
+				vec2 d = vec2(ux - c.x, ry - row);
+				vec2 e = min(d, 1.0 - d) * g + (n1 - 0.5) * (zie ? 0.004 : 0.013);
 				float aa = 1.0 - smoothstep(0.25, 0.7, max(fw.x / g.x, fw.y / g.y));
 				vec2 jl = 1.0 - smoothstep(vec2(0.007), vec2(0.007) + max(fw * 1.2, vec2(0.006)), e);
 				float j = max(jl.x, jl.y) * aa;
 				float h = bauH3(c + 5.3);
 				float h2 = fract(h * 7.13);
-				float li = ob ? 0.0 : (1.0 - smoothstep(0.012, 0.05, (1.0 - d.y) * g.y)) - (1.0 - smoothstep(0.012, 0.06, d.y * g.y));
+				float li = ob || zie ? 0.0 : (1.0 - smoothstep(0.012, 0.05, (1.0 - d.y) * g.y)) - (1.0 - smoothstep(0.012, 0.06, d.y * g.y));
 				k = 0.89 + 0.18 * h;
 				k *= h2 > 0.9 ? 0.85 : (h2 < 0.08 ? 1.1 : 1.0);
 				k *= 0.93 + 0.13 * n1;
@@ -168,7 +221,9 @@ const BAU3_FRAG = `
 					totalEmissiveRadiance += (vec3(1.0, 0.36, 0.06) * j + vec3(0.42, 0.09, 0.01) * hof) * gl;
 					k *= 1.0 - 0.5 * j * (1.0 - gl);
 				} else {
-					k *= 1.0 - 0.46 * j;
+					// Backstein: helle Mörtelfugen statt dunkler
+					if (zie) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.78, 0.7), j * 0.7);
+					else k *= 1.0 - 0.46 * j;
 					float sh = 0.4 + 0.34 * n2;
 					float seam = ob ? 0.0 : 1.0 - smoothstep(sh - 0.3, sh, vBauW.y);
 					tc *= mix(vec3(1.0), vec3(0.76, 0.83, 0.64), seam);
@@ -244,7 +299,7 @@ function worldBauMat() {
         .replace('void main() {', BAU3_FRAG_HEAD + 'void main() {')
         .replace('#include <color_fragment>', '#include <color_fragment>' + BAU3_FRAG);
     };
-    m.customProgramCacheKey = () => 'bau2';
+    m.customProgramCacheKey = () => 'bau3';
     return addFade(m, 0.45);
   });
 }
@@ -1005,6 +1060,12 @@ const HOUSE3_WALL = {
   lehm: { face: '#d8b888', base: '#b0906a', trim: '#7a5a3a', win: '#f0d8a0', inner: '#e4cca0' }
 };
 const HOUSE3_FLOOR = '#9a7448';
+// seit 16.60: Die Mainbase bringt ihren Baustoff selbst mit (look.stoff, zuhause-baustoff.js): Farben, Muster für Wand,
+// Sockel und Dach (art, artU, artD) und eigene Funktionen für Wandschmuck (zier), Fenster, Ecken und Dachrand (dachZier)
+const haus3C = (L) => (L.stoff && typeof zfStoff3 === 'function' ? zfStoff3(L) : HOUSE3_WALL[L.wall] || HOUSE3_WALL.fachwerk);
+const haus3Wand = (C, o) => (C.art ? bauArt3(C.art, o) : bauStone3(o));
+const haus3Sockel = (C, o) => (C.artU ? bauArt3(C.artU, o) : bauStone3(o));
+const haus3Dach = (C, o) => (C && C.artD ? bauArt3(C.artD, o) : bauRoof3(o));
 // Dreiseitiges Prisma (Giebel): Grundfläche x und z von -0,5 bis 0,5, First längs x in Höhe 1
 function prismGeo() {
   return geo3('prism3', () => {
@@ -1024,29 +1085,30 @@ function prismGeo() {
 // Dach über einem Grundriss (Mitte cx, cz; Breite W in x, Tiefe D in z) auf Höhe ry. Gibt die Höhe des Firsts zurück.
 function house3Roof(b, M, L, color, cx, cz, W, D, ry, wallC) {
   const form = L.roof || 'pagode';
-  const dark = darker(color, 0.4);
+  const dark = wallC.first || darker(color, 0.4);
+  if (wallC.dachZier) wallC.dachZier(b, M, L, wallC, color, form, cx, cz, W, D, ry);
   // seit 16.59: Das geschwungene Dach hängt in der Fläche durch. Bei großen Häusern (Mainbase) schaute deshalb die
   // Mauerkrone heraus; dort sitzt es etwas höher.
   if (L.stufe && (form === 'pagode' || form === 'walm')) ry += Math.max(0, (Math.max(W, D) - 6) * 0.022);
   if (form === 'pagode') {
-    b.add(roofGeo(W + 0.9, D + 0.8, 1.35, 0.42), color, bauRoof3({ parent: M, p: [cx, ry - 0.06, cz], shade: 0.25, top: lighter(color, 0.18), topK: 0.6 }));
+    b.add(roofGeo(W + 0.9, D + 0.8, 1.35, 0.42), color, haus3Dach(wallC, { parent: M, p: [cx, ry - 0.06, cz], shade: 0.25, top: lighter(color, 0.18), topK: 0.6 }));
     b.add(wbox(Math.max(0.6, W - D + 0.6), 0.16, 0.2, 0.07), dark, { parent: M, p: [cx, ry + 1.25, cz] });
     for (const sx of [-1, 1]) b.add(horn3(0.32, 0.07, 8), dark, { parent: M, p: [cx + sx * Math.max(0.3, (W - D) / 2 + 0.3), ry + 1.25, cz], r: [0, 0, -sx * 0.7] });
     return 1.3;
   }
   if (form === 'walm') {
-    b.add(roofGeo(W + 0.7, D + 0.7, 1.15, 0.02), color, bauRoof3({ parent: M, p: [cx, ry - 0.05, cz], shade: 0.25, top: lighter(color, 0.15), topK: 0.6 }));
+    b.add(roofGeo(W + 0.7, D + 0.7, 1.15, 0.02), color, haus3Dach(wallC, { parent: M, p: [cx, ry - 0.05, cz], shade: 0.25, top: lighter(color, 0.15), topK: 0.6 }));
     b.add(wbox(Math.max(0.4, W - D + 0.3), 0.12, 0.16, 0.05), dark, { parent: M, p: [cx, ry + 1.08, cz] });
     return 1.1;
   }
   if (form === 'flach') {
-    b.add(wbox(W + 0.2, 0.18, D + 0.2, 0.05), lighter(wallC.face, 0.05), bauStone3({ parent: M, p: [cx, ry + 0.06, cz], shade: 0.2 }));
-    b.add(wbox(W - 0.1, 0.04, D - 0.1, 0.02), color, { parent: M, p: [cx, ry + 0.16, cz], mat: 'detail' });
-    for (const sz of [-1, 1]) b.add(tinyBox(W + 0.24, 0.2, 0.12), wallC.face, bauStone3({ parent: M, p: [cx, ry + 0.25, cz + sz * (D / 2 + 0.04)] }));
-    for (const sx of [-1, 1]) b.add(tinyBox(0.12, 0.2, D + 0.24), wallC.face, bauStone3({ parent: M, p: [cx + sx * (W / 2 + 0.04), ry + 0.25, cz] }));
+    b.add(wbox(W + 0.2, 0.18, D + 0.2, 0.05), lighter(wallC.face, 0.05), haus3Wand(wallC, { parent: M, p: [cx, ry + 0.06, cz], shade: 0.2 }));
+    b.add(wbox(W - 0.1, 0.04, D - 0.1, 0.02), color, wallC.artF ? bauArt3(wallC.artF, { parent: M, p: [cx, ry + 0.16, cz] }) : { parent: M, p: [cx, ry + 0.16, cz], mat: 'detail' });
+    for (const sz of [-1, 1]) b.add(tinyBox(W + 0.24, 0.2, 0.12), wallC.face, haus3Wand(wallC, { parent: M, p: [cx, ry + 0.25, cz + sz * (D / 2 + 0.04)] }));
+    for (const sx of [-1, 1]) b.add(tinyBox(0.12, 0.2, D + 0.24), wallC.face, haus3Wand(wallC, { parent: M, p: [cx + sx * (W / 2 + 0.04), ry + 0.25, cz] }));
     // Balkenköpfe unter der Dachkante und ein kleiner Aufbau
     for (let k = 0; k < Math.floor(W / 0.7); k++) b.add(tinyBox(0.09, 0.09, 0.22), wallC.trim, { parent: M, p: [cx - W / 2 + 0.45 + k * 0.7, ry - 0.08, cz + D / 2 + 0.02] });
-    b.add(wbox(0.9, 0.4, 0.7, 0.05), wallC.face, bauStone3({ parent: M, p: [cx + W * 0.22, ry + 0.35, cz - D * 0.18], shade: 0.2 }));
+    b.add(wbox(0.9, 0.4, 0.7, 0.05), wallC.face, haus3Wand(wallC, { parent: M, p: [cx + W * 0.22, ry + 0.35, cz - D * 0.18], shade: 0.2 }));
     return 0.5;
   }
   // Satteldach: Giebel in Wandfarbe, zwei Dachflächen mit Überstand, First. 'sattel': First quer (längs x),
@@ -1056,8 +1118,8 @@ function house3Roof(b, M, L, color, cx, cz, W, D, ry, wallC) {
   const span = front ? W : D;
   const rise = Math.min(1.25, 0.45 + span * 0.24);
   const RM = M.clone().multiply(placeAt(cx, cz, front ? -Math.PI / 2 : 0, 1, ry));
-  b.add(prismGeo(), wallC.face, bauStone3({ parent: RM, s: [len - 0.5, rise, span - 0.7], shade: 0.15 }));
-  if (L.wall === 'fachwerk' || L.wall === 'holz') {
+  b.add(prismGeo(), wallC.face, haus3Wand(wallC, { parent: RM, s: [len - 0.5, rise, span - 0.7], shade: 0.15 }));
+  if (!wallC.dachZier && (L.wall === 'fachwerk' || L.wall === 'holz')) {
     // Balken im Giebeldreieck (beide Enden)
     for (const sx of [-1, 1]) {
       const x = sx * (len - 0.5) / 2 + sx * 0.01;
@@ -1073,26 +1135,29 @@ function house3Roof(b, M, L, color, cx, cz, W, D, ry, wallC) {
     const zc = sz * half / 2;
     const yc = rise - Math.tan(a) * half / 2;
     // seit 16.14 ohne die drei aufgesetzten Ziegelleisten: die Ziegel zeichnet das Gebäude-Material (worldBauMat)
-    b.add(wbox(len + 0.6, 0.11, Ls + 0.04, 0.04), color, bauRoof3({
-      parent: RM, p: [0, yc + Math.cos(a) * 0.06, zc + sz * Math.sin(a) * 0.06], r: [sz * a, 0, 0], shade: 0.15, top: lighter(color, 0.15), topK: 0.6
+    const dick = wallC.dick || 0.11;
+    b.add(wbox(len + 0.6, dick, Ls + 0.04, 0.04), color, haus3Dach(wallC, {
+      parent: RM, p: [0, yc + Math.cos(a) * (dick / 2 + 0.005), zc + sz * Math.sin(a) * (dick / 2 + 0.005)], r: [sz * a, 0, 0], shade: 0.15, top: lighter(color, 0.15), topK: 0.6
     }));
   }
-  b.add(wbox(len + 0.66, 0.12, 0.18, 0.04), dark, { parent: RM, p: [0, rise + 0.07, 0] });
+  b.add(wbox(len + 0.66, 0.12, 0.18, 0.04), dark, { parent: RM, p: [0, rise + 0.07 + (wallC.dick ? wallC.dick - 0.11 : 0), 0] });
   return rise;
 }
 // Schornstein: Steinschaft vom Dachfuß bis über den First
-function house3Chimney(b, M, L, cx, cz, W, D, ry, rise) {
+function house3Chimney(b, M, L, cx, cz, W, D, ry, rise, C) {
   if (L.chimney == null) return;
   const front = L.roof === 'giebel';
   const x = front ? cx + (-W * 0.2) : cx + L.chimney * W * 0.75;
   const z = front ? cz + L.chimney * D * 0.7 : cz - D * 0.18;
   const h = rise + 0.55;
-  b.add(wbox(0.34, h, 0.34, 0.04), '#8a8276', bauStone3({ parent: M, p: [x, ry - 0.1 + h / 2, z], shade: 0.25 }));
-  b.add(tinyBox(0.42, 0.08, 0.42), '#5e584f', { parent: M, p: [x, ry - 0.1 + h, z] });
+  const eigen = C && C.schlot;
+  b.add(wbox(0.34, h, 0.34, 0.04), eigen || '#8a8276', (eigen ? haus3Sockel(C, { parent: M, p: [x, ry - 0.1 + h / 2, z], shade: 0.25 }) : bauStone3({ parent: M, p: [x, ry - 0.1 + h / 2, z], shade: 0.25 })));
+  b.add(tinyBox(0.42, 0.08, 0.42), eigen ? C.ring : '#5e584f', { parent: M, p: [x, ry - 0.1 + h, z] });
   b.add(tinyBox(0.2, 0.04, 0.2), '#2a2420', { parent: M, p: [x, ry - 0.05 + h, z] });
 }
 // Fenster in der Vorderseite (z = Fläche): Scheibe (leuchtet nachts), Sprossen, bei Stein Fensterläden
 function house3Window(b, M, L, wallC, x, y, z, ww, roof) {
+  if (wallC.fenster) return wallC.fenster(b, M, wallC, x, y, z, ww, roof);
   const w = L.wall || 'fachwerk';
   const hh = w === 'stein' || w === 'lehm' ? 0.38 : 0.45;
   const wd = w === 'lehm' ? Math.min(ww, 0.36) : ww;
@@ -1108,6 +1173,7 @@ function house3Window(b, M, L, wallC, x, y, z, ww, roof) {
 }
 // Wandschmuck auf einer Vorderseite von x0 bis x1 (Höhe 0,3 bis 0,3 + wh, Fläche bei z): Balken, Bretter, Ecksteine
 function house3Face(b, M, L, wallC, x0, x1, z, wh) {
+  if (wallC.zier) return wallC.zier(b, M, wallC, x0, x1, z, wh);
   const w = L.wall || 'fachwerk';
   const y0 = 0.3;
   if (w === 'fachwerk') {
@@ -1309,7 +1375,8 @@ function blumenkasten3(b, M, T, x, y, z, bw, k) {
 // Dielenboden, Möbel. In shell (ausblendbar): Dach, Schornstein, Lampen und die Vorderwand über dem Sockel.
 function house3Open(b, S, h) {
   const L = h.look || {};
-  const C = HOUSE3_WALL[L.wall] || HOUSE3_WALL.fachwerk;
+  const C = haus3C(L);
+  const dielen = C.boden || HOUSE3_FLOOR;
   const W = h.w;
   const D = h.h;
   const M = placeAt(h.x + W / 2, h.y + D / 2);
@@ -1321,20 +1388,28 @@ function house3Open(b, S, h) {
   const xr = W / 2 - 0.5;
   const d0 = h.enter.door - W / 2;
   const d1 = d0 + 2;
-  // Boden: Dielen mit Fugen
-  b.add(wbox(W - 1.1, 0.06, D - 1.1, 0.02), HOUSE3_FLOOR, { parent: M, p: [0, 0.03, 0], top: lighter(HOUSE3_FLOOR, 0.08), topK: 0.5 });
-  for (let x = -W / 2 + 0.95; x < W / 2 - 0.6; x += 0.42) b.add(tinyBox(0.02, 0.01, D - 1.2), darker(HOUSE3_FLOOR, 0.3), { parent: M, p: [x, 0.062, 0], mat: 'detail' });
+  // Boden: Dielen mit Fugen, sonst Fliesen
+  b.add(wbox(W - 1.1, 0.06, D - 1.1, 0.02), dielen, { parent: M, p: [0, 0.03, 0], top: lighter(dielen, 0.08), topK: 0.5 });
+  if (C.boden2) {
+    // Mainbase aus Stein und Metall: Fliesen im Schachbrett
+    const [n, m] = [Math.round((W - 1.2) / 0.84), Math.round((D - 1.2) / 0.84)];
+    const [fw, fd] = [(W - 1.2) / n, (D - 1.2) / m];
+    const g = tinyBox(+(fw - 0.012).toFixed(3), 0.012, +(fd - 0.012).toFixed(3));
+    for (let i = 0; i < n; i++) for (let k = i & 1; k < m; k += 2) b.add(g, C.boden2, { parent: M, p: [-W / 2 + 0.6 + fw * (i + 0.5), 0.06, -D / 2 + 0.6 + fd * (k + 0.5)], mat: 'detail' });
+  } else for (let x = -W / 2 + 0.95; x < W / 2 - 0.6; x += 0.42) b.add(tinyBox(0.02, 0.01, D - 1.2), darker(dielen, 0.3), { parent: M, p: [x, 0.062, 0], mat: 'detail' });
   // Sockel rundum (vorn mit Lücke für die Tür), Rückwand, Seitenwände, Mauerkrone
-  b.add(wbox(W - 0.35, 0.3, t + 0.15, 0.06), C.base, bauStone3({ parent: M, p: [0, 0.15, zb], shade: 0.3 }));
-  for (const x of [xl, xr]) b.add(wbox(t + 0.15, 0.3, D - 0.35, 0.06), C.base, bauStone3({ parent: M, p: [x, 0.15, 0], shade: 0.3 }));
-  for (const [a, c] of [[-W / 2 + 0.2, d0], [d1, W / 2 - 0.2]]) if (c - a > 0.1) b.add(wbox(c - a, 0.3, t + 0.15, 0.06), C.base, bauStone3({ parent: M, p: [(a + c) / 2, 0.15, zf], shade: 0.3 }));
+  b.add(wbox(W - 0.35, 0.3, t + 0.15, 0.06), C.base, haus3Sockel(C, { parent: M, p: [0, 0.15, zb], shade: 0.3 }));
+  for (const x of [xl, xr]) b.add(wbox(t + 0.15, 0.3, D - 0.35, 0.06), C.base, haus3Sockel(C, { parent: M, p: [x, 0.15, 0], shade: 0.3 }));
+  for (const [a, c] of [[-W / 2 + 0.2, d0], [d1, W / 2 - 0.2]]) if (c - a > 0.1) b.add(wbox(c - a, 0.3, t + 0.15, 0.06), C.base, haus3Sockel(C, { parent: M, p: [(a + c) / 2, 0.15, zf], shade: 0.3 }));
   // Schwelle seit 16.49.1 zwei Zentimeter über dem Boden: vorher lag ihre Oberseite genau auf Bodenhöhe (0,06), wo
   // sich beide überdecken, flackerte es an der Haustür (Z-Fighting) – innen, außen durch die offene Tür und von oben
-  b.add(wbox(2.2, 0.08, t + 0.3, 0.02), '#8a8478', { parent: M, p: [(d0 + d1) / 2, 0.04, zf + 0.05] });
-  b.add(wbox(W - 0.5, wh - 0.3, t, 0.05), C.face, bauStone3({ parent: M, p: [0, 0.3 + (wh - 0.3) / 2, zb], shade: 0.15 }));
-  for (const x of [xl, xr]) b.add(wbox(t, wh - 0.3, D - 0.5, 0.05), C.face, bauStone3({ parent: M, p: [x, 0.3 + (wh - 0.3) / 2, 0], shade: 0.15 }));
-  b.add(tinyBox(W - 0.42, 0.1, t + 0.08), C.trim, { parent: M, p: [0, wh, zb] });
-  for (const x of [xl, xr]) b.add(tinyBox(t + 0.08, 0.1, D - 0.42), C.trim, { parent: M, p: [x, wh, 0] });
+  b.add(wbox(2.2, 0.08, t + 0.3, 0.02), C.boden ? C.base : '#8a8478', { parent: M, p: [(d0 + d1) / 2, 0.04, zf + 0.05] });
+  b.add(wbox(W - 0.5, wh - 0.3, t, 0.05), C.face, haus3Wand(C, { parent: M, p: [0, 0.3 + (wh - 0.3) / 2, zb], shade: 0.15 }));
+  for (const x of [xl, xr]) b.add(wbox(t, wh - 0.3, D - 0.5, 0.05), C.face, haus3Wand(C, { parent: M, p: [x, 0.3 + (wh - 0.3) / 2, 0], shade: 0.15 }));
+  // Mauerkrone; bei der Mainbase flacher und schmaler: Unter dem Walmdach schaute sie als heller Strich heraus (seit 16.60)
+  const kr = C.nr ? [0.05, wh - 0.035, 0.45] : [0.08, wh, 0.42];
+  b.add(tinyBox(W - kr[2], 0.1, t + kr[0]), C.trim, { parent: M, p: [0, kr[1], zb] });
+  for (const x of [xl, xr]) b.add(tinyBox(t + kr[0], 0.1, D - kr[2]), C.trim, { parent: M, p: [x, kr[1], 0] });
   // innen: heller Putz, zwei Fenster in der Rückwand, Balken an der Decke der Wände
   b.add(tinyBox(W - 1.6, wh - 0.45, 0.03), C.inner, { parent: M, p: [0, 0.3 + (wh - 0.45) / 2 + 0.05, zb + t / 2 + 0.015] });
   for (const sx of [-1, 1]) b.add(tinyBox(0.03, wh - 0.45, D - 1.6), C.inner, { parent: M, p: [sx * (W / 2 - 0.5 - t / 2 - 0.015), 0.3 + (wh - 0.45) / 2 + 0.05, 0] });
@@ -1343,22 +1418,24 @@ function house3Open(b, S, h) {
     b.add(tinyBox(0.58, 0.05, 0.08), C.trim, { parent: M, p: [x, 0.92, zb + t / 2 + 0.05] });
   }
   // Ecken außen
-  for (const x of [-W / 2 + 0.25, W / 2 - 0.25]) for (const z of [-D / 2 + 0.25, D / 2 - 0.25]) (z > 0 ? S : b).add(wbox(0.18, wh, 0.18, 0.04), C.trim, { parent: M, p: [x, wh / 2, z] });
+  if (C.seiten) C.seiten(b, M, C, W, D, wh, L.stufe);
+  if (C.ecken) C.ecken(b, S, M, C, W, D, wh);
+  else for (const x of [-W / 2 + 0.25, W / 2 - 0.25]) for (const z of [-D / 2 + 0.25, D / 2 - 0.25]) (z > 0 ? S : b).add(wbox(0.18, wh, 0.18, 0.04), C.trim, { parent: M, p: [x, wh / 2, z] });
   // Vorderwand über dem Sockel (shell): links und rechts der Tür, Sturz über der Tür
   const fz = zf + t / 2;
   for (const [a, c] of [[-W / 2 + 0.25, d0], [d1, W / 2 - 0.25]]) {
     if (c - a < 0.1) continue;
-    S.add(wbox(c - a, wh - 0.3, t, 0.05), C.face, bauStone3({ parent: M, p: [(a + c) / 2, 0.3 + (wh - 0.3) / 2, zf], shade: 0.15 }));
+    S.add(wbox(c - a, wh - 0.3, t, 0.05), C.face, haus3Wand(C, { parent: M, p: [(a + c) / 2, 0.3 + (wh - 0.3) / 2, zf], shade: 0.15 }));
     house3Face(S, M, L, C, a + 0.08, c - 0.08, fz, wh - 0.3);
     const n = Math.round((c - a) / 1.1);
     for (let k = 0; k < n; k++) house3Window(S, M, L, C, a + ((c - a) * (k + 0.5)) / n, 0.3 + wh * 0.58, fz + 0.03, 0.5, h.roof);
   }
-  S.add(wbox(d1 - d0, wh - 1.55, t, 0.04), C.face, bauStone3({ parent: M, p: [(d0 + d1) / 2, 1.55 + (wh - 1.55) / 2, zf] }));
+  S.add(wbox(d1 - d0, wh - 1.55, t, 0.04), C.face, haus3Wand(C, { parent: M, p: [(d0 + d1) / 2, 1.55 + (wh - 1.55) / 2, zf] }));
   S.add(tinyBox(d1 - d0 + 0.2, 0.12, t + 0.1), C.trim, { parent: M, p: [(d0 + d1) / 2, 1.52, zf] });
   for (const x of [d0 + 0.05, d1 - 0.05]) S.add(wbox(0.12, 1.55, t + 0.06, 0.03), C.trim, { parent: M, p: [x, 0.78, zf] });
-  S.add(tinyBox(W - 0.42, 0.1, t + 0.08), C.trim, { parent: M, p: [0, wh, zf] });
+  S.add(tinyBox(W - kr[2], 0.1, t + kr[0]), C.trim, { parent: M, p: [0, kr[1], zf] });
   const rise = house3Roof(S, M, L, h.roof, 0, 0, W, D, wh, C);
-  house3Chimney(S, M, L, 0, 0, W, D, wh, rise);
+  house3Chimney(S, M, L, 0, 0, W, D, wh, rise, C);
   house3Lamps(S, M, L, W, D, wh, (d0 + d1) / 2 + 0.5, fz);
   // Möbel (welt.js HOUSE_ROOMS)
   const room = HOUSE_ROOMS[h.enter.room];

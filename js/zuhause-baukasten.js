@@ -767,8 +767,9 @@ function zbkSetzVorschau(id, fx, fy, rot, T) {
   const preis = E ? E.preis : 0;
   return Object.assign(Q, { art: id === 'beet' ? 'beet' : S.art === 'furn' ? 'moebel' : 'stueck', id, S, x, y, w, h, rot, T, preis, teuer: preis > p.gold });
 }
-// neue Mainbase: Stufe 1, eine kleine Hütte aus Holz (seit 16.59; größer wird sie mit den Stufen, zuhause-ausbau.js)
-const zbkPlan = () => ZBK.plan || (ZBK.plan = [ZG.haus.start[0], ZG.haus.start[1], 1, 0, 0, 1]);
+// neue Mainbase: Stufe 1, eine kleine Hütte aus Holz (seit 16.59; größer und aus besserem Baustoff wird sie mit den Stufen,
+// zuhause-ausbau.js und zuhause-baustoff.js). Wie hs ab der dritten Stelle
+const zbkPlan = () => ZBK.plan || (ZBK.plan = [ZG.haus.start[0], ZG.haus.start[1], 0, 0, 0, 1, 0]);
 
 // === Bauen =================================================================================================================
 function zbkBaueZug(V) {
@@ -968,7 +969,7 @@ function zbkDrehe() {
   }
   return zbkMeld('Zum Drehen ist hier zu wenig Platz.');
 }
-// i: Stelle in hs (4 Wand, 5 Dach, 6 Farbe, 7 Tür); ohne Haus ändert es die Vorlage
+// i: Stelle in hs (4 Baustoff, 5 Dach, 6 Dachfarbe, 7 Tür, 8 Wandfarbe); ohne Haus ändert es die Vorlage
 function zbkHausAendern(i, v) {
   const Z = zbkZ();
   if (!Z.hs) {
@@ -1683,7 +1684,7 @@ if (typeof zhHud === 'function') {
 // Kurze Schritte; jeder ist erledigt, sobald das Gebaute da ist. Z.tut: Schritt, 9 = fertig oder übersprungen
 const zbkHat = (id) => (Z) => (Z.bau || []).some((e) => e[0] === id);
 const ZBK_HILFE = [
-  { t: 'Setz zuerst deine Mainbase', x: () => `${zbkTipp()} auf die Wiese. Sie fängt als kleine Hütte an und wird mit jeder Stufe größer.`, da: (Z) => !!Z.hs, geh: () => zbkGruppe('haus') },
+  { t: 'Setz zuerst deine Mainbase', x: () => `${zbkTipp()} auf die Wiese. Sie fängt als kleine Holzhütte an und wird mit jeder Stufe größer und schöner.`, da: (Z) => !!Z.hs, geh: () => zbkGruppe('haus') },
   { t: 'Stell deine Goldmine auf', x: () => `${zbkTipp()} neben die Mainbase. Sie sammelt von selbst Gold, auch wenn du nicht spielst.`, da: zbkHat('goldmine'), geh: () => { zbkGruppe('haus'); ZBK.stk = 'goldmine'; } },
   { t: 'Zieh einen Weg zur Tür', x: () => 'Vor der Haustür ansetzen und ziehen – die Linie bleibt von selbst gerade. Loslassen baut.', da: (Z) => !!Z.bd, geh: () => { zbkGruppe('boden'); ZBK.stk = 'boden:a'; ZBK.form = 'linie'; ZBK.breit = 2; zbkZurTuer(); } },
   { t: 'Setz dein erstes Beet', x: () => `${zbkTipp()} auf eine freie Stelle. Dort pflanzt du später Karotten, Obst und Kräuter.`, da: (Z) => !!Z.plus, geh: () => { zbkGruppe('garten'); ZBK.stk = 'beet'; } },

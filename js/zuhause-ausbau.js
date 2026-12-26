@@ -18,18 +18,18 @@
 // Besuch: dasselbe geht mit dem Land mit (zgPaket), die Zeiten als Abstand zu jetzt (rel), damit keine falsche Uhr stört.
 
 const ZA = {
-  // w × h: Außenmaß; gold und s: Preis und Sekunden bis zu dieser Stufe
+  // w × h: Außenmaß; gold und s: Preis und Sekunden bis zu dieser Stufe. Jede Stufe hat ihren Baustoff (ZF_STOFF, zuhause-baustoff.js)
   base: [
-    { name: 'Hütte', w: 4, h: 4, gold: 0, s: 10 },
-    { name: 'Holzhaus', w: 6, h: 4, gold: 500, s: 20 },
-    { name: 'Wohnhaus', w: 6, h: 5, gold: 1500, s: 60 },
-    { name: 'Großes Haus', w: 8, h: 6, gold: 4000, s: 300 },
-    { name: 'Landhaus', w: 8, h: 7, hoch: 1.06, gold: 12000, s: 900 },
-    { name: 'Gutshaus', w: 10, h: 7, hoch: 1.12, gold: 30000, s: 2700 },
-    { name: 'Herrenhaus', w: 10, h: 8, hoch: 1.18, gold: 70000, s: 7200 },
-    { name: 'Residenz', w: 12, h: 8, hoch: 1.26, gold: 140000, s: 14400 },
-    { name: 'Palais', w: 12, h: 9, hoch: 1.34, gold: 260000, s: 28800 },
-    { name: 'Palast', w: 14, h: 10, hoch: 1.42, gold: 500000, s: 43200 }
+    { name: 'Holzhütte', w: 4, h: 4, gold: 0, s: 10 },
+    { name: 'Bretterhaus', w: 6, h: 4, gold: 500, s: 20 },
+    { name: 'Fachwerkhaus', w: 6, h: 5, gold: 1500, s: 60 },
+    { name: 'Steinhaus', w: 8, h: 6, gold: 4000, s: 300 },
+    { name: 'Backsteinhaus', w: 8, h: 7, hoch: 1.06, gold: 12000, s: 900 },
+    { name: 'Eisenfeste', w: 10, h: 7, hoch: 1.12, gold: 30000, s: 2700 },
+    { name: 'Stahlburg', w: 10, h: 8, hoch: 1.18, gold: 70000, s: 7200 },
+    { name: 'Marmorschloss', w: 12, h: 8, hoch: 1.26, gold: 140000, s: 14400 },
+    { name: 'Goldpalast', w: 12, h: 9, hoch: 1.34, gold: 260000, s: 28800 },
+    { name: 'Seelenpalast', w: 14, h: 10, hoch: 1.42, gold: 500000, s: 43200 }
   ],
   bauer: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5],
   // Bauzeit in Sekunden bis zur Stufe (Stelle 0: Neubau)
@@ -236,7 +236,7 @@ function zaFertig(p, Z, J) {
       Z.mbG = (Z.mbG || 0) + J.g;
       delete Z.hausHp;
       const neu = zaFreiAb(J.z);
-      return { titel: `Mainbase Stufe ${J.z}`, text: neu.length ? `${B.name} · Neu: ${neu.slice(0, 3).join(', ')}` : B.name, ort: Z.hs };
+      return { titel: `Mainbase Stufe ${J.z}`, text: `${B.name}${neu.length ? ` · Neu: ${neu.slice(0, 3).join(', ')}` : ''}`, ort: Z.hs };
     }
     return { titel: 'Mainbase fertig', text: 'Tippe sie an, um sie zu verbessern', ort: Z.hs };
   }
@@ -633,6 +633,7 @@ function zaInfo(p, Z, T) {
     const zeilen = [['Leben', zaHausHp(mb), N && zaHausHp(mb + 1)], ['Türme', ZU.turm.max[mb - 1], N && ZU.turm.max[mb]],
       ['Goldmine bis', mb * ZA.mine.proMb, N && (mb + 1) * ZA.mine.proMb]];
     if (N && ZA.bauer[mb] !== ZA.bauer[mb - 1]) zeilen.push(['Bauarbeiter', ZA.bauer[mb - 1], ZA.bauer[mb]]);
+    zeilen.unshift(['Baustoff', ZF_STOFF[mb].name, N && ZF_STOFF[mb + 1].name]);
     return { a: 'mb', name: 'Mainbase', st: mb, max: ZA.base.length, unter: zaBase(mb).name, bild: ['haus', Z.hs], job: J, zeilen, neu: N ? zaFreiAb(mb + 1) : [],
       n: N && { st: mb + 1, name: N.name, gold: N.gold, s: N.s, zu: '' } };
   }
@@ -682,9 +683,10 @@ function zaVerbessern(T) {
 }
 
 // === Antippen ==============================================================================================================
-// zaK: sel – Kennung des angetippten Stücks (zbkTeile), seite 'fk': Fähigkeiten des Turms, alle: Samen in alle freien Kästen,
+// zaK: sel – Kennung des angetippten Stücks (zbkTeile), seite 'fk': Fähigkeiten des Turms, 'farbe': Mainbase streichen (reiter: 8 Wände,
+// 6 Dach, 4 Baustoff), alle: Samen in alle freien Kästen,
 // meld: Meldung in der Karte, druck: gerade liegt ein Finger auf der Karte (dann nichts neu aufbauen)
-const zaK = { el: null, sel: '', seite: '', alle: false, meld: null, key: '', druck: 0 };
+const zaK = { el: null, sel: '', seite: '', reiter: 8, alle: false, meld: null, key: '', druck: 0 };
 // Stelle auf dem Bildschirm (CSS-Pixel), h: Höhe in Kacheln; false: hinter der Kamera
 function zaSchirm(wx, wy, h, out) {
   if (typeof V3 !== 'undefined' && V3.on) {
@@ -844,6 +846,7 @@ const ZA_SVG = {
   uhr: zaSvg('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2"/>'),
   zu: zaSvg('<path d="M6 6l12 12M18 6 6 18"/>'),
   platz: zaSvg('<path d="M12 3v18M3 12h18M12 3 9.6 5.4M12 3l2.4 2.4M12 21l-2.4-2.4M12 21l2.4-2.4M3 12l2.4-2.4M3 12l2.4 2.4M21 12l-2.4-2.4M21 12l-2.4 2.4"/>'),
+  farbe: zaSvg('<path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.5 0 2.1-1 1.8-2.2-.4-1.6.5-2.7 2.1-2.7h1.7c2 0 3.3-1.4 3.3-3.6C20.9 7 17 3.2 12 3.2z" fill="currentColor" fill-opacity=".25"/><path d="M7.6 11.4h.01M10.4 7.4h.01M15.2 7.6h.01" stroke-width="3.4"/>'),
   stern: zaSvg('<path d="M12 3.4l2.5 5.4 5.9.7-4.4 4 1.2 5.8L12 16.4l-5.2 2.9L8 13.5l-4.4-4 5.9-.7z" fill="currentColor" fill-opacity=".4"/>'),
   tropfen: zaSvg('<path d="M12 3c3.6 4.4 5.8 7.2 5.8 10.6a5.8 5.8 0 0 1-11.6 0C6.2 10.2 8.4 7.4 12 3z" fill="currentColor" fill-opacity=".45"/>'),
   auf: zaSvg('<path d="M12 20V6M5.6 12 12 5.4 18.4 12" stroke-width="3"/>')
@@ -895,6 +898,15 @@ function zaCss() {
 #zaKarte .za-chip img{width:36px;height:36px;display:block;margin:0 auto}
 #zaKarte .za-chip em{display:block;font-style:normal;font-size:9.5px;font-weight:700;line-height:1.1;white-space:nowrap}
 #zaKarte .za-chip b{position:absolute;right:2px;top:1px;min-width:16px;padding:0 3px;border-radius:8px;background:#2c3a1e;color:#fff6d0;font-size:11px;line-height:16px;text-align:center}
+#zaKarte .za-bunt{border-color:#7a4a8a;background:linear-gradient(100deg,#ffd0d8,#ffe9a8 34%,#c8f0b0 64%,#bfe0ff)}
+#zaKarte .za-reiter{display:flex;gap:5px;margin-top:8px}
+#zaKarte .za-reiter button{flex:1;min-height:32px;padding:3px 6px;border-radius:9px;border:1px solid rgba(214,200,140,.4);background:rgba(0,0,0,.28);color:#f0dfae;font-weight:700}
+#zaKarte .za-reiter button.an{background:linear-gradient(180deg,#ffe9a8,#e0b552);border-color:#8a6a2a;color:#2a2010}
+#zaKarte .zf-reihe{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+#zaKarte .zf-f{height:36px}
+#zaKarte .za-stoffe{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#zaKarte .za-stoffe button{min-height:32px;padding:3px 10px;border-radius:9px;border:1px solid #6a6250;background:linear-gradient(180deg,#e8e0cc,#b9ae92);font-weight:700;font-size:12px}
+#zaKarte .za-stoffe button.an{background:linear-gradient(180deg,#ffe9a8,#e0b552);border-color:#8a6a2a;box-shadow:0 0 0 1.5px #ffd76a}
 #zaKarte .za-haken{display:flex;align-items:center;gap:7px;margin-top:8px;padding:4px 9px;border-radius:9px;border:1px solid rgba(214,200,140,.4);background:rgba(0,0,0,.26);color:#f4ecd0;font-size:12px;font-weight:600}
 #zaKarte .za-haken i{width:15px;height:15px;border-radius:4px;border:1.5px solid #c9a35a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:#2a2010}
 #zaKarte .za-haken.an i{background:#ffd76a}
@@ -908,6 +920,8 @@ function zaCss() {
 #zaKarte.eng .za-neu,#zaKarte.eng .za-satz{font-size:11px;margin-top:4px}
 #zaKarte.eng .za-tun{margin-top:6px;gap:5px}#zaKarte.eng .za-k{min-height:34px;padding:3px 9px}#zaKarte.eng .za-ja{flex-basis:120px}
 #zaKarte.eng .za-saat{margin-top:6px;gap:4px}#zaKarte.eng .za-chip{min-width:45px;height:48px}#zaKarte.eng .za-chip img{width:30px;height:30px}#zaKarte.eng .za-chip em{font-size:8.5px}
+#zaKarte.eng .za-reiter,#zaKarte.eng .zf-reihe,#zaKarte.eng .za-stoffe{margin-top:6px;gap:4px}#zaKarte.eng .za-reiter button{min-height:28px}#zaKarte.eng .zf-f{height:31px}
+#zaKarte.eng .za-stoffe button{min-height:28px;padding:2px 8px;font-size:11px}#zaKarte.eng .za-bunt+.za-k span{display:none}
 #zaKarte.eng .za-bar{height:18px;margin-top:6px}#zaKarte.eng .za-haken{margin-top:6px;padding:3px 8px;font-size:11px}
 #zhHud .za-box{margin-top:3px;font-size:12px}#zhHud .za-box div{display:flex;align-items:center;gap:5px;color:#ffe2a0}#zhHud .za-box svg{width:13px;height:13px;flex:none}
 `;
@@ -936,11 +950,35 @@ function zaKopfHtml(bild, name, unter, Z) {
     `<button type="button" class="za-x" data-za="zu" aria-label="Schließen">${ZA_SVG.zu}</button></div>`;
 }
 const zaSatz = (t, cls = '') => (t ? `<div class="za-satz ${cls}">${zhEsc(t)}</div>` : '');
+// Mainbase streichen: Reiter Wände, Dach, Baustoff; jeder Tipp gilt sofort und kostet nichts
+function zaFarbHtml(Z) {
+  const mb = zaMb(Z);
+  const r = zaK.reiter;
+  const L = [[8, 'Wände'], [6, 'Dach']].concat(mb > 1 ? [[4, 'Baustoff']] : []);
+  return `<div class="za-reiter">${L.map(([i, t]) => `<button type="button" class="${r === i ? 'an' : ''}" data-za="reiter:${i}">${t}</button>`).join('')}</div>` +
+    (r === 4 ? `<div class="za-stoffe">${zfWahl(mb).map(([n, t]) => `<button type="button" class="${Z.hs[4] === n ? 'an' : ''}" data-za="ha:4,${n}">${t}</button>`).join('')}</div>` : `<div class="zf-reihe">${zfFarbKnoepfe(Z.hs, mb, r, 'data-za')}</div>`) +
+    `<div class="za-tun">${zaKnopf('farbe', 'Fertig', 'za-ja')}</div>`;
+}
+// Aussehen der eigenen Mainbase ändern (außerhalb des Baukastens): i – Stelle in hs, n – Wert
+function zaHausStil(i, n) {
+  const Z = zhState(game.player);
+  if (!Z.hs || Z.hs[i] === n) return;
+  Z.hs = Z.hs.slice();
+  Z.hs[i] = n;
+  const [x, y, w, h] = Z.hs;
+  const R = zhRect(zuMeinS());
+  const C = zfFarben(zfLook(Z.hs, zaMb(Z)));
+  const f = i === 6 ? zfDachF(Z.hs, zaMb(Z)) : C.face;
+  if (typeof particles === 'function') particles((R.cx + x + w / 2) * TILE, (R.cy + y + h * 0.7) * TILE, { count: 20 + w, color: [f, lighter(f, 0.35), darker(f, 0.2)], angle: -Math.PI / 2, spread: 2.8, speed: [20, 70], life: [0.4, 0.9], size: [1.6, 3.2] });
+  if (typeof anTon === 'function') anTon('schwung_leicht', { vol: 0.2 }, 'item');
+  zaNeu();
+}
 // Karte für alles, was Stufen hat
 function zaStufenHtml(p, Z, T, I) {
   const S = zuSchaden(p);
   const kaputt = T.art === 'haus' ? S.haus < 100 : T.art === 'turm' ? T.e[3] != null : (T.art === 'mauer' || T.art === 'mtor') && S.liste.some((e) => e.art === 'mauer' || e.art === 'tor');
   const kopf = zaKopfHtml(zaBildHtml(I.bild[0], I.bild[1]), I.name, `Stufe ${I.st} von ${I.max} · ${I.unter}`, Z);
+  if (zaK.seite === 'farbe' && T.art === 'haus') return kopf + zaFarbHtml(Z);
   if (zaK.seite === 'fk' && T.art === 'turm') return kopf + ztFkHtml(p, T.e) + `<div class="za-tun">${zaKnopf('fk', 'Zurück')}</div>`;
   const N = I.n;
   let h = kopf;
@@ -954,6 +992,7 @@ function zaStufenHtml(p, Z, T, I) {
   if (N && !I.job && !N.zu) tun += zaJaKnopf(p, N, N.alle ? `Alle auf Stufe ${N.st}` : `Verbessern auf Stufe ${N.st}`);
   if (kaputt) tun += zaKnopf('rep', `Reparieren · ${zhGold(S.summe)}${ZA_MUENZE}`, 'za-gold');
   if (T.art === 'turm') tun += zaKnopf('fk', `${ZA_SVG.stern}<span>Skills</span>`);
+  if (T.art === 'haus') tun += zaKnopf('farbe', `${ZA_SVG.farbe}<span>Farben</span>`, 'za-bunt');
   tun += zaUmstellenKnopf();
   h += `<div class="za-tun">${tun}</div>`;
   if (!N) h += zaSatz('Höchste Stufe erreicht.', 'gut');
@@ -1152,7 +1191,9 @@ function zaTun(b) {
   if (a === 'auf') zaVerbessern(T);
   else if (a === 'rep') zuReparieren();
   else if (a === 'geld') zaMineLeeren();
-  else if (a === 'fk') zaK.seite = zaK.seite === 'fk' ? '' : 'fk';
+  else if (a === 'fk' || a === 'farbe') zaK.seite = zaK.seite === a ? '' : a;
+  else if (a.startsWith('reiter:')) zaK.reiter = +a.slice(7);
+  else if (a.startsWith('ha:')) zaHausStil(...a.slice(3).split(',').map(Number));
   else if (a === 'platz') return zaUmstellen(T);
   else if (a === 'alle') zaK.alle = !zaK.alle;
   else if (a === 'saat') sag(zaK.alle && zaFreieBeete(Z) > 1 ? zhAllesSaeen(b.dataset.c) : zhSaeen(T.i, b.dataset.c));
@@ -1508,10 +1549,16 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie verbessere ich meine Mainbase, Türme und Mauern?',
     a: () => 'Zu Hause tippst du einfach an, was du verbessern willst: die <b>Mainbase</b> (dein Haus), einen <b>Turm</b>, eine <b>Mauer</b>, die <b>Goldmine</b> oder ein <b>Beet</b>. ' +
-      `Auf der Karte steht, was die nächste Stufe bringt, was sie kostet und wie lange gebaut wird. Alles kostet nur Gold. Die Mainbase beginnt als kleine Hütte und wächst in ${ZA.base.length} Stufen bis zum Palast; ` +
+      `Auf der Karte steht, was die nächste Stufe bringt, was sie kostet und wie lange gebaut wird. Alles kostet nur Gold. Die Mainbase beginnt als kleine Hütte aus Holz und wächst in ${ZA.base.length} Stufen bis zum ${ZA.base[ZA.base.length - 1].name}, jede aus einem besseren Baustoff; ` +
       'mit jeder Stufe hält sie mehr aus, und es gibt mehr und bessere Türme, Mauern und Goldminen-Stufen. ' +
       `Die ersten Stufen dauern 10 bis 20 Sekunden, später Minuten und Stunden – gebaut wird auch, wenn du nicht spielst. Jeder Bau braucht einen <b>Bauarbeiter</b>: Am Anfang hast du ${ZA.bauer[0]}, mit höherer Mainbase bis zu ${ZA.bauer[ZA.bauer.length - 1]}.`,
     k: 'mainbase base basis haus stufe level verbessern ausbauen upgrade bauzeit bauarbeiter antippen anklicken turm mauer goldmine clash zuhause hütte palast'
+  }, {
+    c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
+    q: 'Wie streiche ich mein Haus?',
+    a: () => `Tippe zu Hause deine <b>Mainbase</b> an und dann auf <b>Farben</b>. Für Wände und Dach gibt es je ${ZF_WAND.length - 1} Farben, dazu „Natur“, die Farbe des Baustoffs. Das kostet nichts und geht, so oft du willst. ` +
+      `Mit jeder Stufe wird dein Haus aus etwas Besserem gebaut: ${ZF_STOFF.slice(1, -1).map((S) => S.name).join(', ')} und ${ZF_STOFF[ZF_STOFF.length - 1].name}. Gefällt dir ein früherer Baustoff besser, wähle ihn unter Farben → Baustoff.`,
+    k: 'haus farbe farben streichen anmalen malen bunt wand wände dach baustoff material holz stein metall eisen stahl marmor gold mainbase zuhause aussehen'
   }, {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie funktioniert die Goldmine?',
@@ -1523,5 +1570,6 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
 if (typeof MAPLOAD_TIPPS !== 'undefined') {
   MAPLOAD_TIPPS.push(['', () => 'Zuhause: Tippe Mainbase, Türme und Mauern an, um sie zu verbessern.', ZH.minLevel],
     ['', () => 'Die Goldmine in deinem Zuhause sammelt weiter Gold, auch wenn du nicht spielst.', ZH.minLevel],
+    ['', () => 'Dein Haus gibt es in vielen Farben: Tippe die Mainbase an und wähle „Farben“.', ZH.minLevel],
     ['', () => 'Ein Wasserblock bewässert bis zu fünf Beete neben sich.', ZH.minLevel]);
 }

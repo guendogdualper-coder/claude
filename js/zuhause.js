@@ -531,7 +531,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: 'karten', q: 'Habe ich ein eigenes Zuhause?',
     a: () => `Ja, ab Stufe ${ZH.minLevel}: ein eigenes Stück Land mitten im Wald. Am Anfang ist es leer – mit <b>Bauen</b> (oben links) setzt du ` +
-      'alles selbst: zuerst deine <b>Mainbase</b> (eine kleine Hütte, die mit jeder Stufe größer wird), dann Goldmine, Mauern, Türme, Beete, Wege, Möbel und Schmuck. Von vielem ist eine Grundmenge ' +
+      'alles selbst: zuerst deine <b>Mainbase</b> (eine kleine Hütte aus Holz, die mit jeder Stufe größer wird und aus besserem Baustoff besteht), dann Goldmine, Mauern, Türme, Beete, Wege, Möbel und Schmuck. Von vielem ist eine Grundmenge ' +
       'umsonst, alles Weitere kostet Gold; Abreißen gibt die Hälfte zurück. Mehr Land kaufst du unter <b>Bauen → Land</b>. ' +
       'Hin kommst du mit dem Haus-Knopf an der Karte oder im Charakterfenster unter „Zuhause“ – von überall, nur nicht mitten im Kampf, ' +
       'in der Arena, im Turm, im Risslauf oder im Duell. Zurück geht es durch das Hoftor mit dem blauen Licht oder mit „Verlassen“, genau an die Stelle, an der du ' +
@@ -2204,7 +2204,7 @@ if (typeof houseRoomSprite === 'function' && typeof houseFrontSprite === 'functi
     const rugs = zhFurnFor(h.zuhause).filter((f) => f[0] === 'teppich' || f[0].startsWith('zhteppich_'));
     const W = h.w * TILE;
     const H = h.h * TILE;
-    const key = `hrz:${W}:${H}:${h.look.wall}:` + rugs.map((f) => f.join(',')).join(';');
+    const key = `hrz:${W}:${H}:${h.look.wall}${zfSig(h.look)}:` + rugs.map((f) => f.join(',')).join(';');
     return getSprite(key, { x: -2, y: -ROOM2_WALL - 4, w: W + 4, h: H + ROOM2_WALL + 8 }, (ctx) => {
       const room = HOUSE_ROOMS.heim;
       const alt = room.furn;
@@ -2234,7 +2234,7 @@ if (typeof houseRoomSprite === 'function' && typeof houseFrontSprite === 'functi
     if (!h || !Number.isInteger(h.zuhause)) return _zhHouseFrontSprite.apply(this, arguments);
     const W = h.w * TILE;
     const H = h.h * TILE;
-    return getSprite(`hfz:${W}:${H}:${h.look.wall}:${h.enter.door}`, { x: -2, y: H - TILE - 14, w: W + 4, h: TILE + 18 }, (ctx) => houseFrontArt(ctx, h));
+    return getSprite(`hfz:${W}:${H}:${h.look.wall}${zfSig(h.look)}:${h.enter.door}`, { x: -2, y: H - TILE - 14, w: W + 4, h: TILE + 18 }, (ctx) => houseFrontArt(ctx, h));
   };
 }
 // 2D: hohe Möbel mit größerem Bild, Kerzenschein

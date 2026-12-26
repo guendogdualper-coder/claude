@@ -39,27 +39,27 @@ function zwHaufen3(b, M, x, y, z, r, h, n, gross = 0.075) {
   }
 }
 // kleiner Giebel, First nach vorn (Gauben, Vordach): Mitte x, Unterkante y, von z0 (hinten) bis z1 (vorn)
-function zwGiebel3(b, M, x, y, z0, z1, br, hg, farbe, wand, ov = 0.12) {
+function zwGiebel3(b, M, x, y, z0, z1, br, hg, farbe, C, ov = 0.12) {
   const len = z1 - z0;
   const RM = M.clone().multiply(placeAt(x, (z0 + z1) / 2, -Math.PI / 2, 1, y));
-  b.add(prismGeo(), wand, bauStone3({ parent: RM, s: [len, hg, br], shade: 0.1 }));
+  b.add(prismGeo(), C.face, haus3Wand(C, { parent: RM, s: [len, hg, br], shade: 0.1 }));
   const a = Math.atan2(hg, br / 2);
   const half = br / 2 + ov;
   const Ls = +(half / Math.cos(a)).toFixed(3);
   const L = +(len + ov * 1.4).toFixed(3);
   for (const sz of [-1, 1]) {
-    b.add(wbox(L, 0.07, Ls + 0.02, 0.02), farbe, bauRoof3({
+    b.add(wbox(L, 0.07, Ls + 0.02, 0.02), farbe, haus3Dach(C, {
       parent: RM, p: [ov * 0.7, hg - Math.tan(a) * half / 2 + Math.cos(a) * 0.035, sz * (half / 2 + Math.sin(a) * 0.035)], r: [sz * a, 0, 0], shade: 0.12, top: lighter(farbe, 0.15), topK: 0.6
     }));
   }
-  b.add(wbox(+(L + 0.05).toFixed(3), 0.08, 0.12, 0.03), darker(farbe, 0.4), { parent: RM, p: [ov * 0.7, hg + 0.05, 0] });
+  b.add(wbox(+(L + 0.05).toFixed(3), 0.08, 0.12, 0.03), C.first || darker(farbe, 0.4), { parent: RM, p: [ov * 0.7, hg + 0.05, 0] });
 }
 
 // --- Mainbase: Zubehör je Stufe --------------------------------------------------------------------------------------------
 // b bleibt stehen, S (Hülle) verschwindet, wenn man im Haus ist
 function zwHaus3(b, S, h, st) {
   const L = h.look;
-  const C = HOUSE3_WALL[L.wall] || HOUSE3_WALL.fachwerk;
+  const C = haus3C(L);
   const W = h.w;
   const D = h.h;
   const M = placeAt(h.x + W / 2, h.y + D / 2);
@@ -71,7 +71,11 @@ function zwHaus3(b, S, h, st) {
   const fein = opts.graphics !== 'niedrig';
   const form = L.roof || 'pagode';
   const rise = form === 'pagode' ? 1.3 : form === 'walm' ? 1.1 : form === 'flach' ? 0.25 : Math.min(1.25, 0.45 + (form === 'giebel' ? W : D) * 0.24);
-  const saeule = L.wall === 'holz' || L.wall === 'fachwerk' ? C.trim : '#d8d0c0';
+  const saeule = C.saeule || (L.wall === 'holz' || L.wall === 'fachwerk' ? C.trim : '#d8d0c0');
+  const nr = C.nr || 0;
+  const stufe = nr >= 6 ? C.base : '#a8a296';
+  // blankes Metall und Gold glänzt
+  const glanz = nr >= 7 ? 0.9 : 0;
   // 1–4: Brennholz neben der Tür
   if (st < 5) {
     const re = W / 2 - 0.35 - d1 > 0.62;
@@ -88,7 +92,7 @@ function zwHaus3(b, S, h, st) {
   if (st < 3) return;
   // 3: Blumenkästen unter den Fenstern
   if (fein && typeof blumenkasten3 === 'function') {
-    const hh = L.wall === 'stein' || L.wall === 'lehm' ? 0.38 : 0.45;
+    const hh = C.fh || (L.wall === 'stein' || L.wall === 'lehm' ? 0.38 : 0.45);
     for (const [a, c] of [[-W / 2 + 0.25, d0], [d1, W / 2 - 0.25]]) {
       if (c - a < 0.1) continue;
       const n = Math.round((c - a) / 1.1);
@@ -97,7 +101,7 @@ function zwHaus3(b, S, h, st) {
   }
   if (st < 4) return;
   // 4: Steinstufe vor der Tür, zwei Laternen
-  b.add(wbox(2.3, 0.07, 0.42, 0.02), '#a8a296', { parent: M, p: [dm, 0.035, D / 2 + 0.16], shade: 0.2 });
+  b.add(wbox(2.3, 0.07, 0.42, 0.02), stufe, { parent: M, p: [dm, 0.035, D / 2 + 0.16], shade: 0.2 });
   for (const sx of [-1, 1]) {
     const x = dm + sx * 1.42;
     if (Math.abs(x) > W / 2 - (st >= 6 ? 1.2 : 0.1)) continue;
@@ -112,18 +116,19 @@ function zwHaus3(b, S, h, st) {
     // 5: Vordach mit zwei Säulen
     const z = D / 2 + 0.3;
     for (const x of [d0 + 0.06, d1 - 0.06]) {
-      S.add(wbox(0.28, 0.14, 0.28, 0.03), '#a8a296', { parent: M, p: [x, 0.1, z] });
-      S.add(cyl3(0.085, 0.105, 1.42, 10), saeule, { parent: M, p: [x, 0.86, z], shade: 0.15 });
-      S.add(wbox(0.27, 0.09, 0.27, 0.02), '#c8c0ae', { parent: M, p: [x, 1.6, z] });
+      S.add(wbox(0.28, 0.14, 0.28, 0.03), stufe, { parent: M, p: [x, 0.1, z] });
+      S.add(cyl3(0.085, 0.105, 1.42, 10), saeule, { parent: M, p: [x, 0.86, z], shade: 0.15, shine: nr === 7 ? glanz : 0 });
+      if (nr >= 8) for (const y of [0.24, 1.47]) S.add(cyl3(0.12, 0.12, 0.07, 12), ZW.gold, { parent: M, p: [x, y, z], shine: 1 });
+      S.add(wbox(0.27, 0.09, 0.27, 0.02), nr ? C.trim : '#c8c0ae', { parent: M, p: [x, 1.6, z], shine: glanz });
     }
-    S.add(tinyBox(2.32, 0.13, 0.2), C.trim, { parent: M, p: [dm, 1.7, z] });
-    zwGiebel3(S, M, dm, 1.75, D / 2 - 0.42, D / 2 + 0.42, 2.24, 0.62, h.roof, C.face, 0.17);
+    S.add(tinyBox(2.32, 0.13, 0.2), nr >= 8 ? saeule : C.trim, { parent: M, p: [dm, 1.7, z], shine: nr === 7 ? glanz : 0 });
+    zwGiebel3(S, M, dm, 1.75, D / 2 - 0.42, D / 2 + 0.42, 2.24, 0.62, h.roof, C, 0.17);
     S.add(cyl3(0.13, 0.13, 0.05, 12), st >= 10 ? ZW.gold : C.trim, { parent: M, p: [dm, 1.97, D / 2 + 0.44], r: [Math.PI / 2, 0, 0] });
     S.add(cyl3(0.085, 0.085, 0.06, 10), C.win, { parent: M, p: [dm, 1.97, D / 2 + 0.45], r: [Math.PI / 2, 0, 0], mat: 'glowWin' });
   }
   // 4: Dachgauben, 6: zwei Ecktürme vorn (7: mit Bannern), 7: Obergeschoss, 8: vier Ecktürme, 9: Dachreiter mit Fahne
   zwGauben3(S, M, h, C, form, W, D, wh, rise, st);
-  if (st >= 6) for (const sx of [-1, 1]) for (const sz of st >= 8 ? [-1, 1] : [1]) zwEckturm3(S, M, h, sx, sx * (W / 2 - 0.36), sz * (D / 2 - 0.36), wh, st, sz > 0);
+  if (st >= 6) for (const sx of [-1, 1]) for (const sz of st >= 8 ? [-1, 1] : [1]) zwEckturm3(S, M, h, C, sx, sx * (W / 2 - 0.36), sz * (D / 2 - 0.36), wh, st, sz > 0);
   let oben = [wh, rise, 0, W, D];
   if (st >= 7) oben = zwOberstock3(S, M, h, C, form, W, D, wh, rise, st);
   if (st >= 9) zwDachreiter3(S, M, h, C, oben[0] + oben[1] - (form === 'flach' ? 0.3 : 0.36), oben[2]);
@@ -139,17 +144,26 @@ function zwHaus3(b, S, h, st) {
   }
 }
 // Eckturm aus Stein mit spitzem Dach, vorn mit Banner (ab Stufe 7); sx: linke (−1) oder rechte (1) Seite
-function zwEckturm3(S, M, h, sx, x, z, wh, st, vorn) {
+function zwEckturm3(S, M, h, C, sx, x, z, wh, st, vorn) {
   const hoch = wh + 0.62;
-  S.add(cyl3(0.72, 0.8, 0.34, 10), '#7d766a', bauStone3({ parent: M, p: [x, 0.17, z], shade: 0.3 }));
-  S.add(cyl3(0.6, 0.65, hoch, 10), '#a59d8e', bauStone3({ parent: M, p: [x, hoch / 2, z], shade: 0.2 }));
-  S.add(cyl3(0.76, 0.62, 0.2, 10), '#bdb5a5', { parent: M, p: [x, hoch, z] });
-  S.add(cyl3(0.02, 0.96, 1.25, 10), darker(h.roof, 0.2), bauRoof3({ parent: M, p: [x, hoch + 0.7, z], shade: 0.2, top: darker(h.roof, 0.05), topK: 0.5 }));
+  const nr = C.nr || 0;
+  const sockel = nr ? darker(C.base, 0.06) : '#7d766a';
+  const glanz = nr >= 7 ? { shine: 0.9 } : nr === 6 ? { shine: 0.35 } : null;
+  const mauer = (o) => (nr ? bauArt3(C.artT, o) : bauStone3(o));
+  S.add(cyl3(0.72, 0.8, 0.34, 14), sockel, mauer({ parent: M, p: [x, 0.17, z], shade: 0.3 }));
+  S.add(cyl3(0.6, 0.65, hoch, 14), C.turmF || '#a59d8e', mauer({ parent: M, p: [x, hoch / 2, z], shade: 0.2 }));
+  S.add(cyl3(0.76, 0.62, 0.2, 14), C.ring || '#bdb5a5', Object.assign({ parent: M, p: [x, hoch, z] }, glanz));
+  if (nr) S.add(cyl3(0.68, 0.68, 0.09, 14), C.ring, Object.assign({ parent: M, p: [x, wh * 0.34 + 0.1, z] }, glanz));
+  S.add(cyl3(0.02, 0.96, 1.25, 14), nr ? h.roof : darker(h.roof, 0.2), haus3Dach(C, { parent: M, p: [x, hoch + 0.7, z], shade: 0.2, top: nr ? lighter(h.roof, 0.12) : darker(h.roof, 0.05), topK: 0.5 }));
   if (st >= 10) S.add(cyl3(0.97, 0.99, 0.07, 10), ZW.gold, { parent: M, p: [x, hoch + 0.11, z], shine: 1 });
-  S.add(sphere3(st >= 8 ? 0.12 : 0.09, 9, 7), st >= 8 ? ZW.gold : '#d8d0c0', { parent: M, p: [x, hoch + 1.34, z], shine: st >= 8 ? 1 : 0 });
+  // Seelenstein: ein Kristall als Spitze, sonst eine Kugel
+  if (nr === 10 && typeof kristall3 === 'function') {
+    S.add(cyl3(0.13, 0.09, 0.1, 10), ZW.gold, { parent: M, p: [x, hoch + 1.3, z], shine: 1 });
+    kristall3(S, M.clone().multiply(new THREE.Matrix4().makeTranslation(x, hoch + 1.32, z)), 0.13, 0.62, kristallPal3('#b48cff', '#6a3ad0'), { lod: 1, tip: 1.5 });
+  } else S.add(sphere3(st >= 8 ? 0.12 : 0.09, 9, 7), st >= 8 ? ZW.gold : '#d8d0c0', { parent: M, p: [x, hoch + 1.34, z], shine: st >= 8 ? 1 : 0 });
   // erleuchtete Schlitze außen und vorn (dort hängt ab Stufe 7 das Banner)
   const fenster = (dx, dz, a) => {
-    S.add(wbox(0.3, 0.56, 0.06, 0.02), '#7d766a', { parent: M, p: [x + dx, wh * 0.66, z + dz], r: [0, a, 0] });
+    S.add(wbox(0.3, 0.56, 0.06, 0.02), C.ring || '#7d766a', Object.assign({ parent: M, p: [x + dx, wh * 0.66, z + dz], r: [0, a, 0] }, glanz));
     S.add(tinyBox(0.17, 0.42, 0.07), '#ffdf94', { parent: M, p: [x + dx * 1.015, wh * 0.66, z + dz * 1.015], r: [0, a, 0], mat: 'glowWin' });
   };
   fenster(sx * 0.62, 0, Math.PI / 2);
@@ -158,7 +172,7 @@ function zwEckturm3(S, M, h, sx, x, z, wh, st, vorn) {
     fenster(0, 0.62, 0);
     return;
   }
-  const stoff = darker(h.roof, 0.1);
+  const stoff = C.tuch || darker(h.roof, 0.1);
   const zb = z + 0.72;
   const y = hoch - 0.16;
   S.add(cyl3(0.024, 0.024, 0.62, 6), '#d8b060', { parent: M, p: [x, y, zb], r: [0, 0, Math.PI / 2], shine: 0.8 });
@@ -176,9 +190,10 @@ function zwOberstock3(S, M, h, C, form, W, D, wh, rise, st) {
   const y1 = wh + rise + (st >= 8 ? 1 : 0.8);
   const bx = w / 2 - 0.25;
   const bz = d / 2 - 0.2;
-  S.add(wbox(+(bx * 2).toFixed(2), +(y1 - y0).toFixed(3), +(bz * 2).toFixed(2), 0.05), C.face, bauStone3({ parent: M, p: [0, (y0 + y1) / 2, cz], shade: 0.12 }));
+  S.add(wbox(+(bx * 2).toFixed(2), +(y1 - y0).toFixed(3), +(bz * 2).toFixed(2), 0.05), C.face, haus3Wand(C, { parent: M, p: [0, (y0 + y1) / 2, cz], shade: 0.12 }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) S.add(tinyBox(0.17, +(y1 - y0).toFixed(3), 0.17), C.trim, { parent: M, p: [sx * bx, (y0 + y1) / 2, cz + sz * bz] });
-  S.add(tinyBox(+(bx * 2 + 0.2).toFixed(2), 0.1, +(bz * 2 + 0.2).toFixed(2)), C.trim, { parent: M, p: [0, y1, cz] });
+  // Kranz unter der Traufe: knapp unter der Dachfläche, sonst schaut er als heller Strich durchs Dach
+  S.add(tinyBox(+(bx * 2 + 0.1).toFixed(2), 0.1, +(bz * 2 + 0.1).toFixed(2)), C.trim, { parent: M, p: [0, y1 - 0.07, cz] });
   const n = Math.max(2, Math.round(bx * 2 / 0.95));
   for (let k = 0; k < n; k++) house3Window(S, M, h.look, C, -bx + (bx * 2 * (k + 0.5)) / n, y1 - (form === 'giebel' ? 0.42 : 0.74), cz + bz + 0.03, 0.42, h.roof);
   for (const sx of [-1, 1]) for (const z of [-0.5, 0.5]) {
@@ -190,14 +205,14 @@ function zwOberstock3(S, M, h, C, form, W, D, wh, rise, st) {
 // Dachreiter: achteckiges Türmchen mit Fahne, Unterkante y
 function zwDachreiter3(S, M, h, C, y, z) {
   const hoch = 1.05;
-  S.add(cyl3(0.5, 0.54, hoch, 8), C.face, bauStone3({ parent: M, p: [0, y + hoch / 2, z], r: [0, Math.PI / 8, 0], shade: 0.12 }));
+  S.add(cyl3(0.5, 0.54, hoch, 8), C.face, (C.nr ? bauArt3(C.artT, { parent: M, p: [0, y + hoch / 2, z], r: [0, Math.PI / 8, 0], shade: 0.12 }) : bauStone3({ parent: M, p: [0, y + hoch / 2, z], r: [0, Math.PI / 8, 0], shade: 0.12 })));
   S.add(cyl3(0.6, 0.6, 0.09, 8), C.trim, { parent: M, p: [0, y + hoch, z], r: [0, Math.PI / 8, 0] });
   for (let k = 0; k < 4; k++) {
     const a = k * Math.PI / 2;
     S.add(wbox(0.27, 0.42, 0.05, 0.02), C.trim, { parent: M, p: [Math.sin(a) * 0.49, y + hoch - 0.32, z + Math.cos(a) * 0.49], r: [0, a, 0] });
     S.add(tinyBox(0.18, 0.32, 0.06), C.win, { parent: M, p: [Math.sin(a) * 0.5, y + hoch - 0.32, z + Math.cos(a) * 0.5], r: [0, a, 0], mat: 'glowWin' });
   }
-  S.add(cyl3(0.03, 0.8, 0.95, 8), darker(h.roof, 0.2), bauRoof3({ parent: M, p: [0, y + hoch + 0.5, z], r: [0, Math.PI / 8, 0], shade: 0.15, top: darker(h.roof, 0.05), topK: 0.5 }));
+  S.add(cyl3(0.03, 0.8, 0.95, 8), C.nr ? h.roof : darker(h.roof, 0.2), haus3Dach(C, { parent: M, p: [0, y + hoch + 0.5, z], r: [0, Math.PI / 8, 0], shade: 0.15, top: C.nr ? lighter(h.roof, 0.12) : darker(h.roof, 0.05), topK: 0.5 }));
   const f = y + hoch + 0.92;
   S.add(cyl3(0.024, 0.03, 0.95, 6), '#d8d0c0', { parent: M, p: [0, f + 0.42, z] });
   S.add(sphere3(0.06, 8, 6), ZW.gold, { parent: M, p: [0, f + 0.92, z], shine: 1 });
@@ -224,21 +239,21 @@ function zwGauben3(S, M, h, C, form, W, D, wh, rise, st) {
     }
     return;
   }
-  const dach = darker(h.roof, 0.12);
+  const dach = darker(h.roof, C.nr ? 0.04 : 0.12);
   const eine = (Q, x, tief) => {
     // tief: Abstand der Traufe von der Mitte; die Vorderseite steht kurz dahinter
     const zf = tief - 0.5;
     const y = wh - 0.05;
     const hk = 0.86;
     const zh = Math.max(0.2, zf - 2.3);
-    S.add(wbox(0.92, hk, +(zf - zh).toFixed(2), 0.03), C.face, bauStone3({ parent: Q, p: [x, y + hk / 2, (zf + zh) / 2], shade: 0.1 }));
+    S.add(wbox(0.92, hk, +(zf - zh).toFixed(2), 0.03), C.face, haus3Wand(C, { parent: Q, p: [x, y + hk / 2, (zf + zh) / 2], shade: 0.1 }));
     for (const sx of [-1, 1]) S.add(tinyBox(0.09, hk, 0.09), C.trim, { parent: Q, p: [x + sx * 0.43, y + hk / 2, zf] });
     S.add(tinyBox(1.0, 0.08, 0.1), C.trim, { parent: Q, p: [x, y + hk, zf] });
     S.add(tinyBox(0.5, 0.46, 0.05), C.win, { parent: Q, p: [x, y + 0.5, zf + 0.01], mat: 'glowWin' });
     S.add(tinyBox(0.03, 0.46, 0.06), C.trim, { parent: Q, p: [x, y + 0.5, zf + 0.02] });
     S.add(tinyBox(0.5, 0.03, 0.06), C.trim, { parent: Q, p: [x, y + 0.52, zf + 0.02] });
     S.add(tinyBox(0.6, 0.05, 0.12), C.trim, { parent: Q, p: [x, y + 0.25, zf + 0.04] });
-    zwGiebel3(S, Q, x, y + hk, zh, zf + 0.02, 1.0, 0.5, dach, C.face, 0.14);
+    zwGiebel3(S, Q, x, y + hk, zh, zf + 0.02, 1.0, 0.5, dach, C, 0.14);
   };
   const n = (w) => (st < 5 ? [0] : st >= 7 ? [-0.31, 0.31] : [-0.24, 0.24]).map((k) => k * w);
   if (form === 'giebel') {
@@ -641,7 +656,8 @@ function zwHaufen2(ctx, x, y, r, n) {
 // Mainbase: Zubehör je Stufe über dem Hausbild (houseArt, Ursprung Mitte der unteren Kante)
 function zwHaus2(ctx, h, st) {
   const L = h.look;
-  const C = HOUSE2_WALL[L.wall] || HOUSE2_WALL.fachwerk;
+  const C = haus2C(L);
+  const wand = (x, y, b, t, r) => { box(ctx, x, y, b, t, r, C.face); zfMuster2(ctx, C.m2.wand, x + 0.5, y + 0.5, x + b - 0.5, y + t - 0.5, C.face); };
   const W = h.w * TILE;
   const H = h.h * TILE;
   const wallTop = -Math.min(H * 0.52, 58) - ((L.tall || 1) - 1) * 26 - 6;
@@ -677,59 +693,63 @@ function zwHaus2(ctx, h, st) {
   }
   if (st >= 5) {
     // Vordach mit Säulen
-    const s0 = L.wall === 'holz' || L.wall === 'fachwerk' ? C.trim : '#d8d0c0';
+    const s0 = C.saeule;
+    const kopf = C.nr > 7 ? ZW.gold : C.nr === 7 ? C.tuch : C.nr > 3 ? lighter(s0, 0.12) : '#c8c0ae';
     for (const s of [-1, 1]) {
       const x = dx + s * 31;
       box(ctx, x - 5, -5, 10, 6, 1, '#a8a296');
       box(ctx, x - 3, -48, 6, 44, 1.5, s0);
       box(ctx, x - 3, -48, 1.8, 44, 0.8, lighter(s0, 0.2));
-      box(ctx, x - 5, -51, 10, 4, 1, '#c8c0ae');
+      box(ctx, x - 5, -51, 10, 4, 1, kopf);
     }
     box(ctx, dx - 38, -55, 76, 5, 1, C.trim);
-    poly(ctx, [[dx - 34, -55], [dx + 34, -55], [dx, -78]], C.face);
-    poly(ctx, [[dx - 44, -53], [dx, -84], [dx, -76.5], [dx - 34, -53]], h.roof);
-    poly(ctx, [[dx + 44, -53], [dx, -84], [dx, -76.5], [dx + 34, -53]], darker(h.roof, 0.14));
-    oval(ctx, dx, -63, 5.6, 5.4, st >= 10 ? ZW.gold : C.trim);
-    oval(ctx, dx, -63, 3.8, 3.6, '#f3d890');
+    zfInPfad2(ctx, zfPfad2(ctx, [[dx - 36, -55], [dx + 36, -55], [dx, -80]]), () => zfMuster2(ctx, C.m2.wand, dx - 36, -80, dx + 36, -54, C.face));
+    poly(ctx, [[dx - 44, -53], [dx, -84], [dx, -76.5], [dx - 34, -53]], C.first);
+    poly(ctx, [[dx + 44, -53], [dx, -84], [dx, -76.5], [dx + 34, -53]], darker(C.first, 0.14));
+    oval(ctx, dx, -63, 5.6, 5.4, C.nr >= 8 ? ZW.gold : C.trim);
+    oval(ctx, dx, -63, 3.8, 3.6, C.win);
   }
   const gaube = (x, y) => {
-    const d = darker(h.roof, 0.1);
-    box(ctx, x - 13, y - 23, 26, 23, 1, C.face);
+    wand(x - 13, y - 23, 26, 23, 1);
     for (const s of [-1, 1]) box(ctx, x + s * 12 - 1.5, y - 23, 3, 23, 0.6, C.trim);
-    box(ctx, x - 7, y - 18, 14, 13, 1, '#ffdf94');
+    box(ctx, x - 7, y - 18, 14, 13, 1, C.win);
     stroke(ctx, C.trim, 1.2, [[x, y - 18], [x, y - 5]]);
     stroke(ctx, C.trim, 1.2, [[x - 7, y - 12], [x + 7, y - 12]]);
     box(ctx, x - 9, y - 5, 18, 2.4, 0.6, C.trim);
-    poly(ctx, [[x - 18, y - 21], [x, y - 39], [x, y - 23]], d);
-    poly(ctx, [[x + 18, y - 21], [x, y - 39], [x, y - 23]], darker(d, 0.16));
-    stroke(ctx, darker(h.roof, 0.42), 1.4, [[x - 18, y - 21], [x, y - 39], [x + 18, y - 21]]);
+    zfSpitz2(ctx, C, x, y - 21, 18, 18, darker(h.roof, 0.06));
+    stroke(ctx, darker(C.first, 0.35), 3.4, [[x - 18, y - 20.4], [x, y - 39], [x + 18, y - 20.4]]);
+    stroke(ctx, C.first, 2, [[x - 18, y - 20.8], [x, y - 39], [x + 18, y - 20.8]]);
   };
   // Eckturm: unten Mitte (x, y), Höhe bis zum Zinnenring
   const turm = (x, y, hoch, vorn) => {
     const yo = y - hoch;
-    box(ctx, x - 13, yo, 26, hoch, 1.5, '#a59d8e');
-    box(ctx, x - 13, yo, 7, hoch, 1.5, '#bdb5a5');
-    box(ctx, x + 7, yo, 6, hoch, 1.5, '#8f8879');
-    for (let q = 9; q < hoch - 2; q += 9) {
-      stroke(ctx, '#7d766a', 0.8, [[x - 13, yo + q], [x + 13, yo + q]]);
-      const v = (q / 9) % 2 ? -5 : 4;
-      stroke(ctx, '#7d766a', 0.8, [[x + v, yo + q - 9], [x + v, yo + q]]);
+    const f = C.turmF;
+    box(ctx, x - 13, yo, 26, hoch, 1.5, f);
+    zfMuster2(ctx, C.m2.turm, x - 12.6, yo, x + 12.6, y, f);
+    // rund: links Licht, zum rechten Rand hin Schatten
+    for (const [a, b, c] of [[-12.6, 3, 'rgba(20,14,40,0.14)'], [-9, 5, 'rgba(255,255,255,0.2)'], [4.5, 8.1, 'rgba(20,14,40,0.14)'], [8.6, 4, 'rgba(20,14,40,0.2)']]) {
+      ctx.fillStyle = c;
+      ctx.fillRect(x + a, yo, b, hoch);
     }
-    if (vorn) box(ctx, x - 16, y - 8, 32, 9, 1.5, '#857e71');
-    box(ctx, x - 16, yo - 5, 32, 6, 1.2, '#c8c0b0');
-    const d = darker(h.roof, 0.18);
-    poly(ctx, [[x - 20, yo - 4], [x, yo - 42], [x, yo - 4]], d);
-    poly(ctx, [[x + 20, yo - 4], [x, yo - 42], [x, yo - 4]], darker(d, 0.18));
-    for (const q of [0.3, 0.6]) stroke(ctx, darker(d, 0.3), 0.9, [[x - 20 * (1 - q), yo - 4 - 38 * q], [x + 20 * (1 - q), yo - 4 - 38 * q]]);
-    if (st >= 10) box(ctx, x - 20.5, yo - 5.4, 41, 2.6, 1, ZW.gold);
-    oval(ctx, x, yo - 43, st >= 8 ? 3.6 : 2.6, st >= 8 ? 3.6 : 2.6, st >= 8 ? ZW.gold : '#d8d0c0');
-    if (st >= 8) dot(ctx, x - 1, yo - 44, 1.2, 1.1, '#fff6d0');
+    if (vorn) {
+      box(ctx, x - 16, y - 8, 32, 9, 1.5, C.base);
+      if (C.nr === 10) for (const q of [-13, 13]) zfKristall2(ctx, x + q, y + 2, 13);
+    }
+    box(ctx, x - 16, yo - 5, 32, 6, 1.2, C.ring);
+    const d = darker(h.roof, 0.1);
+    zfSpitz2(ctx, C, x, yo - 4, 20, 38, d);
+    box(ctx, x - 20.5, yo - 5.4, 41, 2.6, 1, C.nr > 7 ? ZW.gold : C.first);
+    if (C.nr === 10) zfKristall2(ctx, x, yo - 38, 17);
+    else {
+      oval(ctx, x, yo - 43, st >= 8 ? 3.6 : 2.6, st >= 8 ? 3.6 : 2.6, st >= 8 ? ZW.gold : C.trim);
+      if (st >= 8) dot(ctx, x - 1, yo - 44, 1.2, 1.1, '#fff6d0');
+    }
     if (st < 7 || !vorn) {
-      box(ctx, x - 3.4, yo + 9, 6.8, 14, 3, '#6e675b');
-      box(ctx, x - 2, yo + 11, 4, 11, 2, '#ffdf94');
+      box(ctx, x - 3.4, yo + 9, 6.8, 14, 3, C.trim);
+      box(ctx, x - 2, yo + 11, 4, 11, 2, C.win);
       return;
     }
-    const stoff = darker(h.roof, 0.08);
+    const stoff = C.tuch;
     box(ctx, x - 9, yo + 5, 18, 2, 0.8, '#d8b060');
     poly(ctx, [[x - 7.4, yo + 6], [x + 7.4, yo + 6], [x + 7.4, yo + 32], [x, yo + 41], [x - 7.4, yo + 32]], stoff);
     stroke(ctx, '#e8c050', 1.2, [[x - 6.6, yo + 7], [x - 6.6, yo + 31.6], [x, yo + 39.6], [x + 6.6, yo + 31.6], [x + 6.6, yo + 7]]);
@@ -754,14 +774,14 @@ function zwHaus2(ctx, h, st) {
     const hw = st >= 8 ? 38 : 32;
     const x0 = -w / 2 + 8;
     const x1 = w / 2 - 8;
-    box(ctx, x0, yb - hw, x1 - x0, hw, 1.5, C.face);
+    wand(x0, yb - hw, x1 - x0, hw, 1.5);
     box(ctx, x0, yb - 3, x1 - x0, 3, 1, darker(C.face, 0.3));
     for (const x of [x0, x1 - 4]) box(ctx, x, yb - hw, 4, hw, 0.8, C.trim);
     const n = Math.max(2, Math.round((x1 - x0) / 30));
     for (let k = 0; k < n; k++) {
       const x = x0 + ((x1 - x0) * (k + 0.5)) / n;
       box(ctx, x - 8, yb - hw + 12, 16, 16, 1.4, C.trim);
-      box(ctx, x - 6, yb - hw + 14, 12, 12, 1, '#ffdf94');
+      box(ctx, x - 6, yb - hw + 14, 12, 12, 1, C.win);
       stroke(ctx, C.trim, 1.2, [[x, yb - hw + 14], [x, yb - hw + 26]]);
       stroke(ctx, C.trim, 1.2, [[x - 6, yb - hw + 20], [x + 6, yb - hw + 20]]);
     }
@@ -772,16 +792,13 @@ function zwHaus2(ctx, h, st) {
   if (st >= 9) {
     // 9: Dachreiter mit Fahne
     const y = first + 14;
-    box(ctx, -15, y - 40, 30, 40, 2, C.face);
-    box(ctx, -15, y - 40, 7, 40, 2, lighter(C.face, 0.12));
+    wand(-15, y - 40, 30, 40, 2);
     for (const x of [-15, 12]) box(ctx, x, y - 40, 3, 40, 0.6, C.trim);
     box(ctx, -5.6, y - 31, 11.2, 16, 5, C.trim);
-    box(ctx, -4, y - 29, 8, 13, 4, '#ffdf94');
+    box(ctx, -4, y - 29, 8, 13, 4, C.win);
     stroke(ctx, C.trim, 1, [[0, y - 29], [0, y - 16]]);
     box(ctx, -18, y - 43, 36, 4.5, 1, C.trim);
-    const d = darker(h.roof, 0.18);
-    poly(ctx, [[-23, y - 42], [0, y - 76], [0, y - 42]], d);
-    poly(ctx, [[23, y - 42], [0, y - 76], [0, y - 42]], darker(d, 0.18));
+    zfSpitz2(ctx, C, 0, y - 42, 23, 34, darker(h.roof, 0.1));
     stroke(ctx, '#d8d0c0', 1.8, [[0, y - 74], [0, y - 104]]);
     poly(ctx, [[1, y - 103], [24, y - 100], [18, y - 93.5], [24, y - 87], [1, y - 89]], '#7a4ad0');
     stroke(ctx, '#ffd76a', 1.8, [[1, y - 96], [19, y - 94]]);
@@ -819,7 +836,8 @@ if (typeof houseSprite === 'function' && typeof houseArt === 'function') {
     const H = h.h * TILE;
     const L = h.look;
     const oben = st >= 9 ? 190 : st >= 7 ? 110 : 74;
-    const key = `hz:${h.w}:${h.h}:${h.roof}:${L.roof || ''}:${L.wall || ''}:${L.chimney ?? ''}:${L.tall || ''}:${h.enter ? h.enter.door : ''}:${st}`;
+    const kaputt = (h.zuhause != null && game.world && game.world.zuHaus && game.world.zuHaus[h.zuhause]) || 0;
+    const key = `hz:${h.w}:${h.h}:${h.roof}:${L.roof || ''}:${L.wall || ''}${zfSig(L)}:${L.chimney ?? ''}:${L.tall || ''}:${h.enter ? h.enter.door : ''}:${st}${kaputt ? ':x' + kaputt : ''}`;
     h.__sk = key;
     houseArtKey = key;
     if (st >= 3) {
@@ -828,8 +846,15 @@ if (typeof houseSprite === 'function' && typeof houseArt === 'function') {
     }
     try {
       return getSprite(key, { x: -W / 2 - 28, y: -H - oben, w: W + 56, h: H + oben + 10 }, (ctx) => {
-        houseArt(ctx, h);
+        ZF_BRETT.n = kaputt > 1 ? kaputt : 0;
+        ZF_BRETT.k = 0;
+        try {
+          houseArt(ctx, h);
+        } finally {
+          ZF_BRETT.n = 0;
+        }
         zwHaus2(ctx, h, st);
+        if (kaputt) zfLoecher2(ctx, h, st, kaputt);
       });
     } finally {
       houseArtKey = null;

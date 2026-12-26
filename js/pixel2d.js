@@ -672,7 +672,7 @@ function pixelRenderTilt(r, fx, fy) {
     const k = _tp.s / U;
     const px = _tp.x / pu;
     const py = _tp.y / pu;
-    const half = (e.worldObj === 'house' && e.house ? e.house.w * TILE * 0.7 : 90) * k;
+    const half = (e.house && e.worldObj !== 'furn' ? e.house.w * TILE * (e.worldObj === 'house' ? 0.7 : 1.05) : 90) * k;
     if (py < -2 || py - 260 * k > ph || px < -half || px > pw + half) {
       e.__tiltOut = true;
       continue;
@@ -681,6 +681,7 @@ function pixelRenderTilt(r, fx, fy) {
     // senkrechte, schräge und runde Mauern als Körper entlang der Mauerlinie (seit 15.59, tiltWall); gerade
     // waagrechte Stücke bleiben Bilder – ihre Vorderseite liegt genau quer zur Blickrichtung, dort passt das Bild
     if (e.worldObj === 'wall' && (e.dir === 'v' || e.ln) && tiltWall(p, e, pu, U)) continue;
+    if (e.worldObj === 'hroom' && tiltRaum(p, e, pu, U)) continue;
     // sonst (Kristallwand): senkrecht wie der Boden verkürzt (cy·s), damit die Stücke nicht übereinanderrutschen
     const ky = e.worldObj === 'wall' && e.dir === 'v' ? k * T.cy * _tp.s : k;
     p.setTransform(k, 0, 0, ky, px - k * e.x, py - ky * by);
@@ -711,6 +712,88 @@ function pixelRenderTilt(r, fx, fy) {
   m.setTransform(r.dpr, 0, 0, r.dpr, 0, 0);
   drawTexts(m);
   drawGuide(m);
+}
+
+// --- Innenraum in der schrägen Sicht (seit 16.60) -------------------------------------------------------------------
+// Als aufrechtes Bild am hinteren Ende verankert war der Raum schmaler als seine Vorderwand, und der Boden ragte unten
+// heraus. Jetzt liegt der Boden zeilenweise wie die Landschaft (tiltWarp), die Mauerkronen links und rechts laufen in
+// Wandhöhe mit, die Rückwand und die Stirnseiten der Seitenwände stehen aufrecht.
+function tiltRaum(p, e, pu, U) {
+  const h = e.house;
+  if (!h || typeof houseRoomSprite !== 'function') return false;
+  const sp = houseRoomSprite(h);
+  const B = sp.bounds;
+  const T = TILT;
+  const K = TILE;
+  const X = h.x * K;
+  const Y = h.y * K;
+  const W = h.w * K;
+  const H = h.h * K;
+  const hp = ROOM2_WALL;
+  const a = T.t / (T.h / 2 / (T.zoom * T.cy));
+  p.setTransform(1, 0, 0, 1, 0, 0);
+  // Fläche xa…xb, ya…yb des Bildes in der Höhe hoch über dem Boden
+  const flaeche = (xa, xb, ya, yb, hoch) => {
+    const r0 = Math.max(0, Math.round((ya - B.y) / U));
+    const r1 = Math.min(sp.img.height, Math.round((yb - B.y) / U));
+    const sx = Math.round((xa - B.x) / U);
+    const sw = Math.round((xb - B.x) / U) - sx;
+    const j = (y) => {
+      const v = Y + y + hoch - T.fy;
+      return (T.h / 2 + (T.zoom * (T.cy * v - hoch)) / Math.max(0.08, 1 - a * v)) / pu;
+    };
+    const j1 = Math.min(p.canvas.height, Math.ceil(j(yb)));
+    for (let i = Math.max(0, Math.floor(j(ya))); i < j1; i++) {
+      const g = ((i + 0.5) * pu - T.h / 2) / T.zoom;
+      const v = (g + hoch) / (T.cy + g * a);
+      const r = Math.floor((v + T.fy - Y - hoch - B.y) / U);
+      if (r < r0 || r >= r1) continue;
+      const s = 1 / Math.max(0.08, 1 - a * v);
+      const xl = Math.round((T.w / 2 + T.zoom * s * (X + xa - T.fx)) / pu);
+      const xr = Math.round((T.w / 2 + T.zoom * s * (X + xb - T.fx)) / pu);
+      p.drawImage(sp.img, sx, r, sw, 1, xl, i, xr - xl, 1);
+    }
+  };
+  // aufrechter Teil des Bildes, der bei fuss auf dem Boden steht
+  const steht = (xa, xb, ya, yb, fuss) => {
+    worldToScreen2d(X + xa, Y + fuss, _tp);
+    const k = _tp.s / U;
+    const sx = Math.round((xa - B.x) / U);
+    const sy = Math.round((ya - B.y) / U);
+    const sw = Math.round((xb - B.x) / U) - sx;
+    const sh = Math.round((yb - B.y) / U) - sy;
+    const oy = _tp.y / pu;
+    p.drawImage(sp.img, sx, sy, sw, sh, Math.round(_tp.x / pu), Math.round(oy - (fuss - ya) * k), Math.round((xb - xa) * k), Math.round((yb - ya) * k));
+  };
+  flaeche(0.7 * K, W - 0.7 * K, 0.75 * K, H - 0.4 * K, 0);
+  // Innenseiten der Seitenwände: zwischen der Mauerkrone und dem Boden
+  const C = haus2C(h.look || {});
+  const [q0, q1, q2, q3] = _tw;
+  const pt = (o, x, y, hh) => {
+    worldToScreen2d(X + x, Y + y, _tp);
+    o.x = _tp.x / pu;
+    o.y = (_tp.y - hh * _tp.s * T.zoom) / pu;
+  };
+  for (const [x, c] of [[0.75 * K, darker(C.inner, 0.12)], [W - 0.75 * K, darker(C.inner, 0.24)]]) {
+    pt(q0, x, 0.75 * K, 0);
+    pt(q1, x, H - 0.25 * K, 0);
+    pt(q2, x, H - 0.25 * K, hp);
+    pt(q3, x, 0.75 * K, hp);
+    p.fillStyle = pixGradeHex(c);
+    p.beginPath();
+    p.moveTo(q0.x, q0.y);
+    p.lineTo(q1.x, q1.y);
+    p.lineTo(q2.x, q2.y);
+    p.lineTo(q3.x, q3.y);
+    p.closePath();
+    p.fill();
+  }
+  steht(0, W, B.y, 0.75 * K, 0.75 * K);
+  for (const x of [0.25 * K, W - 0.75 * K]) {
+    flaeche(x - 1.4, x + 0.5 * K + 1.4, 0.75 * K - hp, H - 0.25 * K - hp, hp);
+    steht(x - 1.4, x + 0.5 * K + 1.4, H - 0.25 * K - hp, H - 0.25 * K + 1.4, H - 0.25 * K);
+  }
+  return true;
 }
 
 // --- Mauern als Körper in der schrägen Sicht (seit 15.59) ---------------------------------------------------------
