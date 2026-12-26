@@ -1244,6 +1244,13 @@ function zbkBeginn(cx, cy, touch, id) {
   }
   zbkZiehAktuell();
 }
+// Kleines Zittern zählt nicht (seit 16.59.2): Ruht der Finger genau zwischen zwei Feldern, sprang das Stück sonst hin und her
+function zbkRuhig(q, G) {
+  const H = ZBK.ruhe;
+  if (H && H.G === G && Math.hypot(q.fx - H.fx, q.fy - H.fy) < 0.12) return Object.assign({}, q, { fx: H.fx, fy: H.fy });
+  ZBK.ruhe = { G, fx: q.fx, fy: q.fy };
+  return q;
+}
 // Vorschau zur laufenden Geste neu rechnen (nach jeder Bewegung, beim Drehen und wenn das Bild unter dem Finger wandert)
 function zbkZiehAktuell() {
   const G = ZBK.g;
@@ -1254,8 +1261,9 @@ function zbkZiehAktuell() {
       if (ZBK.v) { ZBK.v = null; zbkNeu(); }
       return;
     }
-    const q = zbkWelt(M.x, M.y);
+    let q = zbkWelt(M.x, M.y);
     if (!q) return;
+    q = zbkRuhig(q, null);
     const art = zbkZugArt(ZBK.stk);
     let V;
     if (art) {
@@ -1268,8 +1276,9 @@ function zbkZiehAktuell() {
     return;
   }
   const hoch = G.touch && (G.art === 'setz' || G.art === 'griff') ? G.hoch || 0 : 0;
-  const q = zbkWelt(G.cx, G.cy - hoch);
+  let q = zbkWelt(G.cx, G.cy - hoch);
   if (!q) return;
+  q = zbkRuhig(q, G);
   if (G.art === 'setz') zbkVorschauSetzen(zbkSetzVorschau(ZBK.stk, q.fx, q.fy, ZBK.rot, null));
   else if (G.art === 'griff' && G.zieht) zbkVorschauSetzen(zbkSetzVorschau(G.T.id, q.fx - G.gx, q.fy - G.gy, G.rot, G.T));
   else if (G.art === 'zug') {

@@ -913,11 +913,15 @@ function zaCss() {
 `;
   document.head.appendChild(st);
 }
-// Bild des Stücks (kleines Foto des Modells wie im Baukasten)
+// Bild des Stücks (kleines Foto des Modells wie im Baukasten). Ändert sich das Aussehen, bleibt das alte Bild stehen, bis das
+// neue gezeichnet ist – sonst blinkte es kurz weg
+const ZA_ALT = { sel: '', u: '' };
 function zaBildHtml(id, hs) {
   let u = '';
   try { u = id ? zbvIcon(id, hs) : ''; } catch (err) { u = ''; }
   if (!u) return '';
+  if (u[0] !== '?') Object.assign(ZA_ALT, { sel: zaK.sel, u });
+  else if (zaK.sel && ZA_ALT.sel === zaK.sel) u = ZA_ALT.u;
   return u[0] === '?' ? `<span class="za-leer" data-ic="${zhEsc(u.slice(1))}"></span>` : `<img class="za-bild" alt="" src="${u}">`;
 }
 const zaKnopf = (a, t, cls = '', o = '') => `<button type="button" class="za-k ${cls}" data-za="${a}"${o}>${t}</button>`;

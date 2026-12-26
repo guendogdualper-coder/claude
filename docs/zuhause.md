@@ -872,6 +872,11 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Münze und Balken zählen mit** (seit 16.59.1): `zaZeichnen` merkt sich, wo die Münze über der Goldmine und die Balken über den Baustellen
   stehen (`ZAZ.punkte`), `zaTreffer` schaut zuerst dort nach. Vorher schwebte die Münze je nach Kamera über dem Umriss der Mine: Der Tipp
   ging daneben, und die Figur lief los.
+- **Ruhige Hand** (seit 16.59.2, `js/zuhause-baukasten.js`): `zbkRuhig` hält die Stelle unter dem Finger fest, solange er sich weniger als 0,12
+  Kacheln bewegt. Vorher rundete die Vorschau jede Bewegung neu; genau zwischen zwei Feldern reichte ein Zittern von einem Bildpunkt, und das
+  Stück sprang hin und her. Gilt für Setzen, Versetzen, Linien und die Maus.
+- **Bild in der Karte** (seit 16.59.2): Ändert sich das Aussehen eines Stücks (Goldhaufen der Mine, neue Stufe), zeigt `zaBildHtml` das alte Bild
+  aus `ZA_ALT`, bis `zbvIconArbeit` das neue gezeichnet hat. Vorher war der Platz kurz leer.
 - **Funken über reifen Beeten** (seit 16.59.1): `zpFunkeln` übergab `particles` einzelne Zahlen statt Spannen, der Aufruf brach ab und mit ihm
   der Rest von `zhTick`. Es funkelte nie, und bei vielen reifen Beeten wurden Baustellen etwas verspätet fertig.
 - **Wasser:** `zaTraenkt` verteilt je Wasserstelle fünf Beete (nächste zuerst, dann angrenzende), `zaWasserBeete` alle Stellen nacheinander;
