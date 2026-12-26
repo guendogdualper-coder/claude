@@ -543,6 +543,7 @@ function schatzTruhe(art, x, y) {
 
 // --- Knopf „Graben“ und Hinweis in der Nähe (viermal je Sekunde) ----------------------------------------------------------
 function schatzTick() {
+  if (typeof game === 'undefined') return; // die Seite lädt noch (langsames Gerät)
   const p = game.player;
   const now = performance.now();
   let zeig = false;

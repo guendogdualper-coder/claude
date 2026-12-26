@@ -869,6 +869,11 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Antippen:** `selectAt` ist umhüllt: Trifft der Tipp nichts anderes, sucht `zaTreffer` das vorderste Stück, dessen Umriss auf dem Bildschirm
   (`zaHuelle`, Kasten über der Grundfläche) unter dem Finger liegt. Mit der Maus bleibt die Haustür zum Hineingehen frei. Karte: `#zaKarte`,
   Angaben aus `zaInfo`, Knöpfe `data-za`.
+- **Münze und Balken zählen mit** (seit 16.59.1): `zaZeichnen` merkt sich, wo die Münze über der Goldmine und die Balken über den Baustellen
+  stehen (`ZAZ.punkte`), `zaTreffer` schaut zuerst dort nach. Vorher schwebte die Münze je nach Kamera über dem Umriss der Mine: Der Tipp
+  ging daneben, und die Figur lief los.
+- **Funken über reifen Beeten** (seit 16.59.1): `zpFunkeln` übergab `particles` einzelne Zahlen statt Spannen, der Aufruf brach ab und mit ihm
+  der Rest von `zhTick`. Es funkelte nie, und bei vielen reifen Beeten wurden Baustellen etwas verspätet fertig.
 - **Wasser:** `zaTraenkt` verteilt je Wasserstelle fünf Beete (nächste zuerst, dann angrenzende), `zaWasserBeete` alle Stellen nacheinander;
   `zuGiessBeete` nimmt sie dazu. Beete, die schon ein Wasserspender gießt, zählen nicht mit.
 - **Mainbase 3D:** `zwHaus3` hängt sich an `house3Open` und baut den Schmuck je Stufe an; `zgHausBau` gibt `look.stufe` und `look.tall` mit. In 2D

@@ -1342,7 +1342,7 @@ function zpFunkeln() {
     const q = L[Math.floor(Math.random() * L.length)];
     const h = ZPFL[b.c].h;
     particles(B.x + q.x * TILE + (Math.random() - 0.5) * 8, B.y + q.z * TILE - (0.3 + h * 0.6) * TILE * 0.8, {
-      count: 1, color: Math.random() < 0.5 ? '#fff2b0' : '#ffd65a', angle: -Math.PI / 2, spread: 0.5, speed: 16, life: 0.85, size: 2.2, gravity: -10
+      count: 1, color: Math.random() < 0.5 ? '#fff2b0' : '#ffd65a', angle: -Math.PI / 2, spread: 0.5, speed: [12, 20], life: [0.7, 1], size: [1.8, 2.6], gravity: -10
     });
   });
 }

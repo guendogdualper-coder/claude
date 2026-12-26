@@ -746,6 +746,13 @@ function zaTreffer(cx, cy, touch) {
   const drei = zbkDrei();
   const cam = drei ? V3.camera.position : null;
   const innen = Z.hs && zhHausRect(s) && houseAt(p.x, p.y) === zhHausRect(s);
+  // Die Münze über der Goldmine und die Balken über den Baustellen gehören zu ihrem Stück
+  const zu = touch ? 6 : 1;
+  for (const [x0, y0, x1, y1, key] of ZAZ.punkte) {
+    if (cx < x0 - zu || cx > x1 + zu || cy < y0 - zu || cy > y1 + zu) continue;
+    const T = zbkTeile(Z).find((q) => q.key === key);
+    if (T && zaKlickbar(T)) return T;
+  }
   // Haustür: mit der Maus geht man dort hinein
   if (Z.hs && !touch) {
     const H = zaHuelle(R, Z.hs[0] + zgHausTuer(Z.hs), Z.hs[1] + Z.hs[3] - 0.5, 2, 0.5, drei ? 1.6 : 0.8);
@@ -1248,7 +1255,8 @@ if (typeof zhTick === 'function') {
 }
 
 // === Über den Baustellen: Balken mit Restzeit, Münze über der Goldmine, Ecken um das angetippte Stück ======================
-const ZAZ = { at: 0, da: false };
+// punkte: wo Balken und Münze zuletzt standen, [x0, y0, x1, y1, Kennung des Stücks] – sie zählen beim Antippen mit
+const ZAZ = { at: 0, da: false, punkte: [] };
 // Baustelle als Rechteck in Kacheln ab der Mitte mit Höhe des Balkens
 function zaBauOrt(Q, J) {
   if (J.a === 'mb') {
@@ -1389,6 +1397,7 @@ function zaBilder() {
 function zaZeichnen(ctx) {
   const A = zaBilder();
   ZAZ.da = !!A;
+  ZAZ.punkte = [];
   if (!A) return;
   const now = Date.now();
   const R = zhRect(A.s);
@@ -1411,11 +1420,17 @@ function zaZeichnen(ctx) {
     const O = zaBauOrt(A.Q, J);
     if (!O || !zaSchirm((R.cx + O[0] + O[2] / 2) * TILE, (R.cy + O[1] + O[3] / 2) * TILE, O[4], o)) continue;
     if (o.x < -60 || o.y < -60 || o.x > renderer.w + 60 || o.y > renderer.h + 60) continue;
-    zaBalken(ctx, o.x, Math.max(24, o.y), zaKlemm((now - J.s) / Math.max(1, J.e - J.s), 0, 1), zaUhr(J.e - now));
+    const y = Math.max(24, o.y);
+    zaBalken(ctx, o.x, y, zaKlemm((now - J.s) / Math.max(1, J.e - J.s), 0, 1), zaUhr(J.e - now));
+    const mine = J.a === 'gm' && zaMineTeil(A.Q);
+    ZAZ.punkte.push([o.x - 40, y - 18, o.x + 40, y + 12, J.a === 'mb' ? 'haus' : mine ? zgKey(mine) : (J.a === 't' ? 't|' : 'm|') + O[0] + '|' + O[1]]);
   }
   if (A.muenze) {
     const e = zaMineTeil(A.Q);
-    if (e && zaSchirm((R.cx + e[1] + 1.5) * TILE, (R.cy + e[2] + 1.5) * TILE, 2.7, o)) zaMuenze(ctx, o.x, o.y + (ZAZ.ruhig ? 0 : Math.sin(performance.now() / 320) * 2.5), A.muenze.voll);
+    if (e && zaSchirm((R.cx + e[1] + 1.5) * TILE, (R.cy + e[2] + 1.5) * TILE, 2.7, o)) {
+      zaMuenze(ctx, o.x, o.y + (ZAZ.ruhig ? 0 : Math.sin(performance.now() / 320) * 2.5), A.muenze.voll);
+      ZAZ.punkte.push([o.x - 21, o.y - 41, o.x + 21, o.y + 6, zgKey(e)]);
+    }
   }
   ctx.restore();
   ctx.setTransform(T0);
