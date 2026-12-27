@@ -263,7 +263,10 @@ if (typeof house3Open === 'function') {
     const r = _zwHouse3Open.apply(this, arguments);
     const st = zwStufe(h);
     if (st > 0) {
-      try { zwHaus3(b, S || b, h, st); } catch (err) { console.warn('Mainbase:', err); }
+      try {
+        zwHaus3(b, S || b, h, st);
+        fwHaus(b, S || b, h, st); // seit 16.62: einzelne Ziegel, Schornsteinkopf, Bewuchs, Beete (zuhause-feinwerk.js)
+      } catch (err) { console.warn('Mainbase:', err); }
     }
     return r;
   };
@@ -461,7 +464,10 @@ function zwBeet3(b, M, art) {
 if (typeof PROP3 !== 'undefined') {
   PROP3.zhgeruest = (b, M, pr) => zwGeruest3(b, zwM(M), ...zwGeruestRoof(pr && pr.roof));
   PROP3.zhwasserblock = (b, M) => zwWasser3(b, zwM(M));
-  PROP3.zhbeet = (b, M, pr) => zwBeet3(b, zwM(M), (pr && pr.roof) || '');
+  PROP3.zhbeet = (b, M, pr) => {
+    zwBeet3(b, zwM(M), (pr && pr.roof) || '');
+    if (typeof fwBeet === 'function') fwBeet(b, zwM(M), (pr && pr.roof) || '', (pr && pr.va) || 0); // seit 16.62: Kleinkram je Beet
+  };
 }
 if (typeof PROP_CASTER3 !== 'undefined') Object.assign(PROP_CASTER3, { zhwasserblock: [0.5, 0.5, 0.4], zhbeet: [0.28, 0.8, 0.15] });
 

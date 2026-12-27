@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v510';
+const VERSION = 'seelenstein-v511';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -240,8 +240,10 @@ const FILES = [
   'js/zuhause-bauansicht.js', // seit 16.57: Baukasten – Leiste, Bilder der Stücke, Markierungen in 3D und 2D
   'js/zuhause-ueberfall.js', // seit 16.51: Mauern, Tore und Überfälle in Wellen; seit 16.52 Türme, Schaden, Reparatur; seit 16.53 Frost, Feuer, Wasserspender
   'js/zuhause-tuerme.js', // seit 16.54: Aussehen der Mauern, Tore und Türme in 3D, Bodenschatten
+  'js/zuhause-feinwerk.js', // seit 16.62: Feinheiten daheim – Mauersteine, Efeu, Dachziegel, Wiese, Garten, Kochstelle, Rauch
   'js/zuhause-turmkraft.js', // seit 16.54: Turm-Fähigkeiten, Geschosse, Armbrust, Fahnen, Torflügel
-  'js/zuhause-turmwache.js', // seit 16.60: Besatzung der Türme (Schütze, Eismagierin, Feuerhüter)
+  'js/zuhause-besatzung.js', // seit 16.62: Figuren der Turmbesatzung, von Hand gebaut
+  'js/zuhause-turmwache.js', // seit 16.60: Haltung und Bewegung der Turmbesatzung
   'js/zuhause-tuerme2d.js', // seit 16.54: Mauern, Tore und Türme in der 2D-Ansicht
   'js/zuhause-samen.js', // seit 16.54: Samen, Gärtnerin mit Samenstand
   'js/zuhause-pflanzen.js', // seit 16.54: Pflanzen in den Beeten (3D und 2D)

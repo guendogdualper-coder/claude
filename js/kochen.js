@@ -769,7 +769,7 @@ if (typeof syncNpc3 === 'function') {
   syncNpc3 = function (n, dt) {
     if (n && (n.id === 'kochstelle' || n.id === 'lagerfeuer')) {
       const herd = n.id === 'kochstelle';
-      const a = actorFor(entityKey(n), herd ? 'kochherd3' : 'kochfeuer3', herd ? kochHerdBuild3 : kochFeuerBuild3);
+      const a = actorFor(entityKey(n), herd ? 'kochherd3' : 'kochfeuer3', herd ? (typeof fwHerd3 === 'function' ? fwHerd3 : kochHerdBuild3) : kochFeuerBuild3); // Herd seit 16.62 aus zuhause-feinwerk.js
       if (!a) return;
       resetBones(a);
       placeActor(a, n, feetY(n));

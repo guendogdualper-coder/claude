@@ -429,7 +429,7 @@ function zuAnwenden(s) {
     const mt = nach(nbT);
     const mask = nach(da) | mt;
     const roof = t ? 't' + Q.st + (b ? (b === 1 ? 'h3' : 'v3') : (mask & 5) || !(mask & 10) ? 'h' : 'v') + z : 'm' + Q.st + '-' + (mask | (mt << 4) | ((nach(offen) & mask) << 8)) + ((mask === 5 || mask === 10) && (ox + oy + 300) % 3 === 0 ? 'p' : '') + z;
-    const bau = { type: t ? 'zhtor' : 'zhmauer', roof, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s };
+    const bau = { type: t ? 'zhtor' : 'zhmauer', roof, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s, va: fwSpielart(ox, oy, t ? (b === 2 ? 10 : 5) : mask, !!t) };
     props.push(bau);
     // großes Tor: in 2D aus Teilen hinter und vor der Figur (zuhause-tuerme2d.js); in 3D zählt nur bau
     if (b) props.push({ type: 'zhtorh', roof, x: bau.x, y: (ty - 0.3) * TILE, zuS: s, tor: bau });
@@ -448,7 +448,7 @@ function zuAnwenden(s) {
     const tx = R.cx + ox;
     const ty = R.cy + oy;
     const i = ty * MAP_W + tx;
-    props.push({ type: 'zhturm', roof: 'w' + zuBasis(st) + z, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s, zuCode: st });
+    props.push({ type: 'zhturm', roof: 'w' + zuBasis(st) + z, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s, zuCode: st, va: fwSpielart(ox, oy, 5) });
     if (z === 'x' || w.obj[i] !== OBJ.NONE) continue;
     w.obj[i] = OBJ.PILLAR;
     blk.push(i);

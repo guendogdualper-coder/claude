@@ -3292,7 +3292,8 @@ const tplDeco = (d, style, v, low) => bakeTemplate(`deco:${d}:${style}:${v}${low
     tuft(0.34, 0.12, 0.7);
   }
 });
-const tplProp = (pr) => bakeTemplate(`prop:${pr.type}:${pr.roof || ''}`, (b) => PROP3[pr.type](b, null, pr));
+// va (seit 16.62): Spielart eines Mauerstücks oder Turms im Zuhause, je nach Lage (zuhause-feinwerk.js); auf „Niedrig“ schlichter
+const tplProp = (pr) => bakeTemplate(`prop:${pr.type}:${pr.roof || ''}${pr.va == null ? '' : ':' + pr.va + (opts.graphics === 'niedrig' ? 'n' : '')}`, (b) => PROP3[pr.type](b, null, pr));
 
 // --- Randkulisse (seit 8.4) -----------------------------------------------------------------------
 // Statt Felsen in Kniehöhe vor einem Nebelkasten schließt jede Map mit einer Wand ihres Gebiets ab, in Schichten:
@@ -3803,6 +3804,8 @@ function* objectJob(cx, cy) {
         }
       }
       if (lowGfx) continue;
+      // seit 16.62: mehr auf der Wiese des eigenen Grundstücks (zuhause-feinwerk.js)
+      if (typeof ZH_ZI !== 'undefined' && w.zoneIdx[i] === ZH_ZI) fwBoden3(b, x, y, h, g);
       // seit 16.13 (G5): in Gruppen (patch3), Blumen in der Farbe ihres Flecks
       const pm = patch3(x, y);
       const mu = (mixHash(h ^ 0x27d4eb2d) & 1023) / 1023;

@@ -954,100 +954,217 @@ function zt2Fahne(ctx, x, y, l, h, c, saum, fr) {
   zt2P(ctx, [...O, ...U.reverse()], c, true);
   zt2L(ctx, O, saum, 1.4);
 }
-// Besatzung der Türme (seit 16.60 wie in 3D, zuhause-turmwache.js): (x, y) Boden, etwa 32 hoch, Gesicht zum Betrachter
+// Besatzung der Türme (seit 16.62 dieselben Leute wie in 3D, zuhause-besatzung.js): (x, y) Boden, etwa 32 hoch, Gesicht zum
+// Betrachter
 const zt2Arm = (ctx, pts, c, w = 3.4) => { zt2L(ctx, pts, ZT2_RAND, w + 1.8); zt2L(ctx, pts, c, w); };
-// Gesicht: Augen, Brauen, Nase; bart: Farbe oder null, art 'kurz' | 'schnurr' | 'lang' | 'zopf'
-function zt2Gesicht(ctx, x, y, haut, haar, bart, art) {
-  zt2O(ctx, x, y, 4.6, 5, haut, true);
-  if (bart && art !== 'schnurr') {
-    const l = art === 'kurz' ? 5.6 : art === 'zopf' ? 8.4 : 9.6;
-    zt2P(ctx, [[x - 4.6, y + 0.2], [x - 4, y + 4], [x, y + l], [x + 4, y + 4], [x + 4.6, y + 0.2], [x + 2.4, y + 2.4], [x - 2.4, y + 2.4]], bart, darker(bart, 0.45));
-    if (art === 'zopf') for (const q of [-1.6, 1.6]) { zt2F(ctx, x + q - 0.8, y + 6, 1.7, 5, bart); zt2F(ctx, x + q - 0.8, y + 9, 1.7, 1, '#f0c755'); }
+// Fell entlang einer Linie: Zotteln der Länge l nach außen (Seite s = 1 oder -1 der Laufrichtung)
+function zt2Fell(ctx, pts, l, s, c, c2, rand) {
+  const Z = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a, b] = [pts[i], pts[i + 1]];
+    const w = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const n = Math.max(1, Math.round(w / 2.1));
+    for (let k = 0; k < n; k++) {
+      const u = (k + 0.5) / n;
+      const h = l * (0.78 + 0.44 * (((i * 3 + k) * 5) % 4) / 3);
+      const p = (q) => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q];
+      const m = p(u);
+      Z.push([p(k / n), [m[0] + ((b[1] - a[1]) / w) * h * s, m[1] - ((b[0] - a[0]) / w) * h * s + h * 0.18], p((k + 1) / n), (i + k) % 2 ? c : c2]);
+    }
   }
+  if (rand) for (const [a, m, b] of Z) zt2L(ctx, [a, m, b], ZT2_RAND, 2.2);
+  for (const [a, m, b, f] of Z) zt2P(ctx, [a, m, b], f);
+}
+// Bart in Strähnen, unten gezackt; glut: Farbe der Spitzen
+function zt2Bart(ctx, x, y, b, l, c, glut) {
+  const P = [[x - b, y - 1.6]];
+  const q = [0.56, 0.86, 1, 0.8, 0.6];
+  q.forEach((h, i) => { P.push([x + b * (-0.84 + i * 0.42), y + l * h]); if (i < 4) P.push([x + b * (-0.62 + i * 0.42), y + l * Math.min(h, q[i + 1]) * 0.66]); });
+  P.push([x + b, y - 1.6]);
+  zt2P(ctx, P, c, darker(c, 0.62));
+  if (glut) q.forEach((h, i) => { const u = x + b * (-0.84 + i * 0.42); zt2P(ctx, [[u - 0.9, y + l * h * 0.6], [u, y + l * h], [u + 0.9, y + l * h * 0.6]], glut); });
+  for (const u of [-0.55, -0.1, 0.42]) zt2L(ctx, [[x + b * u, y - 0.6], [x + b * u * 0.92, y + l * 0.62]], lighter(c, 0.22), 0.8);
+  for (const u of [-0.32, 0.2]) zt2L(ctx, [[x + b * u, y], [x + b * u * 0.9, y + l * 0.7]], darker(c, 0.24), 0.7);
+}
+// Augen: schmal, unter schweren Brauen
+function zt2Augen(ctx, x, y, haar, iris = '#2b2320') {
   for (const q of [-2, 2]) {
-    zt2F(ctx, x + q - 1, y - 1.3, 2.1, 2.2, '#fbf8f0');
-    zt2F(ctx, x + q - 0.3, y - 1.2, 1.2, 2.1, '#2b2320');
-    zt2F(ctx, x + q - 1.3, y - 2.7, 2.6, 1, haar);
+    zt2F(ctx, x + q - 1, y - 0.9, 2, 1.3, '#f3ece0');
+    zt2F(ctx, x + q - 0.3, y - 0.9, 1, 1.3, iris);
+    zt2L(ctx, [[x + q - 1.5 * Math.sign(q) * -1, y - 1.9], [x + q - 1.3 * Math.sign(q), y - 1.3]], haar, 1);
   }
-  zt2F(ctx, x - 0.5, y + 0.4, 1.2, 1.7, darker(haut, 0.2));
-  if (bart) zt2F(ctx, x - 2.5, y + 2, 5, 1.4, darker(bart, 0.12));
-  else zt2F(ctx, x - 1.1, y + 2.9, 2.3, 0.9, '#b4574a');
 }
 const ZT2_WACHE = [null,
-  { rumpf: '#8c8a50', arm: '#e3d2a6', rock: '#7a7844', hose: '#5b4632', stiefel: '#4b3423', hand: '#6b4a2e', haut: '#e2ad82', bart: '#7a4a26', art: 'kurz' },
-  { rumpf: '#8b939d', arm: '#8b939d', rock: '#c03c2c', hose: '#4a3c34', stiefel: '#3c2c20', hand: '#6b4a2e', haut: '#edc49c', bart: '#b0702e', art: 'schnurr' },
-  { rumpf: '#c4ccd6', arm: '#9aa3ae', rock: '#c5352a', hose: '#aeb7c2', stiefel: '#4a505a', hand: '#5a4030', haut: '#d29a70', bart: '#3b281c', art: 'kurz' },
-  { rumpf: '#626c79', arm: '#4a515c', rock: '#7d2430', hose: '#525a66', stiefel: '#2c3038', hand: '#2c2a2e', haut: '#c98f68', bart: '#241c1a', art: 'lang' },
-  { rumpf: '#f0c755', arm: '#e9edf4', rock: '#2f5fc0', hose: '#e2b444', stiefel: '#c99a34', hand: '#f4f6fa', haut: '#efc8a4', bart: '#d9a24a', art: 'kurz' }];
-// Armbrustschütze (die Hände malt zt2Haende, wenn die Armbrust davor steht)
+  { arm: '#e9dcb8', hand: '#8a5a3c', schiene: '#5a3c28', hose: '#5b4532', stiefel: '#6e4526' },
+  { arm: '#e9dcb8', hand: '#5e4028', schiene: '#5e4028', hose: '#5b4532', stiefel: '#6e4526' },
+  { arm: '#96a2af', hand: '#aab6c2', schiene: '#cbd4dd', hose: '#98a4b1', stiefel: '#5a3d26' },
+  { arm: '#454d59', hand: '#39404a', schiene: '#626d7b', hose: '#454d59', stiefel: '#25282e' },
+  { arm: '#ecbb45', hand: '#d9a02e', schiene: '#2f62c8', hose: '#ecbb45', stiefel: '#9a6a2a' }];
+// Schützen: Waldläufer, Armbruster, Burgwache, Festungswache, Königsgarde (die Hände malt zt2Haende vor der Armbrust)
 function zt2Wache(ctx, x, y, st) {
   const C = ZT2_WACHE[st];
-  const gold = st >= 5 ? '#fff0bc' : st >= 3 ? '#d6ac50' : '#c9a35a';
-  if (st >= 4) {
-    const u = st >= 5 ? '#2f5fc0' : '#7a2231';
-    zt2P(ctx, [[x - 6, y - 19], [x - 9.6, y - 2], [x + 9.6, y - 2], [x + 6, y - 19]], darker(u, 0.2), true);
-    zt2L(ctx, [[x - 9.4, y - 2.8], [x + 9.4, y - 2.8]], st >= 5 ? '#f0cc66' : '#8e97a3', 1.4);
+  // hinter dem Rücken: Umhang, Setzschild, Köcher
+  if (st === 1) zt2P(ctx, [[x - 5, y - 18], [x - 9.6, y - 4], [x - 7.4, y - 5.4], [x - 5.6, y - 2.6], [x + 5, y - 2.6], [x + 7.4, y - 5.6], [x + 9, y - 4], [x + 5, y - 18]], '#3d5c28', true);
+  if (st === 2) { zt2P(ctx, [[x - 10.4, y - 21], [x + 1, y - 22], [x + 1, y - 3], [x - 9.8, y - 4]], '#7d5433', true); zt2L(ctx, [[x - 7.4, y - 21], [x - 7, y - 4]], '#5a3a22', 0.9); zt2F(ctx, x - 9.8, y - 13.4, 3, 1.2, '#b9a27c'); }
+  if (st === 5) { zt2P(ctx, [[x - 5.6, y - 19], [x - 9.8, y - 2.4], [x - 6, y - 4], [x + 6, y - 4], [x + 9.8, y - 2.4], [x + 5.6, y - 19]], '#d8c48c', true); zt2L(ctx, [[x - 9.4, y - 3.6], [x - 6, y - 5]], '#fff3cc', 1.2); }
+  if (st !== 2) {
+    zt2P(ctx, [[x - 9.8, y - 24.4], [x - 6.2, y - 25.6], [x - 4, y - 15], [x - 7, y - 14]], st >= 5 ? '#d9a02e' : '#6b4428', true);
+    for (const [a, b] of [[-10.6, -28], [-8.8, -29.4], [-7, -28.6]]) { zt2L(ctx, [[x + a + 1.4, y - 24], [x + a, y + b]], '#e9dcb8', 0.9); zt2P(ctx, [[x + a - 1.2, y + b + 2.6], [x + a - 0.4, y + b - 1], [x + a + 1.4, y + b + 2.2]], st >= 5 ? '#3f78dc' : '#d23b2c', ZT2_RAND); }
   }
-  // Beine, Rock, Rumpf
-  for (const q of [-3, 3]) { zt2F(ctx, x + q - 2.2, y - 8, 4.4, 6, C.hose); zt2P(ctx, [[x + q - 2.6, y], [x + q - 2.4, y - 3.6], [x + q + 2.4, y - 3.6], [x + q + 2.8, y]], C.stiefel, true); }
-  zt2P(ctx, [[x - 6, y - 4.6], [x - 4.6, y - 11], [x + 4.6, y - 11], [x + 6, y - 4.6]], C.rock, true);
-  if (st >= 2) { zt2F(ctx, x - 1.9, y - 10, 3.8, 6.6, lighter(C.rock, 0.12)); zt2F(ctx, x - 1.9, y - 4.4, 3.8, 1, gold); }
-  zt2P(ctx, [[x - 4.8, y - 10], [x - 6.4, y - 17], [x - 4.2, y - 19.6], [x + 4.2, y - 19.6], [x + 6.4, y - 17], [x + 4.8, y - 10]], C.rumpf, true);
-  zt2P(ctx, [[x - 4.8, y - 18.6], [x - 1.4, y - 19], [x - 2.2, y - 11], [x - 4.2, y - 11]], lighter(C.rumpf, 0.2));
-  if (st === 1) {
-    for (const q of [-3, 0, 3]) zt2L(ctx, [[x + q, y - 18.6], [x + q * 0.8, y - 11]], darker(C.rumpf, 0.28), 0.9);
-    zt2L(ctx, [[x + 5, y - 19], [x - 4.4, y - 10.6]], '#5a3a20', 2);
-    zt2P(ctx, [[x - 4.6, y - 20.6], [x + 4.6, y - 20.6], [x + 3.4, y - 17.6], [x - 3.4, y - 17.6]], '#c4532c', true);
-  } else if (st === 2) {
-    for (let r = 0; r < 4; r++) for (let q = -4; q <= 4; q += 2) zt2F(ctx, x + q - 0.5 + (r % 2), y - 18 + r * 1.9, 1, 1, '#5d656f');
-    zt2P(ctx, [[x - 2.8, y - 19], [x + 2.8, y - 19], [x + 2.6, y - 11], [x - 2.6, y - 11]], C.rock, '#f1dcae');
-    zt2L(ctx, [[x - 1.5, y - 17], [x + 1.5, y - 13]], '#fbeed0', 1);
-    zt2L(ctx, [[x + 1.5, y - 17], [x - 1.5, y - 13]], '#fbeed0', 1);
-  } else {
-    zt2L(ctx, [[x, y - 19], [x, y - 11.4]], darker(C.rumpf, 0.25), 1);
-    zt2L(ctx, [[x - 5.6, y - 17.4], [x, y - 14.8], [x + 5.6, y - 17.4]], gold, 1.2);
-    zt2O(ctx, x, y - 14.6, 1.5, 1.5, st >= 5 ? '#6fb4ff' : gold);
+  // Beine und Stiefel
+  for (const q of [-3, 3]) {
+    zt2P(ctx, [[x + q - 2.4, y - 9], [x + q + 2.4, y - 9], [x + q + 2, y - 3], [x + q - 2, y - 3]], C.hose, ZT2_RAND);
+    if (st === 3 || st === 5) zt2O(ctx, x + q, y - 5.4, 1.7, 1.5, lighter(C.hose, 0.3), ZT2_RAND);
+    if (st === 4) for (const h of [4.4, 6]) zt2L(ctx, [[x + q - 1.9, y - h], [x + q + 1.9, y - h]], '#6b7684', 0.8);
+    zt2P(ctx, [[x + q - 2.8, y], [x + q - 2.3, y - 4], [x + q + 2.3, y - 4], [x + q + 3, y]], C.stiefel, true);
+    zt2L(ctx, [[x + q - 2.2, y - 3.6], [x + q + 2.2, y - 3.6]], lighter(C.stiefel, 0.3), 0.9);
   }
-  zt2F(ctx, x - 5, y - 11.4, 10, 2, '#3a261a');
-  zt2F(ctx, x - 1.2, y - 11.6, 2.4, 2.4, gold);
-  // Schultern, ab Stufe 3 mit Schulterstücken
-  for (const q of [-1, 1]) {
-    zt2O(ctx, x + q * 6, y - 16.8, st >= 3 ? 3.4 : 2.7, st >= 3 ? 3.2 : 2.9, st >= 3 ? C.rumpf : C.arm, true);
-    if (st >= 3) zt2L(ctx, [[x + q * 3.6, y - 14.6], [x + q * 8.6, y - 14.8]], gold, 1.2);
-  }
-  // Kopf und Helm
+  const rumpf = (c) => zt2P(ctx, [[x - 4.8, y - 10], [x - 6.4, y - 17], [x - 4.2, y - 19.6], [x + 4.2, y - 19.6], [x + 6.4, y - 17], [x + 4.8, y - 10]], c, true);
   const k = y - 24.6;
-  if (st === 2) zt2O(ctx, x, k + 1, 5.9, 6.6, '#8b939d', true);
-  zt2Gesicht(ctx, x, k, C.haut, darker(C.bart, 0.1), C.bart, C.art);
   if (st === 1) {
-    zt2P(ctx, [[x - 5.6, k - 1.6], [x - 5.2, k - 5.4], [x - 2, k - 8], [x + 2, k - 8], [x + 5.2, k - 5.4], [x + 5.6, k - 1.6]], '#8d6238', true);
-    zt2L(ctx, [[x, k - 7.8], [x, k - 2.4]], '#5f3f22', 1);
-    zt2F(ctx, x - 5.6, k - 3, 11.2, 1.7, '#d8c8a8');
-    for (const q of [-1, 1]) zt2P(ctx, [[x + q * 5.8, k - 2], [x + q * 5.8, k + 4], [x + q * 3.8, k + 3], [x + q * 4, k - 2]], '#7a5030', true);
-  } else if (st === 2) {
-    zt2P(ctx, [[x - 5, k - 3], [x - 4.4, k - 6.4], [x, k - 8.8], [x + 4.4, k - 6.4], [x + 5, k - 3]], '#b4bcc6', true);
-    zt2P(ctx, [[x - 4.2, k - 4], [x - 3.4, k - 6.4], [x - 0.6, k - 7.8], [x - 1, k - 4]], '#e6ebf0');
-    zt2P(ctx, [[x - 8.4, k - 1.8], [x - 5, k - 4], [x + 5, k - 4], [x + 8.4, k - 1.8]], '#c8d0d9', true);
-  } else {
-    const h = st === 3 ? '#c8d0da' : st === 4 ? '#6a7482' : '#f2ca5a';
-    if (st === 5) for (const q of [-1, 1]) zt2P(ctx, [[x + q * 5, k - 3], [x + q * 9.8, k - 11.6], [x + q * 10, k - 6.6], [x + q * 8.6, k - 3.4], [x + q * 5.4, k - 0.8]], '#fdf6e4', true);
-    zt2P(ctx, [[x - 5.6, k - 0.8], [x - 5.2, k - 5.2], [x - 2.4, k - 8.2], [x + 2.4, k - 8.2], [x + 5.2, k - 5.2], [x + 5.6, k - 0.8], [x + 5.8, k + 3.8], [x + 4, k + 3.4], [x + 3.8, k - 1.6], [x - 3.8, k - 1.6], [x - 4, k + 3.4], [x - 5.8, k + 3.8]], h, true);
-    zt2P(ctx, [[x - 4.4, k - 3.4], [x - 3.8, k - 5.4], [x - 1.4, k - 7.2], [x - 1.6, k - 3.2]], lighter(h, 0.35));
-    zt2F(ctx, x - 5.4, k - 3, 10.8, 1.5, st === 4 ? '#a83a46' : gold);
-    zt2F(ctx, x - 0.8, k - 2.6, 1.7, 3.6, h);
-    const f = st === 3 ? '#d2392a' : st === 4 ? '#a02c3a' : '#3a72d8';
-    if (st === 4) zt2P(ctx, [[x - 6.4, k - 5.4], [x - 5, k - 10.6], [x, k - 12.8], [x + 5, k - 10.6], [x + 6.4, k - 5.4], [x + 3.4, k - 8], [x, k - 9], [x - 3.4, k - 8]], f, true);
-    else { zt2P(ctx, [[x - 1.6, k - 7.8], [x - 3.4, k - 14], [x + 1, k - 16.4], [x + 5, k - 14.4], [x + 5.8, k - 10.6], [x + 2.4, k - 11.4], [x + 1.6, k - 7.8]], f, true); zt2L(ctx, [[x, k - 8.6], [x + 0.4, k - 13.6]], lighter(f, 0.3), 1.2); }
+    // Kittel mit Fransen, Leinenhemd, Lederweste mit Schnüren
+    zt2P(ctx, [[x - 6.2, y - 4.4], [x - 4.8, y - 11.4], [x + 4.8, y - 11.4], [x + 6.2, y - 4.4], [x + 4, y - 5.6], [x + 2, y - 4], [x, y - 5.4], [x - 2, y - 4], [x - 4, y - 5.6]], '#6a4a2c', true);
+    rumpf('#7a5634');
+    zt2P(ctx, [[x - 1.8, y - 18], [x + 1.8, y - 18], [x + 1.4, y - 11], [x - 1.4, y - 11]], '#e9dcb8');
+    for (const h of [16.6, 14.6, 12.6]) { zt2L(ctx, [[x - 1.8, y - h], [x + 1.6, y - h + 1.6]], '#4a301c', 0.8); zt2L(ctx, [[x + 1.8, y - h], [x - 1.6, y - h + 1.6]], '#4a301c', 0.8); }
+    zt2F(ctx, x - 5, y - 11.6, 10, 1.8, '#4a301c');
+    zt2F(ctx, x - 1.2, y - 11.8, 2.4, 2.2, '#c9a35a');
+    zt2P(ctx, [[x + 2.4, y - 10.8], [x + 5.4, y - 10.6], [x + 5.2, y - 7.6], [x + 2.6, y - 7.6]], '#8a5e38', ZT2_RAND);
+    // Gugel: Kragen mit Zacken, Kapuze, rotes Halstuch bis über die Nase
+    zt2P(ctx, [[x - 4.6, y - 21], [x - 8, y - 16.6], [x - 6, y - 17], [x - 4.4, y - 14.6], [x - 2.2, y - 16.4], [x, y - 14], [x + 2.2, y - 16.4], [x + 4.4, y - 14.6], [x + 6, y - 17], [x + 8, y - 16.6], [x + 4.6, y - 21]], '#587f36', true);
+    zt2P(ctx, [[x - 5.6, k + 4.6], [x - 6.6, k - 1.4], [x - 4.8, k - 6.2], [x - 0.6, k - 8.6], [x + 4.4, k - 7], [x + 6.6, k - 1.8], [x + 5.6, k + 4.6]], '#587f36', true);
+    zt2P(ctx, [[x - 5.4, k - 1.6], [x - 3.8, k - 5.4], [x - 0.6, k - 7.2], [x - 1.6, k - 5.6], [x - 4, k - 1.4]], '#7ba34e');
+    zt2P(ctx, [[x - 4.2, k + 3], [x - 4.4, k - 1.6], [x - 0.4, k - 5.4], [x + 4.4, k - 1.6], [x + 4.2, k + 3]], '#25331a');
+    zt2P(ctx, [[x - 3.6, k + 2], [x - 3.6, k - 1], [x - 1.6, k - 2.8], [x + 1.6, k - 2.8], [x + 3.6, k - 1], [x + 3.6, k + 2]], '#8a5a3c');
+    zt2Augen(ctx, x, k - 0.4, '#1f140e');
+    zt2P(ctx, [[x - 3.9, k + 0.9], [x, k + 0.2], [x + 3.9, k + 0.9], [x + 3.4, k + 4.2], [x + 0.4, k + 6.6], [x - 3.2, k + 4.4]], '#cf2f2b', darker('#cf2f2b', 0.5));
+    zt2L(ctx, [[x - 3, k + 2.6], [x + 0.4, k + 3.4], [x + 3, k + 2.4]], '#ee5a4c', 0.8);
+    // rote Feder
+    zt2P(ctx, [[x + 5, k - 4.4], [x + 7.6, k - 9], [x + 7, k - 13.4], [x + 5.2, k - 9.6]], '#d23b2c', ZT2_RAND);
+    return;
   }
+  if (st === 2) {
+    // halb rot, halb leinen gesteppt, darunter die Taschen am Gürtel
+    for (const [s, c] of [[-1, '#b8332b'], [1, '#e9dcb8']]) {
+      zt2P(ctx, [[x, y - 11.4], [x + s * 4.8, y - 11.4], [x + s * 6.4, y - 4], [x, y - 4]], c, true);
+      zt2P(ctx, [[x, y - 19.4], [x + s * 4.2, y - 19.6], [x + s * 6.4, y - 17], [x + s * 4.8, y - 10], [x, y - 10]], s < 0 ? c : '#b8332b', true);
+      for (const h of [5.6, 7.6, 9.4]) zt2L(ctx, [[x + s * 0.6, y - h], [x + s * 5.6, y - h]], darker(c, 0.18), 0.7);
+    }
+    zt2F(ctx, x - 5, y - 11.4, 10, 1.9, '#5a3a22');
+    zt2F(ctx, x - 1.2, y - 11.7, 2.4, 2.4, '#d8b25a');
+    zt2P(ctx, [[x - 5.8, y - 10.4], [x - 2.4, y - 10.2], [x - 2.6, y - 6.6], [x - 5.8, y - 6.8]], '#7a5030', ZT2_RAND);
+    // Kettenhaube
+    zt2P(ctx, [[x - 4.8, k + 1], [x - 7, y - 16.4], [x - 3.4, y - 14.4], [x, y - 13.6], [x + 3.4, y - 14.4], [x + 7, y - 16.4], [x + 4.8, k + 1]], '#8f9aa6', true);
+    for (let r = 0; r < 4; r++) for (let q = -4; q <= 4; q += 2) zt2F(ctx, x + q - 0.4 + (r % 2), y - 20.4 + r * 1.7, 0.9, 0.9, r % 2 ? '#5f6974' : '#c3ccd5');
+    zt2O(ctx, x, k + 0.6, 4.4, 4.7, '#dda27a', ZT2_RAND);
+    zt2Augen(ctx, x, k + 0.2, '#5e3618');
+    zt2P(ctx, [[x - 0.9, k + 0.6], [x + 0.9, k + 0.6], [x + 1.3, k + 2.5], [x - 1.3, k + 2.5]], '#c4845e');
+    // Schnauzbart
+    zt2P(ctx, [[x, k + 2.2], [x - 3, k + 2.4], [x - 5.6, k + 5.4], [x - 4.6, k + 6], [x - 2.4, k + 4.4], [x, k + 3.8], [x + 2.4, k + 4.4], [x + 4.6, k + 6], [x + 5.6, k + 5.4], [x + 3, k + 2.4]], '#9a5a24', '#4c2a10');
+    // Eisenhut mit breiter Krempe, Beule und Niete
+    zt2P(ctx, [[x - 5, k - 2.6], [x - 4.6, k - 6], [x - 2, k - 8.4], [x + 2, k - 8.4], [x + 4.6, k - 6], [x + 5, k - 2.6]], '#a3aeba', true);
+    zt2P(ctx, [[x - 4, k - 3.4], [x - 3.6, k - 5.8], [x - 1.4, k - 7.6], [x - 1.4, k - 3.4]], '#dde4ea');
+    zt2P(ctx, [[x - 9, k - 0.6], [x - 5, k - 3.6], [x + 5, k - 3.6], [x + 9, k - 0.6], [x + 5, k - 1.2], [x - 5, k - 1.2]], '#b9c3cd', true);
+    zt2L(ctx, [[x - 7.6, k - 1.4], [x - 4.6, k - 2.9], [x + 3, k - 2.9]], '#eef2f5', 0.8);
+    zt2O(ctx, x + 2.4, k - 5.6, 1.1, 0.8, '#7f8a96');
+    return;
+  }
+  if (st === 3) {
+    // Schurz in Schachfeldern, Brigantine mit Nieten, orangefarbener Bart unter dem Visier
+    zt2P(ctx, [[x - 6.4, y - 4.2], [x - 4.8, y - 11.4], [x + 4.8, y - 11.4], [x + 6.4, y - 4.2]], '#efe4c8', true);
+    zt2P(ctx, [[x - 4.8, y - 11], [x, y - 11], [x, y - 7.8], [x - 5.5, y - 7.8]], '#b32a26');
+    zt2P(ctx, [[x, y - 7.8], [x + 5.5, y - 7.8], [x + 6.2, y - 4.8], [x, y - 4.8]], '#b32a26');
+    zt2L(ctx, [[x - 6, y - 4.8], [x + 6, y - 4.8]], '#e6b548', 1.3);
+    rumpf('#93282a');
+    for (const h of [17.4, 14.8, 12.2]) for (const q of [-3.6, -1.2, 1.2, 3.6]) zt2F(ctx, x + q - 0.45, y - h, 0.9, 0.9, '#f0c755');
+    zt2F(ctx, x - 5, y - 11.4, 10, 1.8, '#5a3a22');
+    zt2F(ctx, x - 1.2, y - 11.6, 2.4, 2.2, '#e6b548');
+  } else if (st === 4) {
+    // geschuppte Platten, roter Saum und rote Binde
+    zt2P(ctx, [[x - 6.4, y - 4.4], [x - 4.8, y - 11.4], [x + 4.8, y - 11.4], [x + 6.4, y - 4.4]], '#4e5764', true);
+    for (const h of [6.6, 8.6]) zt2L(ctx, [[x - 5.4, y - h], [x + 5.4, y - h]], '#76818f', 0.9);
+    zt2L(ctx, [[x - 6.2, y - 4.9], [x + 6.2, y - 4.9]], '#c02a2e', 1.6);
+    rumpf('#4e5764');
+    for (const h of [12.6, 14.4, 16.2]) zt2L(ctx, [[x - 5, y - h], [x + 5, y - h]], '#76818f', 0.9);
+    zt2F(ctx, x - 5, y - 11.6, 10, 1.9, '#2a2320');
+    zt2P(ctx, [[x - 1.8, y - 11.2], [x + 1.8, y - 11.2], [x + 2.2, y - 3], [x + 0.6, y - 4.2], [x - 1, y - 2.4], [x - 2, y - 4]], '#c02a2e', '#5a1014');
+  } else {
+    // goldene Schienen, blauer Saum, Wappenrock und Stein auf der Brust
+    zt2P(ctx, [[x - 6.4, y - 4.2], [x - 4.8, y - 11.4], [x + 4.8, y - 11.4], [x + 6.4, y - 4.2]], '#ecbb45', true);
+    for (const h of [6.8, 8.8]) zt2L(ctx, [[x - 5.4, y - h], [x + 5.4, y - h]], '#fff0b8', 0.9);
+    zt2L(ctx, [[x - 6.2, y - 4.8], [x + 6.2, y - 4.8]], '#2f62c8', 1.6);
+    rumpf('#ecbb45');
+    zt2P(ctx, [[x - 5.8, y - 16.8], [x - 4.2, y - 18.6], [x + 5, y - 11.6], [x + 4.8, y - 10.2], [x + 2.6, y - 10.2]], '#2f62c8');
+    zt2F(ctx, x - 5, y - 11.6, 10, 1.9, '#fff0b8');
+    zt2P(ctx, [[x - 2, y - 11.2], [x + 2, y - 11.2], [x + 2.2, y - 3.4], [x + 0.8, y - 4.6], [x, y - 2.8], [x - 0.8, y - 4.6], [x - 2.2, y - 3.4]], '#2f62c8', '#143074');
+    zt2O(ctx, x, y - 14.4, 1.4, 1.4, '#9fe6ff', '#7a5410');
+  }
+  // Schulterstücke, darüber Kragen aus Fell (4) oder Hermelin (5)
+  const sch = st === 3 ? ['#a3aeba', '#e6b548'] : st === 4 ? ['#59636f', '#8f9aa8'] : ['#f0c14a', '#fff0b8'];
+  for (const q of [-1, 1]) {
+    zt2P(ctx, [[x + q * 3.4, y - 19.2], [x + q * 6.8, y - 20], [x + q * 9.6, y - 17.4], [x + q * 9.4, y - 14], [x + q * 4.6, y - 14.6]], sch[0], true);
+    zt2L(ctx, [[x + q * 4.4, y - 17.2], [x + q * 9.2, y - 16.6]], sch[1], 1);
+    zt2L(ctx, [[x + q * 4.8, y - 15.2], [x + q * 9, y - 14.8]], sch[1], 1);
+  }
+  if (st >= 4) {
+    const K = [[x - 7.6, y - 17.4], [x - 4, y - 15.6], [x, y - 15], [x + 4, y - 15.6], [x + 7.6, y - 17.4]];
+    zt2P(ctx, [[x - 4.4, y - 21.6], [x - 8, y - 17.6], ...K, [x + 8, y - 17.6], [x + 4.4, y - 21.6]], st === 4 ? '#a79c8e' : '#fbf6ea', st === 4 ? null : ZT2_RAND);
+    if (st === 4) { zt2Fell(ctx, K.slice().reverse(), 3, -1, '#b9ada0', '#8e8478', true); zt2Fell(ctx, [[x - 5.6, y - 20], [x, y - 18], [x + 5.6, y - 20]].reverse(), 2.2, -1, '#d2c8ba', '#a79c8e'); }
+    else for (const [a, b] of [[-5.4, -18.2], [-2.6, -16.8], [0.4, -16.4], [3.2, -17], [5.8, -18.4]]) zt2F(ctx, x + a - 0.5, y + b, 1, 1.7, '#22252c');
+  }
+  if (st === 3) {
+    zt2Bart(ctx, x, k + 3, 4.4, 6.8, '#c4591f');
+    // Büsche rot und weiß, runder Helm mit Sehschlitz und Atemlöchern
+    for (const [c, P] of [['#efe4c8', [[1.4, -7.4], [4.4, -13.4], [7.8, -13], [5.6, -10.6], [3.4, -6.8]]], ['#c92f2a', [[0.6, -7.6], [-0.6, -14], [-5.4, -15.4], [-9.4, -11.2], [-6, -11.8], [-3, -10.8], [-1.8, -7]]], ['#e2493c', [[1.6, -7.6], [2.4, -15.6], [-1.8, -16.6], [-3.6, -14.4], [-0.6, -12.6], [-0.4, -7.4]]]]) zt2P(ctx, P.map(([a, b]) => [x + a, k + b]), c, ZT2_RAND);
+    zt2P(ctx, [[x - 5.6, k + 2.6], [x - 5.8, k - 2.4], [x - 4.4, k - 6], [x - 1.6, k - 8], [x + 1.6, k - 8], [x + 4.4, k - 6], [x + 5.8, k - 2.4], [x + 5.6, k + 2.6], [x + 2.6, k + 4], [x - 2.6, k + 4]], '#a9b4c0', true);
+    zt2P(ctx, [[x - 4.8, k - 2.2], [x - 3.6, k - 5.4], [x - 1.2, k - 7], [x - 1.4, k - 2.2]], '#e2e8ee');
+    zt2L(ctx, [[x, k - 7.6], [x, k - 1.4]], '#7f8a96', 0.9);
+    zt2F(ctx, x - 5.2, k - 1.2, 10.4, 1.5, '#14110f');
+    zt2F(ctx, x - 5.2, k - 2.2, 10.4, 0.9, '#d9e0e7');
+    for (const q of [-2.8, -1.2, 1.2, 2.8]) zt2F(ctx, x + q - 0.4, k + 1.4, 0.8, 1.2, '#3a4048');
+    for (const q of [-1, 1]) zt2O(ctx, x + q * 5.6, k - 0.4, 1.2, 1.2, '#e6b548', ZT2_RAND);
+    return;
+  }
+  if (st === 4) {
+    // Topfhelm mit schwarzem Schlitz, darüber der Wolfskopf mit Ohren, Schnauze und Zähnen
+    zt2P(ctx, [[x - 5.4, k + 4.4], [x - 5.8, k - 2.6], [x - 4.4, k - 6], [x + 4.4, k - 6], [x + 5.8, k - 2.6], [x + 5.4, k + 4.4], [x, k + 6]], '#56616f', true);
+    zt2P(ctx, [[x - 4.8, k + 3.4], [x - 5, k - 0.6], [x - 1.8, k - 0.6], [x - 1.6, k + 4.6]], '#7b8796');
+    zt2F(ctx, x - 5, k - 1.4, 10, 1.9, '#0d0c0e');
+    zt2F(ctx, x - 0.9, k - 1.4, 1.8, 6.2, '#0d0c0e');
+    for (const q of [-2.6, 2.6]) zt2F(ctx, x + q - 0.5, k - 0.9, 1.1, 0.8, '#ffb04a');
+    zt2P(ctx, [[x - 7.4, k + 3], [x - 7, k - 4], [x - 6.4, k - 11.4], [x - 3.2, k - 8.4], [x + 3.2, k - 8.4], [x + 6.4, k - 11.4], [x + 7, k - 4], [x + 7.4, k + 3], [x + 5.2, k + 0.6], [x + 4.8, k - 2.6], [x + 2, k - 3], [x, k - 1.6], [x - 2, k - 3], [x - 4.8, k - 2.6], [x - 5.2, k + 0.6]], '#8f867d', true);
+    for (const q of [-1, 1]) zt2P(ctx, [[x + q * 5.8, k - 9.6], [x + q * 3.8, k - 7.8], [x + q * 5.6, k - 6.4]], '#4b433d');
+    zt2P(ctx, [[x - 2.4, k - 7.6], [x + 2.4, k - 7.6], [x + 1.6, k - 3.4], [x, k - 2.2], [x - 1.6, k - 3.4]], '#c9beb0');
+    zt2F(ctx, x - 1.1, k - 3.6, 2.2, 1.4, '#1a1614');
+    for (const q of [-1, 1]) { zt2F(ctx, x + q * 3.2 - 0.7, k - 6.2, 1.4, 0.9, '#1a1614'); zt2P(ctx, [[x + q * 4.6, k - 2.8], [x + q * 3.8, k - 0.6], [x + q * 3, k - 2.8]], '#f4ecd8'); }
+    return;
+  }
+  // Königsgarde: Federbusch, Flügel, offener Helm, blonder Bart
+  for (const [c, P] of [['#fbf6ea', [[1, -8], [3.4, -16.4], [6, -17], [5.2, -12.4], [2.8, -7.6]]], ['#2456b8', [[0, -8], [-1.4, -15.6], [-6.6, -17.6], [-11, -11.4], [-7, -13], [-3.6, -11.6], [-1.8, -7.6]]], ['#3f78dc', [[1, -8], [1.6, -18.4], [-3.4, -19.6], [-6.6, -16.8], [-1.8, -14.4], [-0.8, -8]]]]) zt2P(ctx, P.map(([a, b]) => [x + a, k + b]), c, ZT2_RAND);
+  for (const q of [-1, 1]) {
+    zt2P(ctx, [[x + q * 4.8, k - 1], [x + q * 10.6, k - 11.4], [x + q * 9.8, k - 7], [x + q * 9.4, k - 4.2], [x + q * 8, k - 1.6], [x + q * 5.4, k + 0.8]], '#fbf8f0', true);
+    zt2P(ctx, [[x + q * 9.1, k - 8.8], [x + q * 10.6, k - 11.4], [x + q * 9.9, k - 7.4]], '#7fb4f0');
+    zt2L(ctx, [[x + q * 6, k - 1], [x + q * 9.4, k - 7]], '#b9c6d8', 0.8);
+  }
+  zt2O(ctx, x, k + 0.4, 4.6, 5, '#e6b48e', ZT2_RAND);
+  zt2Bart(ctx, x, k + 3, 4, 4.4, '#cf8f3c');
+  zt2Augen(ctx, x, k + 0.2, '#a8702c', '#2f62c8');
+  zt2P(ctx, [[x, k + 2.6], [x - 3, k + 4.2], [x - 0.4, k + 3.8], [x + 0.4, k + 3.8], [x + 3, k + 4.2]], '#b87630');
+  zt2P(ctx, [[x - 5.6, k + 3.8], [x - 5.8, k - 2], [x - 4.4, k - 6], [x - 1.6, k - 8.2], [x + 1.6, k - 8.2], [x + 4.4, k - 6], [x + 5.8, k - 2], [x + 5.6, k + 3.8], [x + 3.9, k + 2.8], [x + 3.9, k - 1.8], [x + 0.8, k - 1.8], [x + 0.7, k + 1.8], [x - 0.7, k + 1.8], [x - 0.8, k - 1.8], [x - 3.9, k - 1.8], [x - 3.9, k + 2.8]], '#ecb93e', true);
+  zt2P(ctx, [[x - 4.6, k - 3], [x - 3.6, k - 5.6], [x - 1.2, k - 7.2], [x - 1.4, k - 3]], '#fff0b8');
+  zt2F(ctx, x - 5.4, k - 3, 10.8, 1.2, '#fff0b8');
+  zt2O(ctx, x, k - 4.2, 1.2, 1.4, '#8fe0ff', '#7a5410');
 }
 // Arme und Hände am Schaft der Armbrust
 function zt2Haende(ctx, x, y, st) {
   const C = ZT2_WACHE[st];
-  const metall = st >= 5 ? '#eec04a' : st >= 4 ? '#525a66' : st >= 3 ? '#aeb7c2' : '#7a5030';
   for (const [q, hx, hy, ex, ey] of [[-1, x + 3.4, y - 11.4, x - 7, y - 10.4], [1, x + 9.6, y - 10, x + 8.4, y - 13.4]]) {
-    zt2Arm(ctx, [[x + q * 6.2, y - 15.6], [ex, ey], [hx, hy]], C.arm);
-    zt2L(ctx, [[ex + (hx - ex) * 0.25, ey + (hy - ey) * 0.25], [ex + (hx - ex) * 0.72, ey + (hy - ey) * 0.72]], metall, 3.2);
+    zt2Arm(ctx, [[x + q * (st >= 3 ? 7 : 6.2), y - 15], [ex, ey], [hx, hy]], C.arm);
+    if (st <= 2) for (const u of [0.35, 0.7]) zt2L(ctx, [[x + q * 6.2 + (ex - x - q * 6.2) * u - 1.4, y - 15 + (ey - y + 15) * u], [x + q * 6.2 + (ex - x - q * 6.2) * u + 1.4, y - 15 + (ey - y + 15) * u]], '#c4b48c', 0.8);
+    zt2L(ctx, [[ex + (hx - ex) * 0.22, ey + (hy - ey) * 0.22], [ex + (hx - ex) * 0.74, ey + (hy - ey) * 0.74]], C.schiene, 3.4);
+    for (const u of [0.32, 0.6]) zt2L(ctx, [[ex + (hx - ex) * u, ey + (hy - ey) * u - 1.6], [ex + (hx - ex) * u, ey + (hy - ey) * u + 1.6]], lighter(C.schiene, 0.35), 0.8);
     zt2O(ctx, hx, hy, 2.1, 2, C.hand, true);
+    zt2L(ctx, [[hx - 1.2, hy - 0.2], [hx + 1.2, hy - 0.2]], darker(C.hand, 0.35), 0.6);
   }
 }
 // Kanzel rechts an der Krone: Kragstein, Platte, Geländer (vorn erst nach der Figur: vorne = true)
@@ -1069,86 +1186,177 @@ function zt2Kanzel(ctx, y, S, metall, knauf, vorne) {
   for (const h of [-1, -5]) { zt2L(ctx, [[18, y + h + 2], [36, y + h + 2]], ZT2_RAND, 2.8); zt2L(ctx, [[18, y + h + 2], [36, y + h + 2]], metall, 1.4); }
   for (const x of [18, 36]) { zt2L(ctx, [[x, y + 3], [x, y - 5]], ZT2_RAND, 3.6); zt2L(ctx, [[x, y + 3], [x, y - 5]], metall, 2); zt2O(ctx, x, y - 6, 1.9, 1.9, knauf, true); }
 }
-// Eismagierin am Frostturm: links die Hand zum Kristall, rechts der Eisstab
-const ZT2_MAGIE = [null, ['#7fa6c6', '#c9a368', '#dfe9f2'], ['#6a9ccb', '#dcb766', '#dfe9f2'], ['#4f8fd0', '#a9512c', '#e6eef6'], ['#3c74c4', '#33272c', '#e6eef6'], ['#2d5cb4', '#dfe8f4', '#f4e6b0']];
+// Eismagierin am Frostturm: links die Hand zum Kristall, rechts der Eisstab. m Mantel, k Kapuze, s Fell, z Zöpfe, r Streifen
+const ZT2_MAGIE = [null,
+  { m: '#8d6e50', k: '#7c5e44', s: '#ecdcb6', z: '#ecd9a6', r: '#b9cfdc', stab: '#6f472c', g: '#ecdcb6' },
+  { m: '#3f7fae', k: '#3a78a8', s: '#ffffff', z: '#f3efe2', r: '#bcd8e8', stab: '#6f472c', g: '#dcebf4' },
+  { m: '#2a56a8', k: '#264f9e', s: '#ffffff', z: '#f1f4f8', r: '#9cc0e6', stab: '#5f4c46', g: '#dcebf4' },
+  { m: '#1c3068', k: '#1a2c5f', s: '#ffffff', z: '#e6f1f8', r: '#7fb6d4', stab: '#b4cfe0', g: '#a9c8dc' },
+  { m: '#f1e7d2', k: '#f6efdf', s: '#ffffff', z: '#bfe6f2', r: '#d5e8f0', stab: '#eaf1f6', g: '#e2ac36' }];
+const zt2Eis = (ctx, x, y, w, h, dx = 0) => { zt2P(ctx, [[x - w, y], [x + dx - w * 0.3, y - h * 0.7], [x + dx, y - h], [x + dx + w * 0.4, y - h * 0.66], [x + w, y]], '#8fdcf8', '#2f78a8'); zt2L(ctx, [[x - w * 0.2, y - 0.6], [x + dx - 0.1, y - h * 0.78]], '#eafaff', 0.9); };
 function zt2Magierin(ctx, x, y, st, fr) {
-  const [robe, haar, saum] = ZT2_MAGIE[st];
+  const C = ZT2_MAGIE[st];
   const w = fr % 2 ? 0.8 : 0;
-  if (st >= 2) { zt2P(ctx, [[x - 5, y - 20], [x - 9, y - 1], [x + 9, y - 1], [x + 5, y - 20]], darker(robe, 0.24), true); zt2L(ctx, [[x - 8.8, y - 1.8], [x + 8.8, y - 1.8]], saum, 1.4); }
-  if (st >= 4) zt2P(ctx, [[x - 5.6, y - 27], [x - 6.6, y - 14], [x + 6.6, y - 14], [x + 5.6, y - 27]], haar, true);
-  // Robe mit Saum, Gürtel und Schärpe
-  zt2P(ctx, [[x - 7.4, y], [x - 3.6, y - 11.6], [x - 4.8, y - 19.4], [x + 4.8, y - 19.4], [x + 3.6, y - 11.6], [x + 7.4, y]], robe, true);
-  zt2P(ctx, [[x - 6, y - 1], [x - 2.8, y - 11], [x - 0.8, y - 11], [x - 2.4, y - 1]], lighter(robe, 0.18));
-  zt2F(ctx, x - 7.2, y - 2.2, 14.4, 2, saum);
-  zt2F(ctx, x - 4, y - 12.6, 8, 1.8, st >= 3 ? '#eef4fa' : '#8a6a4a');
-  if (st >= 3) { zt2F(ctx, x - 1.5, y - 11, 3, 8.4, '#eaf3fa'); zt2F(ctx, x - 0.6, y - 8, 1.2, 1.2, robe); zt2F(ctx, x - 0.6, y - 5.2, 1.2, 1.2, robe); }
-  // Stab und rechter Arm
-  zt2L(ctx, [[x + 9, y + 1], [x + 9.6, y - 28]], ZT2_RAND, 3.2);
-  zt2L(ctx, [[x + 9, y + 1], [x + 9.6, y - 28]], st >= 4 ? '#dfe8f2' : '#8fa2b6', 1.6);
-  zt2P(ctx, [[x + 9.6, y - 38], [x + 6.8, y - 32], [x + 9.6, y - 26.6], [x + 12.4, y - 32]], '#7fd4ff', true);
-  zt2P(ctx, [[x + 9.4, y - 36.4], [x + 7.8, y - 32], [x + 9.4, y - 29]], '#e6fbff');
-  zt2Arm(ctx, [[x + 4.6, y - 17], [x + 7.6, y - 13.6]], robe, 4);
-  zt2P(ctx, [[x + 5.6, y - 15.6], [x + 9.4, y - 16], [x + 9, y - 10.4], [x + 5.2, y - 11.6]], darker(robe, 0.12), true);
-  zt2O(ctx, x + 9.2, y - 13.4, 1.8, 1.8, '#f0cfb4', true);
-  // linker Arm zum Kristall
-  zt2Arm(ctx, [[x - 4.6, y - 17.4], [x - 8, y - 19], [x - 11, y - 23 - w]], robe, 3.6);
-  zt2P(ctx, [[x - 7.4, y - 20.6], [x - 11.4, y - 23.6 - w], [x - 11.6, y - 18.4 - w], [x - 8.4, y - 16.6]], darker(robe, 0.12), true);
-  zt2O(ctx, x - 11.8, y - 24 - w, 1.8, 1.8, '#f0cfb4', true);
-  // Pelzkragen, Kopf
-  for (let i = -2; i <= 2; i++) zt2O(ctx, x + i * 2.3, y - 19 + Math.abs(i) * 0.3, 1.9, 1.8, i % 2 ? '#e2ecf4' : '#ffffff', i === -2 || i === 2 ? '#8fa3b6' : null);
-  const k = y - 25;
-  if (st === 1) {
-    zt2O(ctx, x, k - 0.6, 6.4, 7, robe, true);
-    zt2Gesicht(ctx, x, k + 0.4, '#f3d2b8', haar, null);
-    for (let i = 0; i <= 8; i++) { const a = Math.PI + (i / 8) * Math.PI; zt2O(ctx, x + Math.cos(a) * 5, k + Math.sin(a) * 5.6, 1.4, 1.3, i % 2 ? '#dfeaf3' : '#ffffff'); }
-    return;
+  const k = y - 24.6;
+  // Umhang und Eis hinter den Schultern
+  if (st >= 2) zt2P(ctx, [[x - 5, y - 20], [x - 10.4, y - 1.6], [x - 7.4, y - 3], [x - 5, y - 0.4], [x + 5, y - 0.4], [x + 7, y - 3], [x + 9.4, y - 1.6], [x + 5, y - 20]], darker(st === 5 ? '#cdb78a' : C.m, 0.3), true);
+  if (st >= 3) for (const q of [-1, 1]) { zt2Eis(ctx, x + q * 5.6, y - 17.4, 1.7, 7.4 + st * 0.4, q * 3.2); zt2Eis(ctx, x + q * 7, y - 16, 1.4, 5.4, q * 4); }
+  // Gewand in Bahnen mit Streifen, vorn offener Mantel mit Pelzkante
+  zt2P(ctx, [[x - 7.6, y], [x - 4, y - 12], [x - 4.8, y - 19.4], [x + 4.8, y - 19.4], [x + 4, y - 12], [x + 7.6, y]], '#f2f5f6', true);
+  zt2P(ctx, [[x - 6.8, y - 3], [x - 6, y - 5.6], [x + 6, y - 5.6], [x + 6.8, y - 3]], C.r);
+  zt2P(ctx, [[x - 1.8, y - 11.4], [x + 1.8, y - 11.4], [x + 3, y - 6], [x - 3, y - 6]], mixColor(C.r, '#ffffff', 0.45));
+  for (const q of [-4.4, -1.5, 1.5, 4.4]) zt2L(ctx, [[x + q * 0.5, y - 10.4], [x + q * 1.3, y - 0.8]], '#cbd8df', 0.8);
+  for (const q of [-1, 1]) {
+    zt2P(ctx, [[x + q * 1.6, y - 19.6], [x + q * 5, y - 19.6], [x + q * 4.6, y - 12], [x + q * 8.4, y - 4.6], [x + q * 6.6, y - 5.2], [x + q * 5.6, y - 2.6], [x + q * 3.2, y - 6.4], [x + q * 1.8, y - 11.6]], C.m, true);
+    zt2L(ctx, [[x + q * 1.7, y - 18.8], [x + q * 2, y - 11.6], [x + q * 3.6, y - 6.4], [x + q * 5.6, y - 3.4]], C.g, 1.3);
+    zt2L(ctx, [[x + q * 4, y - 11], [x + q * 6.4, y - 6]], lighter(C.m, 0.16), 0.9);
   }
-  zt2O(ctx, x, k - 1.4, 5.8, 6.2, haar, true);
-  zt2Gesicht(ctx, x, k + 0.4, '#f3d2b8', haar, null);
-  zt2P(ctx, [[x - 4.8, k - 0.6], [x - 4.4, k - 4.8], [x, k - 6.2], [x + 4.4, k - 4.8], [x + 4.8, k - 0.6], [x + 2.4, k - 3], [x - 1, k - 3.4]], haar);
-  if (st < 4) zt2P(ctx, [[x + 4.6, k - 2], [x + 7, k + 2], [x + 6, k + 7], [x + 4.6, k + 2]], haar, true);
-  const n = st + 0;
-  for (let i = 0; i < n; i++) { const q = i - (n - 1) / 2; zt2P(ctx, [[x + q * 2.1 - 1, k - 5.2 + Math.abs(q) * 0.5], [x + q * 2.5, k - 9.6 - st * 0.5 + Math.abs(q) * 1.3], [x + q * 2.1 + 1, k - 5.2 + Math.abs(q) * 0.5]], '#9fe6ff', '#3f8fc0'); }
-  zt2L(ctx, [[x - 5, k - 4.4], [x, k - 5.6], [x + 5, k - 4.4]], st >= 5 ? '#f0cc66' : '#dfe8f0', 1.6);
+  if (st >= 2) for (const q of [-5.4, -2.8, 0, 2.8, 5.4]) zt2P(ctx, [[x + q - 0.8, y - 0.2], [x + q + 0.8, y - 0.2], [x + q, y + 1.9]], '#bfeaff');
+  // Gürtel mit Stein, Beutel und Eisanhänger
+  zt2F(ctx, x - 4.4, y - 12.8, 8.8, 1.7, st >= 4 ? '#9db4c4' : '#7a4a28');
+  zt2O(ctx, x, y - 12, 1.4, 1.3, '#d8f6ff', '#3a2414');
+  zt2O(ctx, x + 3.8, y - 9.8, 1.5, 1.8, '#8a5a34', ZT2_RAND);
+  zt2L(ctx, [[x - 3, y - 11], [x - 3.4, y - 8]], '#6b4428', 0.8);
+  zt2P(ctx, [[x - 4.2, y - 8.4], [x - 2.6, y - 8.4], [x - 3.4, y - 5.4]], '#6fd0f4', '#2f78a8');
+  // Stab aus Wurzelholz: oben eine Klaue um den Splitter
+  const stab = [[x + 9, y + 1], [x + 9.8, y - 9], [x + 8.9, y - 18], [x + 9.8, y - 27]];
+  zt2L(ctx, stab, ZT2_RAND, 3.4);
+  zt2L(ctx, stab, C.stab, 1.8);
+  for (const q of [-1, 1]) { const P = [[x + 9.8, y - 26.4], [x + 9.8 + q * 3.6, y - 29.6], [x + 9.8 + q * 3.2, y - 34], [x + 9.8 + q * 1.2, y - 37]]; zt2L(ctx, P, ZT2_RAND, 3); zt2L(ctx, P, C.stab, 1.6); }
+  zt2P(ctx, [[x + 9.8, y - 36.4], [x + 7.9, y - 32], [x + 9.8, y - 28], [x + 11.7, y - 32]], '#7fd4ff', '#2f78a8');
+  zt2P(ctx, [[x + 9.6, y - 35], [x + 8.6, y - 32], [x + 9.6, y - 30]], '#effcff');
+  for (const q of [0, 1.2]) zt2L(ctx, [[x + 8.4, y - 24.6 + q * 1.4], [x + 10.8, y - 24.8 + q * 1.4]], '#e6d6ac', 0.9);
+  // rechter Arm am Stab, linker Arm zum Kristall, Finger voll Reif
+  zt2Arm(ctx, [[x + 4.8, y - 17], [x + 7.6, y - 13.8]], C.m, 4);
+  zt2P(ctx, [[x + 5.6, y - 16], [x + 9.2, y - 16.2], [x + 9, y - 10.6], [x + 7.4, y - 12], [x + 5.4, y - 11]], darker(C.m, 0.1), true);
+  zt2L(ctx, [[x + 5.6, y - 11.4], [x + 7.4, y - 12.2], [x + 9, y - 11]], C.s, 1.3);
+  zt2O(ctx, x + 9.2, y - 13.6, 1.8, 1.8, '#e8c6ae', true);
+  zt2Arm(ctx, [[x - 4.8, y - 17.4], [x - 8, y - 18.6], [x - 10.8, y - 22.4 - w]], C.m, 3.6);
+  zt2P(ctx, [[x - 7.2, y - 20.6], [x - 11, y - 23 - w], [x - 12, y - 18 - w], [x - 10, y - 18.4], [x - 8.6, y - 15.6]], darker(C.m, 0.1), true);
+  zt2L(ctx, [[x - 11.2, y - 22.8 - w], [x - 12, y - 18.4 - w]], C.s, 1.3);
+  zt2O(ctx, x - 11.8, y - 24 - w, 1.8, 1.7, '#e8c6ae', true);
+  for (const q of [-1.4, -0.2, 1]) zt2L(ctx, [[x - 11.8 + q, y - 24.6 - w], [x - 12 + q * 1.4, y - 27.2 - w]], '#8fdcf8', 1);
+  // Kragen aus Fell, Zöpfe mit Ringen
+  zt2Fell(ctx, [[x + 6.4, y - 18.6], [x + 3, y - 16.8], [x, y - 16.2], [x - 3, y - 16.8], [x - 6.4, y - 18.6]], 2.4, -1, C.s, darker(C.s, 0.12), true);
+  zt2P(ctx, [[x - 6.4, y - 18.8], [x - 3, y - 17], [x, y - 16.4], [x + 3, y - 17], [x + 6.4, y - 18.8], [x + 4, y - 21], [x - 4, y - 21]], C.s);
+  for (const q of [-1, 1]) {
+    zt2P(ctx, [[x + q * 2.2, y - 20], [x + q * 5, y - 20], [x + q * 4.9, y - 11.2], [x + q * 3.6, y - 8.4], [x + q * 2.4, y - 11.2]], C.z, darker(C.z, 0.6));
+    for (let h = 18.8; h > 11.6; h -= 1.7) zt2L(ctx, [[x + q * 2.4, y - h - 0.7], [x + q * 3.6, y - h + 0.5], [x + q * 4.9, y - h - 0.7]], darker(C.z, 0.3), 0.8);
+    zt2F(ctx, x + q * 3.6 - 1.4, y - 12, 2.8, 1.2, st >= 5 ? '#e2ac36' : st >= 3 ? '#6fb4dc' : '#8a5a34');
+  }
+  // Kronen aus Eis hinter der Kapuze
+  if (st === 2) for (const [a, h] of [[-2.6, 4.4], [0.2, 6.4], [2.6, 3.8]]) zt2Eis(ctx, x + a, k - 6.2 + Math.abs(a) * 0.3, 1.3, h, a * 0.3);
+  if (st === 3) for (const [a, h] of [[-4.8, 4], [-2.6, 6], [0, 9], [2.6, 6], [4.8, 4]]) zt2Eis(ctx, x + a, k - 6.2 + Math.abs(a) * 0.4, 1.4, h, a * 0.35);
+  if (st === 4) {
+    for (const [a, h] of [[-2, 5], [0, 7], [2, 5]]) zt2Eis(ctx, x + a, k - 6.2, 1.3, h, a * 0.3);
+    for (const q of [-1, 1]) for (const P of [[[4, -5], [7, -9.4], [7.6, -14.6]], [[6.6, -9], [10, -11.4]], [[7.3, -12], [10.2, -15.4]]]) { const G = P.map(([a, b]) => [x + q * a, k + b]); zt2L(ctx, G, '#2f78a8', 2.6); zt2L(ctx, G, '#c4f0ff', 1.3); }
+  }
+  if (st >= 5) for (let i = 0; i < 9; i++) {
+    const a = Math.PI * (1.04 + (i / 8) * 0.92);
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const l = i === 4 ? 5.6 : i % 2 ? 3 : 4;
+    const r = 9.6;
+    zt2P(ctx, [[x + c * r, k + s * r], [x + c * (r + l * 0.4) - s * 1.1, k + s * (r + l * 0.4) + c * 1.1], [x + c * (r + l), k + s * (r + l)], [x + c * (r + l * 0.4) + s * 1.1, k + s * (r + l * 0.4) - c * 1.1]], '#c9f3ff', '#2f78a8');
+  }
+  // Kapuze, Gesicht im Schatten mit leuchtenden Augen, Fellrand
+  zt2P(ctx, [[x - 6, k + 5.4], [x - 7.2, k - 0.6], [x - 5.6, k - 5.8], [x - 1, k - 8.6], [x + 4.2, k - 7], [x + 7, k - 1.4], [x + 6, k + 5.4]], C.k, true);
+  zt2P(ctx, [[x - 6.4, k - 0.6], [x - 5, k - 5.2], [x - 1, k - 7.6], [x - 3.6, k - 4.6], [x - 5, k + 0.4]], lighter(C.k, 0.2));
+  zt2O(ctx, x, k + 0.6, 4.6, 5.4, '#141d2c');
+  zt2P(ctx, [[x - 3.4, k + 0.6], [x + 3.4, k + 0.6], [x + 2.6, k + 4], [x, k + 5.6], [x - 2.6, k + 4]], st >= 4 ? '#c3d3dc' : '#dcbfb0');
+  zt2P(ctx, [[x - 3.6, k - 2], [x, k - 2.8], [x + 3.6, k - 2], [x + 3.5, k + 1.6], [x + 1, k + 1], [x, k + 1.8], [x - 1, k + 1], [x - 3.5, k + 1.6]], '#1f5f92');
+  for (const q of [-1, 1]) { zt2P(ctx, [[x + q * 0.7, k + 0.5], [x + q * 1.8, k - 0.8], [x + q * 3.2, k - 1], [x + q * 2.2, k + 0.6]], '#dffaff'); zt2F(ctx, x + q * 1.9 - 0.4, k - 0.7, 0.9, 1, '#6fd8ff'); }
+  zt2F(ctx, x - 0.5, k + 1.4, 1, 1.1, '#a98a80');
+  zt2F(ctx, x - 1.2, k + 3.3, 2.4, 0.9, st >= 3 ? '#5a5aa0' : '#9c4a52');
+  // Strähnen seitlich
+  for (const q of [-1, 1]) zt2P(ctx, [[x + q * 0.6, k - 4], [x + q * 3.4, k - 3], [x + q * 4.3, k + 1.6], [x + q * 3.2, k - 0.6], [x + q * 1.6, k - 2.4]], C.z, darker(C.z, 0.5));
+  const R = [];
+  for (let i = 0; i <= 14; i++) { const a = Math.PI * (0.72 + (i / 14) * 1.56); R.push([x + Math.cos(a) * 4.9, k + 0.4 + Math.sin(a) * 5.8]); }
+  zt2L(ctx, R, ZT2_RAND, 3.4);
+  zt2Fell(ctx, R, 1.8, 1, C.s, darker(C.s, 0.14), true);
+  zt2L(ctx, R, C.s, 2.2);
+  if (st >= 5) zt2L(ctx, [[x - 6.6, k - 0.6], [x - 5.2, k - 5], [x - 1, k - 7.8], [x + 3.6, k - 6.4], [x + 6.4, k - 1.4]], '#e2ac36', 1);
 }
-// Feuerhüter am Feuerturm: Schürze, Vollbart, Schürhaken in der Glut
+// Feuerhüter am Feuerturm: Glutbart, Schweißbrille oder eiserne Maske, Lederschürze voller Brandlöcher, Kiepe mit Kohlen
+const ZT2_HUETER = [null,
+  { hemd: '#9a8768', haut: '#d99a70', leder: '#835632', bart: '#b9431b', eisen: '#6a6f78', rand: '#c9a35a' },
+  { hemd: '#7c3428', haut: '#cc8a62', leder: '#6e4627', bart: '#c8481a', eisen: '#6a6f78', rand: '#e0762e' },
+  { hemd: '#8a2f24', haut: '#c58560', leder: '#563721', bart: '#cf4c1a', eisen: '#6a707a', rand: '#e0762e' },
+  { hemd: '#4a2a24', haut: '#cf9068', leder: '#46301f', bart: '#e2581c', eisen: '#565b65', rand: '#ff7a2a' },
+  { hemd: '#8f2016', haut: '#d99c74', leder: '#73231a', bart: '#f08a2a', eisen: '#f0c146', rand: '#fff0b0' }];
 function zt2Hueter(ctx, x, y, st, fr) {
-  const haut = ['', '#d79a70', '#c98a62', '#b87a54', '#cf9068', '#d99c74'][st];
-  const bart = ['', '#a8401c', '#c04a1a', '#8a2f14', '#d0581c', '#e0682a'][st];
-  const leder = ['', '#8a5a34', '#7d4f2e', '#6a4028', '#5a3422', '#6a2f20'][st];
-  const metall = st >= 5 ? '#f0c755' : st >= 3 ? '#77706c' : '#5a5048';
+  const C = ZT2_HUETER[st];
   const w = [0, 1, 1.6, 0.6][fr & 3];
-  if (st >= 4) { const u = st >= 5 ? '#a32a18' : '#5a1e16'; zt2P(ctx, [[x - 5, y - 19], [x - 6, y - 2], [x + 10, y - 2], [x + 6, y - 19]], u, true); zt2L(ctx, [[x - 6, y - 2.8], [x + 9.8, y - 2.8]], metall, 1.4); }
-  for (const q of [-3, 3]) { zt2F(ctx, x + q - 2.4, y - 7, 4.8, 5, '#3a2a24'); zt2P(ctx, [[x + q - 3, y], [x + q - 2.6, y - 3.6], [x + q + 2.6, y - 3.6], [x + q + 2.8, y]], '#2a201c', true); }
-  zt2P(ctx, [[x - 6.4, y - 5], [x - 6.8, y - 17], [x - 4.4, y - 19.6], [x + 4.4, y - 19.6], [x + 6.8, y - 17], [x + 6.4, y - 5]], '#6b3a28', true);
-  zt2P(ctx, [[x - 4.4, y - 2.6], [x - 3.8, y - 16], [x + 3.8, y - 16], [x + 4.4, y - 2.6]], leder, true);
-  zt2P(ctx, [[x - 3.6, y - 3.6], [x - 3.2, y - 15.2], [x - 1.4, y - 15.2], [x - 1.6, y - 3.6]], lighter(leder, 0.16));
-  zt2F(ctx, x - 6.4, y - 10, 12.8, 2.2, '#2a1c16');
-  zt2F(ctx, x - 1.4, y - 10.2, 2.8, 2.6, metall);
+  const k = y - 24.2;
+  // Umhang mit verkohltem Saum, Kiepe mit glühenden Kohlen
+  if (st >= 4) { zt2P(ctx, [[x - 5, y - 19], [x - 7, y - 2], [x - 2, y - 4], [x + 3, y - 1.4], [x + 7, y - 4], [x + 10.6, y - 1.6], [x + 6, y - 19]], st >= 5 ? '#a32a18' : '#5e2018', true); zt2L(ctx, [[x + 3, y - 2], [x + 7, y - 4.6], [x + 10.2, y - 2.4]], '#1d1210', 1.4); }
+  if (st >= 2) {
+    zt2P(ctx, [[x + 4, y - 23], [x + 12.4, y - 24], [x + 11.4, y - 10], [x + 4, y - 10]], st >= 5 ? '#c98f2a' : '#6f4a2c', true);
+    for (const q of [6.4, 9]) zt2L(ctx, [[x + q, y - 23], [x + q - 0.4, y - 10.4]], '#3c2616', 0.9);
+    for (const h of [13.4, 19.4]) zt2L(ctx, [[x + 4, y - h], [x + 11.9, y - h - 0.4]], C.eisen, 1.6);
+    for (const [a, b, r, c] of [[5.4, 24, 2.2, '#3a2a26'], [11, 24.6, 2, '#ff8a2a'], [8.2, 25.4, 2.5, fr & 1 ? '#ffb347' : '#ff7a2a'], [6.6, 26.6, 1.6, '#ffd98a'], [10, 26.8, 1.5, '#3a2a26']]) zt2O(ctx, x + a, y - b, r, r * 0.86, c, ZT2_RAND);
+  }
+  // Beine, Stiefel, Hemd
+  for (const q of [-3, 3]) { zt2F(ctx, x + q - 2.4, y - 7, 4.8, 5, '#33251f'); zt2P(ctx, [[x + q - 3, y], [x + q - 2.6, y - 3.8], [x + q + 2.6, y - 3.8], [x + q + 3.2, y]], '#2a1f1a', true); zt2L(ctx, [[x + q - 2.4, y - 0.8], [x + q + 2.8, y - 0.8]], '#8d96a2', 0.8); }
+  zt2P(ctx, [[x - 6.4, y - 5], [x - 7, y - 17], [x - 4.4, y - 19.8], [x + 4.4, y - 19.8], [x + 7, y - 17], [x + 6.4, y - 5]], C.hemd, true);
+  zt2L(ctx, [[x - 5.6, y - 8], [x - 6, y - 15]], lighter(C.hemd, 0.2), 1);
+  // Schürze: Naht, Flicken, Brandlöcher, ausgefranster Saum
+  zt2P(ctx, [[x - 5.4, y - 2.4], [x - 5, y - 11], [x - 3.8, y - 17], [x + 3.8, y - 17], [x + 5, y - 11], [x + 5.4, y - 2.4], [x + 3, y - 3.4], [x + 1, y - 2], [x - 1.4, y - 3.2], [x - 3.2, y - 1.8]], C.leder, true);
+  zt2P(ctx, [[x - 4.4, y - 3.6], [x - 4.2, y - 10.8], [x - 3.1, y - 16.2], [x - 1.4, y - 16.2], [x - 1.8, y - 3.8]], lighter(C.leder, 0.16));
+  for (let h = 4; h < 15; h += 2) { zt2F(ctx, x - 4.5 + (h > 11 ? 0.7 : 0), y - h, 0.8, 0.9, '#e6cfa0'); zt2F(ctx, x + 3.7 - (h > 11 ? 0.7 : 0), y - h, 0.8, 0.9, '#e6cfa0'); }
+  for (const [a, b, r] of [[1.8, 5.8, 1.1], [-1.2, 4.8, 0.8], [3, 7.6, 0.7]]) { zt2O(ctx, x + a, y - b, r + 0.5, r + 0.4, st >= 3 ? '#ff8a2a' : '#c8602a'); zt2O(ctx, x + a, y - b, r, r, '#1d1210'); }
+  // Gürtel aus Tau, daran Hammer und Kette
+  zt2L(ctx, [[x - 6, y - 10.4], [x, y - 9.4], [x + 6, y - 10.4]], ZT2_RAND, 3);
+  zt2L(ctx, [[x - 6, y - 10.4], [x, y - 9.4], [x + 6, y - 10.4]], '#d8b87a', 1.8);
+  for (let q = -5; q <= 5; q += 2) zt2L(ctx, [[x + q - 0.4, y - 10.8 + (5 - Math.abs(q)) * 0.18], [x + q + 0.4, y - 9.2 + (5 - Math.abs(q)) * 0.18]], '#8a6a3a', 0.8);
+  zt2L(ctx, [[x + 5.4, y - 9.4], [x + 5.8, y - 4.4]], ZT2_RAND, 2.6);
+  zt2L(ctx, [[x + 5.4, y - 9.4], [x + 5.8, y - 4.4]], '#a3aab4', 1.2);
   // Haken in die Glut
   zt2L(ctx, [[x + 1, y - 13], [x - 17 - w, y - 9.6]], ZT2_RAND, 3);
   zt2L(ctx, [[x + 1, y - 13], [x - 17 - w, y - 9.6]], '#77747c', 1.5);
-  zt2F(ctx, x - 19.4 - w, y - 11.4, 3.6, 3, '#ffb347');
-  // Arme, Handschuhe, Schulterstücke
-  for (const [q, hx, hy, ex, ey] of [[-1, x - 7.6 - w * 0.6, y - 11.4, x - 8.6, y - 13.4], [1, x + 0.6 - w * 0.6, y - 12.8, x + 7.6, y - 11.6]]) {
-    zt2Arm(ctx, [[x + q * 6.4, y - 16.4], [ex, ey], [hx, hy]], haut, 3.8);
-    zt2F(ctx, ex - 1.8, ey - 0.8, 3.6, 1.8, metall);
-    zt2O(ctx, hx, hy, 2.4, 2.2, '#3a2c26', true);
-    if (st >= 3) { zt2O(ctx, x + q * 6.6, y - 17.2, 3.6, 3, metall, true); zt2L(ctx, [[x + q * 4, y - 15.2], [x + q * 9.4, y - 15.4]], st >= 5 ? '#fff0bc' : '#c8602a', 1.2); }
+  zt2L(ctx, [[x - 10 - w, y - 10.9], [x - 17 - w, y - 9.6], [x - 19.6 - w, y - 12]], '#ffb347', 1.7);
+  // kräftige Arme, Ärmel, Stulpen, Handschuhe
+  for (const [q, hx, hy, ex, ey] of [[-1, x - 7.6 - w * 0.6, y - 11.4, x - 9, y - 13.6], [1, x + 0.6 - w * 0.6, y - 12.8, x + 7.8, y - 11.4]]) {
+    zt2Arm(ctx, [[x + q * 6.4, y - 16.4], [ex, ey], [hx, hy]], C.haut, 4);
+    zt2O(ctx, x + q * 6.8, y - 16.6, 3.2, 3.2, C.hemd, true);
+    zt2L(ctx, [[x + q * 5.4, y - 14.2], [x + q * 9.4, y - 14.6]], st >= 5 ? '#fff0b0' : darker(C.hemd, 0.3), 1);
+    zt2L(ctx, [[ex + (hx - ex) * 0.3, ey + (hy - ey) * 0.3 - 0.2], [ex + (hx - ex) * 0.66, ey + (hy - ey) * 0.66]], '#4a3024', 4.4);
+    zt2O(ctx, hx, hy, 2.4, 2.2, '#3a2a22', true);
+    if (st >= 4 || (st === 3 && q > 0)) {
+      zt2P(ctx, [[x + q * 3.6, y - 19.4], [x + q * 7, y - 20.6], [x + q * 10.4, y - 18], [x + q * 10.2, y - 15.2], [x + q * 4.8, y - 15.6]], C.eisen, true);
+      zt2L(ctx, [[x + q * 4.6, y - 17.6], [x + q * 10, y - 17.4]], C.rand, 1.1);
+      if (st >= 4) zt2L(ctx, [[x + q * 5, y - 16], [x + q * 10, y - 15.6]], C.rand, 1.1);
+    }
   }
-  const k = y - 24.4;
-  zt2Gesicht(ctx, x, k, haut, darker(bart, 0.1), bart, st >= 3 ? 'zopf' : 'lang');
+  // Hörner, Flammen
+  if (st === 4) for (const q of [-1, 1]) { zt2P(ctx, [[x + q * 4.2, k - 4], [x + q * 8.8, k - 4.4], [x + q * 10.8, k - 8], [x + q * 10.2, k - 12.4], [x + q * 8.4, k - 8.4], [x + q * 4.2, k - 7]], '#e8dab8', true); zt2P(ctx, [[x + q * 10.6, k - 9], [x + q * 10.2, k - 12.4], [x + q * 9, k - 9.4]], '#d8602a'); }
+  if (st >= 5) for (const [a, h, c] of [[-3.6, 6, '#ff7a2a'], [3.4, 5.4, '#ff7a2a'], [-1.4, 9, '#ff9a2e'], [1.6, 8, '#ff9a2e'], [0, 5.6, '#ffe07a']]) { const v = ((fr + (a > 0 ? 1 : 0)) & 1) * 1.2; zt2P(ctx, [[x + a - 1.9, k - 6], [x + a - 1.4, k - 6 - h * 0.5], [x + a + (fr & 1 ? 0.6 : -0.4), k - 6 - h - v], [x + a + 1.3, k - 6 - h * 0.45], [x + a + 1.9, k - 6]], c, c === '#ffe07a' ? null : '#a83410'); }
+  // Kopf: Bart, dann Gesicht mit Kappe und Brille oder Maske
   if (st <= 2) {
-    if (st === 2) zt2P(ctx, [[x - 5.2, k - 1.8], [x - 4.8, k - 5.4], [x, k - 7.6], [x + 4.8, k - 5.4], [x + 5.2, k - 1.8], [x + 8.4, k + 1.8], [x + 5.4, k + 0.6]], '#c8361e', true);
-    zt2F(ctx, x - 4.8, k - 4.4, 9.6, 1.6, '#3a2418');
-    for (const q of [-2, 2]) { zt2O(ctx, x + q, k - 3.8, 1.9, 1.8, '#8a6a3a', true); zt2O(ctx, x + q, k - 3.8, 1, 0.9, '#ffb44a'); }
+    zt2O(ctx, x, k, 4.9, 5.1, C.haut, ZT2_RAND);
+    for (const q of [-1, 1]) zt2P(ctx, [[x + q * 4.9, k - 2.6], [x + q * 5.6, k + 3.6], [x + q * 3.6, k + 3], [x + q * 3.8, k - 1.6]], C.bart, darker(C.bart, 0.6));
+  }
+  zt2Bart(ctx, x, k + 2.4, 5.2, st >= 3 ? 9 : 9.8, C.bart, st >= 5 ? '#ffe07a' : st >= 2 ? '#ff9a3a' : null);
+  if (st <= 2) {
+    zt2P(ctx, [[x, k + 1.8], [x - 3.6, k + 2.4], [x - 4.4, k + 4.6], [x, k + 3.6], [x + 4.4, k + 4.6], [x + 3.6, k + 2.4]], lighter(C.bart, 0.12), darker(C.bart, 0.5));
+    zt2P(ctx, [[x - 1.1, k + 0.2], [x + 1.1, k + 0.2], [x + 1.5, k + 2.2], [x - 1.5, k + 2.2]], '#c9724e');
+    if (st === 1) { zt2Augen(ctx, x, k + 0.2, darker(C.bart, 0.2), '#7a4a1e'); zt2F(ctx, x - 4, k + 0.9, 1.4, 1, 'rgba(40,26,20,0.45)'); }
+    // Lederkappe in Bahnen
+    zt2P(ctx, [[x - 5.4, k - 1.8], [x - 5, k - 5], [x - 2.4, k - 7.6], [x + 2.4, k - 7.6], [x + 5, k - 5], [x + 5.4, k - 1.8]], st === 1 ? '#6f4d32' : '#4c3427', true);
+    for (const q of [-2.2, 0, 2.2]) zt2L(ctx, [[x + q * 0.6, k - 7.2], [x + q, k - 2.4]], st === 1 ? '#53371f' : '#332118', 0.9);
+    zt2F(ctx, x - 5.2, k - 2.8, 10.4, 1.3, '#33221a');
+    const yb = st === 1 ? k - 4 : k + 0.1;
+    for (const q of [-2.2, 2.2]) { zt2O(ctx, x + q, yb, 2.1, 2, '#c08a3a', true); zt2O(ctx, x + q, yb, 1.3, 1.2, st === 1 ? '#3f7a62' : '#ffa62e'); zt2F(ctx, x + q - 0.8, yb - 0.7, 0.8, 0.6, st === 1 ? '#bfe6d0' : '#fff0b0'); }
+    zt2F(ctx, x - 0.6, yb - 0.4, 1.2, 0.9, '#7a5a2a');
     return;
   }
-  const h = st >= 5 ? '#f0c755' : '#6a6460';
-  if (st < 5) for (const q of [-1, 1]) zt2P(ctx, [[x + q * 4.4, k - 4.6], [x + q * 8.6, k - 5.6], [x + q * 9.8, k - 11], [x + q * 7.2, k - 7.6], [x + q * 4.4, k - 6.8]], '#e6d8b8', true);
-  zt2P(ctx, [[x - 5.6, k - 0.8], [x - 5.2, k - 5], [x - 2.4, k - 7.8], [x + 2.4, k - 7.8], [x + 5.2, k - 5], [x + 5.6, k - 0.8], [x + 5.8, k + 3], [x + 4, k + 2.6], [x + 3.8, k - 1.6], [x - 3.8, k - 1.6], [x - 4, k + 2.6], [x - 5.8, k + 3]], h, true);
-  if (st >= 5) for (let i = -2; i <= 2; i++) zt2P(ctx, [[x + i * 2.1 - 1.2, k - 3], [x + i * 2.5, k - 9.6 + Math.abs(i) * 1.4 - (fr + i & 1)], [x + i * 2.1 + 1.2, k - 3]], i % 2 ? '#ff7a2a' : '#ffc24a', '#9c3a10');
-  zt2F(ctx, x - 5.4, k - 3, 10.8, 1.5, st >= 5 ? '#fff0bc' : '#c8602a');
+  // Maske: Helm mit Reif, Sehschlitze in Glut, Atemgitter
+  zt2P(ctx, [[x - 5.4, k + 2.4], [x - 5.8, k - 2], [x - 4.6, k - 5.6], [x - 1.8, k - 7.6], [x + 1.8, k - 7.6], [x + 4.6, k - 5.6], [x + 5.8, k - 2], [x + 5.4, k + 2.4], [x + 2.6, k + 4.6], [x - 2.6, k + 4.6]], C.eisen, true);
+  zt2P(ctx, [[x - 4.9, k - 2.6], [x - 3.8, k - 5.2], [x - 1.4, k - 6.6], [x - 1.6, k - 2.8]], lighter(C.eisen, 0.32));
+  if (st < 5) zt2P(ctx, [[x + 1, k - 7.2], [x + 3.4, k - 6.2], [x + 3.6, k - 3.6], [x + 1.2, k - 3.8]], '#a3572e');
+  zt2F(ctx, x - 5.6, k - 3.2, 11.2, 1.6, C.rand);
+  for (const q of [-1, 1]) { zt2P(ctx, [[x + q * 1, k + 0.2], [x + q * 4, k - 1.2], [x + q * 4, k + 0.4], [x + q * 1.4, k + 1.2]], '#1d1210'); zt2P(ctx, [[x + q * 1.4, k + 0.3], [x + q * 3.6, k - 0.6], [x + q * 3.6, k + 0.1], [x + q * 1.7, k + 0.8]], st >= 5 ? '#fffbe0' : '#ffb347'); }
+  for (const q of [-1.8, -0.6, 0.6, 1.8]) zt2F(ctx, x + q - 0.35, k + 2, 0.7, 1.9, st === 4 ? '#ff8a2a' : '#1d1210');
+  if (st >= 5) zt2P(ctx, [[x - 5.6, k - 3], [x - 6.8, k - 6], [x - 3.6, k - 4.4], [x, k - 5.6], [x + 3.6, k - 4.4], [x + 6.8, k - 6], [x + 5.6, k - 3]], '#fff0b0', '#8a5a10');
 }
 // Armbrust auf der Brüstung: Bogen quer, Schaft und Bolzen
 function zt2Armbrust(ctx, x, y, st) {

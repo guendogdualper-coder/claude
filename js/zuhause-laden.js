@@ -502,7 +502,7 @@ function zlStatue3(grp, id) {
     g.boundingBox.max.set(gr.max.x * s, ZH_SOCKEL3 + (gr.max.y - gr.min.y) * s, gr.max.z * s);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 99);
     g.shared = true;
-    fig.add(new THREE.Mesh(g, k === 'outline' ? mat3('zlKante', () => outlineMat(0.02, false)) : ZL_BRONZE3));
+    fig.add(new THREE.Mesh(g, k === 'outline' ? mat3('zlKante', () => outlineMat(0.02, false, 0, 0x1a1210)) : ZL_BRONZE3));
   }
   fig.scale.setScalar(s);
   fig.position.y = ZH_SOCKEL3 - gr.min.y * s;

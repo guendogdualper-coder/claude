@@ -88,7 +88,7 @@ function zbvBacke(b, T, innen, voll) {
   } else if (S.art === 'busch') b.addTemplate(tplDeco(DECO[S.deco], ZONES[ZH_ZI].id, 1, false), placeAt(0, 0, 0.3, DECO_SIZE3[DECO[S.deco]] || 1));
   else if (S.art === 'herd' && typeof kochHerdBuild3 === 'function') {
     const c = new Bake3(false);
-    kochHerdBuild3(c);
+    (typeof fwHerd3 === 'function' ? fwHerd3 : kochHerdBuild3)(c);
     b.addTemplate(c.raw(), placeAt(0, 0.35, 0));
   }
 }

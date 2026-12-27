@@ -19,8 +19,9 @@ Teil 14 gibt der Mainbase mit jeder Stufe einen besseren Baustoff (von Holz und 
 in 15 Farben streichen und stellt richtige Figuren auf die Türme.
 Teil 15 räumt den Bildschirm am Handy auf, macht aus dem Baumenü einen Laden mit Abteilungen (Goldmine und Beete stehen unter
 „Ressourcen“) und baut die Goldmine neu. **Die Gruppennamen im Baumenü aus Teil 11 bis 14 gelten seit 16.61 nicht mehr.**
+Teil 16 baut die Grafik daheim neu: eigene Figuren auf den Türmen, Mauern aus einzelnen Steinen, Dachziegel, Wiese, Garten und Kochstelle.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -555,6 +556,28 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Fünf Ausbauformen, alle vier Stufen eine neue: Rundholz, starkes Holz, Stein und Eisen, Stahl mit Dampfwinde, Marmor mit Gold und
   Seelensteinen. Dazwischen kommen mit jeder Stufe Adern und Kleinkram dazu.
 
+## Teil 16 (16.62): Alles daheim von Hand gebaut
+
+Wunsch: Die Leute auf den Türmen sahen aus wie „KI-Models“ – glatte Puppengesichter mit großen Augen, jede Figur gleich gebaut und nur anders
+angezogen. Alles daheim soll detailreicher wirken und so, als hätte es jemand Stück für Stück gebaut.
+
+- **Schützen:** Waldläufer mit grüner Kapuze, rotem Halstuch und Köcher → Armbruster mit Eisenhut, Schnauzbart und Setzschild → Burgwache mit
+  geschlossenem Visier, Schachbrettschurz und Bart, der unten herausschaut → Festungswache mit Wolfskopf über dem Topfhelm und Fellkragen → Königsgarde
+  mit Flügelhelm, Federbusch und Hermelin.
+- **Eismagierin:** Fellkapuze, darunter ein Gesicht im Schatten mit gemaltem blauem Band und leuchtenden Augen, geflochtene Zöpfe mit Ringen, offener Mantel
+  über dem hellen Kleid, Wurzelstab mit Eissplitter in einer Klaue. Mit jeder Stufe wächst mehr Eis: Splitter auf der Kapuze, Zacken aus den Schultern, ein
+  Geweih, zuletzt ein Kranz aus Eis.
+- **Feuerhüter:** breiter Schmied mit feuerrotem Bart, Lederschürze voller Brandlöcher und Gürtel aus Tau; erst Schweißbrille auf der Stirn, dann vor den Augen und
+  eine Kiepe voll glühender Kohlen auf dem Rücken, danach eiserne Maske, Hörner und zuletzt eine goldene Maske mit Flammen.
+- **Mauern, Tore, Türme:** einzelne, ungleiche Steine statt glatter Flächen, Moos in den Fugen, Efeu und Blüten, Fackeln und Schilder, Holzgang hinter den
+  Zinnen, Steine und Kräuter am Fuß. An den Türmen lehnen Kisten, Fässer, Säcke, Pfeile und Zielscheiben. Benachbarte Stücke sehen nie gleich aus.
+- **Mainbase:** Reihen einzelner Ziegel mit Moos und verrutschten Stücken, bei Metall ein Schneefang, Wetterhahn, Schornstein mit Rauch, Blumenkästen vor den Fenstern,
+  Bank, Regentonne, Holzstapel, Gartengerät, Beete mit Randsteinen und ein ausgetretener Fleck vor der Tür.
+- **Wiese und Garten:** Gänseblümchen, Butterblumen, Blütenblätter und Laub im Gras; an den Beeten Gießkannen, Körbe, Töpfe, ein Strohhut, Vögel und Schnecken.
+- **Kochstelle:** aus Feldsteinen und Ziegeln gemauert, mit Kessel, Brett, Pfanne und Brennholz – auch in den Städten.
+- **Umrisse:** Die Linie um Figuren und Bauten hat jetzt die dunkle Farbe der Fläche statt Schwarz. Das gilt im ganzen Spiel.
+- **2D-Ansicht:** Die Turmbesatzung ist passend zu 3D neu gezeichnet. Mauern, Türme, Haus und Beete bleiben dort, wie sie waren.
+
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
 - **Haus-Knopf:** Ab Stufe 10 sitzt unten rechts auf dem Rand der kleinen Karte ein runder Knopf mit einem Haus (am Handy
@@ -962,7 +985,7 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   des Schadens in `houseWindow2`).
 - **Zimmer in der geneigten 2D-Ansicht:** `tiltRaum` (`js/pixel2d.js`) verzieht den Boden Zeile für Zeile und stellt Seitenwände, Rückwand und Vorderseite einzeln auf.
   Vorher hatte das ganze Zimmer den Maßstab seiner hinteren Kante und passte nicht zur Vorderwand. Gilt für alle Häuser zum Hineingehen.
-- **Besatzung:** `js/zuhause-turmwache.js` (Vorsilbe `tw`) baut die Figuren mit `humanoid3`. `twModell3` hält ein Modell je Art und Stufe, `twFigur3` je Turm ein
+- **Besatzung:** `js/zuhause-turmwache.js` (Vorsilbe `tw`) stellt und bewegt die Figuren; gebaut wurden sie bis 16.61 mit `humanoid3`, seit 16.62 siehe Teil 16. `twModell3` hält ein Modell je Art und Stufe, `twFigur3` je Turm ein
   eigenes Skelett, `twHaltung3` stellt es je Bild (Stand, Kurbeln, Zielen, Schuss). Frost- und Feuerturm haben dafür an der Ostseite eine Kanzel
   (`ZT_KANZEL`, `ztKanzel` in `js/zuhause-tuerme.js`). 2D: `zt2Wache`, `zt2Magierin` und `zt2Hueter`. Bilder im Baumenü: `ztStill3` und `twStehend3`.
 - **Last** (zehn Türme der Stufe 5, Mainbase 10, ganze Base im Bild): 352.000 statt 248.000 Dreiecke bei Mittel, 186.000 statt 134.000 bei Niedrig, zwei bis fünf Zeichenaufrufe
@@ -985,7 +1008,25 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Prüfung im Spiel** (3D und 2D; Handy 874 × 402 und 667 × 375, Tablet, PC): alle neun Abteilungen, Wählen und Setzen mit dem Finger, Anleitung von Null, Karte für
   Mine, Turm samt Fähigkeiten, Beet und Mainbase, Überfall, Besuch, große Karte, Mine unter dem Gerüst, Chat, „HUD anpassen“.
 
-## Die fünfzehn Teile
+### Technik Teil 16
+
+- **Figuren:** `js/zuhause-besatzung.js` (Vorsilbe `bz`), geladen vor `js/zuhause-turmwache.js`. Bauteile: `bzFlaeche` (Fläche aus einem Gitter, je Feld bemalt, weich oder
+  kantig), `bzStrang` (Strähne, Riemen, Stab), `bzZotteln` (Fell), `bzHuelle` (Tuch rund um den Körper), `bzAermel`, `bzKapuze`, `bzSchulter`, `bzUmhang`. Das Skelett ist
+  das der Spielfiguren, die Haltungen in `twHaltung3` blieben. Umrisslinie: `bzAn` legt um jedes Teil eine Hülle in seiner mittleren Farbe (`bzTon`); feine Teile bekommen
+  mit `mat: 'umriss'` eine gemeinsame oder gar keine. 5.500 bis 9.100 Dreiecke je Figur.
+- **Bauten und Boden:** `js/zuhause-feinwerk.js` (Vorsilbe `fw`), geladen nach `js/zuhause-tuerme.js`. `fwMauer`, `fwTor`, `fwTurm` ergänzen die Bauten aus
+  `js/zuhause-tuerme.js`, `fwHaus` und `fwDach` die Mainbase (Aufruf in `js/zuhause-werk.js`), `fwBeet` die Beete, `fwHerd3` die Kochstelle (`js/kochen.js`,
+  Baumenü in `js/zuhause-bauansicht.js`), `fwBoden3` streut die Wiese (Aufruf in `objectJob`, `js/drei-welt.js`), `fwRauch3` ist der Rauch.
+- **Spielarten:** `fwSpielart(x, y, …)` bestimmt aus dem Ort, was an einem Stück hängt. Sie steht als `va` am Bauteil und gehört in `zgPropKey` und in den Schlüssel der
+  Vorlage (`tplProp`), sonst sähen Nachbarn gleich aus oder ein Stück behielte nach dem Versetzen sein altes Aussehen. Bei „Niedrig“ entfällt `va`.
+- **Umrisse:** `outlineMat` (`js/drei-kern.js`) nimmt ohne feste Farbe die Farbe der Ecken, abgedunkelt; `OUT3_LICHT` macht sie nachts und in Höhlen dunkler. Mit fester
+  Farbe (Trophäen aus Bronze) bleibt sie, wie sie war.
+- **Last bei „Mittel“** (Handy 874 × 402, Mainbase 3, sechs Türme, Beete voll): nah 914.000 statt 825.000 Dreiecke und 191 statt 181 Zeichenaufrufe, weit 1.325.000 statt
+  1.254.000 und 268 statt 256. „Niedrig“ lässt alle Feinheiten weg: 370.000 und 110.
+- **Prüfung im Spiel:** alle 15 Figuren auf ihren Türmen, Mauern, Tore und Türme jeder Stufe, Mainbase 1 bis 10, Tag und Nacht, drei Stufen Schaden und zerstört, Mittel und Niedrig, Bilder im
+  Bauladen, Überfall, 2D-Ansicht, Dorf und Wiesen.
+
+## Die sechzehn Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1004,3 +1045,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 13 | Mainbase mit zehn Stufen von der Hütte bis zum Palast, alles antippen und verbessern, Bauzeiten, nur Gold, Goldmine mit 20 Stufen, Samen direkt am Beet wählen, neue Pflanzkästen, Wasserblock für fünf Beete | 16.59 |
 | 14 | Baustoff je Stufe von Holz bis Seelenstein (Wände, Dach, Zimmer, Ecktürme), Wände und Dach in 15 Farben streichen, Schützen, Eismagierinnen und Feuerhüter auf den Türmen | 16.60 |
 | 15 | Bildschirm am Handy aufgeräumt, Bauladen mit neun Abteilungen (Ressourcen, Verteidigung …) und großen Karten, Goldmine neu gebaut mit Förderturm, Lore und Goldkiste | 16.61 |
+| 16 | Grafik daheim neu: von Hand gebaute Turmbesatzung, Mauern aus einzelnen Steinen, Dachziegel, Rauch, Wiese, Garten, Kochstelle, farbige Umrisse | 16.62 |

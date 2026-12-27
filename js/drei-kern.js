@@ -166,16 +166,29 @@ function toonMat(o = {}) {
 // Bildlage bleibt). Über eng anliegenden Lagen (Gurt auf Brustplatte, Gürtel auf Rock, Rock über Beinschiene) stach die
 // Hülle der unteren Lage mal durch und mal nicht – zackige, flackernde Linien (Befund B5). So verschwindet sie dort
 // ganz und bleibt am Umriss gegen den Hintergrund und vor weiter entfernten Flächen.
-function outlineMat(width, skinning, bias = 0) {
-  const m = new THREE.MeshBasicMaterial({ color: 0x1a1210, side: THREE.BackSide, skinning: !!skinning });
+// farbe: feste Linienfarbe. Ohne sie (seit 16.62) nimmt die Linie den dunklen, satten Ton der Fläche an, an der sie sitzt:
+// Laub dunkelgrün, Holz dunkelbraun, Stein schiefergrau. Vorher war jede Linie gleich schwarz, dadurch wirkten Bäume,
+// Mauern und Figuren wie ausgeschnitten und aufgeklebt.
+// OUT3_LICHT: wie hell es gerade ist (v3UpdateMood). Die Linie hat kein eigenes Licht, ohne den Faktor leuchtete sie nachts und in
+// dunklen Höhlen heller als die Fläche daneben.
+const OUT3_LICHT = { value: 1 };
+function outlineMat(width, skinning, bias = 0, farbe = null) {
+  const bunt = farbe == null;
+  const m = new THREE.MeshBasicMaterial({ color: bunt ? 0xffffff : farbe, side: THREE.BackSide, skinning: !!skinning, vertexColors: bunt });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('void main() {', 'varying float vOutZ;\nvoid main() {')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n\ttransformed += normalize(normal) * ${width.toFixed(4)};`)
       .replace('#include <project_vertex>', '#include <project_vertex>\n\tvOutZ = -mvPosition.z;' + (bias > 0 ? `\n\t{ vec4 bz = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - ${bias.toFixed(4)} * length(modelMatrix[0].xyz), 1.0); gl_Position.z = bz.z / bz.w * gl_Position.w; }` : ''));
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vOutZ;\nvoid main() {\n\tif (vOutZ < 1.4) discard;');
+    if (bunt) {
+      sh.uniforms.uOl = OUT3_LICHT;
+      sh.fragmentShader = 'uniform float uOl;\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+	float ol = dot(vColor, vec3(0.3, 0.59, 0.11));
+	diffuseColor.rgb *= clamp(mix(vec3(ol), vColor, 1.5), 0.0, 1.0) * vec3(0.45, 0.38, 0.4) * uOl + vec3(0.024, 0.01, 0.016);`);
+    }
   };
-  m.customProgramCacheKey = () => 'outline' + width + (skinning ? 's' : '') + 'n' + bias;
+  m.customProgramCacheKey = () => 'outline' + (bunt ? 'F' : '') + width + (skinning ? 's' : '') + 'n' + bias;
   return m;
 }
 
@@ -1261,6 +1274,8 @@ function v3UpdateMood(dt, x, y) {
   V3.hemi.intensity = s.hemiI * LIGHT3.hemi;
   // Tag und Nacht (seit 13.8, tag-nacht.js)
   if (typeof v3NightMood === 'function') v3NightMood(zone);
+  const lum = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+  OUT3_LICHT.value = Math.max(0.3, Math.min(1, (V3.hemi.intensity * lum(V3.hemi.color) + V3.sun.intensity * lum(V3.sun.color)) / 1.4));
 }
 
 // --- Kamera und Umrechnung Bildschirm ↔ Welt ----------------------------------------------------

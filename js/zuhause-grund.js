@@ -626,6 +626,8 @@ function zgZiel(s, Q, weg) {
         if (innen) G[k] = GROUND.PLAZA;
       }
     }
+    // vor der Tür liegt die Fußmatte: kein Grasbüschel darauf
+    for (const dx of [0, 1]) if (D[K(hs[0] + h.enter.door + dx, hs[1] + h.h)] !== DECO.BRIDGE) D[K(hs[0] + h.enter.door + dx, hs[1] + h.h)] = DECO.NONE;
   }
   const frei = (ox, oy, w, h, sperr) => {
     for (let y = Math.floor(oy); y < oy + h; y++) {
@@ -680,7 +682,9 @@ function zgZiel(s, Q, weg) {
     const o = Q.lage['b' + i];
     if (!o) continue;
     frei(o[0], o[1], ZH.beete.breit, 1, true);
-    out.props.push({ type: 'zhbeet', roof: rahmen, x: (R.cx + o[0] + ZH.beete.breit / 2) * TILE, y: (R.cy + o[1] + 0.5) * TILE });
+    // va (seit 16.62): welcher Kleinkram am Beet steht (fwBeet); +8, wenn südlich gleich das nächste Beet kommt
+    const eng = Object.keys(Q.lage).some((q) => q[0] === 'b' && q !== 'b' + i && Q.lage[q] && Q.lage[q][1] === o[1] + 1 && Math.abs(Q.lage[q][0] - o[0]) < ZH.beete.breit);
+    out.props.push({ type: 'zhbeet', roof: rahmen, va: (i % 6) + (eng ? 8 : 0), x: (R.cx + o[0] + ZH.beete.breit / 2) * TILE, y: (R.cy + o[1] + 0.5) * TILE });
   }
   // Gerüste an den Baustellen (seit 16.59, zuhause-ausbau.js): y ist die Vorderkante, eine Viertelkachel weiter südlich
   for (const J of Q.jobs || []) {
@@ -717,7 +721,7 @@ function zgZiel(s, Q, weg) {
   }
   return out;
 }
-const zgPropKey = (pr) => pr.type + '|' + pr.roof + '|' + pr.x + '|' + pr.y + '|' + (pr.rot || 0);
+const zgPropKey = (pr) => pr.type + '|' + pr.roof + '|' + pr.x + '|' + pr.y + '|' + (pr.rot || 0) + '|' + (pr.va || 0);
 // Stand Q auf dem Grundstück s in die Welt bringen. Läuft viermal je Sekunde (zhShowUpdate) und nach jedem Bauen und tut
 // nur etwas, wenn sich etwas geändert hat. Q.wer: von wem der Stand ist ('' eigener, sonst der Name des Gastgebers)
 function zhDekoAnwenden(s, Q) {
