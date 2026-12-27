@@ -253,11 +253,13 @@ function twHueter3(a, t, sd, o) {
 function twKanzel3(h, t, dt, low, pr, R, S, alt, x, z, sd, yk) {
   const frost = R.ai === 1;
   const gr = TURMW.gr[R.ai];
-  const kx = x + ZT_KANZEL.x;
-  const kz = z + ZT_KANZEL.z;
+  const rq = zuDreh(pr.zuCode);
+  const [ox, oz] = zuUm(ZT_KANZEL.x, ZT_KANZEL.z, rq);
+  const kx = x + ox;
+  const kz = z + oz;
   const boden = ZT_PH[R.ai][R.st] + (frost ? 0.042 : 0.067);
   const m = S && S.m && alt < (frost ? 2.4 : 0.95) ? S.m : null;
-  const ziel = m ? Math.atan2(m.x * U3 - kx, ztFuss(m) * U3 - kz) : (frost ? -0.62 : -0.95) + 0.08 * Math.sin(t * 0.31 + sd);
+  const ziel = m ? Math.atan2(m.x * U3 - kx, ztFuss(m) * U3 - kz) : rq * (Math.PI / 2) + (frost ? -0.62 : -0.95) + 0.08 * Math.sin(t * 0.31 + sd);
   pr.twW = pr.twW == null ? ziel : ztWinkelZu(pr.twW, ziel, Math.min(1, dt * (m ? 10 : 2.6)));
   const w = twHole3(h, R.ai, R.st, low);
   w.position.set(kx, boden, kz);

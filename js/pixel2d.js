@@ -673,7 +673,8 @@ function pixelRenderTilt(r, fx, fy) {
     const px = _tp.x / pu;
     const py = _tp.y / pu;
     const half = (e.house && e.worldObj !== 'furn' ? e.house.w * TILE * (e.worldObj === 'house' ? 0.7 : 1.05) : 90) * k;
-    if (py < -2 || py - 260 * k > ph || px < -half || px > pw + half) {
+    // lang (seit 16.66): reicht so weit nach vorn, ist also noch zu sehen, wenn die hintere Kante schon über dem Bildrand liegt
+    if (py < -2 - (e.lang || 0) * k || py - 260 * k > ph || px < -half || px > pw + half) {
       e.__tiltOut = true;
       continue;
     }

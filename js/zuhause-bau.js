@@ -131,10 +131,11 @@ const ZB_FARBE = {
   mais: ['#f0c830', '#7aa040'], sonnenblumen: ['#ffc820', '#5a3a1a']
 };
 // Schild am Beet (links vorn): Pfosten und Brett mit der Frucht – so erkennt man die Saat schon beim Keimen
-function zbSchild3(A, cid) {
+function zbSchild3(A, cid, lang) {
   const F = ZB_FARBE[cid] || ['#c8a060', '#4a8a3a'];
-  const x = -1.27;
-  const z = 0.29;
+  // im längs gestellten Beet (seit 16.66) am vorderen Ende
+  const x = lang ? 0.24 : -1.27;
+  const z = lang ? 1.27 : 0.29;
   A(wbox(0.026, 0.22, 0.026, 0.004), '#8a6a44', { bone: 0, p: [x, 0.11, z] });
   const t = -0.28;
   const nb = [0, -Math.sin(t), Math.cos(t)];
@@ -474,7 +475,11 @@ function zbSchildCss() {
     'background:rgba(22,18,10,.74);border:1px solid rgba(232,210,150,.38);border-radius:7px;padding:2px 6px 3px;text-align:center;' +
     'text-shadow:0 1px 1px rgba(0,0,0,.6);will-change:transform}' +
     '#zbSchilder .zb-sl s{display:block;height:3px;margin-top:2px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none}' +
-    '#zbSchilder .zb-sl s i{display:block;height:100%;background:linear-gradient(90deg,#7ed0ff,#3f9de8)}' +
+    // oben grün das Wachstum, darunter blau das Wasser in der Erde (seit 16.66); hat es Wasser daneben, steht ein Tropfen davor
+    '#zbSchilder .zb-sl s i{display:block;height:100%;background:linear-gradient(90deg,#c4ee7e,#74bf42)}' +
+    '#zbSchilder .zb-sl s+s i{background:linear-gradient(90deg,#8cd8ff,#3f9de8)}' +
+    '#zbSchilder .zb-gz span::before,#zbSchilder .zb-tr span::before{content:"";display:inline-block;width:8px;height:10px;margin:0 3px -1px 0;background:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 16 20\'%3E%3Cpath d=\'M8 1.5C12 6.6 14.4 9.6 14.4 13a6.4 6.4 0 0 1-12.8 0C1.6 9.6 4 6.6 8 1.5z\' fill=\'%2358b4f4\' stroke=\'%23123a5c\' stroke-width=\'1.6\'/%3E%3C/svg%3E") center/contain no-repeat}' +
+    '#zbSchilder .zb-tr span::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 16 20\'%3E%3Cpath d=\'M8 1.5C12 6.6 14.4 9.6 14.4 13a6.4 6.4 0 0 1-12.8 0C1.6 9.6 4 6.6 8 1.5z\' fill=\'none\' stroke=\'%23ffb45a\' stroke-width=\'2\'/%3E%3Cpath d=\'M1.5 18.5L14.5 3.5\' stroke=\'%23ff7a4a\' stroke-width=\'2.2\'/%3E%3C/svg%3E")}' +
     '#zbSchilder .zb-sl.zb-tr{color:#ffd9a0;border-color:rgba(255,170,90,.7);background:rgba(64,30,8,.8)}' +
     '#zbSchilder .zb-sl.zb-tr s i{background:#a08a70}' +
     '#zbSchilder .zb-sl.zb-reif{color:#e2ffbe;border-color:rgba(150,230,110,.7);background:rgba(20,46,12,.8)}';
@@ -529,14 +534,16 @@ function zbSchilder() {
     if (!el) {
       el = document.createElement('div');
       el.className = 'zb-sl';
-      el.innerHTML = '<span></span><s><i></i></s>';
+      el.innerHTML = '<span></span><s><i></i></s><s><i></i></s>';
       box0.appendChild(el);
       ZB_SCHILD.k[i] = el;
     }
     if (el.style.display === 'none') el.style.display = '';
     const S = zhBeetStand(b, now);
-    const t = S.reif ? `${S.c.name} · Reif!` : S.trocken ? `${S.c.name} · Gießen!` : `${S.c.name} ${zhUhr(S.rest)}`;
-    const cls = 'zb-sl' + (S.reif ? ' zb-reif' : S.trocken ? ' zb-tr' : '');
+    // längs gedreht ist ein Beet schmal, daneben steht oft gleich das nächste: ohne Namen, was wächst, sieht man ja
+    const schmal = L.lang;
+    const t = schmal ? (S.reif ? 'Reif!' : S.trocken ? 'trocken' : zhUhr(S.rest)) : S.reif ? `${S.c.name} · Reif!` : S.trocken ? `${S.c.name} · kein Wasser` : `${S.c.name} ${zhUhr(S.rest)}`;
+    const cls = 'zb-sl' + (S.reif ? ' zb-reif' : S.trocken ? ' zb-tr' : b.gz ? ' zb-gz' : '');
     if (el.__t !== t) {
       el.__t = t;
       el.firstChild.textContent = t;
@@ -545,8 +552,14 @@ function zbSchilder() {
     const w = S.reif ? '100%' : (S.k * 100).toFixed(1) + '%';
     if (el.__w !== w) {
       el.__w = w;
-      el.lastChild.firstChild.style.width = w;
-      el.lastChild.style.display = S.reif ? 'none' : '';
+      el.children[1].firstChild.style.width = w;
+      el.children[1].style.display = S.reif ? 'none' : '';
+    }
+    const n = S.nass && !b.gz ? Math.ceil(S.feucht * 40) * 2.5 + '%' : '';
+    if (el.__n !== n) {
+      el.__n = n;
+      el.children[2].firstChild.style.width = n || '0';
+      el.children[2].style.display = n ? '' : 'none';
     }
     el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%)`;
   }

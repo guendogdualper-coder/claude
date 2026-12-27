@@ -275,7 +275,7 @@ function zlPille() {
     let t = '';
     if (I && !I.job && N && !N.zu) t += zlT(`data-b="auf:${T.art === 'haus' ? 'mb' : I.a}"`, ZHI.auf, `<em>${zlMuenze}${zhhKurz(N.gold)}</em>`, 'gruen', frei && p.gold >= N.gold ? ' aria-label="Verbessern"' : ' disabled aria-label="Verbessern"');
     if (T.art === 'haus') t += zlT('data-l="kat:haus"', ZHI.farben, 'Farben');
-    if ((T.S && T.S.dreh) || T.art === 'mtor') t += zlT('data-b="dreh"', ZHI.dreh, 'Drehen');
+    if (zqDrehbar(T)) t += zlT('data-b="dreh"', T.art === 'haus' ? ZHI.tuer : ZHI.dreh, T.art === 'haus' ? 'Tür' : 'Drehen');
     if (T.art === 'haus') t += zlT('data-b="wegwahl"', ZHI.weg, 'Abreißen', 'rot');
     else if (!(T.S && T.S.fest)) t += zlT('data-b="weg1"', ZHI.weg, 'Abreißen', 'rot');
     const unter = I ? (I.job ? `Stufe ${I.job.z} · <span data-uhr="${I.job.e}">${zaUhr(I.job.e - Date.now())}</span>` : `Stufe ${I.st}${N && N.zu ? ` · ${N.zu.replace('Mainbase Stufe', 'Mainbase')}` : ''}`) : T.art === 'beet' ? '' : T.S && T.S.g ? `gemütlich +${T.S.g}` : '';
@@ -297,8 +297,7 @@ function zlPille() {
     t = F.map(([id, n]) => zlT(`data-b="form:${id}"`, ZBV_SVG[id], n, zbkForm() === id ? 'an' : '')).join('');
     if (art === 'boden' && (ZBK.form === 'linie' || ZBK.form === 'frei')) t += zlT('data-l="breit"', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="${[3, 7, 12][ZBK.breit - 1]}"><path d="M5 12h14"/></svg>`, `${ZBK.breit} breit`);
   } else {
-    const S = ZBK.stk !== 'haus' && zgSt(ZBK.stk);
-    if ((S && S.dreh) || ZBK.stk === 'mtor') t = zlT('data-b="dreh"', ZHI.dreh, 'Drehen');
+    if (zqSeiten(ZBK.stk) > 1) t = zlT('data-b="dreh"', ZHI.dreh, 'Drehen');
   }
   return zlKopfP(ZBK.stk === 'haus' ? zlBild('haus', [0, 0].concat(zbkPlan())) : zlBild(ZBK.stk), E.name, E.preis ? zlMuenze + zhGold(E.preis) : E.frei > 1 ? `${E.frei} gratis` : 'gratis', E.preis ? (p.gold < E.preis ? 'arm' : '') : 'frei') + t;
 }
@@ -544,9 +543,10 @@ function zlRuestung3(grp) {
 
 // 2D: dasselbe gemalt
 const ZL_BILD2 = { x: -34, y: -66, w: 68, h: 74 };
-const zlTro2 = (id) => getSprite('zltro:' + id, ZL_BILD2, (c) => {
+const zlTro2 = (id, links) => getSprite('zltro:' + id + (links ? ':l' : ''), ZL_BILD2, (c) => {
   PROP_ART.zhsockel(c);
   const sp = zhStatueSprite(id);
+  if (links) c.scale(-1, 1);
   if (sp) c.drawImage(sp.img, sp.bounds.x, sp.bounds.y - ZH_STATUE.top2, sp.bounds.w, sp.bounds.h);
 });
 const zlPuppe2 = () => getSprite('zlpuppe', ZL_BILD2, (c) => {

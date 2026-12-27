@@ -145,9 +145,10 @@ function zsSaatBild(s, i, cid) {
   if (typeof particles !== 'function') return;
   const B = zhBeetAt(s, i);
   const korn = ZS.saat[cid] ? ZS.saat[cid][1] : '#c8a060';
-  for (const dx of [-0.95, 0, 0.95]) {
-    particles(B.x + dx * TILE, B.y - 26, { count: 7, color: [korn, lighter(korn, 0.25)], angle: Math.PI / 2, spread: 0.5, speed: [30, 62], life: [0.3, 0.5], size: [1.5, 2.3], drag: 0.3, jitter: 9, gravity: 240 });
-    particles(B.x + dx * TILE, B.y, { count: 4, color: ['#6a4a30', '#8a6442'], angle: -Math.PI / 2, spread: 2.2, speed: [10, 26], life: [0.25, 0.45], size: [1.4, 2.4], drag: 2, jitter: 10 });
+  for (const d of [-0.95, 0, 0.95]) {
+    const [dx, dy] = B.lang ? [0, d * TILE] : [d, 0];
+    particles(B.x + dx * TILE, B.y + dy - 26, { count: 7, color: [korn, lighter(korn, 0.25)], angle: Math.PI / 2, spread: 0.5, speed: [30, 62], life: [0.3, 0.5], size: [1.5, 2.3], drag: 0.3, jitter: 9, gravity: 240 });
+    particles(B.x + dx * TILE, B.y + dy, { count: 4, color: ['#6a4a30', '#8a6442'], angle: -Math.PI / 2, spread: 2.2, speed: [10, 26], life: [0.25, 0.45], size: [1.4, 2.4], drag: 2, jitter: 10 });
   }
 }
 // Einmal je Spielfigur: zum Säen braucht man jetzt Samen

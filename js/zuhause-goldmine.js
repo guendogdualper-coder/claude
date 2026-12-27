@@ -698,40 +698,44 @@ function gmTick3(h, t, low) {
     const H = GM.turm.h[k];
     const x = pr.x * U3;
     const z = (pr.y - 0.25 * TILE) * U3;
+    // gedreht (seit 16.66): Ort (a, c) des Modells in der Welt
+    const rot = pr.rot || 0;
+    const [cs, sn] = [Math.cos(rot), Math.sin(rot)];
+    const X = (a, c) => x + a * cs + c * sn;
+    const Z = (a, c) => z - a * sn + c * cs;
     // unter dem Gerüst ruht die Arbeit
     const baut = g.props.some((q) => q.type === 'zhgeruest' && Math.abs(q.x - pr.x) < 8 && Math.abs(q.y - pr.y) < 60);
     const L = gmLage(baut ? 4.5 : t + (pr.x % 7), k);
     const rad = ztTeil(h, 'gmrad' + k, (b) => gmRad3(b, k));
-    rad.position.set(x + GM.turm.x + GM.rad.r, H + 0.32, z + GM.turm.z);
-    rad.rotation.set(0, 0, L.rad);
+    rad.position.set(X(GM.turm.x + GM.rad.r, GM.turm.z), H + 0.32, Z(GM.turm.x + GM.rad.r, GM.turm.z));
+    rad.rotation.set(0, rot, L.rad);
     rad.scale.setScalar(1);
     const kb = ztTeil(h, 'gmkuebel' + k, (b) => gmKuebel3(b, k));
-    kb.position.set(x + GM.turm.x, L.y, z + GM.turm.z);
+    kb.position.set(X(GM.turm.x, GM.turm.z), L.y, Z(GM.turm.x, GM.turm.z));
     kb.rotation.set(0.03 * Math.sin(t * 1.9), t * 0.15, 0.03 * Math.sin(t * 1.4));
     kb.scale.setScalar(1);
     const se = ztTeil(h, 'gmseil', gmSeil3);
-    se.position.set(x + GM.turm.x, H + 0.32, z + GM.turm.z);
+    se.position.set(X(GM.turm.x, GM.turm.z), H + 0.32, Z(GM.turm.x, GM.turm.z));
     se.rotation.set(0, 0, 0);
     se.scale.set(1, Math.max(0.05, H + 0.32 - L.y), 1);
     const voll = L.voll && (f > 0 || L.faehrt);
     const lo = ztTeil(h, `gmlore${k}${voll ? 'v' : 'l'}`, (b) => gmLore3(b, k, voll));
-    lo.position.set(x + GM.stollen.x, L.faehrt ? 0.004 * Math.sin(t * 31) : 0, z + L.z);
-    lo.rotation.set(0, 0, L.faehrt ? 0.01 * Math.sin(t * 23) : 0);
+    lo.position.set(X(GM.stollen.x, L.z), L.faehrt ? 0.004 * Math.sin(t * 31) : 0, Z(GM.stollen.x, L.z));
+    lo.rotation.set(0, rot, L.faehrt ? 0.01 * Math.sin(t * 23) : 0);
     lo.scale.setScalar(1);
     if (low) continue;
     // Laternen flackern, Gold blitzt, ab Form 4 steigt Rauch aus dem Schlot
     const p = 0.5 + 0.3 * Math.sin(t * 9) + 0.2 * Math.sin(t * 15.3);
-    ztGlow(h, x + GM.stollen.x + 0.05, 0.6, z + GM.stollen.z + 0.12, 0.8, '#ff9a3c', 0.2 + 0.08 * p);
-    ztGlow(h, x + GM.stollen.x - 0.79, 0.88, z + GM.stollen.z + 0.2, 0.55, '#ffb04a', 0.26 + 0.1 * p);
+    for (const [a, y, c, r, f1, k1] of [[GM.stollen.x + 0.05, 0.6, GM.stollen.z + 0.12, 0.8, '#ff9a3c', 0.2 + 0.08 * p], [GM.stollen.x - 0.79, 0.88, GM.stollen.z + 0.2, 0.55, '#ffb04a', 0.26 + 0.1 * p]]) ztGlow(h, X(a, c), y, Z(a, c), r, f1, k1);
     for (let i = 0; i < 4; i++) {
       const u = (t * 0.45 + i * 0.27) % 1;
       const n = Math.floor(t * 0.45 + i * 0.27) * 3 + i;
-      const [X, Y, Z] = i < 2 && f > 0 ? [GM.kiste.x + (zuHash(n, 1) - 0.5) * 0.5, 0.24 + f * 0.07, GM.kiste.z + (zuHash(n, 2) - 0.5) * 0.3] : gmPunkt(GM.fels[[4, 5, 0, 6][n & 3]], 0.3 + zuHash(n, 3) * 0.5, 0.5 + zuHash(n, 4) * 0.4);
-      ztFunke(h, x + X, Y + 0.03, z + Z + 0.05, 0.13 * Math.sin(u * Math.PI), '#fff3c0', Math.sin(u * Math.PI));
+      const [a, Y, c] = i < 2 && f > 0 ? [GM.kiste.x + (zuHash(n, 1) - 0.5) * 0.5, 0.24 + f * 0.07, GM.kiste.z + (zuHash(n, 2) - 0.5) * 0.3] : gmPunkt(GM.fels[[4, 5, 0, 6][n & 3]], 0.3 + zuHash(n, 3) * 0.5, 0.5 + zuHash(n, 4) * 0.4);
+      ztFunke(h, X(a, c + 0.05), Y + 0.03, Z(a, c + 0.05), 0.13 * Math.sin(u * Math.PI), '#fff3c0', Math.sin(u * Math.PI));
     }
     if (k >= 4 && typeof ztRauch === 'function' && !baut) for (let i = 0; i < 4; i++) {
       const u = (t * 0.3 + i / 4) % 1;
-      ztRauch(h, x + GM_WINDE.x - 0.04 + 0.22 * u + 0.05 * Math.sin(t + i * 2), 1.28 + u * 1.0, z + GM_WINDE.z - 0.12, 0.2 + u * 0.44, k === 5 ? '#d8c8f0' : '#cfcac2', 0.34 * Math.min(1, u * 6) * (1 - u));
+      ztRauch(h, X(GM_WINDE.x - 0.04, GM_WINDE.z - 0.12) + 0.22 * u + 0.05 * Math.sin(t + i * 2), 1.28 + u * 1.0, Z(GM_WINDE.x - 0.04, GM_WINDE.z - 0.12), 0.2 + u * 0.44, k === 5 ? '#d8c8f0' : '#cfcac2', 0.34 * Math.min(1, u * 6) * (1 - u));
     }
   }
 }
@@ -740,19 +744,24 @@ if (typeof PROP3 !== 'undefined') PROP3.zhmine = (b, M, pr) => gmMine3(b, zwM(M)
 // Schatten am Boden: Felsen, Gerüst, Rad, Vordach, Kiste und Fass mit ihrer echten Form (die runden Flecken aus PROP_CASTER3
 // lägen unter dem Berg; der Eintrag bleibt für „Niedrig“ und damit der Boden beim Bauen neu gemalt wird)
 if (typeof PROP_CASTER3 !== 'undefined') PROP_CASTER3.zhmine = [1.2, 1.2, 0.4];
-function gmWirft3(out, x, z, lv) {
+function gmWirft3(out, x, z, lv, rot) {
+  const r = Math.round((rot || 0) / (Math.PI / 2)) & 3;
+  // Ort im Modell → Welt; Viereck mit halber Breite a und Tiefe c um (px, pz)
+  const O = (px, pz) => { const [a, c] = zuUm(px, pz, r); return [x + a, z + c]; };
+  const V4 = (px, pz, a, c = a) => ztViereck(...O(px, pz), r & 1 ? c : a, r & 1 ? a : c);
   const t = zwForm(lv);
   const K = 0.42;
   const g = 0.94 + t * 0.02;
-  const huelle = (L) => shdBox3(out, L.map(([px, y, pz]) => [x + px + SUN_DX * y, z + pz + SUN_DZ * y]), 0, K);
-  const stab = (a, c, w) => shdSeg3(out, x + a[0] + SUN_DX * a[1], z + a[2] + SUN_DZ * a[1], x + c[0] + SUN_DX * c[1], z + c[2] + SUN_DZ * c[1], w, K);
-  const saum = (px, pz, a, c) => shdBox3(out, ztViereck(x + px, z + pz, a, c), 0, 0.32, 0.07);
+  const S3 = ([px, y, pz]) => { const [a, c] = O(px, pz); return [a + SUN_DX * y, c + SUN_DZ * y]; };
+  const huelle = (L) => shdBox3(out, L.map(S3), 0, K);
+  const stab = (a, c, w) => shdSeg3(out, ...S3(a), ...S3(c), w, K);
+  const saum = (px, pz, a, c) => shdBox3(out, V4(px, pz, a, c), 0, 0.32, 0.07);
   for (const [, px, pz, rx, rz, h] of GM.fels) {
     const H = h * (0.92 + t * 0.03);
     const P = [];
     for (let i = 0; i < 8; i++) for (const [q, y] of [[0.98, 0], [0.84, 0.68], [0.6, 1]]) P.push([px + Math.cos(i * 0.785) * rx * g * q, y * H, pz + Math.sin(i * 0.785) * rz * g * q]);
     huelle(P);
-    shdBox3(out, ztVieleck(x + px, z + pz, Math.min(rx, rz) * g * 1.04, 8), 0, 0.32, 0.07);
+    shdBox3(out, ztVieleck(...O(px, pz), Math.min(rx, rz) * g * 1.04, 8), 0, 0.32, 0.07);
   }
   // Förderturm: Beine, Riegel, Bühne, Rad
   const [tx, tz] = [GM.turm.x, GM.turm.z];
@@ -775,17 +784,17 @@ function gmWirft3(out, x, z, lv) {
   const y = t <= 2 ? 1.26 : 1.36;
   huelle([[S.x - 0.76, y + 0.14, S.z - 0.22], [S.x + 0.76, y + 0.14, S.z - 0.22], [S.x + 0.76, y - 0.08, S.z + 0.26], [S.x - 0.76, y - 0.08, S.z + 0.26]]);
   for (const q of [-1, 1]) stab([S.x + q * 0.47, 0, S.z], [S.x + q * 0.42, 1, S.z], 0.08);
-  shdBox3(out, ztViereck(x + GM.kiste.x, z + GM.kiste.z, 0.44, 0.31), 0.36, K);
+  shdBox3(out, V4(GM.kiste.x, GM.kiste.z, 0.44, 0.31), 0.36, K);
   saum(GM.kiste.x, GM.kiste.z, 0.44, 0.31);
   const W = GM_WINDE;
   if (t <= 3) { stab([W.x - 0.2, 0, W.z], [W.x - 0.2, 0.42, W.z], 0.05); stab([W.x + 0.2, 0, W.z], [W.x + 0.2, 0.42, W.z], 0.05); stab([W.x - 0.2, 0.42, W.z], [W.x + 0.2, 0.42, W.z], 0.07); } else {
-    shdBox3(out, ztViereck(x + W.x, z + W.z, 0.3), 0.5, K);
+    shdBox3(out, V4(W.x, W.z, 0.3), 0.5, K);
     stab([W.x - 0.04, 0.5, W.z - 0.12], [W.x - 0.04, 1.22, W.z - 0.12], 0.08);
     saum(W.x, W.z, 0.31, 0.31);
   }
-  shdBox3(out, ztVieleck(x - 1.24, z + 0.96, 0.2, 8), 0.46, K);
+  shdBox3(out, ztVieleck(...O(-1.24, 0.96), 0.2, 8), 0.46, K);
   saum(-1.24, 0.96, 0.2, 0.2);
-  if (t >= 3) shdBox3(out, ztViereck(x + 0.3, z + 0.54, 0.21), 0.38, K);
+  if (t >= 3) shdBox3(out, V4(0.3, 0.54, 0.21), 0.38, K);
 }
 if (typeof shadeCasters3 === 'function' && typeof shdBox3 === 'function') {
   const _gmWerfer = shadeCasters3;
@@ -797,7 +806,7 @@ if (typeof shadeCasters3 === 'function' && typeof shdBox3 === 'function') {
       const pr = g && g.props.find((q) => q.type === 'zhmine');
       if (!pr) continue;
       const [x, z] = [pr.x * U3, pr.y * U3 - 0.25];
-      if (x > x0 - 3 && x < x1 + 3 && z > y0 - 3 && z < y1 + 3) gmWirft3(out, x, z, zwMineRoof(pr.roof)[0]);
+      if (x > x0 - 3 && x < x1 + 3 && z > y0 - 3 && z < y1 + 3) gmWirft3(out, x, z, zwMineRoof(pr.roof)[0], pr.rot);
     }
     return out;
   };

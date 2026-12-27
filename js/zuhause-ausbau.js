@@ -20,29 +20,32 @@
 // Besuch: dasselbe geht mit dem Land mit (zgPaket), die Zeiten als Abstand zu jetzt (rel), damit keine falsche Uhr stört.
 
 const ZA = {
+  // Preise (seit 16.66 höher): was eine Stunde Farmen auf dem Level einbringt, ab dem es die Stufe gibt (zaLv; docs/gold-beute.md),
+  // mal eine Zahl, die mit jeder Stufe wächst – am Anfang Minuten, Stufe 10 gut eine halbe Stunde, Stufe 20 knapp vier Stunden.
+  // Türme, Mauern, Fähigkeiten, Land und Beete steigen genauso (docs/zuhause.md, Teil 20)
   // w × h: Außenmaß; gold und s: Preis und Sekunden bis zu dieser Stufe. Zwei Stufen teilen sich einen Baustoff (ZF_STOFF, zfStoffAb in
   // zuhause-baustoff.js): die ungerade bringt ihn, die gerade neuen Schmuck am Haus (zwGrad in zuhause-werk.js)
   base: [
     { name: 'Holzhütte', w: 4, h: 4, gold: 0, s: 10 },
-    { name: 'Blockhütte', w: 4, h: 4, gold: 200, s: 15 },
-    { name: 'Bretterhaus', w: 4, h: 4, gold: 400, s: 20 },
-    { name: 'Landhaus', w: 4, h: 4, gold: 700, s: 40 },
-    { name: 'Fachwerkhaus', w: 6, h: 4, gold: 1000, s: 60 },
-    { name: 'Gutshaus', w: 6, h: 4, gold: 1800, s: 150 },
-    { name: 'Steinhaus', w: 6, h: 4, gold: 2800, s: 300 },
-    { name: 'Rittersitz', w: 6, h: 4, gold: 5000, s: 600 },
-    { name: 'Backsteinhaus', w: 6, h: 5, gold: 8000, s: 900 },
-    { name: 'Backsteinburg', w: 6, h: 5, gold: 13000, s: 1800 },
-    { name: 'Eisenfeste', w: 6, h: 5, gold: 19000, s: 2700 },
-    { name: 'Eisenburg', w: 6, h: 5, gold: 30000, s: 4500 },
-    { name: 'Stahlburg', w: 6, h: 5, gold: 42000, s: 7200 },
-    { name: 'Stahlbastion', w: 6, h: 6, gold: 60000, s: 10800 },
-    { name: 'Marmorschloss', w: 6, h: 6, gold: 85000, s: 14400 },
-    { name: 'Königsschloss', w: 6, h: 6, gold: 115000, s: 21600 },
-    { name: 'Goldpalast', w: 6, h: 6, gold: 155000, s: 28800 },
-    { name: 'Kaiserpalast', w: 6, h: 6, gold: 210000, s: 36000 },
-    { name: 'Seelenpalast', w: 6, h: 6, gold: 300000, s: 43200 },
-    { name: 'Thron der Seelen', w: 6, h: 6, gold: 500000, s: 57600 }
+    { name: 'Blockhütte', w: 4, h: 4, gold: 500, s: 15 },
+    { name: 'Bretterhaus', w: 4, h: 4, gold: 1200, s: 20 },
+    { name: 'Landhaus', w: 4, h: 4, gold: 2500, s: 40 },
+    { name: 'Fachwerkhaus', w: 6, h: 4, gold: 5000, s: 60 },
+    { name: 'Gutshaus', w: 6, h: 4, gold: 9000, s: 150 },
+    { name: 'Steinhaus', w: 6, h: 4, gold: 15000, s: 300 },
+    { name: 'Rittersitz', w: 6, h: 4, gold: 24000, s: 600 },
+    { name: 'Backsteinhaus', w: 6, h: 5, gold: 36000, s: 900 },
+    { name: 'Backsteinburg', w: 6, h: 5, gold: 52000, s: 1800 },
+    { name: 'Eisenfeste', w: 6, h: 5, gold: 72000, s: 2700 },
+    { name: 'Eisenburg', w: 6, h: 5, gold: 96000, s: 4500 },
+    { name: 'Stahlburg', w: 6, h: 5, gold: 125000, s: 7200 },
+    { name: 'Stahlbastion', w: 6, h: 6, gold: 160000, s: 10800 },
+    { name: 'Marmorschloss', w: 6, h: 6, gold: 200000, s: 14400 },
+    { name: 'Königsschloss', w: 6, h: 6, gold: 250000, s: 21600 },
+    { name: 'Goldpalast', w: 6, h: 6, gold: 320000, s: 28800 },
+    { name: 'Kaiserpalast', w: 6, h: 6, gold: 420000, s: 36000 },
+    { name: 'Seelenpalast', w: 6, h: 6, gold: 560000, s: 43200 },
+    { name: 'Thron der Seelen', w: 6, h: 6, gold: 750000, s: 57600 }
   ],
   bauer: [2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5],
   // Bauzeit in Sekunden bis zur Stufe (Stelle 0: Neubau)
@@ -50,7 +53,7 @@ const ZA = {
   mauer: [0, 20, 60, 300, 900, 2700, 7200, 14400],
   mine: {
     std: [100, 160, 230, 310, 400, 500, 620, 750, 880, 1000, 1200, 1400, 1650, 1900, 2200, 2550, 2950, 3400, 4000, 5000],
-    gold: [500, 500, 800, 1200, 1800, 2600, 3800, 5200, 6500, 8000, 14000, 16000, 22000, 25000, 33000, 42000, 52000, 63000, 90000, 150000],
+    gold: [500, 800, 1400, 2400, 3800, 5800, 8500, 12000, 16000, 21000, 30000, 38000, 50000, 62000, 80000, 100000, 125000, 155000, 210000, 300000],
     s: [10, 20, 40, 90, 180, 300, 480, 720, 1200, 1800, 2700, 3600, 5400, 7200, 10800, 14400, 18000, 21600, 25200, 28800],
     lager: 24
   },
@@ -62,8 +65,9 @@ const zaBase = (n) => ZA.base[zaKlemm(n | 0, 1, ZA.base.length) - 1];
 const zaMb = (Z) => zaKlemm((Z && Z.mb) | 0, 1, ZA.base.length);
 const zaBauer = (Z) => ZA.bauer[zaMb(Z) - 1];
 const zaHausHp = (mb) => ZU.haus.hp + ZU.haus.proWs * mb;
-// Gold, das in Mainbase (Z.mbG) und Goldmine steckt: Abreißen gibt die Hälfte zurück (zgWert)
-const zaBauWert = (Z) => (Z.hs ? Z.mbG || 0 : 0) + (Z.gm && zaMineTeil(Z) ? ZA.mine.gold.slice(1, Z.gm[0]).reduce((a, g) => a + g, 0) : 0);
+// Gold, das in Mainbase (Z.mbG) und Goldmine steckt: Abreißen gibt die Hälfte davon zurück (zgWert). Die Mine zählt nur halb, zurück kommt
+// also ein Viertel: Seit 16.66 kostet sie gut doppelt so viel, und niemand soll mehr herausbekommen, als er damals bezahlt hat
+const zaBauWert = (Z) => (Z.hs ? Z.mbG || 0 : 0) + (Z.gm && zaMineTeil(Z) ? ZA.mine.gold.slice(1, Z.gm[0]).reduce((a, g) => a + g, 0) / 2 : 0);
 // höchste Stufe der Goldmine: immer eine über der Mainbase
 const zaMineBei = (mb) => Math.min(ZA.mine.std.length, mb + 1);
 const zaMineMax = (Z) => zaMineBei(zaMb(Z));
@@ -531,10 +535,11 @@ function zaPlatz(Z, hs, drin, mit) {
   const setz = (o, bw, bh, k) => { for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) M.set(o[0] + i + ',' + (o[1] + j), k); };
   for (const k of weg) {
     if (/^b\d+$/.test(k)) {
-      const o = suche(out.lage[k][0], out.lage[k][1], ZH.beete.breit, 1);
+      const [bw, bh] = zhBeetMass(zhBeetLang(Z, +k.slice(1)));
+      const o = suche(out.lage[k][0], out.lage[k][1], bw, bh);
       if (!o) return { grund: 'Ein Beet steht im Weg, und ringsum ist kein Platz dafür.' };
       out.lage[k] = o;
-      setz(o, ZH.beete.breit, 1, k);
+      setz(o, bw, bh, k);
       out.gerueckt.push('Beet');
       continue;
     }
@@ -674,14 +679,14 @@ function zaMineBild(Q) {
 }
 
 // === Wasserblöcke ==========================================================================================================
-// Kacheln zwischen einer Kachel und einem Kasten (0: sie berühren sich, auch über Eck)
-const zaAbstand = (x, y, o) => Math.max(Math.max(o[0] - x, x - (o[0] + ZH.beete.breit - 1)), Math.abs(o[1] - y)) - 1;
-const zaNachbar = (a, b) => Math.abs(a[1] - b[1]) <= 1 && a[0] < b[0] + ZH.beete.breit + 1 && b[0] < a[0] + ZH.beete.breit + 1;
+// Kacheln zwischen einer Kachel und einem Kasten [x, y, Breite, Tiefe] (0: sie berühren sich, auch über Eck)
+const zaAbstand = (x, y, o) => Math.max(o[0] - x, x - (o[0] + o[2] - 1), o[1] - y, y - (o[1] + o[3] - 1)) - 1;
+const zaNachbar = (a, b) => a[0] < b[0] + b[2] + 1 && b[0] < a[0] + a[2] + 1 && a[1] < b[1] + b[3] + 1 && b[1] < a[1] + a[3] + 1;
 // Welche Kästen tränkt Wasser bei (x, y)? schon: Kästen, die schon Wasser haben (sie zählen nicht mit)
 function zaTraenkt(Z, x, y, schon) {
   const L = [];
   for (let i = 0; i < ZH.beete.n; i++) {
-    const o = Z.lage && Z.lage['b' + i];
+    const o = zhBeetKasten(Z, i);
     if (o && zhBeetDa(i, Z.plus) && !(schon && schon.has(i))) L.push([i, o, zaAbstand(x, y, o)]);
   }
   // die nächsten zuerst; an einen getränkten Kasten grenzende bekommen es weitergereicht
@@ -691,7 +696,7 @@ function zaTraenkt(Z, x, y, schon) {
     let bw = 1e9;
     L.forEach(([i, o, d], k) => {
       let w = d <= ZA.wasser.weit ? d : 1e9;
-      for (const q of out) if (zaNachbar(Z.lage['b' + q], o)) w = Math.min(w, ZA.wasser.weit + 1 + d * 0.01);
+      for (const q of out) if (zaNachbar(zhBeetKasten(Z, q), o)) w = Math.min(w, ZA.wasser.weit + 1 + d * 0.01);
       if (w < bw - 1e-6) { bw = w; b = k; }
     });
     if (b < 0) break;
@@ -706,7 +711,7 @@ function zaWasserStellen(Z) {
   for (const e of Z.bau || []) if (e[0] === 'wasserblock') out.push([e[1], e[2]]);
   if (Z.bd && Z.lage) {
     const O = [];
-    for (let i = 0; i < ZH.beete.n; i++) if (zhBeetDa(i, Z.plus) && Z.lage['b' + i]) O.push(Z.lage['b' + i]);
+    for (let i = 0; i < ZH.beete.n; i++) if (zhBeetDa(i, Z.plus) && Z.lage['b' + i]) O.push(zhBeetKasten(Z, i));
     if (O.length) {
       for (const [k, t] of zgBdLesen(Z.bd)) {
         if (t !== 'f') continue;
@@ -726,7 +731,7 @@ function zaWasserProbe(Z, x, y, ohne) {
 const _zaWasser = { k: '', set: new Set() };
 function zaWasserBeete(Z, schon) {
   if (!Z || !Z.lage || !(Z.bd || (Z.bau || []).some((e) => e[0] === 'wasserblock'))) return new Set();
-  const k = [Z.bd, (Z.bau || []).filter((e) => e[0] === 'wasserblock').join(';'), JSON.stringify(Z.lage), Z.plus, [...(schon || [])].join()].join('|');
+  const k = [Z.bd, (Z.bau || []).filter((e) => e[0] === 'wasserblock').join(';'), JSON.stringify(Z.lage), Z.plus, Z.bl | 0, [...(schon || [])].join()].join('|');
   if (_zaWasser.k === k) return _zaWasser.set;
   const S = new Set(schon || []);
   const neu = new Set();
@@ -973,6 +978,8 @@ const ZA_SVG = {
   uhr: zaSvg('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2"/>'),
   zu: zaSvg('<path d="M6 6l12 12M18 6 6 18"/>'),
   platz: zaSvg('<path d="M12 3v18M3 12h18M12 3 9.6 5.4M12 3l2.4 2.4M12 21l-2.4-2.4M12 21l2.4-2.4M3 12l2.4-2.4M3 12l2.4 2.4M21 12l-2.4-2.4M21 12l-2.4 2.4"/>'),
+  dreh: zaSvg('<path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.8 3.4v4h-4"/>'),
+  tuer: zaSvg('<path d="M6.5 20.5V5A1.8 1.8 0 0 1 8.3 3.2h7.4A1.8 1.8 0 0 1 17.500 5v15.5" fill="currentColor" fill-opacity=".3"/><path d="M4 20.500h16M14.300 12.400v.200"/>'),
   farbe: zaSvg('<path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.5 0 2.1-1 1.8-2.2-.4-1.6.5-2.7 2.1-2.7h1.7c2 0 3.3-1.4 3.3-3.6C20.9 7 17 3.2 12 3.2z" fill="currentColor" fill-opacity=".25"/><path d="M7.6 11.4h.01M10.4 7.4h.01M15.2 7.6h.01" stroke-width="3.4"/>'),
   stern: zaSvg('<path d="M12 3.4l2.5 5.4 5.9.7-4.4 4 1.2 5.8L12 16.4l-5.2 2.9L8 13.5l-4.4-4 5.9-.7z" fill="currentColor" fill-opacity=".4"/>'),
   tropfen: zaSvg('<path d="M12 3c3.6 4.4 5.8 7.2 5.8 10.6a5.8 5.8 0 0 1-11.6 0C6.2 10.2 8.4 7.4 12 3z" fill="currentColor" fill-opacity=".45"/>'),
@@ -1006,11 +1013,15 @@ function zaCss() {
 #zaKarte .za-bar{position:relative;height:20px;margin-top:8px;border-radius:7px;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(0,0,0,.6)}
 #zaKarte .za-bar>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#ffe27a,#e0a02e);transition:width .25s linear}
 #zaKarte .za-bar.gruen>i{background:linear-gradient(180deg,#b8e86a,#5a9a3a)}#zaKarte .za-bar.gold>i{background:linear-gradient(180deg,#ffd84a,#c98a1e)}
+#zaKarte .za-bar.steht>i{background:linear-gradient(180deg,#b3a58a,#7d6f57)}#zaKarte .za-bar.wasser>i{background:linear-gradient(180deg,#8fd6ff,#3782cc)}
+#zaKarte .za-bar.wasser{margin-top:4px}#zaKarte .za-bar.wasser.leer{border-color:#c8763a;background:rgba(70,30,8,.6)}#zaKarte .za-bar.wasser svg{width:13px;height:13px;color:#bfe8ff}
 #zaKarte .za-bar>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5px;font-weight:700;font-size:12px;color:#fff;text-shadow:0 1px 2px #000,0 0 2px #000}
 #zaKarte .za-tun{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
 #zaKarte .za-k{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:5px 11px;border-radius:10px;border:1px solid #6a6250;background:linear-gradient(180deg,#e8e0cc,#b9ae92);font-weight:700}
 #zaKarte .za-k:active{transform:translateY(1px)}
 #zaKarte .za-ja{flex:1 1 150px;border-color:#3f6a1c;background:linear-gradient(180deg,#d6f28a,#7fb83a);flex-direction:column;gap:0;line-height:1.2}
+#zaKarte .za-tun.viel .za-ja{flex-basis:100%;order:-1}#zaKarte .za-tun.viel .za-k{flex-grow:1}
+#zaKarte .za-tun.zwei .za-k{flex:1 1 42%}#zaKarte .za-tun.drei .za-k{flex:1 1 28%}
 #zaKarte .za-ja small{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700}
 #zaKarte .za-ja small svg{width:13px;height:13px;margin-left:4px}
 #zaKarte .za-ja.arm small u{color:#b01808}
@@ -1066,7 +1077,8 @@ function zaBildHtml(id, hs) {
   return u[0] === '?' ? `<span class="za-leer" data-ic="${zhEsc(u.slice(1))}"></span>` : `<img class="za-bild" alt="" src="${u}">`;
 }
 const zaKnopf = (a, t, cls = '', o = '') => `<button type="button" class="za-k ${cls}" data-za="${a}"${o}>${t}</button>`;
-const zaUmstellenKnopf = () => zaKnopf('platz', `${ZA_SVG.platz}<span>Umstellen</span>`);
+// „Umstellen“ und, wenn das Stück eine Vorderseite hat, „Drehen“ (bei der Mainbase wandert die Tür)
+const zaUmstellenKnopf = (T) => (zqDrehbar(T) ? zaKnopf('dreh', T.art === 'haus' ? `${ZA_SVG.tuer}<span>Tür versetzen</span>` : `${ZA_SVG.dreh}<span>Drehen</span>`) : '') + zaKnopf('platz', `${ZA_SVG.platz}<span>Umstellen</span>`);
 // Knopf „Verbessern“ mit Preis und Bauzeit
 const zaJaKnopf = (p, N, titel) => zaKnopf('auf', `<span>${titel}</span><small>${ZA_MUENZE}<u>${zhGold(N.gold)}</u>${ZA_SVG.uhr}${zaDauer(N.s)}</small>`, 'za-ja' + (p.gold < N.gold ? ' arm' : ''));
 // Z: mit Anzeige der freien Bauarbeiter (nur bei Stücken, die man ausbauen kann)
@@ -1109,7 +1121,7 @@ function zaStufenHtml(p, Z, T, I) {
   if (zaK.seite === 'fk' && T.art === 'turm') return kopf + ztFkHtml(p, T.e) + `<div class="za-tun">${zaKnopf('fk', 'Zurück')}</div>`;
   const N = I.n;
   let h = kopf;
-  h += '<div class="za-werte">' + I.zeilen.map(([t, a, b]) => `<span><i>${t}</i> ${a}${N && b ? `<b>→ ${b}</b>` : ''}</span>`).join('') +
+  h += '<div class="za-werte">' + I.zeilen.map(([t, a, b]) => `<span><i>${t}</i> ${a}${N && b && String(b) !== String(a) ? `<b>→ ${b}</b>` : ''}</span>`).join('') +
     (T.art === 'haus' && S.haus < 100 ? `<span><i>Zustand</i> ${S.haus} %</span>` : T.art === 'turm' && T.e[3] != null ? `<span><i>Zustand</i> ${T.e[3]} %</span>` : '') + '</div>';
   if (N && I.neu.length) h += `<div class="za-neu">Neu mit Stufe ${N.st}: ${zhEsc(I.neu.join(', '))}</div>`;
   if (I.mine) h += `<div class="za-bar gold"><i data-za-live="mk"></i><span data-za-live="mt"></span></div>`;
@@ -1120,12 +1132,17 @@ function zaStufenHtml(p, Z, T, I) {
   if (kaputt) tun += zaKnopf('rep', `Reparieren · ${zhGold(S.summe)}${ZA_MUENZE}`, 'za-gold');
   if (T.art === 'turm') tun += zaKnopf('fk', `${ZA_SVG.stern}<span>Skills</span>`);
   if (T.art === 'haus') tun += zaKnopf('farbe', `${ZA_SVG.farbe}<span>Farben</span>`, 'za-bunt');
-  tun += zaUmstellenKnopf();
-  h += `<div class="za-tun">${tun}</div>`;
+  tun += zaUmstellenKnopf(T);
+  h += `<div class="za-tun${N && !I.job && !N.zu && tun.split('<button').length > 4 ? ' viel' : ''}">${tun}</div>`;
   if (!N) h += zaSatz('Höchste Stufe erreicht.', 'gut');
   else if (N.zu && !I.job) h += zaSatz(zaZuSatz(p, N));
   return h;
 }
+// Knöpfe ohne „Verbessern“: ab vier in gleichmäßigen Zeilen
+const zaTunHtml = (tun) => {
+  const n = tun.split('<button').length - 1;
+  return `<div class="za-tun${n === 4 ? ' zwei' : n > 4 ? ' drei' : ''}">${tun}</div>`;
+};
 // Beet: Samen aus dem Vorrat, Gießen, Ernten
 function zaBeetHtml(p, Z, T) {
   const b = Z.beet && Z.beet[T.i];
@@ -1141,31 +1158,77 @@ function zaBeetHtml(p, Z, T) {
     if (!q) { frei.push(i); continue; }
     const S = zhBeetStand(q);
     if (S.reif) reif++;
-    else if (!q.gz && S.wRest < Math.min(S.rest, ZH.wasser.dauer - 20000)) durst++;
+    else if (zhDurst(q, S)) durst++;
   }
+  const block = nass || (b && b.gz) ? null : zaBlockEintrag();
+  const blockKnopf = block ? zaKnopf('wblock', `${ZA_SVG.tropfen}Wasserblock · ${block.preis ? zhGold(block.preis) + ZA_MUENZE : 'gratis'}`, 'za-blau') : '';
   if (!b) {
     const L = ZH.saat.filter((c) => zsOffen(c, gs) && zsZahl(Z, c.id) > 0);
     const alle = zaK.alle && frei.length > 1;
-    return zaKopfHtml(zaBildHtml('beet'), `Beet ${T.i + 1}`, nass ? 'frei · wird bewässert' : 'frei · hier fließt noch kein Wasser') +
+    return zaKopfHtml(zaBildHtml('beet'), `Beet ${T.i + 1}`, nass ? 'frei · die Erde ist feucht' : 'frei · noch kein Wasser') +
       (L.length ? `<div class="za-satz ruhig">${alle ? `Was soll in alle ${frei.length} freien Beete?` : 'Was möchtest du einpflanzen?'}</div><div class="za-saat">` + L.map((c) =>
         `<button type="button" class="za-chip" data-za="saat" data-c="${c.id}" title="${zhEsc(c.name)} einpflanzen · reif in ${zhDauerText(zhWachsZeit(c, Z) * 60000)}" aria-label="${zhEsc(c.name)} einpflanzen, ${zsSamenText(zsZahl(Z, c.id))}">` +
         `<img src="${zsIcon(c.id)}" alt=""><em>${zhEsc(c.name)}</em><b>${zsZahl(Z, c.id)}</b></button>`).join('') + '</div>' : zaSatz(`Keine Samen mehr. ${zsWo}`)) +
       (L.length && frei.length > 1 ? `<button type="button" class="za-haken${alle ? ' an' : ''}" data-za="alle"><i>${alle ? '✓' : ''}</i>in alle ${frei.length} freien Beete auf einmal</button>` : '') +
-      `<div class="za-tun">${reif ? zaKnopf('alleernten', `Alles ernten (${reif})`, 'za-gold') : ''}${zaKnopf('saatgut', 'Garten')}${zaUmstellenKnopf()}</div>` +
-      (nass ? '' : zaSatz('Pflanzen brauchen Wasser: Stell einen Wasserblock daneben (Bauen → Ressourcen) oder gieß selbst.', 'ruhig'));
+      zaTunHtml(`${reif ? zaKnopf('alleernten', `Alles ernten (${reif})`, 'za-gold') : ''}${blockKnopf}${zaKnopf('saatgut', 'Garten')}${zaUmstellenKnopf(T)}`) +
+      (nass ? '' : zaSatz(`Ohne Wasser wächst hier nichts. Ein Wasserblock daneben hält die Erde immer feucht, einmal gießen reicht ${zhDauerText(ZH.wasser.dauer)}`, 'ruhig'));
   }
   const S = zhBeetStand(b);
   const bild = `<img class="za-bild" alt="" src="${zsIcon(S.c.id)}">`;
-  const unter = S.reif ? 'reif – bereit zum Ernten' : b.gz ? 'wird bewässert und wächst' : S.trocken ? 'trocken – wächst gerade nicht' : 'gegossen und wächst';
+  const unter = S.reif ? 'reif – bereit zum Ernten' : S.trocken ? 'kein Wasser – wächst nicht' : 'die Erde ist feucht, es wächst';
   let tun = '';
   if (S.reif) tun += zaKnopf('ernten', 'Ernten', 'za-gold');
-  else if (!b.gz && S.wRest < Math.min(S.rest, ZH.wasser.dauer - 20000)) tun += zaKnopf('giessen', `${ZA_SVG.tropfen}Gießen`, 'za-blau');
+  else if (zhDurst(b, S)) tun += zaKnopf('giessen', `${ZA_SVG.tropfen}Gießen`, 'za-blau');
   if (reif > (S.reif ? 1 : 0)) tun += zaKnopf('alleernten', `Alles ernten (${reif})`, 'za-gold');
   if (durst > 1) tun += zaKnopf('allegiessen', `${ZA_SVG.tropfen}Alle gießen (${durst})`, 'za-blau');
-  tun += zaUmstellenKnopf();
-  return zaKopfHtml(bild, S.c.name, `Beet ${T.i + 1} · ${unter}`) +
-    `<div class="za-bar gruen"><i data-za-live="bk"></i><span data-za-live="bt"></span></div><div class="za-tun">${tun}</div>` +
-    (S.reif || b.gz ? '' : zaSatz('Ein Wasserblock daneben gießt von selbst.', 'ruhig'));
+  if (!S.reif) tun += blockKnopf;
+  tun += zaUmstellenKnopf(T);
+  return zaKopfHtml(bild, S.c.name, `Beet ${T.i + 1} · ${unter}`) + zaBeetBalken(S) + zaTunHtml(tun) +
+    (S.reif || b.gz ? '' : zaSatz(`Einmal gießen hält ${zhDauerText(ZH.wasser.dauer)} Ein Wasserblock daneben hält die Erde immer feucht.`, 'ruhig'));
+}
+// zwei Balken (seit 16.66): wie weit es gewachsen ist, und wie feucht die Erde ist (die Zahlen zählt zaKarteLive)
+function zaBeetBalken(S) {
+  return `<div class="za-bar ${S.trocken ? 'steht' : 'gruen'}"><i data-za-live="bk"></i><span data-za-live="bt"></span></div>` +
+    (S.reif ? '' : `<div class="za-bar wasser${S.trocken ? ' leer' : ''}"><i data-za-live="wk"></i><span>${ZA_SVG.tropfen}<span data-za-live="wt"></span></span></div>`);
+}
+// Lässt sich noch ein Wasserblock aufstellen? Sein Eintrag im Baukasten (Name, Preis …), sonst null
+function zaBlockEintrag() {
+  const E = typeof zbkEintrag === 'function' ? zbkEintrag('wasserblock') : null;
+  return E && !E.zu && !(E.max != null && E.n >= E.max) ? E : null;
+}
+// Bester freier Platz für einen Wasserblock an Beet i: wo er viele Beete tränkt, dabei nah am Beet, am liebsten seitlich
+function zaBlockPlatz(Z, i) {
+  const o = zhBeetKasten(Z, i);
+  if (!o) return null;
+  const [x0, y0, w, h] = o;
+  const weit = Math.ceil(ZA.wasser.weit);
+  let best = null;
+  for (let y = y0 - weit; y < y0 + h + weit; y++) {
+    for (let x = x0 - weit; x < x0 + w + weit; x++) {
+      if (!zbkStueckPruef(Z, 'wasserblock', x, y, 0, null).ok) continue;
+      const L = zaWasserProbe(Z, x, y);
+      if (!L.includes(i)) continue;
+      const wert = L.length * 3 - zaAbstand(x, y, o) * 2 + (y >= y0 && y < y0 + h ? 0.6 : 0) - (y < y0 ? 0.3 : 0);
+      if (!best || wert > best.wert) best = { x, y, n: L.length, wert };
+    }
+  }
+  return best;
+}
+// „Wasserblock“ auf der Karte eines Beets ohne Wasser: stellt ihn gleich daneben. Gibt die Meldung zurück
+function zaBlockDaneben(T) {
+  const p = game.player;
+  if (typeof ZUL !== 'undefined' && ZUL) return 'Während eines Überfalls wird nichts gebaut.';
+  const B = zaBlockEintrag();
+  if (!B) return 'Mehr Wasserblöcke gehen nicht. Versetz einen mit „Umstellen“.';
+  if (B.preis > p.gold) return `Zu wenig Gold – ein Wasserblock kostet ${zhGold(B.preis)}.`;
+  const P = zaBlockPlatz(zhState(p), T.i);
+  if (!P) return 'Neben diesem Beet ist kein Platz für einen Wasserblock.';
+  const { ok, grund } = zqDraussen('', () => zbkBaueStueck(zbkSetzVorschau('wasserblock', P.x + 0.5, P.y + 0.5, 0)));
+  if (!ok) return grund || 'Das geht gerade nicht.';
+  // gleich nachsehen, welche Beete jetzt Wasser haben
+  ZH_GARTEN.at = 0;
+  zhGartenTick();
+  return `Wasserblock steht · ${P.n === 1 ? 'das Beet ist' : `${P.n} Beete sind`} jetzt immer feucht`;
 }
 // Was tränkt dieser Wasserblock? (für Karte und Markierung: alle Wasserstellen davor werden mitgerechnet)
 function zaBlockBeete(Z, x, y) {
@@ -1183,9 +1246,9 @@ function zaAnderesHtml(p, Z, T) {
     const n = zaBlockBeete(Z, T.x, T.y).length;
     return kopf(`bewässert ${n} von ${ZA.wasser.beete} Beeten`) +
       zaSatz(n >= ZA.wasser.beete ? 'Mehr als fünf schafft ein Block nicht. Für mehr Beete stell einen zweiten auf.' : `Setz Beete daneben: Das Wasser fließt von einem Beet ins nächste, bis zu ${ZA.wasser.beete} insgesamt.`, 'ruhig') +
-      `<div class="za-tun">${zaUmstellenKnopf()}</div>`;
+      `<div class="za-tun">${zaUmstellenKnopf(T)}</div>`;
   }
-  return kopf(T.S && T.S.art === 'tro' ? 'Trophäe' : T.S && T.S.g ? `Schmuck · ${T.S.g} Gemütlichkeit` : 'Schmuck') + `<div class="za-tun">${zaUmstellenKnopf()}</div>`;
+  return kopf(T.S && T.S.art === 'tro' ? 'Trophäe' : T.S && T.S.g ? `Schmuck · ${T.S.g} Gemütlichkeit` : 'Schmuck') + `<div class="za-tun">${zaUmstellenKnopf(T)}</div>`;
 }
 function zaKarte() {
   const p = game.player;
@@ -1259,7 +1322,10 @@ function zaKarteLive(p, Z, T) {
   if (b) {
     const S = zhBeetStand(b, now);
     set('bk', S.reif ? 1 : S.k, true);
-    set('bt', S.reif ? 'reif' : `reif in ${zaUhr(S.rest)}${b.gz ? '' : S.trocken ? ' · trocken' : ` · nass noch ${zaUhr(S.wRest)}`}`);
+    set('bt', S.reif ? 'reif' : S.trocken ? `Wachstum steht · noch ${zaUhr(S.rest)}` : `reif in ${zaUhr(S.rest)}`);
+    set('wk', S.feucht, true);
+    const eng = zaK.el.classList.contains('handy');
+    set('wt', b.gz ? `Feuchtigkeit 100 %${eng ? '' : ' · Wasser daneben'}` : S.trocken ? 'Feuchtigkeit 0 %' : `Feuchtigkeit ${Math.ceil(S.feucht * 100)} % · ${eng ? '' : 'noch '}${zaUhr(S.wRest)}`);
   }
 }
 // Wo ist Platz? Am Handy quer zwischen Steuerknüppel und Fähigkeiten, sonst über der Leiste
@@ -1319,8 +1385,9 @@ function zaTun(b) {
   if (!T) return zaZu();
   const sag = (t) => {
     if (!t) return;
-    zhMsg(t, /^(Gesät|Geerntet|Gegossen)/.test(t) ? 'level' : 'warn');
-    zaK.meld = { t, bis: performance.now() + 4200, gut: /^(Gesät|Geerntet|Gegossen)/.test(t) };
+    const gut = /^(Gesät|Geerntet|Gegossen|Wasserblock steht)/.test(t);
+    zhMsg(t, gut ? 'level' : 'warn');
+    zaK.meld = { t, bis: performance.now() + 4200, gut };
   };
   zaK.meld = null;
   if (a === 'auf') {
@@ -1332,12 +1399,14 @@ function zaTun(b) {
   else if (a.startsWith('reiter:')) zaK.reiter = +a.slice(7);
   else if (a.startsWith('ha:')) zaHausStil(...a.slice(3).split(',').map(Number));
   else if (a === 'platz') return zaUmstellen(T);
+  else if (a === 'dreh') sag(zqDreheDraussen(T));
   else if (a === 'alle') zaK.alle = !zaK.alle;
   else if (a === 'saat') sag(zaK.alle && zaFreieBeete(Z) > 1 ? zhAllesSaeen(b.dataset.c) : zhSaeen(T.i, b.dataset.c));
   else if (a === 'ernten') sag(zhErnten(T.i));
   else if (a === 'alleernten') sag(zhAllesErnten().join(' · '));
   else if (a === 'giessen') sag(zhGiessen(T.i));
   else if (a === 'allegiessen') sag(zhAllesGiessen());
+  else if (a === 'wblock') sag(zaBlockDaneben(T));
   else if (a === 'saatgut') {
     zaZu();
     return zhGartenOeffnen();
@@ -1357,10 +1426,13 @@ function zaUmstellen(T) {
   zumStart(T);
 }
 if (typeof window !== 'undefined') {
-  // Esc schließt die Karte (nicht gleich das Menü öffnen)
+  // Esc schließt die Karte (nicht gleich das Menü öffnen), R dreht das Stück (seit 16.66)
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'Escape' || !zaK.sel || ZBK.an) return;
-    zaZu();
+    if (!zaK.sel || ZBK.an || (e.code !== 'Escape' && e.code !== 'KeyR')) return;
+    if (e.code === 'KeyR') {
+      if (e.ctrlKey || e.metaKey || e.altKey || !zaK.el || zaK.el.hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName) || !zaK.el.querySelector('[data-za="dreh"]')) return;
+      if (!e.repeat) zaTun({ dataset: { za: 'dreh' } });
+    } else zaZu();
     e.stopPropagation();
     e.preventDefault();
   }, true);
@@ -1588,8 +1660,7 @@ function zaZeichnen(ctx) {
     zaEcken(ctx, R, A.T.x, A.T.y, A.T.w, A.T.h, '#ffffff');
     if (A.T.id === 'wasserblock') {
       for (const i of zaBlockBeete(A.Q, A.T.x, A.T.y)) {
-        const o = A.Q.lage['b' + i];
-        zaEcken(ctx, R, o[0], o[1], ZH.beete.breit, 1, '#6fd0ff');
+        zaEcken(ctx, R, ...zhBeetKasten(A.Q, i), '#6fd0ff');
       }
     }
   }
@@ -1682,16 +1753,23 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie verbessere ich meine Mainbase, Türme und Mauern?',
     a: () => 'Zu Hause tippst du einfach an, was du verbessern willst: die <b>Mainbase</b> (dein Haus), einen <b>Turm</b>, eine <b>Mauer</b>, die <b>Goldmine</b> oder ein <b>Beet</b>. ' +
-      `Auf der Karte steht, was die nächste Stufe bringt, was sie kostet und wie lange gebaut wird. Alles kostet nur Gold. Die Mainbase beginnt als kleine Hütte aus Holz und hat ${ZA.base.length} Stufen bis zum „${ZA.base[ZA.base.length - 1].name}“; ` +
+      `Auf der Karte steht, was die nächste Stufe bringt, was sie kostet und wie lange gebaut wird. Alles kostet nur Gold, und jede Stufe mehr als die davor. Die Mainbase beginnt als kleine Hütte aus Holz und hat ${ZA.base.length} Stufen bis zum „${ZA.base[ZA.base.length - 1].name}“ (${zhGold(ZA.base[1].gold)} Gold für Stufe 2, ${zhGold(ZA.base[9].gold)} für Stufe 10, ${zhGold(ZA.base[ZA.base.length - 1].gold)} für die letzte); ` +
       `mit jeder Stufe sieht sie besser aus und hält mehr aus, und es gibt mehr und bessere Türme, Mauern und Goldminen-Stufen. Höhere Stufen brauchen auch eine Stufe deiner Figur: Stufe 10 gibt es ab ${zaLv(10)}, Stufe 15 ab ${zaLv(15)} und Stufe ${ZA.base.length} ab ${zaLv(ZA.base.length)}. ` +
       `Die ersten Stufen dauern 10 bis 20 Sekunden, später Minuten und Stunden – gebaut wird auch, wenn du nicht spielst. Jeder Bau braucht einen <b>Bauarbeiter</b>: Am Anfang hast du ${ZA.bauer[0]}, mit höherer Mainbase bis zu ${ZA.bauer[ZA.bauer.length - 1]}.`,
-    k: 'mainbase base basis haus stufe level verbessern ausbauen upgrade bauzeit bauarbeiter antippen anklicken turm mauer goldmine clash zuhause hütte palast'
+    k: 'mainbase base basis haus stufe level verbessern ausbauen upgrade kosten preis teuer bauzeit bauarbeiter antippen anklicken turm mauer goldmine clash zuhause hütte palast'
   }, {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie stelle ich zu Hause etwas um?',
     a: () => 'Tippe das Stück an und dann auf <b>Umstellen</b>. Es hängt gleich an deinem Mauszeiger: Ein Klick stellt es ab, <b>R</b> dreht es, <b>Esc</b> bricht ab. Am Handy ziehst du es mit dem Finger an den neuen Platz und tippst auf <b>✓</b>. ' +
       'Grün heißt, es passt; ist es rot, steht oben, warum nicht. Das kostet nichts. Die Mainbase nimmt alles mit, was in ihr steht. Willst du viel auf einmal umräumen, geht das auch unter <b>Bauen → Versetzen</b>.',
-    k: 'umstellen verschieben versetzen bewegen verrücken platz ändern drehen haus turm mauer goldmine beet möbel deko zuhause'
+    k: 'umstellen verschieben versetzen bewegen verrücken platz ändern haus turm mauer goldmine beet möbel deko zuhause'
+  }, {
+    c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
+    q: 'Wie drehe ich zu Hause etwas?',
+    a: () => 'Tippe das Stück an und dann auf <b>Drehen</b> (am PC auch Taste <b>R</b>): Es dreht sich auf der Stelle um eine Vierteldrehung, so oft du willst und umsonst. Das geht mit Türmen, der Goldmine, Beeten, der Kochstelle, den meisten Möbeln und fast allem Schmuck. ' +
+      'Ein gedrehtes Beet liegt längs und braucht dann drei Felder nach hinten statt zur Seite. Bei der Mainbase heißt der Knopf <b>Tür versetzen</b>: Die Haustür wandert nach links, in die Mitte oder nach rechts, das Haus selbst schaut immer nach vorn. ' +
+      'Auch beim Bauen und Umstellen dreht <b>R</b> oder der Knopf <b>Drehen</b>, was du gerade in der Hand hast. Mauern, Bäume, Laternen und der Wasserblock sehen von allen Seiten gleich aus, sie haben keinen Knopf dafür.',
+    k: 'drehen rotieren richtung ausrichten seite längs quer umdrehen tür versetzen haus turm goldmine beet möbel deko zuhause taste r'
   }, {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie streiche ich mein Haus?',
@@ -1710,5 +1788,6 @@ if (typeof MAPLOAD_TIPPS !== 'undefined') {
   MAPLOAD_TIPPS.push(['', () => 'Zuhause: Tippe Mainbase, Türme und Mauern an, um sie zu verbessern.', ZH.minLevel],
     ['', () => 'Die Goldmine in deinem Zuhause sammelt weiter Gold, auch wenn du nicht spielst.', ZH.minLevel],
     ['', () => 'Dein Haus gibt es in vielen Farben: Tippe die Mainbase an und wähle „Farben“.', ZH.minLevel],
-    ['', () => 'Ein Wasserblock bewässert bis zu fünf Beete neben sich.', ZH.minLevel]);
+    ['', () => 'Ohne Wasser wächst zu Hause nichts: Ein Wasserblock hält bis zu fünf Beete neben sich immer feucht.', ZH.minLevel],
+    ['', () => 'Zu Hause lässt sich fast alles drehen: antippen und auf „Drehen“, am PC auch mit R.', ZH.minLevel]);
 }

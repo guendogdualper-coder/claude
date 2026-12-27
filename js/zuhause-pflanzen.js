@@ -48,8 +48,11 @@ function zpZufall(a, b) {
 }
 const zpNr = (cid) => Math.max(0, Object.keys(ZPFL).indexOf(cid));
 // Plätze der Pflanzen im Beet: { x, z (Kacheln ab der Mitte), s (Größe), r (Drehung) }
-function zpPlaetze(cid) {
+// lang (seit 16.66): Plätze im längs gestellten Beet – dieselben, um eine Vierteldrehung weiter; die Pflanzen selbst schauen
+// weiter nach vorn
+function zpPlaetze(cid, lang) {
   const P = ZPFL[cid];
+  if (lang) return P.plaetzeL || (P.plaetzeL = zpPlaetze(cid).map((q) => Object.assign({}, q, { x: q.z, z: -q.x })));
   if (P.plaetze) return P.plaetze;
   const nr = zpNr(cid) + 1;
   const out = [];
@@ -538,7 +541,7 @@ if (typeof THREE !== 'undefined') {
     });
   };
   // Kürbisse: Ranken mit großen Blättern dahinter, gelbe Trichterblüten, reif drei dicke gerippte Kürbisse
-  ZPFL.kuerbis.bau = (A, F, f, st, i, w) => {
+  ZPFL.kuerbis.bau = (A, F, f, st, i, w, R) => {
     const g = ['#2f7d28', '#439a34', '#5fb244'];
     const r = st === 5 ? [0.235, 0.27, 0.225][i % 3] : st === 4 ? 0.135 : 0;
     // Blätter: hinten hoch, an den Seiten flach; vorn bleibt der Kürbis frei
@@ -550,7 +553,7 @@ if (typeof THREE !== 'undefined') {
       zpBlatt(F, e, zpDir(a, 0.14), 0.24 * f, 0.26 * f, g[k % 3], 'herz');
     });
     // Ranke zum nächsten Kürbis
-    if (st >= 3 && i < 2) F(tube3([[0.1, 0.03, 0.06], [0.26, 0.07, 0.12], [0.44, 0.03, 0.05], [0.62, 0.05, 0.1]], 0.018, 0.012, 8, 4), '#5c9234', { mat: 'face' });
+    if (st >= 3 && i < 2) R(tube3([[0.1, 0.03, 0.06], [0.26, 0.07, 0.12], [0.44, 0.03, 0.05], [0.62, 0.05, 0.1]], 0.018, 0.012, 8, 4), '#5c9234', { mat: 'face' });
     if (st === 3) for (const [x, y, z] of [[-0.15, 0.22, 0.14], [0.16, 0.18, 0.17]]) {
       zpForm(F, zpBlueteGeo(5, '#ffb81e', '#e8780e', { schale: 0.42, breit: 0.66, innen: 0.2 }), [x, y * f, z], 0.115, [0.5, 0, x < 0 ? 0.3 : -0.3], { mat: 'face' });
     }
@@ -696,11 +699,12 @@ if (typeof THREE !== 'undefined') {
 }
 
 // --- 3D: Erde (eigene Figur, wechselt nur mit dem Gießen) und Pflanzen ---------------------------------------------------
-const ZP_ERDE = { n: ['#2c1a0e', '#3a2414', '#20130a'], t: ['#9c7c56', '#b2926a', '#7c5e3e'], '': ['#4e3420', '#5e412a', '#3c2716'] };
-function zpErdeBuild3(b, nass, reihen) {
+const ZP_ERDE = { n: ['#2c1a0e', '#3a2414', '#20130a'], f: ['#422b1a', '#523724', '#322012'], t: ['#9c7c56', '#b2926a', '#7c5e3e'], '': ['#4e3420', '#5e412a', '#3c2716'] };
+function zpErdeBuild3(b, nass, reihen, lang) {
   const E = ZP_ERDE[nass] || ZP_ERDE[''];
   const rig = rigOf([[[0, 0, 0], -1]]);
-  const A = (geo, c, o) => b.add(geo, c, Object.assign({ mat: 'face', bone: 0, noShadow: true }, o));
+  const D0 = lang ? { parent: new THREE.Matrix4().makeRotationY(Math.PI / 2) } : null;
+  const A = (geo, c, o) => b.add(geo, c, Object.assign({ mat: 'face', bone: 0, noShadow: true }, D0, o));
   A(tinyBox(2.66, 0.014, 0.7), E[2], { p: [0, 0.007, 0] });
   // ein breiter oder zwei schmale Dämme mit runder Kuppe, daneben die Furchen
   const D = reihen === 1 ? [0] : [-0.155, 0.155];
@@ -719,16 +723,18 @@ function zpErdeBuild3(b, nass, reihen) {
   } else if (nass === 't') for (let k = 0; k < 9; k++) A(tinyBox(0.17, 0.006, 0.012), E[2], { p: [-1.1 + k * 0.275, 0.066, D[k % D.length] + (reihen === 1 ? (k % 2 ? 0.08 : -0.08) : 0)], r: [0, (k * 0.9) % 3, 0] });
   return { rig, height: 0.1, family: 'pflanze', blob: 0.2, scale: 1 };
 }
-function zpPflanzeBuild3(b, cid, st) {
+function zpPflanzeBuild3(b, cid, st, lang) {
   const P = ZPFL[cid];
-  const plaetze = zpPlaetze(cid);
+  const plaetze = zpPlaetze(cid, lang);
+  // Gestell, Stroh und Ranken laufen am Beet entlang
+  const D0 = lang ? new THREE.Matrix4().makeRotationY(Math.PI / 2) : null;
   const nr = zpNr(cid) + 1;
   const falter = st === 3 || (st >= 4 && (cid === 'kraeuter' || cid === 'sonnenblumen'));
   const knochen = [[[0, 0, 0], -1]].concat(plaetze.map((q) => [[q.x, 0.05, q.z], 0]));
   const fb = knochen.length;
   if (falter) knochen.push([[0, 0.6, 0], 0], [[0.008, 0.6, 0], fb], [[-0.008, 0.6, 0], fb]);
   const rig = rigOf(knochen);
-  const A0 = (geo, c, o) => b.add(geo, c, Object.assign({ bone: 0, noShadow: true }, o));
+  const A0 = (geo, c, o) => b.add(geo, c, Object.assign({ bone: 0, noShadow: true }, D0 ? { parent: D0 } : null, o));
   const f = ZPS.hoehe[st];
   if (P.beet) P.beet(A0, st, (k) => zpZufall(nr * 77, k));
   plaetze.forEach((q, i) => {
@@ -752,7 +758,7 @@ function zpPflanzeBuild3(b, cid, st) {
       zpBlatt(A, [0, 0.09, 0], zpDir(1.4, 0.95), 0.11, 0.065, lighter(g, 0.26), 'lanz');
       return;
     }
-    P.bau(A, F, f, st, i, w);
+    P.bau(A, F, f, st, i, w, D0 ? (geo, c, o) => b.add(geo, c, Object.assign({ parent: basis.clone().multiply(D0), bone: i + 1, noShadow: true }, o)) : F);
     // ein runder Schatten je Pflanze statt eines je Blatt
     const h = P.h * f;
     b.add(geo3('shadowball', () => new THREE.SphereGeometry(1, 6, 4)), '#000000', { mat: 'shadow', bone: i + 1, parent: basis, p: [0, (h * 0.5) / q.s, 0], s: [Math.min(0.2, 0.1 + h * 0.14), (h * 0.5) / q.s, 0.15], ao: 0 });
@@ -772,10 +778,32 @@ function zpPflanzeBuild3(b, cid, st) {
       K(g, null, { p: [s * 0.008, 0.602, 0] }, s > 0 ? fb + 1 : fb + 2);
     }
   }
-  if (typeof zbSchild3 === 'function') zbSchild3(adder(b, null), cid);
+  if (typeof zbSchild3 === 'function') zbSchild3(adder(b, null), cid, lang);
   return { rig, height: Math.max(0.3, P.h * f), family: 'pflanze', blob: 0.2, scale: 1, zpFalter: falter ? fb : 0, zpN: plaetze.length };
 }
-// Bewegung: Wind, Ausweichen vor der Figur, stufenloses Wachsen, kurzes Hochfedern bei einem neuen Stand
+// --- Ohne Wasser (seit 16.66): Das Wachstum steht, und alles lässt die Blätter hängen ----------------------------------------
+// je Saat: wie weit eine Pflanze kippt (Bogenmaß) und wie hoch sie schlaff noch ist (Anteil). Was am Gestell hängt oder einen
+// dicken Stiel hat, kippt kaum
+const ZP_SCHLAFF = { tomaten: [0.1, 0.74], mais: [0.2, 0.84], sonnenblumen: [0.3, 0.8], kuerbis: [0.14, 0.64], erdbeeren: [0.26, 0.64], beeren: [0.24, 0.74] };
+const zpSchlaff = (cid) => ZP_SCHLAFF[cid] || [0.42, 0.7];
+const ZP_WELK = new Map();
+// Wie schlaff ist Beet nr gerade (0–1)? Es erschlafft in gut zwei Sekunden und richtet sich nach dem Gießen in einer wieder auf
+function zpWelk(nr, S, st) {
+  if (!S || nr == null || !st || st >= 5) return 0;
+  const k = (zh.show ? zh.show.s : 0) * 100 + nr;
+  const t = performance.now() / 1000;
+  const ziel = S.trocken ? 1 : 0;
+  const o = ZP_WELK.get(k);
+  if (!o || t < o.t || t - o.t > 1.5) {
+    ZP_WELK.set(k, { t, w: ziel });
+    return ziel;
+  }
+  const dt = t - o.t;
+  o.t = t;
+  o.w = ziel > o.w ? Math.min(ziel, o.w + dt * 0.45) : Math.max(ziel, o.w - dt * 1.1);
+  return o.w * o.w * (3 - 2 * o.w);
+}
+// Bewegung: Wind, Ausweichen vor der Figur, stufenloses Wachsen, kurzes Hochfedern bei einem neuen Stand, Hängen ohne Wasser
 function zpBewegen(a, e, st, S) {
   const t = performance.now() / 1000;
   const B = a.bones;
@@ -783,20 +811,25 @@ function zpBewegen(a, e, st, S) {
   const hoch = M.height;
   // Lastschutz: ohne Umrisslinie halb so viele Dreiecke
   if (a.meshes.outline) a.meshes.outline.visible = !(typeof LOAD !== 'undefined' && LOAD.level >= 2);
-  const plaetze = zpPlaetze(e.zpCid);
+  const lang = !!e.lang;
+  const plaetze = zpPlaetze(e.zpCid, lang);
   const p = typeof game !== 'undefined' && game.player;
   const px = p ? p.x * U3 - a.group.position.x : 99;
   const pz = p ? (typeof feetY === 'function' ? feetY(p) : p.y) * U3 - a.group.position.z : 99;
   // am Beet entlang kommt man bis auf 0,8 Kacheln an die Mitte heran
-  const nah = Math.abs(px) < 2.6 && Math.abs(pz) < 1.5;
-  const wind = 0.028 + 0.03 * Math.min(1.2, hoch);
+  const nah = Math.abs(lang ? pz : px) < 2.6 && Math.abs(lang ? px : pz) < 1.5;
+  const welk = zpWelk(e.zpNr, S, st);
+  const [kipp, tief] = zpSchlaff(e.zpCid);
+  const wind = (0.028 + 0.03 * Math.min(1.2, hoch)) * (1 - 0.55 * welk);
   const ph = (e.x + e.y) * 0.013;
   for (let i = 0; i < M.zpN; i++) {
     const q = plaetze[i];
     const o = B[i + 1];
-    const boe = 0.55 + 0.45 * Math.sin(t * 0.43 + ph + q.x * 0.6);
-    let rz = Math.sin(t * 1.55 + ph + q.x * 1.7) * wind * boe - 0.02 * boe;
-    let rx = Math.sin(t * 1.21 + ph * 2 + q.x * 2.3 + q.z * 5) * wind * 0.6 * boe;
+    // a: Platz am Beet entlang, damit die Böe von Pflanze zu Pflanze läuft
+    const a = lang ? -q.z : q.x;
+    const boe = 0.55 + 0.45 * Math.sin(t * 0.43 + ph + a * 0.6);
+    let rz = Math.sin(t * 1.55 + ph + a * 1.7) * wind * boe - 0.02 * boe;
+    let rx = Math.sin(t * 1.21 + ph * 2 + a * 2.3 + (lang ? q.x : q.z) * 5) * wind * 0.6 * boe;
     if (nah) {
       const dx = q.x - px;
       const dz = q.z - pz;
@@ -806,6 +839,12 @@ function zpBewegen(a, e, st, S) {
         rz -= (dx / d) * k;
         rx += (dz / d) * k;
       }
+    }
+    if (welk) {
+      // jede hängt in ihre eigene Richtung
+      const w = zpZufall(i, 11) * 6.283;
+      rz += Math.cos(w) * kipp * welk;
+      rx += Math.sin(w) * kipp * welk;
     }
     o.rotation.set(rx, 0, rz);
   }
@@ -817,15 +856,24 @@ function zpBewegen(a, e, st, S) {
     if (u > 0.9) a.zpNeu = 0;
     else gr *= 1 - 0.32 * Math.exp(-u * 5.5) * Math.cos(u * 13);
   }
-  if (gr !== 1) for (let i = 0; i < M.zpN; i++) B[i + 1].scale.set(gr, gr, gr);
+  const gb = gr * (1 + 0.08 * welk);
+  if (gr !== 1 || welk) for (let i = 0; i < M.zpN; i++) B[i + 1].scale.set(gb, gr * (1 - (1 - tief) * welk), gb);
+  // ausgetrocknet: gelbbraun statt grün
+  const F = a.mats && a.mats.lit;
+  if (F && F.color) {
+    F.color.setRGB(1 - 0.06 * welk, 1 - 0.24 * welk, 1 - 0.5 * welk);
+    F.emissive.setRGB(0.1 * welk, 0.055 * welk, 0);
+  }
   const fb = M.zpFalter;
-  if (fb) {
+  // Falter kommen nur, wenn es ihnen gut geht
+  if (fb && welk > 0.3) B[fb].scale.set(0.001, 0.001, 0.001);
+  else if (fb) {
     const w = t * 0.55 + ph * 3;
     const o = B[fb];
     const x = Math.sin(w) * 1.05 + Math.sin(w * 2.7) * 0.16;
     const z = Math.sin(w * 1.7 + 1) * 0.3;
-    o.position.set(x, hoch * (st >= 5 ? 1 : 1.05) + 0.24 + Math.sin(w * 4.1) * 0.08, z);
-    o.rotation.set(0, Math.atan2(Math.cos(w) * 1.05, Math.cos(w * 1.7 + 1) * 0.51), 0);
+    o.position.set(lang ? z : x, hoch * (st >= 5 ? 1 : 1.05) + 0.24 + Math.sin(w * 4.1) * 0.08, lang ? -x : z);
+    o.rotation.set(0, Math.atan2(Math.cos(w) * 1.05, Math.cos(w * 1.7 + 1) * 0.51) + (lang ? Math.PI / 2 : 0), 0);
     const fl = 0.35 + Math.sin(t * 21 + ph) * 0.8;
     B[fb + 1].rotation.set(0, 0, fl);
     B[fb + 2].rotation.set(0, 0, -fl);
@@ -861,12 +909,14 @@ function zhPflanze3(e) {
   const st = +st0;
   const bett = e.zhBeet || entityKey(e);
   const reihen = P ? P.reihen : 2;
-  const er = (nass || 'x') + reihen;
-  const g = zpFigur(bett + ':erde', bett + ':erde:' + er, 'zherde:' + er, (b) => zpErdeBuild3(b, nass || '', reihen));
+  // längs gestellte Beete haben eigene Modelle (l)
+  const l = e.lang ? 'l' : '';
+  const er = (nass || 'x') + reihen + l;
+  const g = zpFigur(bett + ':erde', bett + ':erde:' + er, 'zherde:' + er, (b) => zpErdeBuild3(b, nass || '', reihen, !!l));
   if (g) g.group.position.set(e.x * U3, ZH_BEET3_Y, e.y * U3);
   if (!P) return;
-  const mk = 'zhpfl:' + cid + ':' + st;
-  const a = zpFigur(bett, bett + ':' + cid + st, mk, (b) => zpPflanzeBuild3(b, cid, st));
+  const mk = 'zhpfl:' + cid + ':' + st + l;
+  const a = zpFigur(bett, bett + ':' + cid + st + l, mk, (b) => zpPflanzeBuild3(b, cid, st, !!l));
   if (!a) return;
   a.group.position.set(e.x * U3, ZH_BEET3_Y, e.y * U3);
   // steht noch die Figur des vorigen Stands da, bleibt sie ruhig (Plätze und Höhe gehören zu ihrem Modell)
@@ -1250,7 +1300,20 @@ function zp2Erde(cid, nass) {
     if (typeof zbSchild2 === 'function' && cid !== 'leer') zbSchild2(c, cid);
   };
 }
-function zp2Pflanzen(cid, st) {
+// schlaffe Pflanze: um ihren Fuß (x, y) gekippt und zusammengesunken, danach gelbbraun überzogen
+function zp2Kippen(k, x, y, cid, z) {
+  const [kipp, tief] = zpSchlaff(cid);
+  k.translate(x, y);
+  k.transform(1.06, 0, (zpZufall(z, 11) < 0.5 ? -1 : 1) * (0.7 + zpZufall(z, 12) * 0.6) * kipp, tief, 0, 0);
+  k.translate(-x, -y);
+}
+function zp2Trocken(k) {
+  k.globalCompositeOperation = 'source-atop';
+  k.fillStyle = 'rgba(178,138,56,0.42)';
+  k.fillRect(-400, -400, 800, 800);
+  k.globalCompositeOperation = 'source-over';
+}
+function zp2Pflanzen(cid, st, schlaff) {
   const P = ZPFL[cid];
   const nr = zpNr(cid) + 1;
   const f = ZPS.hoehe[st];
@@ -1268,6 +1331,7 @@ function zp2Pflanzen(cid, st) {
         continue;
       }
       zp2Kante(c, '#1a2412', (k) => {
+        if (schlaff) zp2Kippen(k, x, y, cid, nr * 131 + i * 17);
         if (st === 1) {
           const g = (typeof ZB_FARBE !== 'undefined' && cid !== 'sonnenblumen' && ZB_FARBE[cid] && ZB_FARBE[cid][1]) || '#5aa83a';
           stroke(k, '#74b446', 1.3, [[x, y], [x, y - 3.6]]);
@@ -1275,6 +1339,7 @@ function zp2Pflanzen(cid, st) {
           zp2Blatt(k, x, y - 3, 1.15, 5.6, 4.2, lighter(g, 0.12), 0);
           zp2Blatt(k, x, y - 3, 0.1, 4.6, 2.8, lighter(g, 0.24), 0);
         } else P.bild(k, x, y, f, st, i, w);
+        if (schlaff) zp2Trocken(k);
       });
     }
   };
@@ -1297,27 +1362,36 @@ function zp2Falter(ctx, x, y, cid, t, ph) {
     ctx.fillRect(s > 0 ? fx + u / 2 : fx - u / 2 - b * 0.7, fy, b * 0.7, u * 1.5);
   }
 }
+// [welk 0–1, hängt schon?, Höhe des Bildes]
+function zp2Welk(cid, nr, S, st) {
+  const welk = zpWelk(nr, S, st);
+  const tief = zpSchlaff(cid)[1];
+  return [welk, welk > 0.5, (1 - (1 - tief) * welk) / (welk > 0.5 ? tief : 1)];
+}
 function zpZeichne2(ctx, o) {
   const [cid, st0, nass] = o.pfl.split(':');
   const st = +st0;
   if (!ZPFL[cid]) return;
   const erde = getSprite('zherde:' + cid + ':' + (nass || 'x'), ZP2_ERDE_BOUNDS, zp2Erde(cid, nass || ''));
   if (erde) ctx.drawImage(erde.img, o.x + ZP2_ERDE_BOUNDS.x, o.y0 + ZP2_ERDE_BOUNDS.y, ZP2_ERDE_BOUNDS.w, ZP2_ERDE_BOUNDS.h);
-  const sp = getSprite('zhpfl2:' + cid + ':' + st, ZP2_BOUNDS, zp2Pflanzen(cid, st));
+  const L = zh.show && zh.show.beete;
+  const b = L && o.zpNr != null ? L[o.zpNr] : null;
+  const S = b ? zhBeetStand(b) : null;
+  // ohne Wasser: ab der Hälfte das Bild mit hängenden Blättern; die Höhe läuft durch, damit nichts springt
+  const [welk, schlaff, hoch] = zp2Welk(cid, o.zpNr, S, st);
+  const sp = getSprite('zhpfl2:' + cid + ':' + st + (schlaff ? ':w' : ''), ZP2_BOUNDS, zp2Pflanzen(cid, st, schlaff));
   if (!sp) return;
   const t = performance.now() / 1000;
   const ph = (o.x + o.y) * 0.013;
-  const L = zh.show && zh.show.beete;
-  const b = L && o.zpNr != null ? L[o.zpNr] : null;
-  const gr = st >= 5 || st === 0 || !b ? 1 : 0.9 + 0.17 * zpAnteil(zhBeetStand(b), st);
+  const gr = st >= 5 || st === 0 || !S ? 1 : 0.9 + 0.17 * zpAnteil(S, st);
   const boe = 0.55 + 0.45 * Math.sin(t * 0.43 + ph);
-  const neig = st >= 2 ? Math.sin(t * 1.55 + ph) * 0.03 * boe : 0;
+  const neig = st >= 2 ? Math.sin(t * 1.55 + ph) * 0.03 * boe * (1 - 0.6 * welk) : 0;
   ctx.save();
   ctx.translate(o.x, o.y0);
-  ctx.transform(1, 0, neig, gr, 0, 0);
+  ctx.transform(1, 0, neig, gr * hoch, 0, 0);
   ctx.drawImage(sp.img, ZP2_BOUNDS.x, ZP2_BOUNDS.y, ZP2_BOUNDS.w, ZP2_BOUNDS.h);
   ctx.restore();
-  if (st === 3 || (st >= 4 && (cid === 'kraeuter' || cid === 'sonnenblumen'))) zp2Falter(ctx, o.x, o.y0 - 12 - ZPFL[cid].h * 24 * ZPS.hoehe[st], cid, t, ph * 3);
+  if (!schlaff && (st === 3 || (st >= 4 && (cid === 'kraeuter' || cid === 'sonnenblumen')))) zp2Falter(ctx, o.x, o.y0 - 12 - ZPFL[cid].h * 24 * ZPS.hoehe[st], cid, t, ph * 3);
 }
 if (typeof drawWorldObject === 'function') {
   const _zpDrawWorldObject = drawWorldObject;
@@ -1338,7 +1412,7 @@ function zpFunkeln() {
     if (!b || Math.random() > 0.14 || !zhBeetStand(b).reif) return;
     const B = zhBeetAt(Z.s, i);
     if (Math.abs(B.x - p.x) > 13 * TILE || Math.abs(B.y - p.y) > 9 * TILE) return;
-    const L = zpPlaetze(b.c);
+    const L = zpPlaetze(b.c, B.lang);
     const q = L[Math.floor(Math.random() * L.length)];
     const h = ZPFL[b.c].h;
     particles(B.x + q.x * TILE + (Math.random() - 0.5) * 8, B.y + q.z * TILE - (0.3 + h * 0.6) * TILE * 0.8, {

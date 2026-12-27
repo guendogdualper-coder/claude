@@ -1,7 +1,7 @@
 'use strict';
 // Zuhause Teil 7 (16.51, docs/zuhause.md): Mauern und Tore, Überfälle in Wellen.
 // - Mauern, Tore und Türme baut man im Baukasten (seit 16.57 zuhause-baukasten.js; hier: Werte, Aufstellen in der Welt,
-//   Ausbauen, Reparieren). Durch ein Tor gehen die eigene Figur und Gäste, Plünderer nicht. Abreißen gibt die Hälfte zurück.
+//   Ausbauen, Reparieren). Durch ein Tor gehen die eigene Figur und Gäste, Plünderer nicht. Abreißen gibt die Hälfte zurück, bei Türmen ein Viertel.
 //   Alle Stücke haben die Stufe der Mauer: Holzpalisade, Steinmauer, Festungsmauer, Bollwerk, Zitadellenmauer (je
 //   fester, desto teurer; die letzten beiden seit 16.52).
 // - Wellen startet man seit 16.65 selbst (Knopf „Welle“, zuhause-wellen.js: Auswahl, wer kommt, Lohn). Nur wer es
@@ -36,22 +36,22 @@
 const ZU = {
   stufen: [
     { name: 'Holzpalisade', preis: 40, hp: 12, ws: 1, auf: 0, farbe: '#a07850' },
-    { name: 'Steinmauer', preis: 90, hp: 24, ws: 3, auf: 2000, farbe: '#b0aa9e' },
-    { name: 'Festungsmauer', preis: 160, hp: 40, ws: 5, auf: 12000, farbe: '#7d8590' },
-    { name: 'Bollwerk', preis: 240, hp: 60, ws: 9, auf: 35000, farbe: '#5c636e' },
-    { name: 'Zitadellenmauer', preis: 330, hp: 85, ws: 11, auf: 90000, farbe: '#d6cdb6' }
+    { name: 'Steinmauer', preis: 100, hp: 24, ws: 3, auf: 4000, farbe: '#b0aa9e' },
+    { name: 'Festungsmauer', preis: 180, hp: 40, ws: 5, auf: 20000, farbe: '#7d8590' },
+    { name: 'Bollwerk', preis: 280, hp: 60, ws: 9, auf: 60000, farbe: '#5c636e' },
+    { name: 'Zitadellenmauer', preis: 400, hp: 85, ws: 11, auf: 130000, farbe: '#d6cdb6' }
   ],
   // seit 16.58 drei Kacheln breit; weit: so weit neben der Mitte ist der Durchgang frei (Bildpunkte, zwischen den Pfeilern)
-  tor: { preis: 400, hp: 2.5, weit: 28 },
+  tor: { preis: 500, hp: 2.5, weit: 28 },
   // seit 16.52: Wachtürme – preis: Bau bzw. Ausbau auf diese Stufe, dmg: Anteil am Leben eines Plünderers je Pfeil,
   // reich: Reichweite (Kacheln), cd: Sekunden je Schuss, ws: ab Stufe der Mainbase (bis 16.58: Wohnstufe), Bauzeit in ZA.turm
   turm: {
     stufen: [
       { name: 'Holzturm', preis: 1500, hp: 30, ws: 1, dmg: 0.1, reich: 6, cd: 1.2 },
-      { name: 'Steinturm', preis: 4000, hp: 50, ws: 3, dmg: 0.14, reich: 6.5, cd: 1.1 },
-      { name: 'Wehrturm', preis: 10000, hp: 75, ws: 7, dmg: 0.19, reich: 7, cd: 1.0 },
-      { name: 'Bollwerkturm', preis: 24000, hp: 105, ws: 11, dmg: 0.25, reich: 7.5, cd: 0.9 },
-      { name: 'Zitadellenturm', preis: 50000, hp: 140, ws: 15, dmg: 0.32, reich: 8, cd: 0.8 }
+      { name: 'Steinturm', preis: 6000, hp: 50, ws: 3, dmg: 0.14, reich: 6.5, cd: 1.1 },
+      { name: 'Wehrturm', preis: 24000, hp: 75, ws: 7, dmg: 0.19, reich: 7, cd: 1.0 },
+      { name: 'Bollwerkturm', preis: 75000, hp: 105, ws: 11, dmg: 0.25, reich: 7.5, cd: 0.9 },
+      { name: 'Zitadellenturm', preis: 200000, hp: 140, ws: 15, dmg: 0.32, reich: 8, cd: 0.8 }
     ],
     max: [2]
   },
@@ -59,8 +59,11 @@ const ZU = {
   haus: { hp: 145, proWs: 15 },
   // Reparatur: Mauerstück und Tor ein Teil ihres Preises, Turm je Stufe, Haus je fehlendem Prozent
   // (höher von [0] und Stufe × [1], dazu [2] je Stufe der Mainbase: auf Charakterstufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
-  rep: { mauer: 0.3, tor: 0.25, turm: 350, haus: [2, 0.2, 1] },
-  max: 320, maxTore: 10, rueck: 0.5,
+  // Der Ausbau kostet seit 16.66 mehr, das Reparieren nicht (Anteile entsprechend kleiner)
+  rep: { mauer: 0.22, tor: 0.2, turm: 350, haus: [2, 0.2, 1] },
+  // Abreißen: Mauern und Tore geben die Hälfte zurück, Türme seit 16.66 ein Viertel (sie kosten bis zum Dreieinhalbfachen, alte Türme sollen
+  // keinen Gewinn bringen)
+  max: 320, maxTore: 10, rueck: 0.5, rueckTurm: 0.25,
   warn: 12,                 // Sekunden Vorwarnung, wenn die Welle von selbst kommt
   seek: 8,                  // Plünderer jagen Spieler in dieser Nähe (Kacheln)
   trampel: 2.2,             // so lange (s) an einem Beet, dann ist es zertrampelt
@@ -71,9 +74,9 @@ const ZU = {
 // seit 16.53: drei Mauerstufen mehr, mehr Türme und Wasserspender (seit 16.59 je Stufe der Mainbase, seit 16.64 sind es zwanzig) und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
 // bisher, Frost 11–15, Feuer 21–25, Wasser 31–33) – so bleiben alte Spielstände und Meldungen gültig.
 ZU.stufen.push(
-  { name: 'Eisenmauer', preis: 420, hp: 115, ws: 13, auf: 180000, farbe: '#4a4f57' },
-  { name: 'Stahlmauer', preis: 520, hp: 150, ws: 15, auf: 320000, farbe: '#9aa6b6' },
-  { name: 'Seelensteinmauer', preis: 650, hp: 200, ws: 19, auf: 500000, farbe: '#4a3a62' }
+  { name: 'Eisenmauer', preis: 540, hp: 115, ws: 13, auf: 240000, farbe: '#4a4f57' },
+  { name: 'Stahlmauer', preis: 700, hp: 150, ws: 15, auf: 400000, farbe: '#9aa6b6' },
+  { name: 'Seelensteinmauer', preis: 900, hp: 200, ws: 19, auf: 650000, farbe: '#4a3a62' }
 );
 ZU.turm.max = [2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12];
 ZU.wasserMax = [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5];
@@ -82,23 +85,23 @@ ZU.wasserMax = [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5];
 ZU.arten = [
   { id: 'pfeil', name: 'Pfeilturm', kurz: 'Pfeil', text: 'schießt Pfeile über die Mauern', stufen: ZU.turm.stufen },
   { id: 'frost', name: 'Frostturm', kurz: 'Frost', text: 'Eis bremst die Plünderer', stufen: [
-    { name: 'Reifturm', preis: 3000, hp: 28, ws: 3, dmg: 0.04, reich: 5, cd: 1.6, slow: 0.35, slowDur: 2 },
-    { name: 'Frostturm', preis: 7000, hp: 45, ws: 5, dmg: 0.05, reich: 5.5, cd: 1.45, slow: 0.42, slowDur: 2.2 },
-    { name: 'Eisturm', preis: 16000, hp: 68, ws: 9, dmg: 0.07, reich: 6, cd: 1.3, slow: 0.5, slowDur: 2.5 },
-    { name: 'Gletscherturm', preis: 34000, hp: 95, ws: 13, dmg: 0.09, reich: 6.5, cd: 1.15, slow: 0.56, slowDur: 2.8 },
-    { name: 'Frostzitadelle', preis: 70000, hp: 125, ws: 17, dmg: 0.12, reich: 7, cd: 1.0, slow: 0.62, slowDur: 3 }
+    { name: 'Reifturm', preis: 4000, hp: 28, ws: 3, dmg: 0.04, reich: 5, cd: 1.6, slow: 0.35, slowDur: 2 },
+    { name: 'Frostturm', preis: 12000, hp: 45, ws: 5, dmg: 0.05, reich: 5.5, cd: 1.45, slow: 0.42, slowDur: 2.2 },
+    { name: 'Eisturm', preis: 40000, hp: 68, ws: 9, dmg: 0.07, reich: 6, cd: 1.3, slow: 0.5, slowDur: 2.5 },
+    { name: 'Gletscherturm', preis: 110000, hp: 95, ws: 13, dmg: 0.09, reich: 6.5, cd: 1.15, slow: 0.56, slowDur: 2.8 },
+    { name: 'Frostzitadelle', preis: 260000, hp: 125, ws: 17, dmg: 0.12, reich: 7, cd: 1.0, slow: 0.62, slowDur: 3 }
   ] },
   { id: 'feuer', name: 'Feuerturm', kurz: 'Feuer', text: 'Feuerkugeln treffen alle um das Ziel', stufen: [
-    { name: 'Glutturm', preis: 4000, hp: 32, ws: 5, dmg: 0.08, reich: 5.5, cd: 2.2, flaeche: 1.2 },
-    { name: 'Feuerturm', preis: 9000, hp: 50, ws: 7, dmg: 0.11, reich: 6, cd: 2.0, flaeche: 1.35 },
-    { name: 'Flammenturm', preis: 20000, hp: 75, ws: 11, dmg: 0.14, reich: 6.5, cd: 1.85, flaeche: 1.5 },
-    { name: 'Glutbastion', preis: 42000, hp: 105, ws: 15, dmg: 0.18, reich: 7, cd: 1.7, flaeche: 1.65 },
-    { name: 'Feuerzitadelle', preis: 85000, hp: 140, ws: 19, dmg: 0.22, reich: 7.5, cd: 1.55, flaeche: 1.8 }
+    { name: 'Glutturm', preis: 7000, hp: 32, ws: 5, dmg: 0.08, reich: 5.5, cd: 2.2, flaeche: 1.2 },
+    { name: 'Feuerturm', preis: 20000, hp: 50, ws: 7, dmg: 0.11, reich: 6, cd: 2.0, flaeche: 1.35 },
+    { name: 'Flammenturm', preis: 60000, hp: 75, ws: 11, dmg: 0.14, reich: 6.5, cd: 1.85, flaeche: 1.5 },
+    { name: 'Glutbastion', preis: 150000, hp: 105, ws: 15, dmg: 0.18, reich: 7, cd: 1.7, flaeche: 1.65 },
+    { name: 'Feuerzitadelle', preis: 320000, hp: 140, ws: 19, dmg: 0.22, reich: 7.5, cd: 1.55, flaeche: 1.8 }
   ] },
   { id: 'wasser', name: 'Wasserspender', kurz: 'Wasser', text: 'gießt die Beete in seiner Nähe', stufen: [
-    { name: 'Regentonne', preis: 2000, hp: 20, ws: 1, giess: 3.5 },
-    { name: 'Wasserspender', preis: 8000, hp: 35, ws: 5, giess: 5 },
-    { name: 'Sprühbrunnen', preis: 25000, hp: 55, ws: 9, giess: 7 }
+    { name: 'Regentonne', preis: 2500, hp: 20, ws: 1, giess: 3.5 },
+    { name: 'Wasserspender', preis: 12000, hp: 35, ws: 5, giess: 5 },
+    { name: 'Sprühbrunnen', preis: 45000, hp: 55, ws: 9, giess: 7 }
   ] }
 ];
 // seit 16.54 stehen über den letzten zwei Ziffern die Fähigkeiten des Turms (zuhause-turmkraft.js)
@@ -121,12 +124,11 @@ function zuGiessBeete(s, Z) {
     if (T && T.giess) sp.push([e[0] + 0.5, e[1] + 0.5, T.giess]);
   }
   if (!sp.length) return out;
-  const L = Z.lage || {};
   for (let i = 0; i < ZH.beete.n; i++) {
-    const o = L['b' + i];
+    const o = zhBeetKasten(Z, i);
     if (!o || !zhBeetDa(i, Z.plus)) continue;
-    const bx = o[0] + ZH.beete.breit / 2;
-    const by = o[1] + 0.5;
+    const bx = o[0] + o[2] / 2;
+    const by = o[1] + o[3] / 2;
     if (sp.some(([x, y, r]) => hyp(bx - x, by - y) <= r)) out.add(i);
   }
   return out;
@@ -434,7 +436,7 @@ function zuAnwenden(s) {
     const tx = R.cx + ox;
     const ty = R.cy + oy;
     const i = ty * MAP_W + tx;
-    props.push({ type: 'zhturm', roof: 'w' + zuBasis(st) + z, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s, zuCode: st, va: fwSpielart(ox, oy, 5) });
+    props.push({ type: 'zhturm', roof: 'w' + zuBasis(st) + z, x: (tx + 0.5) * TILE, y: (ty + 0.75) * TILE, zuS: s, zuCode: st, va: fwSpielart(ox, oy, 5), rot: zgWinkel(zuDreh(st)) });
     if (z === 'x' || w.obj[i] !== OBJ.NONE) continue;
     w.obj[i] = OBJ.PILLAR;
     blk.push(i);
@@ -461,17 +463,19 @@ function zuAnwenden(s) {
   // neu gebacken werden nur die Blöcke, in denen sich ein Stück geändert hat (sonst bei jedem Treffer alles)
   const keys = new Set();
   const art = (pr) => pr.type + ':' + pr.x + ':' + pr.y;
-  const vorher = new Map(alt.map((pr) => [art(pr), pr.roof]));
-  const nachher = new Map(props.map((pr) => [art(pr), pr.roof]));
+  // Dach und Drehung (Türme, seit 16.66): ändert sich eins davon, sieht das Stück anders aus
+  const bild = (pr) => (pr.rot ? pr.rot.toFixed(1) + '@' : '') + pr.roof;
+  const vorher = new Map(alt.map((pr) => [art(pr), bild(pr)]));
+  const nachher = new Map(props.map((pr) => [art(pr), bild(pr)]));
   // Schattenbild am Boden (seit 16.54, zuhause-tuerme.js): neu, wenn ein Stück dazukommt, wegfällt oder einbricht
   const schatten = [];
   const grob = (r) => String(r || '').replace(/d$/, '');
   for (const [L, andere] of [[alt, nachher], [props, vorher]]) {
     for (const pr of L) {
       const r = andere.get(art(pr));
-      if (r === pr.roof) continue;
+      if (r === bild(pr)) continue;
       keys.add(zuKey3(pr.x, pr.y));
-      if (grob(r) !== grob(pr.roof)) schatten.push(pr);
+      if (grob(r) !== grob(bild(pr))) schatten.push(pr);
     }
   }
   if (schatten.length && typeof ztSchattenNeu === 'function') ztSchattenNeu(schatten);
@@ -801,7 +805,7 @@ function zuTorBauen(x, y, b) {
 }
 // Was käme beim Abreißen zurück? (Vorschau im Baukasten)
 function zuRueckgabe(Z, e, turm) {
-  return Math.round((turm ? zuTurmWert(e[2]) : zuWerte(Z.ms || 1, e[2])) * ZU.rueck * zuAnteil(e[3]));
+  return Math.round((turm ? zuTurmWert(e[2]) * ZU.rueckTurm : zuWerte(Z.ms || 1, e[2]) * ZU.rueck) * zuAnteil(e[3]));
 }
 // liste: Kacheln [x, y]; gibt das zurückgezahlte Gold an
 function zuAbreissen(liste) {
@@ -810,7 +814,7 @@ function zuAbreissen(liste) {
   const weg = new Set(liste.map(([x, y]) => x + ',' + y));
   let geld = 0;
   let n = 0;
-  // zurück kommt die Hälfte – bei beschädigten Stücken entsprechend weniger, für Schutt nichts (seit 16.52)
+  // zurück kommt die Hälfte, bei Türmen ein Viertel – bei beschädigten Stücken entsprechend weniger, für Schutt nichts
   Z.mauer = (Z.mauer || []).filter((e) => {
     if (!weg.has(e[0] + ',' + e[1])) return true;
     geld += zuRueckgabe(Z, e, false);
@@ -851,7 +855,7 @@ function zuAusbauen() {
 
 // --- Türme bauen, wählen, versetzen, verbessern (seit 16.52) ---------------------------------------------------------------
 // ai: 0 Pfeilturm, 1 Frostturm, 2 Feuerturm, 3 Wasserspender
-function zuTurmBauen(x, y, ai) {
+function zuTurmBauen(x, y, ai, rot) {
   const p = game.player;
   const Z = zhState(p);
   const wasser = ai === 3;
@@ -865,7 +869,7 @@ function zuTurmBauen(x, y, ai) {
   if (p.gold < T.preis) return zhMsg(`Zu wenig Gold – ${T.name} kostet ${zhGold(T.preis)} Gold.`);
   if (!zuKachelOk(zuMeinS(), x, y)) return zhMsg(wasser ? 'Hier kann kein Wasserspender stehen.' : 'Hier kann kein Turm stehen.');
   p.gold -= T.preis;
-  Z.turm = (Z.turm || []).concat([[x, y, zuTCode(ai, 1)]]);
+  Z.turm = (Z.turm || []).concat([[x, y, zuMitDreh(zuTCode(ai, 1), rot)]]);
   zaTurmNeu(Z, x, y);
   ZUB.wahl = x + ',' + y;
   zuFunken(x, y, wasser ? ['#9fd8ff', '#e8f6ff', '#c8b896'] : ai === 1 ? ['#bfe8ff', '#e8f6ff', '#c8b896'] : ai === 2 ? ['#ffb347', '#ffd36a', '#c8b896'] : ['#c8b896', '#8e8270', '#fff2d0'], 14);
@@ -1012,7 +1016,8 @@ function zuBeeteListe(s, Z) {
   for (let i = 0; i < Z.beet.length; i++) {
     if (!Z.beet[i] || !zhBeetDa(i, Z.plus)) continue;
     const B = zhBeetAt(s, i);
-    out.push([i, B.tx - R.cx, B.ty - R.cy]);
+    // seit 16.66 die Richtung dazu (1: längs); ältere Hosts nehmen das Beet quer
+    out.push(B.lang ? [i, B.tx - R.cx, B.ty - R.cy, 1] : [i, B.tx - R.cx, B.ty - R.cy]);
   }
   return out;
 }
@@ -1248,13 +1253,14 @@ function zuBeetZiele(s, liste) {
     if (!Array.isArray(e)) continue;
     const [i, ox, oy] = e;
     if (![i, ox, oy].every(Number.isInteger) || Math.abs(ox) > ZH.landMax[0] || Math.abs(oy) > ZH.landMax[1]) continue;
-    const breit = ZH.beete ? ZH.beete.breit : 3;
+    const [breit, tief] = ZH.beete ? zhBeetMass(e[3] === 1 ? 1 : 0) : [3, 1];
     const x = (R.cx + ox + breit / 2) * TILE;
-    const y = (R.cy + oy + 0.5) * TILE;
+    const y = (R.cy + oy + tief / 2) * TILE;
     // Platz zum Hinlaufen: vor, hinter oder neben dem Beet
     let fx = x;
-    let fy = y + TILE * 1.05;
-    for (const [ax, ay] of [[0, 1.05], [0, -1.05], [-(breit / 2 + 0.7), 0], [breit / 2 + 0.7, 0]]) {
+    const vor = tief / 2 + 0.55;
+    let fy = y + TILE * vor;
+    for (const [ax, ay] of [[0, vor], [0, -vor], [-(breit / 2 + 0.7), 0], [breit / 2 + 0.7, 0]]) {
       if (canStand(x + ax * TILE, y + ay * TILE, 10, true)) { fx = x + ax * TILE; fy = y + ay * TILE; break; }
     }
     out.push({ i, x, y, fx, fy, t: 0, weg: false });

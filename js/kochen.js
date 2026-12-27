@@ -705,17 +705,23 @@ function kochFeuer2d(ctx, n) {
   const fy = feetY(n);
   const t = game.time + (n.x % 7);
   if (typeof drawShadow === 'function') drawShadow(ctx, n.x, fy, herd ? 18 : 14);
-  const sp = getSprite(herd ? 'kochherd' : 'kochfeuer', herd ? KOCH_HERD_BOUNDS : KOCH_FEUER_BOUNDS, herd ? kochHerdArt : kochFeuerArt);
+  // seit 16.66 steht der Herd daheim auch gedreht (zuhause-drehen.js): q 1 schaut nach rechts, 2 nach hinten, 3 nach links
+  const q = herd && n.rot ? zqViertel(n.rot) : 0;
+  const sp = q ? zqHerdBild(q) : getSprite(herd ? 'kochherd' : 'kochfeuer', herd ? KOCH_HERD_BOUNDS : KOCH_FEUER_BOUNDS, herd ? kochHerdArt : kochFeuerArt);
   const b = sp.bounds;
   ctx.drawImage(sp.img, n.x + b.x, fy + b.y, b.w, b.h);
-  if (typeof glow === 'function') glow(ctx, n.x, fy - (herd ? 5 : 3), herd ? 16 : 22, '#ff9a3a', 0.35 + 0.08 * Math.sin(t * 7));
-  kochFlammen2d(ctx, n.x, fy - (herd ? 1 : -1), herd ? 0.75 : 1, t, herd ? 2 : 3);
+  // Feuerloch: vorn, an der Seite nur ein schmaler Schein, von hinten gar nicht zu sehen
+  const fx = n.x + (q === 1 ? 14 : q === 3 ? -14 : 0);
+  if (q !== 2) {
+    if (typeof glow === 'function') glow(ctx, fx, fy - (q ? 9 : herd ? 5 : 3), q ? 13 : herd ? 16 : 22, '#ff9a3a', 0.35 + 0.08 * Math.sin(t * 7));
+    kochFlammen2d(ctx, fx, fy - (q ? 6 : herd ? 1 : -1), q ? 0.45 : herd ? 0.75 : 1, t, herd ? 2 : 3);
+  }
   // Funken und beim Herd ein wenig Dampf aus dem Topf (nur in 2D, sparsam)
   const low = typeof opts !== 'undefined' && opts.graphics === 'niedrig';
   if (!low && typeof particles === 'function' && !(n.__kochFxAt > game.time - 0.35)) {
     n.__kochFxAt = game.time;
-    particles(n.x + (Math.random() - 0.5) * 6, fy - 8, { count: 1, color: ['#ffd36a', '#ff8a2a'], angle: -Math.PI / 2, spread: 0.4, speed: [15, 35], life: [0.5, 0.9], size: [0.9, 1.5], drag: 1.5, shape: 'ember' });
-    if (herd) particles(n.x - 4, fy - 36, { count: 1, color: ['rgba(240,240,240,0.55)'], angle: -Math.PI / 2, spread: 0.3, speed: [8, 18], life: [0.8, 1.3], size: [2, 3.5], drag: 0.6, glow: false });
+    if (q !== 2) particles(fx + (Math.random() - 0.5) * 6, fy - 8, { count: 1, color: ['#ffd36a', '#ff8a2a'], angle: -Math.PI / 2, spread: 0.4, speed: [15, 35], life: [0.5, 0.9], size: [0.9, 1.5], drag: 1.5, shape: 'ember' });
+    if (herd) particles(n.x + (q === 2 ? 5 : q ? 0 : -4), fy - 36, { count: 1, color: ['rgba(240,240,240,0.55)'], angle: -Math.PI / 2, spread: 0.3, speed: [8, 18], life: [0.8, 1.3], size: [2, 3.5], drag: 0.6, glow: false });
   }
 }
 if (typeof drawNpc === 'function') {
@@ -773,7 +779,7 @@ if (typeof syncNpc3 === 'function') {
       if (!a) return;
       resetBones(a);
       placeActor(a, n, feetY(n));
-      a.group.rotation.y = herd ? 0 : 0.4;
+      a.group.rotation.y = herd ? n.rot || 0 : 0.4; // seit 16.66 lässt sich die Kochstelle daheim drehen
       a.group.scale.setScalar(a.model.scale);
       return;
     }
@@ -788,8 +794,10 @@ function kochFx3(h) {
     if (n.id !== 'kochstelle' && n.id !== 'lagerfeuer') continue;
     if (typeof v3InView === 'function' && !v3InView(n.x, n.y, 120)) continue;
     const herd = n.id === 'kochstelle';
-    const x = n.x * U3;
-    const z = feetY(n) * U3 + (herd ? 0.42 : 0);
+    // Feuerloch vorn, Topf links hinten; dreht sich mit der Kochstelle
+    const rot = (herd && n.rot) || 0;
+    const x = n.x * U3 + (herd ? 0.42 * Math.sin(rot) : 0);
+    const z = feetY(n) * U3 + (herd ? 0.42 * Math.cos(rot) : 0);
     const y = herd ? 0.12 : 0.1;
     const k = herd ? 0.45 : 1;
     const flick = 1 + 0.12 * Math.sin(t * 11 + n.x);
@@ -799,7 +807,7 @@ function kochFx3(h) {
     if (low || typeof n3Smoke !== 'function') continue;
     for (let i = 0; i < 3; i++) {
       const ph = (t * 0.45 + i / 3 + (n.x % 3) * 0.1) % 1;
-      if (herd) n3Smoke(h, x - 0.18 + Math.sin(t + i) * 0.05, 1.1 + ph * 0.8, feetY(n) * U3 + 0.05, 0.2 + ph * 0.3, '#f0f0f0', 0.35 * (1 - ph));
+      if (herd) n3Smoke(h, n.x * U3 - 0.18 * Math.cos(rot) + 0.05 * Math.sin(rot) + Math.sin(t + i) * 0.05, 1.1 + ph * 0.8, feetY(n) * U3 + 0.18 * Math.sin(rot) + 0.05 * Math.cos(rot), 0.2 + ph * 0.3, '#f0f0f0', 0.35 * (1 - ph));
       else n3Smoke(h, x + Math.sin(t * 0.8 + i * 2) * 0.12, 0.8 + ph * 1.4, z, 0.25 + ph * 0.45, '#5a5650', 0.3 * (1 - ph));
     }
   }

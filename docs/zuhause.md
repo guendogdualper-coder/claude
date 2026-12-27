@@ -23,8 +23,10 @@ Teil 16 baut die Grafik daheim neu: eigene Figuren auf den Türmen, Mauern aus e
 Teil 17 stellt kleine Bauleute an jede Baustelle, Teil 18 macht die Mainbase kleiner und gibt ihr 20 Stufen.
 Teil 19 lässt die Wellen auf Knopfdruck kommen, größer statt stärker und ohne Ruckeln. **Was in Teil 7 bis 14 über die Überfall-Leiste,
 feste Uhrzeiten, Größe, Stärke und Lohn der Wellen steht, gilt seit 16.65 nicht mehr.**
+Teil 20 lässt Pflanzen nur noch mit Wasser wachsen, macht fast alles drehbar und setzt neue Preise. **Alle Preise und Rückzahlungen in Teil 5 bis 18
+gelten seit 16.66 nicht mehr**, auch nicht, dass Beete ohne Wasser langsam weiterwachsen.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -608,6 +610,8 @@ nicht in die Baueinstellung führen.
   ein großer Seelenstein mit schwebenden Splittern.
 - **Charakterlevel:** Ab Stufe 5 braucht eine Stufe der Mainbase das Vierfache als Level der eigenen Figur. Am Schloss steht, ab wann es weitergeht. Wer schon weiter war, behält sein Haus.
 
+  (Spalte „Gold“: Preise bis 16.65, die neuen stehen in Teil 20.)
+
   | Stufe | Name | Felder | Gold | Bauzeit | Charakterlevel | Türme | Bauarbeiter |
   |---|---|---|---|---|---|---|---|
   | 1 | Holzhütte | 4 × 4 | umsonst | 10 Sek. | 10 | 2 | 2 |
@@ -667,6 +671,71 @@ stark geruckelt, sobald eine Welle kam.
   je Kopf. Je Stunde bringt das etwa so viel wie das Jagen draußen.
 - **Kein Ruckeln:** Was in einer Welle neu ist, wird vorher fertig gebaut: hinter dem Ladebild, nebenbei daheim und solange das Fenster „Welle“ offen ist. Gemessen auf einem fünffach
   gebremsten Prozessor mit Mainbase 8 und Welle 12: in 3D brauchte das längste Bild in zwei Läufen 65 und 120 statt 389 und 521 Millisekunden, das mittlere 25 und 28 statt 34 und 43. In 2D ist der Unterschied klein (im Mittel 25 und 29 statt 32 und 29).
+
+## Teil 20 (16.66): Wachsen nur mit Wasser, Sachen drehen, Ausbau teurer
+
+Wunsch: Pflanzen sollen wirklich nur mit Wasser wachsen. Sachen soll man nicht nur verschieben, sondern auch drehen können. Und der Ausbau soll mehr kosten, auf der höchsten
+Stufe mehrere 100.000 Gold, damit man nicht zu schnell am Ende ist.
+
+- **Ohne Wasser wächst nichts:** Ist die Erde trocken, steht das Wachstum. Die Erde wird hell und rissig, Blätter hängen und werden blass. Sterben kann keine Pflanze, nach dem Gießen geht es
+  dort weiter, wo es aufgehört hat. Frisch Gesätes muss man auch gießen.
+  - **Einmal gießen** hält zwei Minuten. „Alle gießen“ versorgt den ganzen Garten.
+  - **Wasserblock:** hält bis zu fünf Beete daneben immer feucht (höchstens drei Kacheln Abstand). Der Knopf auf der Karte vom Beet stellt ihn gleich an einen passenden Platz.
+  - **Schild und Karte** zeigen zwei Balken: grün das Wachstum, blau die Feuchtigkeit. „trocken“ steht in Orange dabei.
+  - **Alte Gärten:** Wer noch länger Wasser im Beet hatte, behält zwei Minuten davon; was gewachsen ist, bleibt gewachsen.
+- **Drehen:** Auf der Karte steht neben „Umstellen“ jetzt „Drehen“, beim Bauen und Umstellen dreht auch die Taste R (am Handy ↻). Jeder Tipp ist eine Vierteldrehung, nach vieren steht alles wieder
+  genau an seinem Platz.
+  - In **Vierteln** drehen sich Türme samt Kanzel und Fahnen, Goldmine, Kochstelle, Bänke, Fässer, Kisten, Statuen, Rüstungsständer, Trophäen und Möbel. **Quer oder längs** stehen Beete und Tore.
+  - Die **Mainbase** schaut immer nach vorn; bei ihr versetzt der Knopf die Tür (links, Mitte, rechts).
+  - **Ohne Vorderseite** sind Mauern, Bäume, Büsche, Laternen, Brunnen und Wasserblöcke, die drehen sich nicht. Was an der Wand hängt, bleibt an der Rückwand.
+  - In der 2D-Ansicht hat jedes Stück ein eigenes Bild je Seite. Statuen, Trophäen und der Rüstungsständer schauen dort nur nach rechts oder links.
+- **Neue Preise:** Bauzeiten, Freischaltung und Einnahmen der Mine sind gleich geblieben. Was schon steht, bleibt stehen und kostet nichts nach.
+
+  | Stufe | Mainbase | Goldmine | Charakterlevel |
+  |---|---|---|---|
+  | 2 | 500 | 800 | 10 |
+  | 3 | 1.200 | 1.400 | 12 |
+  | 4 | 2.500 | 2.400 | 16 |
+  | 5 | 5.000 | 3.800 | 20 |
+  | 6 | 9.000 | 5.800 | 24 |
+  | 7 | 15.000 | 8.500 | 28 |
+  | 8 | 24.000 | 12.000 | 32 |
+  | 9 | 36.000 | 16.000 | 36 |
+  | 10 | 52.000 | 21.000 | 40 |
+  | 11 | 72.000 | 30.000 | 44 |
+  | 12 | 96.000 | 38.000 | 48 |
+  | 13 | 125.000 | 50.000 | 52 |
+  | 14 | 160.000 | 62.000 | 56 |
+  | 15 | 200.000 | 80.000 | 60 |
+  | 16 | 250.000 | 100.000 | 64 |
+  | 17 | 320.000 | 125.000 | 68 |
+  | 18 | 420.000 | 155.000 | 72 |
+  | 19 | 560.000 | 210.000 | 76 |
+  | 20 | 750.000 | 300.000 | 80 |
+
+  Eine Stufe der Mine zahlt sich nach gut einem halben Tag (Stufe 2) bis zwei Wochen (Stufe 20) zurück.
+
+  | Türme (Gold je Stufe) | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|
+  | Pfeilturm | 1.500 | 6.000 | 24.000 | 75.000 | 200.000 |
+  | Frostturm | 4.000 | 12.000 | 40.000 | 110.000 | 260.000 |
+  | Feuerturm | 7.000 | 20.000 | 60.000 | 150.000 | 320.000 |
+  | Wasserspender | 2.500 | 12.000 | 45.000 | – | – |
+  | Fähigkeit (Pfeilturm) | 1.000 | 3.000 | 8.000 | 20.000 | 45.000 |
+  | Besondere Fähigkeit (Pfeilturm) | 8.000 | 28.000 | 90.000 | – | – |
+
+  Fähigkeiten kosten beim Frostturm ein Viertel mehr, beim Feuerturm die Hälfte mehr, beim Wasserspender ein Viertel weniger.
+
+  | Mauern | Holz | Stein | Festung | Bollwerk | Zitadelle | Eisen | Stahl | Seelenstein |
+  |---|---|---|---|---|---|---|---|---|
+  | je Stück | 40 | 100 | 180 | 280 | 400 | 540 | 700 | 900 |
+  | alle verbessern | – | 4.000 | 20.000 | 60.000 | 130.000 | 240.000 | 400.000 | 650.000 |
+
+  - **Land:** 16 Käufe von 2.000 bis 330.000 Gold (zusammen 1.538.000). **Weitere Beete:** 3.500 bis 240.000 Gold (zusammen 989.500).
+  - **Möbel und Schmuck** ab etwa 1.000 Gold kosten rund ein Viertel mehr. Kleine Sachen, Böden und Bäume kosten so viel wie vorher, Reparieren auch.
+  - **Abreißen** gibt die Hälfte zurück, bei Türmen und der Goldmine ein Viertel. So verdient niemand Gold daran, etwas abzureißen, das er noch zu alten Preisen gebaut hat.
+  - **Wie lange dauert das?** Alles zusammen kostet jetzt 16,3 statt 8 Millionen Gold. Das sind rund 100 statt 50 Stunden Jagen draußen, dazu kommt Gold aus Mine, Garten und Wellen. Für Stufe 10
+    der Mainbase jagt man auf dem passenden Level etwa eine halbe Stunde, für Stufe 20 knapp vier Stunden.
 
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
@@ -1153,7 +1222,18 @@ stark geruckelt, sobald eine Welle kam.
   - Blöcke daheim sind früher in Viertel geteilt (`SPLIT3_HEIM`): Was neben dem Bild liegt, wird nicht mehr gezeichnet. Eine Welle braucht damit rund 460.000 statt 670.000 Dreiecke je Bild.
 - **Klang:** `snd/sfx/kriegshorn.mp3` entsteht aus `tools/klang-synth/kriegshorn.py`. Lädt eine Stimme noch, bleibt sie kurz stumm (`sfxFiles.laedt`), statt mitten im Kampf erzeugt zu werden.
 
-## Die neunzehn Teile
+### Technik Teil 20
+
+- **Feuchtigkeit:** `ZH.wasser.dauer` (zwei Minuten). Ein Beet merkt sich `g` (gewachsene Zeit bis `u`), `w` (feucht bis) und `gz` (Wasser daneben). `zhBeetStand` rechnet daraus `k`, `feucht` und
+  `TROCKEN`; gezählt wird nur die Zeit, in der die Erde feucht war. Alte Stände schneidet `zhState` auf höchstens eine Kanne zu. `zhDurst` sagt, wie sehr eine Pflanze hängt, `zpSchlaff`/`zpWelk` (3D) und
+  `zp2Welk` (2D) biegen und färben sie. Schilder `ZB_SCHILD` (`js/zuhause-bau.js`), Karte `zaBeetBalken`, Wasserblock vom Beet aus `zaBlockEintrag` und `zaBlockPlatz`.
+- **Drehen:** `js/zuhause-drehen.js` (Vorsilbe `zq`). Schmuck und Möbel haben die Vierteldrehung an vierter Stelle in `bau`, Türme als Ziffer in ihrem Code (`zuDreh`, `zuMitDreh`, `ZT_DREHUNG`),
+  Beete als Bit in `bl`. `zbkDrehe` rundet hin und zurück so, dass vier Drehungen genau am Anfang enden. Die Mainbase dreht nur ihre Tür (`hs[7]`). Bilder für die 2D-Ansicht malt `js/zuhause-bauleute2d.js`
+  aus dem 3D-Modell, Türme `js/zuhause-tuerme2d.js` von vier Seiten, Beete längs `zqBeet2`. Das Besuchspaket trägt die Drehung mit; ein Spiel bis 16.65 zeigt dieselben Stücke ungedreht.
+- **Preise:** `ZA.base`, `ZA.mine.gold`, `ZU.stufen`, `ZU.turm`, `ZU.arten`, `ZT_PREIS`, `ZG.landPreis`, `ZH.beete.neu`, `ZG.liste`. Rückgabe `ZU.rueck` (Hälfte) und `ZU.rueckTurm` (Viertel). Beim Umrechnen von
+  Ständen vor 16.57 gelten die alten Preise (`ZG_ALT_*` in `js/zuhause-grund.js`), damit niemand mehr Gold bekommt, als er bezahlt hat.
+
+## Die zwanzig Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1176,3 +1256,4 @@ stark geruckelt, sobald eine Welle kam.
 | 17 | Kleine Bauleute an jeder Baustelle, neues Gerüst mit Kran und Leiter, Arbeitsplätze passend zum Baustoff (3D und 2D), Auftragsliste am Laptop | 16.63 |
 | 18 | Mainbase viel kleiner, dafür 20 Stufen mit Grenze nach Charakterlevel, alte Stände umgerechnet, „Umstellen“ verschiebt nur das eine Stück | 16.64 |
 | 19 | Wellen auf Knopfdruck mit Vorschau, 12 bis 150 Plünderer in acht Horden, weniger Leben, Kriegshorn, kein Ruckeln mehr in der Welle | 16.65 |
+| 20 | Pflanzen wachsen nur mit Wasser, Türme, Beete, Möbel und Schmuck drehen, neue Preise bis 750.000 Gold | 16.66 |

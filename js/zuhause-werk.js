@@ -417,7 +417,8 @@ function zwWasser3(b, M) {
 
 // --- Beete -----------------------------------------------------------------------------------------------------------------
 // Erde auf 0,18 (ZH_BEET3_Y), darauf stehen Furchen und Pflanzen (zuhause-pflanzen.js); z liegt eine Viertelkachel südlich (siehe PROP3.zhbeet)
-function zwBeet3(b, M, art) {
+// lang (seit 16.66): der Kasten steht längs, sein linkes Ende zeigt zur Kamera; dort hängt dann das Täfelchen mit dem Blatt
+function zwBeet3(b, M, art, lang) {
   const z = 0.25;
   const A = (geo, c, p, o) => b.add(geo, c, Object.assign({ parent: M, p: [p[0], p[1], z + p[2]] }, o));
   A(wbox(2.7, 0.18, 0.74, 0.02), '#4a3222', [0, 0.09, 0]);
@@ -497,9 +498,16 @@ function zwBeet3(b, M, art) {
       A(horn3(0.1, 0.15, 4), '#b8864e', [sx * 1.4, 0.4, sz * 0.42], { r: [0, Math.PI / 4, 0] });
     }
   }
-  A(tinyBox(0.04, 0.42, 0.03), '#7a5230', [-1.12, 0.3, 0.36]);
-  A(wbox(0.3, 0.17, 0.035, 0.012), '#d8b67e', [-1.12, 0.47, 0.375], { r: [-0.2, 0, 0.05] });
-  A(sphere3(0.052, 6, 5), '#5a9a3c', [-1.12, 0.47, 0.398], { s: [1.35, 0.72, 0.2], r: [-0.2, 0, 0.6], mat: 'detail' });
+  if (lang) {
+    const S = zwM(M).clone().multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(-1.455, 0, z));
+    b.add(wbox(0.34, 0.17, 0.03, 0.012), '#d8b67e', { parent: S, p: [0, 0.165, 0.012], r: [0, 0, 0.05] });
+    b.add(sphere3(0.052, 6, 5), '#5a9a3c', { parent: S, p: [0, 0.165, 0.032], s: [1.35, 0.72, 0.2], r: [0, 0, 0.6], mat: 'detail' });
+    for (const s of [-1, 1]) b.add(gmQ(0.02, 0.02, 0.012), '#6b4524', { parent: S, p: [s * 0.14, 0.168 + s * 0.007, 0.03], mat: 'detail' });
+  } else {
+    A(tinyBox(0.04, 0.42, 0.03), '#7a5230', [-1.12, 0.3, 0.36]);
+    A(wbox(0.3, 0.17, 0.035, 0.012), '#d8b67e', [-1.12, 0.47, 0.375], { r: [-0.2, 0, 0.05] });
+    A(sphere3(0.052, 6, 5), '#5a9a3c', [-1.12, 0.47, 0.398], { s: [1.35, 0.72, 0.2], r: [-0.2, 0, 0.6], mat: 'detail' });
+  }
   // Steinchen und Gras am Fuß
   for (const [x, zz, s, v] of [[1.18, 0.56, 0.055, 1], [1.28, 0.53, 0.04, 2], [0.2, 0.55, 0.045, 3]]) A(rockGeo(v, 0), '#9a9488', [x, 0, zz], { s, mat: 'detail' });
   gras(-1.6, 0.4, 0);
@@ -513,8 +521,14 @@ if (typeof PROP3 !== 'undefined') {
     zwBeet3(b, zwM(M), (pr && pr.roof) || '');
     if (typeof fwBeet === 'function') fwBeet(b, zwM(M), (pr && pr.roof) || '', (pr && pr.va) || 0); // seit 16.62: Kleinkram je Beet
   };
+  // längs gestellt (seit 16.66): derselbe Kasten, um seine Mitte (z = 0,25) eine Vierteldrehung weiter
+  PROP3.zhbeetl = (b, M, pr) => {
+    const L = zwM(M).clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(-0.25, 0, 0.25));
+    zwBeet3(b, L, (pr && pr.roof) || '', true);
+    if (typeof fwBeet === 'function') fwBeet(b, L, (pr && pr.roof) || '', (pr && pr.va) || 0);
+  };
 }
-if (typeof PROP_CASTER3 !== 'undefined') Object.assign(PROP_CASTER3, { zhwasserblock: [0.5, 0.5, 0.4], zhbeet: [0.28, 0.8, 0.15] });
+if (typeof PROP_CASTER3 !== 'undefined') Object.assign(PROP_CASTER3, { zhwasserblock: [0.5, 0.5, 0.4], zhbeet: [0.28, 0.8, 0.15], zhbeetl: [0.28, 0.8, 0.15] });
 
 // === 2D ====================================================================================================================
 // Mainbase: Zubehör je Stufe über dem Hausbild (houseArt, Ursprung Mitte der unteren Kante)

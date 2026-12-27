@@ -30,7 +30,7 @@ function zbvKatalogTeil(id, hs) {
 // Bauteil (PROP3, PROP_ART) eines Stücks und wie weit es vor (+) oder hinter (−) der Mitte steht; null = kein Bauteil
 function zbvProp(T) {
   const Z = zbkZ();
-  if (T.art === 'beet') return [{ type: 'zhbeet', roof: zhRahmen(zhGs(Z)) }, 0, -0.25];
+  if (T.art === 'beet') return [{ type: T.rot & 1 ? 'zhbeetl' : 'zhbeet', roof: zhRahmen(zhGs(Z)) }, 0, -0.25];
   if (T.art === 'mauer' || T.art === 'mtor' || T.art === 'turm') {
     // steht es schon, dann genau so, wie es dort gebaut ist (Mauern je nach Nachbarn)
     const L = T.key && game.world && game.world.zuProps && game.world.zuProps[ZBK.s];
@@ -42,7 +42,7 @@ function zbvProp(T) {
     const ms = Z.ms || 1;
     if (T.art === 'mauer') return [{ type: 'zhmauer', roof: 'm' + ms + '-0' }, 0.25, 0];
     if (T.art === 'mtor') return [{ type: 'zhtor', roof: 't' + ms + (T.rot ? 'v3' : 'h3') }, 0.25, 0];
-    const c = T.e ? T.e[2] : zuTCode(+T.id[4], +T.id.slice(6) || 1);
+    const c = zuMitDreh(T.e ? T.e[2] : zuTCode(+T.id[4], +T.id.slice(6) || 1), T.rot);
     return [{ type: 'zhturm', roof: 'w' + zuBasis(c), zuCode: c }, 0.25, 0];
   }
   const S = T.S;
@@ -63,11 +63,15 @@ function zbvBacke(b, T, innen, voll) {
   }
   const P = zbvProp(T);
   if (P) {
-    if (PROP3[P[0].type]) b.addTemplate(tplProp(P[0]), placeAt(0, P[2], T.art === 'stueck' ? rot : 0));
-    // Türme: auch Armbrust, Kristall und Flammen, die im Spiel als eigene Teile dazukommen
-    if (voll && T.art === 'turm' && typeof ztStill3 === 'function') ztStill3(b, P[0].zuCode);
-    // Goldmine: Seilrad, Kübel und Lore ebenso
-    if (voll && P[0].type === 'zhmine' && typeof gmStill3 === 'function') gmStill3(b, zwMineRoof(P[0].roof)[0]);
+    const M = placeAt(0, P[2], T.art === 'stueck' || T.art === 'turm' ? rot : 0);
+    if (PROP3[P[0].type]) b.addTemplate(tplProp(P[0]), M);
+    // Türme: auch Armbrust, Kristall und Flammen, die im Spiel als eigene Teile dazukommen; Goldmine: Seilrad, Kübel und Lore
+    const still = !voll ? null : T.art === 'turm' ? (c) => ztStill3(c, P[0].zuCode) : P[0].type === 'zhmine' ? (c) => gmStill3(c, zwMineRoof(P[0].roof)[0]) : null;
+    if (still) {
+      const c = new Bake3(false);
+      still(c);
+      b.addTemplate(c.raw(), M);
+    }
     return;
   }
   const S = T.S;
@@ -89,7 +93,7 @@ function zbvBacke(b, T, innen, voll) {
   else if (S.art === 'herd' && typeof kochHerdBuild3 === 'function') {
     const c = new Bake3(false);
     (typeof fwHerd3 === 'function' ? fwHerd3 : kochHerdBuild3)(c);
-    b.addTemplate(c.raw(), placeAt(0, 0.35, 0));
+    b.addTemplate(c.raw(), placeAt(0, 0.35, rot));
   }
 }
 const zbvSig3 = (T, innen) => [T.art, T.id, T.rot | 0, T.hs ? T.hs.slice(2).join() : '', T.key ? T.key + '@' + ((game.world.zuSig && game.world.zuSig[ZBK.s]) || '').length : '', innen ? 'i' : '',
@@ -122,7 +126,13 @@ function zbvGruppe(T, voll, innen, zweck) {
   grp.userData.deck = deck;
   if (voll && T.art === 'turm' && typeof twStehend3 === 'function') {
     const w = twStehend3(zbvProp(T)[0].zuCode, zweck || 'hand', opts.graphics === 'niedrig');
-    if (w) grp.add(w);
+    if (w) {
+      // die Besatzung dreht sich mit dem Turm
+      const halt = new THREE.Group();
+      halt.rotation.y = zgWinkel(T.rot);
+      halt.add(w);
+      grp.add(halt);
+    }
   }
   return grp;
 }
@@ -255,7 +265,7 @@ function zbvBild2(T) {
     if (typeof PROP_ART === 'undefined') return null;
     if (T.S && T.S.art === 'puppe') return aus(zlPuppe2(), 0, P[1] * TILE);
     if (typeof PROP_ART[P[0].type] !== 'function') return null;
-    if (T.S && T.S.art === 'tro') return aus(zlTro2(T.S.id.slice(4)), 0, P[1] * TILE);
+    if (T.S && T.S.art === 'tro') return aus(zlTro2(T.S.id.slice(4), (T.rot & 3) > 1), 0, P[1] * TILE);
     // das große Tor besteht im Spiel aus zwei Bildern (hinten, vorn), hier braucht es eins
     if (P[0].type === 'zhtor' && typeof zt2TorGanz === 'function' && zuRoof(P[0].roof).gross) return aus(zt2TorGanz(P[0].roof), 0, P[1] * TILE);
     if (P[0].type === 'zhausgang' && typeof zt2AusgangGanz === 'function') return aus(zt2AusgangGanz(), 0, P[1] * TILE);
@@ -269,11 +279,12 @@ function zbvBild2(T) {
   const S = T.S;
   if (S.art === 'furn') {
     if (typeof FURN2 === 'undefined' || !FURN2[S.kind]) return null;
+    if (T.rot & 3 && FURN3[S.kind]) return aus(zqMoebelBild(S.kind, T.rot & 3), 0, -B2.OY);
     const g = typeof ZH_FURN2_GROSS !== 'undefined' && ZH_FURN2_GROSS[S.kind];
     return aus(getSprite('f2:' + S.kind, g || { x: -30, y: -62, w: 60, h: 66 }, (c) => FURN2[S.kind](c)), 0, (FURN2_DEPTH[S.kind] || 0.2) * TILE);
   }
   if (S.art === 'baum') return aus(objectSprite(OBJ_KIND[OBJ[S.obj]], 1, ZONES[ZH_ZI].id), 0, 0.4 * TILE);
-  if (S.art === 'herd' && typeof kochHerdArt === 'function') return aus(getSprite('kochherd', KOCH_HERD_BOUNDS, kochHerdArt), 0, 0.3 * TILE);
+  if (S.art === 'herd' && typeof kochHerdArt === 'function') return aus(T.rot & 3 ? zqHerdBild(T.rot & 3) : getSprite('kochherd', KOCH_HERD_BOUNDS, kochHerdArt), 0, 0.3 * TILE);
   if (S.art === 'busch') {
     return aus(getSprite('zbv:busch', { x: -20, y: -26, w: 40, h: 34 }, (c) => drawDeco(c, DECO[S.deco], GROUND.GRASS, -16, -18, 5)), 0, 0.1 * TILE);
   }
@@ -462,7 +473,7 @@ function zbvSchichten() {
   }
   // Wasserblock in der Hand oder gewählt: diese Beete bekommen sein Wasser
   const nass = V && V.id === 'wasserblock' ? (V.ok ? zaWasserProbe(Z, V.x, V.y, V.T) : []) : S && S.id === 'wasserblock' ? zaBlockBeete(Z, S.x, S.y) : [];
-  if (nass.length) L.push({ r: nass.map((i) => [Z.lage['b' + i][0], Z.lage['b' + i][1], ZH.beete.breit, 1]), f: ZBV_F.nass[0], a: 0.38, k: ZBV_F.nass[1], ka: 1, d: 1.4, vorn: true, einzeln: true });
+  if (nass.length) L.push({ r: nass.map((i) => zhBeetKasten(Z, i)), f: ZBV_F.nass[0], a: 0.38, k: ZBV_F.nass[1], ka: 1, d: 1.4, vorn: true, einzeln: true });
   // Abreißen
   if (ZBK.wz === 'weg') {
     const st = [];
@@ -793,6 +804,19 @@ function zbvMarken2(L) {
     const k = r.zoom * (q.s || 1);
     const [px, py, w, h] = [q.x + B.x * k, q.y + B.y * k, B.w * k, B.h * k];
     ctx.imageSmoothingEnabled = false;
+    if (T.art === 'beet' && T.rot & 1) {
+      const [m, c, d, e, f] = zqLage((R.cx + x + T.w / 2) * TILE, (R.cy + y + T.h / 2) * TILE);
+      ctx.save();
+      ctx.transform(m, 0, c, d, e, f);
+      if (voll) {
+        ctx.globalAlpha = 0.94;
+        ctx.drawImage(B.img, B.x, B.y, B.w, B.h);
+      }
+      ctx.globalAlpha = a;
+      ctx.drawImage(zbvGetoent(B.img, farbe), B.x, B.y, B.w, B.h);
+      ctx.restore();
+      return;
+    }
     if (voll) {
       ctx.globalAlpha = 0.94;
       ctx.drawImage(B.img, px, py, w, h);
@@ -897,7 +921,7 @@ function zbvNass(V) {
   if (V.art !== 'beet') return '';
   let i = V.T ? V.T.i : 0;
   if (!V.T) while (i < ZH.beete.n && zhBeetDa(i, Z.plus)) i++;
-  const K = Object.assign({}, Z, { lage: Object.assign({}, Z.lage, { ['b' + i]: [V.x, V.y] }), plus: (Z.plus || 0) | (1 << i) });
+  const K = Object.assign({}, Z, { lage: Object.assign({}, Z.lage, { ['b' + i]: [V.x, V.y] }), plus: (Z.plus || 0) | (1 << i), bl: V.rot ? (Z.bl | 0) | (1 << i) : (Z.bl | 0) & ~(1 << i) });
   return zuGiessBeete(ZBK.s, K).has(i) ? ' · wird bewässert' : ' · noch ohne Wasser';
 }
 function zbvSchildText() {
@@ -1112,7 +1136,7 @@ function zbvReihe() {
   if (ZBK.wz === 'weg') {
     const W = zbkAbrissWert(ZBK.weg);
     const n = W.n + W.boden;
-    if (!n) return '<div class="zbk-text">Tippe an, was weg soll – oder zieh einen <b>Rahmen</b> darum. Alles, was rot leuchtet, wird erst nach „Abreißen“ entfernt. Die Hälfte des Goldes kommt zurück.</div>';
+    if (!n) return '<div class="zbk-text">Tippe an, was weg soll – oder zieh einen <b>Rahmen</b> darum. Alles, was rot leuchtet, wird erst nach „Abreißen“ entfernt. Die Hälfte des Goldes kommt zurück, bei Türmen und Goldmine ein Viertel.</div>';
     const T = ZBK.weg.size === 1 ? zbkTeil(Z, [...ZBK.weg][0]) : null;
     const was = T ? T.name : [W.n ? `${W.n} ${W.n === 1 ? 'Stück' : 'Stücke'}` : '', W.boden ? `${W.boden} ${W.boden === 1 ? 'Kachel' : 'Kacheln'} Boden` : ''].filter(Boolean).join(' und ');
     return `<div class="zbk-pan">${zbvK('abriss', `${ZBV_SVG.weg}Abreißen`, 'rot')}${zbvK('wegleer', 'Doch nicht')}</div><div class="zbk-text"><b>${zhEsc(was)}</b>${ZBK.weg.has('haus') ? ` – mit allen Möbeln${zaMb(Z) > 1 ? '; eine neue fängt wieder bei Stufe 1 an' : ''}` : ''}<br>${W.gold ? `${zhGold(W.gold)} Gold kommen zurück` : 'kostet nichts, bringt nichts zurück'}</div>`;
@@ -1139,7 +1163,7 @@ function zbvReihe() {
       mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>zieh es an seinen neuen Platz</div>` + zbvAuf(T, 'ms');
     } else if (T.art === 'beet') mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>zieh es an einen freien Platz</div>`;
     else mehr = `<div class="zbk-text"><b>${zhEsc(T.name)}</b><br>${fest ? 'bleibt immer stehen, lässt sich aber versetzen' : 'zieh es an seinen neuen Platz'}</div>`;
-    return `<div class="zbk-pan">${(T.S && T.S.dreh) || T.art === 'mtor' ? zbvK('dreh', `${ZBV_SVG.dreh}Drehen`) : ''}${fest ? '' : zbvK('weg1', `${ZBV_SVG.weg}Abreißen${W.gold ? ` · ${zhGold(W.gold)} zurück` : ''}`, 'rot')}</div>${mehr}`;
+    return `<div class="zbk-pan">${zqDrehbar(T) ? zbvK('dreh', `${ZBV_SVG.dreh}${T.art === 'haus' ? 'Tür versetzen' : 'Drehen'}`) : ''}${fest ? '' : zbvK('weg1', `${ZBV_SVG.weg}Abreißen${W.gold ? ` · ${zhGold(W.gold)} zurück` : ''}`, 'rot')}</div>${mehr}`;
   }
   if (ZBK.kat === 'haus') return zbvHausHtml();
   if (ZBK.kat === 'land') {
@@ -1166,8 +1190,7 @@ function zbvOptionen() {
   if (ZBK.wz !== 'bauen' || !ZBK.stk) return '';
   const art = zbkZugArt(ZBK.stk);
   if (!art) {
-    const S = zgSt(ZBK.stk);
-    return (S && S.dreh) || ZBK.stk === 'mtor' ? zbvK('dreh', `${ZBV_SVG.dreh}Drehen`) : '';
+    return zqSeiten(ZBK.stk) > 1 ? zbvK('dreh', `${ZBV_SVG.dreh}Drehen`) : '';
   }
   const F = art === 'baum' ? [['einzeln', 'Einzeln'], ['linie', 'Reihe'], ['flaeche', 'Fläche']] : [['linie', 'Linie'], ['rahmen', 'Rahmen'], ...(art === 'boden' ? [['flaeche', 'Fläche']] : []), ['frei', 'Frei']];
   return `<div class="zbk-form">${F.map(([id, t]) => zbvK('form:' + id, ZBV_SVG[id] + t, zbkForm() === id ? 'an' : '')).join('')}</div>` +

@@ -169,11 +169,11 @@ function zbkTeile(Z) {
     L.push({ key: zgKey(e), art: S.art === 'furn' ? 'moebel' : 'stueck', id: e[0], name: S.name, S, x: e[1], y: e[2], w, h, rot: e[3] | 0 });
   }
   for (let i = 0; i < ZH.beete.n; i++) {
-    const o = zhBeetDa(i, Z.plus) && Z.lage['b' + i];
+    const o = zhBeetDa(i, Z.plus) && zhBeetKasten(Z, i);
     if (!o) continue;
     const b = Z.beet && Z.beet[i];
     const c = b && ZH.saatBy[b.c];
-    L.push({ key: 'b' + i, art: 'beet', id: 'beet', i, name: c ? `Beet mit ${c.name}` : 'Beet', S: null, x: o[0], y: o[1], w: ZH.beete.breit, h: 1, rot: 0 });
+    L.push({ key: 'b' + i, art: 'beet', id: 'beet', i, name: c ? `Beet mit ${c.name}` : 'Beet', S: null, x: o[0], y: o[1], w: o[2], h: o[3], rot: zhBeetLang(Z, i) });
   }
   for (const e of Z.mauer || []) {
     // große Tore (seit 16.58) liegen über drei Kacheln; die Kennung ist die ihrer Mitte
@@ -181,7 +181,7 @@ function zbkTeile(Z) {
     const [x, y] = zuKacheln(e)[0];
     L.push({ key: 'm|' + e[0] + '|' + e[1], art: e[2] ? 'mtor' : 'mauer', id: e[2] ? 'mtor' : 'mauer', name: e[2] ? 'Tor' : zuStufe(Z.ms || 1).name, S: null, x, y, w: b === 1 ? 3 : 1, h: b === 2 ? 3 : 1, rot: b === 2 ? 1 : 0, e });
   }
-  for (const e of Z.turm || []) L.push({ key: 't|' + e[0] + '|' + e[1], art: 'turm', id: 'turm' + zuTAi(e[2]), name: zuTDef(e[2]).name, S: null, x: e[0], y: e[1], w: 1, h: 1, rot: 0, e });
+  for (const e of Z.turm || []) L.push({ key: 't|' + e[0] + '|' + e[1], art: 'turm', id: 'turm' + zuTAi(e[2]), name: zuTDef(e[2]).name, S: null, x: e[0], y: e[1], w: 1, h: 1, rot: zuDreh(e[2]), e });
   return L;
 }
 // gemerkt, solange nichts gebaut wurde (die Vorschau fragt in jedem Bild)
@@ -270,7 +270,7 @@ const zbkUeber = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 function zbkStueckPruef(Z, id, x, y, rot, ohne) {
   const S = zgSt(id);
   const beet = id === 'beet';
-  const [w, h] = beet ? [ZH.beete.breit, 1] : zgMass(S, rot);
+  const [w, h] = beet ? zhBeetMass(rot) : zgMass(S, rot);
   if (S && S.art === 'furn') {
     if (!Z.hs) return { ok: false, grund: 'haus', k: [[x, y, w, h, false]] };
     const [x0, y0, x1, y1] = zgHausInnen(Z.hs);
@@ -398,7 +398,7 @@ function zbkHausPruef(Z, hs, ohne) {
 }
 
 // === Rückgängig und Ausführen ==============================================================================================
-const ZBK_FELDER = ['land', 'bd', 'hs', 'bau', 'lage', 'plus', 'beet', 'mauer', 'turm', 'ms', 'samen', 'hausHp', 'mb', 'mbG', 'gm', 'jobs'];
+const ZBK_FELDER = ['land', 'bd', 'hs', 'bau', 'lage', 'plus', 'bl', 'beet', 'mauer', 'turm', 'ms', 'samen', 'hausHp', 'mb', 'mbG', 'gm', 'jobs'];
 function zbkStand(Z) {
   const S = {};
   for (const k of ZBK_FELDER) S[k] = Z[k] === undefined ? undefined : JSON.parse(JSON.stringify(Z[k]));
@@ -738,7 +738,9 @@ function zbkSetzVorschau(id, fx, fy, rot, T) {
     const V = zbkTorOrt(Z, fx, fy, rot, T, zbkBelegt(Z, ohne));
     return Object.assign(V, { teuer: V.preis > p.gold });
   }
-  if (!S || !S.dreh) rot = 0;
+  // Beete liegen quer oder längs, Türme und Stücke mit Vorderseite drehen sich in Vierteln (zuhause-drehen.js)
+  const seiten = zqSeiten(id);
+  rot = seiten > 1 ? (rot | 0) % seiten : 0;
   if (id === 'haus') {
     const P = T ? Z.hs.slice(2) : zbkPlan();
     const [w, h] = P;
@@ -751,9 +753,9 @@ function zbkSetzVorschau(id, fx, fy, rot, T) {
     const [x, y] = zbkAnsLand(Z, Math.floor(fx), Math.floor(fy), 1);
     const Q = zbkWehrPruef(Z, x, y, ohne);
     const preis = T || id === 'mauer' ? 0 : ZU.arten[+id[4]].stufen[0].preis;
-    return Object.assign(Q, { art: id === 'mauer' ? 'mauer' : 'turm', id, x, y, w: 1, h: 1, rot: 0, T, preis, teuer: preis > p.gold });
+    return Object.assign(Q, { art: id === 'mauer' ? 'mauer' : 'turm', id, x, y, w: 1, h: 1, rot, T, preis, teuer: preis > p.gold });
   }
-  const [w, h] = id === 'beet' ? [ZH.beete.breit, 1] : zgMass(S, rot);
+  const [w, h] = id === 'beet' ? zhBeetMass(rot) : zgMass(S, rot);
   let x;
   let y;
   if (S && S.art === 'furn') {
@@ -828,7 +830,7 @@ function zbkBaueStueck(V) {
   if (!V.ok) return zbkMeld(`${ZBK_GRUND[V.grund] || 'Hier geht das nicht'}.`);
   if (V.teuer) return zbkMeld(`Zu wenig Gold – das kostet ${zhGold(V.preis)} Gold.`);
   if (V.art === 'mtor') return zbkMach('Tor', () => zuTorBauen(V.mx, V.my, V.b) === true, true);
-  if (V.art === 'turm') return zbkMach('Turm', () => (zuTurmBauen(V.x, V.y, +V.id[4]) === true ? true : false), true);
+  if (V.art === 'turm') return zbkMach('Turm', () => (zuTurmBauen(V.x, V.y, +V.id[4], V.rot) === true ? true : false), true);
   let ok = false;
   if (V.art === 'haus') {
     ok = zbkMach('Mainbase', (Z) => {
@@ -850,6 +852,7 @@ function zbkBaueStueck(V) {
       if (zhGs(Z) < N.gs) return zbkMeld(`Das nächste Beet gibt es ab Gartenstufe ${N.gs}.`);
       Z.lage = Object.assign({}, Z.lage, { ['b' + i]: [V.x, V.y] });
       Z.plus = (Z.plus || 0) | (1 << i);
+      Z.bl = V.rot ? (Z.bl | 0) | (1 << i) : (Z.bl | 0) & ~(1 << i);
       if (!Array.isArray(Z.beet)) Z.beet = [];
       Z.beet[i] = null;
     });
@@ -911,6 +914,7 @@ function zbkVersetze(V) {
       Z.hs = [V.x, V.y].concat(Z.hs.slice(2));
     } else if (T.art === 'beet') {
       Z.lage = Object.assign({}, Z.lage, { [T.key]: [V.x, V.y] });
+      Z.bl = V.rot ? (Z.bl | 0) | (1 << T.i) : (Z.bl | 0) & ~(1 << T.i);
     } else if (T.art === 'mtor') {
       zbkTorVersetzen(Z, p, T, V);
       neu = 'm|' + V.mx + '|' + V.my;
@@ -918,7 +922,7 @@ function zbkVersetze(V) {
       Z.mauer = Z.mauer.map((e) => (e[0] === T.x && e[1] === T.y ? [V.x, V.y].concat(e.slice(2)) : e));
       neu = 'm|' + V.x + '|' + V.y;
     } else if (T.art === 'turm') {
-      Z.turm = Z.turm.map((e) => (e[0] === T.x && e[1] === T.y ? [V.x, V.y].concat(e.slice(2)) : e));
+      Z.turm = Z.turm.map((e) => (e[0] === T.x && e[1] === T.y ? [V.x, V.y, zuMitDreh(e[2], V.rot)].concat(e.slice(3)) : e));
       zaZug(Z, T.x, T.y, V.x, V.y);
       neu = 't|' + V.x + '|' + V.y;
     } else {
@@ -933,18 +937,20 @@ function zbkVersetze(V) {
   zbkWaehle(neu);
   return true;
 }
+// Drehen (seit 16.66 fast alles, zuhause-drehen.js): Was in der Hand ist, dreht sich am Zeiger, was schon steht, an seinem Platz –
+// passt es dort gedreht nicht, einen Schritt daneben
 function zbkDrehe() {
   // beim Setzen: das Stück in der Hand
   if (ZBK.wz === 'bauen') {
-    const S = zgSt(ZBK.stk);
-    if (ZBK.stk !== 'mtor' && (!S || !S.dreh)) return zbkMeld('Dieses Stück hat keine Vorderseite – drehen ändert nichts.');
+    if (!ZBK.stk) return zbkMeld('Wähle erst ein Stück.');
+    if (zqSeiten(ZBK.stk) < 2) return zbkMeld(zqNein({ art: ZBK.stk, id: ZBK.stk, S: zgSt(ZBK.stk), name: (zbkEintrag(ZBK.stk) || {}).name || 'Das' }));
     ZBK.rot = (ZBK.rot + 1) & 3;
     zbkZiehAktuell();
     zbkNeu();
     return true;
   }
   if (ZBK.g && ZBK.g.art === 'griff' && ZBK.g.zieht) {
-    if (ZBK.g.T.art !== 'mtor' && (!ZBK.g.T.S || !ZBK.g.T.S.dreh)) return false;
+    if (zqSeiten(ZBK.g.T.id) < 2) return zbkMeld(zqNein(Object.assign({}, ZBK.g.T, { key: '' })));
     ZBK.g.rot = (ZBK.g.rot + 1) & 3;
     zbkZiehAktuell();
     zbkNeu();
@@ -952,8 +958,16 @@ function zbkDrehe() {
   }
   const Z = zbkZ();
   const T = zbkTeil(Z, ZBK.sel);
-  if (!T) return zbkMeld('Erst ein Stück antippen.');
-  if (T.art === 'haus') return zbkMeld('Die Mainbase schaut immer nach vorn – die Tür kannst du nach links oder rechts setzen.');
+  if (!zqDrehbar(T)) return zbkMeld(zqNein(T));
+  // die Mainbase schaut immer nach vorn, bei ihr wandert die Tür
+  if (T.art === 'haus') {
+    for (const t of zqTuerWeiter()) {
+      if (!zbkHausAendern(7, t)) continue;
+      ZBK.meld = null;
+      return true;
+    }
+    return false;
+  }
   if (T.art === 'mtor') {
     const b = zuTorB(T.e) === 1 ? 2 : 1;
     const C = zbkBelegt(Z, new Set([T.key]));
@@ -965,13 +979,15 @@ function zbkDrehe() {
     }
     return zbkMeld('Zum Drehen ist hier zu wenig Platz.');
   }
-  if (!T.S || !T.S.dreh) return zbkMeld('Dieses Stück lässt sich nicht drehen.');
-  const rot = (T.rot + 1) & 3;
-  const [w, h] = zgMass(T.S, rot);
+  const rot = (T.rot + 1) % zqSeiten(T.id);
+  if (T.art === 'turm') return zbkVersetze({ ok: true, T, x: T.x, y: T.y, w: 1, h: 1, rot });
+  const [w, h] = T.art === 'beet' ? zhBeetMass(rot) : zgMass(T.S, rot);
   // um die Mitte drehen; passt es dort nicht, einen Schritt daneben
   const q = T.art === 'moebel' ? 0.5 : 1;
-  const x0 = Math.round((T.x + (T.w - w) / 2) / q) * q;
-  const y0 = Math.round((T.y + (T.h - h) / 2) / q) * q;
+  // (hin wird abgerundet, zurück auf: so steht es nach vier Vierteldrehungen wieder genau an seinem Platz)
+  const rund = rot & 1 ? Math.floor : Math.ceil;
+  const x0 = rund((T.x + (T.w - w) / 2) / q) * q;
+  const y0 = rund((T.y + (T.h - h) / 2) / q) * q;
   for (const [dx, dy] of [[0, 0], [-q, 0], [q, 0], [0, -q], [0, q], [T.x - x0, T.y - y0]]) {
     const V = Object.assign(zbkStueckPruef(Z, T.id, x0 + dx, y0 + dy, rot, new Set([T.key])), { T, x: x0 + dx, y: y0 + dy, w, h, rot });
     if (V.ok) return zbkVersetze(V);
@@ -1025,7 +1041,7 @@ function zbkAbrissWert(keys) {
 }
 // Spielstand ohne diese Stücke (nur Land und Bauten; Mauern und Türme macht zuAbreissen)
 function zbkOhne(Z, keys) {
-  const K = { land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, mbG: Z.mbG, gm: Z.gm };
+  const K = { land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, bl: Z.bl, mbG: Z.mbG, gm: Z.gm };
   const haus = keys.has('haus');
   if (haus) K.hs = null;
   K.bau = (Z.bau || []).filter((e) => {
@@ -1033,6 +1049,7 @@ function zbkOhne(Z, keys) {
     return S.fest || !(keys.has(zgKey(e)) || (haus && S.art === 'furn'));
   });
   for (const k of keys) if (/^b\d+$/.test(k)) K.plus &= ~(1 << +k.slice(1));
+  K.bl = (K.bl | 0) & K.plus;
   let M = null;
   for (const k of keys) {
     if (k.slice(0, 2) !== 'f|') continue;
@@ -1072,6 +1089,7 @@ function zbkAbreissen(keys) {
     Z.hs = K.hs;
     Z.bau = K.bau;
     Z.plus = K.plus;
+    Z.bl = K.bl;
     p.gold += Math.round((vor - zgWert(Z)) / 2);
     zaAbgerissen(p, Z);
   }, true);
@@ -1703,7 +1721,7 @@ const ZBK_HILFE = [
   { t: 'Stell deine Goldmine auf', x: () => `${zbkTipp()} neben die Mainbase. Sie sammelt von selbst Gold, auch wenn du nicht spielst.`, da: zbkHat('goldmine'), geh: () => { zbkGruppe('res'); ZBK.stk = 'goldmine'; } },
   { t: 'Zieh einen Weg zur Tür', x: () => 'Vor der Haustür ansetzen und ziehen – die Linie bleibt von selbst gerade. Loslassen baut.', da: (Z) => !!Z.bd, geh: () => { zbkGruppe('boden'); ZBK.stk = 'boden:a'; ZBK.form = 'linie'; ZBK.breit = 2; zbkZurTuer(); } },
   { t: 'Setz dein erstes Beet', x: () => `${zbkTipp()} auf eine freie Stelle. Dort pflanzt du später Karotten, Obst und Kräuter.`, da: (Z) => !!Z.plus, geh: () => { zbkGruppe('res'); ZBK.stk = 'beet'; } },
-  { t: 'Setz einen Wasserblock daneben', x: () => 'Zum Wachsen braucht alles Wasser. Ein Block bewässert bis zu fünf Beete ringsum.', da: zbkHat('wasserblock'), geh: () => { zbkGruppe('res'); ZBK.stk = 'wasserblock'; } },
+  { t: 'Setz einen Wasserblock daneben', x: () => 'Ohne Wasser wächst nichts. Ein Block hält bis zu fünf Beete ringsum immer feucht.', da: zbkHat('wasserblock'), geh: () => { zbkGruppe('res'); ZBK.stk = 'wasserblock'; } },
   { t: 'Stell dein Bett auf', x: () => 'Das Dach ist jetzt offen. Im Bett ruhst du dich aus; mit jeder Stufe der Mainbase passt mehr hinein.', da: (Z) => (Z.bau || []).some((e) => zgSt(e[0]) && zgSt(e[0]).art === 'furn'), geh: () => { zbkGruppe('moebel'); ZBK.stk = 'bett'; } },
   { t: 'Der Rest gehört dir', x: () => `Mauern, Türme, Bäume, mehr Land: alles ${zhhKlein() ? 'liegt im Laden' : 'steht unten in der Leiste'}. Nach „Fertig“ tippst du an, was du verbessern willst.`, da: () => false, geh: () => zbkGruppe('res') }
 ];

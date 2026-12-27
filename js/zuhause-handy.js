@@ -27,11 +27,15 @@ const ZHI = {
   stern: zhiSvg('<path class="o" fill="url(#miGold)" d="M24 4l6 13 14 1.8-10.3 9.7L36.4 43 24 35.8 11.6 43l2.7-14.5L4 18.8 18 17z"/><path class="hl" d="M22.5 12l-3 7.5-7 1"/>'),
   farben: zhiSvg('<path class="o" fill="#d8cbb0" d="M9 20h26v18c0 3.5-6 6-13 6S9 41.5 9 38z"/><ellipse class="o" cx="22" cy="20" rx="13" ry="5" fill="#d84a3a"/><path class="o" fill="#d84a3a" d="M9 21c0 3 2 3 2 8s4 5 4 0 1.5-4 4-3.5 3 7.5 6 7.5 1.5-9 5-8.5 5-1 5-3.5z"/>' +
     '<path class="o" fill="url(#miWood)" d="M31 13L41 3l4 4-10 10z"/><path class="o" fill="#4a9ad8" d="M25 21c0-5 2.5-8 6-8l4 4c0 3.5-3 6-10 4z"/>'),
+  tuer: zhiSvg('<path class="o" fill="#a9a596" d="M8 45V13C8 7 14 3 24 3s16 4 16 10v32z"/><path class="o" fill="url(#miWood)" d="M14 45V16c0-4 4-6.500 10-6.500s10 2.500 10 6.500v29z"/><path class="d" d="M20.500 11v34M27.500 11v34"/><circle class="o" cx="30.500" cy="29" r="2" fill="#ffd76a"/>'),
   platz: zhiSvg('<path class="o" fill="#6fb8ec" d="M24 3l8 9h-5v9h9v-5l9 8-9 8v-5h-9v9h5l-8 9-8-9h5v-9h-9v5l-9-8 9-8v5h9v-9h-5z"/><path class="hl" d="M24 6.5l3.5 4M10.5 21l-3.5 3"/>'),
   ernten: zhiSvg('<path class="o" fill="#e8842a" d="M13 22c-2-7 0-12 3-14 4 1 7 6 5 14zM28 22c-2-8 1-13 5-15 4 3 5 9 2 15z"/><path fill="none" stroke="#5aa83a" stroke-width="3" stroke-linecap="round" d="M16 8c-1-3-3-4-5-4M16 8c1-3 2-4 4-5M33 7c-1-2-2-3-4-4M33 7c1-3 3-4 5-4"/>' +
     '<path class="o" fill="url(#miWood)" d="M5 21h38l-5 21c-.5 2-1.5 3-3.5 3h-21c-2 0-3-1-3.5-3z"/><path class="d" d="M7 28h34M9 35h30M17 21l2 23M31 21l-2 23"/>'),
   giessen: zhiSvg('<path class="o" fill="none" stroke-width="7" d="M33 22c10-6 12 12 0 13"/><path fill="none" stroke="#8fc8ea" stroke-width="3.5" d="M33 22c10-6 12 12 0 13"/><path class="o" fill="url(#miBlue)" d="M14 18h20v20c0 3-2 5-5 5H19c-3 0-5-2-5-5z"/><path class="o" fill="url(#miBlue)" d="M14 34L5 19l3.5-2L14 24z"/>' +
     '<path class="o" fill="#d8f0ff" d="M1.5 18.5l8-5 1.8 3-8 5z"/><path class="hl" d="M18 22v14"/><path fill="none" stroke="#9fdcff" stroke-width="2.2" stroke-linecap="round" d="M4 9v3M9 6v3M1.5 14v1"/>'),
+  // gefasster Wasserblock (seit 16.66)
+  block: zhiSvg('<path class="o" fill="#a9a596" d="M4 19l20-10 20 10v15L24 45 4 34z"/><path class="d" d="M4 19l20 10.500L44 19M24 29.500V45M4 26.500L24 37l20-10.500M14 24.500v7M34 24.500v7M9 29.500V37M39 29.500V37"/><path class="o" fill="url(#miBlue)" d="M9.500 19L24 11.800 38.500 19 24 26.500z"/>' +
+    '<path class="hl" d="M16 18.500l8-4"/><path class="o" fill="#8fd6ff" d="M24 1.500c2.800 3.400 4.400 5.400 4.400 7.800a4.400 4.400 0 0 1-8.800 0c0-2.400 1.600-4.400 4.400-7.800z"/>'),
   samen: zhiSvg('<path class="o" fill="url(#miLeather)" d="M12 16h24c5 8 7 15 5 22-1 4-4 6-8 6H15c-4 0-7-2-8-6-2-7 0-14 5-22z"/><path class="o" fill="#e8c46a" d="M11 13h26v5H11z"/><path class="o" fill="#7cc23e" d="M24 38V27M24 30c-8 1-9-4-9-7 6 0 9 2 9 7zM24 28c0-6 4-8 9-8 0 5-3 8-9 8z"/>' +
     '<path class="d" d="M16 13c-2-4-1-7 1-9 3 2 5 2 7 0 2 2 4 2 7 0 2 2 3 5 1 9"/>'),
   info: zhiSvg('<path class="o" fill="url(#miParch)" d="M11 6h26v36H11z"/><rect class="o" x="7" y="3" width="34" height="7" rx="3.5" fill="url(#miParchD)"/><rect class="o" x="7" y="38" width="34" height="7" rx="3.5" fill="url(#miParchD)"/><path class="d" stroke-width="2" d="M16 17h16M16 23h16M16 29h10"/>'),
@@ -138,6 +142,16 @@ body.zhh #zhHud button{min-height:36px;padding:5px 14px}
 #zaKarte .zhh-taste.gold{background:linear-gradient(180deg,#ffdc7a,#d8982a 52%,#a06a14);box-shadow:inset 0 0 0 1.5px #fff0bc,inset 0 9px 12px -6px rgba(255,255,230,.7),0 3px 8px rgba(0,0,0,.5)}
 #zaKarte .zhh-taste.blau{background:linear-gradient(180deg,#8ccaf0,#4488bc 52%,#2a6090);box-shadow:inset 0 0 0 1.5px #d4efff,inset 0 9px 12px -6px rgba(255,255,255,.6),0 3px 8px rgba(0,0,0,.5)}
 #zaKarte .zhh-taste.an{box-shadow:inset 0 0 0 2.5px #fff,0 3px 8px rgba(0,0,0,.5)}
+#zaKarte .zhh-kopf{display:flex;align-items:center;justify-content:center;gap:2px;width:max-content;pointer-events:none}#zaKarte .zhh-kopf>i{width:50px}
+#zaKarte .zhh-werk{pointer-events:auto;flex:none;width:50px;height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border-radius:12px;border:1.5px solid #1a1008;color:#fff3cf;font-weight:700;
+ background:linear-gradient(180deg,#7a6038,#4a361c 52%,#33240f);box-shadow:inset 0 0 0 1px #d8ae5a,0 2px 6px rgba(0,0,0,.45);transition:transform .1s}
+#zaKarte .zhh-werk:active{transform:scale(.94)}#zaKarte .zhh-werk svg.zhi{width:22px;height:22px}#zaKarte .zhh-werk span{font-size:9.5px;line-height:1;letter-spacing:-.1px;text-shadow:0 1px 2px #000}
+#zaKarte.handy>.za-satz{order:-1;margin:0;width:max-content;max-width:min(290px,72vw);padding:4px 12px;border-radius:12px;background:rgba(18,12,6,.86);text-align:center;text-wrap:balance;pointer-events:none}
+#zaKarte.handy>.za-bar.wasser{margin-top:-2px}#zaKarte .za-bar>span{white-space:nowrap}
+#zaKarte .zhh-pille{display:flex;align-items:center;gap:4px;height:32px;padding:0 10px 0 7px;border-radius:16px;border:1.5px solid #1a1008;color:#fff3cf;font-weight:700;font-size:11.5px;white-space:nowrap;text-shadow:0 1px 2px #000;
+ background:linear-gradient(180deg,#7a6038,#4a361c 52%,#33240f);box-shadow:inset 0 0 0 1px #d8ae5a,0 2px 6px rgba(0,0,0,.45);transition:transform .1s}
+#zaKarte .zhh-pille:active{transform:scale(.95)}#zaKarte .zhh-pille svg.zhi{width:21px;height:21px}
+#zaKarte .zhh-pille.an{background:linear-gradient(180deg,#a8d85a,#5c9a2c 52%,#3c7018);box-shadow:inset 0 0 0 1.5px #eaffc0,0 2px 6px rgba(0,0,0,.45)}
 #zaKarte .zhh-taste.zu{filter:grayscale(.8);opacity:.85}
 #zaKarte .zhh-taste.saat{width:58px;background:linear-gradient(180deg,#fff6d8,#dcc48c);color:#2a1c08;box-shadow:inset 0 0 0 1.5px #a87a3c,0 3px 8px rgba(0,0,0,.5)}#zaKarte .zhh-taste.saat span{text-shadow:none;font-size:10.5px;max-width:54px;overflow:hidden;text-overflow:ellipsis}
 #zaKarte .zhh-taste.saat em{left:auto;right:-1px;transform:none;border-radius:0 11px 0 8px;color:#fff3cf}
@@ -383,6 +397,13 @@ if (typeof zhTick === 'function') {
 const zhhTaste = (a, icon, text, o = {}) => `<button type="button" class="zhh-taste ${o.em ? 'preis ' : ''}${o.cls || ''}" data-za="${a}"${o.mehr || ''}${o.name ? ` aria-label="${zhEsc(o.name)}"` : ''}>${o.em ? `<em>${o.em}</em>` : ''}${o.bild || ZHI[icon]}<span>${zhEsc(text)}</span></button>`;
 const zhhTitel = (name, unter, cls = '') => `<div class="zhh-titel"><b>${zhEsc(name)}</b>${unter ? `<small class="${cls}">${unter}</small>` : ''}</div>`;
 const zhhReihe = (h) => `<div class="zhh-tasten">${h}</div>`;
+// Drehen und Umstellen stehen klein links und rechts neben dem Namen (seit 16.66). So bleiben unten die Tasten, die man oft braucht,
+// und nichts versteckt sich rechts außerhalb des Bildes. Hat ein Stück sonst keine Tasten, sind die beiden unten und groß
+const zhhKlein2 = (a, icon, text) => `<button type="button" class="zhh-werk" data-za="${a}">${ZHI[icon]}<span>${zhEsc(text)}</span></button>`;
+const zhhKopf = (T, titel) => `<div class="zhh-kopf">${zqTaste(T, zhhKlein2) || '<i></i>'}${titel}${zhhKlein2('platz', 'platz', 'Umstellen')}</div>`;
+const zhhNurWerk = (T) => zhhReihe(zqTaste(T, zhhTaste) + zhhTaste('platz', 'platz', 'Umstellen'));
+// Schalter in einer eigenen Zeile („in alle freien Beete“)
+const zhhPille = (a, icon, text, o = {}) => `<button type="button" class="zhh-pille ${o.cls || ''}" data-za="${a}"${o.name ? ` aria-label="${zhEsc(o.name)}"` : ''}>${ZHI[icon]}<span>${zhEsc(text)}</span></button>`;
 function zhhBlatt(zurueck, name, unter, inhalt, Z) {
   const n = Z ? zaFrei(Z) : 0;
   return `<div class="zhh-blatt"><div class="zhh-bk"><button type="button" data-za="${zurueck}" aria-label="Zurück">${zaSvg('<path d="M15 5l-7 7 7 7" stroke-width="3"/>')}</button><b>${zhEsc(name)}</b><small>${zhEsc(unter)}</small>` +
@@ -399,7 +420,7 @@ function zhhStufenHtml(p, Z, T, I) {
   if (zaK.seite === 'werte') {
     const zu = zaZuSatz(p, N);
     return zhhBlatt('werte', I.name, N && !I.job ? `Stufe ${I.st} → ${N.st}` : `Stufe ${I.st} von ${I.max}`,
-      `<div class="zhh-werte">${I.zeilen.map(([t, a, b]) => `<div><i>${t}</i>${a}${N && b ? `<b>→ ${b}</b>` : ''}</div>`).join('')}${zustand < 100 ? `<div><i>Zustand</i>${zustand} %</div>` : ''}</div>` +
+      `<div class="zhh-werte">${I.zeilen.map(([t, a, b]) => `<div><i>${t}</i>${a}${N && b && String(b) !== String(a) ? `<b>→ ${b}</b>` : ''}</div>`).join('')}${zustand < 100 ? `<div><i>Zustand</i>${zustand} %</div>` : ''}</div>` +
       (N && I.neu.length ? `<div class="za-neu">Neu mit Stufe ${N.st}: ${zhEsc(I.neu.join(', '))}</div>` : '') +
       (N && !I.job && !N.zu ? zaJaKnopf(p, N, N.alle ? `Alle auf Stufe ${N.st}` : 'Verbessern') : '') + (zu ? zaSatz(zu) : '') + (N ? '' : zaSatz('Höchste Stufe erreicht.', 'gut')), Z);
   }
@@ -410,9 +431,8 @@ function zhhStufenHtml(p, Z, T, I) {
   else t += zhhTaste('werte', 'info', 'Werte');
   if (T.art === 'turm') t += zhhTaste('fk', 'stern', 'Skills');
   if (T.art === 'haus') t += zhhTaste('farbe', 'farben', 'Farben');
-  t += zhhTaste('platz', 'platz', 'Umstellen');
-  const unter = zustand < 100 ? [`Stufe ${I.st} · beschädigt, ${zustand} %`, 'rot'] : I.mine ? [`Stufe ${I.st} · ${zhGold(I.mine.std)} Gold je Stunde`, ''] : [`Stufe ${I.st} von ${I.max}`, ''];
-  return zhhTitel(I.name, ...unter) +
+  const unter = zustand < 100 ? [`beschädigt · ${zustand} %`, 'rot'] : I.mine ? [`Stufe ${I.st} · ${zhGold(I.mine.std)} Gold je Stunde`, ''] : [`Stufe ${I.st} von ${I.max}`, ''];
+  return zhhKopf(T, zhhTitel(I.name, ...unter)) +
     (I.job ? `<div class="za-bar"><i data-za-live="jk"></i><span>${ZA_SVG.hammer}<span data-za-live="jt"></span></span></div>` : I.mine ? '<div class="za-bar gold"><i data-za-live="mk"></i><span data-za-live="mt"></span></div>' : '') + zhhReihe(t);
 }
 function zhhBeetHtml(p, Z, T) {
@@ -428,35 +448,36 @@ function zhhBeetHtml(p, Z, T) {
     if (!q) { frei++; continue; }
     const S = zhBeetStand(q);
     if (S.reif) reif++;
-    else if (!q.gz && S.wRest < Math.min(S.rest, ZH.wasser.dauer - 20000)) durst++;
+    else if (zhDurst(q, S)) durst++;
   }
+  const block = nass || (b && b.gz) ? null : zaBlockEintrag();
+  const blockTaste = block ? zhhTaste('wblock', 'block', 'Wasserblock', { cls: 'blau', em: block.preis ? ZA_MUENZE + zhGold(block.preis) : 'gratis', name: `Wasserblock daneben stellen, ${block.preis ? zhGold(block.preis) + ' Gold' : 'gratis'}` }) : '';
   let t = '';
   if (!b) {
     const gs = zhGs(Z);
     const L = ZH.saat.filter((c) => zsOffen(c, gs) && zsZahl(Z, c.id) > 0);
     const alle = zaK.alle && frei > 1;
     if (reif) t += zhhTaste('alleernten', 'ernten', 'Alles ernten', { cls: 'gold', em: String(reif) });
-    // vorne, sonst steckt es hinter den vielen Samen
-    t += zhhTaste('platz', 'platz', 'Umstellen');
-    if (L.length && frei > 1) t += zhhTaste('alle', 'samen', alle ? 'in alle ✓' : 'in alle', { cls: alle ? 'an' : '', em: `${frei} frei` });
-    t += L.map((c) => zhhTaste('saat', '', c.name, { cls: 'saat', em: '×' + zsZahl(Z, c.id), bild: `<img alt="" src="${zsIcon(c.id)}">`, mehr: ` data-c="${c.id}"`, name: `${c.name} einpflanzen, reif in ${zhDauerText(zhWachsZeit(c, Z) * 60000)}` })).join('');
+    // ohne Wasser steht der Wasserblock vorn, dahinter die Samen
+    t += blockTaste + L.map((c) => zhhTaste('saat', '', c.name, { cls: 'saat', em: '×' + zsZahl(Z, c.id), bild: `<img alt="" src="${zsIcon(c.id)}">`, mehr: ` data-c="${c.id}"`, name: `${c.name} einpflanzen, reif in ${zhDauerText(zhWachsZeit(c, Z) * 60000)}` })).join('');
     if (!L.length) t += zhhTaste('saatgut', 'samen', 'Samen', { cls: 'gruen' });
-    return zhhTitel(`Beet ${T.i + 1}`, !L.length ? 'keine Samen mehr' : nass ? 'Was soll hier wachsen?' : 'kein Wasser – stell einen Wasserblock daneben', !L.length || !nass ? 'rot' : '') + zhhReihe(t);
+    return zhhKopf(T, zhhTitel(`Beet ${T.i + 1}`, !L.length ? 'keine Samen mehr' : nass ? 'Was soll hier wachsen?' : 'kein Wasser – ohne wächst hier nichts', !L.length || !nass ? 'rot' : '')) +
+      (L.length && frei > 1 ? zhhPille('alle', 'samen', alle ? `in alle ${frei} ✓` : `in alle ${frei} Beete`, { cls: alle ? 'an' : '', name: `in alle ${frei} freien Beete auf einmal` }) : '') + zhhReihe(t);
   }
   const S = zhBeetStand(b);
   if (S.reif) t += zhhTaste('ernten', 'ernten', 'Ernten', { cls: 'gold' });
-  else if (!b.gz && S.wRest < Math.min(S.rest, ZH.wasser.dauer - 20000)) t += zhhTaste('giessen', 'giessen', 'Gießen', { cls: 'blau' });
+  else if (zhDurst(b, S)) t += zhhTaste('giessen', 'giessen', 'Gießen', { cls: 'blau' });
   if (reif > (S.reif ? 1 : 0)) t += zhhTaste('alleernten', 'ernten', 'Alles ernten', { cls: 'gold', em: String(reif) });
   if (durst > 1) t += zhhTaste('allegiessen', 'giessen', 'Alle gießen', { cls: 'blau', em: String(durst) });
-  t += zhhTaste('platz', 'platz', 'Umstellen');
-  return zhhTitel(S.c.name, S.reif ? 'reif' : b.gz ? 'wird bewässert' : S.trocken ? 'trocken – gieß mich' : 'gegossen', S.reif ? 'gruen' : S.trocken && !b.gz ? 'rot' : 'blau') +
-    '<div class="za-bar gruen"><i data-za-live="bk"></i><span data-za-live="bt"></span></div>' + zhhReihe(t);
+  if (!S.reif) t += blockTaste;
+  const titel = zhhTitel(S.c.name, S.reif ? 'reif' : S.trocken ? 'kein Wasser – wächst nicht' : b.gz ? 'immer feucht' : 'feucht', S.reif ? 'gruen' : S.trocken ? 'rot' : 'blau');
+  return t ? zhhKopf(T, titel) + zaBeetBalken(S) + zhhReihe(t) : titel + zaBeetBalken(S) + zhhNurWerk(T);
 }
 function zhhKarteHtml(p, Z, T, I) {
   if (I) return zhhStufenHtml(p, Z, T, I);
   if (T.art === 'beet') return zhhBeetHtml(p, Z, T);
   const n = T.id === 'wasserblock' ? zaBlockBeete(Z, T.x, T.y).length : 0;
-  return zhhTitel(T.name, T.id === 'wasserblock' ? `bewässert ${n} von ${ZA.wasser.beete} Beeten` : T.S && T.S.art === 'tro' ? 'Trophäe' : T.S && T.S.g ? `Schmuck · ${T.S.g} Gemütlichkeit` : 'Schmuck', n ? 'blau' : '') + zhhReihe(zhhTaste('platz', 'platz', 'Umstellen'));
+  return zhhTitel(T.name, T.id === 'wasserblock' ? `bewässert ${n} von ${ZA.wasser.beete} Beeten` : T.S && T.S.art === 'tro' ? 'Trophäe' : T.S && T.S.g ? `Schmuck · ${T.S.g} Gemütlichkeit` : 'Schmuck', n ? 'blau' : '') + zhhNurWerk(T);
 }
 // Platz: unten in der Mitte zwischen Steuerknüppel und Knöpfen, hochkant darüber
 function zhhKartePlatz(el) {
@@ -476,10 +497,15 @@ function zhhKartePlatz(el) {
   let unten = Math.max(6, sb);
   const blatt = !!el.querySelector('.zhh-blatt');
   if (W > H) {
-    li = Math.max(8, ...chat.map((r) => r.right + 8), st ? st.right + 8 : 0);
+    const chatRand = Math.max(8, ...chat.map((r) => r.right + 8));
+    li = Math.max(chatRand, st ? st.right + 8 : 0);
     re = Math.min(W - 8, ...K.filter((r) => r.left > W * 0.4).map((r) => r.left - 10));
     // ein aufgeklapptes Blatt darf über den Knüppel ragen
     if (blatt && re - li < 400) li = Math.max(8, re - 400);
+    // ebenso viele Tasten: lieber über den Knüppel als rechts außerhalb versteckt (seit 16.66)
+    const R = el.querySelector('.zhh-tasten');
+    const soll = R ? [...R.children].reduce((s, e) => s + e.offsetWidth + 7, 1) : 0;
+    if (soll > re - li) li = Math.max(chatRand, re - soll);
   } else unten = Math.max(12, H - Math.min(H, ...K.filter((r) => r.top > H * 0.4).map((r) => r.top), st ? st.top : H, ...chat.map((r) => r.top)) + 8);
   Object.assign(el.style, { left: Math.round((li + re) / 2) + 'px', width: Math.round(re - li) + 'px', bottom: Math.round(unten) + 'px', maxHeight: '', overflowY: '' });
 }

@@ -8,7 +8,7 @@
 // - Spielstand (p.zuhause, v: 2): land; bd (gestalteter Boden, siehe zgBdLesen); hs = [ox, oy, w, h, Baustoff, Dach,
 //   Dachfarbe, Tür, Wandfarbe] oder null (Baustoff und Farben: zuhause-baustoff.js); bau = [[Stück, ox, oy, Drehung] …] (linke obere Kachel ab der Mitte, im Haus auf halbe Kacheln genau);
 //   lage = { b0: [ox, oy] … } und plus (Bitmaske) für die gesetzten Beete; Mauern und Türme wie bisher (zuhause-ueberfall.js).
-// - Kosten: Von vielem ist eine Grundmenge umsonst (frei), alles Weitere kostet Gold. Abreißen gibt die Hälfte zurück.
+// - Kosten: Von vielem ist eine Grundmenge umsonst (frei), alles Weitere kostet Gold. Abreißen gibt die Hälfte zurück (Türme und Goldmine seit 16.66 ein Viertel).
 // - Seit 16.59 (Teil 13, zuhause-ausbau.js): Das Haus ist die Mainbase mit Stufen (mb, seit 16.64 zwanzig), Größe je Stufe; dazu Goldmine
 //   (gm), Wasserblöcke und Bauzeiten (jobs). Aussehen: zuhause-werk.js.
 // - Umzug (zgUmzug): Zuhause bis 16.56 fangen auf dem leeren Land neu an. Bezahltes kommt voll als Gold zurück, Trophäen,
@@ -47,81 +47,81 @@ function zgStueck(kat, id, name, o) {
   const M = (id, name, kind, grp, g, preis, o) => zgStueck('moebel', id, name, Object.assign({ art: 'furn', kind, grp, g, preis, dreh: true, max: 8 }, o));
   M('kamin', 'Kamin', 'kamin', 'kamin', 1, 900, { w: 1.5, h: 0.5, frei: 1, wand: true, dreh: false, max: 2 });
   M('bett', 'Schlichtes Bett', 'bett', 'bett', 1, 600, { w: 1, h: 2, frei: 1 });
-  M('bett_flicken', 'Bett mit Flickendecke', 'zhbett_flicken', 'bett', 2, 2500, { w: 1, h: 2 });
-  M('bett_himmel', 'Himmelbett', 'zhbett_himmel', 'bett', 5, 60000, { w: 1, h: 2, ws: 3 });
+  M('bett_flicken', 'Bett mit Flickendecke', 'zhbett_flicken', 'bett', 2, 3000, { w: 1, h: 2 });
+  M('bett_himmel', 'Himmelbett', 'zhbett_himmel', 'bett', 5, 80000, { w: 1, h: 2, ws: 3 });
   M('tisch', 'Schlichter Tisch', 'tisch', 'tisch', 1, 500, { w: 2, h: 1, frei: 1 });
-  M('tisch_gedeckt', 'Gedeckter Tisch', 'zhtisch_gedeckt', 'tisch', 2, 1800, { w: 2, h: 1 });
-  M('tisch_fest', 'Festtafel', 'zhtisch_fest', 'tisch', 4, 40000, { w: 2, h: 1, ws: 3 });
+  M('tisch_gedeckt', 'Gedeckter Tisch', 'zhtisch_gedeckt', 'tisch', 2, 2200, { w: 2, h: 1 });
+  M('tisch_fest', 'Festtafel', 'zhtisch_fest', 'tisch', 4, 50000, { w: 2, h: 1, ws: 3 });
   M('teppich', 'Roter Teppich', 'teppich', 'teppich', 1, 400, { w: 2, h: 1.5, frei: 1, flach: true });
-  M('teppich_blau', 'Blauer Rundteppich', 'zhteppich_blau', 'teppich', 2, 1200, { w: 2, h: 1.5, flach: true });
-  M('teppich_fell', 'Fellteppich', 'zhteppich_fell', 'teppich', 3, 8000, { w: 2, h: 1.5, ws: 2, flach: true });
-  M('teppich_pracht', 'Prachtteppich', 'zhteppich_pracht', 'teppich', 5, 150000, { w: 2.5, h: 1.5, ws: 4, flach: true });
+  M('teppich_blau', 'Blauer Rundteppich', 'zhteppich_blau', 'teppich', 2, 1500, { w: 2, h: 1.5, flach: true });
+  M('teppich_fell', 'Fellteppich', 'zhteppich_fell', 'teppich', 3, 10000, { w: 2, h: 1.5, ws: 2, flach: true });
+  M('teppich_pracht', 'Prachtteppich', 'zhteppich_pracht', 'teppich', 5, 200000, { w: 2.5, h: 1.5, ws: 4, flach: true });
   M('regal', 'Bücherregal', 'regal', 'regal', 1, 500, { w: 1.5, h: 0.5, frei: 1, wand: true, dreh: false });
-  M('regal_alchemie', 'Alchemieregal', 'zhregal_alchemie', 'regal', 3, 3000, { w: 1.5, h: 0.5, wand: true, dreh: false });
-  M('regal_schatz', 'Schatzregal', 'zhregal_schatz', 'regal', 4, 200000, { w: 1.5, h: 0.5, ws: 4, wand: true, dreh: false });
+  M('regal_alchemie', 'Alchemieregal', 'zhregal_alchemie', 'regal', 3, 4000, { w: 1.5, h: 0.5, wand: true, dreh: false });
+  M('regal_schatz', 'Schatzregal', 'zhregal_schatz', 'regal', 4, 250000, { w: 1.5, h: 0.5, ws: 4, wand: true, dreh: false });
   M('bord', 'Kräuterbord', 'kraeuter', 'wand', 1, 400, { w: 1, h: 0.5, frei: 1, wand: true, dreh: false });
-  M('bild', 'Gemälde', 'zhwand_bild', 'wand', 2, 1500, { w: 1, h: 0.5, wand: true, dreh: false });
-  M('wandteppich', 'Wandteppich', 'zhwand_teppich', 'wand', 2, 2800, { w: 1, h: 0.5, wand: true, dreh: false });
-  M('wappen', 'Wappen', 'zhwand_wappen', 'wand', 3, 10000, { w: 1, h: 0.5, ws: 2, wand: true, dreh: false });
+  M('bild', 'Gemälde', 'zhwand_bild', 'wand', 2, 2000, { w: 1, h: 0.5, wand: true, dreh: false });
+  M('wandteppich', 'Wandteppich', 'zhwand_teppich', 'wand', 2, 3500, { w: 1, h: 0.5, wand: true, dreh: false });
+  M('wappen', 'Wappen', 'zhwand_wappen', 'wand', 3, 13000, { w: 1, h: 0.5, ws: 2, wand: true, dreh: false });
   M('topf', 'Zimmerpflanze', 'zhecke_pflanze', 'pflanze', 2, 600, { w: 0.5, h: 0.5 });
-  M('zitrone', 'Zitronenbäumchen', 'zhecke_zitrone', 'pflanze', 3, 7000, { w: 0.5, h: 0.5, ws: 2 });
+  M('zitrone', 'Zitronenbäumchen', 'zhecke_zitrone', 'pflanze', 3, 9000, { w: 0.5, h: 0.5, ws: 2 });
   M('truhe_klein', 'Kiste', 'kiste', 'truhe', 1, 200, { w: 0.5, h: 0.5, frei: 1 });
-  M('truhe', 'Truhe', 'zhtruhe', 'truhe', 2, 1600, { w: 0.5, h: 0.5 });
-  M('leuchter', 'Kerzenleuchter', 'zhleuchter', 'licht', 3, 9000, { w: 0.5, h: 0.5, ws: 2 });
+  M('truhe', 'Truhe', 'zhtruhe', 'truhe', 2, 2000, { w: 0.5, h: 0.5 });
+  M('leuchter', 'Kerzenleuchter', 'zhleuchter', 'licht', 3, 12000, { w: 0.5, h: 0.5, ws: 2 });
   M('hausfass', 'Fass', 'fass', 'vorrat', 1, 200, { w: 0.5, h: 0.5, frei: 1 });
   M('krug', 'Krüge', 'krug', 'geschirr', 1, 200, { w: 0.5, h: 0.5, frei: 1 });
   M('vase', 'Blumenvase', 'zhvase', 'geschirr', 2, 500, { w: 0.5, h: 0.5 });
-  M('sessel', 'Lesesessel', 'zhsessel', 'sessel', 3, 35000, { w: 1, h: 1, ws: 3 });
+  M('sessel', 'Lesesessel', 'zhsessel', 'sessel', 3, 45000, { w: 1, h: 1, ws: 3 });
 
   // seit 16.59 (Teil 13): sammelt von selbst Gold, zwanzig Stufen (zuhause-ausbau.js)
-  zgStueck('res', 'goldmine', 'Goldmine', { typ: 'zhmine', w: 3, h: 3, max: 1, frei: 1 });
+  zgStueck('res', 'goldmine', 'Goldmine', { typ: 'zhmine', w: 3, h: 3, max: 1, frei: 1, dreh: true });
 
   const G = (id, name, o) => zgStueck('res', id, name, o);
   const N = (id, name, o) => zgStueck('natur', id, name, o);
   // seit 16.59: tränkt bis zu fünf Beete daneben (zaTraenkt)
-  G('wasserblock', 'Wasserblock', { typ: 'zhwasserblock', frei: 1, preis: 250, max: 8 });
-  G('herd', 'Kochstelle', { art: 'herd', w: 2, h: 2, frei: 1, preis: 4000, max: 2 });
+  G('wasserblock', 'Wasserblock', { typ: 'zhwasserblock', frei: 1, preis: 400, max: 8 });
+  G('herd', 'Kochstelle', { art: 'herd', w: 2, h: 2, frei: 1, preis: 5000, max: 2, dreh: true });
   N('baum', 'Laubbaum', { art: 'baum', obj: 'TREE', frei: 6, preis: 150, max: 80 });
   N('tanne', 'Tanne', { art: 'baum', obj: 'PINE', frei: 4, preis: 150, max: 80 });
   N('kirsche', 'Kirschbaum', { art: 'baum', obj: 'BLOSSOM', frei: 2, preis: 300, max: 60 });
   N('busch', 'Busch', { art: 'busch', deco: 'SHRUB', frei: 6, preis: 60, max: 80 });
   N('fels', 'Felsen', { art: 'baum', obj: 'ROCK', frei: 2, preis: 80, max: 40 });
-  G('tonne', 'Regentonne', { typ: 'zhdeko', roof: 'tonne', grp: 'tonne', g: 1, preis: 800 });
-  G('scheuche', 'Vogelscheuche', { typ: 'zhdeko', roof: 'scheuche', grp: 'scheuche', g: 2, preis: 4000, gs: 2, dreh: true });
-  G('bienen', 'Bienenstock', { typ: 'zhdeko', roof: 'bienen', grp: 'bienen', g: 3, preis: 12000, gs: 4, dreh: true });
+  G('tonne', 'Regentonne', { typ: 'zhdeko', roof: 'tonne', grp: 'tonne', g: 1, preis: 800, dreh: true });
+  G('scheuche', 'Vogelscheuche', { typ: 'zhdeko', roof: 'scheuche', grp: 'scheuche', g: 2, preis: 5000, gs: 2, dreh: true });
+  G('bienen', 'Bienenstock', { typ: 'zhdeko', roof: 'bienen', grp: 'bienen', g: 3, preis: 15000, gs: 4, dreh: true });
   G('krautkasten', 'Kräuterkasten', { typ: 'herbs', grp: 'krautkasten', g: 1, preis: 350, dreh: true });
   G('heu', 'Heuballen', { typ: 'hay', preis: 120, dreh: true });
 
   const D = (id, name, o) => zgStueck('deko', id, name, o);
   D('laterne', 'Laterne', { typ: 'lantern', frei: 3, preis: 300, grp: 'laterne', g: 1, licht: true });
-  D('gartenlaterne', 'Gartenlaterne', { typ: 'zhdeko', roof: 'laterne', grp: 'gartenlaterne', g: 2, preis: 1500, dreh: true });
-  D('schale', 'Feuerschale', { typ: 'brazier', grp: 'schale', g: 2, preis: 2200, licht: true });
+  D('gartenlaterne', 'Gartenlaterne', { typ: 'zhdeko', roof: 'laterne', grp: 'gartenlaterne', g: 2, preis: 2000, dreh: true });
+  D('schale', 'Feuerschale', { typ: 'brazier', grp: 'schale', g: 2, preis: 2800, licht: true });
   D('bank', 'Holzbank', { typ: 'bench', roof: 'holz', w: 2, frei: 1, preis: 600, grp: 'bank', g: 1, dreh: true });
-  D('gartenbank', 'Gartenbank', { typ: 'zhdeko', roof: 'bank', grp: 'gartenbank', g: 2, preis: 2500, dreh: true });
-  D('brunnen', 'Brunnen', { typ: 'well', w: 2, frei: 1, preis: 1500, grp: 'brunnen', g: 1 });
-  D('zierbrunnen', 'Zierbrunnen', { typ: 'zhdeko', roof: 'brunnen', w: 2, h: 2, grp: 'zierbrunnen', g: 5, preis: 250000, ws: 4, max: 4 });
+  D('gartenbank', 'Gartenbank', { typ: 'zhdeko', roof: 'bank', grp: 'gartenbank', g: 2, preis: 3200, dreh: true });
+  D('brunnen', 'Brunnen', { typ: 'well', w: 2, frei: 1, preis: 2000, grp: 'brunnen', g: 1, dreh: true });
+  D('zierbrunnen', 'Zierbrunnen', { typ: 'zhdeko', roof: 'brunnen', w: 2, h: 2, grp: 'zierbrunnen', g: 5, preis: 300000, ws: 4, max: 4 });
   D('kasten', 'Blumenkasten', { typ: 'planter', roof: 'blumen', frei: 2, preis: 200, grp: 'kuebel', g: 1, dreh: true });
-  D('farn', 'Farn im Baumstumpf', { typ: 'planter', roof: 'farn', preis: 400, grp: 'kuebel', g: 1 });
+  D('farn', 'Farn im Baumstumpf', { typ: 'planter', roof: 'farn', preis: 400, grp: 'kuebel', g: 1, dreh: true });
   D('taennchen', 'Tännchen im Bottich', { typ: 'planter', roof: 'tanne', preis: 900, grp: 'kuebel', g: 2 });
-  D('pilze', 'Leuchtpilze', { typ: 'planter', roof: 'pilz', preis: 6000, grp: 'kuebel', g: 2, ws: 2 });
-  D('palme', 'Palme im Topf', { typ: 'planter', roof: 'palme', preis: 30000, grp: 'kuebel', g: 3, ws: 3 });
-  D('rosen', 'Rosenbogen', { typ: 'zhdeko', roof: 'rosen', grp: 'rosen', g: 3, preis: 9000, ws: 2, dreh: true });
-  D('vogel', 'Vogeltränke', { typ: 'zhdeko', roof: 'vogel', grp: 'vogel', g: 2, preis: 2000 });
-  D('uhr', 'Sonnenuhr', { typ: 'zhdeko', roof: 'uhr', grp: 'uhr', g: 3, preis: 12000, ws: 2 });
+  D('pilze', 'Leuchtpilze', { typ: 'planter', roof: 'pilz', preis: 8000, grp: 'kuebel', g: 2, ws: 2, dreh: true });
+  D('palme', 'Palme im Topf', { typ: 'planter', roof: 'palme', preis: 40000, grp: 'kuebel', g: 3, ws: 3, dreh: true });
+  D('rosen', 'Rosenbogen', { typ: 'zhdeko', roof: 'rosen', grp: 'rosen', g: 3, preis: 12000, ws: 2, dreh: true });
+  D('vogel', 'Vogeltränke', { typ: 'zhdeko', roof: 'vogel', grp: 'vogel', g: 2, preis: 2500, dreh: true });
+  D('uhr', 'Sonnenuhr', { typ: 'zhdeko', roof: 'uhr', grp: 'uhr', g: 3, preis: 15000, ws: 2, dreh: true });
   D('holz', 'Holzstoß', { typ: 'woodpile', frei: 1, preis: 250, dreh: true });
   D('waesche', 'Wäscheleine', { typ: 'waesche', roof: '#9a2f2a', w: 2, frei: 1, preis: 400, grp: 'waesche', g: 1, dreh: true });
-  D('fass', 'Fass', { typ: 'barrel', frei: 1, preis: 120 });
+  D('fass', 'Fass', { typ: 'barrel', frei: 1, preis: 120, dreh: true });
   D('kiste', 'Kiste', { typ: 'crate', frei: 1, preis: 120, dreh: true });
   D('saecke', 'Säcke', { typ: 'sacks', preis: 150, dreh: true });
   D('toepfe', 'Tontöpfe', { typ: 'pots', preis: 180, dreh: true });
   D('karren', 'Handkarren', { typ: 'karren', w: 2, preis: 900, grp: 'karren', g: 1, dreh: true });
-  D('stand', 'Marktstand', { typ: 'stall', roof: '#b8452e', w: 2, preis: 3500, grp: 'stand', g: 2, dreh: true, max: 6 });
+  D('stand', 'Marktstand', { typ: 'stall', roof: '#b8452e', w: 2, preis: 4500, grp: 'stand', g: 2, dreh: true, max: 6 });
   D('ziel', 'Zielscheibe', { typ: 'targets', preis: 700, dreh: true });
-  D('amboss', 'Amboss', { typ: 'anvil', preis: 1200, dreh: true });
-  D('statue', 'Große Statue', { typ: 'statue', w: 2, h: 2, preis: 90000, ws: 3, grp: 'statue', g: 4, max: 4 });
-  D('springbrunnen', 'Großer Springbrunnen', { typ: 'zierbrunnen', w: 3, h: 3, preis: 400000, ws: 5, grp: 'springbrunnen', g: 6, max: 2 });
+  D('amboss', 'Amboss', { typ: 'anvil', preis: 1500, dreh: true });
+  D('statue', 'Große Statue', { typ: 'statue', w: 2, h: 2, preis: 120000, ws: 3, grp: 'statue', g: 4, max: 4, dreh: true });
+  D('springbrunnen', 'Großer Springbrunnen', { typ: 'zierbrunnen', w: 3, h: 3, preis: 500000, ws: 5, grp: 'springbrunnen', g: 6, max: 2 });
 
-  zgStueck('tro', 'puppe', 'Rüstungsständer', { art: 'puppe', frei: 1, preis: 5000, max: 1 });
+  zgStueck('tro', 'puppe', 'Rüstungsständer', { art: 'puppe', frei: 1, preis: 6500, max: 1, dreh: true });
   // der Ausgang: steht immer da, lässt sich versetzen, aber nicht abreißen
   zgStueck('', 'tor', 'Ausgang', { art: 'tor', w: 2, h: 2, frei: 1, max: 1, flach: true, fest: true });
 }
@@ -234,7 +234,7 @@ function zgWert(Z) {
   return g;
 }
 // Land kaufen: je Kauf vier Kacheln an einer Seite; der Preis steigt mit jedem Kauf
-ZG.landPreis = [1500, 3000, 5000, 8000, 12000, 17000, 24000, 32000, 42000, 55000, 70000, 90000, 115000, 145000, 180000, 220000];
+ZG.landPreis = [2000, 4000, 7000, 11000, 17000, 25000, 35000, 48000, 64000, 84000, 108000, 138000, 175000, 220000, 270000, 330000];
 ZG.seiten = [['Westen', 0], ['Norden', 1], ['Osten', 2], ['Süden', 3]];
 const zgLandKaeufe = (land) => land.reduce((n, v, i) => n + Math.max(0, Math.round((v - ZH.land0[i]) / ZH.landSchritt)), 0);
 const zgLandPreis = (land) => ZG.landPreis[Math.min(ZG.landPreis.length - 1, zgLandKaeufe(land))];
@@ -319,18 +319,22 @@ function zgPaketPruefen(d) {
   const hs = zgHausPruefen(d && d.hs, land);
   const bau = zgBauPruefen(d && d.bau, land, hs);
   const lage = zhLagePruefen(d && d.lage);
-  let plus = d && Number.isInteger(d.plus) && d.plus >= 0 ? d.plus & ((1 << ZH.beete.n) - 1) : 0;
+  const alle = (1 << ZH.beete.n) - 1;
+  let plus = d && Number.isInteger(d.plus) && d.plus >= 0 ? d.plus & alle : 0;
+  // längs gestellte Beete (seit 16.66)
+  let bl = d && Number.isInteger(d.bl) && d.bl >= 0 ? d.bl & alle : 0;
   for (let i = 0; i < ZH.beete.n; i++) {
-    const o = lage['b' + i];
-    if (!o || !zgImLand(land, o[0], o[1]) || !zgImLand(land, o[0] + ZH.beete.breit - 1, o[1])) {
+    const o = zhBeetKasten({ lage, bl }, i);
+    if (!o || !zgImLand(land, o[0], o[1]) || !zgImLand(land, o[0] + o[2] - 1, o[1] + o[3] - 1)) {
       plus &= ~(1 << i);
       delete lage['b' + i];
     } else if (!((plus >>> i) & 1)) delete lage['b' + i];
   }
-  return Object.assign({ land, bd, hs, bau, lage, plus }, zaPruefen(d, land, hs, bau));
+  bl &= plus;
+  return Object.assign({ land, bd, hs, bau, lage, plus, bl }, zaPruefen(d, land, hs, bau));
 }
 // was ein Gast von Land und Bauten wissen muss (zhBesuchStand)
-const zgPaket = (Z) => Object.assign({ land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus }, zaPaket(Z));
+const zgPaket = (Z) => Object.assign({ land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, bl: Z.bl }, zaPaket(Z));
 // aus zhState: einmal je Spielstand prüfen (alles Weitere ändern nur noch die Funktionen des Baukastens)
 function zhDekoPruefen(Z) {
   if (Z.v !== 2) zgUmzug(Z);
@@ -358,17 +362,28 @@ const ZG_ALT = {
   tonne: 800, laterne: 1500, vogel: 2000, bank: 2500, scheuche: 4000, rosen: 9000, uhr: 12000, bienen: 12000, brunnen: 250000
 };
 const ZG_ALT_MAUER = [0, 6000, 25000, 60000, 120000, 180000, 320000, 500000]; // Ausbau der Mauern bis 16.58
+// … Beete, Mauerstücke, Türme je Art und Stufe und ihre Fähigkeiten. Seit 16.66 kostet das alles mehr: zurück gibt es, was es damals gekostet hat
+const ZG_ALT_BEET = [2500, 5000, 8000, 12000, 20000, 30000, 50000, 65000, 80000, 100000, 125000, 150000];
+const ZG_ALT_STUECK = [40, 90, 160, 240, 330, 420, 520, 650];
+const ZG_ALT_TURM = [[1500, 4000, 10000, 24000, 50000], [3000, 7000, 16000, 34000, 70000], [4000, 9000, 20000, 42000, 85000], [2000, 8000, 25000]];
+const ZG_ALT_FK = { stufe: [800, 2000, 5000, 12000, 26000], eigen: [6000, 18000, 55000], art: [1, 1.25, 1.5, 0.75] };
+function zgAltTurm(c) {
+  const a = zuTAi(c);
+  let g = (ZG_ALT_TURM[a] || []).slice(0, zuTSt(c)).reduce((s, v) => s + v, 0);
+  for (const i of ztFkListe(c)) for (let n = 0; n < ztZiffer(c, i); n++) g += ((i === 3 ? ZG_ALT_FK.eigen : ZG_ALT_FK.stufe)[n] || 0) * (ZG_ALT_FK.art[a] || 1);
+  return g;
+}
 // Was im alten Zuhause bezahlt war (Einrichtung, Beete, Mauern samt Ausbau, Türme samt Fähigkeiten)
 function zgAltWert(Z) {
   let g = 0;
   if (Array.isArray(Z.hab)) for (const k of new Set(Z.hab)) g += ZG_ALT[String(k).split(':')[1]] || 0;
   const plus = Number.isInteger(Z.plus) ? Z.plus : 0;
-  ZH.beete.neu.filter((b) => b.preis).slice(0, Math.max(0, plus)).forEach((b) => { g += b.preis; });
+  ZG_ALT_BEET.slice(0, Math.max(0, plus)).forEach((v) => { g += v; });
   try {
     const st = Number.isInteger(Z.ms) ? Math.max(1, Math.min(ZU.stufen.length, Z.ms)) : 1;
-    if (Array.isArray(Z.mauer)) for (const e of Z.mauer) if (Array.isArray(e)) g += zuWerte(st, e[2]);
+    if (Array.isArray(Z.mauer)) for (const e of Z.mauer) if (Array.isArray(e)) g += e[2] ? 400 : ZG_ALT_STUECK[st - 1];
     for (let i = 1; i < st; i++) g += ZG_ALT_MAUER[i - 1] || 0;
-    if (Array.isArray(Z.turm)) for (const e of Z.turm) if (Array.isArray(e) && Number.isInteger(e[2])) g += zuTurmWert(zuCodePruefen(e[2]));
+    if (Array.isArray(Z.turm)) for (const e of Z.turm) if (Array.isArray(e) && Number.isInteger(e[2])) g += zgAltTurm(zuCodePruefen(e[2]));
   } catch (err) { /* ohne Mauern und Türme */ }
   return Math.max(0, Math.round(g));
 }
@@ -391,6 +406,7 @@ function zgUmzug(Z) {
   Z.bau = [];
   Z.lage = {};
   Z.plus = 0;
+  Z.bl = 0;
   Z.beet = [];
   // Gold und Samen gibt es, sobald die Figur im Spiel ist (zgUmzugAbschluss) – der Betrag steht bis dahin im Spielstand
   if (gold || bewohnt) Z.umzug = { gold, samen };
@@ -532,6 +548,7 @@ function zhBuild(w) {
   w.zg = [];
   w.zhSig = [];
   w.zhLage = [];
+  w.zhLang = [];
   w.zhFurn = [];
 }
 // Land des Grundstücks s, wie es gerade in der Welt liegt
@@ -569,7 +586,7 @@ function zgAnker(s, e) {
 }
 function zgPuppeAt(s, e) {
   const k = zgAnker(s, e);
-  return { x: k.x, y: k.y - 0.15 * TILE };
+  return { x: k.x, y: k.y - 0.15 * TILE, rot: k.rot };
 }
 // Alles, was auf dem Grundstück s aus dem Stand Q folgt: Boden, Hindernisse, Bodendeko, Haus, Bauteile, Möbel, Kochstellen
 function zgZiel(s, Q, weg) {
@@ -669,8 +686,8 @@ function zgZiel(s, Q, weg) {
     frei(e[1], e[2], w, h, !S.flach && S.art !== 'herd');
     if (S.art === 'prop') out.props.push(Object.assign({ type: S.typ, roof: S.id === 'goldmine' ? zaMineBild(Q) : S.roof || '', x: px, y: py }, rot ? { rot } : null));
     else if (S.art === 'tro') out.props.push({ type: 'zhsockel', roof: '', rot, x: px, y: py });
-    else if (S.art === 'puppe') out.props.push({ type: 'zhpuppe', roof: '', x: px, y: zgPuppeAt(s, e).y });
-    else if (S.art === 'herd') out.herde.push({ x: px, y: (R.cy + my) * TILE });
+    else if (S.art === 'puppe') out.props.push(Object.assign({ type: 'zhpuppe', roof: '', x: px, y: zgPuppeAt(s, e).y }, rot ? { rot } : null));
+    else if (S.art === 'herd') out.herde.push({ x: px, y: (R.cy + my) * TILE, rot });
     else if (S.art === 'tor') {
       out.tor = { x: px, y: (R.cy + my) * TILE };
       out.props.push({ type: 'zhausgang', roof: '', x: px, y: py });
@@ -682,12 +699,19 @@ function zgZiel(s, Q, weg) {
   const rahmen = zhRahmen(Q.gs || 1);
   for (let i = 0; i < ZH.beete.n; i++) {
     if (!zhBeetDa(i, Q.plus) || weg.has('b' + i)) continue;
-    const o = Q.lage['b' + i];
+    const o = zhBeetKasten(Q, i);
     if (!o) continue;
-    frei(o[0], o[1], ZH.beete.breit, 1, true);
-    // va (seit 16.62): welcher Kleinkram am Beet steht (fwBeet); +8, wenn südlich gleich das nächste Beet kommt
-    const eng = Object.keys(Q.lage).some((q) => q[0] === 'b' && q !== 'b' + i && Q.lage[q] && Q.lage[q][1] === o[1] + 1 && Math.abs(Q.lage[q][0] - o[0]) < ZH.beete.breit);
-    out.props.push({ type: 'zhbeet', roof: rahmen, va: (i % 6) + (eng ? 8 : 0), x: (R.cx + o[0] + ZH.beete.breit / 2) * TILE, y: (R.cy + o[1] + 0.5) * TILE });
+    const [bx0, by0, bw, bh] = o;
+    frei(bx0, by0, bw, bh, true);
+    // va (seit 16.62): welcher Kleinkram am Beet steht (fwBeet); +8, wenn davor (südlich, bei längs gestellten östlich) gleich
+    // das nächste Beet kommt
+    const lang = bw < bh;
+    let eng = false;
+    for (let q = 0; q < ZH.beete.n && !eng; q++) {
+      const a = q !== i && zhBeetDa(q, Q.plus) && zhBeetKasten(Q, q);
+      if (a) eng = lang ? a[0] <= bx0 + 1 && a[0] + a[2] > bx0 + 1 && a[1] < by0 + bh && by0 < a[1] + a[3] : a[1] <= by0 + 1 && a[1] + a[3] > by0 + 1 && a[0] < bx0 + bw && bx0 < a[0] + a[2];
+    }
+    out.props.push({ type: lang ? 'zhbeetl' : 'zhbeet', roof: rahmen, va: (i % 6) + (eng ? 8 : 0), x: (R.cx + bx0 + bw / 2) * TILE, y: (R.cy + by0 + bh / 2) * TILE });
   }
   // Gerüste an den Baustellen (seit 16.59, zuhause-ausbau.js): y ist die Vorderkante, eine Viertelkachel weiter südlich
   for (const J of Q.jobs || []) {
@@ -734,7 +758,7 @@ function zhDekoAnwenden(s, Q) {
   const wer = Q.wer || '';
   // werden gerade die Mauern verbessert, steht ihr Bauhof an einem Mauerstück (bhMauerOrt)
   const wand = (Q.jobs || []).some((J) => J.a === 'ms') && w.zuSetSig ? w.zuSetSig[s] : '';
-  const sig = [wer, Q.land.join(','), Q.bd, JSON.stringify(Q.hs), JSON.stringify(Q.bau), JSON.stringify(Q.lage), Q.plus, zhRahmen(Q.gs || 1), zaSig(Q), wand, w.zhVersteckt || ''].join('|');
+  const sig = [wer, Q.land.join(','), Q.bd, JSON.stringify(Q.hs), JSON.stringify(Q.bau), JSON.stringify(Q.lage), Q.plus, Q.bl | 0, zhRahmen(Q.gs || 1), zaSig(Q), wand, w.zhVersteckt || ''].join('|');
   if (w.zhSig[s] === sig) return false;
   w.zhSig[s] = sig;
   const alt = w.zg[s];
@@ -743,6 +767,7 @@ function zhDekoAnwenden(s, Q) {
   const g = alt || (w.zg[s] = { nr: 0, props: [], herde: [], haus: null, furn: '' });
   // Lage der Beete für alle, die sie brauchen (zhBeetAt, zuhause-pflanzen.js, Überfall)
   w.zhLage[s] = Q.lage;
+  w.zhLang[s] = Q.bl | 0;
   ZG.bauNr++;
   g.bauNr = ZG.bauNr;
   const kB = new Set(); // 3D: Boden neu
@@ -830,11 +855,11 @@ function zhDekoAnwenden(s, Q) {
   }
   g.props = props;
   // Kochstellen
-  const hh = T.herde.map((h) => h.x + ',' + h.y).join(';');
+  const hh = T.herde.map((h) => h.x + ',' + h.y + ',' + (h.rot || 0)).join(';');
   if (g.hh !== hh) {
     g.hh = hh;
     if (g.herde.length) w.npcs = w.npcs.filter((n) => !g.herde.includes(n));
-    g.herde = T.herde.map((h) => ({ id: 'kochstelle', name: 'Kochstelle', x: h.x, y: h.y, r: 14, silent: true }));
+    g.herde = T.herde.map((h) => ({ id: 'kochstelle', name: 'Kochstelle', x: h.x, y: h.y, rot: h.rot || 0, r: 14, silent: true }));
     w.npcs.push(...g.herde);
   }
   g.tor = T.tor || g.tor;
@@ -874,7 +899,7 @@ function zgAufforsten(s) {
   const weg = new Set([...g.props, ...((w.zuProps && w.zuProps[s]) || [])]);
   if (weg.size) w.props = w.props.filter((pr) => !weg.has(pr));
   if (g.herde.length) w.npcs = w.npcs.filter((n) => !g.herde.includes(n));
-  for (const k of ['zg', 'zuProps', 'zuBlk', 'zuSet', 'zuSetSig', 'zuVor', 'zuSig', 'zuHaus', 'zhFurn', 'zhLage', 'zhSig']) if (w[k]) w[k][s] = undefined;
+  for (const k of ['zg', 'zuProps', 'zuBlk', 'zuSet', 'zuSetSig', 'zuVor', 'zuSig', 'zuHaus', 'zhFurn', 'zhLage', 'zhLang', 'zhSig']) if (w[k]) w[k][s] = undefined;
   if (typeof ZU_TORE !== 'undefined') ZU_TORE.delete('l' + s);
   zg2Flicken(T, null);
   if (typeof lightSpots3 !== 'undefined') lightSpots3.length = 0;
@@ -942,8 +967,8 @@ function zgBelegung(Z, ohne) {
     setz(e[1], e[2], w, h, zgKey(e));
   }
   for (let i = 0; i < ZH.beete.n; i++) {
-    const o = zhBeetDa(i, Z.plus) && Z.lage['b' + i];
-    if (o && !weg('b' + i)) setz(o[0], o[1], ZH.beete.breit, 1, 'b' + i);
+    const o = zhBeetDa(i, Z.plus) && zhBeetKasten(Z, i);
+    if (o && !weg('b' + i)) setz(...o, 'b' + i);
   }
   // große Tore belegen drei Kacheln (seit 16.58), die Kennung ist immer die ihrer Mitte
   for (const e of Z.mauer || []) if (!weg('m|' + e[0] + '|' + e[1])) for (const [x, y] of zuKacheln(e)) M.set(x + ',' + y, 'm|' + e[0] + '|' + e[1]);

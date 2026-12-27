@@ -29,8 +29,8 @@ const ZT_EIGEN = [
   [{ name: 'Dünger', text: 'jede 4. Ernte in Reichweite bringt 1 mehr' }, { name: 'Guter Dünger', text: 'jede 2. Ernte in Reichweite bringt 1 mehr' },
     { name: 'Seelendünger', text: 'jede Ernte in Reichweite bringt 1 mehr' }]
 ];
-const ZT_PREIS = [800, 2000, 5000, 12000, 26000];
-const ZT_PREIS_EIGEN = [6000, 18000, 55000];
+const ZT_PREIS = [1000, 3000, 8000, 20000, 45000];
+const ZT_PREIS_EIGEN = [8000, 28000, 90000];
 const ZT_PREIS_ART = [1, 1.25, 1.5, 0.75];
 const ZT_STELLE = [100, 1000, 10000, 100000];
 const ztZiffer = (c, i) => Math.floor((c | 0) / ZT_STELLE[i]) % 10;
@@ -52,14 +52,21 @@ function zuCodePruefen(c) {
   const g = zuTGueltig(b) ? b : zuTCode(zuTAi(b), zuTSt(b));
   let aus = g;
   for (let i = 0; i < 4; i++) aus += Math.min(ztZiffer(c, i), ztFkMax(g, i)) * ZT_STELLE[i];
-  return aus;
+  return aus + zuDreh(c) * ZT_DREHUNG;
 }
 const zuBasis = (c) => (c | 0) % 100;
+// Drehung (seit 16.66, Teil 20): Vierteldrehungen in der siebten Stelle, Vorderseite nach Süden, Osten, Norden, Westen. Ältere
+// Fassungen kennen die Stelle nicht und zeigen den Turm wie bisher
+const ZT_DREHUNG = 1e6;
+const zuDreh = (c) => Math.floor((c | 0) / ZT_DREHUNG) & 3;
+const zuMitDreh = (c, r) => ((c | 0) % ZT_DREHUNG) + ((r | 0) & 3) * ZT_DREHUNG;
+// Punkt (x, z) eines Modells nach r Vierteldrehungen
+const zuUm = (x, z, r) => (r === 1 ? [z, -x] : r === 2 ? [-x, -z] : r === 3 ? [-z, x] : [x, z]);
 // nächste Stufe des Turms, die Fähigkeiten bleiben
 const zuCodeStufe = (c, st) => c - zuBasis(c) + zuTCode(zuTAi(c), st);
 const ztFkPreis = (c, i, n) => Math.round(((i === 3 ? ZT_PREIS_EIGEN[n - 1] : ZT_PREIS[n - 1]) * ZT_PREIS_ART[zuTAi(c)]) / 50) * 50;
 const ztFkName = (c, i, n) => (i === 3 ? ZT_EIGEN[zuTAi(c)][Math.max(0, Math.min(2, n - 1))].name : ZT_FK[i].name);
-// Gold, das in den Fähigkeiten steckt (Abreißen gibt die Hälfte zurück)
+// Gold, das in den Fähigkeiten steckt (Abreißen gibt ein Viertel zurück, zuRueckgabe)
 function ztFkWert(c) {
   let v = 0;
   for (const i of ztFkListe(c)) for (let n = 1; n <= ztZiffer(c, i); n++) v += ztFkPreis(c, i, n);
@@ -147,7 +154,7 @@ function zuDuenger(s, Z, i) {
   for (const e of Z.turm || []) {
     if (!zuIstWasser(e[2]) || e[3] === 0) continue;
     const n = ztZiffer(e[2], 3);
-    if (n > best && zuGiessBeete(s, { turm: [e], beet: Z.beet, plus: Z.plus, lage: Z.lage }).has(i)) best = n;
+    if (n > best && zuGiessBeete(s, { turm: [e], beet: Z.beet, plus: Z.plus, lage: Z.lage, bl: Z.bl }).has(i)) best = n;
   }
   return best && Math.random() < [0, 0.25, 0.5, 1][best] ? 1 : 0;
 }
@@ -1119,7 +1126,11 @@ function ztTuerme3(h, t, low) {
       const Hp = zuSpitzeH(code);
       const S = ZT_SCHUSS.get(ztRund(pr.x, py));
       const alt = S ? t - S.t : 99;
-      for (const [fx, fy, fz, fl, fh, c, c2] of ztFahnen(R.ai, R.st)) ztFahne3(h, x + fx, fy, z + fz, fl, fh, c, c2, t, sd + fx * 3);
+      const rq = zuDreh(code); // Vierteldrehungen (seit 16.66)
+      for (const [fx, fy, fz, fl, fh, c, c2] of ztFahnen(R.ai, R.st)) {
+        const [ox, oz] = zuUm(fx, fz, rq);
+        ztFahne3(h, x + ox, fy, z + oz, fl, fh, c, c2, t, sd + fx * 3);
+      }
       if (R.ai === 0) {
         // Ziel: der nächste Plünderer in Reichweite, sonst das letzte Ziel; in Ruhe schaut die Wache umher
         const T = zuTWerte(code);
@@ -1223,16 +1234,19 @@ function ztTuerme3(h, t, low) {
       } else if (R.st === 1) {
         // Regentonne: ab und zu fällt ein Tropfen aus der Rinne
         const u = (t * 0.9 + sd) % 1;
-        ztFunke(h, x + 0.09, 1.16 - 0.36 * u * u, z - 0.1, 0.055, '#cfeaff', 0.9);
+        const [ox, oz] = zuUm(0.09, -0.1, rq);
+        ztFunke(h, x + ox, 1.16 - 0.36 * u * u, z + oz, 0.055, '#cfeaff', 0.9);
       } else if (R.st === 2) {
         // Pumpe: ein Strahl aus dem Auslauf in den Trog, kleine Spritzer
         for (let i = 0; i < 5; i++) {
           const ph = (t * 1.8 + i / 5) % 1;
-          ztFunke(h, x + 0.01 * Math.sin(i * 9), 0.7 - 0.31 * ph * ph, z - 0.01 + 0.06 * ph, 0.07 - 0.02 * ph, i % 2 ? '#bfe4ff' : '#ffffff', 0.9 - 0.3 * ph);
+          const [ox, oz] = zuUm(0.01 * Math.sin(i * 9), -0.01 + 0.06 * ph, rq);
+          ztFunke(h, x + ox, 0.7 - 0.31 * ph * ph, z + oz, 0.07 - 0.02 * ph, i % 2 ? '#bfe4ff' : '#ffffff', 0.9 - 0.3 * ph);
         }
         for (let i = 0; i < (low ? 1 : 3); i++) {
           const ph = (t * 2.1 + i * 0.37) % 1;
-          ztFunke(h, x + (zuHash(i, 3) - 0.5) * 0.34 * ph, 0.4 + 0.3 * ph * (1 - ph), z + 0.05 + (zuHash(i, 6) - 0.5) * 0.3 * ph, 0.04, '#e8f6ff', 0.8 * (1 - ph));
+          const [ox, oz] = zuUm((zuHash(i, 3) - 0.5) * 0.34 * ph, 0.05 + (zuHash(i, 6) - 0.5) * 0.3 * ph, rq);
+          ztFunke(h, x + ox, 0.4 + 0.3 * ph * (1 - ph), z + oz, 0.04, '#e8f6ff', 0.8 * (1 - ph));
         }
       } else {
         // Sprühbrunnen: Bögen aus der Spitze in die Schale, aus der Schale ins Becken

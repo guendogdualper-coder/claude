@@ -297,7 +297,7 @@ body.zum-an.zum-pc #hud{visibility:visible!important;opacity:.28}
 @keyframes zumWackel{0%,100%{margin-left:0}20%{margin-left:-9px}40%{margin-left:8px}60%{margin-left:-6px}80%{margin-left:4px}}`;
   document.head.appendChild(s);
 }
-const zumDrehbar = (T) => T.art === 'mtor' || !!(T.S && T.S.dreh);
+const zumDrehbar = (T) => zqSeiten(T.id) > 1;
 // jedes Bild (aus zbvBild, statt der Leiste des Baukastens): Name, Hinweis und Knöpfe; am Handy stehen die Knöpfe unter dem Stück
 function zumBild() {
   zumCss();

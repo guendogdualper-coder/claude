@@ -1338,17 +1338,21 @@ function ztWirft3(out, pr, x, z) {
     return undefined;
   }
   const { ai, st } = R;
+  // gedreht (seit 16.66): Ort im Modell → Welt, halbe Breite und Tiefe tauschen bei jeder ungeraden Vierteldrehung
+  const rq = Math.round((pr.rot || 0) / (Math.PI / 2)) & 3;
+  const V4 = (px, pz, a, c = a) => { const [ox, oz] = zuUm(px, pz, rq); return ztViereck(x + ox, z + oz, rq & 1 ? c : a, rq & 1 ? a : c); };
+  const P2 = (px, pz) => zuUm(px, pz, rq);
   if (ai === 3) {
     if (R.kap) return saum(ztViereck(x, z, 0.4));
     if (st === 1) {
       wurf(ztVieleck(x, z - 0.03, 0.3), 0, 0.82);
-      stab(-0.35, -0.35, 0, -0.35, -0.35, 1.6, 0.05);
+      stab(...P2(-0.35, -0.35), 0, ...P2(-0.35, -0.35), 1.6, 0.05);
       return saum(ztViereck(x, z, 0.43));
     }
     if (st === 2) {
-      wurf(ztViereck(x, z + 0.13, 0.46, 0.33), 0, 0.46);
-      stab(0, -0.36, 0, 0, -0.36, 1.12, 0.09);
-      return saum(ztViereck(x, z + 0.13, 0.48, 0.36));
+      wurf(V4(0, 0.13, 0.46, 0.33), 0, 0.46);
+      stab(...P2(0, -0.36), 0, ...P2(0, -0.36), 1.12, 0.09);
+      return saum(V4(0, 0.13, 0.48, 0.36));
     }
     wurf(ztVieleck(x, z, 0.53), 0, 0.45);
     wurf(ztVieleck(x, z, 0.29), 0.78, 1.0);
@@ -1358,7 +1362,7 @@ function ztWirft3(out, pr, x, z) {
   if (R.kap) {
     const V = ztViereck(x, z, 0.52);
     wurf(V, 0, 0.42);
-    if (ai || st > 1) wurf(ztViereck(x - 0.2, z - 0.32, 0.3, 0.14), 0, 1.16);
+    if (ai || st > 1) wurf(V4(-0.2, -0.32, 0.3, 0.14), 0, 1.16);
     return saum(V);
   }
   const H = ZT_PH[ai][st];
@@ -1388,7 +1392,8 @@ function ztWirft3(out, pr, x, z) {
   } else {
     // Erker mit Spitzdach
     const E = st === 3 ? [[0.5, -0.5]] : st === 4 ? [[-0.52, -0.52], [0.52, -0.52]] : st === 5 ? ztEcken(0.53) : [];
-    for (const [ex, ez] of E) {
+    for (const [ax, az] of E) {
+      const [ex, ez] = P2(ax, az);
       wurf(ztVieleck(x + ex, z + ez, 0.2, 8), H - 0.3, H + 0.64);
       spitze(ztVieleck(x + ex, z + ez, 0.27, 8), x + ex, z + ez, H + 0.63, H + 1.45);
     }
