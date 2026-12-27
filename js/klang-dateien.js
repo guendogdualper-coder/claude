@@ -60,6 +60,7 @@ function sndFetch(url, frisch) {
 const sfxFiles = {
   bufs: new Map(),
   state: new Map(),
+  ab: new Map(),
   last: new Map(),
   grp: new Map(),
 
@@ -68,6 +69,11 @@ const sfxFiles = {
   },
   ready(id) {
     return this.bufs.has(id);
+  },
+  // wird die Datei gerade geladen (höchstens vier Sekunden lang)? Dann bleibt ein Monsterlaut kurz stumm, statt erzeugt zu
+  // werden (seit 16.65, mobFile in klang-welt.js): das Erzeugen hielt das Spiel am Anfang einer Welle bis zu 20 ms an
+  laedt(id) {
+    return this.state.get(id) === 'laden' && performance.now() - this.ab.get(id) < 4000;
   },
 
   decoder() {
@@ -87,6 +93,7 @@ const sfxFiles = {
     // keine; nur ohne ihn (sehr alte Browser) erst mit dem Klang-Kontext des Spiels
     if (!this.has(id) || this.state.has(id) || !this.decoder()) return;
     this.state.set(id, 'laden');
+    this.ab.set(id, performance.now());
     sndFetch('snd/sfx/' + id + '.mp3')
       .then((ab) => sndDecode(this.decoder(), ab))
       .then((buf) => {

@@ -4,16 +4,16 @@
 //   Ausbauen, Reparieren). Durch ein Tor gehen die eigene Figur und Gäste, Plünderer nicht. Abreißen gibt die Hälfte zurück.
 //   Alle Stücke haben die Stufe der Mauer: Holzpalisade, Steinmauer, Festungsmauer, Bollwerk, Zitadellenmauer (je
 //   fester, desto teurer; die letzten beiden seit 16.52).
-// - Überfall-Leiste: füllt sich mit der Zeit (vor Welle 1 in 30 Minuten, vor Welle 2 in einer Stunde, danach in zwei
-//   Stunden), die Uhrzeit steht dabei. Ist sie voll und man ist daheim, kommt nach 12 Sekunden die Welle. Seit 16.57
-//   beginnt sie erst, wenn ein Haus steht.
-// - Welle n: Plünderer (erst Banditen, später Orks) aus mehreren Richtungen, je Welle mehr und stärker, ab Welle 3 mit
+// - Wellen startet man seit 16.65 selbst (Knopf „Welle“, zuhause-wellen.js: Auswahl, wer kommt, Lohn). Nur wer es
+//   einschaltet, bekommt sie weiter von selbst, sobald die Zeit um ist und man daheim ist (Z.wauto, zuLeiste).
+// - Welle n: Plünderer aus mehreren Richtungen, je Welle mehr (seit 16.65 nicht mehr stärker), ab Welle 3 mit
 //   Elite, jede fünfte mit einem Anführer. Sie ziehen zu den bepflanzten Beeten und zertrampeln, was sie erreichen.
 //   Mauern und Tore halten sie auf, bis sie sie eingeschlagen haben. Wer alle besiegt, bekommt Gold und Erfahrung, und
-//   die nächste Welle wird stärker. (Bis 16.51 standen danach alle Mauern wieder – seit 16.52 bleibt der Schaden.)
+//   die nächste Welle wird größer. (Bis 16.51 standen danach alle Mauern wieder – seit 16.52 bleibt der Schaden.)
 // - Mehrspieler: die Plünderer führt, wer die Monster führt (allein man selbst, im Kanal der Host bzw. der
 //   Welt-Wächter). Mitspieler bitten den Host ('zur' mit Mauern und Beeten), der Host meldet den Stand ('zus'),
-//   eingeschlagene Mauern ('zuw'), zertrampelte Beete ('zut'), das Ende ('zue') oder eine Absage ('zua').
+//   eingeschlagene Mauern ('zuw'), zertrampelte Beete ('zut'), die nächste Gruppe ('zug', seit 16.65), das Ende ('zue')
+//   oder eine Absage ('zua').
 // Teil 8 (16.52): Wachtürme (fünf Stufen) schießen Pfeile über die Mauern auf Plünderer in Reichweite. Größere Wellen in drei Gruppen; die Plünderer greifen auch
 // das Haus (Leben 100 % … 0 %) und die Türme an. Der Schaden bleibt: eingeschlagene Stücke liegen als Schutt da, bis man
 // sie repariert („Reparieren“ in der Anzeige daheim, kostet Gold). Ein zerstörtes Haus kostet die Welle nicht, aber
@@ -61,16 +61,12 @@ const ZU = {
   // (höher von [0] und Stufe × [1], dazu [2] je Stufe der Mainbase: auf Charakterstufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
   rep: { mauer: 0.3, tor: 0.25, turm: 350, haus: [2, 0.2, 1] },
   max: 320, maxTore: 10, rueck: 0.5,
-  leiste: [30, 60, 120],    // Minuten, bis die Leiste voll ist: vor Welle 1, vor Welle 2, danach
-  warn: 12,                 // Sekunden Vorwarnung, wenn die Leiste voll ist und man daheim ist
-  dauer: 240,               // so lange (s) dauert ein Überfall höchstens
-  zweite: 15,               // jede weitere Gruppe kommt so viel später (s)
+  warn: 12,                 // Sekunden Vorwarnung, wenn die Welle von selbst kommt
   seek: 8,                  // Plünderer jagen Spieler in dieser Nähe (Kacheln)
   trampel: 2.2,             // so lange (s) an einem Beet, dann ist es zertrampelt
-  hit: { mob: 1, elite: 2, leader: 4 },
+  hit: { mob: 0.6, elite: 1.2, leader: 3 }, // je Schlag auf Mauer, Turm oder Haus (seit 16.65 weniger, es sind mehr)
   weg: 8,                   // so lange (s) darf man während des Überfalls weg sein
-  warte: 10,                // so lange (s) wartet man als Mitspieler auf die Antwort des Hosts
-  lebend: 22                // höchstens so viele Plünderer zugleich (seit 16.52, vorher 14)
+  warte: 10                 // so lange (s) wartet man als Mitspieler auf die Antwort des Hosts
 };
 // seit 16.53: drei Mauerstufen mehr, mehr Türme und Wasserspender (seit 16.59 je Stufe der Mainbase, seit 16.64 sind es zwanzig) und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
 // bisher, Frost 11–15, Feuer 21–25, Wasser 31–33) – so bleiben alte Spielstände und Meldungen gültig.
@@ -135,17 +131,6 @@ function zuGiessBeete(s, Z) {
   }
   return out;
 }
-// Plünderer: Arten nach Welle, Elite und Anführer (nur, was es gibt und kein Boss ist)
-// (je Eintrag einmal gezogen; Nahkämpfer stehen öfter darin als Schützen)
-const ZU_ARTEN = [
-  { ab: 1, ids: ['bandit', 'bandit', 'bandit', 'banditschuetze'] },
-  { ab: 3, ids: ['ork', 'ork', 'armbrustschuetze'] },
-  { ab: 6, ids: ['orkberserker', 'orkberserker', 'orkschamane'] },
-  { ab: 10, ids: ['orkelite', 'trollkrieger', 'trollkrieger'] }
-];
-const ZU_ELITE = ['orkelite', 'orkberserker', 'kellerwache', 'ork'];
-const ZU_ANFUEHRER = ['orkhauptmann', 'kriegsherr', 'banditenfuerst', 'oger', 'orkelite'];
-const zuArt = (id) => typeof MONSTER_TYPES !== 'undefined' && MONSTER_TYPES[id] && !MONSTER_TYPES[id].boss ? id : null;
 
 // --- Stand -------------------------------------------------------------------------------------------------------------
 // Z.mauer: [[ox, oy, t, h]] (Kachel ab der Mitte des Grundstücks, t: 0 Mauer, 1 Tor; h seit 16.52: Schaden in Prozent, der
@@ -284,6 +269,8 @@ function zuPruefen(Z) {
   Z.ms = Number.isInteger(Z.ms) && Z.ms >= 1 ? Math.min(Z.ms, ZU.stufen.length) : 1;
   Z.welle = Number.isInteger(Z.welle) && Z.welle >= 1 ? Math.min(Z.welle, 999) : 1;
   Z.siege = Number.isInteger(Z.siege) && Z.siege >= 0 ? Math.min(Z.siege, 1e6) : 0;
+  // seit 16.65: Minuten, wenn die Wellen von selbst kommen (0: aus); fehlt es, sagt zuTick einmal, wie es jetzt geht
+  if (!WL.auto.includes(Z.wauto)) delete Z.wauto;
   if (!Number.isFinite(Z.ueb) || Z.ueb > Date.now() + 60e3) delete Z.ueb;
   if (!Number.isFinite(Z.uebMeld)) Z.uebMeld = 0;
   if (!Number.isFinite(Z.uebWarte)) Z.uebWarte = 0;
@@ -297,11 +284,10 @@ if (typeof zhDekoPruefen === 'function') {
   };
 }
 const zuStufe = (st) => ZU.stufen[Math.max(1, Math.min(ZU.stufen.length, st | 0)) - 1];
-// Minuten bis zur vollen Leiste vor Welle n
-const zuLeisteMin = (n) => ZU.leiste[Math.min(ZU.leiste.length, Math.max(1, n)) - 1];
+// Kommen die Wellen von selbst (Z.wauto Minuten): wie weit ist es?
 function zuLeiste(Z, now = Date.now()) {
-  if (!Number.isFinite(Z.ueb)) return { k: 0, voll: false, at: 0 };
-  const dauer = zuLeisteMin(Z.welle) * 60e3;
+  if (!Number.isFinite(Z.ueb) || !Z.wauto) return { k: 0, voll: false, at: 0 };
+  const dauer = Z.wauto * 60e3;
   const at = Z.ueb + dauer;
   return { k: Math.max(0, Math.min(1, (now - Z.ueb) / dauer)), voll: now >= at, at };
 }
@@ -1039,7 +1025,7 @@ function zuChat(t) {
 const zuRichtungName = { S: 'Süden', W: 'Westen', E: 'Osten', N: 'Norden' };
 function zuStarten(p, Z, s) {
   // seit 16.52 mit Türmen (tu), dem Leben des Hauses (hh) und seiner Stufe (ws, seit 16.59 die der Mainbase: Treffer des Hauses)
-  const d = { s, n: Z.welle || 1, l: p.level, m: Z.mauer || [], ms: Z.ms || 1, b: zuBeeteListe(s, Z), g: zh.gaeste ? [...zh.gaeste.keys()].slice(0, 8) : [],
+  const d = { s, n: ZUL.n || Z.welle || 1, l: p.level, m: Z.mauer || [], ms: Z.ms || 1, b: zuBeeteListe(s, Z), g: zh.gaeste ? [...zh.gaeste.keys()].slice(0, 8) : [],
     tu: Z.turm || [], hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100, ws: Math.ceil(zuWsVon(p) / 2), ws20: zuWsVon(p) };
   if (net.mode === 'client') {
     // seit 16.57 mit Land und Bauten: beim Host steht dort sonst Wald (zuHostLand)
@@ -1054,6 +1040,7 @@ function zuStarten(p, Z, s) {
   if (!zuHostStart(d, '', p)) {
     ZUL = null;
     Z.uebWarte = Date.now() + 60e3;
+    zhMsg('Die Plünderer finden keinen Weg zu deinem Land.', 'warn');
   }
 }
 function zuLaufBeginnt(n, gesamt, dirs) {
@@ -1062,9 +1049,9 @@ function zuLaufBeginnt(n, gesamt, dirs) {
   ZUL.n = n;
   ZUL.rest = gesamt;
   ZUL.gesamt = gesamt;
-  ZUL.endAt = Date.now() + ZU.dauer * 1000;
+  ZUL.endAt = Date.now() + wlDauer(gesamt) * 1000;
   ZUL.seen = Date.now();
-  const von = (dirs || ['S']).map((k) => zuRichtungName[k] || k).join(', ');
+  const von = (dirs || ['S']).map((k) => zuRichtungName[k] || k).join(', ').replace(/, ([^,]*)$/, ' und $1');
   zuBanner('Überfall!', `Welle ${n} · ${gesamt} Plünderer aus ${von}`);
   zh.key = '';
 }
@@ -1075,7 +1062,7 @@ function zuEnde(win, why, n, dat) {
   const p = game.player;
   if (!L || !p) return;
   const Z = zhState(p);
-  Z.ueb = Date.now();
+  if (Z.wauto) Z.ueb = Date.now();
   Z.uebMeld = 0;
   // seit 16.52 bleibt der Schaden: eingeschlagene Stücke liegen als Schutt da, beschädigte behalten ihren Stand
   zuSchadenMerken(Z, L, dat);
@@ -1083,23 +1070,21 @@ function zuEnde(win, why, n, dat) {
   const schaden = SD.summe ? ` Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold („Reparieren“).` : '';
   if (win) {
     const w = n || L.n || Z.welle || 1;
-    const lv = Math.max(1, Math.min(p.level + 3, p.level - 2 + Math.floor(w / 3)));
-    const st = monsterStats(lv);
-    // seit 16.52 mehr, die Wellen sind größer
-    const gold = Math.round(((st.gold[0] + st.gold[1]) / 2) * (4 + 1.5 * w) + 3 * lv);
-    const xp = Math.max(1, Math.round(st.xp * (3 + w) * (typeof MOB_XP_MUL !== 'undefined' ? MOB_XP_MUL : 1)));
+    // seit 16.65: das erste Mal zahlt eine Welle am meisten, jede Wiederholung deutlich weniger (WL.lohn, zuhause-wellen.js)
+    const neu = w >= (Z.welle || 1);
+    const { gold, xp } = wlLohn(p, w, neu);
     p.gold += gold;
     if (typeof ui !== 'undefined' && ui.loot && typeof lootIconUrl === 'function') ui.loot('Gold', gold, lootIconUrl('gold'), '#ffd96a');
     if (typeof gainXp === 'function') gainXp(xp);
     Z.welle = Math.max(Z.welle || 1, w + 1);
     Z.siege = (Z.siege || 0) + 1;
     zuBanner('Überfall abgewehrt!', `Welle ${w} · +${zhGold(gold)} Gold · +${zhGold(xp)} Erfahrung`);
-    zuChat(`Überfall abgewehrt – Welle ${w}. Die nächste Welle wird stärker. +${zhGold(gold)} Gold, +${zhGold(xp)} Erfahrung.${schaden}`);
+    zuChat(`Überfall abgewehrt – Welle ${w}. +${zhGold(gold)} Gold, +${zhGold(xp)} Erfahrung.${neu ? ` Welle ${w + 1} ist frei: ${wlZahl(w + 1)} Plünderer.` : ''}${schaden}`);
     if (typeof anTon === 'function') anTon('stufe', { vol: 0.4 }, 'item');
   } else {
     const grund = why === 'tot' ? 'Du bist gefallen' : why === 'weg' ? 'Du hast dein Zuhause verlassen' : why === 'zeit' ? 'Die Zeit ist um' : 'Die Plünderer ziehen ab';
-    zuBanner('Überfall verloren', `${grund} · Welle ${L.n || Z.welle} kommt wieder`);
-    zuChat(`Überfall verloren (${grund}). Welle ${L.n || Z.welle} kommt beim nächsten Mal noch einmal.${schaden}`);
+    zuBanner('Überfall verloren', `${grund} · Welle ${L.n || Z.welle}`);
+    zuChat(`Überfall verloren (${grund}). Welle ${L.n || Z.welle} kannst du jederzeit noch einmal starten.${schaden}`);
   }
   if (Z.hausHp === 0) zhMsg('Deine Mainbase ist zerstört – repariere sie, um wieder im Bett auszuruhen.', 'warn');
   zh.key = '';
@@ -1161,20 +1146,26 @@ function zuZertrampelt(s, i) {
 // macht das schon die Führung); seit 16.52 auch beim Host gemerkt (der Schaden bleibt) und im Bild (unter der Hälfte)
 function zuWandStand(s, h, lokal) {
   if (!ZUL || ZUL.s !== s || !h || typeof h !== 'object') return;
+  const L = Object.keys(h);
+  if (!L.length) return;
   const R = zhRect(s);
-  const Z = zhState(game.player);
-  for (const k of Object.keys(h).slice(0, ZU.max + 60)) {
+  const Z = zhLesen(game.player);
+  // heil, angeschlagen, eingestürzt: nur ein Wechsel kommt ins Bild (zuAnwenden)
+  const art = (v) => (v <= 0 ? 2 : v < 50 ? 1 : 0);
+  let bild = false;
+  for (const k of L.slice(0, ZU.max + 60)) {
     const v = +h[k];
     if (!Number.isFinite(v) || !/^-?\d+,-?\d+$/.test(k)) continue;
     const alt = ZUL.hp.has(k) ? ZUL.hp.get(k) : 100;
     ZUL.hp.set(k, v);
+    if (art(v) !== art(alt)) bild = true;
     if (!lokal && v < alt && typeof particles === 'function') {
       const [x, y] = k.split(',').map(Number);
       const holz = (Z.ms || 1) === 1;
       particles((R.cx + x + 0.5) * TILE, (R.cy + y + 0.4) * TILE, { count: 7, color: holz ? ['#a07850', '#7b5a3a', '#d8c8a0'] : ['#a39d90', '#c3bdb0', '#7f796d'], angle: -Math.PI / 2, spread: 2.6, speed: [20, 60], life: [0.3, 0.7], size: [1.4, 2.8], drag: 2, jitter: 10 });
     }
   }
-  zuAnwenden(s);
+  if (bild) zuAnwenden(s);
 }
 // Leben des Hauses vom Host (Prozent): bröckelt sichtbar, wenn es Treffer einsteckt (seit 16.52)
 function zuHausStand(s, hh, lokal) {
@@ -1187,7 +1178,8 @@ function zuHausStand(s, hh, lokal) {
     if (H && typeof particles === 'function') particles((H.x + H.w * (0.2 + Math.random() * 0.6)) * TILE, (H.y + H.h + 0.6) * TILE, { count: 8, color: ['#c8b896', '#8a6240', '#e8dcc0'], angle: -Math.PI / 2, spread: 2.6, speed: [20, 60], life: [0.3, 0.7], size: [1.4, 2.8], drag: 2, jitter: 16 });
   }
   if (v !== alt) {
-    zuAnwenden(s);
+    const art = (q) => (q <= 0 ? 3 : q < 35 ? 2 : q < 70 ? 1 : 0);
+    if (art(v) !== art(alt)) zuAnwenden(s);
     zh.key = '';
   }
 }
@@ -1207,6 +1199,7 @@ function zuHausWeg(s) {
 }
 // Rauch über dem beschädigten Haus (seit 16.52; nur Partikel, unter der Hälfte, zerstört mit Glut)
 function zuRauch() {
+  if (typeof game === 'undefined') return; // der Zeitgeber läuft schon, während die Seite noch lädt
   const p = game.player;
   if (!p || !game.running || typeof particles !== 'function') return;
   const s = zhSlotAt(p.x, p.y);
@@ -1335,47 +1328,7 @@ function zuZielSetzen(R, m) {
   if (m.state !== 'chase') m.state = 'return';
   m.nav = null;
 }
-function zuWelleBauen(R) {
-  const n = R.n;
-  // seit 16.52 größer: 9 Plünderer in Welle 1, je Welle 3 mehr (höchstens 44), früher aus mehreren Richtungen
-  const N = Math.min(44, 6 + 3 * n);
-  const nd = n < 2 ? 1 : n < 4 ? 2 : n < 7 ? 3 : 4;
-  const alle = ['S', 'W', 'E', 'N'].filter((k) => R.spawns[k]);
-  if (!alle.length) return false;
-  const dirs = [alle[0], ...alle.slice(1).sort(() => Math.random() - 0.5)].slice(0, Math.max(1, Math.min(nd, alle.length)));
-  R.dirs = dirs;
-  const pool = ZU_ARTEN.filter((a) => n >= a.ab).flatMap((a) => a.ids).map(zuArt).filter(Boolean);
-  const elitePool = ZU_ELITE.map(zuArt).filter(Boolean);
-  if (!pool.length) return false;
-  const elite = n >= 2 ? Math.min(10, Math.floor(n / 2) + (n >= 8 ? 2 : 0)) : 0;
-  const eliteAn = new Set();
-  for (let j = 0; j < elite; j++) eliteAn.add(Math.min(N - 1, Math.round(((j + 0.5) * N) / elite)));
-  // Gruppen (Anteil, Beginn in s): ab 12 Plünderern drei, sonst zwei; jede Gruppe beginnt an einer anderen Richtung
-  const G = N >= 12 ? [[0.45, 1], [0.3, 1 + ZU.zweite], [0.25, 1 + 2 * ZU.zweite]] : [[0.6, 1], [0.4, 1 + ZU.zweite]];
-  let k = 0;
-  G.forEach(([anteil, ab], g) => {
-    const cnt = g === G.length - 1 ? N - k : Math.round(N * anteil);
-    for (let j = 0; j < cnt; j++, k++) {
-      const role = eliteAn.has(k) && elitePool.length ? 'elite' : 'mob';
-      R.queue.push({ at: R.t0 + ab + j * 0.4, type: role === 'elite' ? zuRand(elitePool) : zuRand(pool), role, dir: dirs[(k + g) % dirs.length] });
-    }
-  });
-  if (n % 5 === 0) {
-    const lt = ZU_ANFUEHRER.map(zuArt).filter(Boolean);
-    const typ = lt.length ? lt[Math.min(lt.length - 1, Math.floor(n / 5) - 1) % lt.length] : null;
-    if (typ) R.queue.push({ at: R.t0 + 1 + ZU.zweite + 3, type: typ, role: 'leader', dir: dirs[0] });
-    // ab Welle 15 ein zweiter mit der letzten Gruppe
-    if (typ && n >= 15) R.queue.push({ at: R.t0 + 1 + 2 * ZU.zweite + 3, type: typ, role: 'leader', dir: dirs[dirs.length - 1] });
-  }
-  R.queue.sort((a, b) => a.at - b.at);
-  R.gesamt = R.queue.length;
-  return true;
-}
-// Leben der Plünderer je Welle (mal Art, Elite ×2,4, Anführer ×9)
-const zuHpMul = (n) => Math.min(2.2, 0.7 + 0.06 * n);
-// seit 16.54: ab Welle 6 halten die Plünderer den Türmen immer mehr stand (Welle 10 ein Sechstel, Welle 25 fast die
-// Hälfte weniger Wirkung) – mit den Fähigkeiten der Türme (zuhause-turmkraft.js) hält man mit
-const zuTurmKraft = (n) => 1 / (1 + 0.035 * Math.min(40, Math.max(0, n - 5)));
+// Zusammenstellung, Leben und Lohn der Wellen: seit 16.65 in zuhause-wellen.js (zuWelleBauen, wlLeben, wlLohn)
 function zuSpawn(R, q) {
   const t = MONSTER_TYPES[q.type];
   const P = R.spawns[q.dir] || R.spawns.S;
@@ -1383,7 +1336,8 @@ function zuSpawn(R, q) {
   // Ziel des Anlaufs: vor dem Land, ein paar Kacheln neben dem Punkt; los geht es drei bis fünf Kacheln tiefer im Wald
   let zx = P.x;
   let zy = P.y;
-  const weit = (q.role === 'leader' ? 0.6 : 2.6) * TILE;
+  // seit 16.65 auf breiter Front (vorher 2,6 Kacheln zu jeder Seite)
+  const weit = (q.role === 'leader' ? 0.6 : 4.6) * TILE;
   for (let k = 0; k < 12; k++) {
     const l = (Math.random() * 2 - 1) * weit;
     const a = (Math.random() - 0.5) * 0.2 * TILE;
@@ -1400,12 +1354,9 @@ function zuSpawn(R, q) {
   const x = zx + P.nx * tief + (P.ny ? seit : 0);
   const y = zy + P.ny * tief + (P.nx ? seit : 0);
   const m = createMonster(q.type, x, y, { level: R.L, respawn: false, zone: ZH_ZONE });
-  const st = monsterStats(R.L, t.hpMul, t.atkMul);
-  const hm = zuHpMul(R.n);
-  const am = Math.min(1.5, 0.65 + 0.035 * R.n);
-  const k = q.role === 'leader' ? [9, 1.5] : q.role === 'elite' ? [2.4, 1.3] : [1, 1];
-  m.maxHp = m.hp = Math.max(1, Math.round(st.maxHp * hm * k[0]));
-  m.atk = Math.max(1, Math.round(st.atk * am * k[1]));
+  const st = monsterStats(R.L);
+  m.maxHp = m.hp = Math.max(1, Math.round(st.maxHp * wlLeben(q.type, q.role)));
+  m.atk = Math.max(1, Math.round(st.atk * wlKraft(q.type, q.role)));
   m.def = st.def;
   if (q.role === 'elite') m.name = t.name + ' (Elite)';
   if (q.role === 'leader') {
@@ -1531,10 +1482,10 @@ function zuHostStart(d, pid, o) {
   const ws = zaKlemm(Number.isInteger(d.ws20) ? d.ws20 : Number.isInteger(d.ws) ? 2 * d.ws - 1 : 1, 1, ZA.base.length);
   const hh = typeof d.hh === 'number' && Number.isFinite(d.hh) ? Math.max(0, Math.min(100, d.hh)) : 100;
   const hmax = ZU.haus.hp + ZU.haus.proWs * ws;
-  const L = Math.max(1, Math.min(lvl + 3, lvl - 2 + Math.floor(n / 3)));
+  const L = wlStufe(lvl);
   const R = {
     id: zuNextId++, s, pid, lokal: !pid, n, L, ms, walls, feld,
-    beds: zuBeetZiele(s, d.b), mons: new Set(), queue: [], t0: zuJetzt(), end: zuJetzt() + ZU.dauer, spawns: zuSpawnPunkte(s),
+    beds: zuBeetZiele(s, d.b), mons: new Set(), queue: [], t0: zuJetzt(), end: 0, dauer: 0, gruppen: [], gAn: null, spawns: zuSpawnPunkte(s),
     gesamt: 0, tot: 0, tickAt: 0, seekAt: 0, tellAt: 0, wegAt: 0, hp: new Set(), ende: 0, tonAt: 0,
     haus: { hp: zhHausRect(s) ? (hmax * hh) / 100 : 0, max: hmax, spots: hh > 0 ? zuHausSpots(s) : [] }, turmDmg: 1
   };
@@ -1542,15 +1493,16 @@ function zuHostStart(d, pid, o) {
     if (pid) zgAufforsten(s);
     return null;
   }
+  R.end = R.t0 + R.dauer;
   // Turmschaden nach dem Leben der einfachen Plünderer dieser Welle: ein Holzturm braucht etwa 10 Treffer, ein
-  // Zitadellenturm 3–4 (Elite 2,4-mal so viele) – die Türme helfen, die Welle abwehren muss man selbst
-  const mobs = R.queue.filter((q) => q.role === 'mob' && MONSTER_TYPES[q.type]);
-  const hpm = zuHpMul(n);
-  R.turmDmg = mobs.length ? mobs.reduce((a, q) => a + monsterStats(L, MONSTER_TYPES[q.type].hpMul).maxHp * hpm, 0) / mobs.length : monsterStats(L).maxHp * hpm;
-  R.turmDmg *= zuTurmKraft(n);
+  // Zitadellenturm 3–4 (Elite doppelt so viele) – die Türme helfen, die Welle abwehren muss man selbst. Bis 16.64 hielten
+  // die Plünderer späterer Wellen den Türmen immer mehr stand, jetzt sind es nur noch mehr
+  const mobs = R.queue.filter((q) => q.role === 'mob');
+  const leben = monsterStats(L).maxHp;
+  R.turmDmg = mobs.length ? mobs.reduce((a, q) => a + leben * wlLeben(q.type, 'mob'), 0) / mobs.length : leben * WL.leben;
   zuHostMauern(R, true);
   ZUH.set(s, R);
-  zuHostSagen(R, { k: 'zus', s, n, g: R.gesamt, r: R.gesamt, t: ZU.dauer, dirs: R.dirs, start: 1, hh: zuPct(R.haus.hp, R.haus.max) });
+  zuHostSagen(R, { k: 'zus', s, n, g: R.gesamt, r: R.gesamt, t: R.dauer, dirs: R.dirs, start: 1, hh: zuPct(R.haus.hp, R.haus.max) });
   return R;
 }
 // Meldung an den Besitzer (allein bzw. Host daheim: direkt)
@@ -1692,17 +1644,21 @@ function zuHostTick() {
       continue;
     }
     if (now > R.end) { zuHostEnde(R, false, 'zeit'); continue; }
-    // neue Plünderer (höchstens ZU.lebend zugleich)
+    // neue Plünderer (höchstens so viele zugleich, wie das Gerät gut zeigt)
     let alive = 0;
+    // noch in der Welt? Seit 16.65 im Verzeichnis nachgesehen (vorher je Plünderer und Bild alle rund 8.700 Monster)
+    monsterIndex();
     for (const m of R.mons) {
-      if (m.dead || !game.monsters.includes(m)) {
+      if (m.dead || MON_INDEX.byId.get(m.id) !== m) {
         R.mons.delete(m);
         R.tot++;
         R.dirty = true;
       } else alive++;
     }
-    while (R.queue.length && R.queue[0].at <= now && alive < ZU.lebend) {
+    const zugleich = wlZugleich();
+    while (R.queue.length && R.queue[0].at <= now && alive < zugleich) {
       const q = R.queue.shift();
+      wlGruppe(R, q.g);
       if (zuSpawn(R, q)) alive++;
       else { R.gesamt--; R.dirty = true; }
     }
@@ -1905,6 +1861,8 @@ function zuOnMsg(d, lokal) {
     if (Number.isInteger(d.i)) zuZertrampelt(d.s, d.i);
   } else if (d.k === 'zuh') {
     zuHausWeg(d.s);
+  } else if (d.k === 'zug') {
+    wlRuf(d);
   } else if (d.k === 'zuf') {
     if (!lokal) zuSchuesse(d);
   } else if (d.k === 'zue') {
@@ -1914,7 +1872,8 @@ function zuOnMsg(d, lokal) {
       ZUL = null;
       const Z = zhState(game.player);
       Z.uebWarte = Date.now() + (d.why === 'belegt' ? 30e3 : 60e3);
-      zhMsg(d.why === 'belegt' ? 'Die Plünderer warten noch – gerade ist dort jemand anderes.' : 'Die Plünderer zögern noch … gleich noch einmal.');
+      zh.key = '';
+      zhMsg(d.why === 'belegt' ? 'Die Plünderer warten noch – gerade ist dort jemand anderes. Versuch es gleich noch einmal.' : 'Die Plünderer zögern noch … versuch es gleich noch einmal.', 'warn');
     }
   }
 }
@@ -1944,7 +1903,7 @@ if (typeof raidWatch === 'function') {
   };
 }
 
-// --- Überfall: Leiste und Ablauf beim Besitzer (viermal je Sekunde) --------------------------------------------------------
+// --- Überfall: Ablauf beim Besitzer (viermal je Sekunde) --------------------------------------------------------
 function zuTick() {
   if (typeof game === 'undefined') return;
   const p = game.player;
@@ -1958,7 +1917,7 @@ function zuTick() {
       if (!hier || p.dead) {
         ZUL = null;
         zh.key = '';
-        zhMsg('Die Plünderer warten, bis du wieder daheim bist.');
+        zhMsg('Die Plünderer bleiben im Wald – du bist nicht daheim.');
         return;
       }
       if (ZBK.an) zhBauEnde();
@@ -1970,6 +1929,7 @@ function zuTick() {
         ZUL = null;
         Z.uebWarte = now + 60e3;
         zh.key = '';
+        zhMsg('Keine Antwort vom Host – versuch es gleich noch einmal.', 'warn');
       }
       return;
     }
@@ -1990,9 +1950,10 @@ function zuTick() {
     }
     return;
   }
-  // die Leiste beginnt, sobald daheim ein Haus steht (seit 16.57); ohne Haus kommt niemand
-  if (!Z.hs) {
-    if (Number.isFinite(Z.ueb)) delete Z.ueb;
+  // ohne Haus kommt niemand (seit 16.57); seit 16.65 von selbst nur, wenn man es einschaltet
+  if (Z.hs && Z.wauto === undefined && hier) wlErstesMal(Z);
+  if (!Z.hs || !Z.wauto) {
+    if (Number.isFinite(Z.ueb) && Z.wauto !== undefined) delete Z.ueb;
     return;
   }
   if (!Number.isFinite(Z.ueb)) {
@@ -2003,14 +1964,10 @@ function zuTick() {
   if (!L.voll) return;
   if (!Z.uebMeld) {
     Z.uebMeld = 1;
-    if (!hier) zuChat(`Die Überfall-Leiste ist voll · Welle ${Z.welle || 1} wartet in deinem Zuhause. Geh heim, um sie abzuwehren.`);
+    if (!hier) zuChat(`Welle ${Z.welle || 1} wartet in deinem Zuhause. Geh heim, um sie abzuwehren.`);
   }
   if (!hier || ZBK.an || p.dead || now < (Z.uebWarte || 0)) return;
-  ZUL = { s, n: Z.welle || 1, ph: 'warn', at: now + ZU.warn * 1000, kaputt: new Set(), hp: new Map(), rest: 0, gesamt: 0, endAt: 0,
-    hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100 };
-  zh.key = '';
-  zuBanner('Plünderer im Anmarsch!', `Welle ${ZUL.n} · in ${ZU.warn} Sekunden · verteidige Mainbase und Garten`);
-  if (typeof anTon === 'function') anTon('glocke', { vol: 0.5 }, 'item');
+  wlAnmarsch(Z, s, Z.welle || 1, ZU.warn, true);
 }
 setInterval(() => {
   try {
@@ -2051,12 +2008,12 @@ const zuDauerText = (ms) => {
   return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
 };
 const zuUhrText = (sek) => `${Math.floor(sek / 60)}:${String(Math.floor(sek % 60)).padStart(2, '0')}`;
-// Inhalt der Leiste (daheim): füllt sich, mit Uhrzeit; voll / Vorwarnung / Überfall läuft
+// Kasten daheim: die nächste Welle (wlRuheHtml), Countdown oder der laufende Überfall
 function zuLeisteHtml(p) {
   const Z = zhState(p);
   const now = Date.now();
   const n = (ZUL && ZUL.n) || Z.welle || 1;
-  let k = 0;
+  let k = 1;
   let txt = '';
   let cls = '';
   if (ZUL && ZUL.ph === 'lauf') {
@@ -2064,15 +2021,9 @@ function zuLeisteHtml(p) {
     txt = `Noch ${ZUL.rest} von ${ZUL.gesamt} Plünderern · ${zuUhrText(Math.max(0, (ZUL.endAt - now) / 1000))}`;
     cls = ' zu-lauf';
   } else if (ZUL) {
-    k = 1;
     txt = ZUL.ph === 'warn' ? `Sie kommen in ${Math.max(0, Math.ceil((ZUL.at - now) / 1000))} s!` : 'Die Plünderer sammeln sich …';
     cls = ' zu-warn';
-  } else if (Number.isFinite(Z.ueb)) {
-    const L = zuLeiste(Z, now);
-    k = L.k;
-    txt = L.voll ? 'Bereit – gleich geht es los' : `um ${zuUhr(L.at)} Uhr · in ${zuDauerText(L.at - now)}`;
-    if (L.voll) cls = ' zu-warn';
-  } else txt = Z.hs ? 'beginnt, wenn du daheim bist' : 'beginnt, sobald deine Mainbase steht';
+  }
   // seit 16.52: das Leben des Hauses (während des Überfalls), danach der Schaden und „Reparieren“
   let extra = '';
   let ek = '';
@@ -2080,6 +2031,9 @@ function zuLeisteHtml(p) {
     const hh = Math.max(0, Math.round(Number.isFinite(ZUL.hh) ? ZUL.hh : 100));
     ek = 'h' + hh;
     extra = `<div class="zu-haus"><span>Mainbase</span><div class="zu-balken zu-hp${hh < 35 ? ' zu-tief' : ''}"><i style="width:${hh}%"></i></div><b>${hh <= 0 ? 'zerstört' : hh + ' %'}</b></div>`;
+  } else if (ZUL && ZUL.ph === 'warn') {
+    ek = 'w';
+    extra = '<div class="zh-b"><button type="button" data-wl="weg">Abbrechen</button></div>';
   } else if (!ZUL) {
     const SD = zuSchaden(p);
     if (SD.summe) {
@@ -2088,9 +2042,13 @@ function zuLeisteHtml(p) {
         `<div class="zh-b"><button type="button" data-zu="rep">Reparieren · ${zhGold(SD.summe)} Gold</button></div>`;
     }
   }
+  if (!ZUL) {
+    const W = wlRuheHtml(p, Z);
+    return { key: 'ruhe|' + W.key + '|' + ek, html: W.html + extra };
+  }
   return {
     key: [n, cls, Math.round(k * 100), txt, ek].join('|'),
-    html: `<div class="zu-kopf"><b>Überfall · Welle ${n}</b><span>${Math.round(k * 100)} %</span></div>` +
+    html: `<div class="zu-kopf"><b>Überfall · Welle ${n}</b></div>` +
       `<div class="zu-balken${cls}"><i style="width:${Math.round(k * 100)}%"></i></div><div class="zu-txt">${zhEsc(txt)}</div>` + extra
   };
 }
@@ -2121,7 +2079,7 @@ function zuCss() {
     '.zh-seite .zu-balken i{display:block;height:100%;background:linear-gradient(90deg,#c0392b,#e8833a)}';
   document.head.appendChild(st);
 }
-// Anzeige daheim: unter der normalen Anzeige die Leiste (nicht zu Besuch und nicht beim Bauen)
+// Anzeige daheim: unter der normalen Anzeige die nächste Welle (nicht zu Besuch und nicht beim Bauen)
 if (typeof zhHud === 'function') {
   const _zuHud = zhHud;
   // eslint-disable-next-line no-global-assign
@@ -2136,6 +2094,7 @@ if (typeof zhHud === 'function') {
       return;
     }
     zuCss();
+    wlCss();
     if (!box) {
       box = document.createElement('div');
       box.className = 'zu-box';
@@ -2152,7 +2111,7 @@ if (typeof zhHud === 'function') {
     if (bau) bau.hidden = !!ZUL;
   };
 }
-// Reiter „Zuhause“: Karte „Überfälle“ (Leiste mit Uhrzeit, Welle, Mauern)
+// Reiter „Zuhause“: Karte „Überfälle“ (Welle, Mauern, Türme, Schaden)
 if (typeof CHAR_TABS_EXTRA !== 'undefined') {
   const tab = CHAR_TABS_EXTRA.find((t) => t.id === 'zuhause');
   if (tab && typeof tab.html === 'function') {
@@ -2162,18 +2121,17 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
       try {
         zuCss();
         const Z = zhState(p);
-        const L = Number.isFinite(Z.ueb) ? zuLeiste(Z) : null;
+        const L = zuLeiste(Z);
         const z = zuZaehlen(Z.mauer || []);
         const SD = zuSchaden(p);
         const zeile = (a, b) => `<p class="zh-zeile"><span>${a}</span> <b>${b}</b></p>`;
         const karte = '<section class="zh-karte"><h3>Überfälle</h3>' +
-          '<p>Plünderer haben es auf Mainbase und Garten abgesehen. Die Leiste füllt sich mit der Zeit – ist sie voll und du bist daheim, ' +
-          'kommt eine Welle. Mit jeder abgewehrten Welle werden sie stärker. Mauern, Tore und Türme baust du mit „Bauen“; verbessern: antippen. ' +
+          '<p>Plünderer haben es auf Mainbase und Garten abgesehen. Du entscheidest, wann sie kommen: daheim auf „Welle“ tippen, eine aussuchen ' +
+          'und starten. Mit jeder abgewehrten Welle kommen mehr. Mauern, Tore und Türme baust du mit „Bauen“; verbessern: antippen. ' +
           'Was die Plünderer einschlagen, bleibt kaputt, bis du es reparierst – auch die Mainbase.</p>' +
-          (L ? `<div class="zu-balken"><i style="width:${Math.round(L.k * 100)}%"></i></div>` +
-            zeile('Nächster Überfall', L.voll ? 'bereit, sobald du daheim bist' : `um ${zuUhr(L.at)} Uhr (in ${zuDauerText(L.at - Date.now())})`)
-            : zeile('Nächster Überfall', Z.hs ? 'die Leiste beginnt beim Heimkommen' : 'erst, wenn deine Mainbase steht')) +
-          zeile('Nächste Welle', Z.welle || 1) + zeile('Abgewehrt', Z.siege || 0) +
+          zeile('Nächste Welle', Z.hs ? `${Z.welle || 1} · ${wlZahl(Z.welle || 1)} Plünderer · ${wlPlan(Z.welle || 1).name}` : 'erst, wenn deine Mainbase steht') +
+          zeile('Von selbst', !Z.wauto ? 'aus' : L.voll ? 'bereit, sobald du daheim bist' : L.at ? `um ${zuUhr(L.at)} Uhr (in ${zuDauerText(L.at - Date.now())})` : `alle ${wlAutoText(Z.wauto)}`) +
+          zeile('Abgewehrt', Z.siege || 0) +
           zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) +
           zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen → Verteidigung)') +
           zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen → Ressourcen)') +

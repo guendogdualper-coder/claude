@@ -105,6 +105,16 @@ function zhState(p) {
   Z.wirt = Number.isInteger(Z.wirt) && Z.wirt >= 0 ? Math.min(Z.wirt, 1e9) : 0;
   return Z;
 }
+// Nur zum Ansehen, jedes Bild (seit 16.65): der Stand ohne neue Prüfung, wenn die letzte höchstens 0,25 s her ist. Wer etwas
+// ändert, nimmt zhState
+const ZH_GELESEN = { z: null, t: -1e9 };
+function zhLesen(p) {
+  const t = performance.now();
+  const Z = p.zuhause;
+  if (Z && ZH_GELESEN.z === Z && t - ZH_GELESEN.t < 250 && Array.isArray(Z.beet)) return Z;
+  ZH_GELESEN.t = t;
+  return (ZH_GELESEN.z = zhState(p));
+}
 // Rückweg: dorthin, wo man losging, sonst in die Stadt der eigenen Seite
 function zhReturnSpot(p) {
   const r = p && p.zuhause && p.zuhause.ret;

@@ -1279,7 +1279,7 @@ const snd = {
     const vol = (boss ? 1 : 0.72) * (ev === 'hurt' ? 0.62 : ev === 'death' ? 0.9 : ev === 'aggro' ? 0.85 : 0.75);
     const ok = sfxFiles.play(id, { role: ev, x: m.x, y: m.y, rate: k, vary: 0.05, vol, rev: boss ? 0.32 : 0.12, grp: 'mob' });
     if (ok && boss && (ev === 'aggro' || ev === 'death')) sfxFiles.play(ev === 'aggro' ? 'boss_wut' : 'boss_tod', { x: m.x, y: m.y, vol: 0.75, rate: k, vary: 0.03, rev: 0.4 });
-    return ok;
+    return ok || sfxFiles.laedt(id);
   },
 
   // Treffer an einem Monster (seit 14.8 aus Dateien): Einschlag der Fertigkeit, sonst Hieb der Waffe (kritisch wuchtiger),

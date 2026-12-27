@@ -1117,7 +1117,10 @@ if (typeof v3UpdateChunks === 'function') {
   // eslint-disable-next-line no-global-assign
   v3UpdateChunks = function () {
     const r = _zgUpdateChunks.apply(this, arguments);
-    try { zg3Arbeit(typeof IS_PC !== 'undefined' && IS_PC ? 10 : 7); } catch (err) { ZG3.job = null; console.warn('Zuhause 3D:', err); }
+    // seit 16.65 während einer Welle in kleineren Häppchen: angeschlagene Mauern dürfen eine halbe Sekunde später zu sehen sein,
+    // der Kampf soll dabei nicht stocken
+    const PC = typeof IS_PC !== 'undefined' && IS_PC;
+    try { zg3Arbeit(typeof ZUL !== 'undefined' && ZUL ? (PC ? 4 : 2.5) : PC ? 10 : 7); } catch (err) { ZG3.job = null; console.warn('Zuhause 3D:', err); }
     return r;
   };
 }

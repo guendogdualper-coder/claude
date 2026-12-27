@@ -469,7 +469,7 @@ function ztTreff(f, m) {
   P(x, y - 8, { count: meteor ? 30 : 16, color: ['#ff6a20', '#ffb347', '#ffd27a', '#fff1c8'], speed: meteor ? [60, 210] : [40, 140], life: [0.3, 0.8], size: [1.6, 3.6], drag: 2.5, shape: 'ember', jitter: r * 0.3 });
   if (!(typeof V3 !== 'undefined' && V3.on)) P(x, y - 10, { count: meteor ? 12 : 6, color: ['#5a4a44', '#3e3532', '#6a5a50'], angle: -Math.PI / 2, spread: 1.6, speed: [14, 40], life: [0.6, 1.2], size: [4, 8], drag: 1, glow: false, jitter: r * 0.3 });
   ztNach({ art: meteor ? 'meteor' : 'glut', x, y, dur: meteor ? 2.2 : 0.55, r, st: f.st });
-  if (f.brand) for (const mm of game.monsters) if (!mm.dead && hyp(mm.x - x, ztFuss(mm) - y) <= r + (mm.r || 0) + 6 && (mm.zuRole || mm === m)) mm.zuBrandBis = game.time + 3;
+  if (f.brand) for (const mm of monstersNear(x, y, r + 2 * TILE)) if (!mm.dead && hyp(mm.x - x, ztFuss(mm) - y) <= r + (mm.r || 0) + 6 && (mm.zuRole || mm === m)) mm.zuBrandBis = game.time + 3;
   ztTon('feuer_explosion', meteor ? 0.34 : 0.18, x, y, meteor ? 100 : 260, meteor ? 'meteor' : 'expl');
   if (meteor) {
     ztTon('erde_einschlag', 0.3, x, y, 300);
@@ -481,19 +481,23 @@ function ztTreff(f, m) {
 // --- Bewegliche Teile in 3D: gebackene Formen ------------------------------------------------------------------------------------
 const ZT_GEO = new Map();
 const ztNiedrig = () => typeof opts !== 'undefined' && opts.graphics === 'niedrig';
-// Teil aus dem Effekt-Vorrat: einmal gebacken, mit den Materialien und dem Umriss der Welt
+// Form eines Teils, einmal gebacken; nach einem Verlust der Grafikkarte (V3.ctxGen steigt) entsteht sie neu
+function ztForm(art, bau) {
+  if (ZT_GEO.gen !== (V3.ctxGen || 0)) { ZT_GEO.clear(); ZT_GEO.gen = V3.ctxGen || 0; }
+  let g = ZT_GEO.get(art);
+  if (!g) {
+    const b = new Bake3(false);
+    bau(b);
+    g = b.build();
+    ZT_GEO.set(art, g);
+  }
+  return g;
+}
+// Teil aus dem Effekt-Vorrat, mit den Materialien und dem Umriss der Welt
 function ztTeil(h, art, bau) {
   const low = ztNiedrig();
-  // nach einem Verlust der Grafikkarte (V3.ctxGen steigt) entstehen die Teile neu
-  if (ZT_GEO.gen !== (V3.ctxGen || 0)) { ZT_GEO.clear(); ZT_GEO.gen = V3.ctxGen || 0; }
   return fx3Own(h, 'zt' + (low ? 'L' : '') + art, () => {
-    let g = ZT_GEO.get(art);
-    if (!g) {
-      const b = new Bake3(false);
-      bau(b);
-      g = b.build();
-      ZT_GEO.set(art, g);
-    }
+    const g = ztForm(art, bau);
     const grp = new THREE.Group();
     for (const key of Object.keys(g)) if (g[key]) worldMesh(grp, key, g[key], low);
     return grp;
@@ -604,6 +608,33 @@ function ztKurbel(b, st, n) {
     b.add(tinyBox(0.024, 0.03, 0.12), metall, { parent: M, p: [s * x, 0, -s * 0.05] });
     b.add(cyl3(0.017, 0.017, 0.085, 6), '#b98a56', { parent: M, p: [s * (x + 0.045), 0, -s * 0.1], r: [0, 0, Math.PI / 2] });
   }
+}
+// Kristall des Frostturms, die Splitter um ihn, das Geschoss (Spitze nach +z) und eine Zacke der Eisblüte
+function ztKristallGeo(b, st) {
+  const KL = ZT_KRISTALL[st];
+  kristall3(b, ztLage(new THREE.Matrix4(), [0, -KL * 0.42, 0]), 0.17 + st * 0.012, +(KL * 0.84).toFixed(3), kristallPal3(...ZT_EIS), { v: 2, both: true, tip: 1.7, tipLow: 1 });
+}
+const ztSplitterGeo = (b) => kristall3(b, ztLage(new THREE.Matrix4(), [0, -0.05, 0]), 0.04, 0.1, kristallPal3(...ZT_EIS), { v: 1, both: true, tip: 1.6, tipLow: 1.2, lod: 1 });
+function ztEisGeo(b) {
+  const E = kristallPal3(...ZT_EIS);
+  kristall3(b, ztLage(new THREE.Matrix4(), [0, 0, -0.14], [Math.PI / 2, 0, 0]), 0.085, 0.24, E, { v: 1, both: true, tip: 2.4, tipLow: 1.2 });
+  for (const s of [-1, 1]) kristall3(b, ztLage(new THREE.Matrix4(), [s * 0.06, 0, -0.2], [Math.PI / 2, 0, -s * 0.35]), 0.04, 0.12, E, { v: 2, tip: 2, lod: 1 });
+}
+const ztZackeGeo = (b) => kristall3(b, new THREE.Matrix4(), 0.07, 0.26, kristallPal3(...ZT_EIS), { v: 1, tip: 2.2, lod: 1 });
+// so viele Bolzen liegen auf der Armbrust
+const ztBolzenZahl = (c) => Math.min(3, 1 + zuTWerte(c).eigen);
+// Was ein Turm im Kampf braucht, als [Name, Bauplan]: seit 16.65 vor der Welle gebaut (zuhause-fluessig.js). Die Armbrust hat
+// neun Spannungen und eine geladene – entstand jede erst beim ersten Schuss, stockte das Bild zehnmal
+function ztVorrat(c) {
+  const ai = zuTAi(c);
+  const st = zuTSt(c);
+  if (ai === 1) return [['kristall' + st, (b) => ztKristallGeo(b, st)], ['splitter', ztSplitterGeo], ['eis', ztEisGeo], ['zacke', ztZackeGeo]];
+  if (ai !== 0) return [];
+  const n = ztBolzenZahl(c);
+  const L = [['bolzen' + st, (b) => ztBolzenGeo(b, new THREE.Matrix4(), st)], [`kurbel${st}-${n}`, (b) => ztKurbel(b, st, n)]];
+  for (let f = 0; f <= 8; f++) L.push([`arm${st}-${n}-${f}`, (b) => ztArmbrust(b, st, n, f / 8, false)]);
+  L.push([`arm${st}-${n}-8g`, (b) => ztArmbrust(b, st, n, 1, true)]);
+  return L;
 }
 // Torflügel: Angel bei x = 0, reicht um 0,3 in Richtung r (+1 oder −1); drei Bohlen (zur Mitte höher) mit Bändern
 function ztFluegelGeo(b, st, r) {
@@ -730,11 +761,7 @@ function ztGeschosse3(h, t, low) {
     if (f.art === 1) {
       // Eissplitter: Kristall in Flugrichtung, Reifschweif, Glitzern, Nebel
       const g = f.gr * (1.2 + f.st * 0.08);
-      const o = ztTeil(h, 'eis', (b) => {
-        const E = kristallPal3(...ZT_EIS);
-        kristall3(b, ztLage(new THREE.Matrix4(), [0, 0, -0.14], [Math.PI / 2, 0, 0]), 0.085, 0.24, E, { v: 1, both: true, tip: 2.4, tipLow: 1.2 });
-        for (const s of [-1, 1]) kristall3(b, ztLage(new THREE.Matrix4(), [s * 0.06, 0, -0.2], [Math.PI / 2, 0, -s * 0.35]), 0.04, 0.12, E, { v: 2, tip: 2, lod: 1 });
-      });
+      const o = ztTeil(h, 'eis', ztEisGeo);
       o.position.set(x, y, z);
       o.scale.setScalar(g);
       o.quaternion.setFromUnitVectors(_ztZ, _ztD).multiply(_ztQu.setFromAxisAngle(_ztZ, t * 7 + f.seed));
@@ -798,7 +825,7 @@ function ztNachbilder3(h, t, low) {
       for (let j = 0; j < m; j++) {
         const w = (j / m) * Math.PI * 2 + N.seed;
         const r = (0.36 + 0.2 * zuHash(j, N.seed)) * N.gr;
-        const o = ztTeil(h, 'zacke', (b) => kristall3(b, new THREE.Matrix4(), 0.07, 0.26, kristallPal3(...ZT_EIS), { v: 1, tip: 2.2, lod: 1 }));
+        const o = ztTeil(h, 'zacke', ztZackeGeo);
         o.position.set(x + Math.cos(w) * r, -0.05, z + Math.sin(w) * r);
         const s = N.gr * (1.1 + 0.9 * zuHash(j, N.seed + 1));
         o.scale.set(s, Math.max(0.02, s * up), s);
@@ -844,7 +871,7 @@ function ztNachbilder3(h, t, low) {
       for (let j = 0; j < (low ? 4 : 10); j++) {
         const w = t * 3.4 + j * 0.9 + N.seed;
         const rr = r * (0.35 + 0.55 * zuHash(j, 12));
-        const o = ztTeil(h, 'zacke', (b) => kristall3(b, new THREE.Matrix4(), 0.07, 0.26, kristallPal3(...ZT_EIS), { v: 1, tip: 2.2, lod: 1 }));
+        const o = ztTeil(h, 'zacke', ztZackeGeo);
         o.position.set(x + Math.cos(w) * rr, 0.4 + 1.2 * zuHash(j, 4) + 0.1 * Math.sin(t * 5 + j), z + Math.sin(w) * rr * 0.92);
         o.scale.setScalar(0.85 * auf + 0.01);
         o.rotation.set(1.4, -w, 0, 'YXZ');
@@ -920,8 +947,10 @@ function ztNachbilder3(h, t, low) {
 // Zustände an Plünderern: Eis kreist um Gebremste, Brennende stehen in Flammen
 function ztZustand3(h, t, low) {
   let nm = 0;
-  for (const m of game.monsters) {
-    if (m.dead || nm >= 26) continue;
+  // seit 16.65 nur die Monster der Umgebung (v3Monsters) statt aller rund 8.700 der Welt
+  for (const m of v3Monsters()) {
+    if (m.dead) continue;
+    if (nm >= 26) break;
     const eis = m.zuRole && m.slow && m.slow.until > t && m.slow.mul <= 0.85 && !(m.frozen > t);
     const brand = m.zuBrandBis > t;
     if (!eis && !brand) continue;
@@ -1094,7 +1123,7 @@ function ztTuerme3(h, t, low) {
       if (R.ai === 0) {
         // Ziel: der nächste Plünderer in Reichweite, sonst das letzte Ziel; in Ruhe schaut die Wache umher
         const T = zuTWerte(code);
-        if (!feinde) feinde = ZUH.size || ZUL ? game.monsters.filter((m) => m.zuR && !m.dead) : [];
+        if (!feinde) feinde = ZUH.size || ZUL ? v3Monsters().filter((m) => m.zuR && !m.dead) : [];
         let m = S && alt < T.cd * 0.8 && S.m && !S.m.dead ? S.m : null;
         let bd = T.reich * TILE;
         if (!m) for (const f of feinde) {
@@ -1107,7 +1136,7 @@ function ztTuerme3(h, t, low) {
         const ziel = m ? Math.atan2(m.x - pr.x, ztFuss(m) - py) : aus + 0.75 * Math.sin(t * 0.32 + sd) + 0.2 * Math.sin(t * 0.9 + sd * 2);
         pr.ztW = pr.ztW == null ? ziel : ztWinkelZu(pr.ztW, ziel, Math.min(1, dt * (m ? 11 : 2.2)));
         // Spannung: nach dem Schuss 0, dann in vier Schritten gespannt, zuletzt liegen neue Bolzen auf
-        const n = Math.min(3, 1 + T.eigen);
+        const n = ztBolzenZahl(code);
         const ph = alt / Math.max(0.3, T.cd);
         const spann = clamp01((ph - 0.12) / 0.62);
         const f = Math.round(spann * 8);
@@ -1142,9 +1171,8 @@ function ztTuerme3(h, t, low) {
         }
       } else if (R.ai === 1) {
         // der große Kristall schwebt zwischen den Klauen, dreht sich, leuchtet beim Schuss auf; kleine Splitter kreisen
-        const KL = ZT_KRISTALL[R.st];
         const blitz = Math.exp(-alt * 6);
-        const o = ztTeil(h, 'kristall' + R.st, (b) => kristall3(b, ztLage(new THREE.Matrix4(), [0, -KL * 0.42, 0]), 0.17 + R.st * 0.012, +(KL * 0.84).toFixed(3), kristallPal3(...ZT_EIS), { v: 2, both: true, tip: 1.7, tipLow: 1 }));
+        const o = ztTeil(h, 'kristall' + R.st, (b) => ztKristallGeo(b, R.st));
         const y = Hp + 0.05 * Math.sin(t * 1.7 + sd);
         o.position.set(x, y, z);
         o.rotation.set(0.06 * Math.sin(t * 0.9 + sd), t * 0.8 + sd + blitz * 0.8, 0.06 * Math.cos(t * 0.8));
@@ -1154,7 +1182,7 @@ function ztTuerme3(h, t, low) {
         const ns = low ? 2 : 3 + (R.st >= 4 ? 1 : 0);
         for (let i = 0; i < ns; i++) {
           const a = t * 1.5 + (i * Math.PI * 2) / ns + sd;
-          const q = ztTeil(h, 'splitter', (b) => kristall3(b, ztLage(new THREE.Matrix4(), [0, -0.05, 0]), 0.04, 0.1, kristallPal3(...ZT_EIS), { v: 1, both: true, tip: 1.6, tipLow: 1.2, lod: 1 }));
+          const q = ztTeil(h, 'splitter', ztSplitterGeo);
           q.position.set(x + Math.cos(a) * 0.42, y - 0.05 + 0.13 * Math.sin(t * 1.9 + i * 2), z + Math.sin(a) * 0.42);
           q.rotation.set(0.5, -a * 1.5, 0.3);
           q.scale.setScalar(1);
@@ -1414,7 +1442,7 @@ if (typeof drawParticles === 'function') {
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: 'karten', q: 'Wie verteidige ich mein Zuhause?',
-    a: () => 'Ist die Leiste „Überfall“ voll und du bist daheim, kommen Plünderer. Unter <b>Bauen</b> stellst du <b>Mauern</b>, <b>Tore</b> und <b>Türme</b> auf, wenn du willst bis ans letzte Feld deines Landes. Ein Tor ist drei Felder breit; seine Flügel öffnen sich für dich und deine Gäste, für Plünderer nicht. ' +
+    a: () => 'Die nächste Welle startest du selbst: Tippe daheim auf den runden Knopf <b>„Welle“</b> mit dem Horn (am PC im Kasten „Dein Zuhause“ auf „Aussuchen“), wähle eine Welle und starte sie. Im selben Fenster stellst du ein, ob Wellen auch von selbst kommen sollen. Unter <b>Bauen</b> stellst du <b>Mauern</b>, <b>Tore</b> und <b>Türme</b> auf, wenn du willst bis ans letzte Feld deines Landes. Ein Tor ist drei Felder breit; seine Flügel öffnen sich für dich und deine Gäste, für Plünderer nicht. ' +
       'Pfeiltürme treffen einzelne Plünderer, Frosttürme bremsen, Feuertürme treffen alle rund um das Ziel. ' +
       '<b>Tippst du auf einen Turm oder eine Mauer</b>, siehst du sofort, was du verbessern kannst. Ausbauen kostet Gold und etwas Zeit; wie hoch es geht, bestimmt die Stufe deiner Mainbase. ' +
       'Bei Türmen verbesserst du dort auch die <b>Fähigkeiten</b>: Schussrate, Reichweite und Schaden – jede höchstens so hoch wie die Turmstufe. ' +

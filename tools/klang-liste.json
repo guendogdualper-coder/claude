@@ -43,6 +43,8 @@
      "hinweis": "Klingenbogen, Axt: weniger Klang, mehr Holz und Wucht (wie klingenhieb_schwert gebaut)"},
     {"id": "klingenhieb_wucht", "gruppe": "kampf", "synth": "klang-synth/hiebe.py", "lufs": -13.5, "ausklang": -42, "mindest": -30, "max": 1.4, "rollen": {"hit": [0, 1, 2, 3], "fin": [4, 5], "swing": [6, 7, 8]},
      "hinweis": "Klingenbogen, Zweihänder und Streitaxt: tief und lang (das Spiel spielt sie für die Streitaxt etwas tiefer)"},
+    {"id": "kriegshorn", "gruppe": "kampf", "synth": "klang-synth/kriegshorn.py", "lufs": -15, "hp": 45, "ausklang": -46, "mindest": -30, "max": 3.2,
+     "hinweis": "Zuhause: eine Welle beginnt (seit 16.65): im Rechner erzeugt (tools/klang-synth/kriegshorn.py) – kurzer tiefer Stoß, dann die Quinte darüber, lang und schmetternd, Echo vom Waldrand"},
     {"id": "schwung_leicht", "gruppe": "kampf", "dauer": 3, "einfluss": 0.6, "hp": 120, "abstand": 0.08, "mindest": -6, "ausklang": -30, "max": 0.24, "anzahl": 6,
      "prompt": "Four separate fast light blade swishes cutting through the air, thin quick whoosh, no impact, pause between each, clean, close-up"},
     {"id": "schwung_mittel", "gruppe": "kampf", "dauer": 3.5, "einfluss": 0.6, "hp": 90, "mindest": -10, "ausklang": -30, "max": 0.55,

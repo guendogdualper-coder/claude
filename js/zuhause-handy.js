@@ -2,7 +2,8 @@
 // - Ruhe: Solange niemand angreift, sind Angriff, Fertigkeiten, Tränke, Aufträge, Gruppenfinder und EP-Leiste weg. Unten
 //   rechts liegt dafür „Bauen“ für den Daumen, daneben ein kleiner Knopf, der die Kampftasten zeigt; bei einem Überfall
 //   kommen sie von selbst (zhhLage).
-// - Das große Fenster „Dein Zuhause“ ist zu kleinen Schildern neben der Lebensanzeige geschrumpft (nächste Welle, laufende
+// - Neben „Bauen“ liegt seit 16.65 „Welle“: Welle aussuchen und starten (zuhause-wellen.js).
+// - Das große Fenster „Dein Zuhause“ ist zu kleinen Schildern neben der Lebensanzeige geschrumpft (Mainbase, laufende
 //   Bauten). Antippen klappt es auf. Was gerade zu tun ist (Ernten, Gießen, Ausruhen, Reparieren, Einsammeln), steht als
 //   Knopf unten rechts.
 // - Antippen eines Stücks: statt der großen Karte nur sein Name und eine Reihe großer Tasten am unteren Rand (zhhKarteHtml);
@@ -16,6 +17,8 @@ const ZHI = {
     '<path class="o" fill="url(#miSteel)" d="M18.5 14.6l8.3-8.3c5.4-3.4 11.6-2 15.4 3.2l-3 3 3.4 3.4-6.8 6.8-3.4-3.4-3.2 3.2z"/><path class="hl" d="M23 13.6l5.6-5.4c2.6-1.4 5-1.4 7.4-.2"/>'),
   schwerter: zhiSvg('<path class="o" fill="url(#miSteel)" d="M5 4h7l21 22-6 6L5 11z"/><path class="o" fill="url(#miSteel)" d="M43 4h-7L15 26l6 6 22-21z"/><path class="o" fill="url(#miGold)" d="M22.5 34.5L33.6 23.4l3.4 3.4L25.9 37.9zM25.5 34.5L14.4 23.4 11 26.8 22.1 37.9z"/>' +
     '<path class="o" fill="url(#miWood)" d="M31.5 33.5l3-3 8.5 8.5-3 3zM16.5 33.5l-3-3L5 39l3 3z"/>'),
+  horn: zhiSvg('<path class="o" fill="url(#miParch)" d="M4 12.5c1.500 16 11 27 25.500 27.500 6 .2 10.500-1.500 13.500-5.500L32.500 23.500c-1.500 2.500-3.500 3.500-6.500 3-6-1-11-6.500-13.500-16.500z"/><path class="o" fill="url(#miGold)" d="M30.500 40.200c-1.700-5 -1-11.200 2-16.700 1.700-2 4-1.500 6.500 1 4.500 4.500 6.500 8.800 4.500 11.300-3 3.800-7.500 5-13 4.400z"/><ellipse class="o" cx="38.600" cy="30.800" rx="3.400" ry="6.400" transform="rotate(-42 38.600 30.800)" fill="#3a2412"/>' +
+    '<path class="o" fill="url(#miGold)" d="M3 9.200l9.200-3 1.300 5.300-9.200 3zM13.800 27.800l6.400-6 3.500 3.300-6.200 6.300z"/><path class="hl" d="M8 17c1.500 6 4 10.500 7 13.500"/>'),
   muenzen: zhiSvg('<path class="o" fill="#c98a1e" d="M6 31v7c0 3.3 6 6 13.5 6S33 41.3 33 38v-7z"/><ellipse class="o" cx="19.5" cy="31" rx="13.5" ry="6" fill="url(#miGold)"/><path class="o" fill="#c98a1e" d="M15 19v7c0 3.3 6 6 13.5 6S42 29.3 42 26v-7z"/>' +
     '<ellipse class="o" cx="28.5" cy="19" rx="13.5" ry="6" fill="url(#miGold)"/><circle class="o" cx="16" cy="10.5" r="7" fill="url(#miGold)"/><circle cx="16" cy="10.5" r="4" fill="none" stroke="#a8701a" stroke-width="1.5"/><path class="hl" d="M20 17.5c4-2 10-2.5 15-.5"/>'),
   auf: zhiSvg('<path class="o" fill="#7cc23e" d="M24 4l17 18h-9.5v13h-15V22H7z"/><path fill="#c9f08a" d="M24 7.6l5.6 6H24z"/><rect class="o" x="16.5" y="38" width="15" height="6" rx="1.5" fill="#b6e06a"/>'),
@@ -77,6 +80,7 @@ function zhhCss() {
 body.zhh #questTrack,body.zhh #btnGf:not(.gf-pulse),body.zhh .hud-bottom>.xp{display:none!important}
 body.zhh-ruhe .hud-bottom,body.zhh-ruhe #btnAttack{display:none!important}
 body.zhh:not(.zhh-auf) #zhHud{display:none!important}
+body.zhh-ruhe .banner{margin-top:34px}
 #zhhChips,#zhhEcke{position:absolute;z-index:4;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #zhhChips[hidden],#zhhEcke[hidden]{display:none}
 #zhhChips{display:flex;flex-wrap:wrap;gap:5px 6px;pointer-events:none}
@@ -151,7 +155,7 @@ body.zhh #zhHud button{min-height:36px;padding:5px 14px}
   document.head.appendChild(st);
 }
 
-// === Schilder oben: nächste Welle, laufende Bauten, Gäste ==================================================================
+// === Schilder oben: Mainbase, laufende Bauten, Gäste ======================================================================
 // Ein Schild: { a: Kennung, icon, t: Text, k: Balken 0–1 oder null, cls }
 function zhhSchilder(L) {
   const { p, B, own } = L;
@@ -166,11 +170,15 @@ function zhhSchilder(L) {
     C.push({ a: 'mehr', icon: 'haus', t: hh > 0 ? `${hh} %` : 'zerstört', k: hh / 100, cls: 'hp' + (hh < 35 ? ' tief' : '') });
     return C;
   }
-  if (ZUL) C.push({ a: 'mehr', icon: 'schwerter', t: ZUL.ph === 'warn' ? `Überfall in ${Math.max(0, Math.ceil((ZUL.at - now) / 1000))} s` : 'Die Plünderer kommen', k: 1, cls: 'ueb warn' });
-  else if (Z.hs && Number.isFinite(Z.ueb)) {
-    const Q = zuLeiste(Z, now);
-    C.push({ a: 'mehr', icon: 'schwerter', t: Q.voll ? `Welle ${Z.welle || 1} · gleich` : `Welle ${Z.welle || 1} · ${zuDauerText(Q.at - now)}`, k: Q.k, cls: 'ueb' + (Q.voll ? ' warn' : '') });
-  } else C.push({ a: 'mehr', icon: 'haus', t: Z.hs ? `Mainbase Stufe ${zaMb(Z)}` : 'Dein Zuhause', k: null, cls: '' });
+  if (ZUL) C.push({ a: 'mehr', icon: 'schwerter', t: ZUL.ph === 'warn' ? `Welle ${ZUL.n} in ${Math.max(0, Math.ceil((ZUL.at - now) / 1000))} s` : 'Die Plünderer kommen', k: 1, cls: 'ueb warn' });
+  else {
+    C.push({ a: 'mehr', icon: 'haus', t: Z.hs ? `Mainbase Stufe ${zaMb(Z)}` : 'Dein Zuhause', k: null, cls: '' });
+    // seit 16.65 nur noch, wenn die Wellen von selbst kommen sollen
+    if (Z.hs && Z.wauto && Number.isFinite(Z.ueb)) {
+      const Q = zuLeiste(Z, now);
+      C.push({ a: 'welle', icon: 'schwerter', t: Q.voll ? `Welle ${Z.welle || 1} · gleich` : `Welle ${Z.welle || 1} · ${zuDauerText(Q.at - now)}`, k: Q.k, cls: 'ueb' + (Q.voll ? ' warn' : '') });
+    }
+  }
   for (const J of zaJobs(Z).slice().sort((a, b) => a.e - b.e).slice(0, 3)) {
     C.push({ a: `job:${J.a}|${J.x == null ? '' : J.x}|${J.y == null ? '' : J.y}`, icon: 'bauen', t: `${zaJobName(Z, J)} ${zaUhr(J.e - now)}`, k: zaKlemm((now - J.s) / Math.max(1, J.e - J.s), 0, 1), cls: '' });
   }
@@ -228,7 +236,7 @@ function zhhChipsZeigen(L) {
   Object.assign(el.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', maxWidth: Math.round(w) + 'px' });
 }
 
-// === Unten rechts: Bauen, Kampftasten, Einsammeln und was hier gerade zu tun ist ===========================================
+// === Unten rechts: Bauen, Welle, Kampftasten, Einsammeln und was hier gerade zu tun ist=========================================
 // Was liegt bereit? { gold, reif }
 function zhhErtrag(Z) {
   const M = Z.gm && !zaJob(Z, 'gm') && zaMineTeil(Z) ? zaMine(Z) : null;
@@ -255,8 +263,9 @@ function zhhEckeZeigen(L) {
     if (SD.summe) nah += `<button type="button" class="zhh-pille" data-zhh="rep">${ZHI.flick}Reparieren<i class="za-mz"></i>${zhhKurz(SD.summe)}</button>`;
     const E = zhhErtrag(Z);
     if (E.gold || E.reif) gr += `<button type="button" class="zhh-rund gold" data-zhh="sammeln" aria-label="Einsammeln">${ZHI[E.gold ? 'muenzen' : 'ernten']}<b>${E.gold ? '+' + zhhKurz(E.gold) : E.reif + ' reif'}</b></button>`;
-    gr += rund('kampf', 'schwerter', '', '', 'Kampftasten zeigen') + rund('bauen', 'bauen', 'gross', 'Bauen');
+    gr += rund('kampf', 'schwerter', '', '', 'Kampftasten zeigen') + (Z.hs ? rund('welle', 'horn', 'welle', 'Welle', 'Welle aussuchen und starten') : '') + rund('bauen', 'bauen', 'gross', 'Bauen');
   } else if (!kampf && B) gr = rund('kampf', 'schwerter', '', '', 'Kampftasten zeigen') + rund('raus', 'raus', 'gross', 'Verlassen');
+  else if (own && ZUL && ZUL.ph === 'warn') nah = '<button type="button" class="zhh-pille rot" data-wl="weg">Abbrechen</button>';
   else if (!ueb && !game.duel && !p.dead) gr = rund('kampf', 'haus', '', '', 'Kampftasten weg');
   const key = nah + '¦' + gr + '¦' + kampf;
   if (key === ZHH.eckKey) return;
@@ -278,15 +287,17 @@ function zhhSammeln() {
   }
 }
 function zhhKlick(e) {
+  // der Klick ist da: ab jetzt darf wieder getauscht werden (auch bei „Abbrechen“, das den Wellen gehört)
+  ZHH.druck = 0;
   const b = e.target.closest('[data-zhh]');
   if (!b) return;
   e.stopPropagation();
-  ZHH.druck = 0;
   const [a, w] = b.dataset.zhh.split(/:(.*)/s);
   if (a === 'mehr') ZHH.auf = !ZHH.auf;
   else {
     ZHH.auf = false;
     if (a === 'bauen') zhBauStart();
+    else if (a === 'welle') wlOeffnen();
     else if (a === 'raus') zhLeave();
     else if (a === 'kampf') {
       ZHH.kampf = !ZHH.kampf;
@@ -319,6 +330,7 @@ function zhhTick() {
     return;
   }
   zhhCss();
+  wlCss();
   const hud = document.getElementById('hud');
   if (!ZHH.chips) {
     ZHH.chips = document.createElement('div');

@@ -1426,10 +1426,8 @@ kbd {
 .loot-row img { width: 24px; height: 24px; flex: none; }
 .loot-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .loot-row b { flex: none; color: #ffe9a0; font-variant-numeric: tabular-nums; }
-.loot-row.bump { animation: loot-bump 0.3s ease-out; }
 .loot-row.out { opacity: 0; transform: translateX(20px); }
 @keyframes loot-in { from { opacity: 0; transform: translateX(30px); } }
-@keyframes loot-bump { 40% { transform: scale(1.08); box-shadow: 0 0 12px rgba(255, 211, 77, 0.6); } }
 #hud.touch .loot-feed { right: calc(var(--edge-r) + 262px); bottom: calc(var(--edge-b) + 12px); width: min(200px, 26vw); }
 #hud.touch .loot-row { font-size: 11.5px; padding: 2px 8px 2px 3px; }
 #hud.touch .loot-row img { width: 20px; height: 20px; }

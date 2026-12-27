@@ -485,11 +485,13 @@ function zbSchilder() {
   const s = p && game.running && !p.dead ? zhSlotAt(p.x, p.y) : -1;
   const B = s >= 0 && typeof zhBesuchHier === 'function' ? zhBesuchHier(p, s) : null;
   const own = s >= 0 && !B && zhSlotOf(p.name) === s;
-  const beet = own ? zhState(p).beet : B && B.dat ? B.dat.beet : null;
-  const plus = own ? zhState(p).plus || 0 : B && B.dat ? B.dat.plus || 0 : 0;
   // während eines Überfalls daheim aus (16.53.2): die Schilder liegen über der Welt und verdeckten die Plünderer
   const kampf = typeof ZUL !== 'undefined' && ZUL && ZUL.s === s && ZUL.ph === 'lauf';
-  const aus = !beet || !ZH.beete || (typeof ZBK !== 'undefined' && ZBK.an) || kampf || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on);
+  let aus = s < 0 || !ZH.beete || (typeof ZBK !== 'undefined' && ZBK.an) || kampf || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on);
+  const D = aus ? null : own ? zhLesen(p) : B && B.dat;
+  const beet = D ? D.beet : null;
+  const plus = D ? D.plus || 0 : 0;
+  if (!beet) aus = true;
   if (aus) {
     if (ZB_SCHILD.el && !ZB_SCHILD.el.hidden) ZB_SCHILD.el.hidden = true;
     return;

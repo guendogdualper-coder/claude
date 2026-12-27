@@ -20,8 +20,11 @@ in 15 Farben streichen und stellt richtige Figuren auf die Türme.
 Teil 15 räumt den Bildschirm am Handy auf, macht aus dem Baumenü einen Laden mit Abteilungen (Goldmine und Beete stehen unter
 „Ressourcen“) und baut die Goldmine neu. **Die Gruppennamen im Baumenü aus Teil 11 bis 14 gelten seit 16.61 nicht mehr.**
 Teil 16 baut die Grafik daheim neu: eigene Figuren auf den Türmen, Mauern aus einzelnen Steinen, Dachziegel, Wiese, Garten und Kochstelle.
+Teil 17 stellt kleine Bauleute an jede Baustelle, Teil 18 macht die Mainbase kleiner und gibt ihr 20 Stufen.
+Teil 19 lässt die Wellen auf Knopfdruck kommen, größer statt stärker und ohne Ruckeln. **Was in Teil 7 bis 14 über die Überfall-Leiste,
+feste Uhrzeiten, Größe, Stärke und Lohn der Wellen steht, gilt seit 16.65 nicht mehr.**
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -637,6 +640,34 @@ nicht in die Baueinstellung führen.
   man weiter mit „Bauen“ → „Versetzen“.
 - **Beet am Handy:** „Umstellen“ steht jetzt ganz vorn, vorher war es hinter den Samen versteckt.
 
+## Teil 19 (16.65): Wellen per Knopf, größer statt stärker, ohne Ruckeln
+
+Wunsch: Wellen sollen nicht irgendwann von selbst kommen, sondern auf Knopfdruck. Sie sollen größer werden statt stärker, und die Plünderer hatten zu viel Leben. Außerdem hat es daheim
+stark geruckelt, sobald eine Welle kam.
+
+- **Knopf „Welle“:** Am Handy ist es der runde Knopf mit dem Horn, am PC stehen „Welle starten“ und „Aussuchen“ im Kasten „Dein Zuhause“. Das Fenster zeigt, wer kommt, in wie vielen
+  Gruppen, aus wie vielen Richtungen und was es bringt. Zur Wahl stehen die nächste Welle und alle schon geschafften (bis zu 60 zurück). Nach dem Start bleiben fünf Sekunden, abbrechen geht.
+- **Von selbst** kommt keine Welle mehr. Wer das möchte, stellt es im selben Fenster ein: alle 30 Minuten, jede Stunde oder alle zwei Stunden.
+- **Größer:** Welle n bringt 12 + 4 × (n − 1) Plünderer, höchstens 150. Leben und Angriff bleiben in jeder Welle gleich: 55 % vom Leben und 65 % vom Angriff eines Monsters draußen auf dieser
+  Stufe. Zwischen den Plünderern laufen ab Welle 3 ein paar Elite-Kämpfer mit (doppeltes Leben), jede fünfte Welle bringt Anführer (fünffaches Leben).
+
+  | Welle | Plünderer | Gruppen | Richtungen | Anführer |
+  |---|---|---|---|---|
+  | 1 | 12 | 2 | 1 | – |
+  | 5 | 28 | 3 | 3 | 1 |
+  | 10 | 48 | 4 | 4 | 1 |
+  | 15 | 68 | 4 | 4 | 2 |
+  | 20 | 88 | 5 | 4 | 2 |
+  | 30 | 128 | 7 | 4 | 3 |
+  | ab 36 | 150 | 8 | 4 | 3 (jede fünfte) |
+
+- **Acht Horden** wechseln sich ab: Banditen, Wölfe, Orks, Spinnen, Untote, Wüstenbestien, Trolle, Dämonen. Ab Welle 9 kommen zwei zusammen. Die Gruppen folgen im Abstand von 15 bis 9
+  Sekunden; ein Kriegshorn und eine kurze Meldung mit Pfeil sagen, von wo die nächste kommt.
+- **Lohn:** Eine neue Welle zahlt am meisten (das Anderthalbfache), eine schon geschaffte nur noch ein Fünftel. Je Plünderer gibt es Erfahrung und Gold nach seinem Leben, in großen Wellen weniger
+  je Kopf. Je Stunde bringt das etwa so viel wie das Jagen draußen.
+- **Kein Ruckeln:** Was in einer Welle neu ist, wird vorher fertig gebaut: hinter dem Ladebild, nebenbei daheim und solange das Fenster „Welle“ offen ist. Gemessen auf einem fünffach
+  gebremsten Prozessor mit Mainbase 8 und Welle 12: in 3D brauchte das längste Bild in zwei Läufen 65 und 120 statt 389 und 521 Millisekunden, das mittlere 25 und 28 statt 34 und 43. In 2D ist der Unterschied klein (im Mittel 25 und 29 statt 32 und 29).
+
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
 - **Haus-Knopf:** Ab Stufe 10 sitzt unten rechts auf dem Rand der kleinen Karte ein runder Knopf mit einem Haus (am Handy
@@ -1105,7 +1136,24 @@ nicht in die Baueinstellung führen.
 - **Umstellen:** `js/zuhause-umstellen.js` (Vorsilbe `zum`). `zumStart` nutzt Regeln, Vorschau und Geistermodell des Baukastens (`ZBK`), lässt aber Kamera, Zoom und Anzeige in Ruhe. Die Geste heißt
   `griff`; losgelassen steht der Ort in `G.welt`. `zbkDown/Move/Up`, `zbkTaste`, `zbvSchichten` und `zbvBild` fragen zuerst `ZUM.an`. Kommt ein Überfall, endet der Modus über `zhBauEnde`.
 
-## Die achtzehn Teile
+### Technik Teil 19
+
+- **Wellen:** `js/zuhause-wellen.js` (Vorsilbe `wl`). `WL` hat alle Zahlen, `WL_HORDEN` die Arten, `wlPlan(n)` rechnet ohne Zufall aus, wer kommt (Fenster und Welle nehmen denselben Plan).
+  `zuWelleBauen` verteilt die Gruppen auf Zeit und Seiten, `wlSatz` und `wlLohn` bestimmen den Lohn. `Z.wauto` sind die Minuten für „Von selbst“ (0 = aus), `wlErstesMal` stellt alte
+  Stände darauf um. Gleichzeitig laufen höchstens 40 Plünderer (PC), 32 (Handy) oder 28 (Niedrig).
+- **Vorbereiten:** `js/zuhause-fluessig.js` (Vorsilbe `zv`). `zvPlan` sammelt, was der nächsten Welle fehlt: Modelle aller Arten samt vereinfachter Form, Teile der Türme und Geschosse, Stimmen und
+  Bilder der Beute. `model3Steps` (`js/drei-figuren.js`) und `Bake3.steps` (`js/drei-kern.js`) bauen in Häppchen von wenigen Millisekunden. Geprüft: 43 Modelle, Punkt für Punkt gleich mit `model3`.
+- **Ursachen des Ruckelns und was jetzt gilt:**
+  - Bei vielen Gegnern schalten die Schatten ab. Dabei entstanden alle Shader neu (12 Programme, bis zu 1,6 s Stillstand). `v3SchattenRuhe` lässt die Shader, wie sie sind, und zeichnet nur keine
+    Schattenkarte mehr.
+  - Jeder neue und jeder gefallene Plünderer ließ die Liste aller rund 8.700 Monster der Welt neu entstehen. `monIndexAdd` hängt neue nur an, gefallene nimmt `lastIndexOf` heraus.
+  - Türme suchten Ziele in der ganzen Welt, jetzt nur noch in der Nähe (`monstersNear`, `v3Monsters`).
+  - Der Spielstand wurde mehrmals je Bild vollständig geprüft. Zum Lesen gibt es `zhLesen` (ganze Prüfung höchstens alle 0,25 s); wer etwas ändert, nimmt weiter `zhState`.
+  - Mauerschaden baute den Boden-Block bei jedem Treffer neu, jetzt nur, wenn sich das Aussehen ändert, und während der Welle in kleineren Häppchen (`zg3Arbeit`).
+  - Blöcke daheim sind früher in Viertel geteilt (`SPLIT3_HEIM`): Was neben dem Bild liegt, wird nicht mehr gezeichnet. Eine Welle braucht damit rund 460.000 statt 670.000 Dreiecke je Bild.
+- **Klang:** `snd/sfx/kriegshorn.mp3` entsteht aus `tools/klang-synth/kriegshorn.py`. Lädt eine Stimme noch, bleibt sie kurz stumm (`sfxFiles.laedt`), statt mitten im Kampf erzeugt zu werden.
+
+## Die neunzehn Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1127,3 +1175,4 @@ nicht in die Baueinstellung führen.
 | 16 | Grafik daheim neu: von Hand gebaute Turmbesatzung, Mauern aus einzelnen Steinen, Dachziegel, Rauch, Wiese, Garten, Kochstelle, farbige Umrisse | 16.62 |
 | 17 | Kleine Bauleute an jeder Baustelle, neues Gerüst mit Kran und Leiter, Arbeitsplätze passend zum Baustoff (3D und 2D), Auftragsliste am Laptop | 16.63 |
 | 18 | Mainbase viel kleiner, dafür 20 Stufen mit Grenze nach Charakterlevel, alte Stände umgerechnet, „Umstellen“ verschiebt nur das eine Stück | 16.64 |
+| 19 | Wellen auf Knopfdruck mit Vorschau, 12 bis 150 Plünderer in acht Horden, weniger Leben, Kriegshorn, kein Ruckeln mehr in der Welle | 16.65 |

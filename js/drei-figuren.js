@@ -6565,13 +6565,17 @@ function finishGeos3(geos, litN) {
 }
 
 function model3(key, build) {
-  let m = MODELS3.get(key);
+  const m = MODELS3.get(key);
   if (m) return m;
   const b = new Bake3(true);
   const info = build(b);
   if (!info) return null;
   const litN = key.startsWith('m:') ? mergeFace3(b) : -1;
-  m = Object.assign({ geos: finishGeos3(b.build(), litN) }, info);
+  return modelDa3(key, info, finishGeos3(b.build(), litN));
+}
+// fertiges Modell eintragen
+function modelDa3(key, info, geos) {
+  const m = Object.assign({ geos }, info);
   m.scale = m.scale || 1;
   m.key = key;
   // seit 14.69: Grafikkontext, für den das Modell gebaut ist (die Daten liegen danach nur noch auf der Grafikkarte)
@@ -6595,6 +6599,43 @@ function model3(key, build) {
     }
   }
   return m;
+}
+
+// Modell einer Monsterart samt vereinfachtem Modell in Schritten (seit 16.65): gibt nach jeweils slice ms Rechenzeit ab. So
+// entstehen die Gegner einer Welle nebenbei, bevor sie kommen (zuhause-fluessig.js) – am Stück hielt jede Art am Handy
+// 30 bis 60 ms das Bild an. Wird ein Modell unterdessen doch gebraucht, baut model3 es wie bisher in einem Zug
+function* model3Steps(typeId, v, slice) {
+  const key = monKey3(typeId, v);
+  const weg = (geos) => { for (const k in geos) geos[k].dispose(); };
+  if (!MODELS3.has(key)) {
+    const b = new Bake3(true);
+    const info = monsterBuild(b, typeId, v);
+    if (!info) return;
+    yield;
+    const litN = mergeFace3(b);
+    const geos = yield* b.steps(slice);
+    if (MODELS3.has(key)) weg(geos);
+    else {
+      const m = modelDa3(key, info, finishGeos3(geos, litN));
+      // Maße für die Aura (koerperaura.js), solange die Eckpunkte noch da sind – sonst nimmt sie das model3 dort
+      if (typeof kaFitModel === 'function') kaFitModel(m);
+    }
+    yield;
+  }
+  for (let i = 1; i <= LOD3.length; i++) {
+    const m = MODELS3.get(key);
+    if (!m || (m.lods && m.lods[i - 1] !== undefined)) return;
+    const b = new Bake3(true);
+    const info = lodTeile3(b, m, i);
+    if (!info) return;
+    yield;
+    const litN = m.geos.outline ? mergeFace3(b) : -1;
+    delete b.lists.shadow;
+    const geos = yield* b.steps(slice);
+    if (m.gone3 || (m.lods && m.lods[i - 1] !== undefined)) return weg(geos);
+    (m.lods || (m.lods = []))[i - 1] = lodDa3(m, info, finishGeos3(geos, litN));
+    yield;
+  }
 }
 
 // Eine Figur aus einem Modell: eigenes Skelett, eigene Materialien (für Aufblitzen und Durchsicht)
@@ -6880,6 +6921,7 @@ function warmPrograms() {
   }
   const ring = groundRing(new THREE.Color(0xffffff), false);
   V3.actors.add(ring);
+  if (!BLOB3.mesh) v3BlobPlatz(128);
   // Erdbrocken und Felspfeiler (Sprungschlag, Felsenfaust) einmal mit übersetzen, danach in ihren Pool
   const rocks = typeof fx3Make === 'function' && FX3.group ? ['rock', 'rockcol'].map((k) => fx3Make(k)) : [];
   // Portal-Wirbel, Funken und Schein (seit 8.4): sonst ruckelt es, wenn sich der erste Riss öffnet
@@ -6982,27 +7024,37 @@ function modelLod3(m, i) {
   const lods = m.lods || (m.lods = []);
   if (lods[i - 1] !== undefined) return lods[i - 1];
   lods[i - 1] = null;
+  try {
+    const b = new Bake3(true);
+    const info = lodTeile3(b, m, i);
+    if (!info) return null;
+    const litN = m.geos.outline ? mergeFace3(b) : -1;
+    // Schatten wirft weiter das grobe Schattenmodell des vollen Modells
+    delete b.lists.shadow;
+    lods[i - 1] = lodDa3(m, info, finishGeos3(b.build(), litN));
+  } catch (err) {
+    console.warn('3D-Detailstufe:', err);
+  }
+  return lods[i - 1];
+}
+// die Teile des Modells m in Stufe i nach b legen (null: keine Monsterart)
+function lodTeile3(b, m, i) {
   const mk = /^m:(.+?)(?:#(\d+))?$/.exec(m.key || '');
   if (!mk || !MONSTER_TYPES[mk[1]]) return null;
   GEO3_LOD = LOD3[i - 1].k;
   try {
-    const b = new Bake3(true);
-    const info = monsterBuild(b, mk[1], mk[2] ? +mk[2] : -1);
-    const litN = m.geos.outline ? mergeFace3(b) : -1;
-    // Schatten wirft weiter das grobe Schattenmodell des vollen Modells
-    delete b.lists.shadow;
-    const geos = finishGeos3(b.build(), litN);
-    // nur, wenn es wirklich dasselbe Modell ist (gleiche Knochen, gleiche Teile)
-    let ok = info && info.rig && info.rig.length === m.rig.length;
-    for (const k of LOD3_KEYS) if (!m.geos[k] !== !geos[k]) ok = false;
-    if (ok) lods[i - 1] = { geos };
-    else for (const k in geos) geos[k].dispose();
-  } catch (err) {
-    console.warn('3D-Detailstufe:', err);
+    return monsterBuild(b, mk[1], mk[2] ? +mk[2] : -1);
   } finally {
     GEO3_LOD = 1;
   }
-  return lods[i - 1];
+}
+// nur, wenn es wirklich dasselbe Modell ist (gleiche Knochen, gleiche Teile)
+function lodDa3(m, info, geos) {
+  let ok = info && info.rig && info.rig.length === m.rig.length;
+  for (const k of LOD3_KEYS) if (!m.geos[k] !== !geos[k]) ok = false;
+  if (ok) return { geos };
+  for (const k in geos) geos[k].dispose();
+  return null;
 }
 // Volles oder vereinfachtes Modell je nach Größe im Bild (mit etwas Spielraum, damit es an der Grenze nicht flackert)
 function lodPick3(a) {
@@ -7222,6 +7274,26 @@ function v3SyncActors(dt) {
 // haben keinen Schatten mehr (vorher kippte die Scheibe mit dem Körper hochkant). Spieler, Bewohner, Pferde und
 // Steine behalten ihre eigene Scheibe.
 const BLOB3 = { mesh: null, cap: 0 };
+// Platz für cap Schatten. Eigenes Material (seit 16.65): das der einzelnen Scheiben wechselte sonst je Bild zweimal das
+// Shaderprogramm. Den ersten Platz legt warmPrograms an, damit das Programm beim Laden übersetzt wird – bisher geschah das
+// mit dem ersten Monster im Bild und hielt das Spiel am Anfang einer Welle spürbar an
+function v3BlobPlatz(cap) {
+  blobMat();
+  const im = new THREE.InstancedMesh(blobGeo(), mat3('blobInst', () => new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })), cap);
+  im.frustumCulled = false;
+  im.renderOrder = 2;
+  im.matrixAutoUpdate = false;
+  if (BLOB3.mesh) {
+    im.instanceMatrix.array.set(BLOB3.mesh.instanceMatrix.array);
+    V3.scene.remove(BLOB3.mesh);
+    BLOB3.mesh.dispose();
+  } else im.instanceMatrix.array.fill(0);
+  im.count = 0;
+  im.visible = false;
+  V3.scene.add(im);
+  BLOB3.mesh = im;
+  BLOB3.cap = cap;
+}
 function v3BlobBatch() {
   let n = 0;
   for (const a of actors3.values()) {
@@ -7235,19 +7307,7 @@ function v3BlobBatch() {
     if (a.corpse || !a.group.visible) continue;
     if (n >= BLOB3.cap) {
       // Platz verdoppeln (selten: nur wenn mehr Monster im Bild sind als je zuvor)
-      const cap = Math.max(128, BLOB3.cap * 2);
-      const im = new THREE.InstancedMesh(blobGeo(), blobMat(), cap);
-      im.frustumCulled = false;
-      im.renderOrder = 2;
-      im.matrixAutoUpdate = false;
-      if (BLOB3.mesh) {
-        im.instanceMatrix.array.set(BLOB3.mesh.instanceMatrix.array);
-        V3.scene.remove(BLOB3.mesh);
-        BLOB3.mesh.dispose();
-      } else im.instanceMatrix.array.fill(0);
-      V3.scene.add(im);
-      BLOB3.mesh = im;
-      BLOB3.cap = cap;
+      v3BlobPlatz(Math.max(128, BLOB3.cap * 2));
     }
     const g = a.group;
     const arr = BLOB3.mesh.instanceMatrix.array;

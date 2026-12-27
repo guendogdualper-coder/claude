@@ -1493,24 +1493,21 @@ function areaKey(x, y) {
 // das Feld (filter) oder ändert seine Länge (push) und baut sofort neu; Gebiet, Startplatz und Art eines Monsters
 // bleiben. Der Neuaufbau merkt sich dabei, ob tote Wellenmonster in der Liste liegen (gone, für updateMonsters).
 const MON_AREA_PAD = LEASH * 2 * 1.7 * 1.5 + 4 * TILE;
+// Seit 16.65 während einer Welle daheim nur alle 60 s (jede Änderung wird dort nachgetragen, monIndexAdd/monIndexDrop)
 const MON_INDEX_EVERY = 10;
-const MON_INDEX = { arr: null, len: -1, at: -99, gen: 0, gone: false, map: new Map(), list: [], stones: [], crystals: [], raids: [], big: [], inst: [], night: [], byId: new Map(), areas: [] };
+const monIndexFrist = () => (typeof ZUH !== 'undefined' && ZUH.size ? 60 : MON_INDEX_EVERY);
+const MON_INDEX = { arr: null, len: -1, last: null, at: -99, gen: 0, gone: false, map: new Map(), list: [], stones: [], crystals: [], raids: [], big: [], inst: [], night: [], byId: new Map(), areas: [] };
 function monsterIndex() {
   const ms = game.monsters;
-  if (MON_INDEX.arr === ms && MON_INDEX.len === ms.length && game.time - MON_INDEX.at < MON_INDEX_EVERY && game.time >= MON_INDEX.at) return MON_INDEX.map;
+  if (MON_INDEX.arr === ms && game.time - MON_INDEX.at < monIndexFrist() && game.time >= MON_INDEX.at && (MON_INDEX.len === ms.length || monIndexAdd(ms))) return MON_INDEX.map;
   const map = new Map();
   const recs = new Map();
-  const stones = MON_INDEX.stones;
-  const crystals = MON_INDEX.crystals;
-  const raids = MON_INDEX.raids;
-  const big = [];
-  const inst = [];
-  const night = [];
+  const T = { stones: MON_INDEX.stones, crystals: MON_INDEX.crystals, raids: MON_INDEX.raids, big: [], inst: [], night: [] };
   const byId = MON_INDEX.byId;
   let gone = false;
-  stones.length = 0;
-  crystals.length = 0;
-  raids.length = 0;
+  T.stones.length = 0;
+  T.crystals.length = 0;
+  T.raids.length = 0;
   byId.clear();
   for (const m of ms) {
     if (m.area == null) m.area = areaKey(m.homeX ?? m.x, m.homeY ?? m.y);
@@ -1528,18 +1525,7 @@ function monsterIndex() {
     if (hy < r.y0) r.y0 = hy;
     if (hy > r.y1) r.y1 = hy;
     byId.set(m.id, m);
-    if (m.isStone) {
-      stones.push(m);
-      big.push(m);
-    } else if (m.type) {
-      if (m.type.crystal) crystals.push(m);
-      if (m.type.raid) raids.push(m);
-      if (m.type.boss || m.type.raid || m.type.raidBoss) big.push(m);
-      if (m.type.inst) inst.push(m);
-    }
-    // wie nightMob (tag-nacht.js)
-    if (m.night || (m.type && m.type.night)) night.push(m);
-    if (m.dead && !m.respawn) gone = true;
+    if (monIndexArt(m, T)) gone = true;
   }
   const areas = [];
   for (const r of recs.values()) {
@@ -1551,15 +1537,73 @@ function monsterIndex() {
   }
   MON_INDEX.arr = ms;
   MON_INDEX.len = ms.length;
+  MON_INDEX.last = ms.length ? ms[ms.length - 1] : null;
   MON_INDEX.at = game.time;
   MON_INDEX.map = map;
-  MON_INDEX.big = big;
-  MON_INDEX.inst = inst;
-  MON_INDEX.night = night;
+  MON_INDEX.big = T.big;
+  MON_INDEX.inst = T.inst;
+  MON_INDEX.night = T.night;
   MON_INDEX.areas = areas;
   MON_INDEX.gone = gone;
   MON_INDEX.gen++;
   return map;
+}
+// Sonderlisten für ein Monster (Neuaufbau und Nachtrag); true, wenn es tot ist und nicht wiederkommt
+function monIndexArt(m, T) {
+  if (m.isStone) {
+    T.stones.push(m);
+    T.big.push(m);
+  } else if (m.type) {
+    if (m.type.crystal) T.crystals.push(m);
+    if (m.type.raid) T.raids.push(m);
+    if (m.type.boss || m.type.raid || m.type.raidBoss) T.big.push(m);
+    if (m.type.inst) T.inst.push(m);
+  }
+  // wie nightMob (tag-nacht.js)
+  if (m.night || (m.type && m.type.night)) T.night.push(m);
+  return !!m.dead && !m.respawn;
+}
+// Neue Monster am Ende der Liste nur nachtragen (seit 16.65): In den Wellen daheim, in Steinwellen, Läufen und bei
+// Mitspielern kommt alle paar Zehntelsekunden ein Gegner dazu – jedes Mal baute monsterIndex das ganze Verzeichnis
+// über alle ~8.700 Monster der Welt neu (am Handy rund 7 ms). Ergebnis und Reihenfolge wie beim Neuaufbau; geänderte
+// Gebiets- und Sonderlisten sind neue Listen (siehe monstersNear). Nur wenn vorn alles beim Alten ist (letztes bekanntes
+// Monster an seinem Platz) und wenige dazukommen; sonst false, und es wird ganz neu gebaut.
+const MON_INDEX_NEU = 64;
+function monIndexAdd(ms) {
+  const I = MON_INDEX;
+  const n = I.len;
+  if (n < 1 || ms.length <= n || ms.length - n > MON_INDEX_NEU || ms[n - 1] !== I.last) return false;
+  const T = { stones: I.stones, crystals: I.crystals, raids: I.raids, big: [], inst: [], night: [] };
+  const je = new Map();
+  for (let i = n; i < ms.length; i++) {
+    const m = ms[i];
+    const hx = m.homeX ?? m.x;
+    const hy = m.homeY ?? m.y;
+    if (m.area == null) m.area = areaKey(hx, hy);
+    let r = je.get(m.area);
+    if (!r) {
+      r = I.areas.find((a) => a.k === m.area);
+      if (r) r.l = r.l.slice();
+      else {
+        r = { k: m.area, l: [], x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        I.areas.push(r);
+      }
+      je.set(m.area, r);
+      I.map.set(m.area, r.l);
+    }
+    r.l.push(m);
+    if (hx - MON_AREA_PAD < r.x0) r.x0 = hx - MON_AREA_PAD;
+    if (hx + MON_AREA_PAD > r.x1) r.x1 = hx + MON_AREA_PAD;
+    if (hy - MON_AREA_PAD < r.y0) r.y0 = hy - MON_AREA_PAD;
+    if (hy + MON_AREA_PAD > r.y1) r.y1 = hy + MON_AREA_PAD;
+    I.byId.set(m.id, m);
+    if (monIndexArt(m, T)) I.gone = true;
+  }
+  for (const k of ['big', 'inst', 'night']) if (T[k].length) I[k] = I[k].concat(T[k]);
+  I.len = ms.length;
+  I.last = ms[ms.length - 1];
+  I.gen++;
+  return true;
 }
 // Monster der Gebiete (Maps, Dungeons), deren Rechteck den Kasten (x ± R, y ± R) schneidet – eine Obermenge aller
 // Monster in diesem Kasten; die Aufrufer prüfen den Abstand selbst (seit Wärme 2). Dieselbe Regel, mit der v3Monsters
@@ -1869,21 +1913,34 @@ function updateMonsters(dt) {
     MON_GONE.gen = MON_INDEX.gen;
     gone = MON_INDEX.gone;
   }
-  if (!gone) for (const m of list) if (m.dead && !m.respawn) { gone = true; break; }
-  if (gone) {
+  const out = MON_DROP.out;
+  out.length = 0;
+  if (!gone) for (const m of list) if (m.dead && !m.respawn) out.push(m);
+  if (gone || out.length) {
     const old = game.monsters;
-    const out = MON_DROP.out;
-    out.length = 0;
-    game.monsters = old.filter((m) => {
-      if (m.dead && !m.respawn) {
-        out.push(m);
-        return false;
+    // seit 16.65 nur die gefundenen herausnehmen (Kopie am Stück, gesucht vom Ende her: Wellenmonster stehen hinten) statt
+    // die ganze Welt durchzusieben – in den Wellen daheim fällt alle paar Zehntelsekunden jemand
+    if (!gone) {
+      const now = old.slice();
+      for (let k = out.length - 1; k >= 0; k--) {
+        const i = now.lastIndexOf(out[k]);
+        if (i >= 0) now.splice(i, 1);
+        else out.splice(k, 1);
       }
-      return true;
-    });
+      game.monsters = now;
+    } else {
+      out.length = 0;
+      game.monsters = old.filter((m) => {
+        if (m.dead && !m.respawn) {
+          out.push(m);
+          return false;
+        }
+        return true;
+      });
+    }
     monIndexDrop(old, game.monsters, out);
-    out.length = 0;
   }
+  out.length = 0;
 }
 const MON_GONE = { gen: -1 };
 // Gebietsverzeichnis nachführen statt neu bauen (seit 15.97): In Wellen, Rissläufen, Turm, Arena und Stadtangriff
@@ -1922,6 +1979,7 @@ function monIndexDrop(old, now, out) {
   I.night = I.night.filter(keep);
   I.arr = now;
   I.len = now.length;
+  I.last = now.length ? now[now.length - 1] : null;
   // alle dead && !respawn sind gerade entfernt worden
   I.gone = false;
   I.gen++;

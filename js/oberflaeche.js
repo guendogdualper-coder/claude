@@ -1512,9 +1512,10 @@ const ui = {
     if (row) {
       row.count += count;
       row.el.querySelector('b').textContent = '× ' + row.count.toLocaleString('de-DE');
-      row.el.classList.remove('bump');
-      void row.el.offsetWidth;
-      row.el.classList.add('bump');
+      // seit 16.65 ohne Zwangs-Layout (offsetWidth): in einer Welle kommt alle 0,6 s Gold dazu, das hielt jedes Mal ein
+      // Bild auf (am Handy um 15 ms)
+      if (row.puls) row.puls.cancel();
+      if (row.el.animate) row.puls = row.el.animate([{}, { transform: 'scale(1.08)', boxShadow: '0 0 12px rgba(255, 211, 77, 0.6)', offset: 0.4 }, {}], { duration: 300, easing: 'ease-out' });
     } else {
       const el = document.createElement('div');
       el.className = 'loot-row';

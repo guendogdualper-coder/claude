@@ -3703,6 +3703,9 @@ const QUARTER3 = CHUNK3 / 2;
 const _tvO3 = {};
 // ab so vielen Dreiecken einer Art im Block lohnt der zusätzliche Zeichenaufruf je Viertel
 const SPLIT3 = 20000;
+// daheim (seit 16.65) viel früher: Mauern, Türme, Beete und Unterholz stehen dort dicht, das meiste davon knapp neben dem
+// Bild – gemessen am Handy 385.000 statt 603.000 Dreiecke je Bild bei 122 statt 109 Zeichenaufrufen
+const SPLIT3_HEIM = 3000;
 function* objectJob(cx, cy) {
   const w = game.world;
   const bakes = [0, 1, 2, 3].map(() => new Bake3(false));
@@ -3876,11 +3879,12 @@ function* objectJob(cx, cy) {
     bakeAt(Math.floor(px), Math.floor(py)).addTemplate(tplProp(pr), placeAt(px, py - back, pr.rot || 0));
   }
   const group = new THREE.Group();
+  const split = H && H.heim ? SPLIT3_HEIM : SPLIT3;
   for (const key of ['lit', 'bau', 'detail', 'glow', 'glowWin', 'grass', 'aura']) {
     const lists = bakes.map((b) => b.lists[key] || []);
     const total = lists.reduce((n, l) => n + partTris3(l), 0);
     if (!total) continue;
-    for (const list of total > SPLIT3 ? lists : [lists.flat()]) {
+    for (const list of total > split ? lists : [lists.flat()]) {
       if (!list.length) continue;
       yield;
       worldMesh(group, key, yield* mergePartsSteps(list, false, false, 3), lowGfx);

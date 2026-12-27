@@ -969,7 +969,8 @@ function netBuildMonster(e) {
       wave: 0, waveMarks: stoneWaveMarks(), hitFlash: 0, stun: 0, kx: 0, ky: 0, phase: Math.random() * 6
     };
   } else {
-    m = createMonster(type, x, y, { zone, respawn: !!respawn });
+    // seit 16.65 mit der Stufe vom Host (Monster eines Seelensteins, Plünderer daheim)
+    m = createMonster(type, x, y, { zone, respawn: !!respawn, level: Number.isFinite(level) ? level : 0 });
   }
   Object.assign(m, { id, x, y, tx: x, ty: y, homeX: hx, homeY: hy, hp, maxHp, dead: !!dead, zone, respawn: !!respawn });
   // falls dieser Spieler später den Kanal übernimmt

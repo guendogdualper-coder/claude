@@ -656,6 +656,13 @@ class Bake3 {
     return out;
   }
 
+  // dasselbe in Schritten von höchstens slice ms (seit 16.65, model3Steps in drei-figuren.js)
+  * steps(slice) {
+    const out = {};
+    for (const k in this.lists) out[k] = yield* mergePartsSteps(this.lists[k], this.skinned, false, slice);
+    return out;
+  }
+
   // Rohdaten statt Geometrie (für Vorlagen)
   raw() {
     const out = {};
@@ -1151,6 +1158,22 @@ function v3Init() {
   return true;
 }
 
+// Muss das Gerät sparen (quality.noShadow: adaptQuality, capQualityStep, heatStep), ruht seit 16.65 nur die Schattenkarte:
+// Sie wird nicht mehr gezeichnet und freigegeben, und ihre Lage zeigt neben das Bild, dann liest auch niemand mehr daraus.
+// Vorher ging das Licht der Sonne ohne Schatten an (castShadow) – damit ändert sich die Zahl der Schattenlichter, und
+// three.js übersetzt jeden beleuchteten Shader im Bild neu: genau dann, wenn das Gerät ohnehin kaum nachkommt, stand das
+// Spiel mitten in der Welle bis zu einer Sekunde still.
+function v3SchattenRuhe(ruht) {
+  const sh = V3.sun.shadow;
+  sh.autoUpdate = !ruht;
+  if (!ruht) return;
+  sh.needsUpdate = false;
+  sh.matrix.set(0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1);
+  if (sh.map) {
+    sh.map.dispose();
+    sh.map = null;
+  }
+}
 // Grafikstufe: Auflösung und Schatten
 function v3ApplyGraphics() {
   if (!V3.gl) return;
@@ -1158,7 +1181,8 @@ function v3ApplyGraphics() {
   if (V3.builtFor && V3.builtFor !== opts.graphics) v3ClearChunks();
   V3.builtFor = opts.graphics;
   V3.ultra = opts.graphics === 'ultra' || opts.graphics === 'plus'; // Plus (seit 14.11) baut auf Ultra auf
-  V3.sun.castShadow = g.castShadows && !quality.noShadow;
+  V3.sun.castShadow = g.castShadows;
+  v3SchattenRuhe(g.castShadows && quality.noShadow);
   // seit 14.44: eine Stufe feiner (v3ShadowSize), weil der Schattenbereich jetzt das ganze Bild abdeckt (v3FitSun)
   const size = v3ShadowSize();
   // Ultra: schärfere Bodentexturen (Anisotropie bis zum Maximum der Karte). Den Schattenbereich legt seit 14.44
