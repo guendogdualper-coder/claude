@@ -15,7 +15,7 @@
 //   Pflanzkästen – die nächsten zuerst, von einem Kasten zum angrenzenden weiter.
 //
 // Spielstand (p.zuhause): mb (Stufe der Mainbase; mb20 dieselbe Zahl, fehlt sie, ist der Stand von vor 16.64: zaUmrechnen), mbG (Gold, das darin steckt), gm [Stufe, seit (ms), Rest] der Goldmine (sie selbst steht in bau),
-//   jobs [{ a, z, s, e, g, x?, y?, hs? }] – a: 'mb' Mainbase, 'ms' alle Mauern, 'gm' Goldmine, 't' Turm auf (x, y);
+//   jobs [{ a, z, s, e, g, x?, y?, hs? }] – a: 'mb' Mainbase, 'ms' alle Mauern, 'gm' Goldmine, 'hf' Bauernhof, 't' Turm auf (x, y);
 //   z: Zielstufe (1 = Neubau); s, e: Beginn und Ende (ms); g: bezahltes Gold; hs: Platz der Mainbase nach dem Ausbau
 // Besuch: dasselbe geht mit dem Land mit (zgPaket), die Zeiten als Abstand zu jetzt (rel), damit keine falsche Uhr stört.
 
@@ -67,7 +67,8 @@ const zaBauer = (Z) => ZA.bauer[zaMb(Z) - 1];
 const zaHausHp = (mb) => ZU.haus.hp + ZU.haus.proWs * mb;
 // Gold, das in Mainbase (Z.mbG) und Goldmine steckt: Abreißen gibt die Hälfte davon zurück (zgWert). Die Mine zählt nur halb, zurück kommt
 // also ein Viertel: Seit 16.66 kostet sie gut doppelt so viel, und niemand soll mehr herausbekommen, als er damals bezahlt hat
-const zaBauWert = (Z) => (Z.hs ? Z.mbG || 0 : 0) + (Z.gm && zaMineTeil(Z) ? ZA.mine.gold.slice(1, Z.gm[0]).reduce((a, g) => a + g, 0) / 2 : 0);
+const zaBauWert = (Z) => (Z.hs ? Z.mbG || 0 : 0) + (Z.gm && zaMineTeil(Z) ? ZA.mine.gold.slice(1, Z.gm[0]).reduce((a, g) => a + g, 0) / 2 : 0) +
+  (Z.hof && zaHofTeil(Z) ? HOF.gold.slice(1, Z.hof[0]).reduce((a, g) => a + g, 0) / 2 : 0);
 // höchste Stufe der Goldmine: immer eine über der Mainbase
 const zaMineBei = (mb) => Math.min(ZA.mine.std.length, mb + 1);
 const zaMineMax = (Z) => zaMineBei(zaMb(Z));
@@ -205,6 +206,7 @@ function zaPruefen(d, land, hs, bau) {
     const t = Number.isFinite(g[1]) ? g[1] + rel : now;
     gm = [st, t > 0 ? t : now, Number.isFinite(g[2]) && g[2] > 0 ? Math.min(g[2], ZA.mine.std[st - 1] * ZA.mine.lager) : 0];
   }
+  const hof = zaHofPruefen(d, bau, now, rel);
   const jobs = [];
   for (const J of d && Array.isArray(d.jobs) ? d.jobs.slice(0, 24) : []) {
     if (!J || typeof J !== 'object' || !Number.isInteger(J.z) || J.z < 1 || !Number.isFinite(J.s) || !Number.isFinite(J.e) || J.e < J.s) continue;
@@ -220,6 +222,8 @@ function zaPruefen(d, land, hs, bau) {
       if (J.z > ZU.stufen.length) continue;
     } else if (J.a === 'gm') {
       if (!gm || J.z > ZA.mine.std.length) continue;
+    } else if (J.a === 'hf') {
+      if (!hof || J.z > HOF.std.length) continue;
     } else if (J.a === 't') {
       if (!Number.isInteger(J.x) || !Number.isInteger(J.y) || J.z > 5) continue;
       Q.x = J.x;
@@ -228,12 +232,12 @@ function zaPruefen(d, land, hs, bau) {
     jobs.push(Q);
   }
   // mbNeu: gerade umgerechnet (Hinweis und Rückzahlung beim ersten Heimkommen, zaNeuesHaus)
-  return Object.assign({ mb, mb20: mb, mbG, gm, jobs }, hs && d.mbNeu ? { mbNeu: d.mbNeu } : null);
+  return Object.assign({ mb, mb20: mb, mbG, gm, hof, jobs }, hs && d.mbNeu ? { mbNeu: d.mbNeu } : null);
 }
 // Was gehört zum Aussehen? (Kennung in zhDekoAnwenden; ohne die laufenden Zeiten)
 function zaSig(Q) {
   // seit 16.63 mit dem Baustoff des Ziels (Gerüst und Bauhof, zuhause-bauhof.js)
-  return [Q.mb || 1, Q.gm ? zaMineBild(Q) : '', (Q.jobs || []).map((J) => [J.a, J.z === 1 ? 1 : 2, J.x, J.y, J.hs, bhStoff(J)].join(',')).join(';')].join('/');
+  return [Q.mb || 1, Q.gm ? zaMineBild(Q) : '', Q.hof ? zaHofBild(Q) : '', (Q.jobs || []).map((J) => [J.a, J.z === 1 ? 1 : 2, J.x, J.y, J.hs, bhStoff(J)].join(',')).join(';')].join('/');
 }
 
 // was ein Gast davon wissen muss (zgPaket): Stufe, Füllung der Mine, Baustellen – Zeiten als Abstand zu jetzt
@@ -241,7 +245,7 @@ function zaPaket(Z) {
   const now = Date.now();
   return {
     // mb für Gäste mit einer Version vor 16.64: die alte Zählung mit zehn Stufen
-    rel: 1, mb: Math.ceil(zaMb(Z) / 2), mb20: zaMb(Z), gm: Z.gm ? [Z.gm[0], Math.round(Z.gm[1] - now), Math.round(Z.gm[2])] : null,
+    rel: 1, mb: Math.ceil(zaMb(Z) / 2), mb20: zaMb(Z), gm: Z.gm ? [Z.gm[0], Math.round(Z.gm[1] - now), Math.round(Z.gm[2])] : null, hof: zaHofPaket(Z, now),
     jobs: zaJobs(Z).map((J) => Object.assign({}, J, { s: Math.round(J.s - now), e: Math.round(J.e - now), g: 0 }))
   };
 }
@@ -257,6 +261,12 @@ function zaGeruest(Q, J, weg) {
   if (J.a === 'gm') {
     const e = zaMineTeil(Q);
     return e && !fort(zgKey(e)) ? { x: e[1], y: e[2], w: 3, h: 3, bild: '3,3,1.9,-1,' + bhStoff(J) } : null;
+  }
+  if (J.a === 'hf') {
+    const e = zaHofTeil(Q);
+    if (!e || fort(zgKey(e))) return null;
+    const [x, y, w, h] = zaHofKasten(e);
+    return { x, y, w, h, bild: `${w},${h},1.9,-1,${bhStoff(J)}` };
   }
   return J.a !== 't' || fort('t|' + J.x + '|' + J.y) ? null : { x: J.x, y: J.y, w: 1, h: 1, bild: '1,1,2.6,-1,' + bhStoff(J) };
 }
@@ -289,7 +299,7 @@ function zaAuftrag(p, Z, J, gold, sek) {
 function zaJobsPutzen(p, Z) {
   let geld = 0;
   Z.jobs = zaJobs(Z).filter((J) => {
-    const da = J.a === 'mb' ? !!Z.hs : J.a === 'gm' ? !!Z.gm : J.a === 't' ? (Z.turm || []).some((e) => e[0] === J.x && e[1] === J.y) : true;
+    const da = J.a === 'mb' ? !!Z.hs : J.a === 'gm' ? !!Z.gm : J.a === 'hf' ? !!Z.hof : J.a === 't' ? (Z.turm || []).some((e) => e[0] === J.x && e[1] === J.y) : true;
     if (!da) geld += Math.round(J.g / 2);
     return da;
   });
@@ -305,12 +315,15 @@ function zaTurmNeu(Z, x, y) {
   const now = Date.now();
   Z.jobs = zaJobs(Z).concat([{ a: 't', z: 1, x, y, s: now, e: now + ZA.turm[0] * 1000, g: 0 }]);
 }
-// Abreißen im Baukasten: Zum halben Wert (zgWert) kommen der Inhalt der Goldmine und die Hälfte laufender Aufträge dazu
+// Abreißen im Baukasten: Zum halben Wert (zgWert) kommen der Inhalt der Goldmine, was der Bauernhof im Lager hat (es wird verkauft),
+// und die Hälfte laufender Aufträge dazu
 function zaAbrissPlus(Z, keys) {
   const e = zaMineTeil(Z);
   const mine = !!(e && Z.gm && keys.has(zgKey(e)));
-  let g = mine ? zaMine(Z).menge : 0;
-  for (const J of zaJobs(Z)) if (J.a === 'mb' ? keys.has('haus') : J.a === 'gm' ? mine : J.a === 't' && keys.has('t|' + J.x + '|' + J.y)) g += Math.round(J.g / 2);
+  const h = zaHofTeil(Z);
+  const hof = !!(h && Z.hof && keys.has(zgKey(h)));
+  let g = (mine ? zaMine(Z).menge : 0) + (hof ? zaHofWert(Z) : 0);
+  for (const J of zaJobs(Z)) if (J.a === 'mb' ? keys.has('haus') : J.a === 'gm' ? mine : J.a === 'hf' ? hof : J.a === 't' && keys.has('t|' + J.x + '|' + J.y)) g += Math.round(J.g / 2);
   return g;
 }
 // … und danach fängt eine neue Mainbase wieder bei Stufe 1 an
@@ -322,6 +335,10 @@ function zaAbgerissen(p, Z) {
   if (Z.gm && !zaMineTeil(Z)) {
     p.gold += zaMine(Z).menge;
     Z.gm = null;
+  }
+  if (Z.hof && !zaHofTeil(Z)) {
+    p.gold += zaHofWert(Z);
+    Z.hof = null;
   }
   zaJobsPutzen(p, Z);
 }
@@ -368,6 +385,7 @@ function zaFertig(p, Z, J) {
     const std = zhGold(ZA.mine.std[Z.gm[0] - 1]);
     return { titel: J.z > 1 ? `Goldmine Stufe ${J.z}` : 'Goldmine fertig', text: `${std} Gold in der Stunde`, ort: e ? [e[1], e[2], 3, 3] : null };
   }
+  if (J.a === 'hf') return zaHofFertig(Z, J);
   const i = (Z.turm || []).findIndex((e) => e[0] === J.x && e[1] === J.y);
   if (i < 0) return null;
   const e = Z.turm[i];
@@ -390,6 +408,7 @@ function zaTick(p) {
     J.s = now;
   }
   if (Z.gm && Z.gm[1] > now + 60000) Z.gm[1] = now;
+  if (Z.hof && Z.hof[1] > now + 60000) Z.hof[1] = now;
   if (typeof ZUL !== 'undefined' && ZUL) return;
   const da = Z.jobs.filter((J) => J.e <= now);
   if (!da.length) return;
@@ -446,11 +465,13 @@ function zaDrin(Z) {
   }
   return out;
 }
-// Was gibt es ab dieser Stufe neu? (Türme, Mauern)
+// Was gibt es ab dieser Stufe neu? (Türme, Mauern, Bauernhof)
 function zaFreiAb(st) {
   const out = [];
   for (const A of ZU.arten) A.stufen.forEach((T, i) => { if (T.ws === st) out.push(i ? T.name : A.name); });
   ZU.stufen.forEach((S) => { if (S.ws === st && st > 1) out.push(S.name); });
+  const h = HOF.mb.indexOf(st);
+  if (h >= 0) out.push(h ? `Bauernhof Stufe ${h + 1}` : 'Bauernhof');
   return out;
 }
 // Platz für die nächste Stufe suchen: Die Haustür bleibt, wo sie ist, das Haus wächst zu beiden Seiten und nach hinten; geht das
@@ -802,6 +823,7 @@ function zaInfo(p, Z, T) {
       zeilen: [['Gold je Stunde', zhGold(M.std), auf && zhGold(auf)], ['Lager', zhGold(M.max), auf && zhGold(zaLager(M.st + 1))]], neu: [],
       n: auf ? { st: M.st + 1, name: '', gold: ZA.mine.gold[M.st], s: ZA.mine.s[M.st], zu: M.st >= zaMineMax(Z) ? `ab Mainbase Stufe ${M.st}` : '' } : null };
   }
+  if (T.id === 'hof') return zaHofInfo(Z);
   return null;
 }
 // Warum es die nächste Stufe N (zaInfo) noch nicht gibt, als Satz
@@ -812,6 +834,7 @@ function zaVerbessern(T) {
   if (T.art === 'haus') return zaBaseAusbauen();
   if (T.art === 'mauer' || T.art === 'mtor') return zuAusbauen();
   if (T.id === 'goldmine') return zaMineAusbauen();
+  if (T.id === 'hof') return zaHofAusbauen();
   if (T.art === 'turm') {
     ZUB.wahl = T.e[0] + ',' + T.e[1];
     return zuTurmAusbauen();
@@ -874,7 +897,7 @@ function zaWeit(H, px, py) {
 }
 // Bäume, Büsche, Möbel und der Ausgang haben keine Karte
 const zaKlickbar = (T) => T.art !== 'moebel' && !(T.S && (T.S.fest || T.S.flach || T.S.art === 'baum' || T.S.art === 'busch' || T.S.art === 'tor'));
-const zaHoch = (T) => (T.art === 'haus' ? 0.75 + 1.75 * (zaBase(zaMb(zbkZ())).hoch || 1) : T.id === 'goldmine' ? 2.4 : T.art === 'beet' ? 0.7 : zbkHoch(T));
+const zaHoch = (T) => (T.art === 'haus' ? 0.75 + 1.75 * (zaBase(zaMb(zbkZ())).hoch || 1) : T.id === 'goldmine' ? 2.4 : T.id === 'hof' ? 1.4 : T.id === 'presse' ? 1.7 : T.art === 'beet' ? 0.7 : zbkHoch(T));
 // Welches Stück liegt unter dem Finger? Das vorderste, das er trifft
 function zaTreffer(cx, cy, touch) {
   const s = zbkEigen();
@@ -947,6 +970,11 @@ function zaOeffnen(T) {
   if (T.id === 'goldmine') {
     const M = zaMine(zhState(game.player));
     if (M && M.menge > 0) zaMineLeeren();
+  }
+  // … und der Bauernhof auch
+  if (T.id === 'hof') {
+    const H = zaHof(zhState(game.player));
+    if (H && H.summe > 0) zaHofLeeren();
   }
   zaKarte();
 }
@@ -1130,9 +1158,11 @@ function zaStufenHtml(p, Z, T, I) {
     (T.art === 'haus' && S.haus < 100 ? `<span><i>Zustand</i> ${S.haus} %</span>` : T.art === 'turm' && T.e[3] != null ? `<span><i>Zustand</i> ${T.e[3]} %</span>` : '') + '</div>';
   if (N && I.neu.length) h += `<div class="za-neu">Neu mit Stufe ${N.st}: ${zhEsc(I.neu.join(', '))}</div>`;
   if (I.mine) h += `<div class="za-bar gold"><i data-za-live="mk"></i><span data-za-live="mt"></span></div>`;
+  if (I.hof) h += zaHofLagerHtml(I.hof) + zaHofBalkenHtml();
   if (I.job) h += `<div class="za-bar"><i data-za-live="jk"></i><span>${ZA_SVG.hammer}<span data-za-live="jt"></span></span></div>`;
   let tun = '';
   if (I.mine) tun += zaKnopf('geld', `${ZA_MUENZE}Einsammeln`, 'za-gold');
+  if (I.hof) tun += zaKnopf('hofein', `${ZA_EI}Einsammeln`, 'za-gold');
   if (N && !I.job && !N.zu) tun += zaJaKnopf(p, N, N.alle ? `Alle auf Stufe ${N.st}` : `Verbessern auf Stufe ${N.st}`);
   if (kaputt) tun += zaKnopf('rep', `Reparieren · ${zhGold(S.summe)}${ZA_MUENZE}`, 'za-gold');
   if (T.art === 'turm') tun += zaKnopf('fk', `${ZA_SVG.stern}<span>Skills</span>`);
@@ -1253,6 +1283,7 @@ function zaAnderesHtml(p, Z, T) {
       zaSatz(n >= ZA.wasser.beete ? 'Mehr als fünf schafft ein Block nicht. Für mehr Beete stell einen zweiten auf.' : `Setz Beete daneben: Das Wasser fließt von einem Beet ins nächste, bis zu ${ZA.wasser.beete} insgesamt.`, 'ruhig') +
       `<div class="za-tun">${zaUmstellenKnopf(T)}</div>`;
   }
+  if (T.id === 'presse' && typeof saftKarteHtml === 'function') return saftKarteHtml(p, Z, T);
   return kopf(T.S && T.S.art === 'tro' ? 'Trophäe' : T.S && T.S.g ? `Schmuck · ${T.S.g} Gemütlichkeit` : 'Schmuck') + `<div class="za-tun">${zaUmstellenKnopf(T)}</div>`;
 }
 function zaKarte() {
@@ -1323,6 +1354,8 @@ function zaKarteLive(p, Z, T) {
     set('mk', I.mine.k, true);
     set('mt', I.mine.voll ? `Lager voll · ${zhGold(I.mine.max)} Gold` : `${zhGold(I.mine.menge)} von ${zhGold(I.mine.max)} Gold`);
   }
+  if (I && I.hof) zaHofLive(I.hof, set);
+  if (T.id === 'presse' && typeof saftLive === 'function') saftLive(p, set);
   const b = T.art === 'beet' && Z.beet[T.i];
   if (b) {
     const S = zhBeetStand(b, now);
@@ -1374,7 +1407,9 @@ function zaKartePlatz(el) {
   const breit = Math.min(eng ? 330 : 400, rechts - links);
   el.classList.toggle('eng', eng);
   el.style.width = Math.round(breit) + 'px';
-  el.style.left = Math.round((links + rechts) / 2) + 'px';
+  // Saftpresse am PC: die Karte rückt daneben, damit man beim Pressen zusehen kann (zuhause-saft.js)
+  const neben = !touch && typeof saftKarteNeben === 'function' ? saftKarteNeben(el, breit, unten) : null;
+  el.style.left = Math.round(neben == null ? (links + rechts) / 2 : neben) + 'px';
   el.style.bottom = Math.round(unten) + 'px';
   el.style.maxHeight = Math.round(H - unten - 10) + 'px';
   el.style.overflowY = 'auto';
@@ -1400,6 +1435,7 @@ function zaTun(b) {
   }
   else if (a === 'rep') zuReparieren();
   else if (a === 'geld') zaMineLeeren();
+  else if (a === 'hofein') zaHofLeeren();
   else if (a === 'fk' || a === 'farbe' || a === 'werte') zaK.seite = zaK.seite === a ? '' : a;
   else if (a.startsWith('reiter:')) zaK.reiter = +a.slice(7);
   else if (a.startsWith('ha:')) zaHausStil(...a.slice(3).split(',').map(Number));
@@ -1412,6 +1448,11 @@ function zaTun(b) {
   else if (a === 'giessen') sag(zhGiessen(T.i));
   else if (a === 'allegiessen') sag(zhAllesGiessen());
   else if (a === 'wblock') sag(zaBlockDaneben(T));
+  else if (T.id === 'presse' && typeof saftTun === 'function') {
+    // seit 16.68: Saft wählen, pressen, trinken (zuhause-saft.js)
+    const t = saftTun(a, b.dataset.c);
+    if (typeof t === 'string' && t) zaK.meld = { t, bis: performance.now() + 5200, gut: /^(Gepresst|Getrunken)/.test(t) };
+  }
   else if (a === 'saatgut') {
     zaZu();
     return zhGartenOeffnen();
@@ -1478,6 +1519,7 @@ function zaJobName(Z, J) {
   if (J.a === 'mb') return 'Mainbase';
   if (J.a === 'ms') return 'Mauern';
   if (J.a === 'gm') return 'Goldmine';
+  if (J.a === 'hf') return 'Bauernhof';
   const e = (Z.turm || []).find((q) => q[0] === J.x && q[1] === J.y);
   return e ? zuTArt(e[2]).name : 'Turm';
 }
@@ -1502,6 +1544,11 @@ if (typeof zhTick === 'function') {
         if (!Z.gm) zhMsg('Neu unter „Bauen → Ressourcen“: die Goldmine (sammelt von selbst Gold) und der Wasserblock für deine Beete – beide umsonst.', 'level');
         delete Z.mbAlt;
       }
+      // seit 16.68: der Bauernhof, sobald es ihn gibt (wer noch keinen hat)
+      if (!Z.hofTipp && Z.hs && Z.tut === 9 && zaHofBei(zaMb(Z)) && zaDaheim(p) && !ZBK.an) {
+        Z.hofTipp = 1;
+        if (!Z.hof) zhMsg('Neu unter „Bauen → Ressourcen“: der Bauernhof. Hühner, Bienen und Kühe liefern Eier, Honig und Milch, auch wenn du nicht spielst.', 'level');
+      }
       if (Z.mbNeu && zaDaheim(p) && !p.dead && !ZBK.an) zaNeuesHaus(p, Z);
     }
     zaKarte();
@@ -1509,7 +1556,7 @@ if (typeof zhTick === 'function') {
   };
 }
 
-// === Über den Baustellen: Balken mit Restzeit, Münze über der Goldmine, Ecken um das angetippte Stück ======================
+// === Über den Baustellen: Balken mit Restzeit, Münze über der Goldmine, Ei über dem Hof, Ecken um das angetippte Stück ======================
 // punkte: wo Balken und Münze zuletzt standen, [x0, y0, x1, y1, Kennung des Stücks] – sie zählen beim Antippen mit
 const ZAZ = { at: 0, da: false, punkte: [] };
 // Baustelle als Rechteck in Kacheln ab der Mitte mit Höhe des Balkens
@@ -1521,6 +1568,10 @@ function zaBauOrt(Q, J) {
   if (J.a === 'gm') {
     const e = zaMineTeil(Q);
     return e && [e[1], e[2], 3, 3, 2.9];
+  }
+  if (J.a === 'hf') {
+    const e = zaHofTeil(Q);
+    return e && zaHofKasten(e).concat(2.9);
   }
   if (J.a === 't') {
     const e = (Q.turm || []).find((q) => q[0] === J.x && q[1] === J.y);
@@ -1571,8 +1622,8 @@ function zaBalken(ctx, x, y, k, t) {
   ctx.fillStyle = '#fff6d8';
   ctx.fillText(t, x, y - 5);
 }
-function zaMuenze(ctx, x, y, voll) {
-  // Sprechblase mit Münze
+// Sprechblase über einem Stück; darin eine Münze (Goldmine) oder ein Ei (Bauernhof, zaHofBlase)
+function zaBlase(ctx, x, y, voll) {
   ctx.fillStyle = 'rgba(18,12,8,.9)';
   zaKasten(ctx, x - 19.5, y - 38.5, 39, 34, 11);
   ctx.fill();
@@ -1591,6 +1642,9 @@ function zaMuenze(ctx, x, y, voll) {
   ctx.lineTo(x, y + 0.5);
   ctx.closePath();
   ctx.fill();
+}
+function zaMuenze(ctx, x, y, voll) {
+  zaBlase(ctx, x, y, voll);
   const g = ctx.createRadialGradient(x - 3, y - 25, 1, x, y - 21.5, 11);
   g.addColorStop(0, '#fff3b8');
   g.addColorStop(0.55, '#f0b83a');
@@ -1651,7 +1705,8 @@ function zaBilder() {
   const M = !B && Q.gm && !ZBK.an && !zaJob(Q, 'gm') ? zaMine(Q) : null;
   const muenze = M && (M.voll || M.k * ZA.mine.lager >= 0.5) ? M : null;
   const T = !B && zaK.sel && !ZBK.an ? zbkTeile(Q).find((q) => q.key === zaK.sel) : null;
-  return jobs.length || muenze || T ? { s, Q, jobs, muenze, T } : null;
+  const hof = !B && !ZBK.an && typeof zaHofReif === 'function' ? zaHofReif(Q) : null;
+  return jobs.length || muenze || hof || T ? { s, Q, jobs, muenze, hof, T } : null;
 }
 function zaZeichnen(ctx) {
   const A = zaBilder();
@@ -1680,13 +1735,21 @@ function zaZeichnen(ctx) {
     if (o.x < -60 || o.y < -60 || o.x > renderer.w + 60 || o.y > renderer.h + 60) continue;
     const y = Math.max(24, o.y);
     zaBalken(ctx, o.x, y, zaKlemm((now - J.s) / Math.max(1, J.e - J.s), 0, 1), zaUhr(J.e - now));
-    const mine = J.a === 'gm' && zaMineTeil(A.Q);
+    const mine = J.a === 'gm' ? zaMineTeil(A.Q) : J.a === 'hf' && zaHofTeil(A.Q);
     ZAZ.punkte.push([o.x - 40, y - 18, o.x + 40, y + 12, J.a === 'mb' ? 'haus' : mine ? zgKey(mine) : (J.a === 't' ? 't|' : 'm|') + O[0] + '|' + O[1]]);
   }
   if (A.muenze) {
     const e = zaMineTeil(A.Q);
     if (e && zaSchirm((R.cx + e[1] + 1.5) * TILE, (R.cy + e[2] + 1.5) * TILE, 2.7, o)) {
       zaMuenze(ctx, o.x, o.y + (ZAZ.ruhig ? 0 : Math.sin(performance.now() / 320) * 2.5), A.muenze.voll);
+      ZAZ.punkte.push([o.x - 21, o.y - 41, o.x + 21, o.y + 6, zgKey(e)]);
+    }
+  }
+  if (A.hof) {
+    const e = zaHofTeil(A.Q);
+    const [x, y, w, h] = zaHofKasten(e);
+    if (zaSchirm((R.cx + x + w / 2) * TILE, (R.cy + y + h / 2) * TILE, 2.15, o)) {
+      zaHofBlase(ctx, o.x, o.y + (ZAZ.ruhig ? 0 : Math.sin(performance.now() / 320 + 1.6) * 2.5), A.hof.voll);
       ZAZ.punkte.push([o.x - 21, o.y - 41, o.x + 21, o.y + 6, zgKey(e)]);
     }
   }

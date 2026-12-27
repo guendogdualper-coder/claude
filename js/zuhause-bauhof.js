@@ -19,11 +19,11 @@ const BH_STOFF = [
   { f: ['#8a70c8', '#7258b0', '#a48ae0'], fuge: '#d8c4ff' }
 ];
 const BHF = {
-  mb: [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5], t: [0, 0, 1, 1, 3, 4], gm: [0, 0, 1, 1, 3, 4], ms: [0, 0, 1, 1, 1, 4, 3, 3, 5],
+  mb: [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5], t: [0, 0, 1, 1, 3, 4], gm: [0, 0, 1, 1, 3, 4], hf: [0, 0, 0, 0, 1, 1], ms: [0, 0, 1, 1, 1, 4, 3, 3, 5],
   // Platzbedarf der Arbeitsplätze in Kacheln
   mass: { saege: [2, 1], mauer: [2, 1], rahmen: [2, 1], amboss: [2, 1], holz: [2, 1], moertel: [1, 1], tisch: [1, 1], stein: [1, 1] }
 };
-const bhStoff = (J) => { const L = BHF[J.a] || BHF.t; return L[Math.max(0, Math.min(L.length - 1, J.a === 'gm' && typeof zwForm === 'function' ? zwForm(J.z) : J.z | 0))]; };
+const bhStoff = (J) => { const L = BHF[J.a] || BHF.t; return L[Math.max(0, Math.min(L.length - 1, J.a === 'gm' && typeof zwForm === 'function' ? zwForm(J.z) : J.a === 'hf' && typeof hoForm === 'function' ? hoForm(J.z) : J.z | 0))]; };
 const bhWerk = (st) => (st === 0 ? 'rahmen' : st === 3 ? 'amboss' : 'mauer');
 
 // Wo gearbeitet wird (vom Ursprung des Stücks): Sägeschnitt, Nagel, Werkstück, Mörtelkübel, Mitte der Mörtelwanne
@@ -376,7 +376,7 @@ if (typeof PROP3 !== 'undefined') {
 
 // === Wo ist Platz? =========================================================================================================
 // Arbeitsplätze je Baustelle, das Wichtigste zuerst; W: Werkplatz nach Baustoff (bhWerk)
-const BH_LISTE = { mb: ['W', 'saege', 'holz', 'tisch', 'moertel', 'stein'], gm: ['saege', 'W', 'holz'], t: ['W', 'stein'], ms: ['W', 'moertel', 'holz'] };
+const BH_LISTE = { mb: ['W', 'saege', 'holz', 'tisch', 'moertel', 'stein'], gm: ['saege', 'W', 'holz'], hf: ['saege', 'W', 'holz', 'tisch'], t: ['W', 'stein'], ms: ['W', 'moertel', 'holz'] };
 // T: Ziel aus zgZiel (Kacheln O mit Hindernissen, G Boden), Q: Stand, s: Grundstück. Setzt zhgeruest-Seiten und zhbau-Stücke
 function bhBauhof(s, Q, weg, T) {
   const J0 = Q.jobs || [];
@@ -429,7 +429,7 @@ function bhBauhof(s, Q, weg, T) {
   const traeger = [];
   for (const { J, B, job, x: zx, y: zy } of orte) {
     const st = bhStoff(J);
-    const n = J.a === 'mb' ? (B.w > 4 ? 6 : 4) : J.a === 'gm' ? 3 : J.a === 'ms' ? 3 : J.z > 2 ? 2 : 1;
+    const n = J.a === 'mb' ? (B.w > 4 ? 6 : 4) : J.a === 'gm' ? 3 : J.a === 'hf' ? 4 : J.a === 'ms' ? 3 : J.z > 2 ? 2 : 1;
     for (const k0 of BH_LISTE[J.a].slice(0, n)) {
       const k = k0 === 'W' ? bhWerk(st) : k0;
       const [w, h] = BHF.mass[k];

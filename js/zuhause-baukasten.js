@@ -398,7 +398,7 @@ function zbkHausPruef(Z, hs, ohne) {
 }
 
 // === Rückgängig und Ausführen ==============================================================================================
-const ZBK_FELDER = ['land', 'bd', 'hs', 'bau', 'lage', 'plus', 'bl', 'beet', 'mauer', 'turm', 'ms', 'samen', 'hausHp', 'mb', 'mbG', 'gm', 'jobs'];
+const ZBK_FELDER = ['land', 'bd', 'hs', 'bau', 'lage', 'plus', 'bl', 'beet', 'mauer', 'turm', 'ms', 'samen', 'hausHp', 'mb', 'mbG', 'gm', 'hof', 'jobs'];
 function zbkStand(Z) {
   const S = {};
   for (const k of ZBK_FELDER) S[k] = Z[k] === undefined ? undefined : JSON.parse(JSON.stringify(Z[k]));
@@ -530,7 +530,7 @@ function zbkListe(kat) {
   for (const S of ZG.liste) {
     if (S.kat !== kat) continue;
     const n = zahl[S.id] || 0;
-    out.push({ id: S.id, name: S.name, preis: zgPreis(S, n), frei: Math.max(0, (S.frei || 0) - n), n, max: S.max, zu: S.id === 'goldmine' && !Z.hs ? 'erst die Mainbase setzen' : S.ws && ws < S.ws ? `ab Wohnstufe ${S.ws}` : S.gs && gs < S.gs ? `ab Gartenstufe ${S.gs}` : '' });
+    out.push({ id: S.id, name: S.name, preis: zgPreis(S, n), frei: Math.max(0, (S.frei || 0) - n), n, max: S.max, zu: (S.id === 'goldmine' || S.mb) && !Z.hs ? 'erst die Mainbase setzen' : S.mb && zaMb(Z) < S.mb ? `ab Mainbase Stufe ${S.mb}` : S.ws && ws < S.ws ? `ab Wohnstufe ${S.ws}` : S.gs && gs < S.gs ? `ab Gartenstufe ${S.gs}` : '' });
     // Ressourcen: Gold, dann die Farm mit allem Wasser
     if (S.id === 'goldmine') {
       const b = zgBeetZahl(Z.plus);
@@ -875,6 +875,7 @@ function zbkBaueStueck(V) {
       if (E.n >= E.max || Z.bau.length >= ZG.maxBau) return zbkMeld(E.n >= E.max ? `Mehr als ${E.max} gehen nicht (${E.name}).` : `Mehr als ${ZG.maxBau} Stücke gehen nicht.`);
       Z.bau = Z.bau.concat([V.rot ? [V.id, V.x, V.y, V.rot] : [V.id, V.x, V.y]]);
       if (V.id === 'goldmine') zaMineNeu(Z);
+      if (V.id === 'hof') zaHofNeu(Z);
     });
     if (ok) zbkTon(V.art === 'moebel' ? 'schwung_leicht' : 'block');
   }
@@ -1052,7 +1053,7 @@ function zbkAbrissWert(keys) {
 }
 // Spielstand ohne diese Stücke (nur Land und Bauten; Mauern und Türme macht zuAbreissen)
 function zbkOhne(Z, keys) {
-  const K = { land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, bl: Z.bl, mbG: Z.mbG, gm: Z.gm };
+  const K = { land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, bl: Z.bl, mbG: Z.mbG, gm: Z.gm, hof: Z.hof };
   const haus = keys.has('haus');
   if (haus) K.hs = null;
   K.bau = (Z.bau || []).filter((e) => {

@@ -1668,15 +1668,15 @@ function zhKoerper(rp, alt) {
 // Was zu Hause steht: das eigene (Spielstand) oder beim Besuch (B) das, was der Gastgeber geschickt hat.
 // tro: besiegte Endbosse (Monsterarten), st: Schlüssel der Puppe oder null, beet: je Beet { c, t } oder null, body: Figur für
 // die Puppe, wer: '' oder der Gastgeber, dazu Land und Bauten (Teil 11: land, bd, hs, bau, lage, plus; land null: noch
-// nichts bekommen; Teil 13: mb Stufe der Mainbase, gm Goldmine, jobs Baustellen)
+// nichts bekommen; Teil 13: mb Stufe der Mainbase, gm Goldmine, jobs Baustellen; Teil 22: hof Bauernhof)
 function zhQuelle(p, B) {
   if (B) {
     const D = B.dat;
-    if (!D) return { tro: [], st: null, beet: [], body: B.body, gs: 1, wer: B.name, land: null, bd: '', hs: null, bau: [], lage: {}, plus: 0, bl: 0, mb: 1, gm: null, jobs: [] };
-    return { tro: D.tro, st: D.st, beet: D.beet, body: B.body, gs: D.gs, wer: B.name, land: D.land, bd: D.bd, hs: D.hs, bau: D.bau, lage: D.lage, plus: D.plus, bl: D.bl, mb: D.mb, gm: D.gm, jobs: D.jobs };
+    if (!D) return { tro: [], st: null, beet: [], body: B.body, gs: 1, wer: B.name, land: null, bd: '', hs: null, bau: [], lage: {}, plus: 0, bl: 0, mb: 1, gm: null, hof: null, jobs: [] };
+    return { tro: D.tro, st: D.st, beet: D.beet, body: B.body, gs: D.gs, wer: B.name, land: D.land, bd: D.bd, hs: D.hs, bau: D.bau, lage: D.lage, plus: D.plus, bl: D.bl, mb: D.mb, gm: D.gm, hof: D.hof, jobs: D.jobs };
   }
   const Z = zhState(p);
-  return { tro: zhTro(p), st: Z.st ? Z.st.k : null, beet: Z.beet, body: p, gs: zhGs(Z), wer: '', land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, bl: Z.bl, mb: Z.mb, gm: Z.gm, jobs: Z.jobs };
+  return { tro: zhTro(p), st: Z.st ? Z.st.k : null, beet: Z.beet, body: p, gs: zhGs(Z), wer: '', land: Z.land, bd: Z.bd, hs: Z.hs, bau: Z.bau, lage: Z.lage, plus: Z.plus, bl: Z.bl, mb: Z.mb, gm: Z.gm, hof: Z.hof, jobs: Z.jobs };
 }
 
 // --- Gastgeber ---------------------------------------------------------------------------------------------------------

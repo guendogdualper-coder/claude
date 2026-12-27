@@ -26,8 +26,9 @@ feste Uhrzeiten, Größe, Stärke und Lohn der Wellen steht, gilt seit 16.65 nic
 Teil 20 lässt Pflanzen nur noch mit Wasser wachsen, macht fast alles drehbar und setzt neue Preise. **Alle Preise und Rückzahlungen in Teil 5 bis 18
 gelten seit 16.66 nicht mehr**, auch nicht, dass Beete ohne Wasser langsam weiterwachsen.
 Teil 21 bringt vier besondere Türme ab Mainbase Stufe 8: Gewitter-, Golem-, Drachen- und Seelenturm.
+Teil 22 bringt den Bauernhof (Eier, Honig, Milch) und die Saftpresse: neun Säfte, die eine Stunde wirken.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.67 `js/zuhause-turmneu.js`, `js/zuhause-turmwesen.js`, `js/zuhause-turmzauber.js` und `js/zuhause-turmneu2d.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.67 `js/zuhause-turmneu.js`, `js/zuhause-turmwesen.js`, `js/zuhause-turmzauber.js` und `js/zuhause-turmneu2d.js`, seit 16.68 `js/zuhause-hof.js`, `js/zuhause-hoftiere.js`, `js/zuhause-hofwerk.js`, `js/zuhause-hof2d.js`, `js/zuhause-presse.js` und `js/zuhause-saft.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -772,6 +773,53 @@ Wunsch: Es soll noch andere Türme geben, die cooler aussehen, und zwar erst ab 
   zwei Minuten. Auf mittleren Stufen sind sie eine Hilfe, ersetzen die eigene Figur aber nicht.
 - **Beschädigt und zerstört** hat jeder Turm eigene Bilder, die Figur verschwindet, bis er repariert ist. Drehen, Umstellen, Besuch und Gerüst mit Bauleuten gehen wie bei allen anderen.
 
+## Teil 22 (16.68): Bauernhof und Säfte
+
+Wunsch: Neben der Goldmine soll es noch eine andere Farm geben. Aus Möhren und Co. soll man einen Saft oder ein Essen machen können, das eine Stunde lang hilft, zum Beispiel mit mehr Erfahrung oder
+Intelligenz. Dann hat das Ernten einen Sinn.
+
+### Bauernhof
+
+- **Aufstellen:** Bauen → „Ressourcen“, ab Mainbase Stufe 2, ein Hof je Zuhause (5 × 4 Kacheln, drehbar). Hühner legen Eier, Bienen machen Honig, Kühe geben Milch, auch wenn man nicht spielt.
+  Das Lager fasst einen Tag. Antippen sammelt alles ein, auf der Karte steht auch der Ausbau.
+- **Zehn Stufen**, alle zwei Stufen mit neuem Aussehen (Knüppelholz und Stroh, Bretter, Scheune, rot-weiß mit Ziegeln, Schiefer und Gold):
+
+  | Hofstufe | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | ab Mainbase | 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 |
+  | Gold | 1.000 | 3.000 | 8.000 | 18.000 | 36.000 | 70.000 | 120.000 | 190.000 | 280.000 | 400.000 |
+  | Bauzeit | 10 s | 1 min | 5 min | 15 min | 45 min | 1,5 h | 3 h | 4,5 h | 6 h | 8 h |
+  | Eier je Stunde | 2 | 3 | 3 | 4 | 4 | 5 | 6 | 7 | 8 | 10 |
+  | Honig je Stunde | – | – | 1 | 1 | 2 | 2 | 3 | 3 | 4 | 5 |
+  | Milch je Stunde | – | – | – | – | 1 | 2 | 2 | 4 | 5 | 6 |
+
+- **Tiere:** Hühner, Hahn, Perlhuhn, Kühe, Kälbchen und Bienen laufen, picken, grasen und fliegen frei auf dem Hof (3D und 2D). Je voller das Lager, desto mehr liegt auf dem Hoftisch.
+- **Verkauf** bei jedem Händler und der Fischerin: Ei 35, Honig 110, Milch 80 Gold. Mehr bringt es, daraus Säfte und Gerichte zu machen.
+- **Abreißen** gibt wie bei der Goldmine die Hälfte des Kaufpreises und ein Viertel der Ausbauten zurück. Was im Lager liegt, wird zum Verkaufspreis ausgezahlt.
+
+### Saftpresse
+
+- **Aufstellen:** Bauen → „Ressourcen“, 2.500 Gold, 2 × 2 Kacheln, eine je Zuhause, drehbar. Antippen: Saft aussuchen, „Pressen“ (oder gleich mehrere), „Trinken“.
+- **Neun Säfte.** Jeder wirkt **eine Stunde Spielzeit**. Es wirkt immer nur ein Saft, eine Mahlzeit darf zusätzlich wirken:
+
+  | Saft | Zutaten | Wirkung |
+  |---|---|---|
+  | Möhrensaft | 3 Möhren | Erfahrung +8 % |
+  | Kräuterlimonade | 3 Kräuterbunde | Mana +10 %, Lebensregeneration +0,3 % |
+  | Sonnenbeersaft | 3 Sonnenbeeren | Intelligenz +15 |
+  | Tomatensaft | 3 Tomaten | Angriff +4 % |
+  | Erdbeermilch | 3 Erdbeeren, 1 Milch | Leben +6 % |
+  | Kürbispunsch | 2 Kürbisse, 1 Honig | Verteidigung +6 %, Leben +2 % |
+  | Goldmost | 3 Maiskolben, 1 Honig | Gold von Monstern +10 % |
+  | Saft der Weisheit | 2 Sonnenbeeren, 2 Möhren, 1 Honig | Erfahrung +12 %, Intelligenz +20 |
+  | Seelennektar | 2 Sonnenbeeren, 2 Erdbeeren, 1 Milch, 1 Honig | Erfahrung +15 %, Intelligenz +25, Gold von Monstern +10 % |
+
+- **Intelligenz** hilft allen Klassen: Sie macht Fähigkeiten stärker und gibt Mana. Beim Magier, Schamanen und Nekromanten ist sie der Hauptwert, dort bringt sie am meisten.
+- **Unterwegs trinken** geht im Inventar unter „Vorräte“. Säfte lassen sich verschicken und im Auktionshaus verkaufen. Vor dem Ersetzen eines Safts fragt das Spiel nach.
+- **Restzeit** steht als Symbol in der Leiste mit den Wirkungen. Drei Minuten vor Schluss kommt ein Hinweis. Die Zeit läuft nur im Spiel. Im PvP helfen Säfte nicht.
+- **Gerichte aus eigener Ernte** wirken seit 16.68 auch eine Stunde statt einer halben. Fünf neue Rezepte mit Eiern, Milch und Honig stehen in `docs/angeln-kochen.md`.
+- **Erfolge:** Frisch gepresst (erster Saft), Saftladen (100 Säfte), Einmal alles, bitte (jeder der neun Säfte, Titel „Saftmeister“).
+
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
 - **Haus-Knopf:** Ab Stufe 10 sitzt unten rechts auf dem Rand der kleinen Karte ein runder Knopf mit einem Haus (am Handy
@@ -1280,7 +1328,18 @@ Wunsch: Es soll noch andere Türme geben, die cooler aussehen, und zwar erst ab 
   fliegende Drache ist ein eigenes Objekt (`tnflug`), damit er vor und hinter Mauern richtig liegt.
 - **Vorab gebaut:** Figuren, Felsen und Strahlen der stehenden Türme entstehen vor der Welle (`zvPlan` in `js/zuhause-fluessig.js`), damit der erste Schuss nicht ruckelt.
 
-## Die einundzwanzig Teile
+### Technik Teil 22
+
+- **Bauernhof:** Werte in `HOF` (`js/zuhause-hofwerk.js`), Stand `Z.hof = [Stufe, Zeit, Eier, Honig, Milch]` (die drei letzten sind Reste vom letzten Rechnen). `zaHofRechnen` zählt bis zum Lager hoch, auch über die Zeit
+  ohne Spiel; `zaHofPruefen` prüft geladene Stände. Ausbau ist ein Auftrag `hf` in `Z.jobs`. Gäste sehen Stufe und Füllstand (`zaHofPaket`), ein Spiel bis 16.67 zeigt den Hof gar nicht.
+- **Aussehen:** Gebäude, Zaun und Tisch stehen fest in `PROP3.zhhof` (`js/zuhause-hof.js`), Form je zwei Stufen (`hoForm`). Die Tiere sind je Art ein Modell mit Knochen (`js/zuhause-hoftiere.js`), ihre Runden kommen aus festen
+  Wegen, nicht aus dem Netz. Der Hofboden besteht aus echten Bodenkacheln, flache Flächen knapp über der Wiese flimmern.
+- **2D-Ansicht:** `js/zuhause-hof2d.js` und der hintere Teil von `js/zuhause-presse.js` malen dieselben Modelle über `js/zuhause-bauleute2d.js`. Halme und Grasbüschel werden direkt gemalt, als Teil eines Stücks bekäme jeder Halm einen Umriss.
+- **Saftpresse:** Das Gestell ist fest (`saftPresse3`), Spindel, Obst und Saftspiegel bewegen sich beim Pressen (`saftStart`, `saftLauf`). Ein weiterer Druck auf „Pressen“ läuft gleich danach ab (`SAFT_AN.dann`).
+- **Säfte:** `SAFT_REZEPTE` in `js/zuhause-saft.js`; jeder Saft ist ein Vorrat (`FANG[id]`, Art `saft`). Was wirkt, steht in `p.koch.saft` und `p.koch.saftT` (Sekunden), gezählt in `saftN` und `saftRez`. Eingehängt in `playerStats`
+  (Werte), `gainXp` (Erfahrung) und die Leiste mit den Wirkungen (`saftBuffTick`). Im PvP schaltet `saftImPvp` die Kampfwerte ab.
+
+## Die zweiundzwanzig Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1305,3 +1364,4 @@ Wunsch: Es soll noch andere Türme geben, die cooler aussehen, und zwar erst ab 
 | 19 | Wellen auf Knopfdruck mit Vorschau, 12 bis 150 Plünderer in acht Horden, weniger Leben, Kriegshorn, kein Ruckeln mehr in der Welle | 16.65 |
 | 20 | Pflanzen wachsen nur mit Wasser, Türme, Beete, Möbel und Schmuck drehen, neue Preise bis 750.000 Gold | 16.66 |
 | 21 | Gewitter-, Golem-, Drachen- und Seelenturm ab Mainbase Stufe 8, je fünf Stufen mit eigenen Figuren und Fähigkeiten | 16.67 |
+| 22 | Bauernhof mit Hühnern, Bienen und Kühen (zehn Stufen, sammelt auch offline), Saftpresse mit neun Säften und fünf neue Gerichte, je eine Stunde Wirkung | 16.68 |

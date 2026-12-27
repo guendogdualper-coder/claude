@@ -251,12 +251,12 @@ function zhhChipsZeigen(L) {
 }
 
 // === Unten rechts: Bauen, Welle, Kampftasten, Einsammeln und was hier gerade zu tun ist=========================================
-// Was liegt bereit? { gold, reif }
+// Was liegt bereit? { gold, reif, hof (Eier, Honig und Milch zusammen) }
 function zhhErtrag(Z) {
   const M = Z.gm && !zaJob(Z, 'gm') && zaMineTeil(Z) ? zaMine(Z) : null;
   let reif = 0;
   for (let i = 0; i < ZH.beete.n; i++) if (Z.beet[i] && zhBeetDa(i, Z.plus) && zhBeetStand(Z.beet[i]).reif) reif++;
-  return { gold: M && (M.voll || M.k * ZA.mine.lager >= 0.5) ? M.menge : 0, reif };
+  return { gold: M && (M.voll || M.k * ZA.mine.lager >= 0.5) ? M.menge : 0, reif, hof: (zaHofReif(Z) || { summe: 0 }).summe };
 }
 const zhhKurz = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} Mio.` : n >= 1e5 ? `${Math.floor(n / 1e3)}k` : zhGold(n));
 function zhhEckeZeigen(L) {
@@ -276,7 +276,7 @@ function zhhEckeZeigen(L) {
     const SD = zuSchaden(p);
     if (SD.summe) nah += `<button type="button" class="zhh-pille" data-zhh="rep">${ZHI.flick}Reparieren<i class="za-mz"></i>${zhhKurz(SD.summe)}</button>`;
     const E = zhhErtrag(Z);
-    if (E.gold || E.reif) gr += `<button type="button" class="zhh-rund gold" data-zhh="sammeln" aria-label="Einsammeln">${ZHI[E.gold ? 'muenzen' : 'ernten']}<b>${E.gold ? '+' + zhhKurz(E.gold) : E.reif + ' reif'}</b></button>`;
+    if (E.gold || E.reif || E.hof) gr += `<button type="button" class="zhh-rund gold" data-zhh="sammeln" aria-label="Einsammeln">${ZHI[E.gold ? 'muenzen' : E.reif ? 'ernten' : 'ei']}<b>${E.gold ? '+' + zhhKurz(E.gold) : E.reif ? E.reif + ' reif' : '+' + E.hof}</b></button>`;
     gr += rund('kampf', 'schwerter', '', '', 'Kampftasten zeigen') + (Z.hs ? rund('welle', 'horn', 'welle', 'Welle', 'Welle aussuchen und starten') : '') + rund('bauen', 'bauen', 'gross', 'Bauen');
   } else if (!kampf && B) gr = rund('kampf', 'schwerter', '', '', 'Kampftasten zeigen') + rund('raus', 'raus', 'gross', 'Verlassen');
   else if (own && ZUL && ZUL.ph === 'warn') nah = '<button type="button" class="zhh-pille rot" data-wl="weg">Abbrechen</button>';
@@ -294,6 +294,7 @@ function zhhSammeln() {
   const Z = zhState(p);
   const E = zhhErtrag(Z);
   if (E.gold) zaMineLeeren();
+  if (E.hof) zaHofLeeren();
   if (E.reif) {
     const t = zhAllesErnten().join(' · ');
     if (t) zhMsg(t, 'level');
@@ -324,7 +325,7 @@ function zhhKlick(e) {
     } else if (a === 'job') {
       // Schild einer Baustelle: das Stück auswählen
       const [art, x, y] = w.split('|');
-      const T = zbkTeile(zhState(game.player)).find((q) => (art === 'mb' ? q.art === 'haus' : art === 'gm' ? q.id === 'goldmine' : art === 'ms' ? q.art === 'mauer' : q.art === 'turm' && q.x === +x && q.y === +y));
+      const T = zbkTeile(zhState(game.player)).find((q) => (art === 'mb' ? q.art === 'haus' : art === 'gm' ? q.id === 'goldmine' : art === 'hf' ? q.id === 'hof' : art === 'ms' ? q.art === 'mauer' : q.art === 'turm' && q.x === +x && q.y === +y));
       if (T) zaOeffnen(T);
     }
   }
@@ -409,7 +410,7 @@ function zhhBlatt(zurueck, name, unter, inhalt, Z) {
   return `<div class="zhh-blatt"><div class="zhh-bk"><button type="button" data-za="${zurueck}" aria-label="Zurück">${zaSvg('<path d="M15 5l-7 7 7 7" stroke-width="3"/>')}</button><b>${zhEsc(name)}</b><small>${zhEsc(unter)}</small>` +
     (Z ? `<span class="za-leute${n ? '' : ' voll'}" title="Bauarbeiter: ${n} von ${zaBauer(Z)} frei">${ZA_SVG.hammer}${n}/${zaBauer(Z)}</span>` : '') + `</div>${inhalt}</div>`;
 }
-// was Stufen hat: Mainbase, Goldmine, Türme, Mauern
+// was Stufen hat: Mainbase, Goldmine, Bauernhof, Türme, Mauern
 function zhhStufenHtml(p, Z, T, I) {
   const N = I.n;
   const S = zuSchaden(p);
@@ -426,14 +427,15 @@ function zhhStufenHtml(p, Z, T, I) {
   }
   let t = '';
   if (I.mine && I.mine.k > 0.02) t += zhhTaste('geld', 'muenzen', 'Einsammeln', { cls: 'gold' });
+  if (I.hof && I.hof.summe) t += zhhTaste('hofein', 'ei', 'Einsammeln', { cls: 'gold' });
   if (kaputt) t += zhhTaste('rep', 'flick', 'Reparieren', { cls: 'gold', em: ZA_MUENZE + zhhKurz(S.summe) });
   if (N && !I.job) t += N.zu ? zhhTaste('werte', 'schloss', 'Verbessern', { cls: 'zu', em: N.lv ? `ab Stufe ${N.lv}` : '' }) : zhhTaste('werte', 'auf', 'Verbessern', { cls: 'gruen' + (p.gold < N.gold ? ' arm' : ''), em: ZA_MUENZE + zhhKurz(N.gold) });
   else t += zhhTaste('werte', 'info', 'Werte');
   if (T.art === 'turm') t += zhhTaste('fk', 'stern', 'Skills');
   if (T.art === 'haus') t += zhhTaste('farbe', 'farben', 'Farben');
-  const unter = zustand < 100 ? [`beschädigt · ${zustand} %`, 'rot'] : I.mine ? [`Stufe ${I.st} · ${zhGold(I.mine.std)} Gold je Stunde`, ''] : [`Stufe ${I.st} von ${I.max}`, ''];
+  const unter = zustand < 100 ? [`beschädigt · ${zustand} %`, 'rot'] : I.mine ? [`Stufe ${I.st} · ${zhGold(I.mine.std)} Gold je Stunde`, ''] : I.hof ? [`Stufe ${I.st} · ${I.unter}`, ''] : [`Stufe ${I.st} von ${I.max}`, ''];
   return zhhKopf(T, zhhTitel(I.name, ...unter)) +
-    (I.job ? `<div class="za-bar"><i data-za-live="jk"></i><span>${ZA_SVG.hammer}<span data-za-live="jt"></span></span></div>` : I.mine ? '<div class="za-bar gold"><i data-za-live="mk"></i><span data-za-live="mt"></span></div>' : '') + zhhReihe(t);
+    (I.job ? `<div class="za-bar"><i data-za-live="jk"></i><span>${ZA_SVG.hammer}<span data-za-live="jt"></span></span></div>` : I.mine ? '<div class="za-bar gold"><i data-za-live="mk"></i><span data-za-live="mt"></span></div>' : I.hof ? zaHofLagerHtml(I.hof) : '') + zhhReihe(t);
 }
 function zhhBeetHtml(p, Z, T) {
   const b = Z.beet && Z.beet[T.i];
@@ -476,6 +478,7 @@ function zhhBeetHtml(p, Z, T) {
 function zhhKarteHtml(p, Z, T, I) {
   if (I) return zhhStufenHtml(p, Z, T, I);
   if (T.art === 'beet') return zhhBeetHtml(p, Z, T);
+  if (T.id === 'presse' && typeof saftHandyHtml === 'function') return saftHandyHtml(p, Z, T);
   const n = T.id === 'wasserblock' ? zaBlockBeete(Z, T.x, T.y).length : 0;
   return zhhTitel(T.name, T.id === 'wasserblock' ? `bewässert ${n} von ${ZA.wasser.beete} Beeten` : T.S && T.S.art === 'tro' ? 'Trophäe' : T.S && T.S.g ? `Schmuck · ${T.S.g} Gemütlichkeit` : 'Schmuck', n ? 'blau' : '') + zhhNurWerk(T);
 }
@@ -504,7 +507,8 @@ function zhhKartePlatz(el) {
     if (blatt && re - li < 400) li = Math.max(8, re - 400);
     // ebenso viele Tasten: lieber über den Knüppel als rechts außerhalb versteckt (seit 16.66)
     const R = el.querySelector('.zhh-tasten');
-    const soll = R ? [...R.children].reduce((s, e) => s + e.offsetWidth + 7, 1) : 0;
+    const G = el.querySelector('.sf-gitter');
+    const soll = R ? [...R.children].reduce((s, e) => s + e.offsetWidth + 7, 1) : G ? 338 : 0;
     if (soll > re - li) li = Math.max(chatRand, re - soll);
   } else unten = Math.max(12, H - Math.min(H, ...K.filter((r) => r.top > H * 0.4).map((r) => r.top), st ? st.top : H, ...chat.map((r) => r.top)) + 8);
   Object.assign(el.style, { left: Math.round((li + re) / 2) + 'px', width: Math.round(re - li) + 'px', bottom: Math.round(unten) + 'px', maxHeight: '', overflowY: '' });

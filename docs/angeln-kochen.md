@@ -177,6 +177,26 @@ Zutaten, Verkaufen.
 | Meeresplatte | 65 | 2 Meeresfische, Butter, Meersalz | Erfahrung +4 %, Leben +3 % (bis 15.87: Mana +6 %) |
 | Festmahl des Anglers | 78 | 1 seltener Fisch, Wildfleisch, Butter, Fladenbrot | Erfahrung +5 %, Lebensregeneration +0,4 %, Verteidigung +3 % |
 
+**Gerichte aus eigener Ernte** wirken seit 16.68 **eine Stunde** (`KOCH.hof`, vorher 30 Minuten). Das Gemüse kommt aus dem Garten, Eier, Milch und Honig vom Bauernhof (`docs/zuhause.md` Teil 3, 6 und 22):
+
+| Gericht | ab Kochstufe | Zutaten | Wirkung (1 Stunde) |
+|---|---|---|---|
+| Rührei mit Kräutern (16.68) | 5 | 2 Eier, Kräuterbund | Leben +2 %, Lebensregeneration +0,2 % |
+| Gemüsesuppe | 12 | Möhre, Zwiebel, Kräuterbund | Leben +2 %, Lebensregeneration +0,3 % |
+| Tomatensuppe | 22 | 2 Tomaten, Zwiebel, Kräuterbund | Leben +2,5 %, Lebensregeneration +0,3 % |
+| Bauernfrühstück (16.68) | 25 | 2 Eier, 2 Kartoffeln, Zwiebel | Leben +3 %, Verteidigung +3 % |
+| Ofenfisch mit Kartoffeln | 32 | 1 Fisch, 2 Kartoffeln, Butter | Leben +3 %, Erfahrung +3 % |
+| Pfannkuchen mit Erdbeeren (16.68) | 35 | 2 Eier, Milch, 2 Erdbeeren | Erfahrung +4 %, Lebensregeneration +0,3 % |
+| Gemüsespieß | 40 | Maiskolben, Tomate, Zwiebel, Wildfleisch | Leben +3 %, Verteidigung +2,5 % |
+| Kürbiseintopf | 50 | Kürbis, Zwiebel, Wildfleisch | Leben +4 %, Verteidigung +3 % |
+| Körnerbrot | 58 | 2 Sonnenkerne, Maiskolben, Butter | Erfahrung +4 %, Verteidigung +2 % |
+| Honigkuchen (16.68) | 62 | 2 Eier, Milch, Honig | Erfahrung +5 %, Verteidigung +3 % |
+| Sonnenbeerenkuchen | 70 | 2 Sonnenbeeren, Butter, Fladenbrot | Erfahrung +5 %, Lebensregeneration +0,3 % |
+| Erdbeertorte | 80 | 3 Erdbeeren, Butter, Fladenbrot | Erfahrung +5 %, Leben +4 % |
+| Erntefestmahl (16.68) | 90 | 3 Eier, Milch, Honig, Kürbis, Wildfleisch | Erfahrung +6 %, Leben +5 %, Verteidigung +4 % |
+
+Säfte von der Saftpresse zählen nicht als Mahlzeit: Ein Saft und eine Mahlzeit dürfen zugleich wirken.
+
 - „Fisch“ = jeder Fisch bis Selten; der Topf nimmt zuerst die häufigsten und billigsten. Epische und legendäre Fische
   nimmt er nie von selbst. „Seltener Fisch“ = Seltenheit Selten.
 - Lebensregeneration ist ein Anteil des Lebens je Sekunde (wie der Bonus der Ausrüstung, dort 0,1–0,3 % je Zeile); sie
@@ -193,6 +213,7 @@ Zutaten, Verkaufen.
 |---|---|---|---|
 | Kräuterbund, Meersalz, Fladenbrot, Butter | Fischerin | 40 / 30 / 60 / 80 | 10 / 7 / 15 / 20 |
 | Wildfleisch | Tiere (Gestalt Vierbeiner, Keiler), 5 % je Kill | – | 25 |
+| Ei, Milch, Honig (seit 16.68) | eigener Bauernhof ab Hofstufe 1, 5 und 3 | – | 35 / 80 / 110 |
 | Frostminze | Monster im Frostgipfel, Nachtfrost, Eisgrotte, Gletschergruft, 5 % | – | 60 |
 | Glutpfeffer | Monster am Feuerberg, im Titanenkamm, Aschewald, Drachenhort und Feuermonster, 5 % | – | 90 |
 
@@ -227,7 +248,7 @@ Schätze, Kochen, Gerichte, Zutaten, Lagerfeuer).
 ## Spielstand
 
 `SAVE_FIELDS`: `angeln` (`rute`, `xp`, `n`, `arten`, `rek`, `schatz`, `plunder`), `fang` (Vorrat), `koch` (`xp`, `n`,
-`rez`, `feuer`, `mahl`, `mahlT`).
+`rez`, `feuer`, `mahl`, `mahlT`, seit 16.68 `saft`, `saftT`, `saftN`, `saftRez`).
 
 ## Eingehängte Funktionen (Hüllen)
 

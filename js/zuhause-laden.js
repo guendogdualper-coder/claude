@@ -10,17 +10,19 @@
 const ZL = { el: null, teile: {}, h: {}, sig: '', offen: false, kat: 'res', tipp: 0, katAlt: '' };
 const ZL_KULISSE = { res: 'wiese', wehr: 'abend', haus: 'wiese', boden: 'boden', natur: 'wiese', deko: 'morgen', moebel: 'zimmer', tro: 'halle', land: 'wiese' };
 // Schildchen in der Ecke der Karte: worum geht es?
-const ZL_MARKE = { goldmine: 'Gold', beet: 'Farm', wasserblock: 'Wasser', turm3: 'Wasser', herd: 'Küche', tonne: 'Hof', scheuche: 'Hof', bienen: 'Hof', krautkasten: 'Hof', heu: 'Hof' };
+const ZL_MARKE = { goldmine: 'Gold', hof: 'Farm', beet: 'Garten', wasserblock: 'Wasser', turm3: 'Wasser', herd: 'Küche', presse: 'Küche', tonne: 'Hof', scheuche: 'Hof', bienen: 'Hof', krautkasten: 'Hof', heu: 'Hof' };
 
 // wozu ist es gut? Kurz, eine Zeile
 function zlNutzen(E) {
   const Z = zbkZ();
   const id = E.id;
   if (id === 'goldmine') return `+${zhGold(Z.gm && zaMineTeil(Z) ? ZA.mine.std[Z.gm[0] - 1] : ZA.mine.std[0])} Gold je Stunde`;
+  if (id === 'hof') return Z.hof && zaHofTeil(Z) ? `${zaHofText(HOF.std[Z.hof[0] - 1])} je Stunde` : 'Eier, Honig, Milch';
   if (id === 'beet') return 'Obst und Gemüse';
   if (id === 'wasserblock') return `gießt ${ZA.wasser.beete} Beete`;
   if (id === 'turm3') return `gießt ${ztKomma(ZU.arten[3].stufen[0].giess)} Felder weit`;
   if (id === 'herd') return 'zum Kochen';
+  if (id === 'presse') return 'Saft hilft 1 Stunde';
   if (id === 'mauer') return `hält ${zuStufe(Z.ms || 1).hp} Treffer`;
   if (id === 'mtor') return 'dein Durchgang';
   if (id === 'turm0') return 'schnell und weit';
@@ -52,7 +54,7 @@ function zlKarte(E) {
     unten = `<span class="zl-p zu">${ZHI.schloss}${E.zu.replace('erst die Mainbase setzen', 'erst Mainbase').replace('Stufe ', '')}</span>`;
     cls = ' zu';
   } else if (voll) {
-    unten = `<span class="zl-p da">${E.id === 'goldmine' && Z.gm ? `Stufe ${Z.gm[0]}` : eins ? 'steht schon' : E.voll && E.n < E.max ? 'Plätze voll' : 'alle gebaut'}</span>`;
+    unten = `<span class="zl-p da">${E.id === 'goldmine' && Z.gm ? `Stufe ${Z.gm[0]}` : E.id === 'hof' && Z.hof ? `Stufe ${Z.hof[0]}` : eins ? 'steht schon' : E.voll && E.n < E.max ? 'Plätze voll' : 'alle gebaut'}</span>`;
     cls = ' voll';
   } else if (!E.preis) unten = `<span class="zl-p frei">${E.frei > 1 ? `${E.frei} gratis` : 'gratis'}</span>`;
   else {
@@ -257,6 +259,7 @@ function zlTeilBild(T) {
   if (T.art === 'haus') return zlBild('haus', Z.hs);
   if (T.art === 'turm') return zlBild(`turm${zuTAi(T.e[2])}:${zuTSt(T.e[2])}`);
   if (T.id === 'goldmine') return zlBild('goldmine:' + zaMineBild(Z));
+  if (T.id === 'hof') return zlBild('hof:' + zaHofBild(Z));
   return zlBild(T.art === 'mauer' || T.art === 'mtor' || T.art === 'beet' ? T.art : T.id);
 }
 function zlPille() {

@@ -75,12 +75,16 @@ function zgStueck(kat, id, name, o) {
 
   // seit 16.59 (Teil 13): sammelt von selbst Gold, zwanzig Stufen (zuhause-ausbau.js)
   zgStueck('res', 'goldmine', 'Goldmine', { typ: 'zhmine', w: 3, h: 3, max: 1, frei: 1, dreh: true });
+  // seit 16.68 (Teil 22): Eier, Honig, Milch, zehn Stufen (zuhause-hofwerk.js); mb: ab dieser Stufe der Mainbase
+  zgStueck('res', 'hof', 'Bauernhof', { typ: 'zhhof', w: 5, h: 4, max: 1, preis: 1000, mb: 2, dreh: true });
 
   const G = (id, name, o) => zgStueck('res', id, name, o);
   const N = (id, name, o) => zgStueck('natur', id, name, o);
   // seit 16.59: tränkt bis zu fünf Beete daneben (zaTraenkt)
   G('wasserblock', 'Wasserblock', { typ: 'zhwasserblock', frei: 1, preis: 400, max: 8 });
   G('herd', 'Kochstelle', { art: 'herd', w: 2, h: 2, frei: 1, preis: 5000, max: 2, dreh: true });
+  // seit 16.68 (Teil 22): macht aus der Ernte Säfte, die eine Stunde wirken (zuhause-saft.js, Modell zuhause-presse.js)
+  G('presse', 'Saftpresse', { typ: 'zhpresse', w: 2, h: 2, preis: 2500, max: 1, dreh: true });
   N('baum', 'Laubbaum', { art: 'baum', obj: 'TREE', frei: 6, preis: 150, max: 80 });
   N('tanne', 'Tanne', { art: 'baum', obj: 'PINE', frei: 4, preis: 150, max: 80 });
   N('kirsche', 'Kirschbaum', { art: 'baum', obj: 'BLOSSOM', frei: 2, preis: 300, max: 60 });
@@ -440,7 +444,8 @@ function zgLandHtml(p) {
   return `<p class="zh-zeile"><span>Dein Land</span> <b>${w} × ${h} Felder</b>` +
     (mehr ? ` <span>· mehr Land: Bauen → Land, der nächste Streifen kostet</span> <b>${zhGold(zgLandPreis(Z.land))} Gold</b>` : ' <span>· größer geht es nicht</span>') + '</p>' +
     `<p class="zh-zeile"><span>Mainbase</span> <b>${Z.hs ? `Stufe ${zaMb(Z)} · ${zaBase(zaMb(Z)).name}` : 'steht noch nicht'}</b></p>` +
-    (Z.gm ? `<p class="zh-zeile"><span>Goldmine</span> <b>Stufe ${Z.gm[0]} · ${zhGold(ZA.mine.std[Z.gm[0] - 1])} Gold in der Stunde</b></p>` : '');
+    (Z.gm ? `<p class="zh-zeile"><span>Goldmine</span> <b>Stufe ${Z.gm[0]} · ${zhGold(ZA.mine.std[Z.gm[0] - 1])} Gold in der Stunde</b></p>` : '') +
+    (Z.hof ? `<p class="zh-zeile"><span>Bauernhof</span> <b>Stufe ${Z.hof[0]} · ${zaHofText(HOF.std[Z.hof[0] - 1])} in der Stunde</b></p>` : '');
 }
 
 // === Laden und Besuch =====================================================================================================
@@ -684,7 +689,9 @@ function zgZiel(s, Q, weg) {
       continue;
     }
     frei(e[1], e[2], w, h, !S.flach && S.art !== 'herd');
-    if (S.art === 'prop') out.props.push(Object.assign({ type: S.typ, roof: S.id === 'goldmine' ? zaMineBild(Q) : S.roof || '', x: px, y: py }, rot ? { rot } : null));
+    // Bauernhof: Hof und Weg sind Erde, die Weide ist Gras – auch wenn dort ein anderer Boden lag
+    if (S.id === 'hof') for (const [a, c, erde] of hoErdeFelder(e[3])) G[K(e[1] + a, e[2] + c)] = erde ? GROUND.PATH : zgWieseKachel(R.cx + e[1] + a, R.cy + e[2] + c)[0];
+    if (S.art === 'prop') out.props.push(Object.assign({ type: S.typ, roof: S.id === 'goldmine' ? zaMineBild(Q) : S.id === 'hof' ? zaHofBild(Q) : S.roof || '', x: px, y: py }, rot ? { rot } : null));
     else if (S.art === 'tro') out.props.push({ type: 'zhsockel', roof: '', rot, x: px, y: py });
     else if (S.art === 'puppe') out.props.push(Object.assign({ type: 'zhpuppe', roof: '', x: px, y: zgPuppeAt(s, e).y }, rot ? { rot } : null));
     else if (S.art === 'herd') out.herde.push({ x: px, y: (R.cy + my) * TILE, rot });
@@ -838,7 +845,7 @@ function zhDekoAnwenden(s, Q) {
   const licht = (pr) => pr.type === 'lantern' || pr.type === 'brazier' || pr.type === 'zhausgang';
   const merkProp = (pr) => {
     merk(kO, pr.x / TILE, pr.y / TILE, 0);
-    if (wirft[pr.type]) merk(kB, pr.x / TILE, pr.y / TILE - 0.3, 3);
+    if (wirft[pr.type]) merk(kB, pr.x / TILE, pr.y / TILE - 0.3, pr.type === 'zhhof' ? 5 : 3);
     else if (pr.type === 'zhausgang') merk(kB, pr.x / TILE, pr.y / TILE - 0.25, 4); // ztWirftAusgang3
     if (licht(pr)) licht3 = true;
   };

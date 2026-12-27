@@ -77,7 +77,7 @@ const AN_KARTE = { 1: 'see', 4: 'see', 11: 'see', 12: 'see', 2: 'warm', 13: 'war
 // --- Alles, was im Vorrat liegen kann (Fische, Plunder, Schätze; Zutaten und Gerichte trägt kochen.js nach) ----------
 // art: fisch | plunder | schatz (wird gleich geöffnet) | ware (Perle, Feueropal) | zutat | mahl
 const FANG = {};
-const FANG_ARTEN = new Set(['fisch', 'plunder', 'schatz', 'ware', 'zutat', 'mahl']);
+const FANG_ARTEN = new Set(['fisch', 'plunder', 'schatz', 'ware', 'zutat', 'mahl', 'saft']);
 const fangDef = (id) => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(FANG, id) ? FANG[id] : null);
 // [Kennung, Name, Gewässer, Seltenheit, Form, Farben [Körper, Rücken, Bauch, Flossen, Zeichnung], Muster, kg, Extra]
 // Extra: nacht = nur nachts · nachtX = nachts so viel häufiger · min = ab Angelstufe
@@ -218,7 +218,7 @@ function fangTake(p, id, n) {
   return true;
 }
 // alles im Vorrat, sortiert: Gerichte, Fische (selten zuerst), Wertsachen, Zutaten, Plunder
-const FANG_ORDNUNG = { mahl: 0, fisch: 1, ware: 2, zutat: 3, plunder: 4 };
+const FANG_ORDNUNG = { mahl: 0, saft: 0.5, fisch: 1, ware: 2, zutat: 3, plunder: 4 };
 function fangListe(p) {
   const V = fangVorrat(p);
   const out = [];
@@ -2227,10 +2227,10 @@ function fangTipHtml(d, n) {
   const p = game.player;
   const S = p ? anState(p) : null;
   const art = d.art === 'fisch' ? `${anRarName(d.r)} · ${AN_POOLS[d.pool] ? AN_POOLS[d.pool].name : ''}${d.nacht ? ' · nur nachts' : ''}`
-    : d.art === 'plunder' ? 'Plunder' : d.art === 'ware' ? 'Wertsache' : d.art === 'zutat' ? 'Zutat zum Kochen' : d.art === 'mahl' ? 'Gericht' : '';
+    : d.art === 'plunder' ? 'Plunder' : d.art === 'ware' ? 'Wertsache' : d.art === 'zutat' ? 'Zutat zum Kochen' : d.art === 'mahl' ? 'Gericht' : d.art === 'saft' ? 'Saft' : '';
   const rk = d.art === 'fisch' && S ? anInt(S.rek[d.id], 0, 1e9) : 0;
   const rek = rk ? ` · Rekord ${anKg(rk)}` : '';
-  const text = d.art === 'mahl' && typeof kochMahlText === 'function' ? kochMahlText(d) : d.text || (d.art === 'fisch' ? 'Zum Kochen oder für den Händler.' : '');
+  const text = d.art === 'mahl' && typeof kochMahlText === 'function' ? kochMahlText(d) : d.art === 'saft' && typeof saftTippText === 'function' ? saftTippText(d) : d.text || (d.art === 'fisch' ? 'Zum Kochen oder für den Händler.' : '');
   return `<strong style="color:${fangFarbe(d)}"><span>${anEsc(d.name)}</span> × ${anDe(n)}</strong><small>${anEsc(art)}${rek}</small>` +
     (text ? `<span>${text}</span>` : '') + `<span>Händler zahlen ${anDe(fangPreis(d))} Gold je Stück</span>`;
 }
@@ -2282,12 +2282,19 @@ if (typeof gear !== 'undefined') {
     const off = trader ? '' : 'disabled title="Nur bei einem Händler"';
     const sell = (k, label) => `<button type="button" class="mini-btn btn-sell" data-fsell="${k}" ${off}>${label} · ${anDe(each * k)} Gold</button>`;
     const essen = d.art === 'mahl' && typeof kochEssen === 'function';
+    const trinken = d.art === 'saft' && typeof saftTrinken === 'function'; // seit 16.68 (zuhause-saft.js)
     el.innerHTML = `<div class="item-detail"><img src="${fangIconUrl(id)}" alt="">` +
       `<div class="item-info">${fangTipHtml(d, n)}` + (trader ? '' : '<small class="hint-text">Verkaufen geht nur bei einem Händler.</small>') + `</div>` +
-      `<div class="item-actions">${essen ? '<button type="button" class="mini-btn" data-fessen>Essen</button>' : ''}` +
+      `<div class="item-actions">${essen ? '<button type="button" class="mini-btn" data-fessen>Essen</button>' : ''}${trinken ? '<button type="button" class="mini-btn" data-ftrink>Trinken</button>' : ''}` +
       sell(1, '1 verkaufen') + (n >= 10 ? sell(10, '10 verkaufen') : '') + (n > 1 ? sell(n, 'Alle verkaufen') : '') + `</div></div>`;
     const ess = el.querySelector('[data-fessen]');
     if (ess) ess.addEventListener('click', () => { if (kochEssen(id)) this.renderInventory(); });
+    const tri = el.querySelector('[data-ftrink]');
+    if (tri) tri.addEventListener('click', () => {
+      const cur = saftAktiv(p);
+      if (cur && cur.R.id !== id && cur.t > 120 && typeof armConfirm === 'function' && !armConfirm(tri, `${cur.R.name} ersetzen?`)) return;
+      if (saftTrinken(id)) this.renderInventory();
+    });
     el.querySelectorAll('[data-fsell]').forEach((b) => b.addEventListener('click', () => {
       const k = Number(b.dataset.fsell);
       if (k > 1 && typeof armConfirm === 'function' && !armConfirm(b)) return;
@@ -2470,7 +2477,7 @@ if (typeof ahSubline === 'function') {
     if (a && a.w && a.w.t === 'fang') {
       const d = fangDef(a.w.id);
       if (!d) return '';
-      return [d.art === 'fisch' ? 'Fisch' : d.art === 'mahl' ? 'Gericht' : d.art === 'zutat' ? 'Zutat' : d.art === 'ware' ? 'Wertsache' : 'Plunder', d.art === 'fisch' ? anRarName(d.r) : ''].filter(Boolean).join(' · ');
+      return [d.art === 'fisch' ? 'Fisch' : d.art === 'mahl' ? 'Gericht' : d.art === 'saft' ? 'Saft' : d.art === 'zutat' ? 'Zutat' : d.art === 'ware' ? 'Wertsache' : 'Plunder', d.art === 'fisch' ? anRarName(d.r) : ''].filter(Boolean).join(' · ');
     }
     return _anAhSubline.apply(this, arguments);
   };
@@ -2588,7 +2595,7 @@ function anFischerinRender(msg) {
       `<small>ab Stufe ${R.level} · ab Angelstufe ${R.stufe} · ${eff}</small>` +
       `<div class="buy">${hat ? `<span class="an-hat">${S.rute === i ? 'In der Hand' : 'Besser vorhanden'}</span>` : `<button class="mini-btn" type="button" data-anrute="${i}" ${zuTief || p.gold < R.preis ? 'disabled' : ''}>Kaufen</button>`}</div></div>`;
   }).join('') + '</div><p class="hint">Du angelst immer mit deiner besten Angel. Lava verbrennt jede Schnur bis auf die Glutfaser- und die Mondsilberrute.</p>';
-  const liste = fangListe(p).filter(({ d }) => d.art !== 'mahl');
+  const liste = fangListe(p).filter(({ d }) => d.art !== 'mahl' && d.art !== 'saft');
   const fischGold = liste.filter(({ d }) => d.art === 'fisch' || d.art === 'plunder').reduce((s, { d, n }) => s + n * fangPreis(d), 0);
   const verkauf = '<div class="shop shop-klein">' + (liste.map(({ d, n }) =>
     `<div class="shop-item"><img class="shop-icon" src="${fangIconUrl(d.id)}" alt="">` +

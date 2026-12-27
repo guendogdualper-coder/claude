@@ -15,7 +15,7 @@ const ZBV_F = {
 };
 
 // === Modelle und Bilder der Stücke =========================================================================================
-// Beschreibung wie in zbkTeile, für ein Stück aus dem Katalog; mit Stufe im Namen: „turm0:3“, „goldmine:L5F2“ (Karte beim Antippen)
+// Beschreibung wie in zbkTeile, für ein Stück aus dem Katalog; mit Stufe im Namen: „turm0:3“, „goldmine:L5F2“, „hof:L3F1“ (Karte beim Antippen)
 const zbvS = () => (ZBK.an ? ZBK.s : Math.max(0, zuMeinS()));
 function zbvKatalogTeil(id, hs) {
   if (id === 'haus') return { art: 'haus', id, x: 0, y: 0, w: hs[2], h: hs[3], rot: 0, hs };
@@ -23,7 +23,7 @@ function zbvKatalogTeil(id, hs) {
   if (id === 'mauer') return { art: id, id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
   if (id === 'mtor') return { art: id, id, x: 0, y: 0, w: 3, h: 1, rot: 0 };
   if (id.slice(0, 4) === 'turm') return { art: 'turm', id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
-  const S = zgSt(id.slice(0, 9) === 'goldmine:' ? 'goldmine' : id);
+  const S = zgSt(id.slice(0, 9) === 'goldmine:' ? 'goldmine' : id.slice(0, 4) === 'hof:' ? 'hof' : id);
   if (!S) return null;
   return { art: S.art === 'furn' ? 'moebel' : 'stueck', id, S, x: 0, y: 0, w: S.w, h: S.h, rot: 0 };
 }
@@ -47,7 +47,7 @@ function zbvProp(T) {
   }
   const S = T.S;
   if (!S) return null;
-  if (S.art === 'prop') return [{ type: S.typ, roof: S.id === 'goldmine' ? T.id.slice(9) || zaMineBild(Z) : S.roof || '' }, 0.25, S.typ === 'stall' ? -0.2 : 0];
+  if (S.art === 'prop') return [{ type: S.typ, roof: S.id === 'goldmine' ? T.id.slice(9) || zaMineBild(Z) : S.id === 'hof' ? T.id.slice(4) || zaHofBild(Z) : S.roof || '' }, 0.25, S.typ === 'stall' ? -0.2 : 0];
   if (S.art === 'tro') return [{ type: 'zhsockel', roof: '' }, 0.25, 0];
   if (S.art === 'puppe') return [{ type: 'zhpuppe', roof: '' }, 0.1, -0.15];
   if (S.art === 'tor') return [{ type: 'zhausgang', roof: '' }, 0.25, 0];
@@ -66,7 +66,7 @@ function zbvBacke(b, T, innen, voll) {
     const M = placeAt(0, P[2], T.art === 'stueck' || T.art === 'turm' ? rot : 0);
     if (PROP3[P[0].type]) b.addTemplate(tplProp(P[0]), M);
     // Türme: auch Armbrust, Kristall und Flammen, die im Spiel als eigene Teile dazukommen; Goldmine: Seilrad, Kübel und Lore
-    const still = !voll ? null : T.art === 'turm' ? (c) => ztStill3(c, P[0].zuCode) : P[0].type === 'zhmine' ? (c) => gmStill3(c, zwMineRoof(P[0].roof)[0]) : null;
+    const still = !voll ? null : T.art === 'turm' ? (c) => ztStill3(c, P[0].zuCode) : P[0].type === 'zhmine' ? (c) => gmStill3(c, zwMineRoof(P[0].roof)[0]) : P[0].type === 'zhhof' ? (c) => hoErde3(c, hoM(), hoRoof(P[0].roof)[0]) : P[0].type === 'zhpresse' ? (c) => saftStill3(c, placeAt(0, 0, 0)) : null;
     if (still) {
       const c = new Bake3(false);
       still(c);
@@ -97,7 +97,7 @@ function zbvBacke(b, T, innen, voll) {
   }
 }
 const zbvSig3 = (T, innen) => [T.art, T.id, T.rot | 0, T.hs ? T.hs.slice(2).join() : '', T.key ? T.key + '@' + ((game.world.zuSig && game.world.zuSig[ZBK.s]) || '').length : '', innen ? 'i' : '',
-  T.art === 'haus' ? zaMb(zbkZ()) + (T.hs ? '' : JSON.stringify(zbkZ().hs.slice(2))) : T.id === 'goldmine' ? zaMineBild(zbkZ()) : '', T.art[0] === 'm' || T.art === 'turm' ? zbkZ().ms || 1 : '', T.e ? T.e[2] : ''].join('|');
+  T.art === 'haus' ? zaMb(zbkZ()) + (T.hs ? '' : JSON.stringify(zbkZ().hs.slice(2))) : T.id === 'goldmine' ? zaMineBild(zbkZ()) : T.id === 'hof' ? zaHofBild(zbkZ()) : '', T.art[0] === 'm' || T.art === 'turm' ? zbkZ().ms || 1 : '', T.e ? T.e[2] : ''].join('|');
 // Deckfarbe über einem Modell (gewählt, frei, belegt, Abriss)
 function zbvOver(farbe, alpha) {
   const k = farbe + alpha;
@@ -133,6 +133,13 @@ function zbvGruppe(T, voll, innen, zweck) {
       halt.add(w);
       grp.add(halt);
     }
+  }
+  // die Tiere des Bauernhofs stehen still dabei
+  if (voll && T.S && T.S.typ === 'zhhof' && typeof hoStehend3 === 'function') {
+    const halt = new THREE.Group();
+    halt.rotation.y = zgWinkel(T.rot);
+    halt.add(hoStehend3(hoRoof(zbvProp(T)[0].roof)[0], zweck || 'hand', opts.graphics === 'niedrig'));
+    grp.add(halt);
   }
   return grp;
 }
@@ -208,7 +215,8 @@ function zbvIconArbeit() {
         v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(inv);
         r = Math.max(r, Math.abs(v.x), Math.abs(v.y));
       }
-      r *= 1.02;
+      // der Hof ist flach und breit: Die Ecken seines Kastens sind leer, er darf näher heran
+      r *= T.S && T.S.typ === 'zhhof' ? 0.93 : 1.02;
       cam.left = cam.bottom = -r;
       cam.right = cam.top = r;
       cam.updateProjectionMatrix();
@@ -1139,7 +1147,7 @@ function zbvReihe() {
   if (ZBK.wz === 'weg') {
     const W = zbkAbrissWert(ZBK.weg);
     const n = W.n + W.boden;
-    if (!n) return '<div class="zbk-text">Tippe an, was weg soll – oder zieh einen <b>Rahmen</b> darum. Alles, was rot leuchtet, wird erst nach „Abreißen“ entfernt. Die Hälfte des Goldes kommt zurück, bei Türmen und Goldmine ein Viertel.</div>';
+    if (!n) return '<div class="zbk-text">Tippe an, was weg soll – oder zieh einen <b>Rahmen</b> darum. Alles, was rot leuchtet, wird erst nach „Abreißen“ entfernt. Die Hälfte des Goldes kommt zurück, bei Türmen, Goldmine und Bauernhof ein Viertel.</div>';
     const T = ZBK.weg.size === 1 ? zbkTeil(Z, [...ZBK.weg][0]) : null;
     const was = T ? T.name : [W.n ? `${W.n} ${W.n === 1 ? 'Stück' : 'Stücke'}` : '', W.boden ? `${W.boden} ${W.boden === 1 ? 'Kachel' : 'Kacheln'} Boden` : ''].filter(Boolean).join(' und ');
     return `<div class="zbk-pan">${zbvK('abriss', `${ZBV_SVG.weg}Abreißen`, 'rot')}${zbvK('wegleer', 'Doch nicht')}</div><div class="zbk-text"><b>${zhEsc(was)}</b>${ZBK.weg.has('haus') ? ` – mit allen Möbeln${zaMb(Z) > 1 ? '; eine neue fängt wieder bei Stufe 1 an' : ''}` : ''}<br>${W.gold ? `${zhGold(W.gold)} Gold kommen zurück` : 'kostet nichts, bringt nichts zurück'}</div>`;
@@ -1159,6 +1167,9 @@ function zbvReihe() {
     } else if (T.id === 'goldmine') {
       const M = zaMine(Z);
       mehr = `<div class="zbk-text"><b>Goldmine · Stufe ${M ? M.st : 1}</b><br>${M ? `${zhGold(M.std)} Gold in der Stunde` : ''}</div>` + zbvAuf(T, 'gm');
+    } else if (T.id === 'hof') {
+      const H = zaHof(Z);
+      mehr = `<div class="zbk-text"><b>Bauernhof · Stufe ${H ? H.st : 1}</b><br>${H ? `${zaHofText(H.std)} in der Stunde` : ''}</div>` + zbvAuf(T, 'hf');
     } else if (T.id === 'wasserblock') {
       const n = zaBlockBeete(Z, T.x, T.y).length;
       mehr = `<div class="zbk-text"><b>Wasserblock</b><br>bewässert ${n} von ${ZA.wasser.beete} Beeten</div>`;
@@ -1332,7 +1343,7 @@ function zbvKlick(e) {
     }, true);
   } else if (a === 'auf') {
     // Verbessern: Mainbase, Goldmine, alle Mauern oder der gewählte Turm
-    const T = w === 'mb' ? { art: 'haus' } : w === 'ms' ? { art: 'mauer' } : w === 'gm' ? { id: 'goldmine' } : zbkTeil(Z, ZBK.sel);
+    const T = w === 'mb' ? { art: 'haus' } : w === 'ms' ? { art: 'mauer' } : w === 'gm' ? { id: 'goldmine' } : w === 'hf' ? { id: 'hof' } : zbkTeil(Z, ZBK.sel);
     zbkMach('Verbessert', () => zaVerbessern(T), true);
   } else if (a === 'wegwahl') {
     // die Mainbase reißt man nicht mit einem Tipp ab: erst rot zeigen, was alles wegkommt

@@ -9,11 +9,14 @@
 //   häufigsten Fische; epische und legendäre nimmt er nie von selbst.
 // - Kochstufe 1–100 steigt mit jedem Gericht; bessere Rezepte erst ab einer Kochstufe.
 // - Gerichte liegen im Vorrat (verkaufbar, per Post und Auktionshaus handelbar wie die Fische). Essen gibt für
-//   KOCH.dauer Sekunden Spielzeit eine Wirkung – immer nur EINE Mahlzeit, eine neue ersetzt die alte. Werte bewusst
+//   KOCH.dauer Sekunden Spielzeit eine Wirkung (aus eigener Ernte KOCH.hof) – immer nur EINE Mahlzeit, eine neue ersetzt die alte. Werte bewusst
 //   klein: Lebensregeneration bis +0,4 %, Erfahrung +3–5 %, Leben bis +4 %, Verteidigung bis +5 %.
 // Spielstand: p.koch = { xp, n: gekocht, rez: { id: Anzahl }, feuer: entzündete Lagerfeuer, mahl: Gericht, mahlT: Sekunden }
 
-const KOCH = { dauer: 1800, feuer: 180, stufeK: 0.35, zutatChance: 0.05 };
+// hof: Gerichte aus eigener Ernte (R.garten) wirken seit 16.68 eine ganze Stunde
+const KOCH = { dauer: 1800, hof: 3600, feuer: 180, stufeK: 0.35, zutatChance: 0.05 };
+const kochDauer = (R) => (R && R.garten ? KOCH.hof : KOCH.dauer);
+const kochZeitText = (R) => (kochDauer(R) === 3600 ? '1 Stunde' : `${Math.round(kochDauer(R) / 60)} Minuten`);
 const KOCH_MAX_STUFE = 100;
 // Zutaten: kauf = Preis bei der Fischerin (sonst nicht käuflich), preis = Verkaufswert, quelle = Hinweis
 Object.assign(FANG, {
@@ -67,7 +70,7 @@ function kochWirkungText(w) {
 }
 function kochMahlText(d) {
   const R = d && KOCH_BY_ID[d.id];
-  return R ? `${kochWirkungText(R.w)} · ${Math.round(KOCH.dauer / 60)} Minuten` : '';
+  return R ? `${kochWirkungText(R.w)} · ${kochZeitText(R)}` : '';
 }
 
 if (typeof SAVE_FIELDS !== 'undefined' && !SAVE_FIELDS.includes('koch')) SAVE_FIELDS.push('koch');
@@ -80,7 +83,7 @@ function kochState(p) {
   K.feuer = anInt(K.feuer, 0, 1e9);
   if (!K.rez || typeof K.rez !== 'object') K.rez = {};
   if (typeof K.mahl !== 'string' || !KOCH_BY_ID[K.mahl]) { K.mahl = ''; K.mahlT = 0; }
-  K.mahlT = anInt(K.mahlT, 0, KOCH.dauer);
+  K.mahlT = anInt(K.mahlT, 0, KOCH.hof);
   if (!K.mahlT) K.mahl = '';
   return K;
 }
@@ -186,7 +189,7 @@ function kochEssen(id) {
   const K = kochState(p);
   const alt = K.mahl && K.mahl !== id ? KOCH_BY_ID[K.mahl] : null;
   K.mahl = id;
-  K.mahlT = KOCH.dauer;
+  K.mahlT = kochDauer(R);
   game.stats = playerStats(p);
   anTon('heilung', { vol: 0.3, rate: 1.2 }, 'item');
   // warmer Dampf und ein paar Funken über der Figur (keine Ringe am Boden)
@@ -197,7 +200,7 @@ function kochEssen(id) {
   }
   if (typeof ui !== 'undefined') {
     ui.banner(R.name, kochWirkungText(R.w));
-    ui.log(`Gegessen · ${R.name} · ${kochWirkungText(R.w)} · ${Math.round(KOCH.dauer / 60)} Minuten`, 'level');
+    ui.log(`Gegessen · ${R.name} · ${kochWirkungText(R.w)} · ${kochZeitText(R)}`, 'level');
     if (alt) ui.log(`Mahlzeit ersetzt · ${alt.name}`, 'info');
   }
   if (typeof saveGame === 'function') saveGame();
@@ -270,7 +273,7 @@ function kochBuffTick() {
     KOCH_BUFF.key = key;
     const el = KOCH_BUFF.el;
     el.classList.toggle('ending', min <= 2);
-    el.style.setProperty('--p', Math.min(1, K.mahlT / KOCH.dauer).toFixed(3));
+    el.style.setProperty('--p', Math.min(1, K.mahlT / kochDauer(R)).toFixed(3));
     // Hinweis zeilenweise übersetzen (der Hinweiskasten übersetzt nur als Ganzes und verlöre sonst die Zeilen)
     const tr = (t) => (typeof trText === 'function' ? trText(t) : t);
     el.dataset.tip = [tr(R.name), tr(kochWirkungText(R.w)), tr(`noch ${min} min`)].join('\n');
@@ -474,7 +477,7 @@ function kochRender(npc, msg) {
       return `<span class="koch-z${hab >= n ? ' ok' : ''}"><span>${n} × ${name}</span> <small>(${anDe(hab)})</small></span>`;
     }).join('');
     return `<div class="koch-r${zu ? ' zu' : ''}"><img src="${fangIconUrl(R.id)}" alt=""><div class="koch-r-text"><b style="color:${fangFarbe(FANG[R.id])}">${R.name}</b>` +
-      `<small>${rufZu ? rufRezeptGrund(R) : zu ? `ab Kochstufe ${R.stufe}` : kochWirkungText(R.w)}</small><div class="koch-zut">${zut}</div></div>` +
+      `<small>${rufZu ? rufRezeptGrund(R) : zu ? `ab Kochstufe ${R.stufe}` : kochWirkungText(R.w) + (R.garten ? ' · 1 Stunde' : '')}</small><div class="koch-zut">${zut}</div></div>` +
       `<div class="koch-r-knopf"><button type="button" class="mini-btn primary" data-koch="${R.id}" data-n="1" ${oft ? '' : 'disabled'}>Kochen</button>` +
       (oft > 1 ? `<button type="button" class="mini-btn" data-koch="${R.id}" data-n="${Math.min(5, oft)}">${Math.min(5, oft)}×</button>` : '') +
       (vorrat ? `<button type="button" class="mini-btn" data-kessen="${R.id}">Essen <small>(${anDe(vorrat)})</small></button>` : '') + '</div></div>';
@@ -482,9 +485,9 @@ function kochRender(npc, msg) {
   body.innerHTML = `<div class="koch">` +
     `<p class="koch-kopf"><span>Kochstufe</span> <b class="an-gross">${st}</b> <small>/ ${KOCH_MAX_STUFE}</small> <span>Gerichte gekocht</span> <b>${anDe(K.n)}</b></p>` +
     `<div class="an-balken koch-balken"><i style="width:${pct.toFixed(1)}%"></i></div>` +
-    `<p class="koch-aktiv">${aktiv ? `<img src="${fangIconUrl(aktiv.id)}" alt=""> <b>${aktiv.name}</b> <span>${kochWirkungText(aktiv.w)}</span> <small>noch ${Math.ceil(K.mahlT / 60)} min</small>` : `<span>Keine Mahlzeit aktiv. Gerichte wirken ${Math.round(KOCH.dauer / 60)} Minuten Spielzeit, immer nur eines.</span>`}</p>` +
+    `<p class="koch-aktiv">${aktiv ? `<img src="${fangIconUrl(aktiv.id)}" alt=""> <b>${aktiv.name}</b> <span>${kochWirkungText(aktiv.w)}</span> <small>noch ${Math.ceil(K.mahlT / 60)} min</small>` : `<span>Keine Mahlzeit aktiv. Gerichte wirken ${Math.round(KOCH.dauer / 60)} Minuten Spielzeit, die aus eigener Ernte eine Stunde – immer nur eines.</span>`}</p>` +
     `<div class="koch-liste">${karten}</div>` +
-    `<p class="hint-text">Der Topf nimmt zuerst die häufigsten Fische, epische und legendäre nie. Zutaten gibt es bei der Fischerin; Wildfleisch, Frostminze und Glutpfeffer bringen Monster, Gemüse und Beeren wachsen im Garten deines Zuhauses.</p>` +
+    `<p class="hint-text">Der Topf nimmt zuerst die häufigsten Fische, epische und legendäre nie. Zutaten gibt es bei der Fischerin; Wildfleisch, Frostminze und Glutpfeffer bringen Monster, Gemüse und Beeren wachsen im Garten deines Zuhauses, Eier, Milch und Honig gibt dein Bauernhof.</p>` +
     `<p id="kochMsg" class="gear-msg">${msg ? anEsc(msg) : ''}</p></div>`;
   const panel = body.closest('.panel');
   if (panel) { panel.classList.remove('npc-klein'); panel.classList.add('npc-wide'); }
@@ -833,7 +836,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     },
     {
       c: 'angeln', q: 'Was bringen Gerichte?',
-      a: () => 'Ein gegessenes Gericht wirkt ' + Math.round(KOCH.dauer / 60) + ' Minuten Spielzeit – immer nur eines, ein neues ersetzt das alte. Die Wirkungen sind klein: ' +
+      a: () => 'Ein gegessenes Gericht wirkt ' + Math.round(KOCH.dauer / 60) + ' Minuten Spielzeit, eines aus eigener Ernte sogar eine Stunde – immer nur eines, ein neues ersetzt das alte. Die Wirkungen sind klein: ' +
         KOCH_REZEPTE.map((R) => `<b>${R.name}</b> (${kochWirkungText(R.w)})`).join(', ') + '. Essen kannst du im Inventar unter „Vorräte“ oder an der Kochstelle.',
       k: 'gericht essen buff mahlzeit wirkung regeneration erfahrung mana verteidigung leben minuten'
     },

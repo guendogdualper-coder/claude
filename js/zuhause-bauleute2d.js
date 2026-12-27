@@ -82,11 +82,12 @@ function b2Rand(teile) {
   y0 = Math.floor(y0 - 2);
   return { x: x0, y: y0, w: Math.ceil(x1 + 2) - x0, h: Math.ceil(y1 + 2) - y0 };
 }
-// teile: [{ R, M | K, nur }] – nur: verdeckt, wird aber selbst nicht gemalt. S: Punkte je Bildeinheit
-function b2Raster(teile, rand, S) {
+// teile: [{ R, M | K, nur }] – nur: verdeckt, wird aber selbst nicht gemalt. S: Punkte je Bildeinheit; vorn: Tiefe von einem früheren
+// Bild gleicher Größe (b2Raster.tief), die ebenso verdeckt
+function b2Raster(teile, rand, S, vorn) {
   const W = Math.ceil(rand.w * S);
   const H = Math.ceil(rand.h * S);
-  const tief = new Float32Array(W * H).fill(-1e6);
+  const tief = vorn ? new Float32Array(vorn) : new Float32Array(W * H).fill(-1e6);
   const c = newCanvas(W, H);
   const x = c.getContext('2d', CPU_CANVAS);
   const bild = x.createImageData(W, H);
@@ -162,10 +163,11 @@ function b2Raster(teile, rand, S) {
     }
   }
   x.putImageData(bild, 0, 0);
+  if (teile.every((T) => T.nur)) b2Raster.tief = tief;
   return c;
 }
-// Fertiges Bild aus dem Speicher; machen() liefert die Teile und wird nur beim ersten Mal gebraucht
-function b2Bild(key, machen) {
+// Fertiges Bild aus dem Speicher; machen() liefert die Teile und wird nur beim ersten Mal gebraucht. S: Punkte je Bildeinheit
+function b2Bild(key, machen, S) {
   let r = B2.rand.get(key);
   let T = null;
   if (!r) {
@@ -174,7 +176,7 @@ function b2Bild(key, machen) {
   }
   return getSprite(key, r, (ctx) => {
     if (!T) { T = machen(); b2Rand(T); }
-    ctx.drawImage(b2Raster(T, r, r.w * r.h > 12000 ? 3 : 6), r.x, r.y, r.w, r.h);
+    ctx.drawImage(b2Raster(T, r, S || (r.w * r.h > 12000 ? 3 : 6)), r.x, r.y, r.w, r.h);
     T = null;
   });
 }
