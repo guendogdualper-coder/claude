@@ -1,10 +1,12 @@
 'use strict';
-// Zuhause, Teil 13 (seit 16.59): Mainbase mit zehn Stufen, Bauzeiten mit Bauarbeitern, Goldmine mit zwanzig Stufen, Wasserblöcke –
+// Zuhause, Teil 13 (seit 16.59): Mainbase mit zwanzig Stufen, Bauzeiten mit Bauarbeitern, Goldmine mit zwanzig Stufen, Wasserblöcke –
 // und alles lässt sich antippen und gleich verbessern (Regeln, Spielstand und Karte; Aussehen in zuhause-werk.js)
 //
 // Mainbase: Das Haus ist das Herz des Zuhauses. Stufe 1 ist eine kleine Hütte (4 × 4 Kacheln). Mit jeder Stufe wird sie
-//   größer, hält mehr aus und erlaubt mehr und bessere Türme, Mauern und Goldminen. (Bis 16.58 gab es die freie Größe, und
-//   die Wohnstufe schaltete Türme und Mauern frei; sie zählt jetzt nur noch für Möbel und fürs Ausruhen.)
+//   schöner, hält mehr aus und erlaubt mehr und bessere Türme, Mauern und Goldminen. Seit 16.64 sind es zwanzig Stufen statt
+//   zehn, und das Haus bleibt klein (höchstens 6 × 6 statt 14 × 10). Jede Stufe ab der zweiten braucht auch eine Stufe der
+//   eigenen Figur (zaLv): die zwanzigste gibt es ab Stufe 80. (Bis 16.58 gab es die freie Größe, und die Wohnstufe schaltete
+//   Türme und Mauern frei; sie zählt jetzt nur noch für Möbel und fürs Ausruhen.)
 // Bauzeit: Jeder Ausbau kostet nur Gold und dauert: die ersten Stufen 10 und 20 Sekunden, die letzten Stunden. Jeder Bau
 //   braucht einen Bauarbeiter (ZA.bauer je Mainbase-Stufe). Solange gebaut wird, bleibt alles auf der alten Stufe in Betrieb.
 //   Gebaut wird auch weiter, wenn man weg ist (gemerkt ist der Zeitpunkt).
@@ -12,26 +14,37 @@
 // Wasserblock: wie in Minecraft tränkt Wasser die Erde daneben: jeder Block (und jede Kachel gemaltes Wasser) bis zu fünf
 //   Pflanzkästen – die nächsten zuerst, von einem Kasten zum angrenzenden weiter.
 //
-// Spielstand (p.zuhause): mb (Stufe der Mainbase), mbG (Gold, das darin steckt), gm [Stufe, seit (ms), Rest] der Goldmine (sie selbst steht in bau),
+// Spielstand (p.zuhause): mb (Stufe der Mainbase; mb20 dieselbe Zahl, fehlt sie, ist der Stand von vor 16.64: zaUmrechnen), mbG (Gold, das darin steckt), gm [Stufe, seit (ms), Rest] der Goldmine (sie selbst steht in bau),
 //   jobs [{ a, z, s, e, g, x?, y?, hs? }] – a: 'mb' Mainbase, 'ms' alle Mauern, 'gm' Goldmine, 't' Turm auf (x, y);
 //   z: Zielstufe (1 = Neubau); s, e: Beginn und Ende (ms); g: bezahltes Gold; hs: Platz der Mainbase nach dem Ausbau
 // Besuch: dasselbe geht mit dem Land mit (zgPaket), die Zeiten als Abstand zu jetzt (rel), damit keine falsche Uhr stört.
 
 const ZA = {
-  // w × h: Außenmaß; gold und s: Preis und Sekunden bis zu dieser Stufe. Jede Stufe hat ihren Baustoff (ZF_STOFF, zuhause-baustoff.js)
+  // w × h: Außenmaß; gold und s: Preis und Sekunden bis zu dieser Stufe. Zwei Stufen teilen sich einen Baustoff (ZF_STOFF, zfStoffAb in
+  // zuhause-baustoff.js): die ungerade bringt ihn, die gerade neuen Schmuck am Haus (zwGrad in zuhause-werk.js)
   base: [
     { name: 'Holzhütte', w: 4, h: 4, gold: 0, s: 10 },
-    { name: 'Bretterhaus', w: 6, h: 4, gold: 500, s: 20 },
-    { name: 'Fachwerkhaus', w: 6, h: 5, gold: 1500, s: 60 },
-    { name: 'Steinhaus', w: 8, h: 6, gold: 4000, s: 300 },
-    { name: 'Backsteinhaus', w: 8, h: 7, hoch: 1.06, gold: 12000, s: 900 },
-    { name: 'Eisenfeste', w: 10, h: 7, hoch: 1.12, gold: 30000, s: 2700 },
-    { name: 'Stahlburg', w: 10, h: 8, hoch: 1.18, gold: 70000, s: 7200 },
-    { name: 'Marmorschloss', w: 12, h: 8, hoch: 1.26, gold: 140000, s: 14400 },
-    { name: 'Goldpalast', w: 12, h: 9, hoch: 1.34, gold: 260000, s: 28800 },
-    { name: 'Seelenpalast', w: 14, h: 10, hoch: 1.42, gold: 500000, s: 43200 }
+    { name: 'Blockhütte', w: 4, h: 4, gold: 200, s: 15 },
+    { name: 'Bretterhaus', w: 4, h: 4, gold: 400, s: 20 },
+    { name: 'Landhaus', w: 4, h: 4, gold: 700, s: 40 },
+    { name: 'Fachwerkhaus', w: 6, h: 4, gold: 1000, s: 60 },
+    { name: 'Gutshaus', w: 6, h: 4, gold: 1800, s: 150 },
+    { name: 'Steinhaus', w: 6, h: 4, gold: 2800, s: 300 },
+    { name: 'Rittersitz', w: 6, h: 4, gold: 5000, s: 600 },
+    { name: 'Backsteinhaus', w: 6, h: 5, gold: 8000, s: 900 },
+    { name: 'Backsteinburg', w: 6, h: 5, gold: 13000, s: 1800 },
+    { name: 'Eisenfeste', w: 6, h: 5, gold: 19000, s: 2700 },
+    { name: 'Eisenburg', w: 6, h: 5, gold: 30000, s: 4500 },
+    { name: 'Stahlburg', w: 6, h: 5, gold: 42000, s: 7200 },
+    { name: 'Stahlbastion', w: 6, h: 6, gold: 60000, s: 10800 },
+    { name: 'Marmorschloss', w: 6, h: 6, gold: 85000, s: 14400 },
+    { name: 'Königsschloss', w: 6, h: 6, gold: 115000, s: 21600 },
+    { name: 'Goldpalast', w: 6, h: 6, gold: 155000, s: 28800 },
+    { name: 'Kaiserpalast', w: 6, h: 6, gold: 210000, s: 36000 },
+    { name: 'Seelenpalast', w: 6, h: 6, gold: 300000, s: 43200 },
+    { name: 'Thron der Seelen', w: 6, h: 6, gold: 500000, s: 57600 }
   ],
-  bauer: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5],
+  bauer: [2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5],
   // Bauzeit in Sekunden bis zur Stufe (Stelle 0: Neubau)
   turm: [10, 20, 120, 900, 3600],
   mauer: [0, 20, 60, 300, 900, 2700, 7200, 14400],
@@ -39,8 +52,7 @@ const ZA = {
     std: [100, 160, 230, 310, 400, 500, 620, 750, 880, 1000, 1200, 1400, 1650, 1900, 2200, 2550, 2950, 3400, 4000, 5000],
     gold: [500, 500, 800, 1200, 1800, 2600, 3800, 5200, 6500, 8000, 14000, 16000, 22000, 25000, 33000, 42000, 52000, 63000, 90000, 150000],
     s: [10, 20, 40, 90, 180, 300, 480, 720, 1200, 1800, 2700, 3600, 5400, 7200, 10800, 14400, 18000, 21600, 25200, 28800],
-    lager: 24,
-    proMb: 2 // höchste Minenstufe je Stufe der Mainbase
+    lager: 24
   },
   // ein Wasserblock: so viele Kästen, höchstens so weit weg (Kacheln dazwischen)
   wasser: { beete: 5, weit: 3 }
@@ -52,13 +64,111 @@ const zaBauer = (Z) => ZA.bauer[zaMb(Z) - 1];
 const zaHausHp = (mb) => ZU.haus.hp + ZU.haus.proWs * mb;
 // Gold, das in Mainbase (Z.mbG) und Goldmine steckt: Abreißen gibt die Hälfte zurück (zgWert)
 const zaBauWert = (Z) => (Z.hs ? Z.mbG || 0 : 0) + (Z.gm && zaMineTeil(Z) ? ZA.mine.gold.slice(1, Z.gm[0]).reduce((a, g) => a + g, 0) : 0);
-const zaMineMax = (Z) => Math.min(ZA.mine.std.length, zaMb(Z) * ZA.mine.proMb);
+// höchste Stufe der Goldmine: immer eine über der Mainbase
+const zaMineBei = (mb) => Math.min(ZA.mine.std.length, mb + 1);
+const zaMineMax = (Z) => zaMineBei(zaMb(Z));
+// So viele Stufen braucht die eigene Figur für diese Stufe der Mainbase (seit 16.64): Stufe 12 ab 48, 15 ab 60, 20 ab 80. Wer
+// schon weiter war, behält sein Haus
+const zaLv = (n) => (n < 5 ? [0, 10, 10, 12, 16][Math.max(0, n)] : n * 4);
+const zaLvFehlt = (p, n) => (p && p.level < zaLv(n) ? zaLv(n) : 0);
 
-// Zu welcher Stufe passt ein Haus dieser Größe? (Stände von vor 16.59)
-function zaStufeAus(hs) {
-  let n = 1;
-  if (hs) ZA.base.forEach((B, i) => { if (hs[2] >= B.w && hs[3] >= B.h) n = i + 1; });
-  return n;
+// === Umrechnen: aus zehn Stufen werden zwanzig, aus dem großen Haus ein kleines (seit 16.64) ================================
+// Bis 16.63 hatte die Mainbase zehn Stufen und war am Ende 14 × 10 Kacheln groß. Aus Stufe n wird 2n − 1: derselbe Baustoff, und was
+// freigeschaltet war, bleibt es. Das Haus schrumpft um seine Tür herum, die Möbel rücken zusammen; was nicht mehr hineinpasst, wird zum
+// vollen Preis zurückgezahlt (mbNeu, zaNeuesHaus). Gilt auch für Gastgeber mit einer älteren Version (zgPaketPruefen)
+const ZA_MASS10 = [[4, 4], [6, 4], [6, 5], [8, 6], [8, 7], [10, 7], [10, 8], [12, 8], [12, 9], [14, 10]];
+const zaAltStufe = (hs) => ZA_MASS10.reduce((n, [w, h], i) => (hs[2] >= w && hs[3] >= h ? i + 1 : n), 1);
+function zaUmrechnen(d) {
+  if (!d || typeof d !== 'object' || Number.isInteger(d.mb20)) return d;
+  const Q = Object.assign({}, d, { mb20: 1 });
+  const hs = Array.isArray(d.hs) && d.hs.length >= 4 && d.hs.slice(0, 4).every(Number.isInteger) ? d.hs : null;
+  if (!hs) return Q;
+  // Häuser von vor 16.59 hatten keine Stufe, nur eine Größe (höchstens Stufe 6 von zehn)
+  const ohne = !(Number.isInteger(d.mb) && d.mb >= 1);
+  const n = ohne ? Math.min(6, zaAltStufe(hs)) : Math.min(ZA_MASS10.length, d.mb);
+  if (ohne) Q.mbG = zgHausWert(hs);
+  Q.mb20 = 2 * n - 1;
+  const rest = hs.slice(4);
+  const klein = (B) => [Math.min(hs[2], B.w), Math.min(hs[3], B.h)];
+  const [w, h] = klein(zaBase(Q.mb20));
+  // die Haustür bleibt, wo sie ist
+  const an = (A, b, t) => [A[0] + zgHausTuer(A) - zgHausTuer([0, 0, b, t].concat(rest)), A[1] + A[3] - t, b, t];
+  Q.hs = an(hs, w, h).concat(rest);
+  // bleibt das Haus, wie es war, bleibt auch darin alles stehen
+  const M = hs[2] > w || hs[3] > h ? zaMoebelRuecken(Array.isArray(d.bau) ? d.bau : [], hs, Q.hs) : { bau: d.bau, gold: 0, weg: 0 };
+  Q.bau = M.bau;
+  // Wird gerade an ihr gebaut, geht es mit derselben Restzeit weiter
+  Q.jobs = (Array.isArray(d.jobs) ? d.jobs : []).map((J) => {
+    if (!J || J.a !== 'mb' || !(J.z > 1)) return J;
+    const z = 2 * Math.min(ZA_MASS10.length, J.z) - 1;
+    const B = zaBase(z);
+    return Object.assign({}, J, { z, hs: an(Q.hs, Math.max(w, B.w), Math.max(h, B.h)) });
+  });
+  Q.mbNeu = { von: n, gold: M.gold, weg: M.weg, klein: hs[2] > w || hs[3] > h ? 1 : 0 };
+  return Q;
+}
+// Möbel aus dem alten Haus A ins neue N: jedes möglichst dorthin, wo es im Zimmer stand; das schönste Stück jeder Gruppe zuerst.
+// Rüstungsständer und Trophäen, die drinnen keinen Platz mehr haben, stehen danach neben dem Haus, wo vorher das alte war
+function zaMoebelRuecken(bau, A, N) {
+  const [ax0, ay0, ax1, ay1] = zgHausInnen(A);
+  const [x0, y0, x1, y1] = zgHausInnen(N);
+  const out = [];
+  const L = [];
+  bau.forEach((e, i) => {
+    const S = Array.isArray(e) ? zgSt(e[0]) : null;
+    const [w, h] = S ? zgMass(S, e[3]) : [1, 1];
+    const drin = S && (S.art === 'furn' || ((S.art === 'puppe' || S.art === 'tro') && e[1] >= A[0] && e[2] >= A[1] && e[1] + w <= A[0] + A[2] && e[2] + h <= A[1] + A[3]));
+    if (drin && Number.isFinite(e[1]) && Number.isFinite(e[2])) L.push({ e, S, i });
+    else out.push([i, e]);
+  });
+  // das beste Stück je Gruppe vor allen anderen, dann nach Preis
+  const best = {};
+  for (const T of L) if (T.S.grp && (!best[T.S.grp] || T.S.g > best[T.S.grp].S.g)) best[T.S.grp] = T;
+  const rang = (T) => (T.S.art !== 'furn' ? 3e9 : best[T.S.grp] === T ? 2e9 : 0) + (T.S.preis || 0) - T.i / 1000;
+  L.sort((a, b) => rang(b) - rang(a));
+  const ebene = (S) => (S.flach ? 0 : S.grp === 'wand' ? 2 : 1);
+  const da = [];
+  const tuer = N[0] + zgHausTuer(N);
+  const weg = [];
+  for (const T of L) {
+    const { e, S } = T;
+    const E = S.art === 'furn' ? ebene(S) : 1;
+    let wahl = null;
+    let k0 = 1e9;
+    for (const rot of S.dreh ? [e[3] | 0, (e[3] | 0) + 1 & 3] : [e[3] | 0]) {
+      const [w, h] = zgMass(S, rot);
+      const schritt = S.art === 'furn' ? 0.5 : 1;
+      const zx = ax1 - ax0 > w ? ((e[1] - ax0) / (ax1 - ax0 - w)) * (x1 - x0 - w) + x0 : x0;
+      const zy = ay1 - ay0 > h ? ((e[2] - ay0) / (ay1 - ay0 - h)) * (y1 - y0 - h) + y0 : y0;
+      for (let y = y0; y <= (S.wand ? y0 : y1 - h); y += schritt) {
+        for (let x = x0; x <= x1 - w; x += schritt) {
+          const k = Math.hypot(x - zx, y - zy) + (rot === (e[3] | 0) ? 0 : 1.5);
+          if (k >= k0) continue;
+          // gleich hinter der Tür bleibt frei
+          if (E === 1 && x < tuer + 2 && x + w > tuer && y + h > y1 - 1 && y1 - y0 > 2) continue;
+          if (da.some((D) => x < D.x + D.w && D.x < x + w && y < D.y + D.h && D.y < y + h && (D.E === E || (E === 2 && D.E === 1 && D.wand) || (D.E === 2 && E === 1 && S.wand)))) continue;
+          k0 = k;
+          wahl = { x, y, w, h, rot, E, wand: !!S.wand };
+        }
+      }
+    }
+    if (wahl) {
+      da.push(wahl);
+      out.push([T.i, wahl.rot ? [e[0], wahl.x, wahl.y, wahl.rot] : [e[0], wahl.x, wahl.y]]);
+    } else weg.push(T);
+  }
+  // Ständer und Trophäen: neben das Haus (nicht vor die Tür)
+  const frei = [];
+  for (let y = A[1]; y < A[1] + A[3]; y++) for (let x = A[0]; x < A[0] + A[2]; x++) if (x < N[0] - 1 || x > N[0] + N[2] || y < N[1] - 1) frei.push([x, y]);
+  const nochDa = weg.filter((T) => T.S.art !== 'furn' && frei.length && out.push([T.i, [T.e[0], ...frei.splice(Math.floor(frei.length / 2), 1)[0]].concat(T.e[3] ? [T.e[3]] : [])]));
+  const fort = weg.filter((T) => !nochDa.includes(T));
+  const zahl = (id, l) => l.reduce((n, T) => n + ((T.e || T[1])[0] === id ? 1 : 0), 0);
+  let gold = 0;
+  for (const id of new Set(fort.map((T) => T.e[0]))) {
+    const bleibt = zahl(id, out);
+    for (let k = 0; k < zahl(id, fort); k++) gold += zgPreis(zgSt(id), bleibt + k);
+  }
+  return { bau: out.sort((a, b) => a[0] - b[0]).map((e) => e[1]), gold, weg: fort.length };
 }
 
 // === Zeiten als Text =======================================================================================================
@@ -81,10 +191,9 @@ function zaUhr(ms) {
 function zaPruefen(d, land, hs, bau) {
   const now = Date.now();
   const rel = d && d.rel ? now : 0;
-  // Häuser von vor 16.59 behalten ihre Größe und bekommen die Stufe, die dazu passt (höchstens 6)
-  const alt = !(d && Number.isInteger(d.mb) && d.mb >= 1);
-  const mb = !hs ? 1 : alt ? Math.min(6, zaStufeAus(hs)) : Math.min(d.mb, ZA.base.length);
-  const mbG = !hs ? 0 : alt ? zgHausWert(hs) : Number.isFinite(d.mbG) && d.mbG > 0 ? Math.min(Math.round(d.mbG), 1e8) : 0;
+  // ältere Stände sind hier schon umgerechnet (zaUmrechnen)
+  const mb = hs && Number.isInteger(d.mb20) ? zaKlemm(d.mb20, 1, ZA.base.length) : 1;
+  const mbG = hs && Number.isFinite(d.mbG) && d.mbG > 0 ? Math.min(Math.round(d.mbG), 1e8) : 0;
   let gm = null;
   if (bau.some((e) => e[0] === 'goldmine')) {
     const g = d && Array.isArray(d.gm) ? d.gm : [];
@@ -114,8 +223,8 @@ function zaPruefen(d, land, hs, bau) {
     } else continue;
     jobs.push(Q);
   }
-  // mbAlt: das Haus stand schon vor 16.59 (Hinweis beim ersten Heimkommen)
-  return Object.assign({ mb, mbG, gm, jobs }, alt && hs ? { mbAlt: 1 } : null);
+  // mbNeu: gerade umgerechnet (Hinweis und Rückzahlung beim ersten Heimkommen, zaNeuesHaus)
+  return Object.assign({ mb, mb20: mb, mbG, gm, jobs }, hs && d.mbNeu ? { mbNeu: d.mbNeu } : null);
 }
 // Was gehört zum Aussehen? (Kennung in zhDekoAnwenden; ohne die laufenden Zeiten)
 function zaSig(Q) {
@@ -127,7 +236,8 @@ function zaSig(Q) {
 function zaPaket(Z) {
   const now = Date.now();
   return {
-    rel: 1, mb: zaMb(Z), gm: Z.gm ? [Z.gm[0], Math.round(Z.gm[1] - now), Math.round(Z.gm[2])] : null,
+    // mb für Gäste mit einer Version vor 16.64: die alte Zählung mit zehn Stufen
+    rel: 1, mb: Math.ceil(zaMb(Z) / 2), mb20: zaMb(Z), gm: Z.gm ? [Z.gm[0], Math.round(Z.gm[1] - now), Math.round(Z.gm[2])] : null,
     jobs: zaJobs(Z).map((J) => Object.assign({}, J, { s: Math.round(J.s - now), e: Math.round(J.e - now), g: 0 }))
   };
 }
@@ -306,6 +416,18 @@ function zaFertigFunken(Z, f) {
   particles((R.cx + x + w / 2) * TILE, (R.cy + y + h) * TILE, { count: 24, color: ['#d8c8a0', '#a8916a'], angle: -Math.PI / 2, spread: 3, speed: [14, 46], life: [0.4, 1], size: [1.6, 3], drag: 2, jitter: Math.max(w, h) * 16 });
 }
 
+// Beim ersten Heimkommen nach dem Umrechnen (zaUmrechnen): sagen, was sich geändert hat, und Möbel ohne Platz bezahlen
+function zaNeuesHaus(p, Z) {
+  const U = Z.mbNeu;
+  delete Z.mbNeu;
+  if (!U || typeof U !== 'object' || !Z.hs) return;
+  const gold = Number.isFinite(U.gold) ? zaKlemm(Math.round(U.gold), 0, 5e6) : 0;
+  p.gold = (p.gold || 0) + gold;
+  zhMsg(`Dein Zuhause · Die Mainbase hat jetzt ${ZA.base.length} Stufen${U.klein ? ' und ist viel kleiner' : ''}. Deine steht auf Stufe ${zaMb(Z)} (${zaBase(zaMb(Z)).name}), alles Freigeschaltete bleibt.`, 'level');
+  if (U.weg > 0) zhMsg(`${U.weg === 1 ? 'Ein Möbelstück passte' : `${U.weg} Möbelstücke passten`} nicht mehr hinein.${gold ? ` Dafür bekommst du ${zhGold(gold)} Gold zurück.` : ''}`, 'level');
+  if (typeof saveGame === 'function') saveGame();
+}
+
 // === Mainbase ==============================================================================================================
 // Kennungen der Stücke, die im Haus stehen (wie zbkImHaus, aber ohne den gemerkten Stand des Baukastens)
 function zaDrin(Z) {
@@ -447,6 +569,7 @@ function zaBaseAusbauen() {
   const N = ZA.base[st];
   if (!N) return zaNein('Deine Mainbase hat schon die höchste Stufe.');
   if (zaJob(Z, 'mb')) return zaNein('An der Mainbase wird schon gebaut.');
+  if (zaLvFehlt(p, st + 1)) return zaNein(`Mainbase Stufe ${st + 1} gibt es ab Charakterstufe ${zaLv(st + 1)} – du bist Stufe ${p.level}.`);
   const G = zaGeht(p, Z, N.gold);
   if (G) return zaNein(G);
   const Q = zaHausZiel(Z, st + 1);
@@ -528,7 +651,7 @@ function zaMineAusbauen() {
   const st = Z.gm[0];
   if (st >= ZA.mine.std.length) return zaNein('Die Goldmine hat schon die höchste Stufe.');
   if (zaJob(Z, 'gm')) return zaNein('An der Goldmine wird schon gebaut.');
-  if (st >= zaMineMax(Z)) return zaNein(`Goldmine Stufe ${st + 1} gibt es ab Mainbase Stufe ${Math.ceil((st + 1) / ZA.mine.proMb)}.`);
+  if (st >= zaMineMax(Z)) return zaNein(`Goldmine Stufe ${st + 1} gibt es ab Mainbase Stufe ${st}.`);
   const gold = ZA.mine.gold[st];
   const G = zaGeht(p, Z, gold);
   if (G) return zaNein(G);
@@ -632,11 +755,12 @@ function zaInfo(p, Z, T) {
     const N = ZA.base[mb];
     const J = zaJob(Z, 'mb');
     const zeilen = [['Leben', zaHausHp(mb), N && zaHausHp(mb + 1)], ['Türme', ZU.turm.max[mb - 1], N && ZU.turm.max[mb]],
-      ['Goldmine bis', mb * ZA.mine.proMb, N && (mb + 1) * ZA.mine.proMb]];
+      ['Goldmine bis', zaMineBei(mb), N && zaMineBei(mb + 1)]];
     if (N && ZA.bauer[mb] !== ZA.bauer[mb - 1]) zeilen.push(['Bauarbeiter', ZA.bauer[mb - 1], ZA.bauer[mb]]);
-    zeilen.unshift(['Baustoff', ZF_STOFF[mb].name, N && ZF_STOFF[mb + 1].name]);
+    const stoff = (n) => ZF_STOFF[zfStoffAb(n)].name;
+    zeilen.unshift(N && stoff(mb) === stoff(mb + 1) ? ['Baustoff', stoff(mb)] : ['Baustoff', stoff(mb), N && stoff(mb + 1)]);
     return { a: 'mb', name: 'Mainbase', st: mb, max: ZA.base.length, unter: zaBase(mb).name, bild: ['haus', Z.hs], job: J, zeilen, neu: N ? zaFreiAb(mb + 1) : [],
-      n: N && { st: mb + 1, name: N.name, gold: N.gold, s: N.s, zu: '' } };
+      n: N && { st: mb + 1, name: N.name, gold: N.gold, s: N.s, zu: zaLvFehlt(p, mb + 1) ? `ab Charakterstufe ${zaLv(mb + 1)}` : '', figur: 1, lv: zaLv(mb + 1) } };
   }
   if (T.art === 'mauer' || T.art === 'mtor') {
     const st = Z.ms || 1;
@@ -666,10 +790,12 @@ function zaInfo(p, Z, T) {
     const auf = ZA.mine.std[M.st];
     return { a: 'gm', name: 'Goldmine', st: M.st, max: ZA.mine.std.length, unter: `${zhGold(M.std)} Gold in der Stunde`, bild: ['goldmine:' + zaMineBild(Z)], job: zaJob(Z, 'gm'), mine: M,
       zeilen: [['Gold je Stunde', zhGold(M.std), auf && zhGold(auf)], ['Lager', zhGold(M.max), auf && zhGold(zaLager(M.st + 1))]], neu: [],
-      n: auf ? { st: M.st + 1, name: '', gold: ZA.mine.gold[M.st], s: ZA.mine.s[M.st], zu: M.st >= zaMineMax(Z) ? `ab Mainbase Stufe ${Math.ceil((M.st + 1) / ZA.mine.proMb)}` : '' } : null };
+      n: auf ? { st: M.st + 1, name: '', gold: ZA.mine.gold[M.st], s: ZA.mine.s[M.st], zu: M.st >= zaMineMax(Z) ? `ab Mainbase Stufe ${M.st}` : '' } : null };
   }
   return null;
 }
+// Warum es die nächste Stufe N (zaInfo) noch nicht gibt, als Satz
+const zaZuSatz = (p, N) => (N && N.zu ? `Stufe ${N.st}${N.name ? ` „${N.name}“` : ''} gibt es ${N.zu}. ${N.figur ? `Du bist Stufe ${p.level} – sammle draußen Erfahrung.` : 'Verbessere zuerst deine Mainbase.'}` : '');
 // Verbessern (Karte und Baukasten): true, wenn der Bau beginnt
 function zaVerbessern(T) {
   if (!T) return false;
@@ -997,7 +1123,7 @@ function zaStufenHtml(p, Z, T, I) {
   tun += zaUmstellenKnopf();
   h += `<div class="za-tun">${tun}</div>`;
   if (!N) h += zaSatz('Höchste Stufe erreicht.', 'gut');
-  else if (N.zu && !I.job) h += zaSatz(`Stufe ${N.st}${N.name ? ` „${N.name}“` : ''} gibt es ${N.zu}. Verbessere zuerst deine Mainbase.`);
+  else if (N.zu && !I.job) h += zaSatz(zaZuSatz(p, N));
   return h;
 }
 // Beet: Samen aus dem Vorrat, Gießen, Ernten
@@ -1225,14 +1351,10 @@ const zaFreieBeete = (Z) => {
   for (let i = 0; i < ZH.beete.n; i++) if (zhBeetDa(i, Z.plus) && !Z.beet[i]) n++;
   return n;
 };
-// In den Baukasten wechseln, das Stück ist schon gewählt
+// „Umstellen“: Das Stück hängt gleich am Zeiger, sonst ändert sich nichts (zuhause-umstellen.js)
 function zaUmstellen(T) {
-  const key = T.key;
   zaZu();
-  if (!zhBauStart()) return;
-  zbkWerkzeug('hand');
-  zbkWaehle(key);
-  zbkZeige(T.x + T.w / 2, T.y + T.h / 2, 0);
+  zumStart(T);
 }
 if (typeof window !== 'undefined') {
   // Esc schließt die Karte (nicht gleich das Menü öffnen)
@@ -1299,11 +1421,11 @@ if (typeof zhTick === 'function') {
       // einmal sagen, was neu ist (nicht mitten in der Anleitung)
       if (!Z.zaTipp && Z.hs && Z.tut === 9 && zaDaheim(p) && !ZBK.an) {
         Z.zaTipp = 1;
-        zhMsg(`Dein Zuhause · ${Z.mbAlt ? `Dein Haus ist jetzt deine Mainbase (Stufe ${zaMb(Z)}). ` : ''}Tippe Mainbase, Türme, Mauern oder Beete an: Dort steht, was du verbessern oder einpflanzen kannst.`, 'level');
+        zhMsg('Dein Zuhause · Tippe Mainbase, Türme, Mauern oder Beete an: Dort steht, was du verbessern oder einpflanzen kannst.', 'level');
         if (!Z.gm) zhMsg('Neu unter „Bauen → Ressourcen“: die Goldmine (sammelt von selbst Gold) und der Wasserblock für deine Beete – beide umsonst.', 'level');
-        if (Z.mbAlt && Z.hs[2] > ZA.base[0].w) zhMsg('Lieber klein anfangen? Haus abreißen und neu setzen: Die kleine Hütte kostet nichts und wächst mit jeder Stufe.', 'level');
         delete Z.mbAlt;
       }
+      if (Z.mbNeu && zaDaheim(p) && !p.dead && !ZBK.an) zaNeuesHaus(p, Z);
     }
     zaKarte();
     return r;
@@ -1560,21 +1682,27 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie verbessere ich meine Mainbase, Türme und Mauern?',
     a: () => 'Zu Hause tippst du einfach an, was du verbessern willst: die <b>Mainbase</b> (dein Haus), einen <b>Turm</b>, eine <b>Mauer</b>, die <b>Goldmine</b> oder ein <b>Beet</b>. ' +
-      `Auf der Karte steht, was die nächste Stufe bringt, was sie kostet und wie lange gebaut wird. Alles kostet nur Gold. Die Mainbase beginnt als kleine Hütte aus Holz und wächst in ${ZA.base.length} Stufen bis zum ${ZA.base[ZA.base.length - 1].name}, jede aus einem besseren Baustoff; ` +
-      'mit jeder Stufe hält sie mehr aus, und es gibt mehr und bessere Türme, Mauern und Goldminen-Stufen. ' +
+      `Auf der Karte steht, was die nächste Stufe bringt, was sie kostet und wie lange gebaut wird. Alles kostet nur Gold. Die Mainbase beginnt als kleine Hütte aus Holz und hat ${ZA.base.length} Stufen bis zum „${ZA.base[ZA.base.length - 1].name}“; ` +
+      `mit jeder Stufe sieht sie besser aus und hält mehr aus, und es gibt mehr und bessere Türme, Mauern und Goldminen-Stufen. Höhere Stufen brauchen auch eine Stufe deiner Figur: Stufe 10 gibt es ab ${zaLv(10)}, Stufe 15 ab ${zaLv(15)} und Stufe ${ZA.base.length} ab ${zaLv(ZA.base.length)}. ` +
       `Die ersten Stufen dauern 10 bis 20 Sekunden, später Minuten und Stunden – gebaut wird auch, wenn du nicht spielst. Jeder Bau braucht einen <b>Bauarbeiter</b>: Am Anfang hast du ${ZA.bauer[0]}, mit höherer Mainbase bis zu ${ZA.bauer[ZA.bauer.length - 1]}.`,
     k: 'mainbase base basis haus stufe level verbessern ausbauen upgrade bauzeit bauarbeiter antippen anklicken turm mauer goldmine clash zuhause hütte palast'
   }, {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
+    q: 'Wie stelle ich zu Hause etwas um?',
+    a: () => 'Tippe das Stück an und dann auf <b>Umstellen</b>. Es hängt gleich an deinem Mauszeiger: Ein Klick stellt es ab, <b>R</b> dreht es, <b>Esc</b> bricht ab. Am Handy ziehst du es mit dem Finger an den neuen Platz und tippst auf <b>✓</b>. ' +
+      'Grün heißt, es passt; ist es rot, steht oben, warum nicht. Das kostet nichts. Die Mainbase nimmt alles mit, was in ihr steht. Willst du viel auf einmal umräumen, geht das auch unter <b>Bauen → Versetzen</b>.',
+    k: 'umstellen verschieben versetzen bewegen verrücken platz ändern drehen haus turm mauer goldmine beet möbel deko zuhause'
+  }, {
+    c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie streiche ich mein Haus?',
     a: () => `Tippe zu Hause deine <b>Mainbase</b> an und dann auf <b>Farben</b>. Für Wände und Dach gibt es je ${ZF_WAND.length - 1} Farben, dazu „Natur“, die Farbe des Baustoffs. Das kostet nichts und geht, so oft du willst. ` +
-      `Mit jeder Stufe wird dein Haus aus etwas Besserem gebaut: ${ZF_STOFF.slice(1, -1).map((S) => S.name).join(', ')} und ${ZF_STOFF[ZF_STOFF.length - 1].name}. Gefällt dir ein früherer Baustoff besser, wähle ihn unter Farben → Baustoff.`,
+      `Alle zwei Stufen wird dein Haus aus etwas Besserem gebaut: ${ZF_STOFF.slice(1, -1).map((S) => S.name).join(', ')} und ${ZF_STOFF[ZF_STOFF.length - 1].name}. Gefällt dir ein früherer Baustoff besser, wähle ihn unter Farben → Baustoff.`,
     k: 'haus farbe farben streichen anmalen malen bunt wand wände dach baustoff material holz stein metall eisen stahl marmor gold mainbase zuhause aussehen'
   }, {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie funktioniert die Goldmine?',
     a: () => `Die <b>Goldmine</b> (Bauen → Ressourcen, eine je Zuhause, umsonst) sammelt von selbst Gold, auch wenn du nicht spielst. Auf Stufe 1 sind es ${zhGold(ZA.mine.std[0])} Gold in der Stunde, auf Stufe 10 ${zhGold(ZA.mine.std[9])} und auf Stufe ${ZA.mine.std.length} ` +
-      `${zhGold(ZA.mine.std[ZA.mine.std.length - 1])}. Ihr Lager fasst ${ZA.mine.lager} Stunden: Schwebt die Münze über der Mine, tippe sie an und das Gold gehört dir. Je Stufe deiner Mainbase geht die Mine zwei Stufen höher.`,
+      `${zhGold(ZA.mine.std[ZA.mine.std.length - 1])}. Ihr Lager fasst ${ZA.mine.lager} Stunden: Schwebt die Münze über der Mine, tippe sie an und das Gold gehört dir. Die Mine geht immer eine Stufe höher als deine Mainbase.`,
     k: 'goldmine mine gold passiv sammeln verdienen geld einsammeln lager zuhause stunde'
   });
 }

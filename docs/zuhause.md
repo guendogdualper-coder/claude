@@ -12,7 +12,7 @@ Teil 11 fängt noch einmal von vorn an: Aus dem fertigen Tal wird ein eigenes, g
 leer ist. Alles darauf baut man selbst, mehr Land gibt es für Gold. **Was in Teil 1, 2, 5 und 6 über das fertige Tal,
 feste Plätze und den alten Bauen-Modus steht, gilt seit 16.57 nicht mehr** – maßgeblich ist Teil 11.
 Teil 12 lässt Mauern bis an den Rand des Landes zu und macht die Tore so groß, dass man die Figur hindurchgehen sieht.
-Teil 13 macht aus dem Haus eine Mainbase mit zehn Stufen, die als kleine Hütte anfängt. Alles lässt sich antippen und
+Teil 13 macht aus dem Haus eine Mainbase mit zehn Stufen (seit Teil 18 sind es 20), die als kleine Hütte anfängt. Alles lässt sich antippen und
 verbessern, der Ausbau braucht Zeit und nur Gold; dazu kommen Goldmine und Wasserblock. **Was in Teil 7 bis 11 über
 Hausgröße nach Feldern, Freischalten nach Wohnstufe oder abgewehrten Überfällen und sofort fertige Ausbauten steht, gilt seit 16.59 nicht mehr.**
 Teil 14 gibt der Mainbase mit jeder Stufe einen besseren Baustoff (von Holz und Stroh bis Seelenstein), lässt Wände und Dach
@@ -466,7 +466,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 
 - **Mainbase:** Das Haus fängt als kleine Hütte an (4 × 4 Felder, vorher 8 × 6) und wird mit jeder Stufe größer, höher und
   schöner: Schornstein, Blumenkästen, Gauben, Vordach, Ecktürme, Obergeschoss, Dachreiter mit Fahne, zuletzt goldene Firste und
-  ein Wappen mit Seelenstein. Dach, Farben und Tür wählt man weiter frei. Name und Baustoff je Stufe: seit 16.60 (Teil 14).
+  ein Wappen mit Seelenstein. Dach, Farben und Tür wählt man weiter frei. Name und Baustoff je Stufe: seit 16.60 (Teil 14). **Die Tabelle
+  galt bis 16.63; seit 16.64 sind es 20 Stufen und das Haus ist viel kleiner (Teil 18).**
 
   | Stufe | Name | Felder | Gold | Bauzeit | Türme | Goldmine bis | Bauarbeiter |
   |---|---|---|---|---|---|---|---|
@@ -482,8 +483,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   | 10 | Seelenpalast | 14 × 10 | 500.000 | 12 Std. | 10 | 20 | 5 |
 
 - **Alles antippen:** Ein Tipp auf Mainbase, Turm, Mauer, Tor, Goldmine, Wasserblock oder Beet öffnet unten eine Karte: was das Stück
-  jetzt kann, was die nächste Stufe bringt, was sie kostet und wie lange sie dauert. „Verbessern“ legt los, „Umstellen“ öffnet
-  das Baumenü mit diesem Stück, Türme haben dazu „Skills“. Dasselbe geht im Baumenü.
+  jetzt kann, was die nächste Stufe bringt, was sie kostet und wie lange sie dauert. „Verbessern“ legt los, „Umstellen“ hängt
+  das Stück an den Zeiger (Teil 18), Türme haben dazu „Skills“. Dasselbe geht im Baumenü.
 - **Nur Gold:** Jeder Ausbau kostet nur Gold. Türme und Mauern werden durch die Stufe der Mainbase freigeschaltet (vorher Wohnstufe und
   abgewehrte Überfälle).
 - **Bauzeit:** Die ersten Ausbauten dauern 10 bis 20 Sekunden, dann immer länger. Türme: 10 Sek., 20 Sek., 2 Min., 15 Min., 1 Std.;
@@ -593,6 +594,48 @@ Wunsch: Man soll sehen, dass gebaut wird – kleine Männchen, die an der Bauste
   großen Baustellen ein Richtbäumchen. Die Haustür bleibt frei.
 - **2D-Ansicht:** dieselben Leute, dasselbe Gerüst, dieselben Bewegungen.
 - **Auftragsliste am Laptop:** Unter 840 Punkten Bildhöhe steht sie links neben den Menüknöpfen, vorher lag sie auf „Charakter“ und „Inventar“.
+
+## Teil 18 (16.64): Kleineres Haus mit 20 Stufen, Umstellen ohne Baumenü
+
+Wunsch: Das Haus soll nicht riesig werden, dafür 20 Stufen haben, und die höchsten Stufen soll es erst mit hohem Charakterlevel geben. „Umstellen“ soll nur umstellen und
+nicht in die Baueinstellung führen.
+
+- **Größe:** Die Mainbase bleibt klein, höchstens 6 × 6 Felder (vorher 14 × 10). Mit jeder Stufe wird sie höher und schöner statt breiter. Zwei Stufen teilen sich einen
+  Baustoff: Die ungerade bringt ihn, die gerade neuen Schmuck. Neu sind Vordach mit Pfosten und Gartenzaun, Wetterhahn, goldener Balkon, Kronen auf allen Türmen und auf Stufe 20
+  ein großer Seelenstein mit schwebenden Splittern.
+- **Charakterlevel:** Ab Stufe 5 braucht eine Stufe der Mainbase das Vierfache als Level der eigenen Figur. Am Schloss steht, ab wann es weitergeht. Wer schon weiter war, behält sein Haus.
+
+  | Stufe | Name | Felder | Gold | Bauzeit | Charakterlevel | Türme | Bauarbeiter |
+  |---|---|---|---|---|---|---|---|
+  | 1 | Holzhütte | 4 × 4 | umsonst | 10 Sek. | 10 | 2 | 2 |
+  | 2 | Blockhütte | 4 × 4 | 200 | 15 Sek. | 10 | 2 | 2 |
+  | 3 | Bretterhaus | 4 × 4 | 400 | 20 Sek. | 12 | 3 | 2 |
+  | 4 | Landhaus | 4 × 4 | 700 | 40 Sek. | 16 | 3 | 2 |
+  | 5 | Fachwerkhaus | 6 × 4 | 1.000 | 1 Min. | 20 | 4 | 3 |
+  | 6 | Gutshaus | 6 × 4 | 1.800 | 2,5 Min. | 24 | 4 | 3 |
+  | 7 | Steinhaus | 6 × 4 | 2.800 | 5 Min. | 28 | 5 | 3 |
+  | 8 | Rittersitz | 6 × 4 | 5.000 | 10 Min. | 32 | 5 | 3 |
+  | 9 | Backsteinhaus | 6 × 5 | 8.000 | 15 Min. | 36 | 6 | 3 |
+  | 10 | Backsteinburg | 6 × 5 | 13.000 | 30 Min. | 40 | 6 | 3 |
+  | 11 | Eisenfeste | 6 × 5 | 19.000 | 45 Min. | 44 | 7 | 4 |
+  | 12 | Eisenburg | 6 × 5 | 30.000 | 1,25 Std. | 48 | 7 | 4 |
+  | 13 | Stahlburg | 6 × 5 | 42.000 | 2 Std. | 52 | 8 | 4 |
+  | 14 | Stahlbastion | 6 × 6 | 60.000 | 3 Std. | 56 | 8 | 4 |
+  | 15 | Marmorschloss | 6 × 6 | 85.000 | 4 Std. | 60 | 9 | 4 |
+  | 16 | Königsschloss | 6 × 6 | 115.000 | 6 Std. | 64 | 9 | 4 |
+  | 17 | Goldpalast | 6 × 6 | 155.000 | 8 Std. | 68 | 10 | 5 |
+  | 18 | Kaiserpalast | 6 × 6 | 210.000 | 10 Std. | 72 | 10 | 5 |
+  | 19 | Seelenpalast | 6 × 6 | 300.000 | 12 Std. | 76 | 11 | 5 |
+  | 20 | Thron der Seelen | 6 × 6 | 500.000 | 16 Std. | 80 | 12 | 5 |
+
+- **Alte Spielstände:** Aus Stufe n wird Stufe 2n − 1 mit demselben Baustoff; alles Freigeschaltete bleibt frei. Die Haustür bleibt an ihrem Platz. Möbel rücken nach innen, was
+  keinen Platz mehr hat, wird voll bezahlt. Beim ersten Heimkommen steht das im Chat.
+- **Goldmine:** höchstens eine Stufe über der Mainbase, Stufe 20 also ab Mainbase 19. Preise und Bauzeiten der Goldmine sind wie bisher.
+- **Umstellen:** Etwas antippen, dann „Umstellen“: Nur dieses Stück hängt am Zeiger, das Spielbild bleibt, wie es war. Grün passt es, rot steht dabei, warum nicht. Mit der Maus stellt ein
+  Klick es ab, R dreht, Esc bricht ab. Am Handy zieht man es mit dem Finger oder tippt auf den neuen Platz; darunter stehen ✗, ↻ (wenn es sich drehen lässt) und ✓. Danach geht es sofort weiter.
+  Die Mainbase nimmt alles mit, was in ihr steht. Das geht mit Mainbase, Türmen, Mauern, Toren, Goldmine, Beeten, Wasserblöcken, Möbeln und Schmuck. Mehrere Stücke auf einmal ordnet
+  man weiter mit „Bauen“ → „Versetzen“.
+- **Beet am Handy:** „Umstellen“ steht jetzt ganz vorn, vorher war es hinter den Samen versteckt.
 
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
@@ -1052,7 +1095,17 @@ Wunsch: Man soll sehen, dass gebaut wird – kleine Männchen, die an der Bauste
   Je Bewegung gibt es wenige feste Bilder (`b2Takt`), höchstens ein neues alle 50 ms. Das Werkstück wird beim Malen einer Figur mitgerechnet, aber nicht mitgezeichnet – so sitzt
   das Werkzeug genau. Gemessen: 0,6 ms je Bild für 14 Leute, rund 250 Bilder brauchen im Pixel-Stil unter 1 MB.
 
-## Die siebzehn Teile
+### Technik Teil 18
+
+- **Stufen:** `ZA.base` (20 Einträge: Name, Maß, Gold, Sekunden), `zaLv(n)` Charakterlevel je Stufe, `zfStoffAb(stufe)` Baustoff, `zwGrad(stufe)` Schmuckgrad (1–11) für `js/zuhause-werk.js`.
+  `zfUnterDach` senkt Kränze und Ecksteine unter die Traufe, weil kleine Häuser steile Dächer haben.
+- **Umrechnen:** Im Stand steht neben `mb` dieselbe Zahl als `mb20`. Fehlt sie, ist der Stand von vor 16.64, und `zaUmrechnen` macht ihn neu (auch laufende Aufträge). `zaMoebelRuecken` sucht
+  Plätze für die Möbel, `mbNeu` merkt Gold und Anzahl für `zaNeuesHaus` (Hinweis und Auszahlung daheim). Geprüft mit 120 zufälligen alten Ständen: Stücke und Gold gehen auf, ein zweiter Durchlauf ändert nichts.
+- **Besuch und Überfall:** Das Paket trägt `mb` in der alten Zählung (für Gäste mit einer früheren Version) und `mb20` mit der echten Stufe; beim Überfall ebenso `ws` und `ws20`.
+- **Umstellen:** `js/zuhause-umstellen.js` (Vorsilbe `zum`). `zumStart` nutzt Regeln, Vorschau und Geistermodell des Baukastens (`ZBK`), lässt aber Kamera, Zoom und Anzeige in Ruhe. Die Geste heißt
+  `griff`; losgelassen steht der Ort in `G.welt`. `zbkDown/Move/Up`, `zbkTaste`, `zbvSchichten` und `zbvBild` fragen zuerst `ZUM.an`. Kommt ein Überfall, endet der Modus über `zhBauEnde`.
+
+## Die achtzehn Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1073,3 +1126,4 @@ Wunsch: Man soll sehen, dass gebaut wird – kleine Männchen, die an der Bauste
 | 15 | Bildschirm am Handy aufgeräumt, Bauladen mit neun Abteilungen (Ressourcen, Verteidigung …) und großen Karten, Goldmine neu gebaut mit Förderturm, Lore und Goldkiste | 16.61 |
 | 16 | Grafik daheim neu: von Hand gebaute Turmbesatzung, Mauern aus einzelnen Steinen, Dachziegel, Rauch, Wiese, Garten, Kochstelle, farbige Umrisse | 16.62 |
 | 17 | Kleine Bauleute an jeder Baustelle, neues Gerüst mit Kran und Leiter, Arbeitsplätze passend zum Baustoff (3D und 2D), Auftragsliste am Laptop | 16.63 |
+| 18 | Mainbase viel kleiner, dafür 20 Stufen mit Grenze nach Charakterlevel, alte Stände umgerechnet, „Umstellen“ verschiebt nur das eine Stück | 16.64 |

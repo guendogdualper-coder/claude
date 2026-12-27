@@ -105,6 +105,7 @@ function zhBauEnde() {
   if (!ZBK.an) return;
   zbkAbbruch();
   ZBK.an = false;
+  zumAus();
   ZBK.cam = null;
   ZBK.innen = false;
   ZBK.f.clear();
@@ -112,8 +113,8 @@ function zhBauEnde() {
   ZBK.undo = [];
   if (typeof V3 !== 'undefined' && ZBK.alt) {
     const A = ZBK.alt;
-    ZOOM3.max = A.max;
-    if (V3.on) {
+    if (A.max) ZOOM3.max = A.max;
+    if (V3.on && A.zoom) {
       V3.camKind = A.kind;
       V3.yaw = V3.yawGoal = A.yaw;
       V3.orbitTilt = V3.orbitNow = A.tilt;
@@ -838,7 +839,7 @@ function zbkBaueStueck(V) {
     if (ok) {
       if (ZBK.stk === 'haus') ZBK.stk = '';
       zbkTon('amboss', 0.32);
-      if (typeof ui !== 'undefined' && ui.banner && !ZBK.hilfe) ui.banner('Deine Mainbase entsteht', 'Antippen und verbessern – mit jeder Stufe wird sie größer');
+      if (typeof ui !== 'undefined' && ui.banner && !ZBK.hilfe) ui.banner('Deine Mainbase entsteht', 'Antippen und verbessern – mit jeder Stufe wird sie schöner');
     }
   } else if (V.art === 'beet') {
     ok = zbkMach('Beet', (Z) => {
@@ -898,7 +899,7 @@ function zbkVersetze(V) {
   const T = V && V.T;
   if (!T) return false;
   if (V.x === T.x && V.y === T.y && (V.rot | 0) === (T.rot | 0)) return true;
-  if (T.art === 'haus' && zaBaustelle(zbkZ())) return zbkMeld('Solange die Mainbase größer wird, bleibt sie, wo sie ist.');
+  if (T.art === 'haus' && zaBaustelle(zbkZ())) return zbkMeld('Solange an der Mainbase gebaut wird, bleibt sie, wo sie ist.');
   if (!V.ok) return zbkMeld(`${ZBK_GRUND[V.grund] || 'Hier ist kein Platz'}. Es bleibt, wo es war.`);
   let neu = T.key;
   const ok = zbkMach(`${T.name} versetzt`, (Z, p) => {
@@ -989,7 +990,7 @@ function zbkHausAendern(i, v) {
   const hs = Z.hs.slice();
   hs[i] = v;
   if (i === 7) {
-    if (zaBaustelle(Z)) return zbkMeld('Solange die Mainbase größer wird, bleibt die Tür, wo sie ist.');
+    if (zaBaustelle(Z)) return zbkMeld('Solange an der Mainbase gebaut wird, bleibt die Tür, wo sie ist.');
     const ohne = new Set(['haus', ...zbkImHaus(Z)]);
     if (!zbkHausPruef(Z, hs, ohne).ok) return zbkMeld('Vor der neuen Tür ist kein Platz.');
   }
@@ -1285,9 +1286,10 @@ function zbkZiehAktuell() {
     return;
   }
   const hoch = G.touch && (G.art === 'setz' || G.art === 'griff') ? G.hoch || 0 : 0;
-  let q = zbkWelt(G.cx, G.cy - hoch);
+  // Umstellen (zuhause-umstellen.js): losgelassen liegt das Stück fest an seiner Stelle
+  let q = G.welt || zbkWelt(G.cx, G.cy - hoch);
   if (!q) return;
-  q = zbkRuhig(q, G);
+  if (!G.welt) q = zbkRuhig(q, G);
   if (G.art === 'setz') zbkVorschauSetzen(zbkSetzVorschau(ZBK.stk, q.fx, q.fy, ZBK.rot, null));
   else if (G.art === 'griff' && G.zieht) zbkVorschauSetzen(zbkSetzVorschau(G.T.id, q.fx - G.gx, q.fy - G.gy, G.rot, G.T));
   else if (G.art === 'zug') {
@@ -1361,6 +1363,7 @@ function zbkAbbruch() {
   return true;
 }
 function zbkDown(e) {
+  if (ZUM.an) return zumDown(e);
   if (!ZBK.an || !renderer || e.target !== renderer.canvas) return;
   e.preventDefault();
   e.stopImmediatePropagation();
@@ -1393,6 +1396,7 @@ function zbkDown(e) {
 }
 function zbkMove(e) {
   if (!ZBK.an) return;
+  if (ZUM.an) return zumMove(e);
   const F = ZBK.f.get(e.pointerId);
   if (!F) {
     if (e.pointerType === 'mouse' && renderer) {
@@ -1449,6 +1453,7 @@ function zbkMove(e) {
 }
 function zbkUp(e) {
   if (!ZBK.an) return;
+  if (ZUM.an) return zumUp(e);
   if (!ZBK.f.has(e.pointerId)) return;
   ZBK.f.delete(e.pointerId);
   e.preventDefault();
@@ -1533,6 +1538,7 @@ function zbkTaste(e) {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
   if (/^F\d+$/.test(e.key) || zbkFenster()) return;
   e.stopImmediatePropagation();
+  if (ZUM.an) return e.ctrlKey || e.metaKey || e.altKey ? undefined : zumTaste(e);
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
     e.preventDefault();
     zbkRueckgaengig();
@@ -1569,7 +1575,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('blur', mit(() => {
     ZBK.tasten.clear();
     ZBK.f.clear();
-    if (ZBK.an && ZBK.g) zbkAbbruch();
+    if (ZUM.an) zumFest();
+    else if (ZBK.an && ZBK.g) zbkAbbruch();
   }));
 }
 // Beim Bauen läuft die Figur nicht, die Kamera schaut nie über die Schulter, und das Dach geht auf Wunsch ab
@@ -1692,7 +1699,7 @@ if (typeof zhHud === 'function') {
 // Kurze Schritte; jeder ist erledigt, sobald das Gebaute da ist. Z.tut: Schritt, 9 = fertig oder übersprungen
 const zbkHat = (id) => (Z) => (Z.bau || []).some((e) => e[0] === id);
 const ZBK_HILFE = [
-  { t: 'Setz zuerst deine Mainbase', x: () => `${zbkTipp()} auf die Wiese. Sie fängt als kleine Holzhütte an und wird mit jeder Stufe größer und schöner.`, da: (Z) => !!Z.hs, geh: () => zbkGruppe('haus') },
+  { t: 'Setz zuerst deine Mainbase', x: () => `${zbkTipp()} auf die Wiese. Sie fängt als kleine Holzhütte an und wird mit jeder Stufe schöner.`, da: (Z) => !!Z.hs, geh: () => zbkGruppe('haus') },
   { t: 'Stell deine Goldmine auf', x: () => `${zbkTipp()} neben die Mainbase. Sie sammelt von selbst Gold, auch wenn du nicht spielst.`, da: zbkHat('goldmine'), geh: () => { zbkGruppe('res'); ZBK.stk = 'goldmine'; } },
   { t: 'Zieh einen Weg zur Tür', x: () => 'Vor der Haustür ansetzen und ziehen – die Linie bleibt von selbst gerade. Loslassen baut.', da: (Z) => !!Z.bd, geh: () => { zbkGruppe('boden'); ZBK.stk = 'boden:a'; ZBK.form = 'linie'; ZBK.breit = 2; zbkZurTuer(); } },
   { t: 'Setz dein erstes Beet', x: () => `${zbkTipp()} auf eine freie Stelle. Dort pflanzt du später Karotten, Obst und Kräuter.`, da: (Z) => !!Z.plus, geh: () => { zbkGruppe('res'); ZBK.stk = 'beet'; } },

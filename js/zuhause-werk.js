@@ -12,6 +12,9 @@ const ZW = {
   blumen: { kasten: '#7a5434', kraut: '#3f8a38', blumen: ['#e8506a', '#ffd24a', '#ffffff', '#c87ae0'] }
 };
 const zwStufe = (h) => (h && h.look && h.look.stufe) | 0;
+// Schmuck am Haus: seit 16.64 bringt jede zweite Stufe der Mainbase etwas Neues (1: 1, 2–3: 2, 4–5: 3 … 18–19: 10, 20: 11). Alle Zahlen
+// bei „st“ in dieser Datei und in fwHaus (zuhause-feinwerk.js) meinen diesen Grad
+const zwGrad = (stufe) => (stufe > 0 ? Math.floor(stufe / 2) + 1 : 0);
 const zwForm = (st) => Math.max(1, Math.min(5, 1 + Math.floor((st - 1) / 4)));
 const zwMineRoof = (roof) => { const m = /^L(\d+)F(\d)$/.exec(roof || ''); return m ? [+m[1], +m[2]] : [1, 2]; };
 // Breite, Tiefe, Höhe, Tür, Baustoff, Seite (die letzten beiden seit 16.63, zuhause-bauhof.js)
@@ -90,6 +93,8 @@ function zwHaus3(b, S, h, st) {
       for (let k = 0; k < n; k++) blumenkasten3(S, M, ZW.blumen, a + ((c - a) * (k + 0.5)) / n, 0.3 + wh * 0.58 - hh / 2 - 0.05, fz + 0.12, (L.wall === 'lehm' ? 0.36 : 0.5) + 0.14, k);
     }
   }
+  // 3 und 4: kleines Vordach auf Holzpfosten und ein Lattenzaun vor den Blumen (ab 5 kommt das große auf Säulen)
+  if (st < 5) zwVordach3(b, S, M, h, C, d0, d1, W, D);
   if (st < 4) return;
   // 4: Steinstufe vor der Tür, zwei Laternen
   b.add(wbox(2.3, 0.07, 0.42, 0.02), stufe, { parent: M, p: [dm, 0.035, D / 2 + 0.16], shade: 0.2 });
@@ -122,7 +127,9 @@ function zwHaus3(b, S, h, st) {
   if (st >= 6) for (const sx of [-1, 1]) for (const sz of st >= 8 ? [-1, 1] : [1]) zwEckturm3(S, M, h, C, sx, sx * (W / 2 - 0.36), sz * (D / 2 - 0.36), wh, st, sz > 0);
   let oben = [wh, rise, 0, W, D];
   if (st >= 7) oben = zwOberstock3(S, M, h, C, form, W, D, wh, rise, st);
-  if (st >= 9) zwDachreiter3(S, M, h, C, oben[0] + oben[1] - (form === 'flach' ? 0.3 : 0.36), oben[2]);
+  if (st >= 9) zwDachreiter3(S, M, h, C, oben[0] + oben[1] - (form === 'flach' ? 0.3 : 0.36), oben[2], st);
+  // 10: Balkon mit Tuch vor den oberen Fenstern
+  if (st >= 10) zwBalkon3(S, M, C, oben[0] - 0.8, oben[2] + oben[4] / 2 - 0.2);
   if (st >= 10) {
     // 10: goldene Firste, Wappen mit Seelenstein über der Tür
     zwFirst3(S, M, form, 0, wh, rise, W, D);
@@ -132,6 +139,89 @@ function zwHaus3(b, S, h, st) {
     S.add(tinyBox(0.33, 0.33, 0.055), ZW.gold, { parent: M, p: [dm, 1.75, z], r: [0, 0, Math.PI / 4], shine: 1 });
     S.add(wbox(0.38, 0.36, 0.05, 0.02), '#4a2a7a', { parent: M, p: [dm, 1.99, z + 0.02] });
     S.add(sphere3(0.12, 6, 4), ZW.lila, { parent: M, p: [dm, 1.97, z + 0.05], s: [0.8, 1.35, 0.5], mat: 'glow' });
+  }
+}
+// Kleines Vordach: zwei Pfosten mit Kopfbändern, Balken, Giebel; daneben ein Zaun aus Latten mit runden Köpfen
+function zwVordach3(b, S, M, h, C, d0, d1, W, D) {
+  const dm = (d0 + d1) / 2;
+  const z = D / 2 + 0.3;
+  const holz = C.nr >= 3 ? C.trim : darker(C.trim, C.nr === 2 ? 0.08 : 0);
+  const O = (o) => bauArt3(BAU3_HOLZ, Object.assign({ parent: M }, o));
+  for (const s of [-1, 1]) {
+    const x = dm + s * 0.98;
+    S.add(wbox(0.2, 0.1, 0.2, 0.03), '#8e887c', { parent: M, p: [x, 0.05, z], shade: 0.2 });
+    S.add(wbox(0.12, 1.42, 0.12, 0.02), holz, O({ p: [x, 0.78, z], shade: 0.12 }));
+    zfSchraeg3(S, M, x, 1.2, x - s * 0.26, 1.47, z, 0.075, 0.075, holz);
+    // Balken zur Hauswand
+    S.add(tinyBox(0.1, 0.1, 0.5), holz, O({ p: [x, 1.53, z - 0.2] }));
+  }
+  S.add(tinyBox(2.2, 0.12, 0.13), holz, O({ p: [dm, 1.53, z] }));
+  zwGiebel3(S, M, dm, 1.58, D / 2 - 0.4, z + 0.1, 2.1, 0.52, h.roof, C, 0.15);
+  // Zaun links und rechts, bis zur Hausecke
+  const zz = D / 2 + 0.46;
+  const f = C.nr === 2 ? '#f2e8d2' : lighter(C.trim, 0.14);
+  for (const [x0, x1] of [[-W / 2 + 0.02, d0 - 0.2], [d1 + 0.2, W / 2 - 0.02]]) {
+    const l = x1 - x0;
+    if (l < 0.3) continue;
+    for (const y of [0.13, 0.29]) b.add(tinyBox(+l.toFixed(2), 0.035, 0.028), darker(f, 0.1), { parent: M, p: [(x0 + x1) / 2, y, zz - 0.02], mat: 'detail' });
+    const n = Math.max(3, Math.round(l / 0.135));
+    for (let k = 0; k <= n; k++) {
+      const x = x0 + (l * k) / n;
+      const r = ((k * 37) % 7 - 3) * 0.014;
+      const hh = 0.4 + ((k * 13) % 5) * 0.012;
+      b.add(tinyBox(0.072, +hh.toFixed(3), 0.03), k % 3 ? f : darker(f, 0.06), { parent: M, p: [x, hh / 2, zz], r: [0, 0, r], mat: 'detail' });
+      b.add(cyl3(0.036, 0.036, 0.03, 8), f, { parent: M, p: [x - r * hh / 2, hh, zz], r: [Math.PI / 2, 0, 0], mat: 'detail' });
+    }
+  }
+}
+// Balkon mit goldenem Geländer und Tuch (y: Boden, z: Hauswand)
+function zwBalkon3(S, M, C, y, z) {
+  const b = 1.9;
+  const t = 0.52;
+  const gold = { shine: 1 };
+  const P = (p, o) => Object.assign({ parent: M, p }, o);
+  S.add(wbox(b, 0.1, t, 0.03), C.nr >= 8 ? C.saeule : C.trim, P([0, y, z + t / 2], { shade: 0.15 }));
+  S.add(tinyBox(b + 0.06, 0.045, t + 0.03), ZW.gold, P([0, y - 0.055, z + t / 2], gold));
+  for (const s of [-1, 1]) {
+    // Konsolen
+    S.add(wbox(0.14, 0.3, 0.3, 0.04), C.trim, P([s * (b / 2 - 0.3), y - 0.2, z + 0.12], { shade: 0.2 }));
+    for (const [px, pz] of [[s * (b / 2 - 0.05), z + t - 0.05]]) {
+      S.add(wbox(0.1, 0.4, 0.1, 0.02), ZW.gold, P([px, y + 0.24, pz], gold));
+      S.add(sphere3(0.075, 8, 6), ZW.gold, P([px, y + 0.5, pz], gold));
+    }
+    S.add(tinyBox(0.05, 0.05, t - 0.06), ZW.gold, P([s * (b / 2 - 0.05), y + 0.4, z + t / 2], gold));
+    S.add(cyl3(0.024, 0.03, 0.32, 6), ZW.gold, P([s * (b / 2 - 0.05), y + 0.21, z + t / 2 - 0.02], { mat: 'detail' }));
+  }
+  S.add(tinyBox(b - 0.1, 0.055, 0.06), ZW.gold, P([0, y + 0.4, z + t - 0.05], gold));
+  for (let k = 0; k < 9; k++) {
+    const x = -b / 2 + 0.2 + ((b - 0.4) * k) / 8;
+    if (Math.abs(x) < 0.4) continue;
+    S.add(limb3(0.32, 0.022, 0.034, 6), ZW.gold, P([x, y + 0.21, z + t - 0.05], { mat: 'detail' }));
+  }
+  // Tuch über dem Geländer, mit Wappen und Fransen
+  const zt = z + t - 0.005;
+  S.add(tinyBox(0.82, 0.07, 0.12), C.tuch, P([0, y + 0.425, z + t - 0.05]));
+  S.add(tinyBox(0.82, 0.62, 0.03), C.tuch, P([0, y + 0.13, zt]));
+  for (const s of [-1, 1]) S.add(tinyBox(0.05, 0.62, 0.036), '#f0c850', P([s * 0.36, y + 0.13, zt], { mat: 'detail' }));
+  S.add(tinyBox(0.82, 0.05, 0.038), '#f0c850', P([0, y - 0.17, zt], { mat: 'detail' }));
+  for (let k = 0; k < 9; k++) S.add(tinyBox(0.03, 0.08, 0.026), k % 2 ? '#f0c850' : '#d9a93a', P([-0.37 + k * 0.0925, y - 0.22, zt], { mat: 'detail' }));
+  S.add(sphere3(0.12, 10, 7), ZW.gold, P([0, y + 0.15, zt + 0.01], { s: [1, 1.25, 0.25], shine: 1 }));
+  S.add(sphere3(0.085, 6, 4), ZW.lila, P([0, y + 0.15, zt + 0.03], { s: [0.85, 1.3, 0.3], mat: 'glow' }));
+}
+// Krone (Stufe 20): goldener Reif mit Zacken um ein rundes Dach, zwischen den Zacken Seelensteine
+function zwKrone3(S, M, x, y, z, r, k) {
+  S.add(cyl3(r, r * 0.97, 0.15 * k, 16), ZW.gold, { parent: M, p: [x, y, z], shine: 1 });
+  S.add(cyl3(r + 0.02, r + 0.02, 0.035 * k, 16), '#fff0b4', { parent: M, p: [x, y - 0.07 * k, z], shine: 1 });
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const a = (i * Math.PI * 2) / n + Math.PI / 8;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const gross = i % 2 === 0;
+    const hz = (gross ? 0.5 : 0.36) * k;
+    S.add(horn3(hz, 0.1 * k, 4), gross ? ZW.gold : '#ffdf80', { parent: M, p: [x + c * r * 1.0, y + 0.06 * k, z + s * r * 1.0], r: [s * 0.16, -a, -c * 0.16], shine: 1 });
+    S.add(sphere3(0.052 * k, 7, 5), gross ? '#e6c8ff' : ZW.gold, { parent: M, p: [x + c * (r + hz * 0.17), y + 0.06 * k + hz * 1.0, z + s * (r + hz * 0.17)], mat: gross ? 'glow' : undefined, shine: gross ? 0 : 1 });
+    const b = a + Math.PI / n;
+    S.add(sphere3(0.058 * k, 6, 4), ZW.lila, { parent: M, p: [x + Math.cos(b) * (r + 0.01), y, z + Math.sin(b) * (r + 0.01)], s: [1, 1.2, 1], mat: 'glow' });
   }
 }
 // Eckturm aus Stein mit spitzem Dach, vorn mit Banner (ab Stufe 7); sx: linke (−1) oder rechte (1) Seite
@@ -146,7 +236,8 @@ function zwEckturm3(S, M, h, C, sx, x, z, wh, st, vorn) {
   S.add(cyl3(0.76, 0.62, 0.2, 14), C.ring || '#bdb5a5', Object.assign({ parent: M, p: [x, hoch, z] }, glanz));
   if (nr) S.add(cyl3(0.68, 0.68, 0.09, 14), C.ring, Object.assign({ parent: M, p: [x, wh * 0.34 + 0.1, z] }, glanz));
   S.add(cyl3(0.02, 0.96, 1.25, 14), nr ? h.roof : darker(h.roof, 0.2), haus3Dach(C, { parent: M, p: [x, hoch + 0.7, z], shade: 0.2, top: nr ? lighter(h.roof, 0.12) : darker(h.roof, 0.05), topK: 0.5 }));
-  if (st >= 10) S.add(cyl3(0.97, 0.99, 0.07, 10), ZW.gold, { parent: M, p: [x, hoch + 0.11, z], shine: 1 });
+  if (st >= 11) zwKrone3(S, M, x, hoch + 0.12, z, 0.98, 0.72);
+  else if (st >= 10) S.add(cyl3(0.97, 0.99, 0.07, 10), ZW.gold, { parent: M, p: [x, hoch + 0.11, z], shine: 1 });
   // Seelenstein: ein Kristall als Spitze, sonst eine Kugel
   if (nr === 10 && typeof kristall3 === 'function') {
     S.add(cyl3(0.13, 0.09, 0.1, 10), ZW.gold, { parent: M, p: [x, hoch + 1.3, z], shine: 1 });
@@ -182,9 +273,11 @@ function zwOberstock3(S, M, h, C, form, W, D, wh, rise, st) {
   const bx = w / 2 - 0.25;
   const bz = d / 2 - 0.2;
   S.add(wbox(+(bx * 2).toFixed(2), +(y1 - y0).toFixed(3), +(bz * 2).toFixed(2), 0.05), C.face, haus3Wand(C, { parent: M, p: [0, (y0 + y1) / 2, cz], shade: 0.12 }));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) S.add(tinyBox(0.17, +(y1 - y0).toFixed(3), 0.17), C.trim, { parent: M, p: [sx * bx, (y0 + y1) / 2, cz + sz * bz] });
+    // Pfosten und Kranz enden unter der Dachschräge (je steiler, desto tiefer: zfUnterDach), sonst stoßen sie durch
+  const ab = zfUnterDach(h.look, w, d, 0.19);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) S.add(tinyBox(0.17, +(y1 - y0 - ab).toFixed(3), 0.17), C.trim, { parent: M, p: [sx * bx, (y0 + y1 - ab) / 2, cz + sz * bz] });
   // Kranz unter der Traufe: knapp unter der Dachfläche, sonst schaut er als heller Strich durchs Dach
-  S.add(tinyBox(+(bx * 2 + 0.1).toFixed(2), 0.1, +(bz * 2 + 0.1).toFixed(2)), C.trim, { parent: M, p: [0, y1 - 0.07, cz] });
+  S.add(tinyBox(+(bx * 2 + 0.1).toFixed(2), 0.1, +(bz * 2 + 0.1).toFixed(2)), C.trim, { parent: M, p: [0, y1 - 0.07 - ab * 0.7, cz] });
   const n = Math.max(2, Math.round(bx * 2 / 0.95));
   for (let k = 0; k < n; k++) house3Window(S, M, h.look, C, -bx + (bx * 2 * (k + 0.5)) / n, y1 - (form === 'giebel' ? 0.42 : 0.74), cz + bz + 0.03, 0.42, h.roof);
   for (const sx of [-1, 1]) for (const z of [-0.5, 0.5]) {
@@ -193,8 +286,8 @@ function zwOberstock3(S, M, h, C, form, W, D, wh, rise, st) {
   }
   return [y1, house3Roof(S, M, h.look, h.roof, 0, cz, w, d, y1, C), cz, w, d];
 }
-// Dachreiter: achteckiges Türmchen mit Fahne, Unterkante y
-function zwDachreiter3(S, M, h, C, y, z) {
+// Dachreiter: achteckiges Türmchen mit Fahne, Unterkante y; auf Stufe 20 (st 11) mit Krone und einem großen Seelenstein
+function zwDachreiter3(S, M, h, C, y, z, st) {
   const hoch = 1.05;
   S.add(cyl3(0.5, 0.54, hoch, 8), C.face, (C.nr ? bauArt3(C.artT, { parent: M, p: [0, y + hoch / 2, z], r: [0, Math.PI / 8, 0], shade: 0.12 }) : bauStone3({ parent: M, p: [0, y + hoch / 2, z], r: [0, Math.PI / 8, 0], shade: 0.12 })));
   S.add(cyl3(0.6, 0.6, 0.09, 8), C.trim, { parent: M, p: [0, y + hoch, z], r: [0, Math.PI / 8, 0] });
@@ -205,6 +298,17 @@ function zwDachreiter3(S, M, h, C, y, z) {
   }
   S.add(cyl3(0.03, 0.8, 0.95, 8), C.nr ? h.roof : darker(h.roof, 0.2), haus3Dach(C, { parent: M, p: [0, y + hoch + 0.5, z], r: [0, Math.PI / 8, 0], shade: 0.15, top: C.nr ? lighter(h.roof, 0.12) : darker(h.roof, 0.05), topK: 0.5 }));
   const f = y + hoch + 0.92;
+  if (st >= 11) {
+    zwKrone3(S, M, 0, y + hoch + 0.08, z, 0.8, 1);
+    S.add(cyl3(0.24, 0.1, 0.2, 10), ZW.gold, { parent: M, p: [0, f - 0.02, z], shine: 1 });
+    for (let k = 0; k < 4; k++) S.add(horn3(0.26, 0.05, 5), ZW.gold, { parent: M, p: [Math.cos(k * Math.PI / 2 + 0.785) * 0.2, f + 0.05, z + Math.sin(k * Math.PI / 2 + 0.785) * 0.2], r: [Math.sin(k * Math.PI / 2 + 0.785) * 0.3, 0, -Math.cos(k * Math.PI / 2 + 0.785) * 0.3], shine: 1 });
+    kristall3(S, M.clone().multiply(new THREE.Matrix4().makeTranslation(0, f + 0.02, z)), 0.24, 1.25, kristallPal3('#c9a4ff', '#6a3ad0'), { lod: 1, tip: 1.4 });
+    // Splitter, die um ihn schweben
+    for (const [a, r, yy, g] of [[0.6, 0.5, 0.35, 0.09], [2.5, 0.56, 0.75, 0.075], [4.4, 0.52, 0.52, 0.085], [5.5, 0.6, 1.0, 0.06]]) {
+      S.add(geo3('zwsplitter', () => new THREE.OctahedronGeometry(1, 0)), '#d9bcff', { parent: M, p: [Math.cos(a) * r, f + yy, z + Math.sin(a) * r], s: [g, g * 2.1, g], r: [0.2, a, 0.25], mat: 'glow' });
+    }
+    return;
+  }
   S.add(cyl3(0.024, 0.03, 0.95, 6), '#d8d0c0', { parent: M, p: [0, f + 0.42, z] });
   S.add(sphere3(0.06, 8, 6), ZW.gold, { parent: M, p: [0, f + 0.92, z], shine: 1 });
   S.add(tinyBox(0.7, 0.4, 0.02), '#7a4ad0', { parent: M, p: [0.37, f + 0.64, z], r: [0, 0.14, 0] });
@@ -262,7 +366,7 @@ if (typeof house3Open === 'function') {
   // eslint-disable-next-line no-global-assign
   house3Open = function (b, S, h) {
     const r = _zwHouse3Open.apply(this, arguments);
-    const st = zwStufe(h);
+    const st = zwGrad(zwStufe(h));
     if (st > 0) {
       try {
         zwHaus3(b, S || b, h, st);
@@ -451,6 +555,7 @@ function zwHaus2(ctx, h, st) {
       poly(ctx, [[x - 5, -44], [x + 5, -44], [x, -49.5]], '#2e2822');
     }
   }
+  if (st === 3 || st === 4) zwVordach2(ctx, h, C, dx, W);
   if (st >= 5) {
     // Vordach mit Säulen
     const s0 = C.saeule;
@@ -499,7 +604,8 @@ function zwHaus2(ctx, h, st) {
     const d = darker(h.roof, 0.1);
     zfSpitz2(ctx, C, x, yo - 4, 20, 38, d);
     box(ctx, x - 20.5, yo - 5.4, 41, 2.6, 1, C.nr > 7 ? ZW.gold : C.first);
-    if (C.nr === 10) zfKristall2(ctx, x, yo - 38, 17);
+    if (st >= 11) zwKrone2(ctx, x, yo - 4, 20, 0.8);
+    if (C.nr === 10) zfKristall2(ctx, x, yo - 38, st >= 11 ? 22 : 17);
     else {
       oval(ctx, x, yo - 43, st >= 8 ? 3.6 : 2.6, st >= 8 ? 3.6 : 2.6, st >= 8 ? ZW.gold : C.trim);
       if (st >= 8) dot(ctx, x - 1, yo - 44, 1.2, 1.1, '#fff6d0');
@@ -548,6 +654,7 @@ function zwHaus2(ctx, h, st) {
     first = yb - hw - Math.max(34, RH * 0.36);
     houseRoof2(ctx, L, C, h.roof, x0, x1, yb - hw + 6, first);
     if (st >= 10 && form !== 'flach') goldFirst2(ctx, form, w, first);
+    if (st >= 10) zwBalkon2(ctx, C, yb);
   }
   if (st >= 9) {
     // 9: Dachreiter mit Fahne
@@ -559,11 +666,25 @@ function zwHaus2(ctx, h, st) {
     stroke(ctx, C.trim, 1, [[0, y - 29], [0, y - 16]]);
     box(ctx, -18, y - 43, 36, 4.5, 1, C.trim);
     zfSpitz2(ctx, C, 0, y - 42, 23, 34, darker(h.roof, 0.1));
-    stroke(ctx, '#d8d0c0', 1.8, [[0, y - 74], [0, y - 104]]);
-    poly(ctx, [[1, y - 103], [24, y - 100], [18, y - 93.5], [24, y - 87], [1, y - 89]], '#7a4ad0');
-    stroke(ctx, '#ffd76a', 1.8, [[1, y - 96], [19, y - 94]]);
-    oval(ctx, 0, y - 105, 2.6, 2.6, ZW.gold);
+    if (st >= 11) {
+      // Stufe 20: Krone um das Dach, oben ein großer Seelenstein mit schwebenden Splittern
+      zwKrone2(ctx, 0, y - 42, 23, 1.15);
+      zfKristall2(ctx, 0, y - 68, 40);
+      box(ctx, -7, y - 73, 14, 5, 2, ZW.gold);
+      for (const s of [-1, 1]) poly(ctx, [[s * 3, y - 71], [s * 8.5, y - 71], [s * 8, y - 82]], ZW.gold);
+      for (const [px, py, g] of [[-15, -88, 3], [14, -96, 2.6], [-12, -106, 2.2], [17, -80, 2.2]]) {
+        poly(ctx, [[px, y + py - g * 1.9], [px + g, y + py], [px, y + py + g * 1.9], [px - g, y + py]], '#c9a4ff');
+        poly(ctx, [[px, y + py - g * 1.9], [px, y + py + g * 1.9], [px - g, y + py]], '#efe0ff');
+      }
+    } else {
+      stroke(ctx, '#d8d0c0', 1.8, [[0, y - 74], [0, y - 104]]);
+      poly(ctx, [[1, y - 103], [24, y - 100], [18, y - 93.5], [24, y - 87], [1, y - 89]], '#7a4ad0');
+      stroke(ctx, '#ffd76a', 1.8, [[1, y - 96], [19, y - 94]]);
+      oval(ctx, 0, y - 105, 2.6, 2.6, ZW.gold);
+    }
   }
+  // 2 bis 8: Wetterhahn auf dem First (wie in 3D)
+  if (st >= 2 && st <= 8) zwHahn2(ctx, st >= 7 ? first : ridge, C.nr >= 5);
   // 6: vordere Ecktürme
   if (st >= 6) for (const s of [-1, 1]) turm(s * (W / 2 - 12), 0, -wallTop + 14, true);
   if (st >= 10) {
@@ -574,6 +695,97 @@ function zwHaus2(ctx, h, st) {
     poly(ctx, [[dx, -73], [dx + 3.6, -66.5], [dx, -60], [dx - 3.6, -66.5]], ZW.lila);
     poly(ctx, [[dx, -73], [dx, -60], [dx - 3.6, -66.5]], ZW.lilaH);
   }
+}
+// 2D: kleines Vordach auf zwei Pfosten mit Kopfbändern, daneben ein Lattenzaun (Stufe 4 bis 7)
+function zwVordach2(ctx, h, C, dx, W) {
+  const holz = C.nr >= 3 ? C.trim : darker(C.trim, C.nr === 2 ? 0.08 : 0);
+  const zaun = C.nr === 2 ? '#f2e8d2' : lighter(C.trim, 0.14);
+  for (const [x0, x1] of [[-W / 2 - 1, dx - 37], [dx + 37, W / 2 + 1]]) {
+    const l = x1 - x0;
+    if (l < 8) continue;
+    for (const y of [-4, 1]) box(ctx, x0, y, l, 1.6, 0.4, darker(zaun, 0.22));
+    const n = Math.max(2, Math.round(l / 6));
+    for (let k = 0; k <= n; k++) {
+      const x = x0 + (l * k) / n;
+      const o = -9 - ((k * 13) % 3) * 0.7;
+      box(ctx, x - 1.7, o, 3.4, 13.5 - (9 + o) * 0, 1.2, k % 3 ? zaun : darker(zaun, 0.08));
+      box(ctx, x - 1.7, o, 1.2, 12, 0.6, lighter(zaun, 0.25));
+    }
+  }
+  for (const s of [-1, 1]) {
+    const x = dx + s * 31;
+    box(ctx, x - 4, -3, 8, 5, 1, '#8e887c');
+    box(ctx, x - 2.4, -46, 4.8, 44, 0.8, holz);
+    box(ctx, x - 2.4, -46, 1.5, 44, 0.6, lighter(holz, 0.2));
+    stroke(ctx, holz, 2.6, [[x, -36], [x - s * 9, -45]]);
+  }
+  box(ctx, dx - 37, -50, 74, 5, 1, holz);
+  zfInPfad2(ctx, zfPfad2(ctx, [[dx - 34, -50], [dx + 34, -50], [dx, -70]]), () => zfMuster2(ctx, C.m2.wand, dx - 34, -70, dx + 34, -49, C.face));
+  // Dach des Vordachs: zwei Schrägen mit Ziegelfugen, First in der Mitte
+  const d = h.roof;
+  for (const s of [-1, 1]) {
+    const f = s < 0 ? lighter(d, 0.06) : darker(d, 0.12);
+    const P = (q, u) => [dx + s * q * 45, -78 + q * 31 + u * (13 - q * 1)];
+    poly(ctx, [P(0, 0), P(1, 0), P(1, 1), P(0, 1)], f);
+    for (let k = 1; k < 9; k++) {
+      const q = k / 9;
+      stroke(ctx, darker(f, 0.28), 1, [P(q, k % 2 ? 0.05 : 0.5), P(q, k % 2 ? 0.5 : 1)]);
+    }
+    stroke(ctx, darker(f, 0.2), 1, [P(0, 0.52), P(1, 0.52)]);
+    stroke(ctx, C.first, 2.2, [P(0, 0), P(1, 0)]);
+    stroke(ctx, darker(f, 0.42), 1.6, [P(0, 1), P(1, 1)]);
+  }
+}
+// 2D: Wetterhahn auf dem First
+function zwHahn2(ctx, y, gold) {
+  const c = gold ? ZW.gold : '#c98a3a';
+  stroke(ctx, '#3a322a', 1.8, [[0, y + 2], [0, y - 13]]);
+  stroke(ctx, '#3a322a', 1.6, [[-8, y - 7], [8, y - 7]]);
+  poly(ctx, [[8, y - 10], [13, y - 7], [8, y - 4]], '#3a322a');
+  poly(ctx, [[-11, y - 22], [-6, y - 17], [0, y - 18], [4, y - 24], [9, y - 23], [7, y - 18], [4, y - 12], [-4, y - 12], [-9, y - 15]], c);
+  poly(ctx, [[4, y - 24], [6, y - 28], [9, y - 24]], '#c0392b');
+  poly(ctx, [[9, y - 23], [13, y - 21.5], [9, y - 20.5]], '#f0c850');
+}
+// 2D: Balkon vor den oberen Fenstern (yb: Boden) mit goldenem Geländer und Tuch
+function zwBalkon2(ctx, C, yb) {
+  const w = 74;
+  const g = ZW.gold;
+  for (const s of [-1, 1]) poly(ctx, [[s * 30, yb + 3], [s * 23, yb + 3], [s * 29, yb + 11]], darker(C.trim, 0.12));
+  box(ctx, -w / 2, yb - 1, w, 5, 1, C.nr >= 8 ? C.saeule : C.trim);
+  box(ctx, -w / 2, yb + 3, w, 1.8, 0.6, darker(g, 0.12));
+  for (let k = 0; k <= 10; k++) box(ctx, -w / 2 + 3 + (k * (w - 8)) / 10, yb - 13, 2, 12, 0.6, k % 5 ? g : lighter(g, 0.2));
+  box(ctx, -w / 2, yb - 15, w, 3, 1, g);
+  box(ctx, -w / 2, yb - 15, w, 1.1, 0.5, lighter(g, 0.35));
+  for (const s of [-1, 1]) {
+    box(ctx, s * (w / 2 - 2) - 2, yb - 17, 4, 17, 0.8, g);
+    oval(ctx, s * (w / 2 - 2), yb - 19.5, 3, 3, g);
+    dot(ctx, s * (w / 2 - 2) - 0.9, yb - 20.4, 1.1, 1, '#fff6d0');
+  }
+  box(ctx, -13, yb - 16, 26, 23, 1, C.tuch);
+  box(ctx, -13, yb - 16, 26, 3, 1, lighter(C.tuch, 0.18));
+  for (const s of [-1, 1]) box(ctx, s * 10.6 - 0.8, yb - 13, 1.6, 20, 0, '#f0c850');
+  box(ctx, -13, yb + 5, 26, 2, 0, '#f0c850');
+  for (let k = 0; k < 7; k++) box(ctx, -12.4 + k * 3.8, yb + 7, 1.8, 3, 0, k % 2 ? '#f0c850' : '#d9a93a');
+  oval(ctx, 0, yb - 4, 5.6, 6.6, g);
+  poly(ctx, [[0, yb - 9], [3.4, yb - 4], [0, yb + 1], [-3.4, yb - 4]], ZW.lila);
+  poly(ctx, [[0, yb - 9], [0, yb + 1], [-3.4, yb - 4]], ZW.lilaH);
+}
+// 2D: goldene Krone um den Fuß eines Turmdachs (Mitte x, Unterkante y, halbe Breite r)
+function zwKrone2(ctx, x, y, r, k) {
+  const g = ZW.gold;
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const q = -1 + (2 * i) / (n - 1);
+    const px = x + q * (r + 1);
+    const gross = i % 2 === 0;
+    const hz = (gross ? 14 : 10) * k;
+    poly(ctx, [[px - 3.6 * k, y - 3], [px + 3.6 * k, y - 3], [px + q * 3, y - 3 - hz]], gross ? g : '#ffdf80');
+    poly(ctx, [[px - 3.6 * k, y - 3], [px - 0.6, y - 3], [px + q * 3, y - 3 - hz]], '#fff0b4');
+    oval(ctx, px + q * 3, y - 4 - hz, 2 * k, 2 * k, gross ? '#d9bcff' : '#fff0b4');
+  }
+  box(ctx, x - r - 3, y - 5, r * 2 + 6, 6, 1.6, g);
+  box(ctx, x - r - 3, y - 5, r * 2 + 6, 1.8, 1, '#fff0b4');
+  for (let i = 0; i < 4; i++) oval(ctx, x + (-0.75 + i * 0.5) * r, y - 1.6, 1.9 * k, 1.9 * k, ZW.lila);
 }
 // goldene Leiste am First eines Dachs der Breite W; beim Giebel nach vorn ein Knauf an der Spitze
 function goldFirst2(ctx, form, W, ridge) {
@@ -590,12 +802,12 @@ if (typeof houseSprite === 'function' && typeof houseArt === 'function') {
   const _zwHouseSprite = houseSprite;
   // eslint-disable-next-line no-global-assign
   houseSprite = function (h) {
-    const st = zwStufe(h);
+    const st = zwGrad(zwStufe(h));
     if (!st) return _zwHouseSprite.apply(this, arguments);
     const W = h.w * TILE;
     const H = h.h * TILE;
     const L = h.look;
-    const oben = st >= 9 ? 190 : st >= 7 ? 110 : 74;
+    const oben = st >= 11 ? 208 : st >= 9 ? 190 : st >= 7 ? 110 : 74;
     const kaputt = (h.zuhause != null && game.world && game.world.zuHaus && game.world.zuHaus[h.zuhause]) || 0;
     const key = `hz:${h.w}:${h.h}:${h.roof}:${L.roof || ''}:${L.wall || ''}${zfSig(L)}:${L.chimney ?? ''}:${L.tall || ''}:${h.enter ? h.enter.door : ''}:${st}${kaputt ? ':x' + kaputt : ''}`;
     h.__sk = key;

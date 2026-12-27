@@ -1418,8 +1418,8 @@ function house3Open(b, S, h) {
     b.add(tinyBox(0.58, 0.05, 0.08), C.trim, { parent: M, p: [x, 0.92, zb + t / 2 + 0.05] });
   }
   // Ecken außen
-  if (C.seiten) C.seiten(b, M, C, W, D, wh, L.stufe);
-  if (C.ecken) C.ecken(b, S, M, C, W, D, wh);
+  if (C.seiten) C.seiten(b, M, C, W, D, wh, L);
+  if (C.ecken) C.ecken(b, S, M, C, W, D, C.unterDach ? wh - C.unterDach(L, W, D, 0.2) : wh);
   else for (const x of [-W / 2 + 0.25, W / 2 - 0.25]) for (const z of [-D / 2 + 0.25, D / 2 - 0.25]) (z > 0 ? S : b).add(wbox(0.18, wh, 0.18, 0.04), C.trim, { parent: M, p: [x, wh / 2, z] });
   // Vorderwand über dem Sockel (shell): links und rechts der Tür, Sturz über der Tür
   const fz = zf + t / 2;

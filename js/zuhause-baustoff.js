@@ -1,6 +1,6 @@
 'use strict';
 // Zuhause, Teil 14 (seit 16.60): Baustoffe und Farben der Mainbase.
-//   Baustoff   Mit jeder Stufe wächst das Haus nicht nur, es wird auch aus etwas Besserem gebaut: 1 Holz mit Strohdach, 2 Bretter,
+//   Baustoff   Alle zwei Stufen (seit 16.64, vorher jede) wird das Haus aus etwas Besserem gebaut: 1 Holz mit Strohdach, 2 Bretter,
 //              3 Fachwerk, 4 Stein, 5 Backstein mit Kupferdach, 6 Eisen, 7 Stahl, 8 Marmor, 9 Gold, 10 Seelenstein. Wände, Sockel,
 //              Dach, Fenster, Ecken, Säulen und Türme gehören dazu. Wer einen früheren Baustoff schöner findet, nimmt den.
 //   Farben     Wände und Dach lassen sich streichen (umsonst): eine Farbe über dem Muster des Baustoffs, 0 = natürlich
@@ -29,8 +29,10 @@ const ZF_WAND = [['', 'Natur'], ['#f4f0e6', 'Schneeweiß'], ['#ead6a0', 'Sandgel
 const ZF_DACH = [['', 'Natur'], ['#3e5470', 'Schieferblau'], ['#56683a', 'Moosgrün'], ['#8a6434', 'Schindelbraun'], ['#4c4452', 'Schiefergrau'], ['#2f5f5a', 'Grünspan'], ['#8c3c2a', 'Ziegelrot'], ['#b02f3a', 'Rubinrot'],
   ['#d07a2e', 'Orange'], ['#dcae3c', 'Sonnengelb'], ['#2f58b0', 'Königsblau'], ['#5a9ad0', 'Himmelblau'], ['#7048b4', 'Violett'], ['#cc6c92', 'Rosa'], ['#2b2a36', 'Nachtschwarz'], ['#e2e6ec', 'Schneeweiß']];
 const zfMax = ZF_STOFF.length - 1;
+// Baustoff einer Stufe der Mainbase: 1 und 2 Holz, 3 und 4 Bretter … 19 und 20 Seelenstein
+const zfStoffAb = (stufe) => Math.max(1, Math.min(zfMax, Math.ceil((stufe | 0) / 2)));
 // Baustoff eines Hauses: der gewählte, höchstens der seiner Stufe
-const zfStoffNr = (hs, stufe) => { const st = Math.max(1, Math.min(zfMax, stufe | 0)); return hs && hs[4] > 0 ? Math.min(hs[4], st) : st; };
+const zfStoffNr = (hs, stufe) => { const st = zfStoffAb(stufe); return hs && hs[4] > 0 ? Math.min(hs[4], st) : st; };
 const zfDachF = (hs, stufe) => (hs[6] > 0 && ZF_DACH[hs[6]] ? ZF_DACH[hs[6]][0] : ZF_STOFF[zfStoffNr(hs, stufe)].dachF);
 // Angaben fürs Haus (look) aus dem Spielstand
 function zfLook(hs, stufe) {
@@ -73,7 +75,7 @@ function zfFarbKnoepfe(hs, stufe, i, attr) {
   }).join('');
 }
 // Baustoffe zur Wahl: [Stelle, Name]; der neueste wächst mit jeder Stufe mit
-const zfWahl = (stufe) => [[0, 'Neuester']].concat(ZF_STOFF.slice(1, Math.min(zfMax, stufe) + 1).map((S, k) => [k + 1, S.name]));
+const zfWahl = (stufe) => [[0, 'Neuester']].concat(ZF_STOFF.slice(1, zfStoffAb(stufe) + 1).map((S, k) => [k + 1, S.name]));
 
 // === 3D ====================================================================================================================
 const ZF_3 = new Map();
@@ -88,7 +90,7 @@ function zfStoff3(L) {
     [BAU3_BALKEN, BAU3_QUADER, BAU3_STROH, BAU3_BRETTER], [BAU3_BRETTER, BAU3_QUADER, 0, BAU3_BRETTER], [0, BAU3_QUADER, 0, BAU3_RUND], [BAU3_QUADER, BAU3_QUADER, 0, BAU3_RUND], [BAU3_ZIEGEL, BAU3_QUADER, BAU3_BLECH, BAU3_RUNDZIEGEL],
     [BAU3_EISEN, BAU3_EISEN, BAU3_ROSTBLECH, BAU3_RUNDEISEN], [BAU3_STAHL, BAU3_STAHL, BAU3_BLECH, BAU3_RUNDSTAHL], [BAU3_MARMOR, BAU3_MARMOR, 0, BAU3_RUNDMARMOR], [BAU3_STAHL, BAU3_MARMOR, BAU3_BLECH, BAU3_RUNDMARMOR], [BAU3_SEELE, BAU3_SEELE, BAU3_SEELE, BAU3_RUNDSEELE]
   ][n];
-  Object.assign(C, { art: M[0], artU: M[1], artD: M[2], artT: M[3], artF: [0, BAU3_BRETTER, BAU3_BRETTER, BAU3_QUADER, BAU3_QUADER, BAU3_QUADER, BAU3_EISEN, BAU3_STAHL, BAU3_MARMOR, BAU3_STAHL, BAU3_SEELE][n], seiten: zfSeiten3, zier: ZF_ZIER3[n], ecken: ZF_ECKEN3[n], fenster: ZF_FENSTER3[n], dachZier: zfDachZier3, fh: [0, 0.36, 0.44, 0.45, 0.46, 0.5, 0.4, 0.56, 0.6, 0.6, 0.58][n], dick: n === 1 ? 0.22 : 0 });
+  Object.assign(C, { art: M[0], artU: M[1], artD: M[2], artT: M[3], artF: [0, BAU3_BRETTER, BAU3_BRETTER, BAU3_QUADER, BAU3_QUADER, BAU3_QUADER, BAU3_EISEN, BAU3_STAHL, BAU3_MARMOR, BAU3_STAHL, BAU3_SEELE][n], seiten: zfSeiten3, unterDach: zfUnterDach, zier: ZF_ZIER3[n], ecken: ZF_ECKEN3[n], fenster: ZF_FENSTER3[n], dachZier: zfDachZier3, fh: [0, 0.36, 0.44, 0.45, 0.46, 0.5, 0.4, 0.56, 0.6, 0.6, 0.58][n], dick: n === 1 ? 0.22 : 0 });
   if (ZF_3.size > 60) ZF_3.clear();
   ZF_3.set(key, C);
   return C;
@@ -237,17 +239,26 @@ function zfKristalle3(b, M, x, y, z, h, saat = 0) {
 
 // Rückseite und Seiten bekommen denselben Wandschmuck wie vorn, dazu Fenster (nicht bei Grafik „Niedrig“; die Hütte aus Stämmen
 // braucht ihn immer, sonst wären ihre Ecken leer). An Ecken mit Türmen bleibt das Fenster weg
-function zfSeiten3(b, M, C, W, D, wh, stufe) {
+// Unter der Traufe fällt das Dach nach außen: So viel tiefer liegt es weit (Kacheln) vor der Stelle, an der es auf Wandhöhe ist. Kleine
+// Häuser haben steile Dächer; ohne das stießen Gesimse und Eckpfosten hindurch (seit 16.64)
+const zfUnterDach = (L, W, D, weit) => {
+  const span = L.roof === 'giebel' ? W : D;
+  return L.roof === 'giebel' || L.roof === 'sattel' ? weit * Math.min(1.25, 0.45 + span * 0.24) / ((span - 0.7) / 2) : 0;
+};
+function zfSeiten3(b, M, C, W, D, wh, L) {
+  const stufe = L.stufe;
   const fein = opts.graphics !== 'niedrig';
   if (!fein && C.nr !== 1) return;
   for (const [dreh, br, t] of [[Math.PI, W, D], [Math.PI / 2, D, W], [-Math.PI / 2, D, W]]) {
+    // die Traufe: beim Giebel nach vorn die beiden Seiten, beim Satteldach die Rückwand
+    const ab = (L.roof === 'giebel') === (dreh !== Math.PI) ? zfUnterDach(L, W, D, 0.28) : 0;
     const Q = M.clone().multiply(placeAt(0, 0, dreh));
     const x0 = -br / 2 + 0.33;
     const x1 = br / 2 - 0.33;
     const z = t / 2 - 0.25;
-    C.zier(b, Q, C, x0, x1, z, wh - 0.3, true);
+    C.zier(b, Q, C, x0, x1, z, zfR(wh - 0.3 - ab), true);
     const F = zfFelder(x0, x1).mitten;
-    if (fein) F.forEach((x, k) => { if (stufe < 6 || (k > 0 && k < F.length - 1)) C.fenster(b, Q, C, x, 0.3 + wh * 0.58, z + 0.03, 0.5); });
+    if (fein) F.forEach((x, k) => { if (zwGrad(stufe) < 6 || (k > 0 && k < F.length - 1)) C.fenster(b, Q, C, x, 0.3 + wh * 0.58, z + 0.03, 0.5); });
   }
 }
 

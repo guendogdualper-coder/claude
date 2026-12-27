@@ -209,7 +209,7 @@ function zlHausSeite() {
   const p = game.player;
   const Z = zbkZ();
   if (!Z.hs) {
-    return `<div class="zl-satz">Deine Mainbase fängt als kleine Holzhütte an und wird mit jeder Stufe größer.</div><div class="zl-karten"><button type="button" class="zl-k" data-b="st:haus"><span class="zl-bild wiese">${zlBild('haus', [0, 0].concat(zbkPlan()))}</span><span class="zl-tx"><b>Mainbase</b><small>dein Haus</small></span><span class="zl-p frei">gratis</span></button></div>`;
+    return `<div class="zl-satz">Deine Mainbase fängt als kleine Holzhütte an und wird mit jeder Stufe schöner.</div><div class="zl-karten"><button type="button" class="zl-k" data-b="st:haus"><span class="zl-bild wiese">${zlBild('haus', [0, 0].concat(zbkPlan()))}</span><span class="zl-tx"><b>Mainbase</b><small>dein Haus</small></span><span class="zl-p frei">gratis</span></button></div>`;
   }
   const hs = Z.hs;
   const mb = zaMb(Z);
@@ -217,7 +217,7 @@ function zlHausSeite() {
   const mit = (i, v) => { const q = hs.slice(); q[i] = v; return q; };
   const formen = (i, L) => `<div class="zl-formen">${L.map(([n, name]) => `<button type="button" class="${hs[i] === n ? 'an' : ''}" data-b="ha:${i},${n}">${zlBild('haus', mit(i, n))}${name}</button>`).join('')}</div>`;
   const N = I.n;
-  const zu = !N ? 'Höchste Stufe erreicht' : I.job ? '' : zaFrei(Z) < 1 ? 'Alle Bauarbeiter sind beschäftigt' : '';
+  const zu = !N ? 'Höchste Stufe erreicht' : I.job ? '' : N.zu ? zaZuSatz(p, N) : zaFrei(Z) < 1 ? 'Alle Bauarbeiter sind beschäftigt' : '';
   return `<div class="zl-haus"><div class="zl-hl"><span class="zl-bild wiese">${zlBild('haus', hs)}</span><div><b>Mainbase · Stufe ${mb} von ${ZA.base.length}</b><br><small>${zhEsc(zaBase(mb).name)}</small></div>` +
     (I.job ? `<button type="button" class="zl-ja" disabled>Stufe ${I.job.z} · noch <span data-uhr="${I.job.e}">${zaUhr(I.job.e - Date.now())}</span></button>`
       : zu ? `<small>${zu}</small>` : `<button type="button" class="zl-ja${p.gold < N.gold ? ' arm' : ''}" data-b="auf:mb">Verbessern<span>${zlMuenze}${zhGold(N.gold)}</span></button>`) + '</div><div class="zl-hr">' +

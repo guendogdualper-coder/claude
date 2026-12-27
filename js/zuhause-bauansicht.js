@@ -421,8 +421,10 @@ function zbvSchichten() {
   const G = ZBK.g;
   const V = ZBK.v;
   const innen = ZBK.innen && Z.hs;
+  // Umstellen: nur das Stück und seine Umgebung (zuhause-umstellen.js)
+  if (ZUM.an) L.push(...zumRaster(Z, V, zbkAlle(Z)));
   // Grenze des Landes
-  L.push({ r: [[-Z.land[0], -Z.land[1], Z.land[0] + Z.land[2], Z.land[1] + Z.land[3]]], k: ZBV_F.land[1], ka: 0.7, d: 1.3 });
+  else L.push({ r: [[-Z.land[0], -Z.land[1], Z.land[0] + Z.land[2], Z.land[1] + Z.land[3]]], k: ZBV_F.land[1], ka: 0.7, d: 1.3 });
   const teile = zbkAlle(Z);
   if (ZBK.kat === 'land' && ZBK.wz === 'bauen') {
     for (let i = 0; i < 4; i++) {
@@ -433,9 +435,9 @@ function zbvSchichten() {
     return L;
   }
   // Raster: beim Bauen und Versetzen, nur auf dem eigenen Land (im Haus halbe Kacheln)
-  if (ZBK.wz !== 'weg') L.push({ raster: innen && ZBK.kat === 'moebel' ? zbvInnenRaster(Z) : [-Z.land[0], -Z.land[1], Z.land[2], Z.land[3], 1], k: '#ffffff', ka: 0.3, d: 0.55, y: innen && ZBK.kat === 'moebel' ? 0.1 : 0.035 });
+  if (ZBK.wz !== 'weg' && !ZUM.an) L.push({ raster: innen && ZBK.kat === 'moebel' ? zbvInnenRaster(Z) : [-Z.land[0], -Z.land[1], Z.land[2], Z.land[3], 1], k: '#ffffff', ka: 0.3, d: 0.55, y: innen && ZBK.kat === 'moebel' ? 0.1 : 0.035 });
   // was schon steht: zart gold (nicht, was gerade in der Hand ist)
-  if (ZBK.wz !== 'weg') {
+  if (ZBK.wz !== 'weg' && !ZUM.an) {
     const r = teile.filter((T) => T.art !== 'moebel' && !(G && G.zieht && G.T.key === T.key)).map((T) => [T.x, T.y, T.w, T.h]);
     if (r.length) L.push({ r, f: ZBV_F.belegt[0], a: 0.12, k: ZBV_F.belegt[1], ka: 0.42, d: 0.7, einzeln: true });
     if (innen) {
@@ -834,7 +836,8 @@ function zbvGetoent(img, farbe) {
 // === Jedes Bild ============================================================================================================
 // vor dem Zeichnen (zbkVorBild)
 function zbvBild() {
-  zbvDock();
+  if (ZUM.an) zumBild();
+  else zbvDock();
   // was liegt unter der Maus? (Versetzen und Abreißen)
   let hov = '';
   if (!ZBK.g && ZBK.maus && ZBK.wz !== 'bauen' && !(ZBK.wz === 'weg' && ZBK.wegArt === 'boden')) {
@@ -865,7 +868,7 @@ function zbvBild() {
 // nach dem Zeichnen
 function zbvNachBild() {
   if (!zbkDrei() && ZBV.L) zbvMarken2(ZBV.L);
-  zbvSchild();
+  if (!ZUM.an) zbvSchild();
 }
 function zbvAus() {
   zbvGeistWeg();

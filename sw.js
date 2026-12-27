@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v512';
+const VERSION = 'seelenstein-v513';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -255,6 +255,7 @@ const FILES = [
   'js/zuhause-goldmine.js', // seit 16.61: Goldmine neu – Fels mit Goldadern, Förderturm, Winde, Lore, Goldkiste
   'js/zuhause-bauhof.js', // seit 16.63: Gerüst mit Bühne und Kran, Bauhof (Sägebock, Mauerstück, Amboss, Holz, Mörtel, Plantisch)
   'js/zuhause-bauleute.js', 'js/zuhause-bauleute2d.js', // seit 16.63: kleine Bauarbeiter an jeder Baustelle (3D und 2D)
+  'js/zuhause-umstellen.js', // seit 16.64: „Umstellen“ – nur das eine Stück hängt am Zeiger, ohne Baumenü
   'js/peerjs.min.js',
   'js/nativ.js',
   'js/spiel.js',

@@ -385,7 +385,7 @@ function zhhStufenHtml(p, Z, T, I) {
   if (zaK.seite === 'farbe' && T.art === 'haus') return zhhBlatt('farbe', 'Farben', 'kostet nichts', zaFarbHtml(Z).replace(/<div class="za-tun">.*?<\/div>$/s, ''));
   if (zaK.seite === 'fk' && T.art === 'turm') return zhhBlatt('fk', 'Skills', I.name, ztFkHtml(p, T.e));
   if (zaK.seite === 'werte') {
-    const zu = N && (N.zu ? `Stufe ${N.st}${N.name ? ` „${N.name}“` : ''} gibt es ${N.zu}. Verbessere zuerst deine Mainbase.` : '');
+    const zu = zaZuSatz(p, N);
     return zhhBlatt('werte', I.name, N && !I.job ? `Stufe ${I.st} → ${N.st}` : `Stufe ${I.st} von ${I.max}`,
       `<div class="zhh-werte">${I.zeilen.map(([t, a, b]) => `<div><i>${t}</i>${a}${N && b ? `<b>→ ${b}</b>` : ''}</div>`).join('')}${zustand < 100 ? `<div><i>Zustand</i>${zustand} %</div>` : ''}</div>` +
       (N && I.neu.length ? `<div class="za-neu">Neu mit Stufe ${N.st}: ${zhEsc(I.neu.join(', '))}</div>` : '') +
@@ -394,7 +394,7 @@ function zhhStufenHtml(p, Z, T, I) {
   let t = '';
   if (I.mine && I.mine.k > 0.02) t += zhhTaste('geld', 'muenzen', 'Einsammeln', { cls: 'gold' });
   if (kaputt) t += zhhTaste('rep', 'flick', 'Reparieren', { cls: 'gold', em: ZA_MUENZE + zhhKurz(S.summe) });
-  if (N && !I.job) t += N.zu ? zhhTaste('werte', 'schloss', 'Verbessern', { cls: 'zu' }) : zhhTaste('werte', 'auf', 'Verbessern', { cls: 'gruen' + (p.gold < N.gold ? ' arm' : ''), em: ZA_MUENZE + zhhKurz(N.gold) });
+  if (N && !I.job) t += N.zu ? zhhTaste('werte', 'schloss', 'Verbessern', { cls: 'zu', em: N.lv ? `ab Stufe ${N.lv}` : '' }) : zhhTaste('werte', 'auf', 'Verbessern', { cls: 'gruen' + (p.gold < N.gold ? ' arm' : ''), em: ZA_MUENZE + zhhKurz(N.gold) });
   else t += zhhTaste('werte', 'info', 'Werte');
   if (T.art === 'turm') t += zhhTaste('fk', 'stern', 'Skills');
   if (T.art === 'haus') t += zhhTaste('farbe', 'farben', 'Farben');
@@ -424,10 +424,11 @@ function zhhBeetHtml(p, Z, T) {
     const L = ZH.saat.filter((c) => zsOffen(c, gs) && zsZahl(Z, c.id) > 0);
     const alle = zaK.alle && frei > 1;
     if (reif) t += zhhTaste('alleernten', 'ernten', 'Alles ernten', { cls: 'gold', em: String(reif) });
+    // vorne, sonst steckt es hinter den vielen Samen
+    t += zhhTaste('platz', 'platz', 'Umstellen');
     if (L.length && frei > 1) t += zhhTaste('alle', 'samen', alle ? 'in alle ✓' : 'in alle', { cls: alle ? 'an' : '', em: `${frei} frei` });
     t += L.map((c) => zhhTaste('saat', '', c.name, { cls: 'saat', em: '×' + zsZahl(Z, c.id), bild: `<img alt="" src="${zsIcon(c.id)}">`, mehr: ` data-c="${c.id}"`, name: `${c.name} einpflanzen, reif in ${zhDauerText(zhWachsZeit(c, Z) * 60000)}` })).join('');
     if (!L.length) t += zhhTaste('saatgut', 'samen', 'Samen', { cls: 'gruen' });
-    t += zhhTaste('platz', 'platz', 'Umstellen');
     return zhhTitel(`Beet ${T.i + 1}`, !L.length ? 'keine Samen mehr' : nass ? 'Was soll hier wachsen?' : 'kein Wasser – stell einen Wasserblock daneben', !L.length || !nass ? 'rot' : '') + zhhReihe(t);
   }
   const S = zhBeetStand(b);

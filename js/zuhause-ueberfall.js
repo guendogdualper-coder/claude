@@ -36,10 +36,10 @@
 const ZU = {
   stufen: [
     { name: 'Holzpalisade', preis: 40, hp: 12, ws: 1, auf: 0, farbe: '#a07850' },
-    { name: 'Steinmauer', preis: 90, hp: 24, ws: 2, auf: 2000, farbe: '#b0aa9e' },
-    { name: 'Festungsmauer', preis: 160, hp: 40, ws: 3, auf: 12000, farbe: '#7d8590' },
-    { name: 'Bollwerk', preis: 240, hp: 60, ws: 5, auf: 35000, farbe: '#5c636e' },
-    { name: 'Zitadellenmauer', preis: 330, hp: 85, ws: 6, auf: 90000, farbe: '#d6cdb6' }
+    { name: 'Steinmauer', preis: 90, hp: 24, ws: 3, auf: 2000, farbe: '#b0aa9e' },
+    { name: 'Festungsmauer', preis: 160, hp: 40, ws: 5, auf: 12000, farbe: '#7d8590' },
+    { name: 'Bollwerk', preis: 240, hp: 60, ws: 9, auf: 35000, farbe: '#5c636e' },
+    { name: 'Zitadellenmauer', preis: 330, hp: 85, ws: 11, auf: 90000, farbe: '#d6cdb6' }
   ],
   // seit 16.58 drei Kacheln breit; weit: so weit neben der Mitte ist der Durchgang frei (Bildpunkte, zwischen den Pfeilern)
   tor: { preis: 400, hp: 2.5, weit: 28 },
@@ -48,18 +48,18 @@ const ZU = {
   turm: {
     stufen: [
       { name: 'Holzturm', preis: 1500, hp: 30, ws: 1, dmg: 0.1, reich: 6, cd: 1.2 },
-      { name: 'Steinturm', preis: 4000, hp: 50, ws: 2, dmg: 0.14, reich: 6.5, cd: 1.1 },
-      { name: 'Wehrturm', preis: 10000, hp: 75, ws: 4, dmg: 0.19, reich: 7, cd: 1.0 },
-      { name: 'Bollwerkturm', preis: 24000, hp: 105, ws: 6, dmg: 0.25, reich: 7.5, cd: 0.9 },
-      { name: 'Zitadellenturm', preis: 50000, hp: 140, ws: 8, dmg: 0.32, reich: 8, cd: 0.8 }
+      { name: 'Steinturm', preis: 4000, hp: 50, ws: 3, dmg: 0.14, reich: 6.5, cd: 1.1 },
+      { name: 'Wehrturm', preis: 10000, hp: 75, ws: 7, dmg: 0.19, reich: 7, cd: 1.0 },
+      { name: 'Bollwerkturm', preis: 24000, hp: 105, ws: 11, dmg: 0.25, reich: 7.5, cd: 0.9 },
+      { name: 'Zitadellenturm', preis: 50000, hp: 140, ws: 15, dmg: 0.32, reich: 8, cd: 0.8 }
     ],
     max: [2]
   },
   // seit 16.52: das Haus hält hp + proWs × Stufe der Mainbase Treffer aus
-  haus: { hp: 130, proWs: 30 },
+  haus: { hp: 145, proWs: 15 },
   // Reparatur: Mauerstück und Tor ein Teil ihres Preises, Turm je Stufe, Haus je fehlendem Prozent
-  // (höher von [0] und Stufe × [1], dazu [2] je Stufe der Mainbase: Stufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
-  rep: { mauer: 0.3, tor: 0.25, turm: 350, haus: [2, 0.2, 2] },
+  // (höher von [0] und Stufe × [1], dazu [2] je Stufe der Mainbase: auf Charakterstufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
+  rep: { mauer: 0.3, tor: 0.25, turm: 350, haus: [2, 0.2, 1] },
   max: 320, maxTore: 10, rueck: 0.5,
   leiste: [30, 60, 120],    // Minuten, bis die Leiste voll ist: vor Welle 1, vor Welle 2, danach
   warn: 12,                 // Sekunden Vorwarnung, wenn die Leiste voll ist und man daheim ist
@@ -72,37 +72,37 @@ const ZU = {
   warte: 10,                // so lange (s) wartet man als Mitspieler auf die Antwort des Hosts
   lebend: 22                // höchstens so viele Plünderer zugleich (seit 16.52, vorher 14)
 };
-// seit 16.53: drei Mauerstufen mehr, mehr Türme und Wasserspender (seit 16.59 je Stufe der Mainbase 1–10) und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
+// seit 16.53: drei Mauerstufen mehr, mehr Türme und Wasserspender (seit 16.59 je Stufe der Mainbase, seit 16.64 sind es zwanzig) und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
 // bisher, Frost 11–15, Feuer 21–25, Wasser 31–33) – so bleiben alte Spielstände und Meldungen gültig.
 ZU.stufen.push(
-  { name: 'Eisenmauer', preis: 420, hp: 115, ws: 7, auf: 180000, farbe: '#4a4f57' },
-  { name: 'Stahlmauer', preis: 520, hp: 150, ws: 8, auf: 320000, farbe: '#9aa6b6' },
-  { name: 'Seelensteinmauer', preis: 650, hp: 200, ws: 10, auf: 500000, farbe: '#4a3a62' }
+  { name: 'Eisenmauer', preis: 420, hp: 115, ws: 13, auf: 180000, farbe: '#4a4f57' },
+  { name: 'Stahlmauer', preis: 520, hp: 150, ws: 15, auf: 320000, farbe: '#9aa6b6' },
+  { name: 'Seelensteinmauer', preis: 650, hp: 200, ws: 19, auf: 500000, farbe: '#4a3a62' }
 );
-ZU.turm.max = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10];
-ZU.wasserMax = [1, 1, 2, 2, 3, 3, 3, 4, 4, 4];
+ZU.turm.max = [2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12];
+ZU.wasserMax = [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5];
 // slow: so viel langsamer (Anteil), slowDur: so lange (s); flaeche: Radius der Feuerkugel (Kacheln); giess: Reichweite des
 // Wasserspenders (Kacheln)
 ZU.arten = [
   { id: 'pfeil', name: 'Pfeilturm', kurz: 'Pfeil', text: 'schießt Pfeile über die Mauern', stufen: ZU.turm.stufen },
   { id: 'frost', name: 'Frostturm', kurz: 'Frost', text: 'Eis bremst die Plünderer', stufen: [
-    { name: 'Reifturm', preis: 3000, hp: 28, ws: 2, dmg: 0.04, reich: 5, cd: 1.6, slow: 0.35, slowDur: 2 },
-    { name: 'Frostturm', preis: 7000, hp: 45, ws: 3, dmg: 0.05, reich: 5.5, cd: 1.45, slow: 0.42, slowDur: 2.2 },
-    { name: 'Eisturm', preis: 16000, hp: 68, ws: 5, dmg: 0.07, reich: 6, cd: 1.3, slow: 0.5, slowDur: 2.5 },
-    { name: 'Gletscherturm', preis: 34000, hp: 95, ws: 7, dmg: 0.09, reich: 6.5, cd: 1.15, slow: 0.56, slowDur: 2.8 },
-    { name: 'Frostzitadelle', preis: 70000, hp: 125, ws: 9, dmg: 0.12, reich: 7, cd: 1.0, slow: 0.62, slowDur: 3 }
+    { name: 'Reifturm', preis: 3000, hp: 28, ws: 3, dmg: 0.04, reich: 5, cd: 1.6, slow: 0.35, slowDur: 2 },
+    { name: 'Frostturm', preis: 7000, hp: 45, ws: 5, dmg: 0.05, reich: 5.5, cd: 1.45, slow: 0.42, slowDur: 2.2 },
+    { name: 'Eisturm', preis: 16000, hp: 68, ws: 9, dmg: 0.07, reich: 6, cd: 1.3, slow: 0.5, slowDur: 2.5 },
+    { name: 'Gletscherturm', preis: 34000, hp: 95, ws: 13, dmg: 0.09, reich: 6.5, cd: 1.15, slow: 0.56, slowDur: 2.8 },
+    { name: 'Frostzitadelle', preis: 70000, hp: 125, ws: 17, dmg: 0.12, reich: 7, cd: 1.0, slow: 0.62, slowDur: 3 }
   ] },
   { id: 'feuer', name: 'Feuerturm', kurz: 'Feuer', text: 'Feuerkugeln treffen alle um das Ziel', stufen: [
-    { name: 'Glutturm', preis: 4000, hp: 32, ws: 3, dmg: 0.08, reich: 5.5, cd: 2.2, flaeche: 1.2 },
-    { name: 'Feuerturm', preis: 9000, hp: 50, ws: 4, dmg: 0.11, reich: 6, cd: 2.0, flaeche: 1.35 },
-    { name: 'Flammenturm', preis: 20000, hp: 75, ws: 6, dmg: 0.14, reich: 6.5, cd: 1.85, flaeche: 1.5 },
-    { name: 'Glutbastion', preis: 42000, hp: 105, ws: 8, dmg: 0.18, reich: 7, cd: 1.7, flaeche: 1.65 },
-    { name: 'Feuerzitadelle', preis: 85000, hp: 140, ws: 10, dmg: 0.22, reich: 7.5, cd: 1.55, flaeche: 1.8 }
+    { name: 'Glutturm', preis: 4000, hp: 32, ws: 5, dmg: 0.08, reich: 5.5, cd: 2.2, flaeche: 1.2 },
+    { name: 'Feuerturm', preis: 9000, hp: 50, ws: 7, dmg: 0.11, reich: 6, cd: 2.0, flaeche: 1.35 },
+    { name: 'Flammenturm', preis: 20000, hp: 75, ws: 11, dmg: 0.14, reich: 6.5, cd: 1.85, flaeche: 1.5 },
+    { name: 'Glutbastion', preis: 42000, hp: 105, ws: 15, dmg: 0.18, reich: 7, cd: 1.7, flaeche: 1.65 },
+    { name: 'Feuerzitadelle', preis: 85000, hp: 140, ws: 19, dmg: 0.22, reich: 7.5, cd: 1.55, flaeche: 1.8 }
   ] },
   { id: 'wasser', name: 'Wasserspender', kurz: 'Wasser', text: 'gießt die Beete in seiner Nähe', stufen: [
     { name: 'Regentonne', preis: 2000, hp: 20, ws: 1, giess: 3.5 },
-    { name: 'Wasserspender', preis: 8000, hp: 35, ws: 3, giess: 5 },
-    { name: 'Sprühbrunnen', preis: 25000, hp: 55, ws: 5, giess: 7 }
+    { name: 'Wasserspender', preis: 8000, hp: 35, ws: 5, giess: 5 },
+    { name: 'Sprühbrunnen', preis: 25000, hp: 55, ws: 9, giess: 7 }
   ] }
 ];
 // seit 16.54 stehen über den letzten zwei Ziffern die Fähigkeiten des Turms (zuhause-turmkraft.js)
@@ -634,7 +634,8 @@ function zuDachSchaden3(S, h, hs) {
   // die Löcher sind für ein Haus mit 8 × 6 Kacheln gesetzt; auf kleineren Dächern rücken sie zusammen (seit 16.59)
   const fu = Math.min(1, (W - 0.7) / 7.3);
   const fx = Math.min(1, (D - 0.5) / 5.5);
-  const gross = Lk.stufe >= 7 ? ZU_DACHLOCH_GROSS : Lk.stufe >= 5 ? ZU_DACHLOCH_5 : Lk.stufe === 4 ? ZU_DACHLOCH_4 : null;
+  const grad = zwGrad(Lk.stufe);
+  const gross = grad >= 7 ? ZU_DACHLOCH_GROSS : grad >= 5 ? ZU_DACHLOCH_5 : grad === 4 ? ZU_DACHLOCH_4 : null;
   // Löcher nur im Giebeldach (First längs z); vernagelte Fenster und Ruß bekommt jedes Haus
   if (Lk.roof === 'giebel') (gross || ZU_DACHLOCH).slice(0, n).forEach(([x0, u0, sz, g0], k) => {
     const [x, u, g] = gross ? [x0 * D, u0 * W, g0] : [x0 * fx, u0 * fu, g0 * Math.max(0.55, Math.min(fu, fx))];
@@ -1039,7 +1040,7 @@ const zuRichtungName = { S: 'Süden', W: 'Westen', E: 'Osten', N: 'Norden' };
 function zuStarten(p, Z, s) {
   // seit 16.52 mit Türmen (tu), dem Leben des Hauses (hh) und seiner Stufe (ws, seit 16.59 die der Mainbase: Treffer des Hauses)
   const d = { s, n: Z.welle || 1, l: p.level, m: Z.mauer || [], ms: Z.ms || 1, b: zuBeeteListe(s, Z), g: zh.gaeste ? [...zh.gaeste.keys()].slice(0, 8) : [],
-    tu: Z.turm || [], hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100, ws: zuWsVon(p) };
+    tu: Z.turm || [], hh: Number.isInteger(Z.hausHp) ? Z.hausHp : 100, ws: Math.ceil(zuWsVon(p) / 2), ws20: zuWsVon(p) };
   if (net.mode === 'client') {
     // seit 16.57 mit Land und Bauten: beim Host steht dort sonst Wald (zuHostLand)
     Object.assign(d, zgPaket(Z));
@@ -1526,7 +1527,8 @@ function zuHostStart(d, pid, o) {
   // Kachel → Stück (große Tore stehen auf dreien)
   const feld = new Map();
   for (const W of walls.values()) for (const [x, y] of W.feld) feld.set(x + ',' + y, W);
-  const ws = Number.isInteger(d.ws) ? Math.max(1, Math.min(ZA.base.length, d.ws)) : 1;
+  // ws20: Stufe der Mainbase; ältere Versionen schicken nur ws, gezählt bis zehn
+  const ws = zaKlemm(Number.isInteger(d.ws20) ? d.ws20 : Number.isInteger(d.ws) ? 2 * d.ws - 1 : 1, 1, ZA.base.length);
   const hh = typeof d.hh === 'number' && Number.isFinite(d.hh) ? Math.max(0, Math.min(100, d.hh)) : 100;
   const hmax = ZU.haus.hp + ZU.haus.proWs * ws;
   const L = Math.max(1, Math.min(lvl + 3, lvl - 2 + Math.floor(n / 3)));
@@ -1944,6 +1946,7 @@ if (typeof raidWatch === 'function') {
 
 // --- Überfall: Leiste und Ablauf beim Besitzer (viermal je Sekunde) --------------------------------------------------------
 function zuTick() {
+  if (typeof game === 'undefined') return;
   const p = game.player;
   if (!p || !game.running || (typeof WAECHTER !== 'undefined' && WAECHTER) || p.level < ZH.minLevel) return;
   const Z = zhState(p);

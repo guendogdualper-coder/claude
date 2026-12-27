@@ -9,7 +9,7 @@
 //   Dachfarbe, Tür, Wandfarbe] oder null (Baustoff und Farben: zuhause-baustoff.js); bau = [[Stück, ox, oy, Drehung] …] (linke obere Kachel ab der Mitte, im Haus auf halbe Kacheln genau);
 //   lage = { b0: [ox, oy] … } und plus (Bitmaske) für die gesetzten Beete; Mauern und Türme wie bisher (zuhause-ueberfall.js).
 // - Kosten: Von vielem ist eine Grundmenge umsonst (frei), alles Weitere kostet Gold. Abreißen gibt die Hälfte zurück.
-// - Seit 16.59 (Teil 13, zuhause-ausbau.js): Das Haus ist die Mainbase mit zehn Stufen (mb), Größe je Stufe; dazu Goldmine
+// - Seit 16.59 (Teil 13, zuhause-ausbau.js): Das Haus ist die Mainbase mit Stufen (mb, seit 16.64 zwanzig), Größe je Stufe; dazu Goldmine
 //   (gm), Wasserblöcke und Bauzeiten (jobs). Aussehen: zuhause-werk.js.
 // - Umzug (zgUmzug): Zuhause bis 16.56 fangen auf dem leeren Land neu an. Bezahltes kommt voll als Gold zurück, Trophäen,
 //   Samen, Garten- und Wohnstufe und die Wellen bleiben; der alte Stand liegt in Z.alt.
@@ -310,6 +310,7 @@ function zhLagePruefen(L) {
 }
 // Aus dem Spielstand (Z) oder einer Nachricht (d): Land, Boden, Haus, Stücke, Beete
 function zgPaketPruefen(d) {
+  d = zaUmrechnen(d);
   const land = zgLandPruefen(d && d.land);
   const bd = d && typeof d.bd === 'string' && d.bd.length <= 40000 ? zgBdSchreiben(new Map([...zgBdLesen(d.bd)].filter(([k]) => {
     const [x, y] = k.split(',').map(Number);
@@ -338,6 +339,8 @@ function zhDekoPruefen(Z) {
     Object.assign(Z, zgPaketPruefen(Z));
     if (Array.isArray(Z.beet)) for (let i = 0; i < Z.beet.length; i++) if (!zhBeetDa(i, Z.plus)) Z.beet[i] = null;
   }
+  // Stufe der Mainbase doppelt, als Kennzeichen der neuen Zählung (zaUmrechnen)
+  Z.mb20 = zaMb(Z);
   Z.wsMax = Number.isInteger(Z.wsMax) && Z.wsMax >= 1 ? Math.min(Z.wsMax, ZH.wohn.length) : 1;
   // Garten-Erfahrung: bestehende Spielstände beginnen mit dem, was sie schon geerntet haben
   if (!Number.isFinite(Z.gxp) || Z.gxp < 0) Z.gxp = (Number.isInteger(Z.ernten) ? Z.ernten : 0) * 6;
@@ -548,7 +551,7 @@ function zgHausBau(s, hs, stufe) {
   const st = stufe || 1;
   return {
     x: R.cx + hs[0], y: R.cy + hs[1], w: hs[2], h: hs[3], roof: zfDachF(hs, st),
-    look: Object.assign({ roof: ZG.haus.dach[hs[5]][0], chimney: st > 6 ? 0.42 : st > 1 ? 0.3 : null, stufe: st, tall: zaBase(st).hoch || 1 }, zfLook(hs, st)), enter: { door: zgHausTuer(hs), room: 'heim' }, zuhause: s
+    look: Object.assign({ roof: ZG.haus.dach[hs[5]][0], chimney: st > 11 ? 0.42 : st > 1 ? 0.3 : null, stufe: st, tall: zaBase(st).hoch || 1 }, zfLook(hs, st)), enter: { door: zgHausTuer(hs), room: 'heim' }, zuhause: s
   };
 }
 // Mitte eines Stücks in Kacheln ab der Mitte des Grundstücks

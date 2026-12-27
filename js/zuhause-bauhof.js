@@ -19,7 +19,7 @@ const BH_STOFF = [
   { f: ['#8a70c8', '#7258b0', '#a48ae0'], fuge: '#d8c4ff' }
 ];
 const BHF = {
-  mb: [0, 0, 0, 0, 1, 2, 3, 3, 4, 4, 5], t: [0, 0, 1, 1, 3, 4], gm: [0, 0, 1, 1, 3, 4], ms: [0, 0, 1, 1, 1, 4, 3, 3, 5],
+  mb: [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5], t: [0, 0, 1, 1, 3, 4], gm: [0, 0, 1, 1, 3, 4], ms: [0, 0, 1, 1, 1, 4, 3, 3, 5],
   // Platzbedarf der Arbeitsplätze in Kacheln
   mass: { saege: [2, 1], mauer: [2, 1], rahmen: [2, 1], amboss: [2, 1], holz: [2, 1], moertel: [1, 1], tisch: [1, 1], stein: [1, 1] }
 };
