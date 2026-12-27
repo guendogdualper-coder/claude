@@ -4,7 +4,7 @@
 //              Säulen, 6 zwei Ecktürme, 7 Obergeschoss und Banner, 8 vier Ecktürme, 9 Dachreiter mit Fahne, 10 goldene Firste, Wappen
 //   zhmine     Goldmine: seit 16.61 in zuhause-goldmine.js (hier nur zwForm und zwMineRoof)
 //   zhwasserblock  gefasster Wasserblock mit Rinnen nach allen Seiten
-//   zhgeruest  Holzgerüst an einer Baustelle, roof 'Breite,Tiefe,Höhe,Tür' (Tür: Lücke für die Haustür, −1 keine)
+//   (das Gerüst an Baustellen steht seit 16.63 in zuhause-bauhof.js)
 //   zhbeet     Beete in drei Bauweisen (Holz, Stein, Marmor mit Gold – je nach Gartenstufe, zhRahmen)
 // Regeln, Karte beim Antippen und Bauzeiten: zuhause-ausbau.js.
 const ZW = {
@@ -14,7 +14,8 @@ const ZW = {
 const zwStufe = (h) => (h && h.look && h.look.stufe) | 0;
 const zwForm = (st) => Math.max(1, Math.min(5, 1 + Math.floor((st - 1) / 4)));
 const zwMineRoof = (roof) => { const m = /^L(\d+)F(\d)$/.exec(roof || ''); return m ? [+m[1], +m[2]] : [1, 2]; };
-const zwGeruestRoof = (roof) => { const a = String(roof || '1,1,2.6,-1').split(',').map(Number); return a.length === 4 && a.every(Number.isFinite) ? a : [1, 1, 2.6, -1]; };
+// Breite, Tiefe, Höhe, Tür, Baustoff, Seite (die letzten beiden seit 16.63, zuhause-bauhof.js)
+const zwGeruestRoof = (roof) => { const a = String(roof || '').split(',').map(Number); return a.length >= 4 && a.every(Number.isFinite) ? a : [1, 1, 2.6, -1]; };
 
 // === 3D ====================================================================================================================
 let ZW_ID = null;
@@ -272,65 +273,6 @@ if (typeof house3Open === 'function') {
   };
 }
 
-// --- Gerüst: Ursprung Mitte der Vorderkante, nach hinten −z ----------------------------------------------------------------
-function zwGeruest3(b, M, w, h, hoch, d) {
-  const holz = '#b48c58';
-  const brett = '#d0aa74';
-  const x0 = -w / 2 + 0.05;
-  const x1 = w / 2 - 0.05;
-  const z0 = -h + 0.05;
-  const z1 = -0.05;
-  const y1 = hoch * 0.47;
-  const y2 = hoch * 0.92;
-  const da = d >= 0 ? -w / 2 + d : null;
-  const st = (a, c, r = 0.034, f = holz) => zwStab(b, M, a, c, r, f);
-  // Pfosten vorn (die Haustür bleibt frei), an den Seiten und hinten
-  const F = da == null ? [x0, x1] : [x0, x1, da - 0.04, da + 2.04].filter((x, i) => i < 2 || (x > x0 + 0.4 && x < x1 - 0.4));
-  const n = Math.max(1, Math.round(w / 2.3));
-  for (let k = 1; k < n; k++) {
-    const x = -w / 2 + (w * k) / n;
-    if ((da == null || x < da - 0.4 || x > da + 2.4) && F.every((q) => Math.abs(q - x) > 0.6)) F.push(x);
-  }
-  F.forEach((x, k) => st([x, 0, z1], [x, hoch + 0.16 + (k % 2) * 0.16, z1], 0.042));
-  const m = Math.max(1, Math.round(h / 2.3));
-  for (const x of [x0, x1]) for (let k = 0; k < m; k++) {
-    const z = z0 + ((z1 - z0) * k) / m;
-    st([x, 0, z], [x, hoch + 0.14 + (k % 2) * 0.14, z], 0.042);
-  }
-  // Querstangen und Bretter
-  const V = da == null ? [[x0, x1]] : [[x0, da - 0.04], [da + 2.04, x1]].filter(([a, c]) => c - a > 0.45);
-  for (const [a, c] of V) {
-    st([a - 0.1, y1, z1], [c + 0.1, y1, z1]);
-    b.add(tinyBox(+(c - a + 0.12).toFixed(2), 0.035, 0.17), brett, { parent: M, p: [(a + c) / 2, y1 + 0.05, z1 - 0.05] });
-    if (c - a > 1.1) st([a, 0.12, z1 + 0.03], [Math.min(c, a + y1 * 1.2), y1 - 0.02, z1 + 0.03], 0.026);
-  }
-  st([x0 - 0.12, y2, z1], [x1 + 0.12, y2, z1]);
-  st([x0 - 0.1, y2, z0], [x1 + 0.1, y2, z0]);
-  if (w > 1.5) b.add(tinyBox(+(w * 0.55).toFixed(2), 0.035, 0.17), brett, { parent: M, p: [x0 + w * 0.28, y2 + 0.05, z1 - 0.05] });
-  for (const x of [x0, x1]) {
-    for (const y of [y1, y2]) st([x, y, z0 - 0.1], [x, y, z1 + 0.1]);
-    b.add(tinyBox(0.17, 0.035, +(h - 0.1).toFixed(2)), brett, { parent: M, p: [x - Math.sign(x) * 0.05, y1 + 0.05, (z0 + z1) / 2] });
-    if (h > 1.5) st([x, 0.12, z1], [x, y1, z1 - Math.min(h - 0.2, 1.5)], 0.026);
-  }
-  // Seile an den Knoten
-  for (const x of F) for (const y of [y1, y2]) if (y === y2 || da == null || V.some(([a, c]) => x >= a - 0.1 && x <= c + 0.1)) b.add(cyl3(0.056, 0.056, 0.07, 7), '#e8dab0', { parent: M, p: [x, y, z1], mat: 'detail' });
-  // Leiter
-  const lx = w > 1.5 ? x1 - 0.42 : 0;
-  const lh = y1 + 0.42;
-  for (const s of [-1, 1]) st([lx + s * 0.13, 0, z1 + 0.3], [lx + s * 0.13, lh, z1 + 0.04], 0.022, '#8a6440');
-  for (let k = 1; k < 6; k++) b.add(tinyBox(0.27, 0.028, 0.03), '#a87c4c', { parent: M, p: [lx, (lh * k) / 6, z1 + 0.3 - 0.26 * (k / 6)], mat: 'detail' });
-  // Seilzug mit Eimer, Ziegel und Mörtel auf dem Brett
-  const kx = x0 + (w > 1.5 ? 0.02 : 0);
-  st([kx, hoch + 0.1, z1 - 0.1], [kx + 0.1, hoch + 0.34, z1 + 0.42], 0.032);
-  b.add(cyl3(0.05, 0.05, 0.05, 9), '#5a5e68', { parent: M, p: [kx + 0.1, hoch + 0.3, z1 + 0.42], r: [0, 0, Math.PI / 2] });
-  st([kx + 0.1, hoch + 0.28, z1 + 0.42], [kx + 0.1, hoch * 0.36, z1 + 0.42], 0.011, '#e8dab0');
-  b.add(cyl3(0.1, 0.075, 0.15, 9), '#8a929e', { parent: M, p: [kx + 0.1, hoch * 0.36 - 0.06, z1 + 0.42], shine: 0.5 });
-  if (w > 1.5 && V.length) {
-    const [a] = V[0];
-    for (const [k, x, y] of [[0, 0.32, 0], [1, 0.52, 0], [2, 0.42, 0.085]]) b.add(tinyBox(0.18, 0.08, 0.13), k === 1 ? '#a8a296' : '#b8b0a2', { parent: M, p: [a + x, y1 + 0.11 + y, z1 - 0.05] });
-  }
-}
-
 // --- Wasserblock: gefasstes Becken mit Quelle, Rinnen nach allen vier Seiten -----------------------------------------------
 function zwWasser3(b, M) {
   const stein = ['#857e71', '#767064', '#918a7c'];
@@ -462,7 +404,6 @@ function zwBeet3(b, M, art) {
 }
 
 if (typeof PROP3 !== 'undefined') {
-  PROP3.zhgeruest = (b, M, pr) => zwGeruest3(b, zwM(M), ...zwGeruestRoof(pr && pr.roof));
   PROP3.zhwasserblock = (b, M) => zwWasser3(b, zwM(M));
   PROP3.zhbeet = (b, M, pr) => {
     zwBeet3(b, zwM(M), (pr && pr.roof) || '');
@@ -716,47 +657,6 @@ function zwWasser2(ctx) {
     stroke(ctx, '#e6f9ff', 1.2, [[0, -36.6], [s * 2.4, -36], [s * 4.4, -28], [s * 4.8, -13]]);
   }
 }
-// Gerüst: Ursprung 8 Pixel vor der Vorderkante; gezeichnet wird die vordere Reihe
-function zwGeruest2(ctx, w, h, hoch, d) {
-  const k = 30;
-  const x0 = -w * 16 + 2;
-  const x1 = w * 16 - 2;
-  const Y = -8;
-  const y1 = Y - hoch * 0.47 * k;
-  const y2 = Y - hoch * 0.92 * k;
-  const y3 = Y - hoch * k - 6;
-  const holz = '#b48c58';
-  const dunkel = '#8a6640';
-  const brett = '#d0aa74';
-  // die Seiten nach hinten lägen in dieser Ansicht genau übereinander (eine einzige lange Stange): nur kurze Riegel nach hinten
-  if (h > 1.5) for (const y of [y1, y2]) for (const [x, s] of [[x0, -1], [x1, 1]]) stroke(ctx, dunkel, 2, [[x, y], [x + s * 5, y - 7]]);
-  const da = d >= 0 ? -w * 16 + d * 32 : null;
-  const F = da == null ? [x0, x1] : [x0, x1, da - 1, da + 65].filter((x, i) => i < 2 || (x > x0 + 12 && x < x1 - 12));
-  const n = Math.max(1, Math.round(w / 2.3));
-  for (let q = 1; q < n; q++) {
-    const x = -w * 16 + (w * 32 * q) / n;
-    if ((da == null || x < da - 12 || x > da + 76) && F.every((z) => Math.abs(z - x) > 20)) F.push(x);
-  }
-  const V = da == null ? [[x0, x1]] : [[x0, da - 1], [da + 65, x1]].filter(([a, c]) => c - a > 14);
-  for (const [a, c] of V) if (c - a > 36) stroke(ctx, dunkel, 1.8, [[a, Y - 3], [Math.min(c, a + 44), y1]]);
-  for (const x of F) stroke(ctx, holz, 3, [[x, Y], [x, y3 - ((x | 0) % 3) * 2]]);
-  for (const [a, c] of V) {
-    box(ctx, a - 4, y1 - 3, c - a + 8, 4, 1, brett);
-    stroke(ctx, dunkel, 1, [[a - 4, y1 + 1], [c + 4, y1 + 1]]);
-  }
-  stroke(ctx, holz, 2.6, [[x0 - 4, y2], [x1 + 4, y2]]);
-  if (w > 1.5) box(ctx, x0 - 2, y2 - 4, (x1 - x0) * 0.55, 4, 1, brett);
-  for (const x of F) for (const y of [y1, y2]) if (y === y2 || V.some(([a, c]) => x >= a - 2 && x <= c + 2)) box(ctx, x - 2.4, y - 1.8, 4.8, 3.6, 1, '#e8dab0');
-  // Leiter
-  const lx = w > 1.5 ? x1 - 14 : 0;
-  for (const s of [-1, 1]) stroke(ctx, dunkel, 1.6, [[lx + s * 4, Y + 7], [lx + s * 4, y1 - 11]]);
-  for (let q = 1; q < 6; q++) stroke(ctx, '#c89a60', 1.4, [[lx - 4, Y + 7 + ((y1 - 18 - Y) * q) / 6], [lx + 4, Y + 7 + ((y1 - 18 - Y) * q) / 6]]);
-  // Seilzug mit Eimer, Ziegel
-  stroke(ctx, holz, 2.4, [[x0, y3 + 4], [x0 + 4, y3 - 5]]);
-  stroke(ctx, '#e8dab0', 1, [[x0 + 5, y3 - 4], [x0 + 5, y1 + 10]]);
-  poly(ctx, [[x0 + 1.4, y1 + 9], [x0 + 8.6, y1 + 9], [x0 + 7.6, y1 + 15], [x0 + 2.4, y1 + 15]], '#8a929e');
-  if (w > 1.5 && V.length) for (const [x, y] of [[11, 0], [17, 0], [14, -3]]) box(ctx, V[0][0] + x, y1 - 6 + y, 5.4, 3, 0.5, y ? '#c0b8aa' : '#a8a296');
-}
 // Beete (Ursprung Mitte, 96 × 32), Erde von −42 bis 42; Pflanzen und Furchen kommen darüber
 function zwBeet2(ctx, art) {
   const erde = () => {
@@ -840,21 +740,9 @@ function zwBeet2(ctx, art) {
   gras(-12, 18);
 }
 if (typeof PROP_ART !== 'undefined') {
-  PROP_ART.zhgeruest = (ctx, pr) => zwGeruest2(ctx, ...zwGeruestRoof(pr && pr.roof));
   PROP_ART.zhwasserblock = (ctx) => zwWasser2(ctx);
   PROP_ART.zhbeet = (ctx, pr) => zwBeet2(ctx, (pr && pr.roof) || '');
   Object.assign(PROP_BOUNDS, {
-    zhwasserblock: { x: -24, y: -44, w: 48, h: 56 }, zhbeet: { x: -56, y: -27, w: 112, h: 48 }, zhgeruest: { x: -26, y: -130, w: 52, h: 142 }
+    zhwasserblock: { x: -24, y: -44, w: 48, h: 56 }, zhbeet: { x: -56, y: -27, w: 112, h: 48 }
   });
-}
-// Das Gerüst ist so groß wie seine Baustelle: Bild und Rand richten sich danach
-if (typeof propSprite === 'function') {
-  const _zwPropSprite = propSprite;
-  // eslint-disable-next-line no-global-assign
-  propSprite = function (pr) {
-    if (!pr || pr.type !== 'zhgeruest') return _zwPropSprite.apply(this, arguments);
-    const [w, , hoch] = zwGeruestRoof(pr.roof);
-    const oben = hoch * 30 + 34;
-    return getSprite('p:zhgeruest:' + pr.roof, { x: -w * 16 - 14, y: -oben, w: w * 32 + 28, h: oben + 6 }, (ctx) => PROP_ART.zhgeruest(ctx, pr));
-  };
 }

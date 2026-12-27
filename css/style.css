@@ -2727,7 +2727,11 @@ html[data-notch="r"] #hud.touch { --safe-l: 0px; }
 #hud:not(.touch) .zone-levels { font-size: 12.5px; }
 #hud:not(.touch) .purse { font-size: 13px; }
 #hud:not(.touch) .status-line { font-size: 12px; }
-#hud:not(.touch) .quest-log { top: calc(var(--edge-t) + 336px); max-height: max(132px, calc(100vh - 620px)); }
+#hud:not(.touch) .quest-log { top: calc(var(--edge-t) + 336px); max-height: max(132px, calc(100vh - 684px)); }
+/* seit 16.63: auf kleinen Laptops ist zwischen Karte und Menüknöpfen kein Platz – die Liste steht dann links neben den Knöpfen */
+@media (max-height: 840px) {
+  #hud:not(.touch) .quest-log { right: calc(var(--edge-r) + 174px); width: 280px; max-height: max(132px, calc(100vh - 560px)); }
+}
 
 /* --- Version 6.1: Hinweis auf eine neue Version ----------------------------------------- */
 .update-bar { position: fixed; z-index: 2000; top: max(8px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 10px 8px 14px; border-radius: 12px; background: rgba(20, 14, 9, 0.96); color: #fff3d8; font-size: 14px; box-shadow: 0 0 0 1px #120c08, 0 0 0 2.5px #ffd34d, 0 8px 18px rgba(0, 0, 0, 0.6); }

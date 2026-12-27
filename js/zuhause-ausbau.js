@@ -119,7 +119,8 @@ function zaPruefen(d, land, hs, bau) {
 }
 // Was gehört zum Aussehen? (Kennung in zhDekoAnwenden; ohne die laufenden Zeiten)
 function zaSig(Q) {
-  return [Q.mb || 1, Q.gm ? zaMineBild(Q) : '', (Q.jobs || []).map((J) => [J.a, J.z === 1 ? 1 : 2, J.x, J.y, J.hs].join(',')).join(';')].join('/');
+  // seit 16.63 mit dem Baustoff des Ziels (Gerüst und Bauhof, zuhause-bauhof.js)
+  return [Q.mb || 1, Q.gm ? zaMineBild(Q) : '', (Q.jobs || []).map((J) => [J.a, J.z === 1 ? 1 : 2, J.x, J.y, J.hs, bhStoff(J)].join(',')).join(';')].join('/');
 }
 
 // was ein Gast davon wissen muss (zgPaket): Stufe, Füllung der Mine, Baustellen – Zeiten als Abstand zu jetzt
@@ -130,20 +131,20 @@ function zaPaket(Z) {
     jobs: zaJobs(Z).map((J) => Object.assign({}, J, { s: Math.round(J.s - now), e: Math.round(J.e - now), g: 0 }))
   };
 }
-// Gerüst einer Baustelle (zgZiel): { x, y, w, h, bild } in Kacheln ab der Mitte, bild 'Breite,Tiefe,Höhe,Tür' (zuhause-werk.js);
+// Gerüst einer Baustelle (zgZiel): { x, y, w, h, bild } in Kacheln ab der Mitte, bild 'Breite,Tiefe,Höhe,Tür,Baustoff' (zuhause-bauhof.js);
 // null: keins (Mauern) oder das Stück hängt gerade am Finger (weg)
 function zaGeruest(Q, J, weg) {
   const fort = (k) => !!(weg && weg.has(k));
   if (J.a === 'mb') {
     if (!Q.hs || fort('haus')) return null;
     const hs = (J.hs || Q.hs.slice(0, 4)).concat(Q.hs.slice(4));
-    return { x: hs[0], y: hs[1], w: hs[2], h: hs[3], bild: [hs[2], hs[3], +(0.55 + 1.75 * (zaBase(J.z).hoch || 1)).toFixed(2), zgHausTuer(hs)].join() };
+    return { x: hs[0], y: hs[1], w: hs[2], h: hs[3], bild: [hs[2], hs[3], +(0.55 + 1.75 * (zaBase(J.z).hoch || 1)).toFixed(2), zgHausTuer(hs), bhStoff(J)].join() };
   }
   if (J.a === 'gm') {
     const e = zaMineTeil(Q);
-    return e && !fort(zgKey(e)) ? { x: e[1], y: e[2], w: 3, h: 3, bild: '3,3,1.9,-1' } : null;
+    return e && !fort(zgKey(e)) ? { x: e[1], y: e[2], w: 3, h: 3, bild: '3,3,1.9,-1,' + bhStoff(J) } : null;
   }
-  return J.a !== 't' || fort('t|' + J.x + '|' + J.y) ? null : { x: J.x, y: J.y, w: 1, h: 1, bild: '1,1,2.6,-1' };
+  return J.a !== 't' || fort('t|' + J.x + '|' + J.y) ? null : { x: J.x, y: J.y, w: 1, h: 1, bild: '1,1,2.6,-1,' + bhStoff(J) };
 }
 
 // === Bauarbeiter und Bauzeiten =============================================================================================

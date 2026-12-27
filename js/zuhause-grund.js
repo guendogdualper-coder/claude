@@ -729,7 +729,9 @@ function zhDekoAnwenden(s, Q) {
   if (!w || !w.zg || !Q || !Q.land) return false;
   const weg = zgWegSet();
   const wer = Q.wer || '';
-  const sig = [wer, Q.land.join(','), Q.bd, JSON.stringify(Q.hs), JSON.stringify(Q.bau), JSON.stringify(Q.lage), Q.plus, zhRahmen(Q.gs || 1), zaSig(Q), w.zhVersteckt || ''].join('|');
+  // werden gerade die Mauern verbessert, steht ihr Bauhof an einem Mauerstück (bhMauerOrt)
+  const wand = (Q.jobs || []).some((J) => J.a === 'ms') && w.zuSetSig ? w.zuSetSig[s] : '';
+  const sig = [wer, Q.land.join(','), Q.bd, JSON.stringify(Q.hs), JSON.stringify(Q.bau), JSON.stringify(Q.lage), Q.plus, zhRahmen(Q.gs || 1), zaSig(Q), wand, w.zhVersteckt || ''].join('|');
   if (w.zhSig[s] === sig) return false;
   w.zhSig[s] = sig;
   const alt = w.zg[s];

@@ -578,6 +578,22 @@ angezogen. Alles daheim soll detailreicher wirken und so, als hätte es jemand S
 - **Umrisse:** Die Linie um Figuren und Bauten hat jetzt die dunkle Farbe der Fläche statt Schwarz. Das gilt im ganzen Spiel.
 - **2D-Ansicht:** Die Turmbesatzung ist passend zu 3D neu gezeichnet. Mauern, Türme, Haus und Beete bleiben dort, wie sie waren.
 
+## Teil 17 (16.63): Bauleute auf der Baustelle, neues Gerüst
+
+Wunsch: Man soll sehen, dass gebaut wird – kleine Männchen, die an der Baustelle arbeiten, und ein Gerüst mit mehr Einzelheiten.
+
+- **Wann:** solange ein Auftrag läuft (Mainbase, Turm, Goldmine, Mauern). Neue Leute kommen nacheinander in einer kleinen Staubwolke. Ist alles fertig, springen
+  alle herum und jubeln, dann gehen sie. Während eines Überfalls sind sie in Sicherheit.
+- **Wer:** Zimmermann mit Schlapphut (auf der Bühne), Säger mit Strohhut, Maurer mit Kopftuch, Träger mit Wollmütze, Seilzieher und Schmied mit Glatze, Polier mit
+  Plan, Lehrling mit Schiebermütze. Jede Baustelle hat eigene Farben für Kleidung, Haare und Mützen.
+- **Was:** Balken durchsägen, Rahmen nageln, Steine einzeln setzen und festklopfen, am Amboss schmieden (mit Funken), Mörtel rühren, Bretter vom Stapel holen und
+  ablegen, Eimer am Seil hochziehen, Wand verputzen, auf den Plan schauen und zeigen. Dazu leise Geräusche, wenn man nahe dran ist.
+- **Baustoff:** Der Arbeitsplatz passt zur nächsten Stufe – Holz: Rahmen, Stein, Ziegel, Marmor und Seelenstein: Mauerstück, Eisen und Stahl: Schmiede.
+- **Gerüst:** gebundene Stangen auf Steinplatten, Bühne aus einzelnen Brettern, Geländer, Kreuzstreben, Leiter, Kran mit Rolle, Plane, Wimpel, Laterne (leuchtet nachts) und bei
+  großen Baustellen ein Richtbäumchen. Die Haustür bleibt frei.
+- **2D-Ansicht:** dieselben Leute, dasselbe Gerüst, dieselben Bewegungen.
+- **Auftragsliste am Laptop:** Unter 840 Punkten Bildhöhe steht sie links neben den Menüknöpfen, vorher lag sie auf „Charakter“ und „Inventar“.
+
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
 - **Haus-Knopf:** Ab Stufe 10 sitzt unten rechts auf dem Rand der kleinen Karte ein runder Knopf mit einem Haus (am Handy
@@ -1026,7 +1042,17 @@ angezogen. Alles daheim soll detailreicher wirken und so, als hätte es jemand S
 - **Prüfung im Spiel:** alle 15 Figuren auf ihren Türmen, Mauern, Tore und Türme jeder Stufe, Mainbase 1 bis 10, Tag und Nacht, drei Stufen Schaden und zerstört, Mittel und Niedrig, Bilder im
   Bauladen, Überfall, 2D-Ansicht, Dorf und Wiesen.
 
-## Die sechzehn Teile
+### Technik Teil 17
+
+- **Baustelle:** `js/zuhause-bauhof.js` (Vorsilbe `bh`). `zaGeruest` hängt den Baustoff der Zielstufe an (`bhStoff`), `bhBauhof` (Hülle um `zgZiel`) sucht freie Plätze für die
+  Stücke `zhbau` (roof `'Art,Baustoff'`) und legt für den Träger einen Weg. Plätze direkt hinter Mauern meidet es. `bhMass` liefert alle Maße des Gerüsts.
+- **Leute:** `js/zuhause-bauleute.js` (Vorsilbe `bl`). `blOrte` leitet Plätze aus den Stücken ab, deshalb sehen Gäste dasselbe. `blWer` entscheidet, wer da ist (höchstens 14/9/5 bei
+  Hoch/Mittel/Niedrig, eine neue Figur alle 90 ms), `blHaltung` stellt die Haltung aus der Zeit ein (kein Zufall, also in Videos wiederholbar).
+- **2D:** `js/zuhause-bauleute2d.js` (Vorsilbe `b2`). `b2Raster` malt die Dreiecke der 3D-Modelle ohne Grafikkarte in ein Bild (Tiefenspeicher, drei Lichtstufen, dunkle Innenkanten).
+  Je Bewegung gibt es wenige feste Bilder (`b2Takt`), höchstens ein neues alle 50 ms. Das Werkstück wird beim Malen einer Figur mitgerechnet, aber nicht mitgezeichnet – so sitzt
+  das Werkzeug genau. Gemessen: 0,6 ms je Bild für 14 Leute, rund 250 Bilder brauchen im Pixel-Stil unter 1 MB.
+
+## Die siebzehn Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1046,3 +1072,4 @@ angezogen. Alles daheim soll detailreicher wirken und so, als hätte es jemand S
 | 14 | Baustoff je Stufe von Holz bis Seelenstein (Wände, Dach, Zimmer, Ecktürme), Wände und Dach in 15 Farben streichen, Schützen, Eismagierinnen und Feuerhüter auf den Türmen | 16.60 |
 | 15 | Bildschirm am Handy aufgeräumt, Bauladen mit neun Abteilungen (Ressourcen, Verteidigung …) und großen Karten, Goldmine neu gebaut mit Förderturm, Lore und Goldkiste | 16.61 |
 | 16 | Grafik daheim neu: von Hand gebaute Turmbesatzung, Mauern aus einzelnen Steinen, Dachziegel, Rauch, Wiese, Garten, Kochstelle, farbige Umrisse | 16.62 |
+| 17 | Kleine Bauleute an jeder Baustelle, neues Gerüst mit Kran und Leiter, Arbeitsplätze passend zum Baustoff (3D und 2D), Auftragsliste am Laptop | 16.63 |
