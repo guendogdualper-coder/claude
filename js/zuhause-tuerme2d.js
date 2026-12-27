@@ -1865,6 +1865,12 @@ if (typeof PROP_ART !== 'undefined') {
   PROP_ART.zhausgangb = (ctx) => { ctx.translate(0, 40); zt2AusgangBoden(ctx); };
   PROP_ART.zhturm = (ctx, pr, fr) => {
     const R = zt2Roof(pr && pr.roof);
+    if (R.ai > 3) {
+      const sp = zqPropBild(pr, pr.rot ? zqViertel(pr.rot) : 0);
+      const b = sp.bounds;
+      ctx.drawImage(sp.img, b.x, b.y, b.w, b.h);
+      return;
+    }
     ([zt2Pfeilturm, zt2Frostturm, zt2Feuerturm, zt2Wasser][R.ai] || zt2Pfeilturm)(ctx, R, fr | 0, pr && pr.rot ? zqViertel(pr.rot) : 0);
   };
   if (typeof PROP_BOUNDS !== 'undefined') {
@@ -1884,6 +1890,8 @@ if (typeof propSprite === 'function') {
       const R = zt2Roof(pr.roof);
       const fr = R.kap || (R.dmg && R.ai === 3) ? 0 : Math.floor(((game && game.time) || 0) * 6 + (pr.x || 0) * 0.13) & 3;
       const rq = pr.rot && !R.kap ? zqViertel(pr.rot) : 0;
+      // Gewitter-, Golem-, Drachen- und Seelenturm malt der Zeichner (zuhause-turmneu2d.js)
+      if (R.ai > 3) return zqPropBild({ type: typ, roof: pr.roof, x: 0 }, rq);
       // Tonne und Pumpe malt von den anderen Seiten der Zeichner, der Sprühbrunnen ist rundum gleich
       if (rq && R.ai === 3) return R.st < 3 ? zqPropBild({ type: typ, roof: pr.roof, zuCode: R.code }, rq) : propSprite({ type: typ, roof: pr.roof, x: pr.x });
       return getSprite('p:zhturm:' + pr.roof + ':' + fr + (rq ? ':r' + rq : ''), PROP_BOUNDS.zhturm, (ctx) => PROP_ART.zhturm(ctx, pr, fr));
@@ -1959,7 +1967,8 @@ if (typeof occludesPlayer === 'function') {
       if (!p || !game.running || p.dead) return false;
       const fy = feetY(p);
       const turm = o.prop.type === 'zhturm';
-      return Math.abs(p.x - o.x) < (turm ? 27 : 21) && fy < o.y - 6 && fy > o.y - (turm && !/w3/.test(o.prop.roof) ? 118 : 54);
+      const ai = turm ? zt2Roof(o.prop.roof).ai : 3;
+      return Math.abs(p.x - o.x) < (turm ? 27 : 21) && fy < o.y - 6 && fy > o.y - (ai > 3 ? 138 : ai < 3 ? 118 : 54);
     }
     return _zt2Verdeckt(o);
   };

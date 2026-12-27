@@ -509,10 +509,11 @@ function fwTurm(b, M, R, va) {
   const ai = R.ai;
   const E = [[-0.74, 0.7], [0.74, 0.7], [0.74, -0.7], [-0.74, -0.7]];
   const w = (i) => E[(i + (v & 3)) & 3];
-  const boden = ai === 1 ? ['#dfeef8', '#f6fbff'] : ai === 2 ? ['#5a4a3a', '#3a302a'] : FW_ERDE;
+  const boden = ai === 1 ? ['#dfeef8', '#f6fbff'] : ai === 2 || ai === 6 ? ['#5a4a3a', '#3a302a'] : ai === 7 ? ['#5d5470', '#463c5a'] : FW_ERDE;
   b.add(gmFleck(v), boden[0], { parent: M, p: [0, 0.013, 0.04], s: [0.98, 1, 0.94], r: [0, v, 0], mat: 'detail' });
   b.add(gmFleck(v + 1), boden[1], { parent: M, p: [0, 0.02, 0.03], s: [0.8, 1, 0.78], r: [0, v, 0], mat: 'detail' });
   if (R.kap) return;
+  if (ai > 3) return tnFein(b, M, ai, st, v, E);
   const [x0, z0] = E[0];
   const [x1, z1] = E[1];
   if (ai === 0) {

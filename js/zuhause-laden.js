@@ -26,6 +26,10 @@ function zlNutzen(E) {
   if (id === 'turm0') return 'schnell und weit';
   if (id === 'turm1') return 'bremst Gegner';
   if (id === 'turm2') return 'trifft mehrere';
+  if (id === 'turm4') return 'Blitz springt weiter';
+  if (id === 'turm5') return 'wirft Felsen';
+  if (id === 'turm6') return 'speit Feuer';
+  if (id === 'turm7') return 'Strahl wird stärker';
   if (id.slice(0, 6) === 'boden:') return '';
   const S = zgSt(id);
   return !S ? '' : S.boss ? 'Trophäe' : S.g ? `gemütlich +${S.g}` : '';
@@ -39,7 +43,7 @@ const zlMuenze = '<i class="zl-mz"></i>';
 function zlKarte(E) {
   const p = game.player;
   const Z = zbkZ();
-  const voll = E.max != null && E.n >= E.max;
+  const voll = !!zbkVoll(E);
   const eins = E.max === 1;
   const kat = zbkKatVon(E.id);
   let unten;
@@ -48,7 +52,7 @@ function zlKarte(E) {
     unten = `<span class="zl-p zu">${ZHI.schloss}${E.zu.replace('erst die Mainbase setzen', 'erst Mainbase').replace('Stufe ', '')}</span>`;
     cls = ' zu';
   } else if (voll) {
-    unten = `<span class="zl-p da">${E.id === 'goldmine' && Z.gm ? `Stufe ${Z.gm[0]}` : eins ? 'steht schon' : 'alle gebaut'}</span>`;
+    unten = `<span class="zl-p da">${E.id === 'goldmine' && Z.gm ? `Stufe ${Z.gm[0]}` : eins ? 'steht schon' : E.voll && E.n < E.max ? 'Plätze voll' : 'alle gebaut'}</span>`;
     cls = ' voll';
   } else if (!E.preis) unten = `<span class="zl-p frei">${E.frei > 1 ? `${E.frei} gratis` : 'gratis'}</span>`;
   else {
@@ -324,9 +328,9 @@ function zlNimm(id) {
     const E = zbkEintrag(id);
     if (!E) return;
     if (E.zu) return zbkMeld(`${E.name}: ${E.zu}.`);
-    if (E.max != null && E.n >= E.max) {
+    if (zbkVoll(E)) {
       const T = E.max === 1 && zbkTeile(Z).find((q) => q.id === id);
-      if (!T) return zbkMeld(`Mehr als ${E.max} gehen nicht (${E.name}).`);
+      if (!T) return zbkMeld(zbkVoll(E));
       ZL.offen = false;
       zbkWerkzeug('hand');
       zbkWaehle(T.key);

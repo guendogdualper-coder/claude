@@ -485,7 +485,10 @@ function zbkKatVon(id) {
   const S = zgSt(id);
   return S ? S.kat : '';
 }
-// Was steht in einer Abteilung? Einträge { id, name, preis, frei (so viele noch umsonst), n, max, zu (Grund, warum es noch nicht geht) }
+// Was steht in einer Abteilung? Einträge { id, name, preis, frei (so viele noch umsonst), n, max, zu (Grund, warum es noch nicht geht),
+// voll (Grund, warum keins mehr dazukommt, obwohl n < max) }
+// Geht keins mehr? '' oder der Satz dazu
+const zbkVoll = (E) => E.voll || (E.max == null || E.n < E.max ? '' : E.max === 1 ? `${E.name} steht schon – versetzen geht mit der Hand.` : `Mehr als ${E.max} gehen nicht (${E.name}).`);
 function zbkListe(kat) {
   const p = game.player;
   const Z = zbkZ();
@@ -506,14 +509,22 @@ function zbkListe(kat) {
   const turm = (ai) => {
     const T = ZU.arten[ai].stufen[0];
     const w = ai === 3;
-    out.push({ id: 'turm' + ai, name: ZU.arten[ai].name, preis: T.preis, n: zuTurmZahl(Z, w), max: w ? zuWasserMax(p) : zuTurmMax(p), zu: zaMb(Z) < T.ws ? `ab Mainbase Stufe ${T.ws}` : '' });
+    const A = ZU.arten[ai];
+    const E = { id: 'turm' + ai, name: A.name, preis: T.preis, n: zuTurmZahl(Z, w), max: w ? zuWasserMax(p) : zuTurmMax(p), zu: zaMb(Z) < T.ws ? `ab Mainbase Stufe ${T.ws}` : '' };
+    if (A.je) {
+      // neue Arten (16.67): gezählt wird die Art, dazu gilt die Grenze für alle Türme zusammen
+      if (E.n >= E.max) E.voll = `Es stehen schon ${E.max} Türme – mehr gehen bei Mainbase Stufe ${zaMb(Z)} nicht.`;
+      E.n = zuArtZahl(Z, ai);
+      E.max = A.je;
+    }
+    out.push(E);
   };
   if (kat === 'wehr') {
     const M = zuStufe(Z.ms || 1);
     const z = zuZaehlen(Z.mauer || []);
     out.push({ id: 'mauer', name: M.name, preis: M.preis, n: z.mauer, max: ZU.max });
     out.push({ id: 'mtor', name: 'Tor', preis: ZU.tor.preis, n: z.tore, max: ZU.maxTore });
-    for (let ai = 0; ai < 3; ai++) turm(ai);
+    for (let ai = 0; ai < ZU.arten.length; ai++) if (ai !== 3) turm(ai);
     return out;
   }
   for (const S of ZG.liste) {
@@ -598,7 +609,7 @@ function zbkStueckWahl(id) {
   const E = zbkEintrag(id);
   if (!E) return;
   if (E.zu) return zbkMeld(`${E.name}: ${E.zu}.`);
-  if (E.max != null && E.n >= E.max) return zbkMeld(E.max === 1 ? `${E.name} steht schon – versetzen geht mit der Hand.` : `Mehr als ${E.max} gehen nicht (${E.name}).`);
+  if (zbkVoll(E)) return zbkMeld(zbkVoll(E));
   zbkAbbruch();
   ZBK.stk = id;
   ZBK.rot = 0;
@@ -871,7 +882,7 @@ function zbkBaueStueck(V) {
   zbkFunken(V.x, V.y, V.w, V.h);
   // voll? dann nichts mehr in der Hand
   const E = ZBK.stk && zbkEintrag(ZBK.stk);
-  if (E && (E.zu || (E.max != null && E.n >= E.max))) ZBK.stk = '';
+  if (E && (E.zu || zbkVoll(E))) ZBK.stk = '';
   return true;
 }
 

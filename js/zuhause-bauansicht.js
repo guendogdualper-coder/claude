@@ -195,6 +195,7 @@ function zbvIconArbeit() {
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
         bb.union(o.geometry.boundingBox);
       });
+      if (T.art === 'turm' && typeof tnKasten3 === 'function') tnKasten3(grp, bb);
       const cam = I.cam;
       const m = bb.getCenter(new THREE.Vector3());
       cam.position.set(m.x + 11, m.y + 13, m.z + 20);
@@ -270,6 +271,8 @@ function zbvBild2(T) {
     if (P[0].type === 'zhtor' && typeof zt2TorGanz === 'function' && zuRoof(P[0].roof).gross) return aus(zt2TorGanz(P[0].roof), 0, P[1] * TILE);
     if (P[0].type === 'zhausgang' && typeof zt2AusgangGanz === 'function') return aus(zt2AusgangGanz(), 0, P[1] * TILE);
     if (T.rot) P[0].rot = zgWinkel(T.rot);
+    // Golem-, Drachen-, Seelen- und Gewitterturm: mit der Figur darauf
+    if (P[0].type === 'zhturm' && zuRoof(P[0].roof).ai > 3) return aus(tn2Ganz(P[0].roof, T.rot & 3), 0, P[1] * TILE);
     return aus(propSprite(P[0]), 0, P[1] * TILE);
   }
   if (T.art === 'haus') {

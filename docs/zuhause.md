@@ -25,8 +25,9 @@ Teil 19 lässt die Wellen auf Knopfdruck kommen, größer statt stärker und ohn
 feste Uhrzeiten, Größe, Stärke und Lohn der Wellen steht, gilt seit 16.65 nicht mehr.**
 Teil 20 lässt Pflanzen nur noch mit Wasser wachsen, macht fast alles drehbar und setzt neue Preise. **Alle Preise und Rückzahlungen in Teil 5 bis 18
 gelten seit 16.66 nicht mehr**, auch nicht, dass Beete ohne Wasser langsam weiterwachsen.
+Teil 21 bringt vier besondere Türme ab Mainbase Stufe 8: Gewitter-, Golem-, Drachen- und Seelenturm.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.67 `js/zuhause-turmneu.js`, `js/zuhause-turmwesen.js`, `js/zuhause-turmzauber.js` und `js/zuhause-turmneu2d.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -684,7 +685,7 @@ Stufe mehrere 100.000 Gold, damit man nicht zu schnell am Ende ist.
   - **Schild und Karte** zeigen zwei Balken: grün das Wachstum, blau die Feuchtigkeit. „trocken“ steht in Orange dabei.
   - **Alte Gärten:** Wer noch länger Wasser im Beet hatte, behält zwei Minuten davon; was gewachsen ist, bleibt gewachsen.
 - **Drehen:** Auf der Karte steht neben „Umstellen“ jetzt „Drehen“, beim Bauen und Umstellen dreht auch die Taste R (am Handy ↻). Jeder Tipp ist eine Vierteldrehung, nach vieren steht alles wieder
-  genau an seinem Platz.
+  genau an seinem Platz. (Nur Möbel direkt an einer Wand rücken beim ersten Drehen eine halbe Kachel, danach bleibt ihr Platz stabil.)
   - In **Vierteln** drehen sich Türme samt Kanzel und Fahnen, Goldmine, Kochstelle, Bänke, Fässer, Kisten, Statuen, Rüstungsständer, Trophäen und Möbel. **Quer oder längs** stehen Beete und Tore.
   - Die **Mainbase** schaut immer nach vorn; bei ihr versetzt der Knopf die Tür (links, Mitte, rechts).
   - **Ohne Vorderseite** sind Mauern, Bäume, Büsche, Laternen, Brunnen und Wasserblöcke, die drehen sich nicht. Was an der Wand hängt, bleibt an der Rückwand.
@@ -736,6 +737,40 @@ Stufe mehrere 100.000 Gold, damit man nicht zu schnell am Ende ist.
   - **Abreißen** gibt die Hälfte zurück, bei Türmen und der Goldmine ein Viertel. So verdient niemand Gold daran, etwas abzureißen, das er noch zu alten Preisen gebaut hat.
   - **Wie lange dauert das?** Alles zusammen kostet jetzt 16,3 statt 8 Millionen Gold. Das sind rund 100 statt 50 Stunden Jagen draußen, dazu kommt Gold aus Mine, Garten und Wellen. Für Stufe 10
     der Mainbase jagt man auf dem passenden Level etwa eine halbe Stunde, für Stufe 20 knapp vier Stunden.
+
+## Teil 21 (16.67): Vier neue Türme – Gewitter, Golem, Drache, Seele
+
+Wunsch: Es soll noch andere Türme geben, die cooler aussehen, und zwar erst ab höheren Stufen der Mainbase.
+
+- **Vier Arten** stehen im Bauladen unter „Verteidigung“. Was noch gesperrt ist, zeigt die Karte in Grau mit der nötigen Stufe.
+  - **Gewitterturm:** Kupferspule mit kreisenden Reifen. Der Blitz springt von Plünderer zu Plünderer, auf Stufe 1 auf zwei weitere, auf Stufe 5 auf fünf.
+  - **Golemturm:** Ein Steinriese sitzt bis zur Hüfte im Turm, hebt einen Felsen und wirft ihn mitten in die Gruppe. Langsam, aber weit und hart.
+  - **Drachenturm:** Auf dem Horst sitzt ein echter Drache: Moosdrache, Kupferdrache, Feuerdrache, schwarzer Glutdrache und goldener Sonnenwyrm. Er schaut sich um, schlägt mit den Flügeln und speit Feuer
+    über alle, die vor ihm stehen.
+  - **Seelenturm:** Zwischen vier steinernen Krallen schwebt eine Seele. Ihr Strahl bleibt an einem Plünderer hängen und wird immer stärker, je länger er trifft.
+- **Höchstzahl je Art:** vier Gewittertürme, drei Golems, zwei Drachen, zwei Seelentürme. Sie zählen bei der Gesamtzahl der Türme mit (höchstens zwölf auf Mainbase Stufe 20).
+- **Fünf Stufen**, jede mit eigenem Aussehen. In Klammern steht die nötige Stufe der Mainbase:
+
+  | Turm (Gold je Stufe) | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|
+  | Gewitterturm | 15.000 (8) | 40.000 (10) | 95.000 (13) | 190.000 (16) | 350.000 (19) |
+  | Golemturm | 25.000 (10) | 60.000 (12) | 125.000 (14) | 230.000 (17) | 400.000 (19) |
+  | Drachenturm | 45.000 (12) | 95.000 (14) | 175.000 (16) | 290.000 (18) | 480.000 (20) |
+  | Seelenturm | 80.000 (15) | 150.000 (16) | 240.000 (17) | 380.000 (18) | 600.000 (20) |
+
+- **Skills:** Schussrate, Reichweite und Schaden wie bei allen Türmen, dazu eine besondere Fähigkeit in drei Schritten (ab Turmstufe 2, 3 und 5):
+
+  | Turm | 1. Schritt | 2. Schritt | 3. Schritt |
+  |---|---|---|---|
+  | Gewitterturm | Weitsprung: der Blitz springt auf 2 mehr | Lähmung: jeder 3. Blitz lähmt alle Getroffenen kurz | Gewitter: jeder 6. Schuss trifft die ganze Gruppe vom Himmel |
+  | Golemturm | Splitter treffen auch weiter außen | Erschütterung: Getroffene taumeln kurz | Steinhagel: jeder 6. Wurf sind fünf Felsen |
+  | Drachenturm | Langer Atem: 1 Kachel weiter | Drachenglut: Getroffene brennen 4 Sekunden weiter | Sturzflug: jeder 6. Angriff fliegt der Drache über die Gruppe |
+  | Seelenturm | Seelenband: der Strahl trifft 2 | Seelenfessel: Getroffene laufen viel langsamer | Seelenkraft: jeder Sieg flickt die am stärksten beschädigte Stelle |
+
+  Sie kosten mehr als beim Pfeilturm: Gewitter 1,6-mal, Golem 1,7-mal, Drache 1,9-mal, Seele 2,1-mal so viel.
+- **Wie stark?** Zwölf alte Türme auf Stufe 5 schaffen auf Mainbase 20 ohne Hilfe Welle 20, ab Welle 30 leidet das Haus. Mit den elf neuen und einem alten Turm fallen auch die größten Wellen in knapp
+  zwei Minuten. Auf mittleren Stufen sind sie eine Hilfe, ersetzen die eigene Figur aber nicht.
+- **Beschädigt und zerstört** hat jeder Turm eigene Bilder, die Figur verschwindet, bis er repariert ist. Drehen, Umstellen, Besuch und Gerüst mit Bauleuten gehen wie bei allen anderen.
 
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
@@ -1233,7 +1268,19 @@ Stufe mehrere 100.000 Gold, damit man nicht zu schnell am Ende ist.
 - **Preise:** `ZA.base`, `ZA.mine.gold`, `ZU.stufen`, `ZU.turm`, `ZU.arten`, `ZT_PREIS`, `ZG.landPreis`, `ZH.beete.neu`, `ZG.liste`. Rückgabe `ZU.rueck` (Hälfte) und `ZU.rueckTurm` (Viertel). Beim Umrechnen von
   Ständen vor 16.57 gelten die alten Preise (`ZG_ALT_*` in `js/zuhause-grund.js`), damit niemand mehr Gold bekommt, als er bezahlt hat.
 
-## Die zwanzig Teile
+### Technik Teil 21
+
+- **Werte:** `ZU.arten[4…7]` in `js/zuhause-turmneu.js` mit `je` (Höchstzahl der Art), `kette`, `flaeche`, `atem` und `strahl`; Fähigkeiten `ZT_EIGEN[4…7]`, Aufpreis `ZT_PREIS_ART`. Der Turmcode bleibt gleich
+  gebaut (Art × 10 + Stufe, dazu Fähigkeiten und Drehung), deshalb brauchen Spielstand und Besuchspaket nichts Neues; ein Spiel bis 16.66 zeigt unbekannte Arten als Pfeilturm.
+- **Aussehen in 3D:** Der feste Turm steckt in `PROP3.zhturm` (`tnTurm3`, Ruine `tnRuine`). Was sich bewegt, ist je Turm eine einzige Figur mit Knochen (`tnModell3`, `tnHaltung3` in `js/zuhause-turmwesen.js`): Spule
+  mit Reifen, Golem, Drache (Körper und Flügel wie die Flugdrachen, `flugdrache3`) und Seele. Das ist ein Zeichenaufruf je Figur statt vieler Einzelteile.
+- **Angriffe:** `tnAngriff` läuft auf dem Rechner des Gastgebers und entscheidet, wer getroffen wird; `tnNachwirken` rechnet Feuer am Boden, Brennen und Nachbeben. Gäste bekommen wie bisher nur „Schuss von Turm x auf y“
+  mit einer Kennzahl für die Sonderangriffe, `tnSchuss` macht daraus Blitze, Felsen, Feuer und Strahl (`js/zuhause-turmzauber.js`).
+- **2D-Ansicht:** `js/zuhause-turmneu2d.js` malt Turm und Figur aus denselben 3D-Modellen über `js/zuhause-bauleute2d.js`, je Haltung ein Bild im Zwischenspeicher. Höhen in der gekippten Ansicht rechnet `ztOrt2`, der
+  fliegende Drache ist ein eigenes Objekt (`tnflug`), damit er vor und hinter Mauern richtig liegt.
+- **Vorab gebaut:** Figuren, Felsen und Strahlen der stehenden Türme entstehen vor der Welle (`zvPlan` in `js/zuhause-fluessig.js`), damit der erste Schuss nicht ruckelt.
+
+## Die einundzwanzig Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1257,3 +1304,4 @@ Stufe mehrere 100.000 Gold, damit man nicht zu schnell am Ende ist.
 | 18 | Mainbase viel kleiner, dafür 20 Stufen mit Grenze nach Charakterlevel, alte Stände umgerechnet, „Umstellen“ verschiebt nur das eine Stück | 16.64 |
 | 19 | Wellen auf Knopfdruck mit Vorschau, 12 bis 150 Plünderer in acht Horden, weniger Leben, Kriegshorn, kein Ruckeln mehr in der Welle | 16.65 |
 | 20 | Pflanzen wachsen nur mit Wasser, Türme, Beete, Möbel und Schmuck drehen, neue Preise bis 750.000 Gold | 16.66 |
+| 21 | Gewitter-, Golem-, Drachen- und Seelenturm ab Mainbase Stufe 8, je fünf Stufen mit eigenen Figuren und Fähigkeiten | 16.67 |

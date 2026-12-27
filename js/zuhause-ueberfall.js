@@ -743,6 +743,9 @@ const zuWasserMax = (p) => ZU.wasserMax[Math.max(1, Math.min(ZU.wasserMax.length
 // Wert eines Turms (seit 16.53 je Art): alle Stufen bis zur jetzigen
 const zuTurmWert = (c) => zuTArt(c).stufen.slice(0, zuTSt(c)).reduce((a, T) => a + T.preis, 0) + ztFkWert(c);
 const zuTurmZahl = (Z, wasser) => (Z.turm || []).filter((e) => zuIstWasser(e[2]) === wasser).length;
+// Türme einer Art (seit 16.67 gibt es von den vier neuen Arten je Zuhause nur wenige: je)
+const zuArtZahl = (Z, ai) => (Z.turm || []).filter((e) => zuTAi(e[2]) === ai).length;
+const zuTuerme = (name) => name.replace(/turm$/, 'türme');
 const zuAnteil = (h) => (h == null ? 1 : h / 100);
 const zuTurmAt = (Z, x, y) => (Z.turm || []).findIndex(([a, b]) => a === x && b === y);
 function zuZaehlen(m) {
@@ -854,7 +857,7 @@ function zuAusbauen() {
 }
 
 // --- Türme bauen, wählen, versetzen, verbessern (seit 16.52) ---------------------------------------------------------------
-// ai: 0 Pfeilturm, 1 Frostturm, 2 Feuerturm, 3 Wasserspender
+// ai: 0 Pfeilturm, 1 Frostturm, 2 Feuerturm, 3 Wasserspender, 4 Gewitterturm, 5 Golemturm, 6 Drachenturm, 7 Seelenturm
 function zuTurmBauen(x, y, ai, rot) {
   const p = game.player;
   const Z = zhState(p);
@@ -866,13 +869,14 @@ function zuTurmBauen(x, y, ai, rot) {
   const max = wasser ? zuWasserMax(p) : zuTurmMax(p);
   const alle = wasser ? ZU.wasserMax : ZU.turm.max;
   if (zuTurmZahl(Z, wasser) >= max) return zhMsg(`Höchstens ${max} ${wasser ? 'Wasserspender' : 'Türme'} bei Mainbase Stufe ${ws}${max < alle[alle.length - 1] ? ' – verbessere sie für mehr' : ''}.`);
+  if (A.je && zuArtZahl(Z, ai) >= A.je) return zhMsg(`Mehr als ${A.je} ${zuTuerme(A.name)} gehen nicht – aber alle lassen sich verbessern.`);
   if (p.gold < T.preis) return zhMsg(`Zu wenig Gold – ${T.name} kostet ${zhGold(T.preis)} Gold.`);
   if (!zuKachelOk(zuMeinS(), x, y)) return zhMsg(wasser ? 'Hier kann kein Wasserspender stehen.' : 'Hier kann kein Turm stehen.');
   p.gold -= T.preis;
   Z.turm = (Z.turm || []).concat([[x, y, zuMitDreh(zuTCode(ai, 1), rot)]]);
   zaTurmNeu(Z, x, y);
   ZUB.wahl = x + ',' + y;
-  zuFunken(x, y, wasser ? ['#9fd8ff', '#e8f6ff', '#c8b896'] : ai === 1 ? ['#bfe8ff', '#e8f6ff', '#c8b896'] : ai === 2 ? ['#ffb347', '#ffd36a', '#c8b896'] : ['#c8b896', '#8e8270', '#fff2d0'], 14);
+  zuFunken(x, y, ai > 3 ? TN.farben[ai] : wasser ? ['#9fd8ff', '#e8f6ff', '#c8b896'] : ai === 1 ? ['#bfe8ff', '#e8f6ff', '#c8b896'] : ai === 2 ? ['#ffb347', '#ffd36a', '#c8b896'] : ['#c8b896', '#8e8270', '#fff2d0'], 14);
   if (typeof anTon === 'function') anTon(wasser ? 'wasser' : 'amboss', { vol: 0.3, clip: 0 }, 'item');
   zhMsg(wasser ? `${T.name} gebaut · gießt die Beete bis ${String(T.giess).replace('.', ',')} Kacheln weit.`
     : `${T.name} gebaut · ${A.text} – bis ${String(T.reich).replace('.', ',')} Kacheln weit, auch über Mauern.`);

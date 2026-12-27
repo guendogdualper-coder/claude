@@ -786,6 +786,11 @@ function zaInfo(p, Z, T) {
     const V = N ? zuTWerte(zuCodeStufe(c, st + 1)) : null;
     const zeilen = W.giess ? [['Gießt', `${ztKomma(W.giess)} Kacheln weit`, V && ztKomma(V.giess)]]
       : [['Reichweite', ztKomma(W.reich), V && ztKomma(V.reich)], ['Schaden', `${Math.round(W.dmg * 100)} %`, V && `${Math.round(V.dmg * 100)} %`], ['Schuss alle', `${ztKomma(W.cd, 2)} s`, V && `${ztKomma(V.cd, 2)} s`]];
+    // das Besondere der neuen Arten (16.67)
+    if (W.kette) zeilen.push(['Springt auf', `${W.kette} weitere`, V && V.kette !== W.kette && V.kette]);
+    else if (W.atem) zeilen.push(['Speit Feuer', `${ztKomma(W.atem)} s`, V && ztKomma(V.atem)]);
+    else if (W.strahl) zeilen.push(['Wird stärker', `bis ×${ztKomma(W.strahl, 2)}`, V && `×${ztKomma(V.strahl, 2)}`]);
+    else if (W.flaeche && zuTAi(c) > 3) zeilen.push(['Trifft im Umkreis', `${ztKomma(W.flaeche, 2)}`, V && ztKomma(V.flaeche, 2)]);
     zeilen.push(['Hält aus', zuTDef(c).hp, N && N.hp]);
     return { a: 't', name: A.name, st, max: A.stufen.length, unter: zuTDef(c).name, bild: ['turm' + zuTAi(c) + ':' + st], job: zaJob(Z, 't', T.e[0], T.e[1]), zeilen, neu: [],
       n: N && { st: st + 1, name: N.name, gold: N.preis, s: ZA.turm[st], zu: mb < N.ws ? `ab Mainbase Stufe ${N.ws}` : '' } };
@@ -1517,7 +1522,11 @@ function zaBauOrt(Q, J) {
     const e = zaMineTeil(Q);
     return e && [e[1], e[2], 3, 3, 2.9];
   }
-  if (J.a === 't') return [J.x, J.y, 1, 1, 3.7];
+  if (J.a === 't') {
+    const e = (Q.turm || []).find((q) => q[0] === J.x && q[1] === J.y);
+    const ai = e ? zuTAi(e[2]) : 0;
+    return [J.x, J.y, 1, 1, ai > 3 ? Math.max(3.7, tnSpitzeH(ai, zuTSt(e[2])) + (ai === 7 ? 1.6 : 1.1)) : 3.7];
+  }
   // Mauern: am ersten Tor, sonst am südlichsten Stück nahe der Mitte
   const M = Q.mauer || [];
   const e = M.find((q) => q[2]) || M.reduce((a, q) => (!a || q[1] - Math.abs(q[0]) * 0.2 > a[1] - Math.abs(a[0]) * 0.2 ? q : a), null);

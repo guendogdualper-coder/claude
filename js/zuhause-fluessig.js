@@ -25,7 +25,8 @@ function zvTuerme() {
   const p = game.player;
   const L = new Map();
   for (const e of (p.zuhause && p.zuhause.turm) || []) {
-    if (e[3] === 0 || zuTAi(e[2]) > 1) continue;
+    const ai = zuTAi(e[2]);
+    if (e[3] === 0 || ai === 2 || ai === 3) continue;
     const k = zuTAi(e[2]) + ':' + zuTSt(e[2]) + ':' + ztBolzenZahl(e[2]);
     if (!L.has(k)) L.set(k, e[2]);
   }
@@ -77,8 +78,12 @@ function zvPlan() {
       if (!V) break;
     }
   }
-  for (const c of T.values()) for (const [art, bau] of ztVorrat(c)) {
-    if (!ZT_GEO.has(art) || ZT_GEO.gen !== (V3.ctxGen || 0)) ZV.q.push(function* () { ztForm(art, bau); });
+  for (const c of T.values()) {
+    // Golem, Drache, Seele und Gewitterkugel (16.67)
+    if (zuTAi(c) > 3) ZV.q.push(function* () { tnModell3(zuTAi(c), zuTSt(c), opts.graphics !== 'niedrig'); });
+    for (const [art, bau] of ztVorrat(c)) {
+      if (!ZT_GEO.has(art) || ZT_GEO.gen !== (V3.ctxGen || 0)) ZV.q.push(function* () { ztForm(art, bau); });
+    }
   }
 }
 // höchstens etwa ms lang arbeiten; einzeln: nach einem fertigen Stück aufhören. true: alles da

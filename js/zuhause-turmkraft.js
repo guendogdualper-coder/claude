@@ -140,7 +140,7 @@ function ztFkAusbauen(i) {
   const name = ztFkName(e[2], i, n);
   const text = ztFkText(e[2], i, n);
   e[2] += ZT_STELLE[i];
-  const F = [['#ffe7a0', '#ffd27a', '#ffffff'], ['#dff6ff', '#9ff6ff', '#ffffff'], ['#ffb347', '#ffd36a', '#ffffff'], ['#bfe4ff', '#ffffff', '#8fd04a']][zuTAi(e[2])];
+  const F = [['#ffe7a0', '#ffd27a', '#ffffff'], ['#dff6ff', '#9ff6ff', '#ffffff'], ['#ffb347', '#ffd36a', '#ffffff'], ['#bfe4ff', '#ffffff', '#8fd04a']][zuTAi(e[2])] || TN.farben[zuTAi(e[2])];
   zuFunken(e[0], e[1], F, i === 3 ? 26 : 16);
   const R = zhRect(zuMeinS());
   if (typeof particles === 'function') particles((R.cx + e[0] + 0.5) * TILE, (R.cy + e[1] + 0.5) * TILE - zuSpitzeH(e[2]) * TILE, { count: 12, color: F, speed: [20, 70], life: [0.4, 0.9], size: [1.6, 3], drag: 2, shape: 'spark' });
@@ -165,6 +165,7 @@ function zuDuenger(s, Z, i) {
 function zuTuermeSchiessen(R, now) {
   const RR = zhRect(R.s);
   ztNachwirken(R, now);
+  tnNachwirken(R, now);
   for (const W of R.walls.values()) {
     if (!W.turm || W.ai === 3 || W.hp <= 0 || now < (W.cdAt || 0)) continue;
     const T = zuTWerte(W.code);
@@ -184,6 +185,8 @@ function zuTuermeSchiessen(R, now) {
     W.n = (W.n || 0) + 1;
     const dmg = Math.max(1, Math.round(R.turmDmg * T.dmg));
     const code = W.code;
+    // Gewitter-, Golem-, Drachen- und Seelenturm (seit 16.67): zuhause-turmzauber.js
+    if (W.ai > 3) { tnAngriff(R, W, T, L, now, dmg, wx, wy); continue; }
     const los = (m, k, anteil) => {
       zuSchuss(wx, wy, m, code, (mm, x, y) => zuTurmWirkung(R, mm, Math.max(1, Math.round(dmg * anteil)), code, k, x, y), k);
       if (net.mode === 'host') (R.netz || (R.netz = [])).push([Math.round(wx), Math.round(wy), m.id, code, k]);
@@ -314,7 +317,7 @@ function zuSchuesse(d) {
 }
 
 // --- Geschosse: Start, Flug, Aufschlag -----------------------------------------------------------------------------------------
-// f: art 0 Pfeil, 1 Eis, 2 Feuerkugel, 3 Meteor · (x, y, h0) Start und (zx, zy, h1) Ziel in Pixeln · m Ziel, das mitläuft ·
+// f: art 0 Pfeil, 1 Eis, 2 Feuerkugel, 3 Meteor, 5 Blitz, 6 Fels (zuhause-turmzauber.js) · (x, y, h0) Start und (zx, zy, h1) Ziel in Pixeln · m Ziel, das mitläuft ·
 // T Flugzeit, bogen Höhe des Bogens, seite Versatz am Start (Doppelpfeil) · st Turmstufe, gr Größe
 const ZT_FLUG = [];
 // letzter Schuss je Turm (Mitte der Kachel): Armbrust, Kristall und Flammen reagieren darauf
@@ -389,6 +392,7 @@ function zuSchuss(x, y, m, code, onHit, k = 0) {
   const st = zuTSt(code);
   const h0 = zuSpitzeH(code) * TILE;
   const d = Math.max(1, hyp(m.x - x, ztFuss(m) - y));
+  if (ai > 3) return tnSchuss(x, y, m, code, onHit, k);
   if (k !== 20) ZT_SCHUSS.set(ztRund(x, y), { t: game.time, m, k });
   if (ai === 0) {
     // die Pfeile verlassen die Spitze der Armbrust
@@ -443,6 +447,7 @@ const _ztB = { x: 0, y: 0, h: 0 };
 function ztTreff(f, m) {
   const x = f.zx;
   const y = f.zy;
+  if (f.art > 4) return tnTreff(f, m);
   const P = typeof particles === 'function' ? particles : () => {};
   if (f.art === 0) {
     // steckt im Ziel (dreht sich mit ihm) bzw. im Boden
@@ -636,6 +641,7 @@ function ztVorrat(c) {
   const ai = zuTAi(c);
   const st = zuTSt(c);
   if (ai === 1) return [['kristall' + st, (b) => ztKristallGeo(b, st)], ['splitter', ztSplitterGeo], ['eis', ztEisGeo], ['zacke', ztZackeGeo]];
+  if (ai === 5) return [['tnfels' + st, (b) => tnFelsGeo(b, st)]];
   if (ai !== 0) return [];
   const n = ztBolzenZahl(c);
   const L = [['bolzen' + st, (b) => ztBolzenGeo(b, new THREE.Matrix4(), st)], [`kurbel${st}-${n}`, (b) => ztKurbel(b, st, n)]];
@@ -782,6 +788,7 @@ function ztGeschosse3(h, t, low) {
       if (!low && !f.kette) for (let i = 1; i <= 3; i++) n3Smoke(h, x - _ztD.x * i * 0.26, y - _ztD.y * i * 0.26, z - _ztD.z * i * 0.26, (0.2 + i * 0.07) * g, '#dff4ff', 0.3 - i * 0.07);
       continue;
     }
+    if (f.art > 4) { tnGeschoss3(h, f, k, t, low, x, y, z); continue; }
     // Feuerkugel und Meteor: brodelnde Kugel mit Flammenschweif, Rauch und Funken; der Meteor hat einen Kern aus Fels
     const M = f.art === 3;
     const r = M ? 0.34 + 0.03 * f.st : 0.17 + 0.018 * f.st;
@@ -825,7 +832,8 @@ function ztNachbilder3(h, t, low) {
     if (typeof v3InView === 'function' && !v3InView(N.x, N.y, 120)) continue;
     const x = N.x * U3;
     const z = N.y * U3;
-    if (N.art === 'eis') {
+    if (N.art.startsWith('tn')) tnNachbild3(h, N, a, k, t, low, x, z);
+    else if (N.art === 'eis') {
       // Eisblüte: Kristalle schießen schräg um das Ziel hoch und zerfallen
       const up = k < 0.18 ? easeOut(k / 0.18) : k > 0.62 ? 1 - (k - 0.62) / 0.38 : 1;
       const m = low ? 4 : 7;
@@ -1231,6 +1239,9 @@ function ztTuerme3(h, t, low) {
         }
         if (typeof fireLight3 === 'function') fireLight3(x, yb + 0.5, z, 0.75 * auf, 6);
         twKanzel3(h, t, dt, low, pr, R, S, alt, x, z, sd, yb + 0.02);
+      } else if (R.ai > 3) {
+        if (!feinde) feinde = ZUH.size || ZUL ? v3Monsters().filter((m) => m.zuR && !m.dead) : [];
+        tnTuerme3(h, t, dt, low, pr, R, code, S, alt, x, z, py, sd, rq, feinde);
       } else if (R.st === 1) {
         // Regentonne: ab und zu fällt ein Tropfen aus der Rinne
         const u = (t * 0.9 + sd) % 1;
@@ -1324,16 +1335,41 @@ function ztBild3(h) {
 if (typeof FX3_HOOKS !== 'undefined') FX3_HOOKS.push({ parts: [], fn: ztBild3 });
 
 // --- Geschosse und Nachbilder in 2D ---------------------------------------------------------------------------------------------------
+// Die Effekte liegen in der schrägen 2D-Sicht flach auf dem Boden, Türme und Figuren stehen aufrecht (pixelRenderTilt, pixel2d.js).
+// ztOrt2 sucht den Punkt der Effekt-Ebene, der im Bild genau h über (x, y) liegt (rechts: Versatz zur Seite wie im aufrechten Bild)
+const _zt2A = { x: 0, y: 0, s: 1 };
+const _zt2B = { x: 0, y: 0 };
+const _zt2C = { x: 0, y: 0 };
+function ztOrt2(x, y, h, out, rechts = 0) {
+  if (typeof TILT === 'undefined' || !TILT.on) {
+    out.x = x + rechts;
+    out.y = y - h;
+    return out;
+  }
+  worldToScreen2d(x, y, _zt2A);
+  const k = TILT.zoom * _zt2A.s;
+  const p = tiltScreenToWorld(_zt2A.x + rechts * k, _zt2A.y - h * k);
+  out.x = p.x;
+  out.y = p.y;
+  return out;
+}
+// Zeilen, in denen gerade etwas fliegt oder strahlt (pixelRenderTilt malt die Effekt-Ebene nur dort)
+function ztStreifen2(zeile) {
+  const t = game.time;
+  for (const f of ZT_FLUG) { zeile(f.y); zeile(f.zy); }
+  for (const N of ZT_NACH) if (t - N.t < N.dur) zeile(N.y);
+  for (const s of ZT_STECK) if (t - s.t < s.dur) zeile(s.m ? s.m.y : s.y);
+  for (const s of ZT_SCHUSS.values()) if (s.code && t - s.t < 4) { zeile(s.y); if (s.m) zeile(s.m.y); }
+}
 function ztBild2(ctx) {
   const t = game.time;
   ctx.save();
   for (const S of ZT_STECK) {
     const a = t - S.t;
     if (a > S.dur || (S.m && S.m.dead)) continue;
-    const x = S.m ? S.m.x : S.x;
-    const y = (S.m ? ztFuss(S.m) : S.y) - S.h;
+    ztOrt2(S.m ? S.m.x : S.x, S.m ? ztFuss(S.m) : S.y, S.h, _zt2B);
     ctx.globalAlpha = Math.min(1, (S.dur - a) / 0.3);
-    ztBolzen2(ctx, x, y, Math.atan2(S.dy - S.dh, S.dx), S.st, 0.8);
+    ztBolzen2(ctx, _zt2B.x, _zt2B.y, Math.atan2(S.dy - S.dh, S.dx), S.st, 0.8);
   }
   ctx.globalAlpha = 1;
   for (const f of ZT_FLUG) {
@@ -1341,10 +1377,13 @@ function ztBild2(ctx) {
     if (k < 0 || k > 1.05) continue;
     ztFlugOrt(f, Math.min(1, k), _ztA);
     ztFlugOrt(f, Math.min(1, k) + 0.02, _ztB);
-    const x = _ztA.x;
-    const y = _ztA.y - _ztA.h;
-    const w = Math.atan2(_ztB.y - _ztB.h - y, _ztB.x - x);
-    if (f.art === 0) {
+    ztOrt2(_ztA.x, _ztA.y, _ztA.h, _zt2B);
+    ztOrt2(_ztB.x, _ztB.y, _ztB.h, _zt2C);
+    const x = _zt2B.x;
+    const y = _zt2B.y;
+    const w = Math.atan2(_zt2C.y - y, _zt2C.x - x);
+    if (f.art > 4) tnGeschoss2(ctx, f, k, t, x, y, w);
+    else if (f.art === 0) {
       ctx.strokeStyle = f.st >= 5 ? 'rgba(255,226,150,0.7)' : 'rgba(255,250,236,0.6)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -1390,7 +1429,8 @@ function ztBild2(ctx) {
     const a = t - N.t;
     const k = a / N.dur;
     if (k < 0 || k > 1) continue;
-    if (N.art === 'eis') {
+    if (N.art.startsWith('tn')) tnNachbild2(ctx, N, a, k, t);
+    else if (N.art === 'eis') {
       const up = k < 0.2 ? k / 0.2 : 1 - Math.max(0, (k - 0.6) / 0.4);
       for (let j = 0; j < 6; j++) {
         const w = j * 1.05 + N.seed;
@@ -1458,12 +1498,13 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     c: 'karten', q: 'Wie verteidige ich mein Zuhause?',
     a: () => 'Die nächste Welle startest du selbst: Tippe daheim auf den runden Knopf <b>„Welle“</b> mit dem Horn (am PC im Kasten „Dein Zuhause“ auf „Aussuchen“), wähle eine Welle und starte sie. Im selben Fenster stellst du ein, ob Wellen auch von selbst kommen sollen. Unter <b>Bauen</b> stellst du <b>Mauern</b>, <b>Tore</b> und <b>Türme</b> auf, wenn du willst bis ans letzte Feld deines Landes. Ein Tor ist drei Felder breit; seine Flügel öffnen sich für dich und deine Gäste, für Plünderer nicht. ' +
       'Pfeiltürme treffen einzelne Plünderer, Frosttürme bremsen, Feuertürme treffen alle rund um das Ziel. ' +
+      `Mit einer höheren Mainbase kommen vier besondere Türme dazu: ${[4, 5, 6, 7].map((ai) => `der ${ZU.arten[ai].name} ab Stufe ${ZU.arten[ai].stufen[0].ws} (${ZU.arten[ai].text}, höchstens ${ZU.arten[ai].je})`).join(', ')}. ` +
       '<b>Tippst du auf einen Turm oder eine Mauer</b>, siehst du sofort, was du verbessern kannst. Ausbauen kostet Gold und etwas Zeit; wie hoch es geht, bestimmt die Stufe deiner Mainbase. ' +
       'Bei Türmen verbesserst du dort auch die <b>Fähigkeiten</b>: Schussrate, Reichweite und Schaden – jede höchstens so hoch wie die Turmstufe. ' +
       'Dazu hat jede Art ihre eigene Fähigkeit in drei Schritten (ab Turmstufe 2, 3 und 5): ' +
-      [0, 1, 2].map((ai) => `${ZU.arten[ai].name}: ${ZT_EIGEN[ai].map((e) => e.name).join(' → ')}`).join('; ') + '. ' +
+      [0, 1, 2, 4, 5, 6, 7].map((ai) => `${ZU.arten[ai].name}: ${ZT_EIGEN[ai].map((e) => e.name).join(' → ')}`).join('; ') + '. ' +
       'Nach dem Überfall bleibt der Schaden, bis du auf „Reparieren“ tippst.',
-    k: 'turm türme mauer tor überfall plünderer welle verteidigen fähigkeit skillen doppelpfeil schussrate reichweite schaden frostturm feuerturm reparieren'
+    k: 'turm türme mauer tor überfall plünderer welle verteidigen fähigkeit skillen doppelpfeil schussrate reichweite schaden frostturm feuerturm gewitterturm golemturm drachenturm seelenturm blitz golem drache seele reparieren'
   });
 }
-if (typeof MAPLOAD_TIPPS !== 'undefined') MAPLOAD_TIPPS.push(['', () => 'Tipp im Zuhause auf einen Turm: Schussrate, Reichweite, Schaden und sogar 2 oder 3 Pfeile auf einmal kannst du verbessern.', ZH.minLevel]);
+if (typeof MAPLOAD_TIPPS !== 'undefined') MAPLOAD_TIPPS.push(['', () => 'Ab Mainbase Stufe 8 stehen besondere Türme im Bauladen: Blitze, die springen, ein Golem, ein Drache und eine Seele, deren Strahl immer stärker wird.', ZH.minLevel], ['', () => 'Tipp im Zuhause auf einen Turm: Schussrate, Reichweite, Schaden und sogar 2 oder 3 Pfeile auf einmal kannst du verbessern.', ZH.minLevel]);

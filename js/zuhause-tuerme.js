@@ -137,6 +137,7 @@ const ZT_SCHALE = [0, 0.3, 0.33, 0.36, 0.39, 0.43];
 function zuSpitzeH(code) {
   const ai = zuTAi(code);
   const st = zuTSt(code);
+  if (ai > 3) return tnSpitzeH(ai, st);
   if (ai === 1) return ZT_PH[1][st] + 0.42 + ZT_KRISTALL[st];
   if (ai === 2) return ZT_PH[2][st] + 0.62;
   if (ai === 3) return [0, 0.72, 0.9, 1.12][st] || 0.8;
@@ -1073,7 +1074,8 @@ function ztFeuerturm(b, M, st, dmg) {
   if (dmg) ztTurmSchaden(b, M, C, H, hb(H * 0.5));
 }
 // eingeschlagener Turm: Stumpf mit gezackter Bruchkante, innen dunkel, Schutt ringsum, dazu Reste der Art
-function ztTurmRuine(b, M, ai, st, k) {
+// C: Steinfarben (neue Turmarten, seit 16.67 in zuhause-turmneu.js)
+function ztTurmRuine(b, M, ai, st, k, C = ai === 1 ? ZT_FROST : ai === 2 ? ZT_GLUT : ztStufe(st)) {
   if (ai === 0 && st === 1) {
     ztEcken(0.42).forEach(([x, z], i) => {
       const h = [0.9, 0.36, 0.62, 0.26][i];
@@ -1088,7 +1090,6 @@ function ztTurmRuine(b, M, ai, st, k) {
     b.add(ztStumpf(1.0, 1.0, 0.06, 0.06, 0.5), '#cda957', ztQ(BAU3_STROH, { parent: ztLage(M, [0.2, 0.2, -0.16], [0.35, 0.5, 0.42]) }));
     return;
   }
-  const C = ai === 1 ? ZT_FROST : ai === 2 ? ZT_GLUT : ztStufe(st);
   b.add(ztStumpf(1.12, 1.12, 1.04, 1.04, 0.2), C.d, ztQ(BAU3_QUADER, { parent: M }));
   b.add(tinyBox(0.7, 0.03, 0.7), '#231f1c', { parent: M, p: [0, 0.22, 0], mat: 'detail' });
   // Mauerreste ringsum, verschieden hoch (hinten höher)
@@ -1108,7 +1109,7 @@ function ztTurmRuine(b, M, ai, st, k) {
   } else if (ai === 2) {
     for (const [x, z, r] of [[0.1, 0.06, 0.09], [-0.14, -0.08, 0.075], [0.02, -0.18, 0.06], [-0.1, 0.16, 0.055]]) b.add(sphere3(r, 7, 5), '#ff7a2a', { parent: M, p: [x, 0.25, z], mat: 'glow' });
     b.add(lathe3('ztschale0.3', [[0.1, 0.16], [0.186, 0.2], [0.276, 0.32], [0.3, 0.46], [0.264, 0.46], [0.234, 0.36]], 16), '#2f3036', { parent: ztLage(M, [0.5, 0.34, 0.5], [1.9, 0.7, 0]) });
-  } else {
+  } else if (!ai) {
     // zerbrochenes Dach bzw. Banner, Teile der Armbrust
     if (st >= 3) b.add(lathe3('ztkegel', [[0.27, 0], [0.24, 0.06], [0.13, 0.36], [0.03, 0.68], [0, 0.72]], 12), st === 3 ? ZT_ZIEGEL : st === 4 ? ZT_SCHIEFER : ZT_BLAU, bauRoof3({ parent: ztLage(M, [0.42, 0.24, 0.58], [1.35, 0.8, 0]) }));
     b.add(ztKante(0.1, 0.08, 0.7), ZT_HOLZ[1], ztQ(BAU3_HOLZ, { parent: M, p: [-0.08, 0.42, 0.14], r: [0.35, 0.7, 0] }));
@@ -1262,6 +1263,7 @@ if (typeof PROP3 !== 'undefined') {
     const R = zuRoof(pr && pr.roof);
     const MM = M || new THREE.Matrix4();
     if (R.ai === 3) ztWasser(b, MM, R.st, R.dmg, R.kap, wo(pr) % 7);
+    else if (R.ai > 3) tnTurm3(b, MM, R, wo(pr) % 7);
     else if (R.kap) ztTurmRuine(b, MM, R.ai, R.st, wo(pr) % 7);
     else [ztPfeilturm, ztFrostturm, ztFeuerturm][R.ai](b, MM, R.st, R.dmg);
     fwTurm(b, MM, R, (pr && pr.va) | 0);
@@ -1365,6 +1367,7 @@ function ztWirft3(out, pr, x, z) {
     if (ai || st > 1) wurf(V4(-0.2, -0.32, 0.3, 0.14), 0, 1.16);
     return saum(V);
   }
+  if (ai > 3) return tnWirft3(ai, st, x, z, rq, { wurf, spitze, stab, saum, out });
   const H = ZT_PH[ai][st];
   if (!ai && st === 1) {
     // Holzturm: vier Beine, Plattform, Stützen und Dach

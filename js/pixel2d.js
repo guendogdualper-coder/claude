@@ -639,6 +639,7 @@ function pixelRenderTilt(r, fx, fy) {
   for (const pr of game.projectiles) fyIn(pr.y);
   for (const e of game.effects) if (up(e)) fyIn(e.y);
   for (const q of game.particles) fyIn(q.y);
+  if (typeof ztStreifen2 === 'function' && game.world.zg) ztStreifen2(fyIn);
   let fr0 = 0;
   let fr1 = -1;
   if (fy1 >= fy0) {

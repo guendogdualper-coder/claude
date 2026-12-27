@@ -281,6 +281,7 @@ function twHole3(h, ai, st, low) {
 // Jede Figur gibt es je Zweck nur einmal, sie wird wiederverwendet
 function twStehend3(code, zweck, low) {
   const R = { ai: zuTAi(code), st: zuTSt(code) };
+  if (R.ai > 3 && typeof tnStehend3 === 'function') return tnStehend3(R.ai, R.st, zweck, low);
   if (R.ai > 2) return null;
   if (!TURMW.steht || TURMW.steht.gen !== (V3.ctxGen || 0)) TURMW.steht = Object.assign(new Map(), { gen: V3.ctxGen || 0 });
   const key = zweck + (low ? 'L' : '') + R.ai + R.st;

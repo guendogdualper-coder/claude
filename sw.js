@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v515';
+const VERSION = 'seelenstein-v516';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -259,6 +259,8 @@ const FILES = [
   'js/zuhause-wellen.js', // seit 16.65: Wellen aussuchen und selbst starten, Horden, Lohn
   'js/zuhause-fluessig.js', // seit 16.65: Gegner, Geschosse und Stimmen einer Welle vorab bauen und laden
   'js/zuhause-drehen.js', // seit 16.66: Drehen – Beete längs, Bilder von der Seite und von hinten in 2D
+  'js/zuhause-turmneu.js', 'js/zuhause-turmwesen.js', // seit 16.67: Gewitter-, Golem-, Drachen- und Seelenturm – Türme und Figuren
+  'js/zuhause-turmzauber.js', 'js/zuhause-turmneu2d.js', // seit 16.67: Blitze, Felsen, Feuer und Strahl der neuen Türme; 2D-Ansicht
   'js/peerjs.min.js',
   'js/nativ.js',
   'js/spiel.js',
