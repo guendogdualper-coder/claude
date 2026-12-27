@@ -21,6 +21,7 @@ const IMG = path.join(OUT, 'bilder');
   await p.goto(URL);
   await p.waitForTimeout(1500);
   await p.addScriptTag({ path: path.join(__dirname, 'wiki-portrait.js') });
+  await p.addScriptTag({ path: path.join(__dirname, 'wiki-zuhause.js') });
   await p.addScriptTag({ path: path.join(__dirname, 'wiki-sammeln.js') });
   // ein Spiel starten (3D läuft, Bilder lassen sich zeichnen); Spielstand wird nicht gebraucht
   await p.evaluate(() => {

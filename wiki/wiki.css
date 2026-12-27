@@ -119,7 +119,7 @@ h3 { font: 22px var(--display); color: var(--gold2); margin: 18px 0 8px; }
 .card:hover { transform: translateY(-2px); border-color: var(--gold); text-decoration: none; }
 .card .ci { width: 56px; height: 56px; flex: none; display: grid; place-items: center; }
 .card .ci img { max-width: 56px; max-height: 56px; }
-.card b { display: block; color: var(--gold2); font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
+.card b { display: block; color: var(--gold2); font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
 .card small { display: block; color: var(--dim); font-size: 14px; line-height: 1.3; }
 .badge { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; padding: 1px 7px; border-radius: 4px; margin-left: 6px; vertical-align: 2px; }
 .badge.lv { background: rgba(10, 200, 185, 0.15); color: var(--teal); }
@@ -179,6 +179,8 @@ kbd { background: #1a2638; border: 1px solid var(--line); border-bottom-width: 2
   .fact { padding: 6px 10px; }
   .fact b { font-size: 15px; }
   .detail { padding: 14px; }
-  table.t { font-size: 14px; }
+  table.t { font-size: 14px; display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.t th, table.t td { padding: 6px 7px; }
+  table.t td img { width: 28px; height: 28px; margin-right: 4px; }
   .card .ci, .card .ci img { width: 44px; height: 44px; }
 }

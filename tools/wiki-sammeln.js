@@ -210,7 +210,7 @@ window.collectWiki = async function () {
     } catch (err) { mimg = null; }
     const zones = ZONES.filter((z) => !z.dungeon && zoneMap(z) === wm.id);
     const camp = zones.find((z) => z.safe);
-    const hunt = zones.filter((z) => !z.safe);
+    const hunt = zones.filter((z) => !z.safe && (z.groups || []).length);
     const mons = [...new Set(hunt.flatMap((z) => (z.groups || []).map((g) => g[0])))];
     const stones = [...new Set(hunt.flatMap((z) => (z.stones || []).map((s) => s[0])))].sort((a, b) => a - b);
     const dgs = DUNGEONS.filter((d) => (d.entry.map || 1) === wm.id);
@@ -547,6 +547,11 @@ window.collectWiki = async function () {
   sys('reisen', 'Reisen', 'Weltentor, Wegweiserin, Risse', `<ul><li>[[npc/weltentor|Weltentor]]: kostenlos auf jede Map, deren Mindeststufe du hast.</li><li>[[npc/teleport|Wegweiserin]]: zu den Jagdgebieten, Preis = Mindeststufe × 25 Gold.</li><li><b>Risse:</b> ab Stufe ${RIFT.minLevel} öffnen sich ab und zu Risse zu einem passenden Dungeon (5 Minuten offen).</li></ul>`, null, 'reisen teleport weltentor riss');
   sys('beidhaendig', 'Beidhändig kämpfen', `Weg der Klinge ab Stufe ${DUAL_WIELD.level}`, `<p>Krieger im Weg der Klinge lernen ab Stufe ${DUAL_WIELD.level} beim [[npc/waffen|Waffenhändler]] für ${de(DUAL_WIELD.price)} Gold den Kampf mit zwei Waffen: +${pc(DUAL_WIELD.atk)} Angriff der Zweitwaffe und schnelleres Zuschlagen.</p>`, null, 'zwei waffen beidhändig dual');
 
+  if (typeof wikiZuhause === 'function') {
+    console.log('[wiki] Zuhause');
+    await wikiZuhause({ add, pic, tbl, de, pc, num, tick });
+  }
+
   // ============ Seiten: Erste Schritte und Fragen ============
   const pages = {
     start: {
@@ -561,6 +566,7 @@ window.collectWiki = async function () {
         <li><b>Stärker werden:</b> Bessere Ausrüstung beim [[npc/waffen|Waffen-]] und [[npc/ruestung|Rüstungshändler]], aufwerten beim [[npc/schmied|Schmied]], Boni mit [[kat/material|Materialien]].</li>
         <li><b>Ab Stufe 15:</b> [[quest/stall|Pferde-Mission]] beim Stallmeister. Fertigkeiten auf 15 werden automatisch zu E1 erweckt.</li>
         <li><b>Weiter reisen:</b> Über das [[npc/weltentor|Weltentor]] auf die nächste Map, wenn du ihre Stufe erreicht hast – siehe [[kat/karte|Karten]].</li>
+        <li><b>Ab Stufe 10:</b> Dein eigenes [[zuhause/mainbase|Zuhause]] – mit Mainbase, Türmen, Garten, Goldmine und Bauernhof.</li>
         <li><b>Später:</b> [[kat/dungeon|Dungeons]], [[kat/stein|Seelensteine]], Endbosse in der Gruppe, Gilde ab Stufe 40.</li>
       </ol>
       <h3>Welche Map für welche Stufe?</h3>${tbl(['Map', 'Stufen', 'Lager'], WORLD_MAPS.slice().sort((a, b) => a.minLevel - b.minLevel).map((m) => [`[[karte/${m.id}|${m.name}]]`, m.levels, (ZONES.find((z) => z.safe && zoneMap(z) === m.id) || {}).name || '']))}`
@@ -575,6 +581,8 @@ window.collectWiki = async function () {
         ['Wo farme ich Monster-Teile für den Schmied?', 'Jedes Monster lässt mit 5 % sein Teil fallen (35 %, wenn ein Wanderer genau dieses Teil sammeln lässt). Welche Teile du brauchst, zeigt der Schmied. Liste: [[kat/material|Materialien]].'],
         ['Wie wechsle ich meinen Weg?', 'Beim [[npc/lehrmeister|Lehrmeister]] – das zählt als Fertigkeits-Zurücksetzen und kostet Gold.'],
         ['Wie komme ich auf eine andere Map?', 'Über das [[npc/weltentor|Weltentor]] in jedem Lager, sobald du die Mindeststufe der Map hast.'],
+        ['Wie komme ich in mein Zuhause?', `Ab Stufe ${ZH.minLevel} mit dem Haus-Knopf an der kleinen Karte oder im Charakterfenster unter „Zuhause“. Was du dort bauen kannst: [[zuhause/mainbase|Zuhause und Mainbase]].`],
+        ['Was bringen Säfte und Gerichte?', 'Sie geben eine Zeit lang mehr Erfahrung, Intelligenz, Leben und anderes. Säfte und Gerichte aus eigener Ernte wirken eine ganze Stunde. Siehe [[zuhause/saftpresse|Saftpresse und Säfte]] und [[zuhause/gerichte|Kochen und Gerichte]].'],
         ['Was ist ein Seelenstein?', 'Ein großer Stein in den Jagdgebieten, der beim Angreifen Monster ruft und viel Beute gibt. Siehe [[kat/stein|Seelensteine]].'],
         ['Wie gründe ich eine Gilde?', `Ab Stufe ${GUILD.level} für ${de(GUILD.price)} Gold – siehe [[system/gemeinschaft]].`],
         ['Was passiert, wenn ich sterbe?', 'Siehe [[system/tod|Tod und Wiederbeleben]].'],
@@ -586,7 +594,7 @@ window.collectWiki = async function () {
   const cats = [
     { id: 'start', name: 'Erste Schritte', icon: '★', page: 'start', short: 'Für Anfänger', img: 'bilder/npc-aeltester.png' },
     { id: 'klasse', name: 'Klassen', icon: '⚔', img: 'bilder/klasse-krieger.png', intro: 'Fünf Klassen mit je zwei Wegen (der Magier hat vier Elemente). Jede Fertigkeit hat eine eigene Seite.' },
-    { id: 'fertigkeit', name: 'Fertigkeiten', icon: '✦', img: 'bilder/fertigkeit-drachenodem.png', intro: 'Alle Fertigkeiten und Ultimativen Attacken aller Klassen.' },
+    { id: 'fertigkeit', name: 'Fertigkeiten', icon: '✦', img: 'bilder/fertigkeit-phoenix.png', intro: 'Alle Fertigkeiten und Ultimativen Attacken aller Klassen.' },
     { id: 'karte', name: 'Karten und Gebiete', icon: '⛰', img: 'bilder/karte-1.png', intro: 'Alle Maps und ihre Jagdgebiete. Über das [[npc/weltentor|Weltentor]] reist du zwischen den Maps.' },
     { id: 'monster', name: 'Monster', icon: '☠', img: monImg.wolf, intro: 'Alle Monster, Dungeon-Bosse und Endbosse mit Fundort und Beute.' },
     { id: 'stein', name: 'Seelensteine', icon: '◆', img: 'bilder/stein-40.png', intro: 'Seelensteine rufen Monster und lassen viel Beute fallen – ab Stufe 30 Switcher 6/7, ab 35 Segensschriftrollen, ab 40 Fertigkeitsschriftrollen.' },
@@ -596,6 +604,7 @@ window.collectWiki = async function () {
     { id: 'verbrauch', name: 'Tränke und Schriftrollen', icon: '⚗', img: 'bilder/trank-hp-XL.png', intro: 'Tränke, Segensschriftrolle und Fertigkeitsbücher.' },
     { id: 'npc', name: 'NPCs', icon: '☺', img: 'bilder/npc-haendler.png', intro: 'Wer wo steht und was er für dich tut.' },
     { id: 'quest', name: 'Quests', icon: '❖', img: 'bilder/npc-aeltester.png', intro: 'Die goldene Hauptquestreihe Kapitel für Kapitel und besondere Missionen.' },
+    { id: 'zuhause', name: 'Zuhause', icon: '🏠', img: 'bilder/mainbase-9.png', intro: 'Dein eigenes Land: Mainbase, Türme und Mauern, Garten, Goldmine, Bauernhof, Säfte und Gerichte.' },
     { id: 'system', name: 'Spielsysteme', icon: '⚙', img: 'bilder/buch.png', intro: 'Steuerung, Ränge, Schmied, Boni, Pferde, Gemeinschaft und mehr.' },
     { id: 'faq', name: 'Häufige Fragen', icon: '?', page: 'faq', short: 'Schnelle Antworten' }
   ];
