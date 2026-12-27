@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v509';
+const VERSION = 'seelenstein-v510';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -248,6 +248,9 @@ const FILES = [
   'js/zuhause-karte.js', // seit 16.57: kleine und große Karte vom eigenen Land
   'js/zuhause-ausbau.js', // seit 16.59: Mainbase mit Stufen, Bauzeiten, Goldmine, Wasserblöcke, Karte beim Antippen
   'js/zuhause-werk.js', // seit 16.59: Aussehen von Mainbase je Stufe, Goldmine, Wasserblock, Gerüst und Beeten (3D und 2D)
+  'js/zuhause-handy.js', // seit 16.61: Zuhause auf dem Handy – aufgeräumte Anzeige, Tasten beim Antippen
+  'js/zuhause-laden.js', // seit 16.61: Bauladen mit Abteilungen (Ressourcen, Verteidigung …) und großen Karten
+  'js/zuhause-goldmine.js', // seit 16.61: Goldmine neu – Fels mit Goldadern, Förderturm, Winde, Lore, Goldkiste
   'js/peerjs.min.js',
   'js/nativ.js',
   'js/spiel.js',

@@ -542,7 +542,7 @@ function zaMineNeu(Z) {
   Z.gm = [1, e, 0];
   Z.jobs = zaJobs(Z).filter((J) => J.a !== 'gm').concat([{ a: 'gm', z: 1, s: Date.now(), e, g: 0 }]);
 }
-// Bild der Mine: 'L<Stufe>F<Füllung 0–3>' (zuhause-werk.js)
+// Bild der Mine: 'L<Stufe>F<Füllung 0–3>' (zuhause-goldmine.js)
 function zaMineBild(Q) {
   if (!Q || !Q.gm) return 'L1F2';
   const M = zaMine(Q);
@@ -737,7 +737,7 @@ function zaWeit(H, px, py) {
 }
 // Bäume, Büsche, Möbel und der Ausgang haben keine Karte
 const zaKlickbar = (T) => T.art !== 'moebel' && !(T.S && (T.S.fest || T.S.flach || T.S.art === 'baum' || T.S.art === 'busch' || T.S.art === 'tor'));
-const zaHoch = (T) => (T.art === 'haus' ? 0.75 + 1.75 * (zaBase(zaMb(zbkZ())).hoch || 1) : T.id === 'goldmine' ? 2.2 : T.art === 'beet' ? 0.7 : zbkHoch(T));
+const zaHoch = (T) => (T.art === 'haus' ? 0.75 + 1.75 * (zaBase(zaMb(zbkZ())).hoch || 1) : T.id === 'goldmine' ? 2.4 : T.art === 'beet' ? 0.7 : zbkHoch(T));
 // Welches Stück liegt unter dem Finger? Das vorderste, das er trifft
 function zaTreffer(cx, cy, touch) {
   const s = zbkEigen();
@@ -1025,7 +1025,7 @@ function zaBeetHtml(p, Z, T) {
         `<img src="${zsIcon(c.id)}" alt=""><em>${zhEsc(c.name)}</em><b>${zsZahl(Z, c.id)}</b></button>`).join('') + '</div>' : zaSatz(`Keine Samen mehr. ${zsWo}`)) +
       (L.length && frei.length > 1 ? `<button type="button" class="za-haken${alle ? ' an' : ''}" data-za="alle"><i>${alle ? '✓' : ''}</i>in alle ${frei.length} freien Beete auf einmal</button>` : '') +
       `<div class="za-tun">${reif ? zaKnopf('alleernten', `Alles ernten (${reif})`, 'za-gold') : ''}${zaKnopf('saatgut', 'Garten')}${zaUmstellenKnopf()}</div>` +
-      (nass ? '' : zaSatz('Pflanzen brauchen Wasser: Stell einen Wasserblock daneben (Bauen → Garten) oder gieß selbst.', 'ruhig'));
+      (nass ? '' : zaSatz('Pflanzen brauchen Wasser: Stell einen Wasserblock daneben (Bauen → Ressourcen) oder gieß selbst.', 'ruhig'));
   }
   const S = zhBeetStand(b);
   const bild = `<img class="za-bild" alt="" src="${zsIcon(S.c.id)}">`;
@@ -1092,7 +1092,14 @@ function zaKarte() {
   // liegt gerade ein Finger auf einem Knopf, wird nichts neu aufgebaut (der Klick ginge sonst verloren)
   if (!zaK.druck || performance.now() - zaK.druck > 1500) {
     const I = zaInfo(p, Z, T);
-    let html = I ? zaStufenHtml(p, Z, T, I) : T.art === 'beet' ? zaBeetHtml(p, Z, T) : zaAnderesHtml(p, Z, T);
+    const klein = zhhKlein();
+    if (klein) zhhCss();
+    if (el.classList.contains('handy') !== klein) {
+      el.classList.toggle('handy', klein);
+      zaK.platz = '';
+    }
+    // seit 16.61 am Handy: Name und große Tasten (zuhause-handy.js)
+    let html = klein ? zhhKarteHtml(p, Z, T, I) : I ? zaStufenHtml(p, Z, T, I) : T.art === 'beet' ? zaBeetHtml(p, Z, T) : zaAnderesHtml(p, Z, T);
     if (zaK.meld) html += zaSatz(zaK.meld.t, zaK.meld.gut ? 'gut' : '');
     if (html !== zaK.key) {
       zaK.key = html;
@@ -1130,6 +1137,7 @@ function zaKarteLive(p, Z, T) {
 }
 // Wo ist Platz? Am Handy quer zwischen Steuerknüppel und Fähigkeiten, sonst über der Leiste
 function zaKartePlatz(el) {
+  if (el.classList.contains('handy')) return zhhKartePlatz(el);
   const W = innerWidth;
   const H = innerHeight;
   const touch = !!input.touchUi;
@@ -1188,10 +1196,12 @@ function zaTun(b) {
     zaK.meld = { t, bis: performance.now() + 4200, gut: /^(Gesät|Geerntet|Gegossen)/.test(t) };
   };
   zaK.meld = null;
-  if (a === 'auf') zaVerbessern(T);
+  if (a === 'auf') {
+    if (zaVerbessern(T) && zhhKlein()) zaK.seite = '';
+  }
   else if (a === 'rep') zuReparieren();
   else if (a === 'geld') zaMineLeeren();
-  else if (a === 'fk' || a === 'farbe') zaK.seite = zaK.seite === a ? '' : a;
+  else if (a === 'fk' || a === 'farbe' || a === 'werte') zaK.seite = zaK.seite === a ? '' : a;
   else if (a.startsWith('reiter:')) zaK.reiter = +a.slice(7);
   else if (a.startsWith('ha:')) zaHausStil(...a.slice(3).split(',').map(Number));
   else if (a === 'platz') return zaUmstellen(T);
@@ -1289,7 +1299,7 @@ if (typeof zhTick === 'function') {
       if (!Z.zaTipp && Z.hs && Z.tut === 9 && zaDaheim(p) && !ZBK.an) {
         Z.zaTipp = 1;
         zhMsg(`Dein Zuhause · ${Z.mbAlt ? `Dein Haus ist jetzt deine Mainbase (Stufe ${zaMb(Z)}). ` : ''}Tippe Mainbase, Türme, Mauern oder Beete an: Dort steht, was du verbessern oder einpflanzen kannst.`, 'level');
-        if (!Z.gm) zhMsg('Neu unter „Bauen“: die Goldmine (sammelt von selbst Gold) und der Wasserblock für deine Beete – beide umsonst.', 'level');
+        if (!Z.gm) zhMsg('Neu unter „Bauen → Ressourcen“: die Goldmine (sammelt von selbst Gold) und der Wasserblock für deine Beete – beide umsonst.', 'level');
         if (Z.mbAlt && Z.hs[2] > ZA.base[0].w) zhMsg('Lieber klein anfangen? Haus abreißen und neu setzen: Die kleine Hütte kostet nichts und wächst mit jeder Stufe.', 'level');
         delete Z.mbAlt;
       }
@@ -1562,7 +1572,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
   }, {
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'karten') ? 'karten' : 'angeln',
     q: 'Wie funktioniert die Goldmine?',
-    a: () => `Die <b>Goldmine</b> (Bauen → Mainbase, eine je Zuhause, umsonst) sammelt von selbst Gold, auch wenn du nicht spielst. Auf Stufe 1 sind es ${zhGold(ZA.mine.std[0])} Gold in der Stunde, auf Stufe 10 ${zhGold(ZA.mine.std[9])} und auf Stufe ${ZA.mine.std.length} ` +
+    a: () => `Die <b>Goldmine</b> (Bauen → Ressourcen, eine je Zuhause, umsonst) sammelt von selbst Gold, auch wenn du nicht spielst. Auf Stufe 1 sind es ${zhGold(ZA.mine.std[0])} Gold in der Stunde, auf Stufe 10 ${zhGold(ZA.mine.std[9])} und auf Stufe ${ZA.mine.std.length} ` +
       `${zhGold(ZA.mine.std[ZA.mine.std.length - 1])}. Ihr Lager fasst ${ZA.mine.lager} Stunden: Schwebt die Münze über der Mine, tippe sie an und das Gold gehört dir. Je Stufe deiner Mainbase geht die Mine zwei Stufen höher.`,
     k: 'goldmine mine gold passiv sammeln verdienen geld einsammeln lager zuhause stunde'
   });

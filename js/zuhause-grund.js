@@ -18,7 +18,7 @@
 //   werden Bodenbild und Bodenblöcke geflickt (zg2Flicken).
 
 // === Baukasten: alle Stücke ===============================================================================================
-// kat: Gruppe im Baumenü · w, h: Grundfläche in Kacheln · frei: so viele umsonst · preis: jedes weitere · max: höchstens
+// kat: Abteilung im Bauladen · w, h: Grundfläche in Kacheln · frei: so viele umsonst · preis: jedes weitere · max: höchstens
 // art: prop (Bauteil, PROP3) · furn (Möbel im Haus, FURN3) · baum (OBJ) · busch (DECO) · herd, puppe, tro, tor (eigene)
 // g: Gemütlichkeit, je Gruppe grp zählt das beste Stück einmal · ws/gs: nötige Wohn-/Gartenstufe · flach: man läuft darüber
 // wand: steht an der Rückwand des Hauses · dreh: lässt sich drehen
@@ -26,9 +26,10 @@
 // die Büsche (durch ein Tor am Rand nach draußen, und die Plünderer aus den Bäumen bis an die Mauer), dann beginnt der dichte Wald
 const ZG_SAUM = 2;
 const ZG = {
+  // Abteilungen des Bauladens (seit 16.61): bild ist das Stück auf dem Reiter
   kats: [
-    { id: 'haus', name: 'Mainbase' }, { id: 'moebel', name: 'Möbel' }, { id: 'boden', name: 'Boden' }, { id: 'garten', name: 'Garten' },
-    { id: 'mauer', name: 'Mauern' }, { id: 'turm', name: 'Türme' }, { id: 'deko', name: 'Deko' }, { id: 'tro', name: 'Trophäen' }, { id: 'land', name: 'Land' }
+    { id: 'res', name: 'Ressourcen', bild: 'goldmine' }, { id: 'wehr', name: 'Verteidigung', bild: 'turm0' }, { id: 'haus', name: 'Mainbase' }, { id: 'boden', name: 'Wege', bild: 'boden:b' },
+    { id: 'natur', name: 'Natur', bild: 'kirsche' }, { id: 'deko', name: 'Deko', bild: 'gartenbank' }, { id: 'moebel', name: 'Möbel', bild: 'bett_flicken' }, { id: 'tro', name: 'Trophäen', bild: 'puppe' }, { id: 'land', name: 'Land' }
   ],
   st: {}, liste: [], tro: new Map(),
   maxBau: 240, maxBoden: 2200,
@@ -73,17 +74,18 @@ function zgStueck(kat, id, name, o) {
   M('sessel', 'Lesesessel', 'zhsessel', 'sessel', 3, 35000, { w: 1, h: 1, ws: 3 });
 
   // seit 16.59 (Teil 13): sammelt von selbst Gold, zwanzig Stufen (zuhause-ausbau.js)
-  zgStueck('haus', 'goldmine', 'Goldmine', { typ: 'zhmine', w: 3, h: 3, max: 1, frei: 1 });
+  zgStueck('res', 'goldmine', 'Goldmine', { typ: 'zhmine', w: 3, h: 3, max: 1, frei: 1 });
 
-  const G = (id, name, o) => zgStueck('garten', id, name, o);
+  const G = (id, name, o) => zgStueck('res', id, name, o);
+  const N = (id, name, o) => zgStueck('natur', id, name, o);
   // seit 16.59: tränkt bis zu fünf Beete daneben (zaTraenkt)
   G('wasserblock', 'Wasserblock', { typ: 'zhwasserblock', frei: 1, preis: 250, max: 8 });
   G('herd', 'Kochstelle', { art: 'herd', w: 2, h: 2, frei: 1, preis: 4000, max: 2 });
-  G('baum', 'Laubbaum', { art: 'baum', obj: 'TREE', frei: 6, preis: 150, max: 80 });
-  G('tanne', 'Tanne', { art: 'baum', obj: 'PINE', frei: 4, preis: 150, max: 80 });
-  G('kirsche', 'Kirschbaum', { art: 'baum', obj: 'BLOSSOM', frei: 2, preis: 300, max: 60 });
-  G('busch', 'Busch', { art: 'busch', deco: 'SHRUB', frei: 6, preis: 60, max: 80 });
-  G('fels', 'Felsen', { art: 'baum', obj: 'ROCK', frei: 2, preis: 80, max: 40 });
+  N('baum', 'Laubbaum', { art: 'baum', obj: 'TREE', frei: 6, preis: 150, max: 80 });
+  N('tanne', 'Tanne', { art: 'baum', obj: 'PINE', frei: 4, preis: 150, max: 80 });
+  N('kirsche', 'Kirschbaum', { art: 'baum', obj: 'BLOSSOM', frei: 2, preis: 300, max: 60 });
+  N('busch', 'Busch', { art: 'busch', deco: 'SHRUB', frei: 6, preis: 60, max: 80 });
+  N('fels', 'Felsen', { art: 'baum', obj: 'ROCK', frei: 2, preis: 80, max: 40 });
   G('tonne', 'Regentonne', { typ: 'zhdeko', roof: 'tonne', grp: 'tonne', g: 1, preis: 800 });
   G('scheuche', 'Vogelscheuche', { typ: 'zhdeko', roof: 'scheuche', grp: 'scheuche', g: 2, preis: 4000, gs: 2, dreh: true });
   G('bienen', 'Bienenstock', { typ: 'zhdeko', roof: 'bienen', grp: 'bienen', g: 3, preis: 12000, gs: 4, dreh: true });

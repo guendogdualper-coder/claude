@@ -16,7 +16,7 @@
 //   eingeschlagene Mauern ('zuw'), zertrampelte Beete ('zut'), das Ende ('zue') oder eine Absage ('zua').
 // Teil 8 (16.52): Wachtürme (fünf Stufen) schießen Pfeile über die Mauern auf Plünderer in Reichweite. Größere Wellen in drei Gruppen; die Plünderer greifen auch
 // das Haus (Leben 100 % … 0 %) und die Türme an. Der Schaden bleibt: eingeschlagene Stücke liegen als Schutt da, bis man
-// sie repariert („Reparieren“ in der Anzeige oben links, kostet Gold). Ein zerstörtes Haus kostet die Welle nicht, aber
+// sie repariert („Reparieren“ in der Anzeige daheim, kostet Gold). Ein zerstörtes Haus kostet die Welle nicht, aber
 // bis zur Reparatur gibt es kein Ausruhen im Bett. Neue Meldungen: 'zuh' (Haus zerstört), 'zuf' (Schüsse der Türme, nur
 // zum Ansehen); 'zus' trägt den Schaden (h, hh), 'zue' den ganzen Stand (wm, hh).
 // Teil 9 (16.53): Turmarten – neben dem Pfeilturm der Frostturm (Eis bremst die Plünderer) und der Feuerturm (Feuerkugeln
@@ -1079,7 +1079,7 @@ function zuEnde(win, why, n, dat) {
   // seit 16.52 bleibt der Schaden: eingeschlagene Stücke liegen als Schutt da, beschädigte behalten ihren Stand
   zuSchadenMerken(Z, L, dat);
   const SD = zuSchaden(p);
-  const schaden = SD.summe ? ` Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold (oben links: „Reparieren“).` : '';
+  const schaden = SD.summe ? ` Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold („Reparieren“).` : '';
   if (win) {
     const w = n || L.n || Z.welle || 1;
     const lv = Math.max(1, Math.min(p.level + 3, p.level - 2 + Math.floor(w / 3)));
@@ -2036,7 +2036,7 @@ if (typeof zhAusruhen === 'function') {
   zhAusruhen = function () {
     const p = game.player;
     if (p && !zh.besuch && zhSlotAt(p.x, p.y) === zhSlotOf(p.name) && zhState(p).hausHp === 0) {
-      zhMsg('Deine Mainbase ist zerstört – repariere sie zuerst (antippen oder oben links „Reparieren“).', 'warn');
+      zhMsg('Deine Mainbase ist zerstört – repariere sie zuerst (antippen oder „Reparieren“).', 'warn');
       return false;
     }
     return _zuRuhen.apply(this, arguments);
@@ -2106,13 +2106,13 @@ function zuCss() {
     '#zhHud .zu-balken.zu-hp i{background:linear-gradient(90deg,#3f8a3a,#8fd04a)}#zhHud .zu-balken.zu-hp.zu-tief i{background:linear-gradient(90deg,#a02a2a,#e0703a)}' +
     '#zhHud .zu-schaden{color:#ffc9a0;margin-top:4px}' +
     // seit 16.54: Fähigkeiten des gewählten Turms, zwei Knöpfe je Zeile
-    ':is(#zhHud,#zbkDock) .zt-fks{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;max-width:340px}' +
-    ':is(#zhHud,#zbkDock) .zt-fk{display:grid;grid-template-columns:20px 1fr auto;gap:1px 5px;align-content:start;align-items:center;text-align:left;padding:5px 7px;line-height:1.2;font-size:11px}' +
-    ':is(#zhHud,#zbkDock) .zt-fk svg{width:20px;height:20px;grid-row:1/3;fill:none;stroke:#7a4a10;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
-    ':is(#zhHud,#zbkDock) .zt-fk b{font-size:12px;grid-column:2/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}:is(#zhHud,#zbkDock) .zt-p{display:flex;gap:2px;grid-column:2/4}' +
-    ':is(#zhHud,#zbkDock) .zt-fk small{grid-column:1/4;font-size:10.5px;font-weight:400;opacity:.92;margin-top:2px}:is(#zhHud,#zbkDock) .zt-fk em{grid-column:1/4;font-style:normal;font-weight:700;font-size:11.5px}' +
-    ':is(#zhHud,#zbkDock) .zt-p i{width:9px;height:5px;border-radius:2px;background:rgba(60,40,10,.25);border:1px solid rgba(60,40,10,.35)}:is(#zhHud,#zbkDock) .zt-p i.an{background:#e8791e;border-color:#7a3a00}' +
-    ':is(#zhHud,#zbkDock) .zt-fk[disabled]{background:linear-gradient(180deg,#b9b096,#978c6c);cursor:default;opacity:.82}:is(#zhHud,#zbkDock) .zt-fk.voll[disabled]{background:linear-gradient(180deg,#cdeeb4,#86c46c);border-color:#3f7a34;opacity:1}' +
+    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fks{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;max-width:340px}' +
+    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk{display:grid;grid-template-columns:20px 1fr auto;gap:1px 5px;align-content:start;align-items:center;text-align:left;padding:5px 7px;line-height:1.2;font-size:11px}' +
+    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk svg{width:20px;height:20px;grid-row:1/3;fill:none;stroke:#7a4a10;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk b{font-size:12px;grid-column:2/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}:is(#zhHud,#zbkDock,#zaKarte) .zt-p{display:flex;gap:2px;grid-column:2/4}' +
+    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk small{grid-column:1/4;font-size:10.5px;font-weight:400;opacity:.92;margin-top:2px}:is(#zhHud,#zbkDock,#zaKarte) .zt-fk em{grid-column:1/4;font-style:normal;font-weight:700;font-size:11.5px}' +
+    ':is(#zhHud,#zbkDock,#zaKarte) .zt-p i{width:9px;height:5px;border-radius:2px;background:rgba(60,40,10,.25);border:1px solid rgba(60,40,10,.35)}:is(#zhHud,#zbkDock,#zaKarte) .zt-p i.an{background:#e8791e;border-color:#7a3a00}' +
+    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk[disabled]{background:linear-gradient(180deg,#b9b096,#978c6c);cursor:default;opacity:.82}:is(#zhHud,#zbkDock,#zaKarte) .zt-fk.voll[disabled]{background:linear-gradient(180deg,#cdeeb4,#86c46c);border-color:#3f7a34;opacity:1}' +
     '@keyframes zuPuls{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}' +
     '.zh-seite .zu-balken{height:10px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;margin:6px 0 2px}' +
     '.zh-seite .zu-balken i{display:block;height:100%;background:linear-gradient(90deg,#c0392b,#e8833a)}';
@@ -2172,8 +2172,8 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
             : zeile('Nächster Überfall', Z.hs ? 'die Leiste beginnt beim Heimkommen' : 'erst, wenn deine Mainbase steht')) +
           zeile('Nächste Welle', Z.welle || 1) + zeile('Abgewehrt', Z.siege || 0) +
           zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) +
-          zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen → Türme)') +
-          zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen → Türme)') +
+          zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen → Verteidigung)') +
+          zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen → Ressourcen)') +
           zeile('Mainbase', !Z.hs ? 'steht noch nicht' : Number.isInteger(Z.hausHp) ? (Z.hausHp <= 0 ? 'zerstört – reparieren!' : `${Z.hausHp} %`) : '100 %') +
           (SD.summe ? zeile('Schaden', `${zhEsc(zuSchadenText(SD))} · Reparieren ${zhGold(SD.summe)} Gold`) : '') + '</section>';
         const i = html.indexOf('<section class="zh-karte">', 30);

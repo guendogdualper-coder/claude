@@ -2,7 +2,7 @@
 // Zuhause, Teil 13 (seit 16.59): wie die neuen Sachen aussehen, jeweils in 3D (PROP3) und 2D (PROP_ART).
 //   Mainbase   mit jeder Stufe kommt etwas dazu: 2 Schornstein, 3 Blumenkästen, 4 Dachgauben, Stufe und Laternen, 5 Vordach mit
 //              Säulen, 6 zwei Ecktürme, 7 Obergeschoss und Banner, 8 vier Ecktürme, 9 Dachreiter mit Fahne, 10 goldene Firste, Wappen
-//   zhmine     Goldmine, 3 × 3, roof 'L<Stufe>F<Füllung 0–3>'; fünf Ausbauformen (je vier Stufen)
+//   zhmine     Goldmine: seit 16.61 in zuhause-goldmine.js (hier nur zwForm und zwMineRoof)
 //   zhwasserblock  gefasster Wasserblock mit Rinnen nach allen Seiten
 //   zhgeruest  Holzgerüst an einer Baustelle, roof 'Breite,Tiefe,Höhe,Tür' (Tür: Lücke für die Haustür, −1 keine)
 //   zhbeet     Beete in drei Bauweisen (Holz, Stein, Marmor mit Gold – je nach Gartenstufe, zhRahmen)
@@ -27,16 +27,6 @@ function zwStab(b, M, a, c, r, farbe, o) {
   const m = new THREE.Matrix4().compose(new THREE.Vector3((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2),
     new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, l, 1));
   b.add(cyl3(r, r, 1, 6), farbe, Object.assign({ parent: M, m }, o));
-}
-// Haufen aus Klumpen (Gold in der Lore, vor der Mine)
-function zwHaufen3(b, M, x, y, z, r, h, n, gross = 0.075) {
-  for (let k = 0; k < n; k++) {
-    const q = (k + 0.5) / n;
-    const d = r * Math.sqrt(q);
-    const a = k * 2.399;
-    const s = gross * (0.85 + ((k * 37) % 10) * 0.035);
-    b.add(rockGeo(k % 5, 0), k % 4 === 1 ? ZW.goldH : k % 4 === 3 ? '#e0a42c' : ZW.gold, { parent: M, p: [x + Math.cos(a) * d, y + h * (1 - q) + 0.02, z + Math.sin(a) * d], r: [0, k * 1.7, 0], s, shine: 1, mat: k % 3 ? undefined : 'detail' });
-  }
 }
 // kleiner Giebel, First nach vorn (Gauben, Vordach): Mitte x, Unterkante y, von z0 (hinten) bis z1 (vorn)
 function zwGiebel3(b, M, x, y, z0, z1, br, hg, farbe, C, ov = 0.12) {
@@ -338,168 +328,6 @@ function zwGeruest3(b, M, w, h, hoch, d) {
   }
 }
 
-// --- Goldmine --------------------------------------------------------------------------------------------------------------
-// Felsen: [Form, x, y, z, Größe, Drehung, Farbe]; zwEcke sucht den Eckpunkt, der einer Richtung am nächsten liegt
-// (a: Winkel um die Hochachse, 0 = nach vorn, rechts positiv; e: Höhenwinkel) – dort sitzen Goldadern, Moos und Kristalle
-const ZW_FELS = [
-  [1, 0.05, -0.1, -0.74, [0.88, 1.85, 0.6], 0.3, '#7d766a'],
-  [2, -0.8, -0.1, -0.62, [0.55, 1.4, 0.56], 1.1, '#6f695e'],
-  [3, 0.86, -0.1, -0.66, [0.52, 1.25, 0.54], 2.2, '#857e71'],
-  [4, -0.98, -0.08, -0.02, [0.4, 0.9, 0.44], 0.7, '#817a6d'],
-  [0, 1.0, -0.08, -0.06, [0.4, 0.82, 0.42], 1.9, '#736c61'],
-  [3, -0.44, 0.58, -0.14, [0.46, 0.66, 0.36], 0.4, '#898275'],
-  [2, 0.42, 0.56, -0.16, [0.46, 0.74, 0.36], 2.8, '#787165'],
-  [0, 0.0, 1.05, -0.66, [0.42, 0.5, 0.32], 1.2, '#8b8477']
-];
-function zwEcke(F, g, a, e) {
-  const [v, x, y, z, s, r] = F;
-  const pos = rockGeo(v).attributes.position;
-  const ce = Math.cos(e);
-  const dx = Math.sin(a - r) * ce;
-  const dy = Math.sin(e);
-  const dz = Math.cos(a - r) * ce;
-  let best = -9;
-  let k = 0;
-  for (let i = 0; i < pos.count; i++) {
-    const X = pos.getX(i);
-    const Y = pos.getY(i);
-    const Z = pos.getZ(i);
-    const q = (X * dx + Y * dy + Z * dz) / Math.sqrt(X * X + Y * Y + Z * Z);
-    if (q > best) {
-      best = q;
-      k = i;
-    }
-  }
-  const lx = pos.getX(k) * s[0] * g;
-  const ly = pos.getY(k) * s[1] * g;
-  const lz = pos.getZ(k) * s[2] * g;
-  const c = Math.cos(r);
-  const q = Math.sin(r);
-  return [x * g + lx * c + lz * q, y * g + ly, z * g - lx * q + lz * c];
-}
-// Kristall, der von P in Richtung d (muss nicht normiert sein) wächst
-function zwDorn(b, M, P, d, l, r, farbe) {
-  const m = new THREE.Matrix4().compose(new THREE.Vector3(...P), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).normalize()), new THREE.Vector3(1, 1, 1));
-  b.add(horn3(l, r, 5), farbe, { parent: M, m, mat: 'glow' });
-}
-function zwMine3(b, M, lv, f) {
-  const t = zwForm(lv);
-  const holz = '#8a6038';
-  const eisen = '#5a5e68';
-  const g = 0.93 + t * 0.03;
-  for (const [v, x, y, z, s, r, c] of ZW_FELS) b.add(rockGeo(v), c, { parent: M, p: [x * g, y * g, z * g], s: s.map((q) => q * g), r: [0, r, 0], top: lighter(c, 0.1), topK: 0.4, shade: 0.4 });
-  for (const [v, x, z, s] of [[4, -1.26, 0.5, 0.2], [0, 1.28, 0.42, 0.22], [2, -1.08, 0.74, 0.13], [3, 1.38, 0.76, 0.11]]) b.add(rockGeo(v, 0), '#847d71', { parent: M, p: [x, 0, z], s, r: [0, v, 0], shade: 0.3 });
-  // Moos auf den Kuppen, ein paar Halme
-  for (const [k, a, e, r] of [[0, 2.6, 1.2, 0.3], [0, -1.2, 1.1, 0.2], [1, -1.6, 1.0, 0.26], [2, 1.7, 1.0, 0.24], [3, -2.0, 1.1, 0.19], [4, 2.0, 1.1, 0.18], [7, 3.0, 1.2, 0.17]]) {
-    const P = zwEcke(ZW_FELS[k], g, a, e);
-    b.add(sphere3(r, 9, 6), k % 2 ? '#5f7f3a' : '#547434', { parent: M, p: [P[0], P[1] - r * 0.06, P[2]], s: [1.1, 0.3, 0.9], r: [0, a, 0], top: '#6d8f44', topK: 0.6 });
-    for (const [dx, l, n] of [[-0.05, 0.12, 0.3], [0.02, 0.16, -0.05], [0.07, 0.11, -0.4]]) b.add(horn3(l, 0.016, 4), '#6d9a44', { parent: M, p: [P[0] + dx, P[1] + r * 0.12, P[2] + 0.04], r: [0.2, 0, n], mat: 'detail' });
-  }
-  // Goldadern im Fels: mit jeder zweiten Stufe eine mehr
-  const adern = [[5, -0.2, 0.55], [6, 0.25, 0.5], [3, 0.1, 0.75], [4, 0.0, 0.7], [7, 0.1, 0.7], [1, 0.3, 0.9], [2, -0.1, 0.9], [5, 0.7, 1.0], [6, -0.6, 1.0], [3, -0.7, 0.35], [4, 0.8, 0.4], [0, 0.6, 0.9]];
-  adern.slice(0, 5 + Math.min(7, Math.floor(lv / 2))).forEach(([k, a, e], i) => {
-    const P = zwEcke(ZW_FELS[k], g, a, e);
-    for (const [dx, dy, dz, s] of [[0, 0, 0, 0.115], [0.12, -0.05, 0.04, 0.075], [-0.09, 0.02, 0.06, 0.065], [0.03, 0.05, -0.1, 0.055]]) {
-      b.add(rockGeo((i + Math.round(s * 100)) % 5, 0), s < 0.07 ? ZW.goldH : ZW.gold, { parent: M, p: [P[0] + dx, P[1] + dy - s * 0.2, P[2] + dz], s: [s, s * 1.1, s], r: [0, i * 1.3, 0], shine: 1, mat: s > 0.1 ? 'glow' : undefined });
-    }
-  });
-  // Eingang: dunkle Öffnung, Balken, schmales Vordach
-  b.add(wbox(0.94, 1.02, 0.7, 0.05), '#17110d', { parent: M, p: [0, 0.49, 0.1] });
-  for (const sx of [-1, 1]) {
-    if (t >= 3) {
-      for (let k = 0; k < 3; k++) b.add(wbox(0.26, 0.33, 0.28, 0.03), k % 2 ? '#a39b8b' : '#8f887a', { parent: M, p: [sx * 0.54, 0.17 + k * 0.335, 0.44], shade: 0.15 });
-    } else b.add(wbox(0.16, 1.06, 0.18, 0.03), holz, { parent: M, p: [sx * 0.52, 0.53, 0.46], shade: 0.15 });
-    if (t >= 2) zwStab(b, M, [sx * 0.68, 0, 0.7], [sx * 0.55, 0.94, 0.52], 0.045, '#7a5434');
-  }
-  b.add(wbox(1.4, 0.2, 0.24, 0.03), t >= 3 ? '#7a5434' : holz, { parent: M, p: [0, 1.13, 0.46], top: '#b08250', topK: 0.4 });
-  if (t >= 4) for (const x of [-0.52, 0, 0.52]) b.add(tinyBox(0.07, 0.22, 0.26), t >= 5 ? ZW.gold : eisen, { parent: M, p: [x, 1.13, 0.46], shine: 0.8 });
-  for (let k = 0; k < 6; k++) b.add(tinyBox(0.225, 0.035, 0.34), k % 2 ? '#a87c4c' : '#8c6238', { parent: M, p: [-0.6 + k * 0.24, 1.29, 0.36], r: [0.55, 0, 0] });
-  b.add(sphere3(0.05, 7, 5), '#ffb84a', { parent: M, p: [0.26, 0.76, 0.46], mat: 'glow' });
-  if (t >= 5) b.add(sphere3(0.11, 6, 4), ZW.lila, { parent: M, p: [0, 1.16, 0.62], s: [0.85, 1.3, 0.6], mat: 'glow' });
-  // Laternen
-  for (const sx of t >= 2 ? [-1, 1] : [1]) {
-    zwStab(b, M, [sx * 0.64, 1.13, 0.5], [sx * 0.84, 1.13, 0.6], 0.02, '#2e2822');
-    b.add(wbox(0.14, 0.18, 0.14, 0.03), '#ffd27a', { parent: M, p: [sx * 0.84, 0.97, 0.6], mat: 'glow' });
-    b.add(tinyBox(0.18, 0.035, 0.18), '#2e2822', { parent: M, p: [sx * 0.84, 1.075, 0.6] });
-    b.add(tinyBox(0.18, 0.03, 0.18), '#2e2822', { parent: M, p: [sx * 0.84, 0.87, 0.6] });
-  }
-  // Schienen
-  for (let k = 0; k < 6; k++) b.add(tinyBox(0.62, 0.04, 0.1), '#6b4a2e', { parent: M, p: [0, 0.03, 0.46 + k * 0.185] });
-  for (const sx of [-1, 1]) b.add(tinyBox(0.045, 0.05, 1.1), '#9aa0aa', { parent: M, p: [sx * 0.2, 0.07, 0.93], shine: 0.7 });
-  zwLore3(b, M, 0, 1.02, t, f);
-  // Hacke am Fels, Fass und Kiste
-  zwStab(b, M, [-0.92, 0.02, 0.98], [-0.8, 0.74, 0.62], 0.028, '#a87c4c');
-  for (const s of [-1, 1]) b.add(horn3(0.24, 0.045, 6), '#b8c0cc', { parent: M, p: [-0.8, 0.72, 0.63], r: [0, 0, -s * 1.75], shine: 0.9 });
-  if (t >= 2 && typeof deco3Barrel === 'function') deco3Barrel(b, M, -1.2, 1.06, 0.8);
-  if (t >= 3 && typeof stCrate3 === 'function') stCrate3(b, M, -0.76, 0, 1.24, 0.34, '#a07a4a');
-  // Goldhaufen rechts vorn, je nach Füllung
-  if (f >= 2) zwHaufen3(b, M, 0.98, 0, 1.0, 0.26, 0.2, 14, 0.09);
-  if (f >= 3) {
-    zwHaufen3(b, M, 1.16, 0, 0.7, 0.2, 0.14, 8, 0.085);
-    zwHaufen3(b, M, 0.66, 0, 1.24, 0.16, 0.1, 7, 0.08);
-    for (const [x, z, n] of [[1.3, 1.18, 4], [0.92, 1.34, 3]]) for (let k = 0; k < n; k++) b.add(cyl3(0.075, 0.075, 0.03, 10), k % 2 ? ZW.goldH : ZW.gold, { parent: M, p: [x + (k % 2) * 0.012, 0.018 + k * 0.032, z], shine: 1 });
-  }
-  if (t >= 3) {
-    // Förderturm über dem Berg: breit auf dem Fels, oben das Seilrad
-    const z = -0.3;
-    const y0 = 0.86;
-    const top = 2.5 + (t - 3) * 0.16;
-    const bk = t >= 4 ? '#6a707c' : '#9a6e42';
-    const bei = (y) => 0.17 + (0.62 - 0.17) * (1 - (y - y0) / (top - y0));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) zwStab(b, M, [sx * bei(y0), y0, z + sz * bei(y0) * 0.7], [sx * bei(top), top, z + sz * bei(top) * 0.7], 0.055, bk);
-    const Y = [1.45, 1.98];
-    for (const y of Y) {
-      const x = bei(y);
-      for (const s of [-1, 1]) {
-        zwStab(b, M, [-x, y, z + s * x * 0.7], [x, y, z + s * x * 0.7], 0.035, bk);
-        zwStab(b, M, [s * x, y, z - x * 0.7], [s * x, y, z + x * 0.7], 0.035, bk);
-      }
-    }
-    for (const s of [-1, 1]) zwStab(b, M, [-s * bei(Y[0]), Y[0], z + bei(Y[0]) * 0.7], [s * bei(Y[1]), Y[1], z + bei(Y[1]) * 0.7], 0.026, bk);
-    b.add(tinyBox(0.5, 0.05, 0.4), '#a87c4c', { parent: M, p: [0, top - 0.02, z] });
-    const rz = z + 0.24;
-    b.add(torus3(0.32, 0.042, Math.PI * 2, 6, 18), t >= 5 ? ZW.gold : '#8a909c', { parent: M, p: [0, top + 0.18, rz], shine: 0.9 });
-    for (let k = 0; k < 3; k++) b.add(tinyBox(0.6, 0.04, 0.03), t >= 5 ? '#d8a838' : '#6a707a', { parent: M, p: [0, top + 0.18, rz], r: [0, 0, k * Math.PI / 3] });
-    b.add(cyl3(0.06, 0.06, 0.14, 8), '#3a3a40', { parent: M, p: [0, top + 0.18, rz], r: [Math.PI / 2, 0, 0] });
-    zwStab(b, M, [0.32, top + 0.18, rz], [0.32, 1.2, 0.46], 0.014, '#e8dab0');
-    if (t >= 4) {
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) zwStab(b, M, [sx * 0.17, top, z + sz * 0.12], [sx * 0.36, top + 0.56, z + sz * 0.24], 0.032, bk);
-      b.add(roofGeo(0.98, 0.74, 0.36, 0.02), t >= 5 ? '#6a3ab0' : '#7a3a2a', bauRoof3({ parent: M, p: [0, top + 0.54, z - 0.04], top: t >= 5 ? '#9a6ae0' : '#a8553a', topK: 0.5 }));
-    }
-  }
-  if (t >= 5) {
-    // Seelensteine wachsen aus dem Berg
-    for (const [k, a, e, l] of [[1, -1.1, 0.75, 0.95], [1, -0.3, 0.6, 0.6], [2, 1.1, 0.75, 0.9], [2, 0.3, 0.6, 0.55], [3, -1.2, 0.6, 0.62], [4, 1.2, 0.6, 0.6], [0, -0.6, 1.0, 0.6]]) {
-      const P = zwEcke(ZW_FELS[k], g, a, e);
-      const d = [Math.sin(a) * 0.9, 0.95, Math.cos(a) * 0.5];
-      zwDorn(b, M, [P[0] - d[0] * 0.08, P[1] - 0.1, P[2] - d[2] * 0.08], d, l, 0.16, ZW.lila);
-      zwDorn(b, M, [P[0] + 0.1, P[1] - 0.1, P[2] + 0.06], [d[0] + 0.6, 0.8, d[2] + 0.3], l * 0.62, 0.11, ZW.lilaH);
-      zwDorn(b, M, [P[0] - 0.1, P[1] - 0.1, P[2] + 0.04], [d[0] - 0.6, 0.8, d[2] + 0.2], l * 0.5, 0.1, ZW.lila);
-    }
-  }
-}
-// Lore auf Schienen, Mitte (x, z)
-function zwLore3(b, M, x, z, t, f) {
-  const kasten = t >= 3 ? '#5e6470' : '#7a5434';
-  const rand = t >= 5 ? ZW.gold : t >= 3 ? '#8a929e' : '#4a4a50';
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    b.add(cyl3(0.1, 0.1, 0.055, 12), '#3a3a40', { parent: M, p: [x + sx * 0.21, 0.18, z + sz * 0.18], r: [0, 0, Math.PI / 2] });
-    b.add(cyl3(0.035, 0.035, 0.07, 8), '#a8b0bc', { parent: M, p: [x + sx * 0.21, 0.18, z + sz * 0.18], r: [0, 0, Math.PI / 2], shine: 0.8 });
-  }
-  b.add(tinyBox(0.34, 0.07, 0.62), '#3a3230', { parent: M, p: [x, 0.24, z] });
-  // Wände leicht schräg, oben offen
-  for (const sx of [-1, 1]) b.add(wbox(0.05, 0.33, 0.62, 0.015), kasten, { parent: M, p: [x + sx * 0.25, 0.42, z], r: [0, 0, -sx * 0.16], shade: 0.2 });
-  for (const sz of [-1, 1]) b.add(wbox(0.52, 0.33, 0.05, 0.015), kasten, { parent: M, p: [x, 0.42, z + sz * 0.31], r: [sz * 0.12, 0, 0], shade: 0.2 });
-  b.add(tinyBox(0.48, 0.04, 0.58), '#1e1814', { parent: M, p: [x, 0.33, z] });
-  for (const sx of [-1, 1]) b.add(tinyBox(0.05, 0.045, 0.72), rand, { parent: M, p: [x + sx * 0.285, 0.59, z], shine: 0.7 });
-  for (const sz of [-1, 1]) b.add(tinyBox(0.6, 0.045, 0.05), rand, { parent: M, p: [x, 0.59, z + sz * 0.335], shine: 0.7 });
-  for (const sx of [-1, 1]) b.add(tinyBox(0.05, 0.32, 0.02), rand, { parent: M, p: [x + sx * 0.14, 0.42, z + 0.345], r: [0.12, 0, 0], shine: 0.6 });
-  if (f > 0) {
-    b.add(sphere3(0.25, 10, 6), '#d89a28', { parent: M, p: [x, 0.42 + f * 0.035, z], s: [0.92, 0.36 + f * 0.1, 1.08], shine: 0.6 });
-    zwHaufen3(b, M, x, 0.46 + f * 0.035, z, 0.21, 0.04 + f * 0.045, 7 + f * 3, 0.078);
-  }
-}
-
 // --- Wasserblock: gefasstes Becken mit Quelle, Rinnen nach allen vier Seiten -----------------------------------------------
 function zwWasser3(b, M) {
   const stein = ['#857e71', '#767064', '#918a7c'];
@@ -632,27 +460,12 @@ function zwBeet3(b, M, art) {
 
 if (typeof PROP3 !== 'undefined') {
   PROP3.zhgeruest = (b, M, pr) => zwGeruest3(b, zwM(M), ...zwGeruestRoof(pr && pr.roof));
-  PROP3.zhmine = (b, M, pr) => zwMine3(b, zwM(M), ...zwMineRoof(pr && pr.roof));
   PROP3.zhwasserblock = (b, M) => zwWasser3(b, zwM(M));
   PROP3.zhbeet = (b, M, pr) => zwBeet3(b, zwM(M), (pr && pr.roof) || '');
 }
-if (typeof PROP_CASTER3 !== 'undefined') Object.assign(PROP_CASTER3, { zhmine: [1.4, 1.25, 0.8], zhwasserblock: [0.5, 0.5, 0.4], zhbeet: [0.28, 0.8, 0.15] });
+if (typeof PROP_CASTER3 !== 'undefined') Object.assign(PROP_CASTER3, { zhwasserblock: [0.5, 0.5, 0.4], zhbeet: [0.28, 0.8, 0.15] });
 
 // === 2D ====================================================================================================================
-// Ein Haufen Gold: Klumpen in drei Lagen um (x, y), r: halbe Breite
-function zwHaufen2(ctx, x, y, r, n) {
-  oval(ctx, x, y + 1, r + 1.5, r * 0.42, '#8a5e1a');
-  for (let k = 0; k < n; k++) {
-    const q = k / Math.max(1, n - 1);
-    const d = r * (1 - q);
-    const a = k * 2.399;
-    const s = 2.6 + ((k * 37) % 10) * 0.09;
-    const px = x + Math.cos(a) * d;
-    const py = y + Math.sin(a) * d * 0.36 - q * r * 0.55;
-    oval(ctx, px, py, s, s * 0.8, k % 3 === 1 ? '#e0a42c' : ZW.gold);
-    dot(ctx, px - s * 0.3, py - s * 0.3, s * 0.36, s * 0.28, ZW.goldH);
-  }
-}
 // Mainbase: Zubehör je Stufe über dem Hausbild (houseArt, Ursprung Mitte der unteren Kante)
 function zwHaus2(ctx, h, st) {
   const L = h.look;
@@ -862,134 +675,6 @@ if (typeof houseSprite === 'function' && typeof houseArt === 'function') {
     }
   };
 }
-// Goldmine: Ursprung eine Viertelkachel vor der Mitte (8 Pixel), der Platz reicht von −56 bis 40
-function zwMine2(ctx, lv, f) {
-  const t = zwForm(lv);
-  const holz = '#8a6038';
-  const eisen = '#6a707c';
-  if (t >= 3) {
-    // Förderturm hinter dem Berg
-    const bk = t >= 4 ? eisen : holz;
-    const y = -98 - (t - 3) * 4;
-    for (const s of [-1, 1]) stroke(ctx, bk, 3.4, [[s * 16, -48], [s * 5, y]]);
-    for (const [q, x] of [[-64, 13], [-80, 9.5]]) stroke(ctx, bk, 2.4, [[-x, q], [x, q]]);
-    stroke(ctx, bk, 1.8, [[-13, -64], [9.5, -80]]);
-    stroke(ctx, bk, 1.8, [[13, -64], [-9.5, -80]]);
-    if (t >= 4) {
-      const d = t >= 5 ? '#7a4ac8' : '#a04a34';
-      poly(ctx, [[-20, y - 7], [0, y - 24], [0, y - 7]], d);
-      poly(ctx, [[20, y - 7], [0, y - 24], [0, y - 7]], darker(d, 0.18));
-      for (const s of [-1, 1]) stroke(ctx, bk, 2, [[s * 5, y], [s * 11, y - 8]]);
-    }
-    const rad = t >= 5 ? ZW.gold : '#a0a8b4';
-    ctx.strokeStyle = '#2a2420';
-    ctx.lineWidth = 4.4;
-    ctx.beginPath();
-    ctx.arc(0, y + 2, 8.5, 0, 7);
-    ctx.stroke();
-    ctx.strokeStyle = rad;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.arc(0, y + 2, 8.5, 0, 7);
-    ctx.stroke();
-    for (let k = 0; k < 3; k++) stroke(ctx, rad, 1.4, [[Math.cos(k * 1.047) * 8, y + 2 + Math.sin(k * 1.047) * 8], [-Math.cos(k * 1.047) * 8, y + 2 - Math.sin(k * 1.047) * 8]]);
-    dot(ctx, 0, y + 2, 2, 2, '#3a3a40');
-  }
-  // Berg: hinten hoch, links und rechts niedriger; je Kuppe Schatten, Fels, helle Kante, Moos
-  const g = 0.94 + t * 0.03;
-  const P = (L) => L.map(([x, y]) => [x * g, y * g + (1 - g) * 4]);
-  const kuppe = (U, hell, moos, c) => {
-    poly(ctx, P(U), c);
-    poly(ctx, P(hell), lighter(c, 0.14));
-    poly(ctx, P(moos), '#73964a');
-  };
-  kuppe([[-35, 4], [-42, -18], [-35, -42], [-21, -60], [-4, -69], [14, -66], [29, -52], [39, -32], [42, -12], [36, 4]],
-    [[-35, 4], [-42, -18], [-35, -42], [-24, -56], [-14, -40], [-20, -18], [-16, 4]],
-    [[-36, -41], [-21, -60], [-4, -69], [14, -66], [29, -52], [31, -47], [22, -51], [12, -58], [4, -55], [-6, -61], [-14, -53], [-24, -50], [-30, -40]], '#857e71');
-  if (t >= 5) for (const [x, y, l, a] of [[-39, -22, 24, -0.5], [-31, -30, 32, -0.2], [38, -20, 22, 0.55], [31, -28, 30, 0.22]]) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(a);
-    poly(ctx, [[-4.5, 0], [-3.4, -l * 0.7], [0, -l], [3.4, -l * 0.7], [4.5, 0]], ZW.lila);
-    poly(ctx, [[-4.5, 0], [-3.4, -l * 0.7], [0, -l], [-0.6, 0]], ZW.lilaH);
-    ctx.restore();
-  }
-  kuppe([[-50, 8], [-55, -6], [-49, -27], [-37, -37], [-25, -29], [-20, -8], [-23, 8]],
-    [[-50, 8], [-55, -6], [-49, -27], [-41, -33], [-38, -16], [-42, 8]], [[-50, -26], [-37, -37], [-25, -29], [-23, -22], [-31, -28], [-38, -26], [-44, -22]], '#7c7569');
-  kuppe([[22, 8], [20, -10], [27, -27], [39, -33], [50, -23], [55, -5], [50, 8]],
-    [[22, 8], [20, -10], [27, -27], [33, -30], [32, -12], [30, 8]], [[26, -26], [39, -33], [50, -23], [52, -17], [44, -22], [37, -26], [31, -21]], '#8f887b');
-  // Goldadern
-  const ad = [[-20, -36], [21, -34], [-41, -17], [41, -14], [3, -48], [-9, -46], [30, -8], [-32, -8], [14, -46], [-46, -2]];
-  ad.slice(0, 4 + Math.min(6, Math.floor(lv / 2))).forEach(([x, y], k) => {
-    poly(ctx, [[x * g - 4, y * g + 1], [x * g - 1, y * g - 3.4], [x * g + 4, y * g - 1], [x * g + 2.4, y * g + 3]], ZW.goldD);
-    poly(ctx, [[x * g - 3, y * g + 0.6], [x * g - 0.8, y * g - 2.6], [x * g + 3, y * g - 0.8], [x * g + 1.6, y * g + 2]], k % 2 ? ZW.gold : '#ffd65a');
-    dot(ctx, x * g - 0.8, y * g - 1, 1, 0.9, '#fff6d0');
-  });
-  // Eingang
-  box(ctx, -15, -27, 30, 34, 3, '#17110d');
-  dot(ctx, 7, -15, 6, 5, 'rgba(255,176,80,0.25)');
-  dot(ctx, 7, -15, 1.8, 2, '#ffc46a');
-  for (const s of [-1, 1]) {
-    if (t >= 3) for (let k = 0; k < 3; k++) box(ctx, s * 17 - 4.5, -4 - k * 10.5, 9, 10, 1.2, k % 2 ? '#b8b0a0' : '#a29a8b');
-    else box(ctx, s * 17 - 3, -28, 6, 36, 1, holz);
-    if (t >= 2) stroke(ctx, '#7a5434', 2.6, [[s * 22, 10], [s * 18, -22]]);
-  }
-  box(ctx, -23, -34, 46, 7, 1.2, t >= 3 ? '#7a5434' : holz);
-  box(ctx, -23, -34, 46, 2, 1, '#b08250');
-  if (t >= 4) for (const x of [-17, 0, 17]) box(ctx, x - 1.4, -34.5, 2.8, 8, 0.4, t >= 5 ? ZW.gold : eisen);
-  for (let k = 0; k < 6; k++) poly(ctx, [[-24 + k * 8, -45], [-16.4 + k * 8, -45], [-16.6 + k * 8.4, -34], [-25 + k * 8.4, -34]], k % 2 ? '#a87c4c' : '#94693e');
-  if (t >= 5) {
-    poly(ctx, [[0, -38], [3.6, -31], [0, -24], [-3.6, -31]], ZW.lila);
-    poly(ctx, [[0, -38], [0, -24], [-3.6, -31]], ZW.lilaH);
-  }
-  for (const s of t >= 2 ? [-1, 1] : [1]) {
-    stroke(ctx, '#2e2822', 1.2, [[s * 22, -31], [s * 28, -31]]);
-    box(ctx, s * 28 - 3, -29.5, 6, 8, 1.2, '#ffd27a');
-    box(ctx, s * 28 - 3.8, -31, 7.6, 2, 0.5, '#2e2822');
-    box(ctx, s * 28 - 3.8, -22, 7.6, 1.8, 0.5, '#2e2822');
-  }
-  // Schienen
-  for (let k = 0; k < 6; k++) box(ctx, -11 - k * 0.3, 8 + k * 5.6, 22 + k * 0.6, 3, 0.6, '#6b4a2e');
-  for (const s of [-1, 1]) {
-    stroke(ctx, '#5a606a', 2.4, [[s * 6.4, 7], [s * 7.4, 39]]);
-    stroke(ctx, '#c0c8d2', 1, [[s * 6.2, 7], [s * 7.2, 39]]);
-  }
-  // Lore mit Gold
-  const kasten = t >= 3 ? '#646a76' : '#7a5434';
-  const rand = t >= 5 ? ZW.gold : t >= 3 ? '#98a0ac' : '#4a4a50';
-  for (const s of [-1, 1]) {
-    oval(ctx, s * 7, 29, 3, 3.4, '#33333a');
-    dot(ctx, s * 7, 29, 1.2, 1.4, '#a8b0bc');
-  }
-  poly(ctx, [[-11.5, 11], [11.5, 11], [9, 28], [-9, 28]], kasten);
-  poly(ctx, [[-11.5, 11], [-5, 11], [-4.6, 28], [-9, 28]], lighter(kasten, 0.12));
-  for (const x of [-4.4, 4.4]) stroke(ctx, rand, 1.4, [[x * 1.1, 12], [x, 28]]);
-  box(ctx, -12.5, 5, 25, 7, 2, '#1e1814');
-  if (f > 0) zwHaufen2(ctx, 0, 8.5 - f, 7.5 + f * 0.6, 8 + f * 4);
-  box(ctx, -13, 10, 26, 2.8, 0.8, rand);
-  // Hacke, Fass, Kiste
-  stroke(ctx, '#a87c4c', 2, [[-30, 22], [-25, 0]]);
-  stroke(ctx, '#b8c0cc', 2.2, [[-32.5, 2.6], [-28, -1.4], [-24, -1], [-18.5, 3.6]]);
-  if (t >= 2) {
-    box(ctx, -44, 14, 13, 17, 3, '#7a5434');
-    for (const y of [17.5, 26]) box(ctx, -44.4, y, 13.8, 2, 0.6, '#4a4a50');
-    oval(ctx, -37.5, 14.4, 6.2, 2.2, '#a07a4a');
-  }
-  if (t >= 3) {
-    box(ctx, -29, 27, 11, 10, 1, '#a07a4a');
-    stroke(ctx, '#6b4a2e', 1.2, [[-28.4, 27.6], [-18.6, 36.4]]);
-    box(ctx, -29, 27, 11, 1.8, 0.5, '#c09a64');
-  }
-  if (f >= 2) zwHaufen2(ctx, 31, 24, 8, 16);
-  if (f >= 3) {
-    zwHaufen2(ctx, 40, 13, 6, 10);
-    zwHaufen2(ctx, 21, 33, 5, 8);
-    for (const [x, y, n] of [[42, 32, 4], [32, 37, 3]]) for (let k = 0; k < n; k++) {
-      oval(ctx, x, y - k * 1.8, 3, 1.6, ZW.goldD);
-      oval(ctx, x, y - 0.6 - k * 1.8, 2.8, 1.3, k % 2 ? ZW.goldH : ZW.gold);
-    }
-  }
-}
 // Wasserblock: seine Kachel reicht von −24 bis 8
 function zwWasser2(ctx) {
   box(ctx, -16, -8, 32, 15, 2, '#857e70');
@@ -1150,11 +835,10 @@ function zwBeet2(ctx, art) {
 }
 if (typeof PROP_ART !== 'undefined') {
   PROP_ART.zhgeruest = (ctx, pr) => zwGeruest2(ctx, ...zwGeruestRoof(pr && pr.roof));
-  PROP_ART.zhmine = (ctx, pr) => zwMine2(ctx, ...zwMineRoof(pr && pr.roof));
   PROP_ART.zhwasserblock = (ctx) => zwWasser2(ctx);
   PROP_ART.zhbeet = (ctx, pr) => zwBeet2(ctx, (pr && pr.roof) || '');
   Object.assign(PROP_BOUNDS, {
-    zhmine: { x: -62, y: -134, w: 124, h: 180 }, zhwasserblock: { x: -24, y: -44, w: 48, h: 56 }, zhbeet: { x: -56, y: -27, w: 112, h: 48 }, zhgeruest: { x: -26, y: -130, w: 52, h: 142 }
+    zhwasserblock: { x: -24, y: -44, w: 48, h: 56 }, zhbeet: { x: -56, y: -27, w: 112, h: 48 }, zhgeruest: { x: -26, y: -130, w: 52, h: 142 }
   });
 }
 // Das Gerüst ist so groß wie seine Baustelle: Bild und Rand richten sich danach

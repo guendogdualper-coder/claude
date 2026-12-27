@@ -179,7 +179,7 @@ function zhEnter() {
     zgErsterTag(p);
   } else {
     ui.banner('Zuhause', 'Dein eigenes Land');
-    zhMsg('Zuhause · Mit „Bauen“ (oben links) baust du weiter · Hinaus geht es durch das Hoftor');
+    zhMsg('Zuhause · Mit „Bauen“ baust du weiter · Hinaus geht es durch das Hoftor');
   }
   return true;
 }
@@ -458,7 +458,7 @@ function zhSeiteHtml(p) {
   }
   return '<div class="zh-seite"><section class="zh-karte"><h3>Dein Zuhause</h3>' +
     '<p>Dein eigenes Land mitten im Wald. Am Anfang ist es leer: Mainbase, Goldmine, Beete, Mauern, Türme, Wege, Möbel und Schmuck baust du alles ' +
-    'selbst („Bauen“, oben links). Was steht, tippst du an, um es zu verbessern. In einem selbst gegrabenen Teich beißen Fische, die es nirgends sonst gibt.</p>' +
+    'selbst („Bauen“). Was steht, tippst du an, um es zu verbessern. In einem selbst gegrabenen Teich beißen Fische, die es nirgends sonst gibt.</p>' +
     zgLandHtml(p) +
     fische +
     `<p class="zh-zeile"><span>Heimkehren</span> <b>${Z.n}</b></p>` +
@@ -530,7 +530,7 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: 'karten', q: 'Habe ich ein eigenes Zuhause?',
-    a: () => `Ja, ab Stufe ${ZH.minLevel}: ein eigenes Stück Land mitten im Wald. Am Anfang ist es leer – mit <b>Bauen</b> (oben links) setzt du ` +
+    a: () => `Ja, ab Stufe ${ZH.minLevel}: ein eigenes Stück Land mitten im Wald. Am Anfang ist es leer – mit <b>Bauen</b> setzt du ` +
       'alles selbst: zuerst deine <b>Mainbase</b> (eine kleine Hütte aus Holz, die mit jeder Stufe größer wird und aus besserem Baustoff besteht), dann Goldmine, Mauern, Türme, Beete, Wege, Möbel und Schmuck. Von vielem ist eine Grundmenge ' +
       'umsonst, alles Weitere kostet Gold; Abreißen gibt die Hälfte zurück. Mehr Land kaufst du unter <b>Bauen → Land</b>. ' +
       'Hin kommst du mit dem Haus-Knopf an der Karte oder im Charakterfenster unter „Zuhause“ – von überall, nur nicht mitten im Kampf, ' +
@@ -904,7 +904,7 @@ if (typeof drawPlayer === 'function') {
   };
 }
 // === Teil 3 (seit 16.47): Gemüsegarten mit Hochbeeten ==================================================================
-// Hochbeete (drei Kacheln breit) baut man, wo man will (seit 16.57: Bauen → Garten): sechs gleich, mit
+// Hochbeete (drei Kacheln breit) baut man, wo man will (seit 16.61: Bauen → Ressourcen): sechs gleich, mit
 // der Gartenstufe und für Gold bis zu zwanzig (ZH.beete.neu). Im Reiter „Zuhause“ wählt man Saatgut und sät es in freie Beete
 // (seit 16.54 mit Samen von der Gärtnerin, zuhause-samen.js; vorher für Gold);
 // es wächst in echter Zeit, auch wenn man nicht spielt (Zeitpunkt der Saat), und zeigt vier Stufen (Saat, Keimling, halb
@@ -923,7 +923,7 @@ ZH.beete = {
     [8, 50000], [8, 65000], [9, 80000], [9, 100000], [10, 125000], [10, 150000]].map(([gs, preis]) => ({ gs, preis }))
 };
 // Gießen (seit 16.53): ein Beet wächst nur, solange seine Erde nass ist – eine Kanne Wasser hält so lange. Ein Wasserspender
-// (Bauen → Wasser, zuhause-ueberfall.js) gießt alle Beete in seiner Nähe von selbst
+// (Bauen → Ressourcen, zuhause-ueberfall.js) gießt alle Beete in seiner Nähe von selbst
 ZH.wasser = { dauer: 6 * 60000 };
 // Saatgut: ernte = Zutat (FANG), n = Menge je Ernte, min = Wachstum in Minuten, kauf = Preis eines Samens in Gold
 // (seit 16.53 Minuten statt Stunden: Möhren 3, Kürbisse 20 – dafür muss gegossen werden)
@@ -1261,7 +1261,7 @@ if (typeof kochFeuer === 'function') {
   kochFeuer = function () {
     const p = game.player;
     if (p && zhDrin(p) && !(typeof mapOfTile === 'function' && mapOfTile(Math.floor(p.x / TILE), Math.floor(p.y / TILE)))) {
-      if (typeof addText === 'function') addText(p.x, feetY(p) - 70, zh.besuch ? 'Hier kochst du an der Kochstelle, wenn eine da ist.' : 'Zu Hause kochst du an einer Kochstelle: Bauen → Garten.', 'info');
+      if (typeof addText === 'function') addText(p.x, feetY(p) - 70, zh.besuch ? 'Hier kochst du an der Kochstelle, wenn eine da ist.' : 'Zu Hause kochst du an einer Kochstelle: Bauen → Ressourcen.', 'info');
       return false;
     }
     return _zhKochFeuer.apply(this, arguments);
@@ -1380,17 +1380,17 @@ function zhGartenHtml(p) {
   }).join('');
   const saatN = Math.min(frei, vorrat);
   return '<section class="zh-karte zh-garten"><h3>Gemüsegarten</h3>' +
-    '<p>Bis zu zwanzig Hochbeete, die du zu Hause aufstellst, wo du willst (Bauen → Garten). Was du säst, wächst in Minuten, aber nur, ' +
-    `solange die Erde nass ist: Gieß die Beete (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}) oder stell einen <b>Wasserblock</b> daneben (Bauen → Garten) – ` +
+    '<p>Bis zu zwanzig Hochbeete, die du zu Hause aufstellst, wo du willst (Bauen → Ressourcen). Was du säst, wächst in Minuten, aber nur, ' +
+    `solange die Erde nass ist: Gieß die Beete (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}) oder stell einen <b>Wasserblock</b> daneben (Bauen → Ressourcen) – ` +
     'er bewässert bis zu fünf Beete von selbst, auch wenn du nicht spielst. ' +
     'Reifes erntest du hier oder direkt am Beet; die Ernte liegt im Vorrat (Angeln &amp; Kochen). Mit jeder Ernte steigt deine Gartenstufe.</p>' +
     zhGartenStufeHtml(Z) +
     `<div class="zh-saaten">${chips}</div>` +
-    (rows ? `<ul class="zh-beete">${rows}</ul>` : '<p class="zh-zeile"><b>Noch kein Beet.</b> <span>Stell dein erstes zu Hause auf: Bauen → Garten → Hochbeet. Die ersten sechs sind umsonst.</span></p>') +
+    (rows ? `<ul class="zh-beete">${rows}</ul>` : '<p class="zh-zeile"><b>Noch kein Beet.</b> <span>Stell dein erstes zu Hause auf: Bauen → Ressourcen → Beet. Die ersten sechs sind umsonst.</span></p>') +
     (reif ? '<button type="button" class="zh-knopf" data-zh="alleernten">Alles ernten</button> ' : '') +
     (durst ? `<button type="button" class="zh-knopf zh-giess" data-zh="allegiessen">Alle gießen (${durst})</button> ` : '') +
     (frei ? `<button type="button" class="zh-knopf zh-zweit" data-zh="allesaeen" ${saatN ? '' : 'disabled'}>${!saatN ? `Keine ${zsName(C.id)} mehr` : `${frei > 1 ? (saatN < frei ? `${saatN} freie Beete: ` : 'Alle freien Beete: ') + zhEsc(C.name) : `${zhEsc(C.name)} säen`} (${zsSamenText(saatN)})`}</button>` : '') +
-    '<p class="hint-text">Gekocht wird an deiner Kochstelle (Bauen → Garten) – oder an jeder anderen Kochstelle und an deinem Lagerfeuer. ' +
+    '<p class="hint-text">Gekocht wird an deiner Kochstelle (Bauen → Ressourcen) – oder an jeder anderen Kochstelle und an deinem Lagerfeuer. ' +
     'Nur mit Gemüse aus dem Garten: Gemüsesuppe, Ofenfisch mit Kartoffeln, Kürbiseintopf, Sonnenbeerenkuchen und vier Rezepte mit den neuen Saaten.</p>' +
     `<p class="hint-text">Zum Säen brauchst du einen Samen je Beet. ${zsWo} Jede Ernte gibt 1–2 Samen zurück.</p>` +
     `<p class="zh-gmsg">${zh.gmsg && Date.now() - zh.gmsg.at < 8000 ? zhEsc(zh.gmsg.t) : ''}</p></section>`;
@@ -1560,18 +1560,18 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'angeln') ? 'angeln' : 'karten',
     q: 'Wie baue ich Gemüse an?',
-    a: () => `In deinem Zuhause (ab Stufe ${ZH.minLevel}) stellst du <b>Hochbeete</b> auf, wo du willst (Bauen → Garten): die ersten sechs umsonst, bis zu zwanzig insgesamt. ` +
+    a: () => `In deinem Zuhause (ab Stufe ${ZH.minLevel}) stellst du <b>Hochbeete</b> auf, wo du willst (Bauen → Ressourcen): die ersten sechs umsonst, bis zu zwanzig insgesamt. ` +
       'Zum Säen brauchst du <b>Samen</b>: Ein paar liegen zum Start bereit, neue verkauft die <b>Gärtnerin</b> in jeder Stadt, und jede Ernte gibt 1–2 zurück. ' +
       'Tippe ein freies Beet an und wähle die Samen – auf Wunsch gleich für alle freien Beete. ' +
       'Es wächst in Minuten: ' + ZH.saat.map((c) => `${c.name} ${zhDauerText(c.min * 60000)}`).join(', ') + ' – aber nur, solange die Erde nass ist. ' +
-      `<b>Gießen</b> kannst du am Beet oder im Reiter (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}); ein <b>Wasserblock</b> (Bauen → Garten) ` +
+      `<b>Gießen</b> kannst du am Beet oder im Reiter (eine Kanne hält ${zhDauerText(ZH.wasser.dauer)}); ein <b>Wasserblock</b> (Bauen → Ressourcen) ` +
       'bewässert bis zu fünf Beete daneben von selbst, auch wenn du nicht spielst; ein Teich aus gemaltem Wasser wirkt genauso, und die Regentonne ' +
-      '(Bauen → Türme) gießt alles in ihrer Reichweite. Über jedem Beet steht, was wächst und wie lange noch. ' +
+      '(Bauen → Ressourcen) gießt alles in ihrer Reichweite. Über jedem Beet steht, was wächst und wie lange noch. ' +
       'Reifes erntest du im Reiter oder am Beet; manchmal gibt es eine gute Ernte mit einem Stück mehr. Mit jeder Ernte steigt deine <b>Gartenstufe</b> ' +
       '(1–10): Alles wächst schneller (bis 30 %), du erntest mehr je Beet und öfter eine gute Ernte, dazu kommen mehr Beete, Rahmen aus Stein und ' +
       'edle Rahmen, neue Saaten (Erdbeeren, Tomaten, Mais, Sonnenblumen), Vogelscheuche und Bienenstock zum Aufstellen. Die Ernte liegt im Vorrat und kommt in die ' +
       'Gartenrezepte, etwa <b>Gemüsesuppe</b>, <b>Ofenfisch mit Kartoffeln</b>, <b>Kürbiseintopf</b>, <b>Sonnenbeerenkuchen</b>, <b>Tomatensuppe</b> und <b>Erdbeertorte</b> – gekocht wird gleich ' +
-      'an deiner Kochstelle (Bauen → Garten) oder an jeder anderen Kochstelle und am Lagerfeuer.',
+      'an deiner Kochstelle (Bauen → Ressourcen) oder an jeder anderen Kochstelle und am Lagerfeuer.',
     k: 'garten gemüse gemuese beet beete hochbeet säen saeen saat saatgut ernten ernte möhre möhren zwiebel kartoffel kürbis sonnenbeeren kräuter anbauen pflanzen wachsen gartenstufe gießen giessen wasser wasserspender trocken nass'
   });
 }
@@ -2492,8 +2492,8 @@ if (typeof anErfolgeEintragen === 'function') {
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: 'karten', q: 'Wie baue ich mein Zuhause?',
-    a: () => 'Zu Hause oben links auf <b>Bauen</b>: Unten öffnet sich das Baumenü mit Mainbase und Goldmine, Möbeln, Boden und Wegen, Garten, Mauern, Türmen, ' +
-      'Deko, Trophäen und Land. Stück antippen, dann ins Gelände tippen oder ziehen – was gebaut wird, ist grün markiert, was nicht passt, rot. ' +
+    a: () => 'Zu Hause auf <b>Bauen</b>: Der Bauladen öffnet sich mit neun Abteilungen – <b>Ressourcen</b> (Goldmine, Beete, Wasser, Kochstelle), <b>Verteidigung</b> ' +
+      '(Mauern, Tore, Türme), Mainbase, Wege, Natur, Deko, Möbel, Trophäen und Land. Karte antippen, dann ins Gelände tippen oder ziehen – was gebaut wird, ist grün markiert, was nicht passt, rot. ' +
       'Wege und Mauern ziehst du als <b>gerade Linie</b>, als Rahmen oder als Fläche; gebaut wird erst beim Loslassen. ' +
       'Mit <b>Versetzen</b> hebst du etwas hoch und setzt es woanders ab, mit <b>Abreißen</b> markierst du erst rot und bestätigst dann ' +
       '(die Hälfte des Goldes kommt zurück). <b>Rückgängig</b> nimmt den letzten Schritt zurück. ' +

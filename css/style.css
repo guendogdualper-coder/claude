@@ -4095,3 +4095,19 @@ body.skv-open .hover-tip { display: none !important; }
 /* seit 16.55: Freund nach Hause einladen (Freundesliste, gemeinschaft.js) */
 .soc-heim { display: inline-flex; align-items: center; gap: 4px; }
 .soc-heim svg { width: 14px; height: 14px; flex: none; }
+
+/* --- Version 16.61: Chat am Handy ----------------------------------------------------------
+   Zu ist er nur noch eine Sprechblase neben dem Beutel (mit der Zahl neuer Nachrichten); was gerade geschrieben wird, steht
+   ein paar Sekunden darüber. Reiter und Verlauf kommen beim Antippen. */
+#hud.touch > .loot-btn { bottom: calc(var(--edge-b) + 5px); width: 40px; height: 40px; }
+#hud.touch #chatBox.mob:not(.open) { bottom: calc(var(--edge-b) + 5px); width: min(230px, 46vw); height: 40px; padding: 0; border: 0; border-radius: 0; background: none; opacity: 1; display: block; }
+#hud.touch #chatBox.mob:not(.open) .chat-tabs { display: none; }
+#hud.touch #chatBox.mob:not(.open) .chat-log { position: absolute; left: 0; right: 0; bottom: 48px; height: auto; max-height: 88px; gap: 2px; align-items: flex-start; }
+#hud.touch #chatBox.mob:not(.open) .chat-log p { flex: none; max-width: 100%; box-sizing: border-box; padding: 2px 8px 3px; border-radius: 8px; background: rgba(14, 10, 7, 0.55); font-size: 11.5px; line-height: 1.25; animation: chat-weg 0.8s 9s forwards; }
+#hud.touch #chatBox.mob:not(.open) .chat-log .hint { display: none; }
+@keyframes chat-weg { to { opacity: 0; visibility: hidden; } }
+#hud.touch #chatBox.mob:not(.open) .chat-open, #hud.touch #chatBox.mob:not(.open) .chat-emote { top: auto; right: auto; bottom: 0; width: 40px; height: 40px; }
+#hud.touch #chatBox.mob:not(.open) .chat-open { left: 49px; }
+#hud.touch #chatBox.mob:not(.open) .chat-emote { left: 98px; }
+#hud.touch #chatBox.mob:not(.open) .chat-open svg, #hud.touch #chatBox.mob:not(.open) .chat-emote svg { width: 21px; height: 21px; }
+#chatBox.mob .chat-open[data-neu]::after { content: attr(data-neu); position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; font: 800 10.5px/17px inherit; font-family: inherit; color: #fff; background: #d8402f; box-shadow: 0 0 0 1.5px #120c08; }

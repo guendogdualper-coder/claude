@@ -66,6 +66,8 @@ function zbvBacke(b, T, innen, voll) {
     if (PROP3[P[0].type]) b.addTemplate(tplProp(P[0]), placeAt(0, P[2], T.art === 'stueck' ? rot : 0));
     // Türme: auch Armbrust, Kristall und Flammen, die im Spiel als eigene Teile dazukommen
     if (voll && T.art === 'turm' && typeof ztStill3 === 'function') ztStill3(b, P[0].zuCode);
+    // Goldmine: Seilrad, Kübel und Lore ebenso
+    if (voll && P[0].type === 'zhmine' && typeof gmStill3 === 'function') gmStill3(b, zwMineRoof(P[0].roof)[0]);
     return;
   }
   const S = T.S;
@@ -127,9 +129,11 @@ function zbvGruppe(T, voll, innen, zweck) {
 const zbvFarbe = (grp, farbe, alpha) => { for (const m of grp.userData.deck) m.material = zbvOver(farbe, alpha); };
 
 // --- Bilder der Stücke für die Leiste ------------------------------------------------------------------------------------
-// In 3D ein kleines Foto des echten Modells (höchstens eins je Bild, sechs zusammen von der Grafikkarte gelesen), in 2D das
+// In 3D ein kleines Foto des echten Modells (höchstens eins je Bild, drei zusammen von der Grafikkarte gelesen), in 2D das
 // gemalte Bild des Stücks. Boden bekommt ein gemaltes Muster.
-const ZBV_IC = 128;
+// seit 16.61: Bild 192 Punkte (große Karten im Bauladen), gerechnet wird doppelt so fein
+const ZBV_IC = 192;
+const ZBV_IC_N = 3;
 function zbvIcon(id, hs) {
   const Z = zbkZ();
   const drei = zbkDrei();
@@ -157,10 +161,11 @@ function zbvIconSzene() {
 function zbvIconArbeit() {
   if (!zbkDrei() || !V3.gl || (!ZBV.warte.length && !(ZBV.ic && ZBV.ic.voll.length))) return;
   const I = zbvIconSzene();
-  const N = ZBV_IC;
+  const N = ZBV_IC * 2;
+  const Q6 = ZBV_IC_N;
   if (!I.rt) {
-    I.rt = new THREE.WebGLRenderTarget(N * 6, N);
-    I.buf = new Uint8Array(N * 6 * N * 4);
+    I.rt = new THREE.WebGLRenderTarget(N * Q6, N);
+    I.buf = new Uint8Array(N * Q6 * N * 4);
   }
   const gl = V3.gl;
   const alt = { rt: gl.getRenderTarget(), c: gl.getClearColor(new THREE.Color()), a: gl.getClearAlpha(), s: gl.shadowMap.enabled, f: V3.fadeScreen[2] };
@@ -212,22 +217,28 @@ function zbvIconArbeit() {
       zbkFehler(err);
     }
   }
-  if (I.voll.length === 6 || (!ZBV.warte.length && I.voll.length)) {
-    gl.readRenderTargetPixels(I.rt, 0, 0, N * 6, N, I.buf);
+  if (I.voll.length === Q6 || (!ZBV.warte.length && I.voll.length)) {
+    gl.readRenderTargetPixels(I.rt, 0, 0, N * Q6, N, I.buf);
     const cv = document.createElement('canvas');
     cv.width = cv.height = N;
     const cx = cv.getContext('2d');
+    const kl = document.createElement('canvas');
+    kl.width = kl.height = ZBV_IC;
+    const kx = kl.getContext('2d');
+    kx.imageSmoothingQuality = 'high';
     I.voll.forEach((key, n) => {
       const id = cx.createImageData(N, N);
       for (let y = 0; y < N; y++) {
-        const o = ((N - 1 - y) * N * 6 + n * N) * 4;
+        const o = ((N - 1 - y) * N * Q6 + n * N) * 4;
         id.data.set(I.buf.subarray(o, o + N * 4), y * N * 4);
       }
       cx.putImageData(id, 0, 0);
-      const u = cv.toDataURL();
+      kx.clearRect(0, 0, ZBV_IC, ZBV_IC);
+      kx.drawImage(cv, 0, 0, ZBV_IC, ZBV_IC);
+      const u = kl.toDataURL();
       ZBV.icon.set(key, u);
       // gleich an seinen Platz in der Leiste, ohne sie neu aufzubauen
-      for (const q of ZBV.dock ? ZBV.dock.querySelectorAll('[data-ic]') : []) if (q.dataset.ic === key) q.outerHTML = `<img alt="" src="${u}">`;
+      for (const q of document.querySelectorAll('#zbkDock [data-ic],#zlHandy [data-ic]')) if (q.dataset.ic === key) q.outerHTML = `<img alt="" src="${u}">`;
     });
     I.voll = [];
   }
@@ -241,7 +252,10 @@ function zbvBild2(T) {
   const P = zbvProp(T);
   const aus = (sp, dx, dy) => ({ img: sp.img, x: sp.bounds.x + dx, y: sp.bounds.y + dy, w: sp.bounds.w, h: sp.bounds.h });
   if (P) {
-    if (typeof PROP_ART === 'undefined' || typeof PROP_ART[P[0].type] !== 'function') return null;
+    if (typeof PROP_ART === 'undefined') return null;
+    if (T.S && T.S.art === 'puppe') return aus(zlPuppe2(), 0, P[1] * TILE);
+    if (typeof PROP_ART[P[0].type] !== 'function') return null;
+    if (T.S && T.S.art === 'tro') return aus(zlTro2(T.S.id.slice(4)), 0, P[1] * TILE);
     // das große Tor besteht im Spiel aus zwei Bildern (hinten, vorn), hier braucht es eins
     if (P[0].type === 'zhtor' && typeof zt2TorGanz === 'function' && zuRoof(P[0].roof).gross) return aus(zt2TorGanz(P[0].roof), 0, P[1] * TILE);
     if (P[0].type === 'zhausgang' && typeof zt2AusgangGanz === 'function') return aus(zt2AusgangGanz(), 0, P[1] * TILE);
@@ -271,6 +285,7 @@ function zbvIcon2(id, hs) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = ZBV_IC;
   const cx = cv.getContext('2d');
+  cx.scale(ZBV_IC / 128, ZBV_IC / 128);
   if (!B) {
     // Teppiche haben kein eigenes Bild: Muster von oben
     const F = { teppich: ['#8a3a3a', '#d8b060'], teppich_blau: ['#3a5a8a', '#cfe0f0'], teppich_fell: ['#c8b494', '#efe2c8'], teppich_pracht: ['#6a2a5a', '#ffd76a'] }[id] || ['#6a5a48', '#c8b896'];
@@ -317,8 +332,10 @@ function zbvBodenBild(t) {
   const da = ZBV.icon.get(key);
   if (da !== undefined) return da;
   const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
+  cv.width = cv.height = ZBV_IC;
   const c = cv.getContext('2d');
+  const gr = ZBV_IC / 128;
+  c.scale(gr, gr);
   const zuf = (n) => { const v = Math.sin(n * 127.1 + t.charCodeAt(0) * 3.7) * 43758.5453; return v - Math.floor(v); };
   const F = { a: ['#8a6a44', '#5e4630'], b: ['#8e8678', '#5c564c'], c: ['#7d786c', '#4c4840'], d: ['#d8b984', '#a08654'], e: ['#6aa04a', '#3e6a2c'], f: ['#3a88b4', '#285a7a'], g: ['#a8794a', '#6a4a2c'], '-': ['#5f9a44', '#3a6428'] }[t];
   // Dicke der Platte, dann die Oberseite
@@ -333,7 +350,7 @@ function zbvBodenBild(t) {
   c.fillStyle = F[0];
   c.fillRect(0, 0, 128, 128);
   // Muster in der Ebene der Platte (0…100 × 0…100)
-  c.setTransform(0.58, 0.32, -0.58, 0.32, 64, 30);
+  c.setTransform(0.58 * gr, 0.32 * gr, -0.58 * gr, 0.32 * gr, 64 * gr, 30 * gr);
   if (t === 'b') {
     for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) {
       const g = 118 + Math.floor(zuf(x * 7 + y) * 60);
@@ -1072,13 +1089,7 @@ function zbvAuf(T, id) {
   const zu = N.zu || (zaFrei(Z) < 1 ? 'alle Bauarbeiter beschäftigt' : '');
   return `<div class="zbk-pan">${zbvK('auf:' + id, `${ZBV_SVG.auf}<span class="zbk-auf"><b>${was}${id === 'ms' || (id === 't' && N.name) ? `: ${zhEsc(N.name)}` : ''}</b><small>${zu || `${zhGold(N.gold)} Gold · ${zaDauer(N.s)}`}</small></span>`, 'gold', zu || p.gold < N.gold ? ' disabled' : '')}</div>`;
 }
-const zbvAlsKachel = (E) => {
-  const voll = E.max != null && E.n >= E.max;
-  const unten = E.zu ? `<small>${E.zu}</small>` : voll ? `<small>${E.max === 1 ? 'steht schon' : 'alle gebaut'}</small>` : E.gras ? '<small class="frei">umsonst</small>'
-    : `<small class="${E.preis ? '' : 'frei'}">${E.preis ? `${zhGold(E.preis)} Gold` : E.frei ? `${E.frei} umsonst` : 'umsonst'}</small>`;
-  return zbvKachel('st:' + E.id, E.name, zbvIcon(E.id), unten, (ZBK.stk === E.id ? 'an' : '') + (E.zu || voll ? ' zu' : ''), E.n && E.max !== 1 ? '×' + E.n : '');
-};
-// Mainbase: Stufe und Verbessern, Goldmine, dazu Farben, Dach, Baustoff und Tür (gilt für die gebaute, sonst für die Vorlage)
+// Mainbase: Stufe und Verbessern, dazu Farben, Dach, Baustoff und Tür (gilt für die gebaute, sonst für die Vorlage)
 function zbvHausHtml() {
   const Z = zbkZ();
   const mb = Z.hs ? zaMb(Z) : 1;
@@ -1088,7 +1099,7 @@ function zbvHausHtml() {
   const gr = (t, html, cls = '') => `<div class="zbk-gr ${cls}"><span>${t}</span><div>${html}</div></div>`;
   return (Z.hs ? gr(`Mainbase · Stufe ${mb} von ${ZA.base.length}`, zbvAuf({ art: 'haus' }, 'mb'))
     : zbvKachel('st:haus', 'Mainbase', zbvIcon('haus', hs), '<small class="frei">umsonst</small>', ZBK.stk === 'haus' ? 'an' : '')) +
-    zbkListe('haus').map(zbvAlsKachel).join('') + gr('Wandfarbe', zfFarbKnoepfe(hs, mb, 8, 'data-b'), 'zf-reihe') + gr('Dachfarbe', zfFarbKnoepfe(hs, mb, 6, 'data-b'), 'zf-reihe') +
+    gr('Wandfarbe', zfFarbKnoepfe(hs, mb, 8, 'data-b'), 'zf-reihe') + gr('Dachfarbe', zfFarbKnoepfe(hs, mb, 6, 'data-b'), 'zf-reihe') +
     gr('Dach', reihe(5, ZG.haus.dach.map((e, n) => [n, e[1]]))) + (mb > 1 ? gr('Baustoff', reihe(4, zfWahl(mb))) : '') +
     gr('Haustür', [['Links', 0], ['Mitte', 1], ['Rechts', 2]].map(([t, n]) => zbvK(`ha:7,${n}`, t, hs[7] === n ? 'an' : '')).join(''));
 }
@@ -1144,13 +1155,8 @@ function zbvReihe() {
       `<div class="zbk-text">Dein Land: <b>${w} × ${h} Felder</b><br>${i >= 0 ? `Im ${ZG.seiten[i][0]} kommen ${ZH.landSchritt} Felder dazu, der Wald wird dort gerodet.` : 'Wähle eine Seite – unten in der Leiste oder direkt auf dem Land.'}</div>`;
   }
   if (ZBK.kat === 'moebel' && !Z.hs) return '<div class="zbk-text">Möbel stehen im Haus. <b>Setz zuerst deine Mainbase</b>, dann geht hier das Dach auf.</div>';
-  const L = zbkListe(ZBK.kat).map(zbvAlsKachel);
-  if (ZBK.kat === 'mauer') L.push(zbvAuf({ art: 'mauer' }, 'ms'));
-  if (ZBK.kat === 'mauer' || ZBK.kat === 'turm') {
-    const SD = zuSchaden(p);
-    if (SD && SD.summe > 0) L.push(`<div class="zbk-pan">${zbvK('rep', `${ZBV_SVG.flick}Reparieren · ${zhGold(SD.summe)} Gold`, 'gold')}</div>`);
-  }
-  return L.join('');
+  // Karten wie im Bauladen am Handy (zuhause-laden.js)
+  return zlKarten(ZBK.kat);
 }
 function zbvOptionen() {
   if (ZBK.wz === 'weg') return zbvK('wegart:stk', 'Stücke', ZBK.wegArt === 'stk' ? 'an' : '') + zbvK('wegart:boden', 'Boden', ZBK.wegArt === 'boden' ? 'an' : '');
@@ -1241,7 +1247,6 @@ function zbvDock() {
   ZBV.sig = sig;
   const Z = zbkZ();
   setz('wz', [['bauen', 'Bauen'], ['hand', 'Versetzen'], ['weg', 'Abreißen']].map(([id, t]) => `<button type="button" class="${ZBK.wz === id ? `an${id === 'weg' ? ' rot' : ''}` : ''}" data-b="wz:${id}" aria-label="${t}">${ZBV_SVG[id]}<span>${t}</span></button>`).join(''));
-  setz('ka', ZG.kats.map((k) => `<button type="button" class="${ZBK.wz === 'bauen' && ZBK.kat === k.id ? 'an' : ''}" data-b="kat:${k.id}">${k.name}</button>`).join(''), 'ka');
   setz('re', `<div class="zbk-gold"><i></i>${zhGold(p.gold)}</div>${Z.hs ? zbvK('dach', ZBK.innen ? ZBV_SVG.dachweg : ZBV_SVG.dach, ZBK.innen ? 'an' : '', ` aria-label="Dach" title="${ZBK.innen ? 'Dach zeigen' : 'Dach abnehmen'}"`) : ''}` +
     `${zbvK('undo', ZBV_SVG.undo, '', `${ZBK.undo.length ? '' : ' disabled'} aria-label="Rückgängig" title="Rückgängig"`)}${zbvK('fertig', 'Fertig', 'gold')}`);
   setz('op', zbvOptionen(), 'op');
@@ -1250,6 +1255,7 @@ function zbvDock() {
     ZBV.warte = [];
   }
   setz('li', zbvReihe(), ZBK.wz + ZBK.kat);
+  setz('ka', ZG.kats.map((k) => zlReiter(k, ZBK.wz === 'bauen' && ZBK.kat === k.id, 'data-b')).join(''), 'ka');
   // gewähltes Stück in Sicht rollen
   if (ZBV.anSicht !== ZBK.wz + ZBK.kat) {
     ZBV.anSicht = ZBK.wz + ZBK.kat;

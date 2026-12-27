@@ -932,6 +932,8 @@ const ui = {
     else this.setChatChan(this.chatChan);
     $('chatBox').classList.add('open');
     this.chatOpen = true;
+    this.chatNeu = 0;
+    delete $('chatOpen').dataset.neu;
     this.renderChat(true);
     // am Handy erst lesen und scrollen; die Tastatur kommt beim Antippen des Eingabefelds
     if (online && IS_PC) inp.focus();
@@ -978,10 +980,15 @@ const ui = {
     c = ['g', 'gi', 'o', 'sys'].includes(c) ? c : name ? 'g' : 'sys';
     text = String(text == null ? '' : text).slice(0, 2000);
     name = name ? String(name).slice(0, 40) : '';
-    this.chatLines.push({ name, text, c, type });
+    this.chatLines.push({ name, text, c, type, at: performance.now() });
     if (this.chatLines.length > 200) this.chatLines.shift();
     // seit 13.77: Nachrichten blockierter Spieler nicht zeigen (bleiben für eine Meldung im Verlauf)
     if (name && typeof isBlocked === 'function' && isBlocked(name)) return;
+    // seit 16.61 am Handy: Der Chat ist zu nur eine Sprechblase, die Zahl daran sind neue Nachrichten anderer Spieler
+    if (name && !IS_PC && !this.chatOpen && name !== (game.player && game.player.name)) {
+      this.chatNeu = (this.chatNeu || 0) + 1;
+      $('chatOpen').dataset.neu = this.chatNeu > 9 ? '9+' : this.chatNeu;
+    }
     if (this.chatShows(c)) this.renderChat();
     else {
       const tab = document.querySelector(`#chatTabs button[data-c="${c}"]`);
@@ -1020,6 +1027,8 @@ const ui = {
     for (const l of lines) {
       const row = document.createElement('p');
       row.classList.add('ch-' + l.c);
+      // am Handy verschwindet die Zeile nach ein paar Sekunden (css/style.css: chat-weg)
+      if (!this.chatOpen && !IS_PC) row.style.animationDelay = Math.max(-1, 9 - (performance.now() - (l.at || 0)) / 1000).toFixed(2) + 's';
       if (l.c === 'sys') row.classList.add('sys');
       if (l.type) row.classList.add('lg-' + l.type);
       if (this.chatChan === 'g' && tags[l.c]) {

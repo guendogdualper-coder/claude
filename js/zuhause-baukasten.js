@@ -11,7 +11,7 @@
 const ZBK = {
   an: false, s: -1, cam: null,
   wz: 'bauen', // Werkzeug: bauen | hand | weg
-  kat: 'haus', stk: '', // Gruppe und gewähltes Stück
+  kat: 'res', stk: '', // Abteilung und gewähltes Stück
   rot: 0, form: 'linie', baumForm: 'einzeln', breit: 1,
   innen: false, // Dach ausgeblendet
   sel: '', // Kennung des gewählten Stücks (Versetzen)
@@ -63,7 +63,7 @@ function zhBauStart() {
   if (typeof setTarget === 'function') setTarget(null);
   if (typeof ui !== 'undefined' && ui.closePanels) ui.closePanels();
   Object.assign(ZBK, {
-    an: true, s, wz: 'bauen', kat: Z.hs ? 'boden' : 'haus', stk: Z.hs ? 'boden:a' : 'haus', rot: 0, innen: false, sel: '', land: -1, v: null, g: null, maus: null, undo: [],
+    an: true, s, wz: 'bauen', kat: Z.hs ? 'res' : 'haus', stk: Z.hs ? '' : 'haus', rot: 0, innen: false, sel: '', land: -1, v: null, g: null, maus: null, undo: [],
     meld: null, wegArt: 'stk', hilfe: 0
   });
   ZBK.weg.clear();
@@ -474,7 +474,17 @@ function zbkFunken(x, y, w, h, farben = ZBK_STAUB) {
 const zbkTon = (id = 'block', vol = 0.3) => { if (typeof anTon === 'function') anTon(id, { vol }, 'item'); };
 
 // === Katalog ===============================================================================================================
-// Was steht in einer Gruppe? Einträge { id, name, preis, n, max, zu (Grund, warum es noch nicht geht) }
+// Abteilung eines Stücks (Beete und Wasserspender gehören seit 16.61 zu den Ressourcen)
+function zbkKatVon(id) {
+  if (!id) return '';
+  if (id === 'haus') return 'haus';
+  if (id.slice(0, 6) === 'boden:') return 'boden';
+  if (id === 'beet' || id === 'turm3') return 'res';
+  if (id === 'mauer' || id === 'mtor' || /^turm\d$/.test(id)) return 'wehr';
+  const S = zgSt(id);
+  return S ? S.kat : '';
+}
+// Was steht in einer Abteilung? Einträge { id, name, preis, frei (so viele noch umsonst), n, max, zu (Grund, warum es noch nicht geht) }
 function zbkListe(kat) {
   const p = game.player;
   const Z = zbkZ();
@@ -492,30 +502,29 @@ function zbkListe(kat) {
     out.push({ id: 'boden:-', name: 'Gras (Boden weg)', preis: 0, gras: true });
     return out;
   }
-  if (kat === 'mauer') {
+  const turm = (ai) => {
+    const T = ZU.arten[ai].stufen[0];
+    const w = ai === 3;
+    out.push({ id: 'turm' + ai, name: ZU.arten[ai].name, preis: T.preis, n: zuTurmZahl(Z, w), max: w ? zuWasserMax(p) : zuTurmMax(p), zu: zaMb(Z) < T.ws ? `ab Mainbase Stufe ${T.ws}` : '' });
+  };
+  if (kat === 'wehr') {
     const M = zuStufe(Z.ms || 1);
     const z = zuZaehlen(Z.mauer || []);
     out.push({ id: 'mauer', name: M.name, preis: M.preis, n: z.mauer, max: ZU.max });
     out.push({ id: 'mtor', name: 'Tor', preis: ZU.tor.preis, n: z.tore, max: ZU.maxTore });
+    for (let ai = 0; ai < 3; ai++) turm(ai);
     return out;
-  }
-  if (kat === 'turm') {
-    ZU.arten.forEach((A, ai) => {
-      const T = A.stufen[0];
-      const w = ai === 3;
-      out.push({ id: 'turm' + ai, name: T.name, preis: T.preis, n: zuTurmZahl(Z, w), max: w ? zuWasserMax(p) : zuTurmMax(p), zu: zaMb(Z) < T.ws ? `ab Mainbase Stufe ${T.ws}` : '' });
-    });
-    return out;
-  }
-  if (kat === 'garten') {
-    const n = zgBeetZahl(Z.plus);
-    const N = zgBeetNaechstes(n);
-    out.push({ id: 'beet', name: 'Beet', preis: N ? N.preis : 0, n, max: ZH.beete.n, zu: N && gs < N.gs ? `ab Gartenstufe ${N.gs}` : '' });
   }
   for (const S of ZG.liste) {
     if (S.kat !== kat) continue;
     const n = zahl[S.id] || 0;
-    out.push({ id: S.id, name: S.name, preis: zgPreis(S, n), n, max: S.max, zu: S.id === 'goldmine' && !Z.hs ? 'erst die Mainbase setzen' : S.ws && ws < S.ws ? `ab Wohnstufe ${S.ws}` : S.gs && gs < S.gs ? `ab Gartenstufe ${S.gs}` : '' });
+    out.push({ id: S.id, name: S.name, preis: zgPreis(S, n), frei: Math.max(0, (S.frei || 0) - n), n, max: S.max, zu: S.id === 'goldmine' && !Z.hs ? 'erst die Mainbase setzen' : S.ws && ws < S.ws ? `ab Wohnstufe ${S.ws}` : S.gs && gs < S.gs ? `ab Gartenstufe ${S.gs}` : '' });
+    // Ressourcen: Gold, dann die Farm mit allem Wasser
+    if (S.id === 'goldmine') {
+      const b = zgBeetZahl(Z.plus);
+      const N = zgBeetNaechstes(b);
+      out.push({ id: 'beet', name: 'Beet', preis: N ? N.preis : 0, frei: ZH.beete.neu.slice(b).findIndex((q) => q && q.preis > 0), n: b, max: ZH.beete.n, zu: N && gs < N.gs ? `ab Gartenstufe ${N.gs}` : '' });
+    } else if (S.id === 'wasserblock') turm(3);
   }
   if (kat === 'tro') {
     const tro = zhTro(p);
@@ -526,7 +535,7 @@ function zbkListe(kat) {
   }
   return out;
 }
-const zbkEintrag = (id) => zbkListe(ZBK.kat).find((E) => E.id === id) || null;
+const zbkEintrag = (id) => (id ? zbkListe(zbkKatVon(id)).find((E) => E.id === id) || null : null);
 // Zieht man das Stück (Boden, Mauer, Bäume), statt es einzeln zu setzen?
 function zbkZugArt(id) {
   if (!id) return '';
@@ -559,9 +568,8 @@ function zbkGruppe(kat) {
   ZBK.sel = '';
   ZUB.wahl = null;
   const Z = zbkZ();
-  const L = kat === 'haus' || kat === 'land' ? [] : zbkListe(kat);
-  const E = L.find((x) => !x.zu && (x.max == null || x.n < x.max)) || null;
-  ZBK.stk = kat === 'haus' ? (Z.hs ? '' : 'haus') : E ? E.id : '';
+  // seit 16.61 hängt nichts am Finger, bevor man es ausgesucht hat
+  ZBK.stk = kat === 'haus' && !Z.hs ? 'haus' : '';
   ZBK.rot = 0;
   // Möbel sieht man nur ohne Dach
   zbkDach(kat === 'moebel');
@@ -1214,7 +1222,7 @@ function zbkBeginn(cx, cy, touch, id) {
   }
   if (ZBK.wz === 'hand' || (ZBK.kat === 'haus' && !ZBK.stk)) {
     let T = zbkTreffer(q.fx, q.fy, touch);
-    if (ZBK.wz !== 'hand' && T && T.art !== 'haus' && T.id !== 'goldmine') T = null;
+    if (ZBK.wz !== 'hand' && T && T.art !== 'haus') T = null;
     // ein gewähltes Stück lässt sich auch greifen, wenn ein anderes davor steht
     const S = zbkTeil(zbkZ(), ZBK.sel);
     if (S && T !== S && q.fx > S.x - 0.4 && q.fx < S.x + S.w + 0.4 && q.fy > S.y - 0.4 && q.fy < S.y + S.h + 0.4) T = S;
@@ -1685,12 +1693,12 @@ if (typeof zhHud === 'function') {
 const zbkHat = (id) => (Z) => (Z.bau || []).some((e) => e[0] === id);
 const ZBK_HILFE = [
   { t: 'Setz zuerst deine Mainbase', x: () => `${zbkTipp()} auf die Wiese. Sie fängt als kleine Holzhütte an und wird mit jeder Stufe größer und schöner.`, da: (Z) => !!Z.hs, geh: () => zbkGruppe('haus') },
-  { t: 'Stell deine Goldmine auf', x: () => `${zbkTipp()} neben die Mainbase. Sie sammelt von selbst Gold, auch wenn du nicht spielst.`, da: zbkHat('goldmine'), geh: () => { zbkGruppe('haus'); ZBK.stk = 'goldmine'; } },
+  { t: 'Stell deine Goldmine auf', x: () => `${zbkTipp()} neben die Mainbase. Sie sammelt von selbst Gold, auch wenn du nicht spielst.`, da: zbkHat('goldmine'), geh: () => { zbkGruppe('res'); ZBK.stk = 'goldmine'; } },
   { t: 'Zieh einen Weg zur Tür', x: () => 'Vor der Haustür ansetzen und ziehen – die Linie bleibt von selbst gerade. Loslassen baut.', da: (Z) => !!Z.bd, geh: () => { zbkGruppe('boden'); ZBK.stk = 'boden:a'; ZBK.form = 'linie'; ZBK.breit = 2; zbkZurTuer(); } },
-  { t: 'Setz dein erstes Beet', x: () => `${zbkTipp()} auf eine freie Stelle. Dort pflanzt du später Karotten, Obst und Kräuter.`, da: (Z) => !!Z.plus, geh: () => { zbkGruppe('garten'); ZBK.stk = 'beet'; } },
-  { t: 'Setz einen Wasserblock daneben', x: () => 'Zum Wachsen braucht alles Wasser. Ein Block bewässert bis zu fünf Beete ringsum.', da: zbkHat('wasserblock'), geh: () => { zbkGruppe('garten'); ZBK.stk = 'wasserblock'; } },
+  { t: 'Setz dein erstes Beet', x: () => `${zbkTipp()} auf eine freie Stelle. Dort pflanzt du später Karotten, Obst und Kräuter.`, da: (Z) => !!Z.plus, geh: () => { zbkGruppe('res'); ZBK.stk = 'beet'; } },
+  { t: 'Setz einen Wasserblock daneben', x: () => 'Zum Wachsen braucht alles Wasser. Ein Block bewässert bis zu fünf Beete ringsum.', da: zbkHat('wasserblock'), geh: () => { zbkGruppe('res'); ZBK.stk = 'wasserblock'; } },
   { t: 'Stell dein Bett auf', x: () => 'Das Dach ist jetzt offen. Im Bett ruhst du dich aus; mit jeder Stufe der Mainbase passt mehr hinein.', da: (Z) => (Z.bau || []).some((e) => zgSt(e[0]) && zgSt(e[0]).art === 'furn'), geh: () => { zbkGruppe('moebel'); ZBK.stk = 'bett'; } },
-  { t: 'Der Rest gehört dir', x: () => 'Mauern, Türme, Bäume, mehr Land – alles steht unten in den Gruppen. Nach „Fertig“ tippst du an, was du verbessern willst.', da: () => false, geh: () => zbkGruppe('garten') }
+  { t: 'Der Rest gehört dir', x: () => `Mauern, Türme, Bäume, mehr Land: alles ${zhhKlein() ? 'liegt im Laden' : 'steht unten in der Leiste'}. Nach „Fertig“ tippst du an, was du verbessern willst.`, da: () => false, geh: () => zbkGruppe('res') }
 ];
 // die Haustür ins obere Drittel holen, davor ist Platz für den Weg
 function zbkZurTuer() {

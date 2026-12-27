@@ -17,8 +17,10 @@ verbessern, der Ausbau braucht Zeit und nur Gold; dazu kommen Goldmine und Wasse
 Hausgröße nach Feldern, Freischalten nach Wohnstufe oder abgewehrten Überfällen und sofort fertige Ausbauten steht, gilt seit 16.59 nicht mehr.**
 Teil 14 gibt der Mainbase mit jeder Stufe einen besseren Baustoff (von Holz und Stroh bis Seelenstein), lässt Wände und Dach
 in 15 Farben streichen und stellt richtige Figuren auf die Türme.
+Teil 15 räumt den Bildschirm am Handy auf, macht aus dem Baumenü einen Laden mit Abteilungen (Goldmine und Beete stehen unter
+„Ressourcen“) und baut die Goldmine neu. **Die Gruppennamen im Baumenü aus Teil 11 bis 14 gelten seit 16.61 nicht mehr.**
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -487,14 +489,14 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Mauern (alle auf einmal): 20 Sek., 1 Min., 5 Min., 15 Min., 45 Min., 2 Std., 4 Std. Um die Baustelle steht ein Gerüst, darüber läuft die
   Restzeit. Gebaut wird auch, wenn man nicht spielt. Solange arbeitet alles auf seiner alten Stufe weiter. Während eines Überfalls wird
   nichts fertig. Gleichzeitig laufen so viele Ausbauten, wie Bauarbeiter da sind.
-- **Goldmine** (Bauen → Mainbase, eine je Zuhause, umsonst): fördert von selbst Gold, auch offline. 20 Stufen: 100, 160, 230, 310,
+- **Goldmine** (Bauen → Ressourcen, eine je Zuhause, umsonst): fördert von selbst Gold, auch offline. 20 Stufen: 100, 160, 230, 310,
   400, 500, 620, 750, 880, 1.000, 1.200, 1.400, 1.650, 1.900, 2.200, 2.550, 2.950, 3.400, 4.000 und 5.000 Gold in der Stunde. Der Ausbau
   kostet 500 bis 150.000 Gold und dauert 20 Sekunden bis 8 Stunden. Das Lager fasst 24 Stunden; über der Mine schwebt eine Münze, sobald sich das
   Einsammeln lohnt. Antippen sammelt alles ein.
 - **Pflanzen:** Ein freies Beet antippen und unter den Samen wählen, die man hat – auf Wunsch gleich für alle freien Beete. Am bepflanzten Beet zeigt
   die Karte die Restzeit, dazu „Gießen“ oder „Ernten“.
 - **Pflanzkästen** in drei Ausführungen: Holz mit Eckpfosten und Schildchen, Stein (ab Gartenstufe 4), weiß mit goldenen Kappen (ab Gartenstufe 8).
-- **Wasserblock** (Bauen → Garten, der erste umsonst, dann je 250 Gold, höchstens 8): Wachsen braucht Wasser. Ein Block bewässert
+- **Wasserblock** (Bauen → Ressourcen, der erste umsonst, dann je 250 Gold, höchstens 8): Wachsen braucht Wasser. Ein Block bewässert
   bis zu fünf Beete: die nächsten im Umkreis von drei Feldern, und von einem Beet fließt es ins angrenzende weiter. Beim
   Setzen leuchten die Beete blau, die Wasser bekommen. Ein selbst gemalter Teich wirkt genauso, Gießen von Hand und die Regentonne gehen weiter.
 - **Bestehende Zuhause** behalten ihr Haus, ihre Mauern und Türme. Die Stufe der Mainbase ergibt sich aus der Größe des Hauses (6 × 5 → 3,
@@ -532,6 +534,26 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Bestehende Zuhause** bekommen den Baustoff ihrer Stufe. Die Dachfarbe bleibt (nur das frühere „Ziegelrot“, die Vorgabe, wird zu „Natur“).
 - **2D-Ansicht:** Häuser zum Hineingehen passen jetzt zur Vorderwand (vorher war das Zimmer schmaler und ragte unten heraus), und eine beschädigte Mainbase
   zeigt Löcher im Dach und vernagelte Fenster wie in 3D.
+
+## Teil 15 (16.61): Aufgeräumtes Handy, Bauladen mit Abteilungen, neue Goldmine
+
+- **Bildschirm am Handy:** Solange niemand angreift, sind Angriff, Fertigkeiten, Tränke, Auftragsliste und EP-Leiste zu Hause weg. Unten
+  rechts liegt groß „Bauen“, daneben ein kleiner Knopf mit Schwertern, der die Kampftasten zeigt. Bei einem Überfall kommen sie von selbst.
+  Das Fenster „Dein Zuhause“ ist zu kleinen Schildern oben neben der Lebensanzeige geworden (nächste Welle, laufende Bauten); antippen klappt
+  es auf. Was gerade zu tun ist, steht als Knopf unten rechts: Einsammeln, Ernten, Gießen, Ausruhen, Reparieren. Bei einem Besuch liegt dort
+  „Verlassen“. PC und Tastatur behalten ihre Anzeige.
+- **Chat am Handy:** Neue Nachrichten stehen kurz über den Knöpfen unten links und verblassen dann. Eine rote Zahl am Chatknopf zeigt, wie
+  viele ungelesen sind.
+- **Bauladen:** „Bauen“ öffnet am Handy einen Laden über das ganze Bild. Neun Abteilungen mit Bild: **Ressourcen** (Goldmine, Beet, Wasserblock,
+  Wasserspender, Kochstelle, Regentonne und was sonst zum Hof gehört), **Verteidigung** (Mauer, Tor, Türme), Mainbase, Wege, Natur, Deko, Möbel,
+  Trophäen und Land. Jedes Stück ist eine große Karte mit Bild, Nutzen, Preis und Anzahl. Nach der Wahl geht der Laden zu; man sieht nur das Land
+  und wenige große Knöpfe. Tablet und PC zeigen dieselben Karten in der Leiste am unteren Rand.
+- **Antippen am Handy:** Statt der großen Karte erscheinen der Name des Stücks und eine Reihe großer Tasten am unteren Rand. „Verbessern“ zeigt,
+  was die nächste Stufe bringt, kostet und wie lange sie dauert.
+- **Goldmine neu gebaut:** Ein kleiner Berg aus Felsblöcken mit Goldadern, Gras und Tannen, ein Stollen mit Holzausbau, davor ein Gleis mit Lore,
+  daneben ein Förderturm mit Seilrad, Winde und Kübel und eine Goldkiste. Die Kiste füllt sich mit dem Lager. Rad, Kübel und Lore bewegen sich.
+  Fünf Ausbauformen, alle vier Stufen eine neue: Rundholz, starkes Holz, Stein und Eisen, Stahl mit Dampfwinde, Marmor mit Gold und
+  Seelensteinen. Dazwischen kommen mit jeder Stufe Adern und Kleinkram dazu.
 
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
@@ -949,7 +971,21 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   Gerüst, drei Stufen Schaden; Streichen über Karte und Baumenü, Rückgängig, Speichern; Stände mit vier, acht und neun Einträgen, kaputte Werte, Besuchspaket; Überfall
   (39 Plünderer, 3D und 2D); kleine und große Karte samt neuem Foto nach dem Streichen; Haus in der Stadt von innen.
 
-## Die vierzehn Teile
+### Technik Teil 15
+
+- **Handy:** `js/zuhause-handy.js` (Vorsilbe `zhh`). `zhhLage()` liefert zu Hause mit Touch-Bedienung, was gerade gilt (eigenes Land, Besuch, Überfall, Kampf); danach
+  blendet `zhhTick` Teile der Anzeige über Klassen am `body` aus, auch auf dem Tablet. `zhhKlein()` erkennt den kleinen Bildschirm: nur dort gibt es den
+  Laden über das ganze Bild und die Tasten beim Antippen (`zhhKarteHtml`, von `zaKarte` aufgerufen).
+- **Bauladen:** `js/zuhause-laden.js` (Vorsilbe `zl`). Abteilungen stehen in `ZG.kats` (`js/zuhause-grund.js`), der Inhalt kommt aus `zbkListe`
+  (`js/zuhause-baukasten.js`), die Karten baut `zlKarten` für Laden und Leiste gemeinsam. Bilder: `zbvIcon` (192 Punkte, doppelt so groß gezeichnet und
+  verkleinert).
+- **Goldmine:** `js/zuhause-goldmine.js` (Vorsilbe `gm`), ersetzt die alte Mine aus `js/zuhause-werk.js`. `gmMine3` baut das feste Stück je Stufe und Füllung,
+  `gmTick3` bewegt Rad, Kübel, Lore und Rauch, `gmStill3` legt sie für Bilder still, `gmMine2` malt die 2D-Fassung. Eigene Bauteile mit wenigen Dreiecken
+  (`gmQ`, `gmBuschel`, `gmStamm`, `gmFleck` …). Bodenschatten: `gmWirft3`. 12.200 Dreiecke in der ersten Form, 20.300 in der letzten; es gibt nur eine Mine je Zuhause.
+- **Prüfung im Spiel** (3D und 2D; Handy 874 × 402 und 667 × 375, Tablet, PC): alle neun Abteilungen, Wählen und Setzen mit dem Finger, Anleitung von Null, Karte für
+  Mine, Turm samt Fähigkeiten, Beet und Mainbase, Überfall, Besuch, große Karte, Mine unter dem Gerüst, Chat, „HUD anpassen“.
+
+## Die fünfzehn Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -967,3 +1003,4 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 | 12 | Mauern bis ans letzte Feld, Torhäuser mit zwei Flügeln, Hoftor mit Lichtschleier als Ausgang, Unterholz ringsum; am Handy so weit herauszoomen, dass das ganze Land im Bild ist (16.58.1) | 16.58 |
 | 13 | Mainbase mit zehn Stufen von der Hütte bis zum Palast, alles antippen und verbessern, Bauzeiten, nur Gold, Goldmine mit 20 Stufen, Samen direkt am Beet wählen, neue Pflanzkästen, Wasserblock für fünf Beete | 16.59 |
 | 14 | Baustoff je Stufe von Holz bis Seelenstein (Wände, Dach, Zimmer, Ecktürme), Wände und Dach in 15 Farben streichen, Schützen, Eismagierinnen und Feuerhüter auf den Türmen | 16.60 |
+| 15 | Bildschirm am Handy aufgeräumt, Bauladen mit neun Abteilungen (Ressourcen, Verteidigung …) und großen Karten, Goldmine neu gebaut mit Förderturm, Lore und Goldkiste | 16.61 |
