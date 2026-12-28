@@ -15,7 +15,7 @@ const F = ROOT + 'js/sprachen/' + code + '.js';
 let dict = {};
 let text = '// Wörterbuch ' + code + ' (automatisch erzeugt, siehe docs/sprachen.md)\n(window.LANG_DATA = window.LANG_DATA || {})[' + JSON.stringify(code) + '] = {\n};\n';
 if (fs.existsSync(F)) { text = fs.readFileSync(F, 'utf8'); const w = { LANG_DATA: {} }; vm.runInNewContext(text, { window: w }); dict = w.LANG_DATA[code]; }
-const ph = (s) => (s.match(/\{\d+\}/g) || []).sort().join(',');
+const ph = (s) => (s.match(/\{(?:\d+|[a-d])\}/g) || []).sort().join(',');
 let neu = 0, bad = 0, ign = [];
 const add = [];
 const lines = text.split('\n');

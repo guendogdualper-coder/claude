@@ -1126,7 +1126,7 @@ function zuEnde(win, why, n, dat) {
   // seit 16.52 bleibt der Schaden: eingeschlagene Stücke liegen als Schutt da, beschädigte behalten ihren Stand
   zuSchadenMerken(Z, L, dat);
   const SD = zuSchaden(p);
-  const schaden = SD.summe ? ` Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold („Reparieren“).` : '';
+  const schaden = SD.summe ? ` · Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold` : '';
   if (win) {
     const w = n || L.n || Z.welle || 1;
     // seit 16.65: das erste Mal zahlt eine Welle am meisten, jede Wiederholung deutlich weniger (WL.lohn, zuhause-wellen.js)
@@ -1138,12 +1138,12 @@ function zuEnde(win, why, n, dat) {
     Z.welle = Math.max(Z.welle || 1, w + 1);
     Z.siege = (Z.siege || 0) + 1;
     zuBanner('Überfall abgewehrt!', `Welle ${w} · +${zhGold(gold)} Gold · +${zhGold(xp)} Erfahrung`);
-    zuChat(`Überfall abgewehrt – Welle ${w}. +${zhGold(gold)} Gold, +${zhGold(xp)} Erfahrung.${neu ? ` Welle ${w + 1} ist frei: ${wlZahl(w + 1)} Plünderer.` : ''}${schaden}`);
+    zuChat(`Überfall abgewehrt · Welle ${w} · +${zhGold(gold)} Gold · +${zhGold(xp)} Erfahrung${neu ? ` · Welle ${w + 1} ist frei: ${wlZahl(w + 1)} Plünderer` : ''}${schaden}`);
     if (typeof anTon === 'function') anTon('stufe', { vol: 0.4 }, 'item');
   } else {
     const grund = why === 'tot' ? 'Du bist gefallen' : why === 'weg' ? 'Du hast dein Zuhause verlassen' : why === 'zeit' ? 'Die Zeit ist um' : 'Die Plünderer ziehen ab';
     zuBanner('Überfall verloren', `${grund} · Welle ${L.n || Z.welle}`);
-    zuChat(`Überfall verloren (${grund}). Welle ${L.n || Z.welle} kannst du jederzeit noch einmal starten.${schaden}`);
+    zuChat(`Überfall verloren · ${grund} · Welle ${L.n || Z.welle} kannst du jederzeit noch einmal starten${schaden}`);
   }
   if (Z.hausHp === 0) zhMsg('Deine Mainbase ist zerstört – repariere sie, um wieder im Bett auszuruhen.', 'warn');
   zh.key = '';
@@ -2184,8 +2184,8 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
           'und starten. Mit jeder abgewehrten Welle kommen mehr. Mauern, Tore und Türme baust du mit „Bauen“; verbessern: antippen. ' +
           'Was die Plünderer einschlagen, bleibt kaputt, bis du es reparierst – auch die Mainbase.</p>' +
           zeile('Nächste Welle', Z.hs ? `${Z.welle || 1} · ${wlZahl(Z.welle || 1)} Plünderer · ${wlPlan(Z.welle || 1).name}` : 'erst, wenn deine Mainbase steht') +
-          zeile('Von selbst', !Z.wauto ? 'aus' : L.voll ? 'bereit, sobald du daheim bist' : L.at ? `um ${zuUhr(L.at)} Uhr (in ${zuDauerText(L.at - Date.now())})` : `alle ${wlAutoText(Z.wauto)}`) +
-          zeile('Abgewehrt', Z.siege || 0) +
+          zeile('Von selbst', !Z.wauto ? 'Aus' : L.voll ? 'bereit, sobald du daheim bist' : L.at ? `um ${zuUhr(L.at)} Uhr (in ${zuDauerText(L.at - Date.now())})` : `alle ${wlAutoText(Z.wauto)}`) +
+          zeile('Überfälle abgewehrt', Z.siege || 0) +
           zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) +
           zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen → Verteidigung)') +
           zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen → Ressourcen)') +

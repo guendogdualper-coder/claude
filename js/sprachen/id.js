@@ -6248,4 +6248,5 @@
 "Sonnenlöwenjunges": "Anak Singa Matahari",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Sudah mengaum seperti singa dewasa – setidaknya hampir selalu. Hadiah dari empat kemah.",
 "Lager verbündet": "Kemah bersekutu",
+"EP": "EXP",
 };

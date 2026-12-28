@@ -1424,7 +1424,7 @@ function zhGartenHtml(p) {
   const saatN = Math.min(frei, vorrat);
   return '<section class="zh-karte zh-garten"><h3>Gemüsegarten</h3>' +
     '<p>Bis zu zwanzig Hochbeete, die du zu Hause aufstellst, wo du willst (Bauen → Ressourcen). Was du säst, wächst in Minuten, aber <b>nur mit ' +
-    `Wasser</b>: Ist die Erde trocken, steht das Wachstum, und die Pflanzen lassen die Blätter hängen. Einmal gießen hält ${zhDauerText(ZH.wasser.dauer)}. Ein <b>Wasserblock</b> daneben (Bauen → Ressourcen) ` +
+    `Wasser</b>: Ist die Erde trocken, steht das Wachstum, und die Pflanzen lassen die Blätter hängen. Einmal gießen hält ${zhDauerText(ZH.wasser.dauer)} Ein <b>Wasserblock</b> daneben (Bauen → Ressourcen) ` +
     'hält bis zu fünf Beete immer feucht, auch wenn du nicht spielst. ' +
     'Reifes erntest du hier oder direkt am Beet; die Ernte liegt im Vorrat (Angeln &amp; Kochen). Mit jeder Ernte steigt deine Gartenstufe.</p>' +
     zhGartenStufeHtml(Z) +
@@ -1607,7 +1607,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       'Zum Säen brauchst du <b>Samen</b>: Ein paar liegen zum Start bereit, neue verkauft die <b>Gärtnerin</b> in jeder Stadt, und jede Ernte gibt 1–2 zurück. ' +
       'Tippe ein freies Beet an und wähle die Samen – auf Wunsch gleich für alle freien Beete. ' +
       'Es wächst in Minuten: ' + ZH.saat.map((c) => `${c.name} ${zhDauerText(c.min * 60000)}`).join(', ') + ' – aber <b>nur mit Wasser</b>: Ist die Erde trocken, steht das Wachstum still, und die Pflanzen lassen die Blätter hängen. ' +
-      `Hüpft über einem Beet ein <b>Wassertropfen</b>, tippe auf <b>Gießen</b> (Handy unten rechts, PC im Kasten „Dein Zuhause“): Das gießt alle trockenen Beete auf einmal und reicht ${zhDauerText(ZH.wasser.dauer)}. Ein <b>Wasserblock</b> hält ` +
+      `Hüpft über einem Beet ein <b>Wassertropfen</b>, tippe auf <b>Gießen</b> (Handy unten rechts, PC im Kasten „Dein Zuhause“): Das gießt alle trockenen Beete auf einmal und reicht ${zhDauerText(ZH.wasser.dauer)} Ein <b>Wasserblock</b> hält ` +
       'bis zu fünf Beete daneben von selbst feucht, auch wenn du nicht spielst: Tippe ein Beet an, und der Knopf <b>Wasserblock</b> stellt gleich einen dazu. Ein Teich aus gemaltem Wasser wirkt genauso, und die Regentonne ' +
       '(Bauen → Ressourcen) gießt alles in ihrer Reichweite. Über jedem Beet steht, was wächst und wie lange noch; der grüne Balken zeigt das Wachstum, der blaue, wie feucht die Erde ist. ' +
       'Reifes erntest du im Reiter oder am Beet; manchmal gibt es eine gute Ernte mit einem Stück mehr. Mit jeder Ernte steigt deine <b>Gartenstufe</b> ' +

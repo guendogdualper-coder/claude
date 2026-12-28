@@ -14,7 +14,7 @@ const SAFT_REZEPTE = [
   { id: 'kraeuterlimo', name: 'Kräuterlimonade', kurz: 'Kräuter', c: '#86c440', zut: [['zutat', 'kraeuter', 3]], w: { regen: 0.003, mp: 0.1 }, r: 1, bild: ['kraeuter'] },
   { id: 'sonnenbeersaft', name: 'Sonnenbeersaft', kurz: 'Sonnenbeere', c: '#ffb01e', zut: [['zutat', 'sonnenbeere', 3]], w: { int: 15 }, r: 2, bild: ['sonnenbeere'] },
   { id: 'tomatensaft', name: 'Tomatensaft', kurz: 'Tomate', c: '#d8362a', zut: [['zutat', 'tomate', 3]], w: { atk: 0.04 }, r: 1, bild: ['tomate'] },
-  { id: 'erdbeermilch', name: 'Erdbeermilch', kurz: 'Erdbeermilch', c: '#f79ab2', zut: [['zutat', 'erdbeere', 3], ['zutat', 'milch', 1]], w: { hp: 0.06 }, r: 2, bild: ['erdbeere'] },
+  { id: 'erdbeermilch', name: 'Erdbeermilch', kurz: 'Erdbeere', c: '#f79ab2', zut: [['zutat', 'erdbeere', 3], ['zutat', 'milch', 1]], w: { hp: 0.06 }, r: 2, bild: ['erdbeere'] },
   { id: 'kuerbispunsch', name: 'Kürbispunsch', kurz: 'Punsch', c: '#b9561c', zut: [['zutat', 'kuerbis', 2], ['zutat', 'honig', 1]], w: { def: 0.06, hp: 0.02 }, r: 2, bild: ['kuerbis'] },
   { id: 'goldmost', name: 'Goldmost', kurz: 'Goldmost', c: '#f6dc6a', zut: [['zutat', 'mais', 3], ['zutat', 'honig', 1]], w: { gold: 0.1 }, r: 2, bild: ['mais'] },
   { id: 'weisheitssaft', name: 'Saft der Weisheit', kurz: 'Weisheit', c: '#3d9be6', zut: [['zutat', 'sonnenbeere', 2], ['zutat', 'moehre', 2], ['zutat', 'honig', 1]], w: { xp: 0.12, int: 20 }, r: 3, bild: ['sonnenbeere', 'moehre'], fl: 1 },
@@ -240,7 +240,7 @@ function saftKarteHtml(p, Z, T) {
   const da = fangN(p, R.id);
   const chip = (q) => {
     const n = fangN(p, q.id);
-    return `<button type="button" class="za-chip sf-c${q === R ? ' an' : ''}${n || kochBedarf(p, q, 1) ? '' : ' zu'}" data-za="saft" data-c="${q.id}" title="${zhEsc(q.name)} · ${saftText(q.w)}" aria-label="${zhEsc(q.name)}, ${n} im Vorrat">` +
+    return `<button type="button" class="za-chip sf-c${q === R ? ' an' : ''}${n || kochBedarf(p, q, 1) ? '' : ' zu'}" data-za="saft" data-c="${q.id}" title="${zhEsc(q.name)} · ${saftText(q.w)}" aria-label="${zhEsc(q.name)} · ${n} im Vorrat">` +
       `<img src="${fangIconUrl(q.id)}" alt=""><em>${zhEsc(q.kurz)}</em>${n ? `<b>${n}</b>` : ''}</button>`;
   };
   let tun = `<button type="button" class="za-k za-ja" data-za="pressen"${oft ? '' : ' disabled'}><span>Pressen</span></button>`;
@@ -288,7 +288,7 @@ function saftHandyHtml(p, Z, T) {
     return zhhKopf(T, `<div class="zhh-titel"><b>Saftpresse</b><small class="${saftAktiv(p) ? 'gruen' : ''}">${saftUnter(p)}</small></div>`) +
       `<div class="sf-gitter">${SAFT_REZEPTE.map((q) => {
         const n = fangN(p, q.id);
-        return zhhTaste('saft', '', q.kurz, { cls: 'saat' + (n || kochBedarf(p, q, 1) ? '' : ' zu'), em: n ? '×' + n : '', bild: `<img alt="" src="${fangIconUrl(q.id)}">`, mehr: ` data-c="${q.id}"`, name: `${q.name}, ${saftText(q.w)}, ${n} im Vorrat` });
+        return zhhTaste('saft', '', q.kurz, { cls: 'saat' + (n || kochBedarf(p, q, 1) ? '' : ' zu'), em: n ? '×' + n : '', bild: `<img alt="" src="${fangIconUrl(q.id)}">`, mehr: ` data-c="${q.id}"`, name: `${q.name} · ${saftText(q.w)} · ${n} im Vorrat` });
       }).join('')}</div>`;
   }
   const R = saftWahl(p);

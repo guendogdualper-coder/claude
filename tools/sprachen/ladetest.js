@@ -7,7 +7,7 @@ const HELFER = require('path').join(__dirname, 'helfer.js');
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const code of CODES) {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, bypassCSP: true });
     const p = await ctx.newPage();
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));

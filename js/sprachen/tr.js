@@ -6658,4 +6658,5 @@
 "Sonnenlöwenjunges": "Güneş Aslanı Yavrusu",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Şimdiden büyükler gibi kükrüyor – en azından çoğu zaman. Dört kampın armağanı.",
 "Lager verbündet": "Müttefik kamplar",
+"EP": "TP",
 };

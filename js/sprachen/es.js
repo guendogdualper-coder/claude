@@ -6659,4 +6659,5 @@
 "Sonnenlöwenjunges": "Cachorro de león solar",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Ya ruge como un adulto… casi siempre. Un regalo de los cuatro campamentos.",
 "Lager verbündet": "Campamentos aliados",
+"EP": "XP",
 };

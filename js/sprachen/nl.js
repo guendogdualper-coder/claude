@@ -6652,4 +6652,5 @@
 "Sonnenlöwenjunges": "Zonneleeuwenwelp",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Brult al als een grote – meestal dan. Een geschenk van de vier kampen.",
 "Lager verbündet": "Kampen als bondgenoot",
+"EP": "EP",
 };

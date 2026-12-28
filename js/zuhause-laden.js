@@ -17,7 +17,7 @@ function zlNutzen(E) {
   const Z = zbkZ();
   const id = E.id;
   if (id === 'goldmine') return `+${zhGold(Z.gm && zaMineTeil(Z) ? ZA.mine.std[Z.gm[0] - 1] : ZA.mine.std[0])} Gold je Stunde`;
-  if (id === 'hof') return Z.hof && zaHofTeil(Z) ? `${zaHofText(HOF.std[Z.hof[0] - 1])} je Stunde` : 'Eier, Honig, Milch';
+  if (id === 'hof') return 'Eier, Honig, Milch';
   if (id === 'beet') return 'Obst und Gemüse';
   if (id === 'wasserblock') return `gießt ${ZA.wasser.beete} Beete`;
   if (id === 'turm3') return `gießt ${ztKomma(ZU.arten[3].stufen[0].giess)} Felder weit`;

@@ -6249,4 +6249,5 @@
 "Sonnenlöwenjunges": "Солнечный львёнок",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Уже рычит как взрослый – по крайней мере, почти всегда. Подарок четырёх лагерей.",
 "Lager verbündet": "Лагеря-союзники",
+"EP": "опыта",
 };

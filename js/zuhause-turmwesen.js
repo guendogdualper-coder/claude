@@ -190,7 +190,7 @@ function tnGolemFigur(b, st) {
     }
   }
   // der Fels in seinen Händen
-  b.add(rockGeo(2, 1), G.fels || G.h, tnStein({ bone: TNG.fels, p: [0, 0.4, 0.4], s: 0.225 }));
+  b.add(rockGeo(2, 1), G.fels || G.h, tnStein({ bone: TNG.fels, p: [0, 0.4, 0.4], s: 0.265 }));
   b.add(rockGeo(4, 0), G.fels2 || G.s, tnStein({ bone: TNG.fels, p: [0.1, 0.48, 0.46], s: 0.1 }));
   if (st >= 4) for (const [x, y, z] of [[0.05, 0.5, 0.58], [-0.12, 0.42, 0.57], [0.19, 0.36, 0.5]]) b.add(rockGeo(3, 0), glut, { bone: TNG.fels, p: [x, y, z], s: 0.045, mat: 'glow' });
   return { rig };

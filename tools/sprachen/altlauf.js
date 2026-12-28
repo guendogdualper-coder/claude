@@ -8,8 +8,7 @@ const pick = (re) => (src0.match(re) || [''])[0];
 const load = (c) => { const w = { LANG_DATA: {} }; vm.runInNewContext(fs.readFileSync(ROOT + 'js/sprachen/' + c + '.js', 'utf8'), { window: w }); return w.LANG_DATA[c]; };
 const own = load(code), en = load('en');
 const mk = (lang, d) => { const ctx = { window: { LANG_DATA: { en, [code]: own } }, i18n: { lang, cache: new Map(), dict: d } }; vm.createContext(ctx);
-  vm.runInContext(pick(/const I18N_NUM[^\n]*\n/) + pick(/function trLookup\([\s\S]*?\n\}\n/) + pick(/const I18N_EDGE[^\n]*\n/) + pick(/function trOne\([\s\S]*?\n\}\n/) +
-    pick(/function i18nTail\([\s\S]*?\n\}\n/) + pick(/const I18N_NOT_NAME[^\n]*\n/) + pick(/function trText\([\s\S]*?\n\}\n/) + 'this.trText = trText;', ctx); return ctx.trText; };
+  vm.runInContext(src0.slice(src0.indexOf('const I18N_NUM'), src0.indexOf('function trText(')) + pick(/function trText\([\s\S]*?\n\}\n/) + 'this.trText = trText;', ctx); return ctx.trText; };
 const trL = mk(code, Object.assign({}, en, own)), trE = mk('en', en);
 const olds = ['fr', 'es', 'it', 'pl', 'nl', 'pt', 'tr'].map(load);
 const cnt = {}; for (const d of olds) for (const k in d) if (!(k in own)) cnt[k] = (cnt[k] || 0) + 1;

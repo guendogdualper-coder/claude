@@ -24,9 +24,9 @@ const ZF_STOFF = [null,
   { name: 'Seelenstein', dach: 'Seelenstein', wall: 'stein', deck: 0.68, face: '#6a54ae', base: '#33285e', trim: '#efc95e', inner: '#a694d2', win: '#e6c8ff', saeule: '#a08ae6', dachF: '#4a3a8c', first: '#efc95e', tuch: '#8a56e0', turmF: '#5f4aa2', ring: '#efc95e', boden: '#ab98d8', schlot: '#4a3a86', boden2: '#6a56a9' }
 ];
 // Wandfarben (hs[8]) und Dachfarben (hs[6]); Stelle 0: natürlich, also die Farbe des Baustoffs. Stellen 1–5 der Dachfarben wie seit 16.57
-const ZF_WAND = [['', 'Natur'], ['#f4f0e6', 'Schneeweiß'], ['#ead6a0', 'Sandgelb'], ['#edbd3c', 'Sonnengelb'], ['#e08a42', 'Orange'], ['#b8553c', 'Ziegelrot'], ['#a8323c', 'Rubinrot'], ['#e294ac', 'Rosa'],
+const ZF_WAND = [['', 'natur'], ['#f4f0e6', 'Schneeweiß'], ['#ead6a0', 'Sandgelb'], ['#edbd3c', 'Sonnengelb'], ['#e08a42', 'Orange'], ['#b8553c', 'Ziegelrot'], ['#a8323c', 'Rubinrot'], ['#e294ac', 'Rosa'],
   ['#8d66c4', 'Violett'], ['#3f68bc', 'Königsblau'], ['#7fb8e0', 'Himmelblau'], ['#3fa8a0', 'Türkis'], ['#86a656', 'Moosgrün'], ['#3d7250', 'Tannengrün'], ['#8f959f', 'Steingrau'], ['#3a3a48', 'Nachtschwarz']];
-const ZF_DACH = [['', 'Natur'], ['#3e5470', 'Schieferblau'], ['#56683a', 'Moosgrün'], ['#8a6434', 'Schindelbraun'], ['#4c4452', 'Schiefergrau'], ['#2f5f5a', 'Grünspan'], ['#8c3c2a', 'Ziegelrot'], ['#b02f3a', 'Rubinrot'],
+const ZF_DACH = [['', 'natur'], ['#3e5470', 'Schieferblau'], ['#56683a', 'Moosgrün'], ['#8a6434', 'Schindelbraun'], ['#4c4452', 'Schiefergrau'], ['#2f5f5a', 'Grünspan'], ['#8c3c2a', 'Ziegelrot'], ['#b02f3a', 'Rubinrot'],
   ['#d07a2e', 'Orange'], ['#dcae3c', 'Sonnengelb'], ['#2f58b0', 'Königsblau'], ['#5a9ad0', 'Himmelblau'], ['#7048b4', 'Violett'], ['#cc6c92', 'Rosa'], ['#2b2a36', 'Nachtschwarz'], ['#e2e6ec', 'Schneeweiß']];
 const zfMax = ZF_STOFF.length - 1;
 // Baustoff einer Stufe der Mainbase: 1 und 2 Holz, 3 und 4 Bretter … 19 und 20 Seelenstein
@@ -71,7 +71,7 @@ function zfFarbKnoepfe(hs, stufe, i, attr) {
   const was = i === 8 ? 'Wände' : 'Dach';
   return (i === 8 ? ZF_WAND : ZF_DACH).map(([c, name], n) => {
     const f = c || (i === 8 ? S.face : S.dachF);
-    return `<button type="button" class="zf-f${n ? '' : ' nat'}${hs[i] === n ? ' an' : ''}" style="background:linear-gradient(180deg,${lighter(f, 0.22)},${f} 55%,${darker(f, 0.25)})" ${attr}="ha:${i},${n}" title="${name}" aria-label="${was}: ${name}">${n ? '' : '<span>Natur</span>'}</button>`;
+    return `<button type="button" class="zf-f${n ? '' : ' nat'}${hs[i] === n ? ' an' : ''}" style="background:linear-gradient(180deg,${lighter(f, 0.22)},${f} 55%,${darker(f, 0.25)})" ${attr}="ha:${i},${n}" title="${name}" aria-label="${was}: ${name}">${n ? '' : '<span>natur</span>'}</button>`;
   }).join('');
 }
 // Baustoffe zur Wahl: [Stelle, Name]; der neueste wächst mit jeder Stufe mit

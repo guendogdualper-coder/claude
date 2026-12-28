@@ -6249,4 +6249,5 @@
 "Sonnenlöwenjunges": "太阳幼狮",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "吼起来已经像头大狮子了——至少大多数时候是。四大营地的礼物。",
 "Lager verbündet": "已结盟营地",
+"EP": "经验",
 };

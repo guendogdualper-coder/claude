@@ -19,10 +19,9 @@ const quellen = opt('--quelle', 'laufzeit,daten,statisch,vorlagen,nachtrag,alt')
 // trLookup/trOne aus sprache.js holen (genau dieselbe Logik wie im Spiel)
 const src = fs.readFileSync(R + 'js/sprache.js', 'utf8');
 const pick = (re) => (src.match(re) || [''])[0];
-const ctx = {};
+const ctx = { window: {} };
 vm.createContext(ctx);
-vm.runInContext(pick(/const I18N_NUM[^\n]*\n/) + pick(/function trLookup\([\s\S]*?\n\}\n/) + pick(/const I18N_EDGE[^\n]*\n/) +
-  pick(/function trOne\([\s\S]*?\n\}\n/) + pick(/const I18N_NOT_NAME[^\n]*\n/) + pick(/function i18nTail\([\s\S]*?\n\}\n/) + 'this.trLookup = trLookup; this.trOne = trOne; this.EDGE = I18N_EDGE;', ctx);
+vm.runInContext(src.slice(src.indexOf('const I18N_NUM'), src.indexOf('function trText(')) + 'this.trLookup = trLookup; this.trOne = trOne; this.EDGE = I18N_EDGE;', ctx);
 const { trLookup, trOne, EDGE } = ctx;
 const LANGS = Object.keys(vm.runInNewContext('(' + pick(/\{[^}]*de: 'Deutsch'[^}]*\}/s) + ')'));
 

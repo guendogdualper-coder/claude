@@ -241,7 +241,7 @@ function wlSelbst(min) {
   zh.key = '';
   if (typeof saveGame === 'function') saveGame();
 }
-const wlAutoText = (m) => (!m ? 'aus' : m < 60 ? `${m} Min.` : `${m / 60} Std.`);
+const wlAutoText = (m) => (!m ? 'Aus' : m < 60 ? `${m} Min.` : `${m / 60} Std.`);
 // zum ersten Mal mit dieser Fassung daheim (zuTick): bisher kamen die Wellen von allein
 function wlErstesMal(Z) {
   const alt = Number.isFinite(Z.ueb);

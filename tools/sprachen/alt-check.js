@@ -4,9 +4,8 @@ const fs = require('fs'), vm = require('vm');
 const R = ROOT + '';
 const src = fs.readFileSync(R + 'js/sprache.js', 'utf8');
 const pick = (re) => (src.match(re) || [''])[0];
-const ctx = {}; vm.createContext(ctx);
-vm.runInContext(pick(/const I18N_NUM[^\n]*\n/) + pick(/function trLookup\([\s\S]*?\n\}\n/) + pick(/const I18N_EDGE[^\n]*\n/) +
-  pick(/function trOne\([\s\S]*?\n\}\n/) + pick(/const I18N_NOT_NAME[^\n]*\n/) + pick(/function i18nTail\([\s\S]*?\n\}\n/) + 'this.trOne = trOne;', ctx);
+const ctx = { window: {} }; vm.createContext(ctx);
+vm.runInContext(src.slice(src.indexOf('const I18N_NUM'), src.indexOf('function trText(')) + 'this.trOne = trOne;', ctx);
 const load = (c) => { const w = { LANG_DATA: {} }; vm.runInNewContext(fs.readFileSync(R + 'js/sprachen/' + c + '.js', 'utf8'), { window: w }); return w.LANG_DATA[c]; };
 const code = process.argv[2] || 'zh';
 const own = load(code);

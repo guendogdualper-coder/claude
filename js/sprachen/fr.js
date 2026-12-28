@@ -6662,4 +6662,5 @@
 "Sonnenlöwenjunges": "Lionceau solaire",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Rugit déjà comme un grand – enfin, la plupart du temps. Un cadeau des quatre camps.",
 "Lager verbündet": "Camps alliés",
+"EP": "XP",
 };

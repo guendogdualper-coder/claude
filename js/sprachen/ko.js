@@ -6248,4 +6248,5 @@
 "Sonnenlöwenjunges": "태양 아기 사자",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "벌써 어른처럼 포효합니다. 적어도 대부분은요. 네 야영지가 준 선물.",
 "Lager verbündet": "동맹 야영지",
+"EP": "경험치",
 };

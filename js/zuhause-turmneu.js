@@ -69,11 +69,11 @@ ZT_SYMBOL[3].push(
   '<path d="M12 2l5 8-5 12-5-12zM7 10h10M3 5l2 3M21 5l-2 3M3 17l2-2M21 17l-2-2"/>'
 );
 // Höhe der Plattform je Stufe (Kacheln), Turmhöhe wächst mit
-ZT_PH.push([0], [0, 1.85, 2.1, 2.4, 2.65, 2.95], [0, 1.45, 1.6, 1.75, 1.95, 2.15], [0, 1.55, 1.8, 2.1, 2.4, 2.75], [0, 1.75, 2.05, 2.35, 2.65, 3.0]);
+ZT_PH.push([0], [0, 1.85, 2.1, 2.4, 2.65, 2.95], [0, 1.95, 2.25, 2.5, 2.75, 3.05], [0, 1.55, 1.8, 2.1, 2.4, 2.75], [0, 1.75, 2.05, 2.35, 2.65, 3.0]);
 const TN = {
   farben: { 4: ['#bfe4ff', '#ffffff', '#c9a8ff'], 5: ['#b9ad95', '#8e8270', '#e8dcc0'], 6: ['#ff8a3a', '#ffd36a', '#ffffff'], 7: ['#c9a0ff', '#efe0ff', '#8f5cf0'] },
   // Figur: Größe je Stufe
-  gr: { 5: [0, 0.86, 0.94, 1.02, 1.1, 1.2], 6: [0, 0.6, 0.74, 0.88, 0.98, 1.08] },
+  gr: { 5: [0, 0.62, 0.66, 0.7, 0.74, 0.8], 6: [0, 0.6, 0.74, 0.88, 0.98, 1.08] },
   modelle: new Map(), gen: -1
 };
 // eine der neuen Arten?
@@ -441,10 +441,10 @@ function tnDonner5(b, M, H, C, dmg, licht) {
 }
 
 // --- Golemturm --------------------------------------------------------------------------------------------------------------------------
-// Fünf Formen (seit 16.70 sehr verschieden), oben sitzt immer der Steinriese bis zur Hüfte in seinem Turm: 1 Steinwerfer – bemooster
-// Feldstein · 2 Felsenwerfer – Steinbruch mit Balkengerüst, Laufrad und Kran · 3 Golemturm – Stufenpyramide aus Sandstein, in den
-// Steinköpfen leuchtet Jade · 4 Eisengolem – genietete Festung mit Zahnrädern und Schloten, an Ketten verankert · 5 Bergkönig – zwei
-// riesige Steinhände tragen seinen Thron, dahinter Gipfel mit Gold und Kristall
+// Fünf schlanke Türme mit Zinnen (seit 16.71; vorher war der Riese breiter als sein Turm und sah aus wie ein Denkmal). Der Steinriese steht
+// bis zur Hüfte in einer Luke im Boden der Plattform: 1 Steinwerfer – bemooster Feldstein · 2 Felsenwerfer – hölzerner Wehrgang, Laufrad und
+// Kran ziehen Felsen hoch · 3 Golemturm – Sandstein mit Steinköpfen, deren Augen aus Jade leuchten · 4 Eisengolem – genietetes Achteck mit
+// Zahnrädern und Schloten, an Ketten verankert · 5 Bergkönig – Marmor und Gold auf einem Felssockel, zwei Ecktürme mit goldenen Dächern
 const TN_GOLEM = [null,
   { s: '#66705a', h: '#87917a', d: '#434a3b', auge: '#ffe27a', moos: '#7fae3e' },
   { s: '#6e6056', h: '#90816f', d: '#463c35', auge: '#ffd25a', moos: '#6a9a44' },
@@ -454,7 +454,7 @@ const TN_GOLEM = [null,
 ];
 // Mauerwerk des Turms je Form
 const TN_GBAU = [null, TN_STEIN, TN_STEIN, { b: BAU3_QUADER, s: '#b59d6d', h: '#d0bb8a', d: '#87714a' }, { b: BAU3_STAHL, s: '#8792a1', h: '#aab5c3', d: '#59626f' }, { b: BAU3_QUADER, s: '#d3c9ae', h: '#ebe3cd', d: '#a1977c' }];
-const TN_HAND = ['#8f86a6', '#aaa1bd', '#9b92b0', '#776e8d']; // Stein der Riesenhände (Form 5)
+const TN_GFELS = ['#6b617f', '#7d7294', '#5d5472']; // Felssockel (Form 5)
 const TN_JADE = ['#3fae86', '#2c7d63', '#8fe8c4'];
 // Zahnrad (Mitte bei 0, Achse z): Kranz mit n Zähnen, vier Speichen und Nabe; r Halbmesser samt Zähnen, t Dicke
 const tnZahnkranz = (n, t) => geo3(`tnzahn${n},${t}`, () => {
@@ -488,225 +488,211 @@ function tnSteinkopf(b, Q, g, F, auge) {
   S([0, -0.17, 0.09], [0.36, 0.13, 0.16], F[2]);
   for (const x of [-0.1, 0, 0.1]) b.add(gmQ(0.06, 0.07, 0.04), F[1], { parent: Q, p: [x * g, -0.125 * g, 0.175 * g], s: g });
 }
-// runder Kranz aus dicken, krummen Steinen (Form 1 und 2), vorn etwas niedriger, damit man den Riesen sieht
-function tnSteinkranz(b, M, H, st, C, G, dmg) {
-  const n = 11;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + 0.14;
-    const vorn = Math.cos(a);
-    if (dmg && (i === 1 || i === 2)) continue;
-    const r = mulberry32(i * 17 + st * 7);
-    const g = 0.32 + r() * 0.08;
-    const h = (vorn > 0.4 ? 0.16 : 0.24) + r() * 0.08;
-    b.add(fwStein(i % 6), [C.s, C.h, mixColor(C.s, C.d, 0.4)][i % 3], ztQ(BAU3_STATUE, { parent: M, p: [Math.sin(a) * 0.53, H + h * 0.3, vorn * 0.53], s: [g, h + 0.1, 0.24], r: [0, a, (r() - 0.5) * 0.2] }));
-    if (i % 3 !== 1) b.add(gmNarbe(i & 3), G.moos, { parent: M, p: [Math.sin(a) * 0.54, H + h * 0.82, vorn * 0.54], s: [g * 0.5, 0.09, 0.14], r: [0, a, 0], mat: 'detail' });
+// Luke im Boden der Plattform: dort steht der Riese bis zur Hüfte im Turm (w, t halbe Breite und Tiefe)
+function tnLuke(b, M, H, w, t, rahmen, o) {
+  b.add(gmQ(+(w * 2).toFixed(3), 0.03, +(t * 2).toFixed(3)), '#1d1813', { parent: M, p: [0, H + 0.03, -0.02], mat: 'detail' });
+  for (const s of [-1, 1]) {
+    b.add(ztKante(+(w * 2 + 0.12).toFixed(3), 0.05, 0.06), rahmen, Object.assign({ parent: M, p: [0, H + 0.045, s * (t + 0.02) - 0.02] }, o));
+    b.add(ztKante(0.06, 0.05, +(t * 2).toFixed(3)), rahmen, Object.assign({ parent: M, p: [s * (w + 0.02), H + 0.045, -0.02] }, o));
   }
 }
-// Turm aus groben Blöcken (Form 1 und 2) mit Wurfsteinen auf einer Konsole; unten: halbe Breite am Boden
-function tnFeldturm(b, M, H, st, C, G, dmg) {
-  const [w0, w1] = [0.56, 0.5];
-  const hb = (y) => w0 - (w0 - w1) * (y / H);
-  b.add(ztStumpf(1.3, 1.3, 1.2, 1.2, 0.16), C.d, ztQ(BAU3_QUADER, { parent: M }));
-  b.add(ztStumpf(w0 * 2, w0 * 2, w1 * 2, w1 * 2, +(H - 0.06).toFixed(3)), C.s, ztQ(BAU3_QUADER, { parent: M, shade: 0.16 }));
-  // grobe Ecken aus großen Blöcken, jeder etwas anders gedreht
+// Schaft aus Mauerwerk mit groben Ecksteinen (Form 1 und 2), Tür und Scharten; gibt die halbe Breite je Höhe zurück
+function tnFeldschaft(b, M, H, st, C, G, dmg) {
+  const hb = (y) => 0.5 - 0.1 * (y / H);
+  b.add(ztStumpf(1.18, 1.18, 1.08, 1.08, 0.15), C.d, ztQ(BAU3_QUADER, { parent: M }));
+  b.add(ztStumpf(1, 1, 0.8, 0.8, +(H - 0.06).toFixed(3)), C.s, ztQ(BAU3_QUADER, { parent: M, shade: 0.16 }));
   let k = 0;
-  for (const [sx, sz] of ztEcken(1)) for (let y = 0.24; y < H - 0.16; y += 0.27, k++) {
+  for (const [sx, sz] of ztEcken(1)) for (let y = 0.23; y < H - 0.42; y += 0.25, k++) {
     if (dmg && sx > 0 && sz > 0 && y > H * 0.55) continue;
     const r = mulberry32(k * 31 + 5);
-    const g = 0.27 + r() * 0.07;
-    b.add(fwStein(k % 6), [C.h, C.s, C.d, mixColor(C.s, C.h, 0.5)][k % 4], ztQ(BAU3_STATUE, { parent: M, p: [sx * (hb(y) - 0.06), y, sz * (hb(y) - 0.06)], s: [g, 0.25, g], r: [(r() - 0.5) * 0.1, r() * 0.5 - 0.25, (r() - 0.5) * 0.1] }));
+    const g = 0.2 + r() * 0.06;
+    b.add(fwStein(k % 6), [C.h, C.s, C.d, mixColor(C.s, C.h, 0.5)][k % 4], ztQ(BAU3_STATUE, { parent: M, p: [sx * (hb(y) - 0.045), y, sz * (hb(y) - 0.045)], s: [g, 0.23, g], r: [(r() - 0.5) * 0.08, r() * 0.4 - 0.2, (r() - 0.5) * 0.08] }));
   }
   ztTuer(b, M, hb(0.3) + 0.005, C);
-  for (const a of [Math.PI / 2, Math.PI, -Math.PI / 2]) ztScharte(b, ztDreh(M, a), H * 0.6, hb(H * 0.6) + 0.005, C, null);
-  tnSteinkranz(b, M, H, st, C, G, dmg);
-  b.add(tinyBox(0.86, 0.05, 0.86), '#4a4238', { parent: M, p: [0, H - 0.02, 0], mat: 'detail' });
-  // Wurfsteine hinten rechts auf einer Konsole
-  const K = ztLage(M, [st === 2 ? 0.56 : -0.56, H - 0.1, -0.5]);
-  b.add(ztKante(0.5, 0.09, 0.5), C.h, ztQ(BAU3_STONE, { parent: K }));
-  for (const [x, y, z, g, v] of [[-0.1, 0.13, 0.08, 0.13, 0], [0.12, 0.13, 0.1, 0.12, 1], [0, 0.13, -0.12, 0.14, 2], [0.02, 0.3, 0.02, 0.12, 3]]) b.add(rockGeo(v, 1), v % 2 ? G.h : G.s, { parent: K, p: [x, y, z], s: g, r: [v, v * 2, 0] });
+  for (const [i, a] of [0, Math.PI / 2, Math.PI, -Math.PI / 2].entries()) {
+    const A = ztDreh(M, a);
+    if (i) ztScharte(b, A, 0.86, hb(0.86) + 0.005, C, null);
+    ztScharte(b, A, H * 0.68, hb(H * 0.68) + 0.005, C, null);
+  }
+  // Moos auf den Simsen
+  for (const [a, x, y, g] of [[0, -0.24, 1.12, 0.13], [Math.PI / 2, 0.2, 0.6, 0.15], [Math.PI, -0.16, 1.2, 0.14], [-Math.PI / 2, 0.22, 1.08, 0.13], [0, 0.3, 0.5, 0.1]]) b.add(gmNarbe((y * 10) & 3), G.moos, { parent: ztDreh(M, a), p: [x, y, hb(y) + 0.005], s: [g, g * 0.8, 0.05], r: [0, 0, x * 3], mat: 'detail' });
+  return hb;
 }
-// 2: Steinbruch. Balken rundum, links ein Laufrad, darüber der Kran mit einem Felsen im Seil
+// 1: Feldstein mit vier dicken Eckzinnen, auf allem wächst Moos
+function tnSteinwerfer1(b, M, H, C, G, dmg) {
+  tnFeldschaft(b, M, H, 1, C, G, dmg);
+  ztKrone(b, M, C, H, 0.62, 0.4, { dmg });
+  for (const [i, [x, z]] of ztEcken(0.49).entries()) if (!(dmg && !i)) b.add(gmNarbe(i & 3), G.moos, { parent: M, p: [x, H + 0.5, z], s: [0.17, 0.09, 0.17], r: [0, i * 1.7, 0], mat: 'detail' });
+  for (const [a, x] of [[0, -0.3], [Math.PI / 2, 0.28], [Math.PI, 0.26], [-Math.PI / 2, -0.24]]) b.add(gmNarbe((x * 10) & 3), G.moos, { parent: ztDreh(M, a), p: [x, H + 0.17, 0.57], s: [0.14, 0.07, 0.1], mat: 'detail' });
+  tnLuke(b, M, H, 0.29, 0.25, ZT_HOLZ[3], ztQ(BAU3_BALKEN));
+  // Wurfsteine liegen auf der Plattform bereit
+  for (const [x, z, g, v] of [[-0.36, -0.36, 0.1, 0], [0.36, -0.36, 0.11, 2], [0.38, 0.32, 0.08, 1]]) b.add(rockGeo(v, 1), v % 2 ? G.h : G.s, { parent: M, p: [x, H + 0.03 + g * 0.8, z], s: g, r: [v, v * 2, 0] });
+}
+// 2: Steinbruch. Oben ein hölzerner Wehrgang, am Fuß ein Laufrad, dahinter ein Kran: Er zieht einen Felsen am Turm hinauf
 function tnKran2(b, M, H, C, G, dmg) {
-  tnFeldturm(b, M, H, 2, C, G, dmg);
-  const holz = (a, z, r, f = 1) => ztStab(b, M, a, z, r, ZT_HOLZ[f], { kant: true });
-  for (const [sx, sz] of ztEcken(1)) holz([sx * 0.63, 0.05, sz * 0.63], [sx * 0.57, H + 0.02, sz * 0.57], 0.055);
+  const hb = tnFeldschaft(b, M, H, 2, C, G, dmg);
+  const BK = ztQ(BAU3_BALKEN);
+  // Wehrgang: Streben, Balken, Bohlen, Brüstung aus Brettern mit Spitzen
   for (let s = 0; s < 4; s++) {
     const A = ztDreh(M, (s * Math.PI) / 2);
-    b.add(ztKante(1.3, 0.12, 0.12), ZT_HOLZ[s], ztQ(BAU3_BALKEN, { parent: A, p: [0, H - 0.16, 0.6] }));
-    if (s === 1 || s === 2) for (const q of [-1, 1]) ztStab(b, A, [q * 0.56, 0.3, 0.625], [-q * 0.52, H - 0.26, 0.58 + q * 0.018], 0.036, ZT_HOLZ[2 + (q > 0 ? 1 : 0)], { kant: true });
+    for (const x of [-0.3, 0.3]) ztStab(b, A, [x, H - 0.58, hb(H - 0.58) + 0.01], [x * 1.15, H - 0.1, 0.6], 0.036, ZT_HOLZ[3], { kant: true, o: BK });
+    b.add(ztKante(+(hb(H - 0.62) * 2 + 0.12).toFixed(3), 0.09, 0.08), ZT_HOLZ[s], ztQ(BAU3_BALKEN, { parent: A, p: [0, H - 0.6, hb(H - 0.6) + 0.02] }));
+    b.add(ztKante(s % 2 ? 1.14 : 1.3, 0.1, 0.09), ZT_DUNKEL, ztQ(BAU3_BALKEN, { parent: A, p: [0, H - 0.07, 0.6] }));
+    for (let i = 0; i < 6; i++) {
+      if (dmg && s === 0 && i > 2) continue;
+      const h = 0.34 + 0.05 * Math.sin(i * 2.3 + s * 1.7) - (i === 2 || i === 3 ? 0.12 : 0);
+      const x = -0.5 + i * 0.2;
+      b.add(ztFase(0.17, h, 0.05, 0.012), ZT_HOLZ[(i + s) % 4], ztQ(BAU3_BRETTER, { parent: A, p: [x, H + h / 2 - 0.02, 0.6] }));
+      b.add(ztStumpf(0.17, 0.05, 0.02, 0.05, 0.09), ZT_HOLZ_HELL, ztQ(BAU3_HOLZ, { parent: A, p: [x, H + h - 0.03, 0.6] }));
+    }
+    if (!(dmg && s === 0)) b.add(ztKante(1.16, 0.05, 0.05), ZT_DUNKEL, ztQ(BAU3_BALKEN, { parent: A, p: [0, H + 0.14, 0.645] }));
   }
-  // Laufrad: zwei Reifen, Bretter dazwischen, Speichen, Achse auf zwei Böcken
-  const R = ztLage(M, [-0.82, 0.5, 0.08]);
-  const wr = 0.36;
+  b.add(ztKante(1.18, 0.06, 1.18), '#a07c54', ztQ(BAU3_BRETTER, { parent: M, p: [0, H - 0.01, 0] }));
+  for (const [i, [x, z]] of ztEcken(0.6).entries()) {
+    if (dmg && !i) continue;
+    b.add(ztKante(0.11, 0.62, 0.11), ZT_HOLZ[i], ztQ(BAU3_BALKEN, { parent: M, p: [x, H + 0.2, z] }));
+    b.add(ztSpitze(0.13, 0.13, 0.13), ZT_HOLZ_HELL, { parent: M, p: [x, H + 0.5, z] });
+  }
+  tnLuke(b, M, H, 0.29, 0.25, ZT_HOLZ[1], BK);
+  // Laufrad am Boden: zwei Reifen, Bretter dazwischen, Speichen, Achse auf zwei Böcken
+  const R = ztLage(M, [-0.78, 0.44, 0.1]);
+  const wr = 0.33;
   for (const s of [-1, 1]) {
-    b.add(torus3(wr, 0.032, Math.PI * 2, 5, 16), ZT_HOLZ[s > 0 ? 2 : 0], ztQ(BAU3_HOLZ, { parent: R, p: [s * 0.12, 0, 0], r: [0, Math.PI / 2, 0] }));
-    for (const a of [0.4, 0.4 + Math.PI / 3, 0.4 + (2 * Math.PI) / 3]) b.add(gmQ(0.035, wr * 2, 0.05), ZT_HOLZ[1], ztQ(BAU3_HOLZ, { parent: R, p: [s * 0.12, 0, 0], r: [a, 0, 0] }));
-    ztStab(b, M, [-0.82 + s * 0.19, 0, 0.3], [-0.82 + s * 0.19, 0.52, 0.08], 0.034, ZT_HOLZ[3], { kant: true });
-    ztStab(b, M, [-0.82 + s * 0.19, 0, -0.14], [-0.82 + s * 0.19, 0.52, 0.08], 0.034, ZT_HOLZ[3], { kant: true });
+    b.add(torus3(wr, 0.03, Math.PI * 2, 5, 16), ZT_HOLZ[s > 0 ? 2 : 0], ztQ(BAU3_HOLZ, { parent: R, p: [s * 0.11, 0, 0], r: [0, Math.PI / 2, 0] }));
+    for (const a of [0.4, 0.4 + Math.PI / 3, 0.4 + (2 * Math.PI) / 3]) b.add(gmQ(0.035, wr * 2, 0.05), ZT_HOLZ[1], ztQ(BAU3_HOLZ, { parent: R, p: [s * 0.11, 0, 0], r: [a, 0, 0] }));
+    for (const z of [0.3, -0.12]) ztStab(b, M, [-0.78 + s * 0.17, 0, z], [-0.78 + s * 0.17, 0.46, 0.1], 0.032, ZT_HOLZ[3], { kant: true });
   }
-  for (let i = 0; i < 12; i++) if (!(dmg && i > 8)) { const a = (i / 12) * Math.PI * 2; b.add(gmQ(0.23, 0.02, 0.12), ZT_HOLZ[i % 4], ztQ(BAU3_BRETTER, { parent: R, p: [0, Math.sin(a) * (wr - 0.01), Math.cos(a) * (wr - 0.01)], r: [Math.PI / 2 - a, 0, 0] })); }
-  b.add(cyl3(0.045, 0.045, 0.48, 7), ZT_EISEN, { parent: R, r: [0, 0, Math.PI / 2], shine: 0.5 });
-  // Kran: Mast hinten links, Ausleger nach vorn links, Strebe, Umlenkrolle
-  const [mx, mz] = [-0.62, -0.42];
-  const oben = H + 1.18;
-  gmStamm(b, M, [mx, 0.02, mz - 0.1], [mx, oben, mz], 0.062, ZT_HOLZ[1], 2);
-  for (const y of [H - 0.1, H + 0.5]) b.add(torus3(0.078, 0.018, Math.PI * 2, 5, 9), ZT_SEIL, { parent: M, p: [mx, y, mz - 0.03], r: [Math.PI / 2, 0, 0], mat: 'detail' });
+  for (let i = 0; i < 12; i++) if (!(dmg && i > 8)) { const a = (i / 12) * Math.PI * 2; b.add(gmQ(0.21, 0.02, 0.12), ZT_HOLZ[i % 4], ztQ(BAU3_BRETTER, { parent: R, p: [0, Math.sin(a) * (wr - 0.01), Math.cos(a) * (wr - 0.01)], r: [Math.PI / 2 - a, 0, 0] })); }
+  b.add(cyl3(0.042, 0.042, 0.44, 7), ZT_EISEN, { parent: R, r: [0, 0, Math.PI / 2], shine: 0.5 });
+  // Kran: Mast hinten links auf dem Wehrgang, Ausleger nach links, daran hängt der Felsen auf halber Höhe
+  const [mx, mz] = [-0.47, -0.47];
+  const oben = H + 1.22;
+  gmStamm(b, M, [mx, H - 0.05, mz], [mx, oben, mz], 0.055, ZT_HOLZ[1], 2);
+  for (const y of [H + 0.36, H + 0.8]) b.add(torus3(0.068, 0.017, Math.PI * 2, 5, 9), ZT_SEIL, { parent: M, p: [mx, y, mz], r: [Math.PI / 2, 0, 0], mat: 'detail' });
   if (dmg) {
     // der Ausleger ist gebrochen und hängt am Seil
-    gmStamm(b, M, [mx, oben - 0.16, mz], [mx - 0.16, H + 0.22, mz + 0.3], 0.045, ZT_HOLZ[2], 3);
-    ztStab(b, M, [mx, oben - 0.04, mz], [mx - 0.17, H + 0.26, mz + 0.3], 0.012, ZT_SEIL, { seg: 5, o: { mat: 'detail' } });
+    gmStamm(b, M, [mx, oben - 0.16, mz], [mx - 0.2, H + 0.3, mz + 0.2], 0.042, ZT_HOLZ[2], 3);
+    ztStab(b, M, [mx, oben - 0.04, mz], [mx - 0.21, H + 0.34, mz + 0.2], 0.012, ZT_SEIL, { seg: 5, o: { mat: 'detail' } });
     return;
   }
-  const S = [-1.0, H + 1.36, 0.16];
-  gmStamm(b, M, [mx + 0.07, oben - 0.2, mz - 0.2], S, 0.05, ZT_HOLZ[2], 3);
-  ztStab(b, M, [mx, H + 0.62, mz], [-0.83, H + 1.14, -0.13], 0.034, ZT_HOLZ[3], { kant: true });
-  b.add(cyl3(0.075, 0.075, 0.06, 10), ZT_EISEN, { parent: M, p: [S[0], S[1] - 0.09, S[2] - 0.04], r: [0, 0, Math.PI / 2 - 0.35], shine: 0.6 });
-  const B = [S[0], H + 0.42, S[2] - 0.02];
-  ztStab(b, M, [S[0], S[1] - 0.1, S[2] - 0.02], [B[0], B[1] + 0.3, B[2]], 0.014, ZT_SEIL, { seg: 5, o: { mat: 'detail' } });
-  b.add(horn3(0.12, 0.04, 6), ZT_EISEN, { parent: M, p: [B[0], B[1] + 0.27, B[2]], shine: 0.6 });
-  b.add(rockGeo(2, 1), G.h, ztQ(BAU3_STATUE, { parent: M, p: B, s: 0.21, r: [0.4, 0.8, 0.2] }));
-  for (const a of [0.3, 0.3 + Math.PI / 2]) b.add(torus3(0.216, 0.014, Math.PI * 2, 4, 12), ZT_SEIL, { parent: M, p: [B[0], B[1] + 0.02, B[2]], r: [0, a, 0], mat: 'detail' });
+  const S = [-0.98, H + 1.34, -0.1];
+  gmStamm(b, M, [mx + 0.16, oben - 0.16, mz - 0.12], S, 0.045, ZT_HOLZ[2], 3);
+  ztStab(b, M, [mx, H + 0.72, mz], [-0.8, H + 1.18, -0.21], 0.03, ZT_HOLZ[3], { kant: true });
+  b.add(cyl3(0.07, 0.07, 0.055, 10), ZT_EISEN, { parent: M, p: [S[0], S[1] - 0.09, S[2]], r: [0, 0, Math.PI / 2 - 0.35], shine: 0.6 });
+  const B = [S[0], H * 0.66, S[2] + 0.02];
+  ztStab(b, M, [S[0], S[1] - 0.1, S[2]], [B[0], B[1] + 0.28, B[2]], 0.013, ZT_SEIL, { seg: 5, o: { mat: 'detail' } });
+  b.add(horn3(0.11, 0.036, 6), ZT_EISEN, { parent: M, p: [B[0], B[1] + 0.25, B[2]], shine: 0.6 });
+  b.add(rockGeo(2, 1), G.h, ztQ(BAU3_STATUE, { parent: M, p: B, s: 0.19, r: [0.4, 0.8, 0.2] }));
+  for (const a of [0.3, 0.3 + Math.PI / 2]) b.add(torus3(0.196, 0.013, Math.PI * 2, 4, 12), ZT_SEIL, { parent: M, p: [B[0], B[1] + 0.02, B[2]], r: [0, a, 0], mat: 'detail' });
   // Seil vom Laufrad hinauf zur Rolle
-  ztStab(b, M, [-0.82, 0.84, 0.0], [mx - 0.02, oben - 0.1, mz + 0.03], 0.012, ZT_SEIL, { seg: 5, o: { mat: 'detail' } });
+  ztStab(b, M, [-0.78, 0.76, 0.06], [S[0] + 0.02, S[1] - 0.12, S[2] + 0.05], 0.011, ZT_SEIL, { seg: 5, o: { mat: 'detail' } });
 }
-// 3: Stufenpyramide mit Treppe, Steinköpfe mit Augen aus Jade, hinten zwei Stelen
-function tnPyramide3(b, M, H, C, G, dmg) {
-  const gras = { top: '#8aa05a', topK: 0.34 };
-  const T = [[0, 0.42, 0.75], [0.42, 0.38, 0.65], [0.8, 0.36, 0.56]];
-  for (const [i, [y, h, w]] of T.entries()) {
-    b.add(ztStumpf(w * 2, w * 2, +(w * 2 - 0.1).toFixed(2), +(w * 2 - 0.1).toFixed(2), h), i % 2 ? C.h : C.s, ztQ(BAU3_QUADER, Object.assign({ parent: M, p: [0, y, 0], shade: 0.12 }, gras)));
-    b.add(ztKante(+(w * 2 - 0.02).toFixed(2), 0.075, +(w * 2 - 0.02).toFixed(2)), mixColor(C.h, '#fff2cf', 0.25), ztQ(BAU3_STONE, Object.assign({ parent: M, p: [0, y + h - 0.036, 0] }, gras)));
-  }
-  // Tempel unter der Plattform
-  const y0 = 1.16;
-  b.add(ztStumpf(0.92, 0.92, 0.88, 0.88, +(H - y0 - 0.1).toFixed(3)), C.s, ztQ(BAU3_QUADER, { parent: M, p: [0, y0, 0], shade: 0.1 }));
-  b.add(gmQ(0.27, 0.36, 0.05), '#16211c', { parent: M, p: [0, y0 + 0.18, 0.45], mat: 'detail' });
-  b.add(gmQ(0.17, 0.27, 0.05), G.glut, { parent: M, p: [0, y0 + 0.14, 0.458], mat: 'glow' });
-  for (const s of [-1, 1]) b.add(ztFase(0.1, 0.4, 0.12, 0.014), C.h, ztQ(BAU3_STONE, { parent: M, p: [s * 0.18, y0 + 0.2, 0.46] }));
-  b.add(ztFase(0.5, 0.11, 0.15, 0.016), TN_JADE[0], ztQ(BAU3_STONE, { parent: M, p: [0, y0 + 0.43, 0.46] }));
-  // Treppe: neun Stufen, daneben schräge Wangen mit Bronzeband
-  const n = 9;
-  for (let i = 0; i < n; i++) { const h = +(((i + 1) * y0) / n).toFixed(3); b.add(gmQ(0.36, h, 0.075), i % 2 ? C.h : mixColor(C.h, C.s, 0.5), ztQ(BAU3_STONE, { parent: M, p: [0, h / 2, 0.98 - i * 0.057] })); }
-  for (const s of [-1, 1]) {
-    ztStab(b, M, [s * 0.235, 0.1, 1.0], [s * 0.235, y0 + 0.05, 0.5], 0.052, C.s, { kant: true, o: { mat: 'bau', shine: BAU3_STONE } });
-    ztStab(b, M, [s * 0.235, 0.165, 1.012], [s * 0.235, y0 + 0.11, 0.512], 0.018, G.eisen, { kant: true, o: { shine: 0.8 } });
-  }
-  // Steinköpfe: zwei am Fuß der Treppe, je einer an den Seiten und hinten
+// 3: Sandsteinturm auf zwei Stufen. Aus jeder Seite schaut ein Steinkopf mit Augen aus Jade, die Zinnen tragen Spitzen aus Jade
+function tnJadeturm3(b, M, H, C, G, dmg) {
+  const hell = mixColor(C.h, '#fff2cf', 0.25);
+  const gras = { top: '#8aa05a', topK: 0.3 };
+  const y0 = 0.36;
+  const hb = (y) => 0.45 - 0.09 * ((y - y0) / (H - y0));
+  b.add(ztStumpf(1.36, 1.36, 1.28, 1.28, 0.19), C.s, ztQ(BAU3_QUADER, Object.assign({ parent: M }, gras)));
+  b.add(ztStumpf(1.12, 1.12, 1.05, 1.05, 0.18), C.h, ztQ(BAU3_QUADER, Object.assign({ parent: M, p: [0, 0.18, 0] }, gras)));
+  b.add(ztStumpf(0.9, 0.9, 0.72, 0.72, +(H - y0 - 0.05).toFixed(3)), C.s, ztQ(BAU3_QUADER, { parent: M, p: [0, y0, 0], shade: 0.13 }));
+  ztEckquader(b, M, y0, H - 0.34, hb, C.h);
+  // Treppe zur Tür
+  for (const [i, h] of [0.12, 0.24, 0.35].entries()) b.add(ztKante(0.44, h, 0.12), i % 2 ? C.h : hell, ztQ(BAU3_STONE, { parent: M, p: [0, h / 2, 0.8 - i * 0.1] }));
+  ztTuer(b, ztLage(M, [0, y0 - 0.02, 0]), hb(0.7) + 0.005, Object.assign({}, C, { tuer: TN_JADE[1] }));
+  // Bänder aus Bronze und Jade
+  const band = (y, h, f, o) => b.add(ztKante(+(hb(y) * 2 + 0.07).toFixed(3), h, +(hb(y) * 2 + 0.07).toFixed(3)), f, Object.assign({ parent: M, p: [0, y, 0] }, o));
+  band(1.17, 0.07, G.eisen, { shine: 0.8 });
+  band(1.245, 0.08, TN_JADE[0], ztQ(BAU3_STONE));
+  band(H - 0.42, 0.06, G.eisen, { shine: 0.8 });
+  // Steinköpfe auf allen vier Seiten, darunter schmale Scharten (vorn sitzt dort die Tür)
   const F = [C.s, C.h, C.d];
-  for (const s of [-1, 1]) if (!(dmg && s > 0)) tnSteinkopf(b, ztLage(M, [s * 0.53, 0.27, 0.77], [-0.06, s * 0.1, 0]), 0.98, F, G.glut);
-  for (const a of [Math.PI / 2, Math.PI, -Math.PI / 2]) tnSteinkopf(b, ztLage(ztDreh(M, a), [0, 0.6, 0.64], [-0.1, 0, 0]), 0.95, F, G.glut);
-  // Feuerschalen auf der ersten Stufe, darin brennt es grün
-  for (const [x, z] of [[-0.58, 0.58], [0.58, 0.58]]) {
-    b.add(ztStumpf(0.16, 0.16, 0.1, 0.1, 0.2), C.h, ztQ(BAU3_STONE, { parent: M, p: [x, 0.42, z] }));
-    b.add(cyl3(0.11, 0.05, 0.09, 8), G.eisen, { parent: M, p: [x, 0.66, z], shine: 0.9 });
-    for (const [q, g] of [[0, 0.26], [1, 0.17], [2, 0.15]]) b.add(ztFlamme(g, +(g * 0.27).toFixed(3)), q ? '#c8ffe6' : G.glut, { parent: M, p: [x + [0, 0.035, -0.035][q], 0.69, z + [0, 0.03, 0.01][q]], mat: 'glow' });
+  const yk = +(1.29 + (H - 0.45 - 1.29) * 0.5).toFixed(3);
+  for (const [i, a] of [0, Math.PI / 2, Math.PI, -Math.PI / 2].entries()) {
+    if (dmg && i === 1) continue;
+    tnSteinkopf(b, ztLage(ztDreh(M, a), [0, yk, hb(yk) + 0.04], [-0.12, 0, 0]), 1.06, F, G.glut);
+    if (i) ztScharte(b, ztDreh(M, a), 0.8, hb(0.8) + 0.005, C, G.glut);
   }
-  // Plattform: Kragplatte, Brüstung aus Blöcken (vorn niedriger), Bronzeband
-  b.add(ztKante(1.12, 0.1, 1.12), mixColor(C.h, '#fff2cf', 0.25), ztQ(BAU3_STONE, { parent: M, p: [0, H - 0.09, 0] }));
-  b.add(ztKante(1.03, 0.05, 1.03), G.eisen, { parent: M, p: [0, H - 0.165, 0], shine: 0.7 });
-  b.add(tinyBox(0.9, 0.04, 0.9), '#5a4c36', { parent: M, p: [0, H - 0.02, 0], mat: 'detail' });
-  for (let s = 0; s < 4; s++) {
-    const A = ztDreh(M, (s * Math.PI) / 2);
-    const h = s ? 0.25 : 0.17;
-    for (const [i, x] of [-0.27, 0.0, 0.27].entries()) if (!(dmg && !s && i === 2)) b.add(fwStein((s * 3 + i) % 6), [C.s, C.h, mixColor(C.s, C.d, 0.35)][i], ztQ(BAU3_STATUE, { parent: A, p: [x, H + h / 2 - 0.05, 0.5], s: [0.27, h + 0.04, 0.17] }));
+  // Feuerschalen an den vorderen Ecken der Stufe, darin brennt es grün
+  for (const x of [-0.54, 0.54]) {
+    b.add(ztStumpf(0.16, 0.16, 0.1, 0.1, 0.2), C.h, ztQ(BAU3_STONE, { parent: M, p: [x, 0.18, 0.54] }));
+    b.add(cyl3(0.11, 0.05, 0.09, 8), G.eisen, { parent: M, p: [x, 0.42, 0.54], shine: 0.9 });
+    for (const [q, g] of [[0, 0.26], [1, 0.17], [2, 0.15]]) b.add(ztFlamme(g, +(g * 0.27).toFixed(3)), q ? '#c8ffe6' : G.glut, { parent: M, p: [x + [0, 0.035, -0.035][q], 0.45, 0.54 + [0, 0.03, 0.01][q]], mat: 'glow' });
   }
-  ztEcken(0.5).forEach(([x, z], i) => {
-    if (dmg && i === 0) return;
-    if (z > 0) {
-      b.add(ztFase(0.24, 0.32, 0.24, 0.024), C.h, ztQ(BAU3_STONE, { parent: M, p: [x, H + 0.1, z] }));
-      b.add(ztStumpf(0.2, 0.2, 0.05, 0.05, 0.12), TN_JADE[0], { parent: M, p: [x, H + 0.26, z], shine: 0.6 });
-      return;
-    }
-    // Stelen: hohe Steine mit Bronzeband, Auge und Spitze aus Jade
-    const Q = ztLage(M, [x * 1.08, H - 0.1, z * 1.08], [0.05, 0, x * -0.1]);
-    b.add(ztStumpf(0.27, 0.24, 0.2, 0.18, 1.32), C.s, ztQ(BAU3_QUADER, { parent: Q, shade: 0.12 }));
-    for (const y of [0.42, 1.06]) b.add(ztKante(0.27, 0.06, 0.245), G.eisen, { parent: Q, p: [0, y, 0], shine: 0.8 });
-    b.add(ztStumpf(0.25, 0.23, 0.05, 0.05, 0.24), TN_JADE[0], { parent: Q, p: [0, 1.32, 0], shine: 0.7 });
-    b.add(ztRaute(0.12, 0.2, 0.03), G.glut, { parent: Q, p: [0, 0.76, 0.112], mat: 'glow' });
-  });
+  ztKrone(b, M, C, H, 0.62, 0.36, { dmg, kappe: TN_JADE[0], ecken: [2, 3] });
+  b.add(ztKante(1.27, 0.04, 1.27), G.eisen, { parent: M, p: [0, H - 0.125, 0], shine: 0.8 });
+  tnLuke(b, M, H, 0.31, 0.26, G.eisen, { shine: 0.7 });
+  // hinten zwei Stelen mit Jadespitze
+  for (const s of [-1, 1]) {
+    if (dmg && s > 0) continue;
+    const Q = ztLage(M, [s * 0.49, H - 0.02, -0.49], [0.03, 0, s * -0.04]);
+    b.add(ztStumpf(0.25, 0.25, 0.18, 0.18, 0.92), C.s, ztQ(BAU3_QUADER, { parent: Q, shade: 0.12 }));
+    for (const y of [0.3, 0.8]) b.add(ztKante(0.25, 0.05, 0.25), G.eisen, { parent: Q, p: [0, y, 0], shine: 0.8 });
+    b.add(ztStumpf(0.24, 0.24, 0.05, 0.05, 0.22), TN_JADE[0], { parent: Q, p: [0, 0.92, 0], shine: 0.7 });
+    for (const a of [0, Math.PI]) b.add(ztRaute(0.1, 0.17, 0.03), G.glut, { parent: ztDreh(Q, a), p: [0, 0.55, 0.108], mat: 'glow' });
+  }
   // Ranken
-  b.add(fwRanke(3), null, { parent: ztLage(M, [0.5, 0.42, 0.655], [-0.12, 0, 0]), s: [0.36, 0.46, 1], mat: 'detail' });
-  b.add(fwRanke(5, '#f2a03a'), null, { parent: ztLage(ztDreh(M, -Math.PI / 2), [0.42, 0, 0.745], [-0.1, 0, 0]), s: [0.44, 0.62, 1], mat: 'detail' });
-  b.add(fwRanke(1, '', 0, true), null, { parent: ztLage(ztDreh(M, Math.PI / 2), [-0.3, H - 0.62, 0.46]), s: [0.5, 0.5, 1], mat: 'detail' });
+  b.add(fwRanke(3), null, { parent: ztLage(M, [0.46, 0.0, 0.69]), s: [0.34, 0.42, 1], mat: 'detail' });
+  b.add(fwRanke(5, '#f2a03a'), null, { parent: ztLage(ztDreh(M, -Math.PI / 2), [0.3, 0.36, 0.47], [-0.03, 0, 0]), s: [0.42, 0.72, 1], mat: 'detail' });
+  b.add(fwRanke(1, '', 0, true), null, { parent: ztLage(ztDreh(M, Math.PI / 2), [-0.26, H - 0.5, 0.42]), s: [0.44, 0.56, 1], mat: 'detail' });
 }
-// 4: Festung aus genietetem Stahl. Zwei Zahnräder treiben sie an, hinten rauchen zwei Schlote, Ketten halten sie am Boden
+// 4: Achteck aus genietetem Stahl. Zahnräder treiben es an, hinten rauchen zwei Schlote, Ketten halten es am Boden
 function tnFestung4(b, M, H, C, G, dmg) {
   const f = 0.924;
-  const rad = (y) => 0.58 - 0.09 * (y / H);
+  const rad = (y) => 0.51 - 0.09 * (y / H);
   const dunkel = '#3a424e';
   const messing = '#c9983f';
-  b.add(tnAcht(0.76, 0.7, 0.2), C.d, ztQ(BAU3_STAHL, { parent: M }));
-  b.add(tnAcht(0.58, 0.49, +(H - 0.1).toFixed(3)), C.s, ztQ(BAU3_STAHL, { parent: M, shade: 0.12 }));
-  for (const y of [0.98, H - 0.42]) tnBand(b, M, y, rad(y) + 0.035, 0.11, dunkel, '#e9eef5');
+  b.add(tnAcht(0.68, 0.62, 0.18), C.d, ztQ(BAU3_STAHL, { parent: M }));
+  b.add(tnAcht(0.51, 0.42, +(H - 0.1).toFixed(3)), C.s, ztQ(BAU3_STAHL, { parent: M, shade: 0.12 }));
+  for (const y of [0.98, 1.74, H - 0.46]) tnBand(b, M, y, rad(y) + 0.032, 0.1, dunkel, '#e9eef5');
   ztTuer(b, M, rad(0.3) * f + 0.012, Object.assign({ tuer: dunkel, tuerQ: BAU3_EISEN, tb: BAU3_STAHL }, C));
   // Strebepfeiler an den Schrägen mit Dornen
   for (let i = 0; i < 4; i++) {
     const A = ztDreh(M, Math.PI / 4 + (i * Math.PI) / 2);
-    b.add(ztStumpf(0.24, 0.36, 0.14, 0.14, 1.24), dunkel, ztQ(BAU3_STAHL, { parent: A, p: [0, 0, 0.62], r: [-0.06, 0, 0] }));
-    for (const y of [0.42, 0.8]) b.add(ztSpitze(0.1, 0.1, 0.26), '#d3dbe6', { parent: A, p: [0, y, 0.78 - y * 0.12], r: [1.0, 0, 0], shine: 0.9 });
+    b.add(ztStumpf(0.2, 0.3, 0.12, 0.1, 1.12), dunkel, ztQ(BAU3_STAHL, { parent: A, p: [0, 0, 0.55], r: [-0.05, 0, 0] }));
+    for (const y of [0.4, 0.74]) b.add(ztSpitze(0.08, 0.08, 0.2), '#d3dbe6', { parent: A, p: [0, y, 0.68 - y * 0.1], r: [1.0, 0, 0], shine: 0.9 });
   }
-  // Ofenluke über der Tür: blaue Glut hinter Gitterstäben
-  const yo = 1.28;
-  b.add(cyl3(0.21, 0.21, 0.08, 12), messing, { parent: M, p: [0, yo, rad(yo) * f + 0.02], r: [Math.PI / 2, 0, 0], shine: 0.9 });
-  b.add(cyl3(0.155, 0.155, 0.09, 12), G.glut, { parent: M, p: [0, yo, rad(yo) * f + 0.026], r: [Math.PI / 2, 0, 0], mat: 'glow' });
-  for (const x of [-0.08, 0, 0.08]) b.add(gmQ(0.026, 0.32, 0.03), dunkel, { parent: M, p: [x, yo, rad(yo) * f + 0.08], shine: 0.5 });
+  // Ofenluke über der Tür und an den anderen Seiten schmale Schlitze, dahinter blaue Glut
+  const yo = 1.36;
+  b.add(cyl3(0.19, 0.19, 0.08, 12), messing, { parent: M, p: [0, yo, rad(yo) * f + 0.02], r: [Math.PI / 2, 0, 0], shine: 0.9 });
+  b.add(cyl3(0.14, 0.14, 0.09, 12), G.glut, { parent: M, p: [0, yo, rad(yo) * f + 0.026], r: [Math.PI / 2, 0, 0], mat: 'glow' });
+  for (const x of [-0.07, 0, 0.07]) b.add(gmQ(0.024, 0.28, 0.03), dunkel, { parent: M, p: [x, yo, rad(yo) * f + 0.08], shine: 0.5 });
+  const SB = Object.assign({}, C, { tb: BAU3_STAHL });
+  for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) ztScharte(b, ztDreh(M, a), 2.02, rad(2.02) * f + 0.005, SB, G.glut, 0.86);
+  for (const a of [Math.PI / 2, Math.PI, -Math.PI / 2]) ztScharte(b, ztDreh(M, a), 1.36, rad(1.36) * f + 0.005, SB, G.glut, 0.86);
   // Zahnräder: links das große, rechts zwei kleinere, die ineinandergreifen
-  tnZahnrad(b, M, [-0.58, 0.72, 0.52], 0.36, 12, 0.1, messing, dunkel, 0.1);
-  if (!dmg) tnZahnrad(b, M, [0.56, 0.98, 0.5], 0.26, 10, 0.1, messing, dunkel, 0.2);
-  tnZahnrad(b, M, [0.7, 0.52, 0.5], 0.22, 9, 0.09, '#8d99a8', messing, dmg ? 0.5 : 0.05);
-  tnZahnrad(b, M, [-0.33, 1.22, 0.47], 0.2, 8, 0.08, '#8d99a8', messing, 0.3);
+  tnZahnrad(b, M, [-0.5, 0.7, 0.44], 0.3, 12, 0.09, messing, dunkel, 0.1);
+  if (!dmg) tnZahnrad(b, M, [0.49, 0.94, 0.42], 0.22, 10, 0.09, messing, dunkel, 0.2);
+  tnZahnrad(b, M, [0.61, 0.55, 0.42], 0.19, 9, 0.08, '#8d99a8', messing, dmg ? 0.5 : 0.05);
+  tnZahnrad(b, M, [-0.3, 1.13, 0.4], 0.17, 8, 0.07, '#8d99a8', messing, 0.3);
   // Schlote hinten, oben glimmt es
   for (const s of [-1, 1]) {
-    const h = dmg && s > 0 ? H - 0.1 : H + (s < 0 ? 0.98 : 0.78);
-    b.add(cyl3(0.088, 0.115, +h.toFixed(3), 10), C.h, ztQ(BAU3_RUNDSTAHL, { parent: M, p: [s * 0.46, h / 2, -0.5] }));
-    for (const y of [0.5, H - 0.24, h - 0.16]) b.add(cyl3(0.128, 0.128, 0.07, 10), y > H ? messing : dunkel, { parent: M, p: [s * 0.46, y, -0.5], shine: 0.8 });
-    b.add(cyl3(0.075, 0.075, 0.02, 10), G.glut, { parent: M, p: [s * 0.46, h + 0.004, -0.5], mat: 'glow' });
+    const h = dmg && s > 0 ? H - 0.4 : H + (s < 0 ? 0.82 : 0.62);
+    b.add(cyl3(0.078, 0.1, +h.toFixed(3), 10), C.h, ztQ(BAU3_RUNDSTAHL, { parent: M, p: [s * 0.42, h / 2, -0.62] }));
+    for (const y of [0.5, 1.5, H - 0.24, h - 0.14]) b.add(cyl3(0.112, 0.112, 0.06, 10), y > H ? messing : dunkel, { parent: M, p: [s * 0.42, y, -0.62], shine: 0.8 });
+    b.add(cyl3(0.066, 0.066, 0.02, 10), G.glut, { parent: M, p: [s * 0.42, h + 0.004, -0.62], mat: 'glow' });
   }
-  // Kragen: acht Platten, dazwischen Dornen nach außen
-  b.add(tnAcht(0.49, 0.66, 0.24), dunkel, ztQ(BAU3_STAHL, { parent: M, p: [0, H - 0.3, 0] }));
-  b.add(tnAcht(0.68, 0.68, 0.06), messing, { parent: M, p: [0, H - 0.07, 0], shine: 0.9 });
-  b.add(tnAcht(0.52, 0.52, 0.03), '#2b313b', { parent: M, p: [0, H - 0.01, 0], mat: 'detail' });
+  // Krone: Kragen, Messingring, niedrige Wand und acht Zinnen, dazwischen Dornen nach außen
+  b.add(tnAcht(0.42, 0.62, 0.26), dunkel, ztQ(BAU3_STAHL, { parent: M, p: [0, H - 0.32, 0] }));
+  b.add(tnAcht(0.655, 0.655, 0.06), messing, { parent: M, p: [0, H - 0.07, 0], shine: 0.9 });
+  b.add(tnAcht(0.6, 0.6, 0.03), '#2b313b', { parent: M, p: [0, H - 0.01, 0], mat: 'detail' });
   for (let i = 0; i < 8; i++) {
-    if (dmg && (i === 0 || i === 7)) continue;
     const A = ztDreh(M, (i * Math.PI) / 4);
-    const h = i === 0 ? 0.2 : i === 1 || i === 7 ? 0.24 : 0.34;
-    b.add(ztFase(0.46, h, 0.07, 0.02), i % 2 ? C.s : C.h, ztQ(BAU3_STAHL, { parent: A, p: [0, H + h / 2 - 0.02, 0.63], r: [0.2, 0, 0] }));
-    b.add(ztSpitze(0.1, 0.1, 0.34), '#d3dbe6', { parent: ztDreh(A, Math.PI / 8), p: [0, H + 0.02, 0.68], r: [1.05, 0, 0], shine: 0.9 });
+    if (!(dmg && i === 0)) b.add(ztFase(0.5, 0.17, 0.07, 0.015), i % 2 ? C.s : C.h, ztQ(BAU3_STAHL, { parent: A, p: [0, H + 0.07, 0.58] }));
+    if (dmg && (i === 0 || i === 7)) continue;
+    b.add(ztFase(0.25, 0.27, 0.1, 0.02), i % 2 ? C.h : C.s, ztQ(BAU3_STAHL, { parent: A, p: [0, H + 0.26, 0.58] }));
+    b.add(ztStumpf(0.24, 0.1, 0.03, 0.03, 0.09), messing, { parent: A, p: [0, H + 0.39, 0.58], shine: 0.9 });
+    b.add(ztSpitze(0.08, 0.08, 0.26), '#d3dbe6', { parent: ztDreh(A, Math.PI / 8), p: [0, H + 0.02, 0.63], r: [1.1, 0, 0], shine: 0.9 });
   }
+  tnLuke(b, M, H - 0.02, 0.32, 0.27, messing, { shine: 0.8 });
   // Ketten zu vier Ankern im Boden
   for (const [i, s] of [[0, -1], [1, 1]]) for (const v of [1, -1]) {
-    const [x, z] = [s * 0.98, v > 0 ? 0.3 : -0.52];
+    const [x, z] = [s * 0.94, v > 0 ? 0.3 : -0.52];
     b.add(ztStumpf(0.22, 0.22, 0.14, 0.14, 0.13), dunkel, ztQ(BAU3_STAHL, { parent: M, p: [x, 0, z], r: [0, 0.6 * s, 0] }));
     b.add(torus3(0.055, 0.02, Math.PI * 2, 5, 8), '#d3dbe6', { parent: M, p: [x, 0.16, z], r: [0, s * v * 0.8, 0], shine: 0.8 });
     if (dmg && !i && v > 0) ztKette(b, M, [x, 0.16, z], [x - 0.16, 0.03, z + 0.2], 0, 0.13, G.eisen);
-    else ztKette(b, M, [s * 0.62, H - 0.12, v > 0 ? 0.24 : -0.34], [x, 0.18, z], 0.06, 0.15, G.eisen);
+    else ztKette(b, M, [s * 0.58, H - 0.12, v > 0 ? 0.22 : -0.3], [x, 0.18, z], 0.06, 0.15, G.eisen);
   }
-}
-// eine riesige Hand hält die Plattform: Unterarm mit Goldmanschette, Handfläche, vier Finger über den Rand, Daumen vorn (s: Seite)
-function tnHand5(b, M, H, G, s, dmg) {
-  const T = TN_HAND;
-  M = ztDreh(M, -s * 0.3);
-  let n = s > 0 ? 3 : 0;
-  const S = (p, g, r = [0, 0, 0], F = M, f) => { b.add(fwStein(n % 6), f || T[n % 4], ztQ(BAU3_STATUE, { parent: F, p, s: g, r: [r[0], r[1] * s, r[2] * s] })); n++; };
-  S([s * 0.72, 0.2, 0.06], [0.42, 0.42, 0.46], [0, 0.2, 0]);
-  S([s * 0.71, 0.58, 0.06], [0.36, 0.4, 0.4], [0, -0.1, 0.04]);
-  S([s * 0.7, 0.95, 0.06], [0.33, 0.4, 0.37], [0, 0.12, -0.04]);
-  for (const y of [0.76, 1.12]) b.add(ztKante(0.42, 0.1, 0.46), G.eisen, { parent: M, p: [s * 0.705, y, 0.06], shine: 0.9 });
-  for (const z of [-0.08, 0.06, 0.2]) b.add(ztRaute(0.07, 0.1, 0.03), '#fff0c0', { parent: ztDreh(M, (s * Math.PI) / 2), p: [-s * z, 1.12, 0.92], mat: 'detail' });
-  // Handfläche unter dem Rand
-  S([s * 0.72, H - 0.68, 0.06], [0.34, 0.34, 0.5], [0, 0, -0.16]);
-  S([s * 0.76, H - 0.38, 0.06], [0.3, 0.34, 0.62], [0, 0, -0.3], M, T[0]);
-  for (let i = 0; i < 4; i++) {
-    if (dmg && s > 0 && i === 3) continue;
-    const z = -0.24 + i * 0.185;
-    const l = [0.86, 1, 0.98, 0.84][i];
-    S([s * 0.86, H - 0.1, z], [0.17, 0.32 * l, 0.165], [0, 0, -0.1], M, i % 2 ? T[2] : T[0]);
-    S([s * 0.8, H + 0.14 * l, z], [0.16, 0.25 * l, 0.155], [0, 0, 0.62], M, T[1]);
-    S([s * 0.66, H + 0.22 * l, z], [0.2, 0.13, 0.145], [0, 0, 0.12], M, i % 2 ? T[0] : T[2]);
-    if (i === 1) b.add(ztKante(0.2, 0.06, 0.19), G.eisen, { parent: M, p: [s * 0.862, H - 0.06, z], r: [0, 0, -0.1 * s], shine: 1 });
-  }
-  S([s * 0.66, H - 0.3, 0.46], [0.18, 0.32, 0.17], [0.3, 0, 0.42]);
-  S([s * 0.54, H - 0.1, 0.56], [0.16, 0.24, 0.15], [0.2, 0, 0.72], M, T[1]);
 }
 // Goldader über einen Felsblock: dünner Zickzack aus Gold, darin sitzen Klumpen (Winkel a, Höhenanteile q0 bis q1)
 function tnGoldader(b, M, B, a, q0, q1, n, s) {
@@ -716,128 +702,100 @@ function tnGoldader(b, M, B, a, q0, q1, n, s) {
     if (i % 2) { const g = s * (0.8 + 0.35 * Math.abs(Math.sin(i * 3.1))); b.add(rockGeo(i % 5, 0), i % 4 > 2 ? '#f0c04a' : '#e2a52e', { parent: M, p, s: [g, g * 1.1, g * 0.8], r: [i, i * 1.7, 0], shine: 1, top: '#fff0b0', topK: 0.45 }); }
   });
 }
-// Gipfel hinter dem Thron. Auf der Rückseite ist das Gesicht des Bergkönigs in den Fels gehauen: Krone, glühende Augen, goldener Bart;
-// daneben Simse mit Tannen und Goldadern (Türme lassen sich drehen, dann sieht man diese Seite)
-function tnGipfel5(b, M, H, G, dmg) {
-  const FELS = ['#5f5673', '#6f6585', '#534b65'];
-  // Blöcke wie an der Goldmine: Form, x, z, Halbmesser x und z, Höhe, Drehung, Farbe
-  const F = [[2, 0.02, -0.64, 0.46, 0.35, H + 1.6, 2.6, 0], [0, -0.45, -0.58, 0.37, 0.3, H + 1.36, 0, 1], [5, 0.48, -0.58, 0.36, 0.3, H + 1.16, 6.5, 2],
-    [3, -0.78, -0.46, 0.27, 0.22, H + 0.54, 3.9, 2], [1, 0.79, -0.44, 0.27, 0.22, H + 0.34, 1.3, 1], [7, 0.62, -0.8, 0.28, 0.22, 1.62, 0.5, 1], [4, -0.6, -0.82, 0.3, 0.22, 1.06, 2.1, 0]];
-  for (const [v, x, z, rx, rz, h, r, c] of F) {
-    if (dmg && v === 5) continue;
-    b.add(gmKlotz(v), FELS[c], ztQ(BAU3_STONE, { parent: M, p: [x, -0.04, z], s: [rx, h, rz], r: [0, r, 0], top: '#fff2cf', topK: 0.9 }));
-  }
-  for (const [i, x, z, g] of [[1, 0.2, -1.0, 0.17], [3, -0.08, -1.04, 0.12], [2, 0.36, -1.02, 0.09]]) b.add(rockGeo(i, 0), FELS[i % 3], ztQ(BAU3_STONE, { parent: M, p: [x, g * 0.42, z], s: [g * 1.2, g, g], r: [0, i * 1.4, 0] }));
-  tnGoldader(b, M, F[1], -2.7, 0.42, 0.95, 6, 0.06);
-  if (!dmg) tnGoldader(b, M, F[2], 2.7, 0.56, 0.95, 5, 0.06);
-  tnGoldader(b, M, F[0], Math.PI, 0.82, 0.97, 3, 0.05);
-  gmTanne(b, M, 0.64, 1.5, -0.82, 0.62);
-  if (!dmg) gmTanne(b, M, -0.64, 0.94, -0.86, 0.74);
-  // Gesicht: x nach rechts, z aus der Wand heraus; w Abstand der Wand in der Höhe y
-  const B = ztDreh(M, Math.PI);
-  const w = (y) => -gmPunkt(F[0], Math.PI, (y + 0.04) / F[0][5])[2];
-  const y = H + 0.3;
-  const T = TN_HAND;
-  const S = (v, f, p, s, r) => b.add(fwStein(v), f, ztQ(BAU3_STATUE, { parent: B, p, s, r }));
-  const z = w(y - 0.2);
-  for (const s of [-1, 1]) {
-    // Braue, darunter die Augenhöhle; das Auge schaut etwas nach oben, damit man es von der Kamera aus sieht
-    S(s > 0 ? 1 : 4, T[1], [s * 0.21, y + 0.05, z + 0.01], [0.42, 0.14, 0.2], [0.1, 0, s * 0.24]);
-    b.add(gmQ(0.3, 0.26, 0.05), '#17111f', { parent: B, p: [s * 0.2, y - 0.16, z + 0.02], r: [-0.3, 0, 0], mat: 'detail' });
-    if (!(dmg && s > 0)) b.add(ztRaute(0.23, 0.13, 0.05), G.glut, { parent: B, p: [s * 0.195, y - 0.16, z + 0.055], r: [-0.42, 0, s * 0.2], mat: 'glow' });
-    S(s > 0 ? 2 : 5, T[2], [s * 0.33, y - 0.38, z], [0.26, 0.24, 0.2], [0, s * 0.3, 0]);
-    // Schnurrbart: zwei Schwünge nach außen
-    b.add(ztSpitze(0.17, 0.16, 0.48), '#f0d383', ztQ(BAU3_STATUE, { parent: B, p: [s * 0.02, y - 0.5, z + 0.12], r: [0, 0, -s * 1.95] }));
-  }
-  S(3, T[1], [0, y - 0.24, z + 0.11], [0.18, 0.4, 0.22], [-0.22, 0, 0]);
-  // Bart aus spitzen Strähnen, die mittlere ist die längste: x, Ansatz, Länge, Breite, Abstand, Farbe
-  for (const [i, [x, dy, l, d, v, f]] of [[-0.35, 0.5, 0.66, 0.2, -0.03, 0], [0.35, 0.5, 0.66, 0.2, -0.03, 0], [-0.2, 0.54, 1.0, 0.24, 0.03, 1], [0.2, 0.54, 1.0, 0.24, 0.03, 1], [0, 0.56, 1.36, 0.28, 0.07, 2], [-0.1, 0.52, 0.7, 0.16, 0.12, 0], [0.1, 0.52, 0.7, 0.16, 0.12, 0]].entries()) {
-    if (dmg && (i === 1 || i === 3)) continue;
-    b.add(ztSpitze(d, d * 0.8, l), [G.eisen, '#c79a3e', '#e6c265'][f], ztQ(BAU3_STATUE, { parent: B, p: [x, y - dy, w(y - dy) + v], r: [Math.PI - 0.04, 0, -x * 0.35] }));
-  }
-  for (const [dy, d] of [[1.34, 0.17], [1.5, 0.13]]) b.add(ztKante(d, 0.05, d * 0.86), '#8e3420', { parent: B, p: [0, y - dy, w(y - dy) + 0.075], shine: 0.6 });
-  // Krone auf der Stirn
-  const zk = w(y + 0.24);
-  b.add(ztKante(0.84, 0.13, 0.22), G.eisen, { parent: B, p: [0, y + 0.22, zk], shine: 1 });
-  for (const [i, x] of [-0.34, -0.17, 0, 0.17, 0.34].entries()) {
-    if (dmg && i > 2) continue;
-    b.add(ztSpitze(0.17, 0.1, +(0.34 - Math.abs(x) * 0.36).toFixed(3)), i % 2 ? '#e9cb7a' : G.eisen, { parent: B, p: [x, y + 0.27, zk + 0.03], shine: 1 });
-    b.add(ztRaute(0.08, 0.1, 0.03), ['#5ec8f2', '#e0484f', '#c58cff', '#e0484f', '#5ec8f2'][i], { parent: B, p: [x, y + 0.22, zk + 0.11], mat: 'glow' });
-  }
-}
-// 5: Marmor und Gold zwischen zwei riesigen Händen, hinter dem Thron ragen Gipfel auf
-function tnThron5b(b, M, H, C, G, dmg) {
+// 5: Marmorturm mit Goldbändern auf einem Felssockel; hinten zwei Ecktürme mit goldenen Dächern, vorn brennen zwei Schalen
+function tnBergkoenig5(b, M, H, C, G, dmg) {
   const gold = G.eisen;
-  b.add(ztStumpf(1.36, 1.36, 1.24, 1.24, 0.14), C.d, ztQ(BAU3_QUADER, { parent: M }));
-  b.add(ztStumpf(1.1, 1.14, 1.04, 1.06, 0.12), C.h, ztQ(BAU3_STONE, { parent: M, p: [0, 0.13, 0] }));
-  b.add(ztStumpf(0.92, 0.92, 0.8, 0.8, +(H - 0.3).toFixed(3)), C.s, ztQ(BAU3_QUADER, { parent: M, p: [0, 0.22, 0], shade: 0.12 }));
-  const hb = (y) => 0.46 - 0.06 * ((y - 0.22) / (H - 0.3));
-  for (const y of [0.98, H - 0.34]) b.add(ztKante(+(hb(y) * 2 + 0.07).toFixed(3), 0.08, +(hb(y) * 2 + 0.07).toFixed(3)), gold, { parent: M, p: [0, y, 0], shine: 0.9 });
-  // goldenes Tor zwischen zwei Säulen, darüber drei Gipfel
-  b.add(gmQ(0.34, 0.56, 0.06), '#1d1822', { parent: M, p: [0, 0.52, 0.465], mat: 'detail' });
-  for (const s of [-1, 1]) {
-    b.add(gmQ(0.145, 0.5, 0.05), gold, { parent: M, p: [s * 0.08, 0.5, 0.49], shine: 1 });
-    for (const y of [0.38, 0.62]) b.add(gmQ(0.09, 0.14, 0.03), '#b98a34', { parent: M, p: [s * 0.08, y, 0.51], mat: 'detail' });
-    b.add(cyl3(0.058, 0.064, 0.66, 10), '#f2ebd8', ztQ(BAU3_RUNDMARMOR, { parent: M, p: [s * 0.24, 0.58, 0.54] }));
-    for (const y of [0.27, 0.9]) b.add(ztKante(0.16, 0.06, 0.16), gold, { parent: M, p: [s * 0.24, y, 0.54], shine: 1 });
+  const y0 = 0.3;
+  const hb = (y) => 0.46 - 0.08 * ((y - y0) / (H - y0));
+  // Fels rund um den Fuß: Form, x, z, Halbmesser x und z, Höhe, Drehung, Farbe
+  const F = [[2, -0.5, -0.46, 0.32, 0.27, 1.12, 2.6, 0], [0, 0.52, -0.48, 0.3, 0.27, 0.86, 0, 1], [5, 0.04, -0.62, 0.36, 0.22, 0.7, 6.5, 2], [3, -0.66, 0.06, 0.2, 0.24, 0.56, 3.9, 1], [1, 0.68, 0.02, 0.19, 0.24, 0.42, 1.3, 2]];
+  for (const [v, x, z, rx, rz, h, r, c] of F) {
+    if (dmg && v === 0) continue;
+    b.add(gmKlotz(v), TN_GFELS[c], ztQ(BAU3_STONE, { parent: M, p: [x, -0.04, z], s: [rx, h, rz], r: [0, r, 0], top: '#fff2cf', topK: 0.6 }));
   }
-  b.add(ztKante(0.66, 0.08, 0.22), C.h, ztQ(BAU3_STONE, { parent: M, p: [0, 0.97, 0.53] }));
-  for (const [x, w, h] of [[0, 0.24, 0.24], [-0.16, 0.18, 0.15], [0.16, 0.18, 0.15]]) b.add(ztStumpf(w, 0.08, 0.012, 0.012, h), x ? '#e9cb7a' : gold, { parent: M, p: [x, 1.0, 0.56], shine: 1 });
-  for (const a of [Math.PI / 2, Math.PI, -Math.PI / 2]) ztScharte(b, ztDreh(M, a), H * 0.58, hb(H * 0.58) + 0.005, C, '#ffd98a');
-  tnBanner(b, M, H - 0.36, hb(H - 0.6) + 0.05, '#7a2f1c', gold, 5, 0.34, 0.52);
-  for (const s of [-1, 1]) tnHand5(b, M, H, G, s, dmg);
-  // Plattform mit Goldrand; Brüstung vorn niedrig, dort brennen zwei Schalen
-  b.add(ztKante(1.22, 0.13, 1.12), C.h, ztQ(BAU3_STONE, { parent: M, p: [0, H - 0.09, 0] }));
-  b.add(ztKante(1.26, 0.05, 1.16), gold, { parent: M, p: [0, H - 0.15, 0], shine: 1 });
-  b.add(tinyBox(1.0, 0.04, 0.96), '#5b4d3c', { parent: M, p: [0, H - 0.015, 0], mat: 'detail' });
-  for (const [i, x] of [-0.3, 0, 0.3].entries()) if (!(dmg && i === 2)) b.add(ztFase(0.29, 0.2, 0.15, 0.02), i === 1 ? C.h : C.s, ztQ(BAU3_STONE, { parent: M, p: [x, H + 0.07, 0.49] }));
+  tnGoldader(b, M, F[0], -2.4, 0.2, 0.9, 5, 0.045);
+  tnGoldader(b, M, F[3], -1.2, 0.15, 0.85, 3, 0.04);
+  if (!dmg) tnGoldader(b, M, F[1], 2.2, 0.25, 0.9, 4, 0.045);
+  gmTanne(b, M, -0.62, 0.36, -0.66, 0.52);
+  if (!dmg) gmTanne(b, M, 0.66, 0.27, -0.66, 0.44);
+  // Stufen und Schaft
+  b.add(ztStumpf(1.24, 1.24, 1.16, 1.16, 0.16), C.d, ztQ(BAU3_QUADER, { parent: M }));
+  b.add(ztStumpf(1.08, 1.08, 1.02, 1.02, 0.16), C.h, ztQ(BAU3_STONE, { parent: M, p: [0, 0.15, 0] }));
+  b.add(ztStumpf(0.92, 0.92, 0.76, 0.76, +(H - y0 - 0.05).toFixed(3)), C.s, ztQ(BAU3_QUADER, { parent: M, p: [0, y0, 0], shade: 0.12 }));
+  ztEckquader(b, M, y0, H - 0.4, hb, C.h);
+  for (const y of [1.26, 2.14, H - 0.42]) b.add(ztKante(+(hb(y) * 2 + 0.08).toFixed(3), 0.075, +(hb(y) * 2 + 0.08).toFixed(3)), gold, { parent: M, p: [0, y, 0], shine: 0.9 });
+  // goldenes Tor zwischen zwei Säulen, darüber drei Gipfel
+  for (const [i, h] of [0.1, 0.2].entries()) b.add(ztKante(0.6, h, 0.14), i ? C.h : C.s, ztQ(BAU3_STONE, { parent: M, p: [0, h / 2, 0.72 - i * 0.12] }));
+  const zt = hb(0.6);
+  b.add(gmQ(0.32, 0.54, 0.06), '#1d1822', { parent: M, p: [0, 0.58, zt + 0.005], mat: 'detail' });
+  for (const s of [-1, 1]) {
+    b.add(gmQ(0.135, 0.48, 0.05), gold, { parent: M, p: [s * 0.075, 0.56, zt + 0.03], shine: 1 });
+    for (const y of [0.44, 0.68]) b.add(gmQ(0.085, 0.14, 0.03), '#b98a34', { parent: M, p: [s * 0.075, y, zt + 0.05], mat: 'detail' });
+    b.add(cyl3(0.052, 0.058, 0.62, 10), '#f2ebd8', ztQ(BAU3_RUNDMARMOR, { parent: M, p: [s * 0.225, 0.62, zt + 0.08] }));
+    for (const y of [0.33, 0.92]) b.add(ztKante(0.145, 0.055, 0.145), gold, { parent: M, p: [s * 0.225, y, zt + 0.08], shine: 1 });
+  }
+  b.add(ztKante(0.62, 0.075, 0.2), C.h, ztQ(BAU3_STONE, { parent: M, p: [0, 0.985, zt + 0.07] }));
+  for (const [x, w, h] of [[0, 0.22, 0.2], [-0.15, 0.17, 0.13], [0.15, 0.17, 0.13]]) b.add(ztStumpf(w, 0.08, 0.012, 0.012, h), x ? '#e9cb7a' : gold, { parent: M, p: [x, 1.015, zt + 0.1], shine: 1 });
+  // Fenster mit warmem Licht an allen Seiten, vorn und hinten hängt das Banner
+  for (const [i, a] of [0, Math.PI / 2, Math.PI, -Math.PI / 2].entries()) {
+    const A = ztDreh(M, a);
+    if (i) ztScharte(b, A, 0.86, hb(0.86) + 0.005, C, '#ffd98a');
+    if (i % 2) for (const y of [1.7, 2.4]) ztScharte(b, A, y, hb(y) + 0.005, C, '#ffd98a');
+    else tnBanner(b, A, H - 0.52, hb(H - 0.8) + 0.045, '#7a2f1c', gold, 5, 0.36, 0.86);
+  }
+  // Krone mit Goldkappen, vorn Feuerschalen, hinten die Ecktürme
+  ztKrone(b, M, C, H, 0.68, 0.38, { dmg, kappe: gold, ecken: [0, 1, 2, 3] });
+  b.add(ztKante(1.4, 0.045, 1.4), gold, { parent: M, p: [0, H - 0.13, 0], shine: 1 });
+  tnLuke(b, M, H, 0.35, 0.29, gold, { shine: 0.9 });
   for (const s of [-1, 1]) {
     if (dmg && s > 0) continue;
-    b.add(ztStumpf(0.2, 0.2, 0.14, 0.14, 0.3), C.h, ztQ(BAU3_STONE, { parent: M, p: [s * 0.52, H - 0.03, 0.5] }));
-    b.add(cyl3(0.12, 0.06, 0.09, 9), gold, { parent: M, p: [s * 0.52, H + 0.32, 0.5], shine: 1 });
-    fwFeuer(b, M, s * 0.52, H + 0.35, 0.5, 0.95);
+    ztErker(b, M, C, s * 0.55, -0.55, H, '#d8a63a', '#fff0c0', '#ffd98a');
+    b.add(ztStumpf(0.26, 0.26, 0.2, 0.2, 0.36), C.h, ztQ(BAU3_STONE, { parent: M, p: [s * 0.55, H, 0.55] }));
+    b.add(cyl3(0.13, 0.065, 0.1, 9), gold, { parent: M, p: [s * 0.55, H + 0.4, 0.55], shine: 1 });
+    fwFeuer(b, M, s * 0.55, H + 0.43, 0.55, 0.9);
   }
-  tnGipfel5(b, M, H, G, dmg);
   const K = kristallPal3('#ffd86a', '#7a4a08');
-  for (const [i, [x, y, z, r, h, n]] of [[-0.19, H + 0.1, -0.42, 0.075, 0.6, 0.18], [0.2, H + 0.08, -0.42, 0.07, 0.5, -0.2], [-0.5, H + 0.05, -0.36, 0.055, 0.34, 0.4], [0.52, H + 0.02, -0.34, 0.055, 0.32, -0.4]].entries()) kristall3(b, ztLage(M, [x, y, z], [-0.12, 0, n]), r, h, K, { v: i, tip: 1.9, lod: 1 });
-  for (const [x, z, r, h, n] of [[-0.42, 0.66, 0.05, 0.22, 0.3], [0.44, 0.64, 0.055, 0.26, -0.3], [0.32, 0.72, 0.035, 0.15, 0.1]]) kristall3(b, ztLage(M, [x, 0.02, z], [0.14, 0, n]), r, h, K, { v: 1, tip: 1.6, lod: 1 });
+  for (const [x, z, r, h, n] of [[-0.5, 0.56, 0.055, 0.3, 0.3], [-0.4, 0.68, 0.035, 0.16, 0.1], [0.5, 0.56, 0.055, 0.28, -0.3], [0.7, 0.34, 0.045, 0.24, -0.4], [-0.78, 0.36, 0.04, 0.2, 0.5]]) kristall3(b, ztLage(M, [x, 0.02, z], [0.14, 0, n]), r, h, K, { v: 1, tip: 1.6, lod: 1 });
 }
 function tnGolemturm(b, M, st, dmg) {
   const H = ZT_PH[5][st];
   const G = TN_GOLEM[st];
   const C = TN_GBAU[st];
-  if (st === 1) tnFeldturm(b, M, H, 1, C, G, dmg);
-  else [tnKran2, tnPyramide3, tnFestung4, tnThron5b][st - 2](b, M, H, C, G, dmg);
-  if (dmg) ztTurmSchaden(b, M, C, H, [0, 0.55, 0.55, 0.48, 0.52, 0.44][st]);
+  [tnSteinwerfer1, tnKran2, tnJadeturm3, tnFestung4, tnBergkoenig5][st - 1](b, M, H, C, G, dmg);
+  if (dmg) ztTurmSchaden(b, M, C, H, [0, 0.45, 0.45, 0.42, 0.44, 0.42][st]);
 }
 // Schatten (tnWirft3): Umriss je Form, eck/rund um die Mitte, sonst Punkte neben ihr
-function tnGolemSchatten(st, H, x, z, rq, { wurf, stab, saum, eck, rund }) {
+function tnGolemSchatten(st, H, x, z, rq, { wurf, spitze, stab, saum, eck, rund }) {
   const um = (px, pz, r, y0, y1, n = 6) => { const [ox, oz] = zuUm(px, pz, rq); wurf(ztVieleck(x + ox, z + oz, r, n), y0, y1); };
   const S = (a, y0, c, y1, w) => stab(...zuUm(a[0], a[1], rq), y0, ...zuUm(c[0], c[1], rq), y1, w);
   const g = TN.gr[5][st];
   rund(0.42 * g, H, H + 0.95 * g);
-  for (const s of [-1, 1]) um(s * 0.56 * g, 0.1, 0.17 * g, H + 0.1, H + 0.9 * g);
-  if (st < 3) eck(0.56, 0, H + 0.12);
-  if (st === 2) {
-    S([-0.62, -0.42], 0, [-0.62, -0.42], H + 1.18, 0.06);
-    S([-0.6, -0.5], H + 1.02, [-1.0, 0.16], H + 1.36, 0.05);
-    um(-1.0, 0.14, 0.2, H + 0.24, H + 0.62);
-    um(-0.82, 0.08, 0.3, 0.12, 0.86);
-  } else if (st === 3) {
-    eck(0.73, 0, 0.42);
-    eck(0.63, 0.42, 0.8);
-    eck(0.54, 0.8, H + 0.2);
-    for (const s of [-1, 1]) S([s * 0.54, -0.54], H - 0.1, [s * 0.58, -0.52], H + 1.4, 0.11);
-  } else if (st === 4) {
-    rund(0.56, 0, H - 0.2);
-    rund(0.7, H - 0.2, H + 0.26);
-    for (const s of [-1, 1]) S([s * 0.46, -0.5], 0, [s * 0.46, -0.5], H + (s < 0 ? 0.98 : 0.78), 0.11);
-  } else if (st === 5) {
-    eck(0.56, 0, H + 0.16);
-    for (const s of [-1, 1]) um(s * 0.74, 0.24, 0.26, 0, H + 0.24);
-    for (const [px, r, h] of [[0.02, 0.3, 1.5], [-0.44, 0.25, 1.26], [0.47, 0.24, 1.06]]) um(px, -0.6, r, H - 0.5, H + h * 0.72);
+  for (const s of [-1, 1]) um(s * 0.56 * g, 0.1 * g, 0.17 * g, H + 0.1, H + 0.9 * g);
+  if (st === 4) {
+    rund(0.5, 0, H - 0.2);
+    rund(0.64, H - 0.2, H + 0.4);
+    for (const s of [-1, 1]) S([s * 0.42, -0.62], 0, [s * 0.42, -0.62], H + (s < 0 ? 0.82 : 0.62), 0.1);
+  } else {
+    eck(0.46, 0, H - 0.1);
+    eck([0, 0.6, 0.62, 0.62, 0, 0.67][st], H - 0.12, H + [0, 0.42, 0.34, 0.42, 0, 0.36][st]);
   }
-  return saum(ztViereck(x, z, [0, 0.62, 0.62, 0.76, 0.74, 0.72][st]));
+  if (st === 2) {
+    S([-0.47, -0.47], H, [-0.47, -0.47], H + 1.22, 0.055);
+    S([-0.3, -0.59], H + 1.06, [-0.98, -0.1], H + 1.34, 0.045);
+    um(-0.98, -0.08, 0.18, H * 0.66 - 0.18, H * 0.66 + 0.18);
+    um(-0.78, 0.1, 0.28, 0.1, 0.77);
+  } else if (st === 3) {
+    eck(0.66, 0, 0.19);
+    for (const s of [-1, 1]) S([s * 0.49, -0.49], H, [s * 0.47, -0.48], H + 1.1, 0.1);
+  } else if (st === 5) {
+    for (const s of [-1, 1]) {
+      um(s * 0.55, -0.55, 0.19, H, H + 0.64, 8);
+      const [ox, oz] = zuUm(s * 0.55, -0.55, rq);
+      spitze(ztVieleck(x + ox, z + oz, 0.25, 8), x + ox, z + oz, H + 0.63, H + 1.34);
+    }
+    for (const [px, pz, r, h] of [[-0.5, -0.46, 0.28, 1.0], [0.52, -0.48, 0.27, 0.76], [-0.66, 0.06, 0.2, 0.48]]) um(px, pz, r, 0, h);
+  }
+  return saum(ztViereck(x, z, [0, 0.58, 0.58, 0.68, 0.66, 0.68][st]));
 }
 
 // --- Drachenturm ------------------------------------------------------------------------------------------------------------------------
@@ -1486,8 +1444,8 @@ function tnRuine(b, M, ai, st, k) {
     } else if (st === 3) {
       // eine Stele ist umgestürzt, ein Steinkopf schaut aus dem Schutt, seine Augen sind aus
       const Q = liegt(-0.2, 0.14, 0.74, 1.35, 0.04);
-      b.add(ztStumpf(0.27, 0.24, 0.2, 0.18, 0.86), C.s, ztQ(BAU3_QUADER, { parent: Q, p: [0, -0.2, 0] }));
-      b.add(ztKante(0.27, 0.06, 0.245), G.eisen, { parent: Q, p: [0, 0.2, 0], shine: 0.8 });
+      b.add(ztStumpf(0.25, 0.25, 0.18, 0.18, 0.86), C.s, ztQ(BAU3_QUADER, { parent: Q, p: [0, -0.2, 0] }));
+      b.add(ztKante(0.26, 0.05, 0.26), G.eisen, { parent: Q, p: [0, 0.2, 0], shine: 0.8 });
       b.add(ztStumpf(0.24, 0.22, 0.05, 0.05, 0.24), TN_JADE[1], { parent: Q, p: [0, 0.68, 0], shine: 0.6 });
       tnSteinkopf(b, ztLage(M, [0.66, 0.26, 0.1], [-0.35, 0.9, 0.2]), 0.95, [C.s, C.h, C.d], '#23322b');
     } else if (st === 4) {
@@ -1497,12 +1455,13 @@ function tnRuine(b, M, ai, st, k) {
       b.add(cyl3(0.09, 0.11, 0.8, 10), C.s, ztQ(BAU3_RUNDSTAHL, { parent: liegt(0.24, 0.4, -0.1, 2.3, 0.3) }));
       ztKette(b, M, [0.1, 0.05, 0.72], [0.8, 0.04, 0.5], -0.03, 0.15, G.eisen);
     } else if (st === 5) {
-      // die große Hand liegt offen da, daneben Gold vom Tor
-      const Q = ztLage(M, [-0.5, 0.12, 0.6], [0.1, 0.5, 0.12]);
-      b.add(fwStein(2), TN_HAND[0], ztQ(BAU3_STATUE, { parent: Q, s: [0.42, 0.24, 0.4] }));
-      for (let i = 0; i < 4; i++) for (const [k, z, y, l] of [[0, 0.28, 0.02, 0.22], [1, 0.42, 0.1, 0.17]]) b.add(fwStein((i + k) % 6), TN_HAND[(i + k) % 4], ztQ(BAU3_STATUE, { parent: Q, p: [-0.17 + i * 0.112, y, z], s: [0.1, 0.12, l], r: [k ? -0.9 : -0.25, 0, 0] }));
-      b.add(ztKante(0.46, 0.27, 0.09), G.eisen, { parent: Q, p: [0, 0, -0.2], shine: 0.9 });
-      for (const [x, y, z, r] of [[0.24, 0.3, 0.12, 0.6], [0.7, 0.07, 0.24, 1.9]]) b.add(gmQ(0.145, 0.5, 0.05), G.eisen, { parent: M, p: [x, y, z], r: [1.3, r, 0.2], shine: 1 });
+      // ein Eckturm liegt umgestürzt da, das goldene Dach ist abgebrochen, daneben Säule und Tor
+      const Q = liegt(-0.42, 0.18, 0.56, 1.15, 0.06);
+      b.add(cyl3(0.175, 0.18, 0.56, 12), C.s, ztQ(BAU3_STONE, { parent: Q }));
+      b.add(cyl3(0.2, 0.2, 0.05, 12), C.h, ztQ(BAU3_STONE, { parent: Q, p: [0, 0.29, 0] }));
+      b.add(lathe3('ztkegel', [[0.27, 0], [0.24, 0.06], [0.13, 0.36], [0.03, 0.68], [0, 0.72]], 12), '#d8a63a', bauRoof3({ parent: liegt(-0.04, 0.2, 0.74, 2.1, 0.1), shade: 0.15 }));
+      b.add(cyl3(0.055, 0.06, 0.5, 10), '#f2ebd8', ztQ(BAU3_RUNDMARMOR, { parent: liegt(0.56, 0.1, 0.44, 0.7, 0.1) }));
+      for (const [x, y, z, r] of [[0.24, 0.3, 0.12, 0.6], [0.7, 0.07, 0.24, 1.9]]) b.add(gmQ(0.135, 0.48, 0.05), G.eisen, { parent: M, p: [x, y, z], r: [1.3, r, 0.2], shine: 1 });
       const K = kristallPal3('#ffd86a', '#7a4a08');
       for (const [x, z, n] of [[0.62, -0.3, -0.4], [-0.6, -0.34, 0.5]]) kristall3(b, ztLage(M, [x, 0.02, z], [0.2, 0, n]), 0.07, 0.4, K, { v: 2, tip: 1.8, lod: 1 });
     }
@@ -1621,7 +1580,7 @@ function tnWirft3(ai, st, x, z, rq, { wurf, spitze, stab, saum }) {
     return saum(ztVieleck(x, z, 0.76, 8));
   }
   if (ai === 5) {
-    return tnGolemSchatten(st, H, x, z, rq, { wurf, stab, saum, eck, rund });
+    return tnGolemSchatten(st, H, x, z, rq, { wurf, spitze, stab, saum, eck, rund });
   }
   if (ai === 6) {
     if (st === 1) {

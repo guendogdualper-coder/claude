@@ -6248,4 +6248,5 @@
 "Sonnenlöwenjunges": "Sư tử con Mặt Trời",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Đã gầm như sư tử trưởng thành – ít ra là hầu hết thời gian. Món quà của bốn trại.",
 "Lager verbündet": "Trại đồng minh",
+"EP": "KN",
 };

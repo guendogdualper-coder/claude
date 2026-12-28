@@ -6656,4 +6656,5 @@
 "Sonnenlöwenjunges": "Cucciolo di leone solare",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Ruggisce già come un adulto – almeno, quasi sempre. Un dono dei quattro accampamenti.",
 "Lager verbündet": "Accampamenti alleati",
+"EP": "PE",
 };

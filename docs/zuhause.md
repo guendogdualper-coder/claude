@@ -30,6 +30,7 @@ Teil 22 bringt den Bauernhof (Eier, Honig, Milch) und die Saftpresse: neun Säft
 Teil 23 macht das Verbessern sichtbar: Jede Stufe ist ein Stein, der golden aufspringt.
 Teil 24 macht den Ausbau deutlich teurer, gibt Türmen zwanzig Stufen mit neuem Aussehen alle fünf Stufen und zeigt trockene Beete mit einem Wassertropfen. **Die Preise für
 Mainbase, Goldmine, Türme, Fähigkeiten, Mauern und Bauernhof in Teil 20 bis 22 gelten seit 16.70 nicht mehr**, auch nicht die fünf Turmstufen.
+Teil 25 baut den Golemturm als richtigen Turm und übersetzt das ganze Zuhause ins Englische (Regeln und Werkzeuge: `docs/sprachen.md`).
 
 Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.67 `js/zuhause-turmneu.js`, `js/zuhause-turmwesen.js`, `js/zuhause-turmzauber.js` und `js/zuhause-turmneu2d.js`, seit 16.68 `js/zuhause-hof.js`, `js/zuhause-hoftiere.js`, `js/zuhause-hofwerk.js`, `js/zuhause-hof2d.js`, `js/zuhause-presse.js` und `js/zuhause-saft.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
@@ -916,7 +917,7 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
     | Frostturm | Feldsteine im Schnee, Astgabel mit Kristall | bereifter Rundturm mit Eisenklauen | Schaft aus blauem Eis, oben eine Eisblüte | Schieferturm, vom Gletscher gesprengt, mit gefrorener Welle | Eispalast mit vier Ecktürmen |
     | Feuerturm | rußiger Turm mit Eisenkorb | Basalt mit Glut in den Fugen und Hörnern | Basaltsäulen, an denen Lava herabläuft | Klauen aus Obsidian um einen glühenden Kern | Krater mit Lavasee und goldenen Drachenköpfen |
     | Gewitterturm | Fachwerk mit Drahtspule | blauer Schiefer mit Kupferbändern | grünes Kupferdach, Röhren voller Blitz | genieteter Stahl mit vier Masten | Marmor und Gold mit Zackenkrone |
-    | Golemturm | bemooster Feldstein | Steinbruch mit Laufrad und Kran | Stufenpyramide mit Steinköpfen und Jade | genietete Festung mit Zahnrädern, Schloten und Ketten | zwei riesige Steinhände tragen den Thron vor einem Gipfel, auf der Rückseite das Gesicht des Bergkönigs |
+    | Golemturm (neu seit 16.71) | Turm aus Feldstein, dicke Eckzinnen, Moos | hölzerner Wehrgang oben, Laufrad und Kran am Fuß | Sandstein mit Steinköpfen und Augen aus Jade | achteckiger Stahlturm mit Zahnrädern, Schloten und Ketten | Marmorturm mit Goldbändern, zwei Ecktürmen und Feuerschalen |
     | Drachenturm | Felsnadeln mit wildem Nest | Mauer am Fels, Holzbühne mit Pfählen | Rippen eines Riesen um den Horst | schwarzer Basalt mit Drachenköpfen | goldener Drache um den Turm, oben der Schatz |
     | Seelenturm | schiefer Obelisk | Rippen und zwei steinerne Wächter | gotischer Turm mit leuchtenden Fenstern | dunkle Feste mit Kristallspitzen | Amethyst und Gold mit Kristallflügeln |
 
@@ -1474,20 +1475,29 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
 - **Neuer Look:** `ZA_LOOK` und `zaLookVon` nennen die Stufen, `zaInfo` ergänzt `look` und `kommt`, `zaLookHtml` baut die Zeile. Bilder wie `haus@10`, `mauer@3` und `turm2:3` liefert `zbvIcon`.
   Mauern stehen darauf als drei Kacheln mit Pfeilern (`zbvMauerReihe`), an einem einzelnen Pfeiler sieht man die Stufe kaum. Die große Flamme zeichnet dort `ztStill3` mit denselben Zungen wie in den
   Feuerbecken (`ztLohe`), im Spiel macht das der Feuer-Shader.
-- **Formen:** `ztFrost1`–`5` und `ztFeuer1`–`5` in `js/zuhause-tuerme.js`, Gewitter, Golem (`tnFeldturm`, `tnKran2`, `tnPyramide3`, `tnFestung4`, `tnThron5b`), Drache und Seele in
+- **Formen:** `ztFrost1`–`5` und `ztFeuer1`–`5` in `js/zuhause-tuerme.js`, Gewitter, Golem (`tnSteinwerfer1`, `tnKran2`, `tnJadeturm3`, `tnFestung4`, `tnBergkoenig5`, seit 16.71), Drache und Seele in
   `js/zuhause-turmneu.js`, die Mine in `js/zuhause-goldmine.js`. Bewegte Flammen und Splitter der
   hohen Formen liegen in einem Stück je Turm (`ztZier3`, `ztZierLauf`). Die 2D-Bilder entstehen aus denselben Modellen: Frost und Feuer über `ZT2W` (`js/zuhause-tuerme2d.js`), die vier besonderen
   Türme über `tn2Roh`, die Mine über `gm2Bild`. Jedes Bild wird einmal gezeichnet und dann behalten. Bollwerk: `ztBohlen`, `ztSchieferdach`, in 2D `zt2Bohlen` und
   `zt2Schieferdach` (`js/zuhause-tuerme2d.js`).
-  Weil sich Türme drehen lassen, braucht jede Form auch eine Rückseite: beim Golemturm der Form 5 baut `tnGipfel5` das Gesicht des Bergkönigs in den Fels (seit 16.70.1), `gmPunkt` liefert dafür die
-  Punkte auf dem Block, `tnGoldader` legt die Adern darauf.
+  Weil sich Türme drehen lassen, braucht jede Form auch eine Rückseite.
+- **Golemturm (16.71):** Bis 16.70.1 waren die Formen breite Klötze, auf denen der Golem saß (Pyramide, Steinhände mit Thron) – das erkannte niemand als Turm. Jetzt sind alle fünf schlanke Türme mit Zinnen: Höhe
+  der Plattform `ZT_PH[5]` 1,95 bis 3,05 Kacheln, Golem `TN.gr[5]` nur noch 0,62 bis 0,8. Er steht bis zur Hüfte in einer Luke (`tnLuke`) und wirft über die Zinnen. `tnFeldschaft` mauert den Schaft der Formen 1 und 2,
+  `tnGoldader` legt Goldadern in den Sockel der Form 5. Wurfhöhe, Schatten (`tnGolemSchatten`), Ruine, Münze und Baubalken rechnen mit denselben Zahlen.
 - **Last** (zwölf gemischte Türme der höchsten Form, Mine 20, Hof 10): bei Mittel 612.000 statt 649.000 Dreiecke und 145 statt 181 Zeichenaufrufe, bei Niedrig 214.000 statt 209.000 und 72 statt 70.
   In der 2D-Ansicht 4,4 statt 7,6 ms je Bild.
 - **Höhe von Münze und Baubalken:** `zaMineHoch` und `zaBauOrt` rechnen mit der Höhe der Form (`zuSpitzeH`), `zaHoch2` streckt sie für die 2D-Ansicht. Vorher standen beide vor Flamme, Kristall und Kuppel.
 - **Tropfen und Kurztext:** `ZB_TROPF` und `el.__k` in `js/zuhause-bau.js` (kurz, wenn der lange Text breiter wäre als das Beet im Bild), Knopf in `js/zuhause-handy.js` (`data-zhh="giessen"`) und `js/zuhause.js`
   (`zhTrockene`).
 
-## Die vierundzwanzig Teile
+### Technik Teil 25
+
+- **Golemturm:** siehe „Technik Teil 24“, Absatz „Golemturm (16.71)“. Die 2D-Bilder und die Bilder im Bauladen entstehen aus denselben Modellen.
+- **Englisch:** Alle Texte aus `js/zuhause*.js` stehen in `js/sprachen/en.js`. Neue Texte im Zuhause bitte gleich mit übersetzen, prüfen mit
+  `node --expose-internals tools/sprachen/schablonen.js en zuhause`.
+- **Kurze Namen in engen Feldern** sind auch auf Englisch kurz („waters 3 tiles“, „Off“). Längere Übersetzungen schneidet die Karte im Bauladen mit „…“ ab.
+
+## Die fünfundzwanzig Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1515,3 +1525,4 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
 | 22 | Bauernhof mit Hühnern, Bienen und Kühen (zehn Stufen, sammelt auch offline), Saftpresse mit neun Säften und fünf neue Gerichte, je eine Stunde Wirkung | 16.68 |
 | 23 | Steine je Stufe, die beim Skillen und Ausbauen golden aufspringen, mit Funken, Klang und Vibration | 16.69 |
 | 24 | Ausbau deutlich teurer (Mainbase bis 3 Millionen), Türme mit 20 Stufen, alle fünf Stufen ein neuer Look mit Vorschau, Wassertropfen und Gießen-Knopf | 16.70 |
+| 25 | Golemturm als schlanker Turm mit Zinnen (alle fünf Formen), das ganze Zuhause auf Englisch | 16.71 |

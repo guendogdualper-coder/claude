@@ -6661,4 +6661,5 @@
 "Sonnenlöwenjunges": "Lwiątko słoneczne",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Ryczy już jak dorosły – przynajmniej zazwyczaj. Prezent od czterech obozów.",
 "Lager verbündet": "Sprzymierzone obozy",
+"EP": "PD",
 };

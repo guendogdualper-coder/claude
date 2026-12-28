@@ -441,3 +441,21 @@ Als Dankeschön: {0} × Drachenblut, {1} × Mondtau (L) und {2} × Segensschrift
 {0} × Drachenblut, {1} × Mondtau (L) und {2} × Segensschriftrolle
 Als Dankeschön hast du bekommen: {0} × Drachenblut, {1} × Mondtau (L) und {2} × Segensschriftrolle
 Danke für dein Feedback! Dafür bekommst du {0} × Drachenblut, {1} × Mondtau (L) und {2} × Segensschriftrolle
+Sumire
+Zaina
+Gerda
+Wurza
+Safra
+Runa
+Distel
+Kressa
+Flora
+Viola
+Hasel
+Malve
+Mohna
+Enzia
+Iris
+Lilia
+Linde
+Kamille

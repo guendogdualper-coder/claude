@@ -178,7 +178,7 @@ function zhhSchilder(L) {
   const { p, B, own } = L;
   const now = Date.now();
   const C = [];
-  if (B) return [{ a: 'mehr', icon: 'haus', t: `Bei ${B.name}`, k: null, cls: '' }];
+  if (B) return [{ a: 'mehr', icon: 'haus', t: `Bei ${B.name} daheim`, k: null, cls: '' }];
   if (!own) return C;
   const Z = zhState(p);
   if (ZUL && ZUL.ph === 'lauf') {

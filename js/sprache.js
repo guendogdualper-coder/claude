@@ -87,7 +87,7 @@ document.documentElement.lang = I18N_HTML_LANG[i18n.lang] || i18n.lang;
 
 const I18N_NUM = /\d+(?:[.,]\d+)*/g;
 // Nachschlagen eines bereinigten Textes (ohne Rand): genau, mit Zahlen als Platzhaltern, Wort vor Zahl, Rolle vor Name
-function trLookup(d, t) {
+function trLookup(d, t, genau) {
   if (!t) return undefined;
   let hit = d[t];
   if (hit !== undefined) return hit;
@@ -105,8 +105,9 @@ function trLookup(d, t) {
   }
   // Rolle vor einem Namen („Waffenhändler Goro“): nur die Rolle übersetzen, der Name bleibt
   // (seit 15.46 nur, wenn danach wirklich ein Name steht: ein oder zwei großgeschriebene Wörter, kein Satz wie „Keine Ausrüstung in der Tasche“)
-  const sp = t.indexOf(' ');
-  if (sp > 0 && d[t.slice(0, sp)] !== undefined && /^[A-ZÄÖÜ][^\s]*( [A-ZÄÖÜ][^\s]*)?$/.test(t.slice(sp + 1))) return d[t.slice(0, sp)] + t.slice(sp);
+  // („und Westen“ ist kein Name, sondern das Ende einer Aufzählung, seit 16.71 siehe trOne)
+  const sp = genau ? 0 : t.indexOf(' ');
+  if (sp > 0 && !(t.startsWith('und ') && ((window.LANG_DATA && window.LANG_DATA.en) || d)[t.slice(4)] !== undefined) && d[t.slice(0, sp)] !== undefined && /^[A-ZÄÖÜ][^\s]*( [A-ZÄÖÜ][^\s]*)?$/.test(t.slice(sp + 1))) return d[t.slice(0, sp)] + t.slice(sp);
   return undefined;
 }
 // Zeichen am Rand, die nicht zum Text gehören (Trenner, Klammern, Anführungszeichen, Symbole wie 📍 – seit 15.46 alle)
@@ -120,7 +121,10 @@ function trOne(d, t) {
   if (m && m[2] && (m[1] || m[3])) {
     hit = trLookup(d, m[2]);
     // (Abkürzungen wie „Min.“ behalten ihren Punkt als Punkt)
-    if (hit !== undefined) return m[1] + hit + (m[3][0] === '.' && /(^|[^\p{L}])\p{L}{1,4}$/u.test(m[2]) ? m[3] : i18nTail(hit, m[3]));
+    if (hit !== undefined) return m[1] + hit + (m[3][0] === '.' && !hit.endsWith('.') && /(^|[^\p{L}])\p{L}{1,4}$/u.test(m[2]) ? m[3] : i18nTail(hit, m[3]));
+    // nur das Zeichen am Ende weg („+5 % Leben.“, seit 16.71)
+    hit = m[1] && m[3] ? trLookup(d, m[1] + m[2]) : undefined;
+    if (hit !== undefined) return hit + i18nTail(hit, m[3]);
   }
   const k = t.match(/^(.+?) \(([^()]+)\)([.:]?)$/);
   if (k) {
@@ -141,18 +145,69 @@ function trOne(d, t) {
     }
     if (b !== undefined) return a + (i18nTail(a, ':') === ':' ? ': ' : '：') + b;
   }
+  // Aufzählung („Banditen und Spinnen“, „Süden, Norden und Westen“, „3 Eier und 1 Honig“, seit 16.71): wenn jedes Stück einen Eintrag hat
+  if (/, | und /.test(t)) {
+    const l = t.split(/(, | und )/).map((x, i) => (i % 2 ? x : trLookup(d, x, true)));
+    if (!l.includes(undefined)) return l.map((x, i) => (i % 2 ? (x !== ', ' ? i18nUnd(d) : i18nTail(l[0], ':') === ':' ? x : '、') : x)).join('');
+  }
   // Name vor einer Meldung („Goro hat die Gruppe verlassen.“, seit 15.46): der Name bleibt (Monsternamen übersetzt), der Rest wird übersetzt
   const nm = t.match(/^([A-ZÄÖÜ][^\s]*(?: [A-ZÄÖÜ][^\s]*){0,2}) ([a-zäöüß].*)$/);
-  if (nm && !I18N_NOT_NAME.test(nm[1])) {
+  // („Obst und Gemüse“ sind keine Namen wie „Kai und Goro“: steht die ganze Zeile in en.js, gilt sie, seit 16.71)
+  if (nm && !I18N_NOT_NAME.test(nm[1]) && !(nm[2].startsWith('und ') && window.LANG_DATA && window.LANG_DATA.en && window.LANG_DATA.en[t] !== undefined)) {
     const r = nm[2].match(I18N_EDGE);
     hit = trLookup(d, nm[2]);
     if (hit === undefined && r && r[2] && r[3] && !r[1]) { hit = trLookup(d, r[2]); if (hit !== undefined) hit += i18nTail(hit, r[3]); }
     if (hit !== undefined) return (trLookup(d, nm[1]) || nm[1]) + ' ' + hit;
   }
+  hit = i18nMuster(d, t);
+  // alles auch ohne die Zeichen davor („· Titel: Drachentöter“, seit 16.71)
+  if (hit === undefined && m && m[1]) { hit = trOne(d, m[2] + m[3]); if (hit !== undefined) hit = m[1] + hit; }
+  return hit;
+}
+// Sätze mit Namen mittendrin (seit 16.71, für das Zuhause): Einträge mit {a} bis {d}, etwa
+// „Zu wenig Gold – ein Stück {a} kostet {0} Gold.“. Der Name (auch eine Dauer oder eine Aufzählung wie „Süden, Westen und
+// Osten“) wird selbst übersetzt, wenn es dafür einen Eintrag gibt, sonst bleibt er stehen. Mehr fester Text geht vor.
+const I18N_MUSTER = new WeakMap();
+function i18nMuster(d, t) {
+  let l = I18N_MUSTER.get(d);
+  if (!l) {
+    l = [];
+    for (const k in d) {
+      if (!/\{[a-d]\}/.test(k)) continue;
+      const p = k.split(/(\{(?:[a-d]|\d+)\})/);
+      const re = p.map((x) => (/^\{[a-d]\}$/.test(x) ? `(?<${x[1]}>(?:(?! · ).)+?)` : /^\{\d+\}$/.test(x) ? `(?<n${x.slice(1, -1)}>\\d+(?:[.,]\\d+)*)` : x.replace(/[.*+?^$()|[\]\\/{}]/g, '\\$&'))).join('');
+      l.push([p[0], new RegExp('^' + re + '$'), d[k], p.filter((x, i) => !(i % 2)).join('').length, /[A-Za-zÄÖÜäöüß]/.test(p.filter((x, i) => !(i % 2)).join(''))]);
+    }
+    l.sort((a, b) => b[3] - a[3]);
+    I18N_MUSTER.set(d, l);
+  }
+  for (const [anfang, re, text, , wort] of l) {
+    if (!t.startsWith(anfang)) continue;
+    const m = t.match(re);
+    if (!m) continue;
+    const g = m.groups;
+    const hat = 'abcd'.split('').filter((x) => g[x] !== undefined);
+    for (const x of hat) g[x] = wort ? i18nName(d, g[x]) : trOne(d, g[x]);
+    if (hat.some((x) => g[x] === undefined)) continue; // kein Name, sondern ein Satz ohne Eintrag: lieber ganz deutsch als halb
+    return text.replace(/\{(\w+)\}/g, (_, x) => (/^\d/.test(x) ? g['n' + x] : g[x]) || '');
+  }
   return undefined;
 }
+// Name (auch ohne Eintrag), Dauer oder Aufzählung daraus; undefined, wenn es keiner ist
+function i18nName(d, x) {
+  const hit = trOne(d, x);
+  if (hit !== undefined) return hit;
+  if (/, | und /.test(x)) {
+    const l = x.split(/(, | und )/).map((s, i) => (i % 2 ? (s === ', ' ? s : i18nUnd(d)) : i18nName(d, s)));
+    return l.includes(undefined) ? undefined : l.join('');
+  }
+  return !x.includes(' ') || /^[^a-zäöüß][^ ]*( [^ ]+){0,3}$/.test(x) ? x : undefined;
+}
+// „ und “ in der Sprache des Wörterbuchs (chinesisch und japanisch ohne Leerzeichen)
+const i18nUnd = (d) => (!d.und ? ' und ' : i18nTail(d.und, ':') === ':' ? ` ${d.und} ` : d.und);
 // Satzzeichen am Ende nach chinesischem/japanischem Text in voller Breite („胜利！“ statt „胜利!“)
 function i18nTail(hit, tail) {
+  if (tail[0] === '.' && hit.endsWith('.')) tail = tail.slice(1); // („через 3 мин.“ hat den Punkt schon, seit 16.71)
   return /[\u3040-\u30ff\u3400-\u9fff]$/.test(hit) ? tail.replace(/^\./, '。').replace(/^!/, '！').replace(/^\?/, '？').replace(/^:/, '：') : tail;
 }
 const I18N_NOT_NAME = /^(Du|Er|Sie|Es|Ihr|Wir|Ich|Man|Das|Der|Die|Den|Dem|Des|Dein|Deine|Ein|Eine|Kein|Keine|Im|In|Am|Auf|Mit|Für|Bei|Von|Zu|Nur|Noch|Jetzt|Hier|Dieser|Diese|Dieses|Jeder|Jede|Alle)\b/;
@@ -161,7 +216,8 @@ function trText(s) {
   if (!d || !s) return s;
   const c = i18n.cache.get(s);
   if (c !== undefined) return c;
-  const t = s.replace(/\s+/g, ' ').trim();
+  // (weiche Trennstellen wie in „Wasser\u00adblock“ gehören nicht zum Schlüssel, seit 16.71)
+  const t = s.replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim();
   // eigene Sprache zuerst, Englisch nur als Rückfall (seit 15.46: sonst gewänne z. B. „Sieg!“ aus en.js gegen „Sieg“
   // im eigenen Wörterbuch, weil der genaue Schlüssel vor dem ohne Satzzeichen gefunden wird)
   const own = i18n.lang !== 'en' && window.LANG_DATA[i18n.lang];
@@ -232,7 +288,7 @@ function trTree(root) {
 function i18nStart() {
   document.documentElement.lang = I18N_HTML_LANG[i18n.lang] || i18n.lang;
   const own = window.LANG_DATA[i18n.lang];
-  i18n.dict = own ? (i18n.lang === 'en' ? own : Object.assign({}, window.LANG_DATA.en || {}, own)) : null;
+  i18n.dict = own ? (i18n.lang === 'en' ? own : Object.assign({}, window.LANG_DATA.en || {}, own, { und: 'and' })) : null; // (gemischte Aufzählungen aus en.js: „South and West“)
   if (!i18n.dict) return;
   trTree(document.body);
   i18n.observer = new MutationObserver((muts) => {

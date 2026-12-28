@@ -6248,4 +6248,5 @@
 "Sonnenlöwenjunges": "太陽の子ライオン",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "もう大人のように吠える――たいていは、だけど。四つの野営地からの贈り物。",
 "Lager verbündet": "盟友の野営地",
+"EP": "EXP",
 };

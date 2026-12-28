@@ -6663,4 +6663,5 @@
 "Sonnenlöwenjunges": "Filhote de leão solar",
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Já ruge como um adulto – pelo menos quase sempre. Um presente dos quatro acampamentos.",
 "Lager verbündet": "Acampamentos aliados",
+"EP": "XP",
 };

@@ -389,7 +389,7 @@ Wer in der ersten Woche über **seelenstein.online/discord** dazukommt, behält 
 Schön, dass du von Anfang an dabei bist!`,
       veroeffentlichen: true },
     { text: `# Das ist gerade neu im Spiel
-**Version 16.64 bis 16.70: alles rund um dein Zuhause**
+**Version 16.64 bis 16.71: alles rund um dein Zuhause**
 
 {:mainbase:} **Mainbase und Türme mit 20 Stufen**, alle fünf Stufen mit einem neuen Look
 {:drachenturm:} **Vier neue Türme:** Gewitter, Golem, Drache und Seele
@@ -412,14 +412,14 @@ If you join through **seelenstein.online/discord** in the first week, you keep t
 Great to have you here from the very start!`,
       veroeffentlichen: true },
     { text: `# What is new in the game
-**Versions 16.64 to 16.70: all about your home**
+**Versions 16.64 to 16.71: all about your home**
 
 {:mainbase:} **Main base and towers with 20 levels**, with a new look every five levels
-{:drachenturm:} **Four new towers:** Storm, Golem, Dragon and Soul
+{:drachenturm:} **Four new towers:** Thunder, Golem, Dragon and Soul
 {:daemon:} **You start the waves yourself**, with up to 150 raiders at once
 {:bauernhof:} **Farm** with eggs, honey and milk
 {:saft:} **Juice press** with nine juices that each last an hour
-{:moehre:} **The garden needs water**, and you can now rotate towers, garden beds and much more
+{:moehre:} **The garden needs water**, and you can now rotate towers, garden plots and much more
 
 Show us what you have built: {#mainbase}`,
       knoepfe: [['Play now', SEITE]], veroeffentlichen: true }
