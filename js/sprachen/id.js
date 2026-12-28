@@ -2023,6 +2023,7 @@
 "Speichern": "Simpan",
 "Wiki öffnen": "Buka Wiki",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche": "Semua info: monster, lokasi, buku skill, NPC, misi – dengan pencarian",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Cari teman bermain, baca pembaruan, laporkan bug – dalam bahasa Inggris dan Jerman.",
 "Steuerung": "Kontrol",
 "Laufen": "Jalan",
 "Angreifen. Ist kein Monster in Reichweite, läufst du zum nächsten": "Serang. Jika tidak ada monster dalam jangkauan, kamu berjalan ke yang terdekat",

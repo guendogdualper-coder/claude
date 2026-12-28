@@ -78,6 +78,7 @@
 "Speichern": "Save",
 "📖 Wiki öffnen": "📖 Open Wiki",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche.": "Full reference: monsters, locations, skill books, NPCs, quests – searchable.",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Find other players, read updates, report bugs – in English and German.",
 "Steuerung": "Controls",
 "/ Pfeile": "/ Arrow keys",
 "Laufen": "Move",

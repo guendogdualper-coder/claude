@@ -2,6 +2,8 @@
 
 Der Server wird von einem Programm aufgebaut. Kanäle, Rollen, Rechte, Regeln und alle Texte stehen in `tools/discord/plan.js`, die Bilder in `tools/discord/bilder/`, die Klänge kommen aus `snd/` und `tools/discord/klaenge/`.
 
+**Stand:** Der Server steht seit dem 28.12.2026. Der Link für alle ist `seelenstein.online/discord`. Er führt bis zum 4. Januar 2027 auf die Einladung mit der Rolle Gründungsmitglied, danach von selbst auf die dauerhafte. Diese Seite schreibt `node tools/discord/seite.js ergebnis.json` (die Ergebnisdatei kommt aus `bauen --ergebnis`). Den Knopf gibt es auf dem Startbildschirm, in der Hilfe, in den Einstellungen und im Wiki.
+
 ## Einmal einrichten
 
 1. In Discord links auf das **Plus**, dann **Selbst erstellen**. Name: Seelenstein. Der Server bleibt leer. (Bots dürfen keine Server anlegen, das muss ein Mensch machen.)
@@ -12,7 +14,7 @@ Der Server wird von einem Programm aufgebaut. Kanäle, Rollen, Rechte, Regeln un
 
 Ohne GitHub geht es auch: `DISCORD_BOT_TOKEN` als Umgebungsvariable setzen (oder den Schlüssel im sicheren Formular der Sitzung speichern: Host `discord.com`, Kopfzeile `Authorization`, Präfix `Bot`) und `node tools/discord/server.js bauen --ergebnis datei.json` selbst starten.
 
-Der Bot braucht das Recht „Administrator“. Kommt die Meldung, dass er eine Rolle nicht ändern darf: Servereinstellungen → Rollen → die Rolle des Bots ganz nach oben ziehen und noch einmal bauen.
+Der Bot braucht das Recht „Administrator“. Kommt die Meldung, dass er eine Rolle nicht ändern oder die Rollen nicht sortieren darf: Servereinstellungen → Rollen → die Rolle des Bots ganz nach oben ziehen und noch einmal bauen.
 
 ## Deutsch und Englisch
 
@@ -23,6 +25,7 @@ Der Bot braucht das Recht „Administrator“. Kommt die Meldung, dass er eine R
 
 ## Später ändern
 
+- Dafür braucht der Bot wieder einen gültigen Schlüssel. Ist der alte ungültig gemacht: auf der Seite „Bot“ **Reset Token** drücken und den neuen als Secret `DISCORD_BOT_TOKEN` speichern (Schritt 3 oben). Der Server selbst läuft auch ohne Bot weiter.
 - Text, Kanal oder Rolle in `plan.js` ändern und `bauen` noch einmal starten. Was schon stimmt, bleibt. Was abweicht, wird angepasst. Gelöscht wird nie etwas, auch keine selbst angelegten Kanäle.
 - Neues zum Spiel: den Text auf Deutsch und auf Englisch in je eine Datei schreiben, dann `node tools/discord/server.js neuigkeit text.md --en text-en.md --bild bild.jpg --bild-en bild-en.jpg`. Ohne `--bild-en` nimmt der englische Kanal dasselbe Bild. Mit `--rufen` bekommen alle Bescheid, die „Neuigkeiten“ oder „News“ gewählt haben, jeder in seiner Sprache. Fehlt `--en`, kommt der Text nur in den deutschen Kanal. Derselbe Text wird nicht zweimal geschrieben, und eine fehlende Sprache lässt sich später mit demselben Befehl nachholen.
 - Neue Emojis: Bild (128 × 128, unter 256 KB) in `bilder/emoji/` legen. Der Dateiname ist der Name.

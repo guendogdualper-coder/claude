@@ -81,6 +81,7 @@
 "Speichern": "Kaydet",
 "📖 Wiki öffnen": "📖 Wiki'yi aç",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche.": "Her şey tek yerde: Canavarlar, yerler, beceri kitapları, NPC'ler, görevler – aramalı.",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Oyun arkadaşı bul, güncellemeleri oku, hataları bildir – İngilizce ve Almanca.",
 "Steuerung": "Kontroller",
 "/ Pfeile": "/ Ok tuşları",
 "Laufen": "Yürü",

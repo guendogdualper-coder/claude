@@ -2023,6 +2023,7 @@
 "Speichern": "保存",
 "Wiki öffnen": "打开维基",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche": "一切资料：怪物、出处、技能书、NPC、任务——支持搜索",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "寻找队友、查看更新、反馈错误 – 提供英语和德语频道。",
 "Steuerung": "操作",
 "Laufen": "移动",
 "Angreifen. Ist kein Monster in Reichweite, läufst du zum nächsten": "攻击。如果范围内没有怪物，会自动走向最近的怪物",

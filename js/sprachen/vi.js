@@ -2023,6 +2023,7 @@
 "Speichern": "Lưu",
 "Wiki öffnen": "Mở Wiki",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche": "Tra cứu mọi thứ: quái, vị trí, sách kỹ năng, NPC, nhiệm vụ – có tìm kiếm",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Tìm bạn chơi, đọc cập nhật, báo lỗi – bằng tiếng Anh và tiếng Đức.",
 "Steuerung": "Điều khiển",
 "Laufen": "Di chuyển",
 "Angreifen. Ist kein Monster in Reichweite, läufst du zum nächsten": "Tấn công. Nếu không có quái trong tầm, bạn sẽ chạy tới con gần nhất",

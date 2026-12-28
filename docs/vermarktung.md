@@ -8,8 +8,8 @@ lohnt sich bezahlte Werbung.
 1. **Trailer** (wird gerade gebaut): 45–60 s quer für YouTube/Webseite, 15–30 s hochkant für TikTok/Reels/Shorts.
 2. **Startseite** seelenstein.online: Trailer oben, darunter in drei Sätzen, was das Spiel ist, und ein großer Knopf
    „Jetzt kostenlos spielen“ + Store-Knöpfe (App Store, Google Play, Microsoft Store), sobald freigeschaltet.
-3. **Discord-Server** einrichten (kostenlos): Kanäle #ankündigungen, #allgemein, #fehler-melden, #ideen, #gruppe-suchen,
-   #screenshots. Link ins Spiel (Hilfe/Ratgeber) und auf die Webseite. Discord ist der Ort, an dem Spieler bleiben.
+3. **Discord-Server**: steht seit dem 28.12.2026, auf Deutsch und Englisch (docs/discord.md). Überall denselben Link nennen:
+   `seelenstein.online/discord`. Discord ist der Ort, an dem Spieler bleiben.
 4. **Pressemappe** (eine Seite): Logo, 6 Screenshots, Trailer-Link, Kurzbeschreibung (siehe docs/ios/app-store-eintrag.md),
    Kontakt-E-Mail.
 5. **Ersten Eindruck prüfen**: Freunde, die das Spiel nicht kennen, die ersten 10 Minuten spielen lassen und zusehen,

@@ -2023,6 +2023,7 @@
 "Speichern": "Сохранить",
 "Wiki öffnen": "Открыть вики",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche": "Всё для справки: монстры, места, книги умений, NPC, задания – с поиском",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Ищите напарников, читайте новости, сообщайте об ошибках – на английском и немецком.",
 "Steuerung": "Управление",
 "Laufen": "Движение",
 "Angreifen. Ist kein Monster in Reichweite, läufst du zum nächsten": "Атака. Если рядом нет монстров, ты бежишь к ближайшему",

@@ -376,7 +376,7 @@ const options = {
   }
 };
 
-// Schnellknöpfe unter den Reitern (seit 15.59): Charakter wechseln, Wiki, Spiel verlassen – in jedem Reiter sichtbar,
+// Schnellknöpfe unter den Reitern (seit 15.59): Charakter wechseln, Wiki, Discord, Spiel verlassen – in jedem Reiter sichtbar,
 // vorher lag „Charakter wechseln“ versteckt im Reiter „Figur und Spiel“ und das Wiki nur beim Ratgeber
 const LEAVE = { ask: false };
 function optQuickHtml() {
@@ -385,6 +385,7 @@ function optQuickHtml() {
   return `<div class="opt-acts">` +
     (run ? act('start', '⏏', 'Charakter wechseln') : '') +
     `<a class="opt-tab opt-act" href="wiki/" target="_blank" rel="noopener"><span class="opt-tab-ico" aria-hidden="true">📖</span><span class="opt-tab-name">Wiki</span></a>` +
+    `<a class="opt-tab opt-act" href="discord/" target="_blank" rel="noopener"><span class="opt-tab-ico" aria-hidden="true">💬</span><span class="opt-tab-name">Discord</span></a>` +
     (run || IS_DESKTOP_APP ? act('leave', '⏻', IS_DESKTOP_APP ? 'Spiel beenden' : 'Spiel verlassen') : '') +
     `</div>`;
 }

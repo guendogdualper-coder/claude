@@ -197,8 +197,8 @@ class Bau {
   async rollenBauen() {
     sag('Rollen');
     const frei = this.rollen.filter((r) => !r.managed && r.id !== this.g.id);
-    // unten anfangen: Discord legt neue Rollen ganz unten an
-    for (const r of [...PLAN.rollen].reverse()) {
+    // oben anfangen: Discord legt jede neue Rolle auf Platz 1, und bei gleichem Platz steht die ältere weiter oben
+    for (const r of PLAN.rollen) {
       const da = frei.find((x) => schluessel(x.name) === schluessel(r.name) && !Object.values(this.rolle).includes(x.id));
       const soll = { name: r.name, permissions: bits(r.rechte), hoist: !!r.eigen, mentionable: !!r.rufbar };
       const farbe = { primary_color: r.farbe || 0, secondary_color: null, tertiary_color: null };
@@ -217,10 +217,11 @@ class Bau {
     if (this.o.zeigen) return;
     // Reihenfolge, von unten gezählt
     const jetzt = await ruf('GET', this.w + '/roles');
-    const pos = (id) => jetzt.find((r) => r.id === id).position;
-    const ids = PLAN.rollen.map((r) => this.rolle[r.key]);
-    if (ids.some((id, i) => i && pos(ids[i - 1]) <= pos(id))) {
-      await this.schreib('Rollen sortieren', 'PATCH', this.w + '/roles', ids.map((id, i) => ({ id, position: ids.length - i })));
+    const ueber = (a, b) => a.position > b.position || (a.position === b.position && BigInt(a.id) < BigInt(b.id));
+    const reihe = PLAN.rollen.map((r) => jetzt.find((x) => x.id === this.rolle[r.key]));
+    if (reihe.some((r, i) => i && !ueber(reihe[i - 1], r))) {
+      // geht nur, wenn die Rolle des Bots darüber steht und Platz lässt
+      await this.wahlweise('Rollen sortieren – Server-Einstellungen, Rollen, die Rolle des Bots ganz nach oben ziehen und noch einmal bauen', () => this.schreib('Rollen sortieren', 'PATCH', this.w + '/roles', reihe.map((r, i) => ({ id: r.id, position: reihe.length - i }))));
     }
   }
 
@@ -267,6 +268,8 @@ class Bau {
       const n = await this.schreib(`${k.art ? 'Kanal' : 'Bereich'} ${k.name}`, 'POST', this.w + '/channels', soll);
       this.id[k.key] = n.id;
       this.kanaele.push({ ...soll, ...n });
+      // „Schild ist Pflicht“ übergeht Discord beim Anlegen, das geht nur danach
+      if (soll.flags && !this.o.zeigen) await ruf('PATCH', `/channels/${n.id}`, { flags: soll.flags });
       return;
     }
     this.id[k.key] = da.id;
@@ -400,7 +403,8 @@ class Bau {
       }
       const alt = da.find((x) => x.name === r.name);
       if (!alt) { await this.wahlweise('Schutz ' + r.name, () => this.schreib(`Schutz: ${r.name}`, 'POST', this.w + '/auto-moderation/rules', s)); continue; }
-      const kern = (x) => { const m = x.trigger_metadata || {}; return JSON.stringify([x.enabled, m.keyword_filter || [], m.regex_patterns || [], m.presets || [], m.allow_list || [], m.mention_total_limit || 0, (x.actions || []).map((a) => [a.type, (a.metadata && (a.metadata.custom_message || a.metadata.channel_id || a.metadata.duration_seconds)) || 0]), x.exempt_roles]); };
+      // Discord gibt Listen in eigener Reihenfolge zurück
+      const kern = (x) => { const m = x.trigger_metadata || {}; const l = (y) => [...(y || [])].sort(); return JSON.stringify([x.enabled, l(m.keyword_filter), l(m.regex_patterns), l(m.presets), l(m.allow_list), m.mention_total_limit || 0, (x.actions || []).map((a) => [a.type, (a.metadata && (a.metadata.custom_message || a.metadata.channel_id || a.metadata.duration_seconds)) || 0]).sort(), l(x.exempt_roles)]); };
       if (kern(alt) !== kern(s)) { const { trigger_type, event_type, ...rest } = s; await this.wahlweise('Schutz ' + r.name, () => this.schreib(`Schutz: ${r.name} anpassen`, 'PATCH', `${this.w}/auto-moderation/rules/${alt.id}`, rest)); }
     }
   }

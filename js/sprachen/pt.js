@@ -80,6 +80,7 @@
 "Speichern": "Guardar",
 "📖 Wiki öffnen": "📖 Abrir wiki",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche.": "Tudo para consulta: monstros, locais, livros de perícia, NPCs, missões – com pesquisa.",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Encontre companheiros, leia as novidades, relate erros – em inglês e alemão.",
 "Steuerung": "Controlos",
 "/ Pfeile": "/ Setas",
 "Laufen": "Andar",

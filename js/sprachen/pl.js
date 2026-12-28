@@ -82,6 +82,7 @@
 "Speichern": "Zapisz",
 "📖 Wiki öffnen": "📖 Otwórz wiki",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche.": "Wszystko do sprawdzenia: potwory, lokacje, księgi umiejętności, NPC, zadania – z wyszukiwarką.",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Znajdź graczy, czytaj nowości, zgłaszaj błędy – po angielsku i niemiecku.",
 "Steuerung": "Sterowanie",
 "/ Pfeile": "/ strzałki",
 "Laufen": "Chodzenie",

@@ -17,6 +17,8 @@ const BOT = '900000000000000001';
 const CHEFIN = '900000000000000002';
 let zaehler = 1000000000000000000n;
 const neueId = () => (zaehler += 4194304n).toString();
+// welche Rolle weiter oben steht: der höhere Platz, bei gleichem Platz die ältere
+const ueber = (x, y) => x.position > y.position || (x.position === y.position && BigInt(x.id) < BigInt(y.id));
 
 class Falsch extends Error { constructor(feld, was, code) { super(was); this.feld = feld; this.code = code || 50035; } }
 const muss = (ok, feld, was, code) => { if (!ok) throw new Falsch(feld, was, code); };
@@ -127,7 +129,7 @@ function discord(W) {
       return G;
     }],
     ['GET', '/guilds/:g/channels', () => W.kanaele],
-    ['POST', '/guilds/:g/channels', (_, k) => { const c = { id: neueId(), permission_overwrites: [], topic: null, position: W.kanaele.length, ...pruefKanal(k, null) }; muss(W.kanaele.length < 500, 'name', 'voll'); W.kanaele.push(c); return c; }],
+    ['POST', '/guilds/:g/channels', (_, k) => { const c = { id: neueId(), permission_overwrites: [], topic: null, position: W.kanaele.length, ...pruefKanal(k, null), flags: 0 }; muss(W.kanaele.length < 500, 'name', 'voll'); W.kanaele.push(c); return c; }],
     ['PATCH', '/guilds/:g/channels', (_, l) => { muss(l.filter((x) => 'parent_id' in x).length <= 1, 'parent_id', 'nur ein Kanal je Anfrage'); l.forEach((x) => { muss(kanal(x.id), 'id', 'gibt es nicht'); kanal(x.id).position = x.position; }); return null; }],
     ['PATCH', '/channels/:c', (p, k) => {
       const f = W.faeden.find((t) => t.id === p.c);
@@ -136,8 +138,8 @@ function discord(W) {
       return Object.assign(c, pruefKanal(k, c));
     }],
     ['GET', '/guilds/:g/roles', () => W.rollen],
-    ['POST', '/guilds/:g/roles', (_, k) => { muss(istText(k.name, 1, 100) && istBits(k.permissions), 'name', 'ungültig'); muss(k.colors.primary_color >= 0 && k.colors.primary_color <= 0xffffff, 'colors', 'ungültig'); W.rollen.forEach((r) => { if (r.position >= 1) r.position++; }); const r = { id: neueId(), managed: false, position: 1, ...k }; W.rollen.push(r); return r; }],
-    ['PATCH', '/guilds/:g/roles', (_, l) => { const bot = W.rollen.find((r) => r.managed); l.forEach((x) => { muss(rolle(x.id).position < bot.position, 'id', 'Missing Permissions', 50013); }); l.forEach((x) => { rolle(x.id).position = x.position; }); bot.position = Math.max(...W.rollen.filter((r) => r !== bot).map((r) => r.position)) + 1; return W.rollen; }],
+    ['POST', '/guilds/:g/roles', (_, k) => { muss(istText(k.name, 1, 100) && istBits(k.permissions), 'name', 'ungültig'); muss(k.colors.primary_color >= 0 && k.colors.primary_color <= 0xffffff, 'colors', 'ungültig'); const r = { id: neueId(), managed: false, ...k, position: 1 }; W.rollen.push(r); return r; }],
+    ['PATCH', '/guilds/:g/roles', (_, l) => { const bot = W.rollen.find((r) => r.managed); l.forEach((x) => { muss(ueber(bot, rolle(x.id)) && x.position <= bot.position, 'id', 'Missing Permissions', 50013); }); l.forEach((x) => { rolle(x.id).position = x.position; }); return W.rollen; }],
     ['PATCH', '/guilds/:g/roles/:r', (p, k) => { const r = rolle(p.r); muss(r && !r.managed, 'id', 'geht nicht', 50013); muss(!k.permissions || istBits(k.permissions), 'permissions', 'ungültig'); return Object.assign(r, k); }],
     ['GET', '/guilds/:g/members/:u', (p) => { muss(W.mitglieder[p.u], 'id', 'gibt es nicht', 10007); return { user: { id: p.u }, roles: W.mitglieder[p.u] }; }],
     ['PUT', '/guilds/:g/members/:u/roles/:r', (p) => { muss(rolle(p.r), 'id', 'gibt es nicht'); W.mitglieder[p.u].push(p.r); return null; }],
@@ -149,7 +151,7 @@ function discord(W) {
     ['POST', '/guilds/:g/soundboard-sounds', (_, k) => { const b = bildGroesse(k.sound); muss(istText(k.name, 2, 32), 'name', 'ungültig'); muss(b && b.b.length <= 512 * 1024 && mp3Sekunden(b.b) <= 5.2, 'sound', 'zu groß oder länger als 5,2 Sekunden'); muss(k.volume >= 0 && k.volume <= 1, 'volume', 'ungültig'); muss(W.klaenge.length < 8, 'name', 'voll', 30045); const s = { sound_id: neueId(), name: k.name }; W.klaenge.push(s); return s; }],
     ['GET', '/guilds/:g/invites', () => W.einladungen],
     ['POST', '/channels/:c/invites', (p, k) => { muss(k.max_age >= 0 && k.max_age <= 604800, 'max_age', 'höchstens 7 Tage'); muss(k.max_uses >= 0 && k.max_uses <= 100, 'max_uses', 'ungültig'); muss((k.role_ids || []).every(rolle), 'role_ids', 'ungültig'); const e = { code: 'Probe' + W.einladungen.length, channel: { id: p.c }, inviter: { id: BOT }, max_age: k.max_age, max_uses: k.max_uses, roles: (k.role_ids || []).map((id) => ({ id })), expires_at: k.max_age ? new Date(Date.now() + k.max_age * 1000).toISOString() : null }; W.einladungen.push(e); return e; }],
-    ['GET', '/guilds/:g/auto-moderation/rules', () => W.schutz],
+    ['GET', '/guilds/:g/auto-moderation/rules', () => W.schutz.map((x) => ({ ...x, exempt_roles: [...x.exempt_roles].reverse() }))],
     ['POST', '/guilds/:g/auto-moderation/rules', (_, r) => { const viele = W.schutz.filter((x) => x.trigger_type === r.trigger_type).length; muss(viele < (r.trigger_type === 1 ? 6 : 1), 'trigger_type', 'davon gibt es schon genug'); muss(r.event_type === (r.trigger_type === 6 ? 2 : 1), 'event_type', 'ungültig'); pruefSchutz(r, r.trigger_type); const n = { id: neueId(), ...r }; W.schutz.push(n); return n; }],
     ['PATCH', '/guilds/:g/auto-moderation/rules/:r', (p, r) => { const a = W.schutz.find((x) => x.id === p.r); pruefSchutz({ ...a, ...r }, a.trigger_type); return Object.assign(a, r); }],
     ['GET', '/guilds/:g/onboarding', () => W.onboarding],
@@ -295,8 +297,9 @@ function bericht(titel) {
       pruef(W.kanaele.length === jeder.length, `${W.kanaele.length} Kanäle und Bereiche, keiner doppelt oder übrig`, W.kanaele.map((c) => c.name).join(', '));
       pruef(jeder.every((k) => W.kanaele.some((c) => c.name === k.name)), 'Alle Namen wie im Plan', W.kanaele.map((c) => c.name).join(', '));
       pruef(W.rollen.length === PLAN.rollen.length + 2, `${W.rollen.length - 2} Rollen`);
-      const pos = PLAN.rollen.map((r) => W.rollen.find((x) => x.name === r.name).position);
-      pruef(pos.every((p, i) => !i || pos[i - 1] > p), 'Rollen in der richtigen Reihenfolge', pos.join(' '));
+      const reihe = () => W.rollen.filter((r) => r.position && !r.managed).sort((x, y) => (ueber(x, y) ? -1 : 1)).map((r) => r.name).join(', ');
+      const sollReihe = PLAN.rollen.map((r) => r.name).join(', ');
+      pruef(reihe() === sollReihe, 'Rollen in der richtigen Reihenfolge', reihe());
       const alle = BigInt(W.rollen.find((r) => r.id === W.guild.id).permissions);
       pruef(['ADMINISTRATOR', 'MENTION_EVERYONE', 'MANAGE_MESSAGES', 'CREATE_PRIVATE_THREADS', 'MANAGE_CHANNELS', 'KICK_MEMBERS'].every((r) => !(alle & (1n << BigInt(RECHTE[r])))), 'Mitglieder haben keine Team-Rechte');
       const zu = (n, r) => { const c = W.kanaele.find((x) => (x.type === 4) === (n === 'team') && schluessel(x.name) === n); const o = c.permission_overwrites.find((x) => x.id === W.guild.id); return !!o && !!(BigInt(o.deny) & (1n << BigInt(RECHTE[r]))); };
@@ -329,12 +332,21 @@ function bericht(titel) {
       const b = await lauf('bauen');
       pruef(b.code === 0 && W.schreibt === eins, 'Zweiter Lauf ändert nichts', b.t);
       if (sprache === 'de') {
+        // eine Rolle gelöscht: Die neue landet ganz unten. Sortieren darf der Bot erst, wenn seine Rolle oben steht
+        const ohneHelfer = () => { W.rollen = W.rollen.filter((r) => !r.name.startsWith('Helfer')); };
+        ohneHelfer();
+        const h = await lauf('bauen');
+        pruef(h.code === 0 && /ausgelassen: Rollen sortieren/.test(h.t) && reihe() !== sollReihe, 'Darf der Bot nicht sortieren, fehlt nur das', h.t);
+        // zieht jemand die Rolle des Bots nach oben, zählt Discord alle Plätze neu durch
+        W.rollen.filter((r) => r.position).sort((x, y) => x.managed - y.managed || (ueber(x, y) ? 1 : -1)).forEach((r, i) => { r.position = i + 1; });
+        const o = await lauf('bauen');
+        pruef(o.code === 0 && !/ausgelassen/.test(o.t) && reihe() === sollReihe, 'Steht die Rolle des Bots oben, stimmt die Reihenfolge wieder', o.t);
         // von Hand verändert: eigener Kanal, anderer Text, andere Farbe, gelöschte Rolle, verdrehte Reihenfolge
         W.kanaele.push({ id: neueId(), type: 0, name: 'rezepte', position: 99, parent_id: null, permission_overwrites: [], topic: null });
         W.kanaele.find((c) => c.name.includes('plauderecke')).topic = 'Quatsch';
         W.rollen.find((r) => r.name.startsWith('Magier')).colors = { primary_color: 1 };
         W.nachrichten[W.kanaele.find((c) => c.name.includes('regeln')).id].find((m) => m.content.startsWith('# Regeln')).content = '# Regeln\nkeine';
-        W.rollen = W.rollen.filter((r) => !r.name.startsWith('Helfer'));
+        ohneHelfer();
         W.onboarding.prompts[0].options[1].channel_ids.pop();
         const [x, y] = ['ideen', 'fehler-melden'].map((n) => W.kanaele.find((c) => c.name.includes(n)));
         [x.position, y.position] = [y.position, x.position];

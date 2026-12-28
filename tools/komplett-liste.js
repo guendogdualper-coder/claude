@@ -7,7 +7,7 @@
 //
 // Dabei sind:  *.html und *.webmanifest im Hauptordner, css/, fonts/, icons/, js/ (mit allen Wörterbüchern), bilder/, snd/
 // Nicht dabei: video/ (der Service Worker lässt Videos durch: Safari lädt sie in Stücken), wiki/ (läuft am Spiel-Speicher
-//              vorbei), sw.js (holt der Browser selbst), docs/, tools/, server/, desktop/, ios/, android/, .github/,
+//              vorbei), discord/ (ebenso), sw.js (holt der Browser selbst), docs/, tools/, server/, desktop/, ios/, android/, .github/,
 //              .well-known/, Lizenz- und Textdateien
 // Eintrag: "pfad": [Bytes, Prüfsumme] – oder [Bytes, Prüfsumme, 1] für Dateien, die der Service Worker ohnehin beim
 // Installieren speichert (FILES in sw.js, außer snd/ und bilder/: Skripte, Stile, Schriften, Seiten). Die lädt die Seite

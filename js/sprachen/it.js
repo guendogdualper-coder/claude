@@ -80,6 +80,7 @@
 "Speichern": "Salva",
 "📖 Wiki öffnen": "📖 Apri wiki",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche.": "Tutto da consultare: mostri, luoghi, libri delle abilità, PNG, missioni – con ricerca.",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Trova compagni, leggi le novità, segnala errori – in inglese e tedesco.",
 "Steuerung": "Comandi",
 "/ Pfeile": "/ Frecce",
 "Laufen": "Muoversi",

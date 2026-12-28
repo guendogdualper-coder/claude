@@ -76,6 +76,7 @@
 "Speichern": "Opslaan",
 "📖 Wiki öffnen": "📖 Wiki openen",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche.": "Alles om op te zoeken: monsters, vindplaatsen, vaardigheidsboeken, NPC's, quests – met zoekfunctie.",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Vind medespelers, lees updates, meld fouten – in het Engels en Duits.",
 "Steuerung": "Besturing",
 "/ Pfeile": "/ pijltjes",
 "Laufen": "Lopen",

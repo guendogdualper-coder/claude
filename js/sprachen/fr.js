@@ -82,6 +82,7 @@
 "Speichern": "Enregistrer",
 "📖 Wiki öffnen": "📖 Ouvrir le wiki",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche.": "Tout à consulter : monstres, lieux, livres de compétences, PNJ, quêtes – avec recherche.",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Trouve des coéquipiers, lis les nouveautés, signale des bugs – en anglais et en allemand.",
 "Steuerung": "Commandes",
 "/ Pfeile": "/ Flèches",
 "Laufen": "Marcher",

@@ -80,6 +80,7 @@
 "Speichern": "Guardar",
 "📖 Wiki öffnen": "📖 Abrir wiki",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche.": "Todo para consultar: monstruos, ubicaciones, libros de habilidad, PNJ, misiones – con búsqueda.",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "Encuentra compañeros, lee las novedades y avisa de errores: en inglés y alemán.",
 "Steuerung": "Controles",
 "/ Pfeile": "/ flechas",
 "Laufen": "Andar",

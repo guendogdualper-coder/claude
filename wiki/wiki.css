@@ -56,6 +56,8 @@ img { image-rendering: auto; }
 .search::before { content: "⌕"; position: absolute; left: 16px; top: 50%; transform: translateY(-52%); font-size: 22px; color: var(--gold); }
 .play { padding: 10px 18px; border: 2px solid var(--gold); color: var(--gold2); font-family: var(--display); border-radius: 6px; white-space: nowrap; background: rgba(200, 170, 110, 0.1); }
 .play:hover { background: rgba(200, 170, 110, 0.22); text-decoration: none; }
+.play.dc { border-color: var(--line); color: var(--gold); background: none; }
+.play.dc:hover { border-color: var(--gold); background: rgba(200, 170, 110, 0.1); }
 
 /* Trefferliste unter der Suche */
 .results {
@@ -166,6 +168,7 @@ kbd { background: #1a2638; border: 1px solid var(--line); border-bottom-width: 2
   .nav .nc { display: none; }
   .logo span { display: none; }
   .play { padding: 8px 10px; font-size: 14px; }
+  .top-in { gap: 10px; }
   .hero img.bg { height: 160px; }
   .hero h1 { font-size: 32px; }
   .dh { flex-direction: column; align-items: flex-start; }
@@ -183,4 +186,9 @@ kbd { background: #1a2638; border: 1px solid var(--line); border-bottom-width: 2
   table.t th, table.t td { padding: 6px 7px; }
   table.t td img { width: 28px; height: 28px; margin-right: 4px; }
   .card .ci, .card .ci img { width: 44px; height: 44px; }
+}
+/* im Hochformat gehört der Platz der Suche */
+@media (max-width: 480px) {
+  .play.dc span { display: none; }
+  .play.dc::before { content: "💬"; }
 }

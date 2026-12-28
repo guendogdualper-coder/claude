@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v522';
+const VERSION = 'seelenstein-v523';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -315,6 +315,8 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = new URL(e.request.url).origin === self.location.origin;
   // das Wiki (seit 11.9) läuft am Spiel-Speicher vorbei: viele Bilder, die das Spiel nicht braucht
   if (sameOrigin && new URL(e.request.url).pathname.includes('/wiki/')) return;
+  // seelenstein.online/discord: immer frisch vom Netz, sonst führt der Knopf auf eine alte Einladung
+  if (sameOrigin && new URL(e.request.url).pathname.includes('/discord/')) return;
   // Videos (Werbepause, seit 15.72) direkt vom Netz: Safari lädt sie in Stücken (Range), der Speicher hilft da nicht
   if (sameOrigin && new URL(e.request.url).pathname.includes('/video/')) return;
   if (sameOrigin && new URL(e.request.url).pathname.includes('/snd/')) {

@@ -2023,6 +2023,7 @@
 "Speichern": "저장",
 "Wiki öffnen": "위키 열기",
 "Alles zum Nachschlagen: Monster, Fundorte, Fertigkeitsbücher, NPCs, Quests – mit Suche": "몬스터, 획득처, 스킬북, NPC, 퀘스트 등 모든 정보 – 검색 가능",
+"Mitspieler finden, Updates lesen, Fehler melden – auf Deutsch und Englisch.": "함께할 플레이어 찾기, 업데이트 소식, 버그 신고 – 영어와 독일어로 이용할 수 있습니다.",
 "Steuerung": "조작",
 "Laufen": "이동",
 "Angreifen. Ist kein Monster in Reichweite, läufst du zum nächsten": "공격. 사거리 안에 몬스터가 없으면 가장 가까운 적에게 이동합니다",
