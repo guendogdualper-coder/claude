@@ -1,13 +1,13 @@
 {
   "hinweis": "Von tools/komplett-liste.js geschrieben (nicht von Hand ändern): alle Spieldateien mit [Bytes, SHA-256 (16 Zeichen)] für den Komplett-Download (js/komplett-download.js, docs/komplett-download.md); eine 1 dahinter: speichert der Service Worker selbst. Bei jedem Release nach dem Erhöhen der Versionen neu erzeugen.",
-  "version": "16.71",
-  "sw": "seelenstein-v521",
+  "version": "16.71.1",
+  "sw": "seelenstein-v522",
   "stand": "f0b2b376bc4df1f7",
   "speicher": {
     "klang": "seelenstein-klang-1",
     "daten": "seelenstein-daten-1"
   },
-  "bytes": 61940086,
+  "bytes": 61941216,
   "laden": 47674675,
   "dateien": {
     "bilder/drache-blau.webp": [14160,"c6a5adcc72403cdb"],
@@ -99,7 +99,7 @@
     "icons/icon-192.png": [43330,"9d27dae7958d2bd8",1],
     "icons/icon-512.png": [223211,"1f4ed2a86b7dc0d7",1],
     "icons/icon-maskable-512.png": [223211,"1f4ed2a86b7dc0d7"],
-    "index.html": [364736,"e0083f9dbd7a0151",1],
+    "index.html": [365039,"6f2144dfa36afb90",1],
     "js/aderlass.js": [29153,"4469ed37655a058e",1],
     "js/aelvyr.js": [62154,"accf57233e22b1b2",1],
     "js/angeln.js": [150456,"d07ec03bb8f2a21d",1],
@@ -270,10 +270,10 @@
     "js/seiten.js": [26924,"6b2e35536c2613a5",1],
     "js/seltenheit.js": [19896,"651f7b9ff2badd80",1],
     "js/sozial-freischalten.js": [14722,"34379e92ae92a556",1],
-    "js/spiel.js": [22480,"01278ff452fc55d6",1],
+    "js/spiel.js": [22482,"51b01f917a539a97",1],
     "js/spieler.js": [71146,"52d8aec92339e869",1],
     "js/spielerschutz.js": [29726,"936bc0f1ed6a2a70",1],
-    "js/sprache.js": [18161,"7d189bcc599c9b0e",1],
+    "js/sprache.js": [18986,"427da4ce3be792d1",1],
     "js/sprachen/en.js": [863762,"58c7b5481519c2e7"],
     "js/sprachen/es.js": [409798,"14e2b0a143a0639c"],
     "js/sprachen/fr.js": [415746,"20f2a665eca51629"],

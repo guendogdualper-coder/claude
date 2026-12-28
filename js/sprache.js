@@ -251,20 +251,34 @@ function trText(s) {
   }
   if (i18n.cache.size > 20000) i18n.cache.clear();
   i18n.cache.set(s, out);
+  // ein fertiger Text bleibt auch dann stehen, wenn er noch einmal hereinkommt (außer er ist selbst ein deutscher
+  // Schlüssel wie „Siege“, seit 16.71.1)
+  if (out !== s && d[out.trim()] === undefined) i18n.cache.set(out, out);
   return out;
 }
 
 const I18N_ATTRS = ['title', 'aria-label', 'placeholder'];
+// Was hier eingesetzt wurde, ist fertig: der Beobachter meldet jede eigene Änderung noch einmal, und beim zweiten Mal
+// würde aus „Rot Hound“ (Faulhund) „Red Hound“, aus „Siege“ (Belagerung) „Wins“ und aus „Gold Mine“ „Or Mine“ (seit 16.71.1)
+const I18N_FERTIG = new WeakMap(); // Textknoten → Text, Element → { Attribut: Text }
 function trNode(n) {
+  if (I18N_FERTIG.get(n) === n.data) return;
   const v = trText(n.data);
-  if (v !== n.data) n.data = v;
+  if (v === n.data) return;
+  n.data = v;
+  I18N_FERTIG.set(n, v);
 }
 function trAttrs(el) {
   for (const a of I18N_ATTRS) {
     const v = el.getAttribute(a);
     if (!v) continue;
+    const f = I18N_FERTIG.get(el);
+    if (f && f[a] === v) continue;
     const t = trText(v);
-    if (t !== v) el.setAttribute(a, t);
+    if (t === v) continue;
+    el.setAttribute(a, t);
+    if (f) f[a] = t;
+    else I18N_FERTIG.set(el, { [a]: t });
   }
 }
 function trTree(root) {

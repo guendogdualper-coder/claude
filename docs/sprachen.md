@@ -82,6 +82,10 @@ Namen mitten im Satz bleiben weiter teilweise deutsch.
   Eintrag hat.
 - **Sätze im Spielcode so bauen, dass sie sich übersetzen lassen:** Teile mit „ · “ trennen statt Halbsätze aneinanderzuhängen, keine Beugung in Vorlagen,
   Zusätze wie „(Bauen → Verteidigung)“ in denselben Textknoten. Ein `<b>` mitten im Satz macht daraus drei Schlüssel.
+- **Nichts wird zweimal übersetzt** (seit 16.71.1): Der Beobachter meldet auch die eigenen Änderungen. `I18N_FERTIG` merkt sich deshalb je Textknoten und
+  Attribut, was `sprache.js` selbst eingesetzt hat, und `trText` legt fertige Texte im Speicher auf sich selbst. Sonst wird aus „Rot Hound“ (Faulhund) „Red Hound“
+  und auf Französisch aus „Voie du Corps“ „Voie toi Corps“. Prüfen: `node tools/sprachen/doppelt.js en fr es` (übrig bleiben nur Wörter, die zugleich deutsche Schlüssel
+  sind, wie „Siege“; im Spiel fängt sie `I18N_FERTIG` ab).
 - Texte auf der Zeichenfläche laufen über `trText`. Das betrifft Namen über den Köpfen (`trName` in `zeichnen.js`) und schwebende Hinweise (`addText`).
 - Elemente mit der Klasse `no-tr` werden nicht übersetzt.
 
