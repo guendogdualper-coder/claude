@@ -27,7 +27,7 @@ window.wikiZuhause = async function ({ add, pic, tbl, de, pc, tick }) {
 
   // --- Mainbase ---
   const haus = {};
-  for (const n of [1, 5, 9, 13, 17, 20]) {
+  for (const n of [1, 5, 10, 15, 20]) {
     const B = zaBase(n);
     Z.mb = n;
     Z.hs = [-(B.w >> 1), -9, B.w, B.h, 0, 0, 0, 1, 0];
@@ -38,16 +38,17 @@ window.wikiZuhause = async function ({ add, pic, tbl, de, pc, tick }) {
   eintrag('mainbase', 'Zuhause und Mainbase', `Dein eigenes Land ab Stufe ${ZH.minLevel}, die Mainbase hat ${ZA.base.length} Stufen`,
     `<p>Ab Stufe ${ZH.minLevel} hat jede Figur ein eigenes Stück Land. Hin kommst du mit dem Haus-Knopf an der kleinen Karte oder im Charakterfenster unter „Zuhause“. Am Anfang ist es leer: Haus, Wege, Mauern, Türme, Garten und Möbel stellst du selbst auf (Knopf „Bauen“). ` +
     `Tippst du etwas an, siehst du gleich, was du verbessern, umstellen oder drehen kannst. Mehr Land gibt es für Gold.</p><p>Die <b>Mainbase</b> ist dein Haus. Mit jeder Stufe wird sie schöner, und du darfst mehr und bessere Türme bauen. Ab Stufe 5 braucht deine Figur das Vierfache als Stufe – die letzte Stufe also Stufe ${zaLv(20)}.</p>` +
-    `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${[1, 5, 9, 13, 17, 20].map((n) => (haus[n] ? `<figure style="margin:0;text-align:center"><img src="${haus[n]}" alt="${zaBase(n).name}" style="width:120px"><figcaption>Stufe ${n}</figcaption></figure>` : '')).join('')}</div>` +
+    `<p>Auf Stufe 5, 10, 15 und 20 bekommt sie ein ganz neues Aussehen:</p>` + reihe([1, 5, 10, 15, 20].map((n) => [n, zaBase(n).name, haus[n]])) +
     tbl(['Stufe', 'Name', 'Gold', 'Bauzeit', 'ab Spielerstufe'], ZA.base.map((B, i) => [String(i + 1), B.name, i ? de(B.gold) : 'kostenlos', zeit(B.s), String(Math.max(ZH.minLevel, zaLv(i + 1)))])),
-    haus[9], { prio: 24, tags: 'zuhause haus mainbase base bauen grundstück land hauptgebäude housing eigenes haus' });
+    haus[10], { prio: 24, tags: 'zuhause haus mainbase base bauen grundstück land hauptgebäude housing eigenes haus' });
 
   // --- Verteidigung ---
-  const mauer = await laden('mauer', 'mauer');
+  const mauern = [];
+  for (let i = 1; i <= ZU.stufen.length; i++) mauern.push([i, ZU.stufen[i - 1].name, await laden(i === 3 ? 'mauer' : 'mauer-' + i, 'mauer@' + i)]);
   eintrag('mauern', 'Mauern und Tore', `${ZU.stufen.length} Stufen von Holz bis Seelenstein`,
-    `<p>Mauern ziehst du im Bauladen unter „Verteidigung“ in einem Zug, Tore sind der Durchgang. Jede Mauerstufe hält mehr aus, der Ausbau gilt für alle Mauern auf einmal. Was bei einer Welle kaputtgeht, reparierst du danach für Gold.</p>` +
+    `<p>Mauern ziehst du im Bauladen unter „Verteidigung“ in einem Zug, Tore sind der Durchgang. Jede Mauerstufe hält mehr aus, der Ausbau gilt für alle Mauern auf einmal. Was bei einer Welle kaputtgeht, reparierst du danach für Gold.</p>` + reihe(mauern) +
     tbl(['Stufe', 'Name', 'hält Treffer', 'Gold je Stück', 'Ausbau für alle', 'ab Mainbase'], ZU.stufen.map((S, i) => [String(i + 1), S.name, String(S.hp), de(S.preis), S.auf ? de(S.auf) : '–', String(S.ws)])),
-    mauer, { group: 'Verteidigung', tags: 'mauer mauern wand tor zaun verteidigung palisade' });
+    mauern[2][2], { group: 'Verteidigung', tags: 'mauer mauern wand tor zaun verteidigung palisade' });
   for (let i = 0; i < ZU.arten.length; i++) {
     const A = ZU.arten[i];
     // seit 16.70: zwanzig Stufen (Wasserspender zehn), alle fünf Stufen ein neues Aussehen
