@@ -6249,4 +6249,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "벌써 어른처럼 포효합니다. 적어도 대부분은요. 네 야영지가 준 선물.",
 "Lager verbündet": "동맹 야영지",
 "EP": "경험치",
+"Das Passwort braucht {a}.": "비밀번호 필요 조건: {a}.",
+"mindestens {0} Zeichen": "최소 {0}자",
+"Das Passwort darf höchstens {0} Zeichen haben.": "비밀번호는 최대 {0}자까지 가능합니다.",
+"Das Passwort darf keine Leerzeichen enthalten.": "비밀번호에 공백을 사용할 수 없습니다.",
 };

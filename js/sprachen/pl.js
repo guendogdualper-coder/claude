@@ -6662,4 +6662,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Ryczy już jak dorosły – przynajmniej zazwyczaj. Prezent od czterech obozów.",
 "Lager verbündet": "Sprzymierzone obozy",
 "EP": "PD",
+"Das Passwort braucht {a}.": "Hasło musi zawierać {a}.",
+"mindestens {0} Zeichen": "co najmniej {0} znaków",
+"Das Passwort darf höchstens {0} Zeichen haben.": "Hasło może mieć najwyżej {0} znaków.",
+"Das Passwort darf keine Leerzeichen enthalten.": "Hasło nie może zawierać spacji.",
 };

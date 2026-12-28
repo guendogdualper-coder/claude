@@ -6660,4 +6660,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Ya ruge como un adulto… casi siempre. Un regalo de los cuatro campamentos.",
 "Lager verbündet": "Campamentos aliados",
 "EP": "XP",
+"Das Passwort braucht {a}.": "La contraseña necesita {a}.",
+"mindestens {0} Zeichen": "al menos {0} caracteres",
+"Das Passwort darf höchstens {0} Zeichen haben.": "La contraseña puede tener como máximo {0} caracteres.",
+"Das Passwort darf keine Leerzeichen enthalten.": "La contraseña no puede contener espacios.",
 };

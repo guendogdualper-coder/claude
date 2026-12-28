@@ -6657,4 +6657,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Ruggisce già come un adulto – almeno, quasi sempre. Un dono dei quattro accampamenti.",
 "Lager verbündet": "Accampamenti alleati",
 "EP": "PE",
+"Das Passwort braucht {a}.": "La password deve contenere {a}.",
+"mindestens {0} Zeichen": "almeno {0} caratteri",
+"Das Passwort darf höchstens {0} Zeichen haben.": "La password può avere al massimo {0} caratteri.",
+"Das Passwort darf keine Leerzeichen enthalten.": "La password non può contenere spazi.",
 };

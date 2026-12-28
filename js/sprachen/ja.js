@@ -6249,4 +6249,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "もう大人のように吠える――たいていは、だけど。四つの野営地からの贈り物。",
 "Lager verbündet": "盟友の野営地",
 "EP": "EXP",
+"Das Passwort braucht {a}.": "パスワードに必要：{a}。",
+"mindestens {0} Zeichen": "{0} 文字以上",
+"Das Passwort darf höchstens {0} Zeichen haben.": "パスワードは {0} 文字までです。",
+"Das Passwort darf keine Leerzeichen enthalten.": "パスワードにスペースは使えません。",
 };

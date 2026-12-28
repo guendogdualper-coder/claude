@@ -6653,4 +6653,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Brult al als een grote – meestal dan. Een geschenk van de vier kampen.",
 "Lager verbündet": "Kampen als bondgenoot",
 "EP": "EP",
+"Das Passwort braucht {a}.": "Het wachtwoord heeft nodig: {a}.",
+"mindestens {0} Zeichen": "minstens {0} tekens",
+"Das Passwort darf höchstens {0} Zeichen haben.": "Het wachtwoord mag maximaal {0} tekens hebben.",
+"Das Passwort darf keine Leerzeichen enthalten.": "Het wachtwoord mag geen spaties bevatten.",
 };

@@ -17,7 +17,7 @@ Stand 15.46, Englisch 16.71 (Einträge im Wörterbuch; „fehlt“ laut `pruefen
 | Sprache | Code | Einträge | Umfang |
 |---|---|---|---|
 | Deutsch | de | – | Original |
-| English | en | 9560 | alles bis 15.46, dazu seit 16.71 das ganze Zuhause (siehe „Was noch fehlt“): Oberfläche, Fertigkeiten mit Texten, Monster, Gebiete, Gegenstände, Quests, Instanzen, Turm, Arena, Sets, Endgame Stufe 80, Einführung, Hilfe |
+| English | en | 9570 | alles bis 15.46, dazu seit 16.71 das ganze Zuhause (siehe „Was noch fehlt“): Oberfläche, Fertigkeiten mit Texten, Monster, Gebiete, Gegenstände, Quests, Instanzen, Turm, Arena, Sets, Endgame Stufe 80, Einführung, Hilfe |
 | Français, Español, Italiano, Polski, Nederlands, Português, Türkçe | fr es it pl nl pt tr | 4979–4990 | Oberfläche und alle kurzen Texte bis 100 Zeichen (Namen, Knöpfe, Meldungen, Infofelder). Längere Texte erscheinen auf Englisch. |
 | Bahasa Indonesia, Русский, Tiếng Việt, 简体中文, 日本語, 한국어 | id ru vi zh ja ko | 4582–4583 | wie die Zeile darüber (seit 15.46). Weniger Einträge, weil die älteren Wörterbücher noch Schlüssel früherer Versionen enthalten. |
 

@@ -6250,4 +6250,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "吼起来已经像头大狮子了——至少大多数时候是。四大营地的礼物。",
 "Lager verbündet": "已结盟营地",
 "EP": "经验",
+"Das Passwort braucht {a}.": "密码需要包含：{a}。",
+"mindestens {0} Zeichen": "至少 {0} 个字符",
+"Das Passwort darf höchstens {0} Zeichen haben.": "密码最多 {0} 个字符。",
+"Das Passwort darf keine Leerzeichen enthalten.": "密码不能包含空格。",
 };

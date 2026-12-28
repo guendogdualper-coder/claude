@@ -6250,4 +6250,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Уже рычит как взрослый – по крайней мере, почти всегда. Подарок четырёх лагерей.",
 "Lager verbündet": "Лагеря-союзники",
 "EP": "опыта",
+"Das Passwort braucht {a}.": "Пароль должен содержать {a}.",
+"mindestens {0} Zeichen": "не менее {0} символов",
+"Das Passwort darf höchstens {0} Zeichen haben.": "Пароль может содержать не более {0} символов.",
+"Das Passwort darf keine Leerzeichen enthalten.": "Пароль не должен содержать пробелов.",
 };

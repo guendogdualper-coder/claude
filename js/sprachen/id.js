@@ -6249,4 +6249,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Sudah mengaum seperti singa dewasa – setidaknya hampir selalu. Hadiah dari empat kemah.",
 "Lager verbündet": "Kemah bersekutu",
 "EP": "EXP",
+"Das Passwort braucht {a}.": "Kata sandi memerlukan {a}.",
+"mindestens {0} Zeichen": "minimal {0} karakter",
+"Das Passwort darf höchstens {0} Zeichen haben.": "Kata sandi maksimal {0} karakter.",
+"Das Passwort darf keine Leerzeichen enthalten.": "Kata sandi tidak boleh mengandung spasi.",
 };

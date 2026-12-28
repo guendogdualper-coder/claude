@@ -6659,4 +6659,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Şimdiden büyükler gibi kükrüyor – en azından çoğu zaman. Dört kampın armağanı.",
 "Lager verbündet": "Müttefik kamplar",
 "EP": "TP",
+"Das Passwort braucht {a}.": "Şifrede olması gerekenler: {a}.",
+"mindestens {0} Zeichen": "en az {0} karakter",
+"Das Passwort darf höchstens {0} Zeichen haben.": "Şifre en fazla {0} karakter olabilir.",
+"Das Passwort darf keine Leerzeichen enthalten.": "Şifre boşluk içeremez.",
 };

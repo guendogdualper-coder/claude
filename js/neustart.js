@@ -55,12 +55,13 @@ function pwFehler(pass) {
   if (!/[A-ZÄÖÜ]/.test(p)) fehlt.push('einen Großbuchstaben');
   if (!/[a-zäöüß]/.test(p)) fehlt.push('einen Kleinbuchstaben');
   if (!/[0-9]/.test(p)) fehlt.push('eine Zahl');
-  if (!/[^A-Za-zÄÖÜäöüß0-9]/.test(p) || /\s/.test(p)) fehlt.push(/\s/.test(p) ? 'keine Leerzeichen' : 'ein Sonderzeichen (z. B. . , ! ? # -)');
+  if (!/[^A-Za-zÄÖÜäöüß0-9]/.test(p) || /\s/.test(p)) fehlt.push(/\s/.test(p) ? 'keine Leerzeichen' : 'ein Sonderzeichen (. , ! ? # - …)');
   if (p.length > PW_MAX) return `Das Passwort darf höchstens ${PW_MAX} Zeichen haben.`;
   if (!fehlt.length) return '';
+  if (fehlt.length === 1 && fehlt[0] === 'keine Leerzeichen') return 'Das Passwort darf keine Leerzeichen enthalten.';
   return 'Das Passwort braucht ' + (fehlt.length > 1 ? fehlt.slice(0, -1).join(', ') + ' und ' + fehlt[fehlt.length - 1] : fehlt[0]) + '.';
 }
-const PW_HINWEIS = `Mind. ${PW_MIN} Zeichen mit Groß- und Kleinbuchstaben, Zahl und Sonderzeichen (z. B. . , ! ?)`;
+const PW_HINWEIS = `Mind. ${PW_MIN} Zeichen mit Groß- und Kleinbuchstaben, Zahl und Sonderzeichen (. , ! ? …)`;
 
 // Stärke für die Anzeige beim Eintippen (0–4)
 function pwStaerke(pass) {
@@ -107,7 +108,7 @@ function pwDialog(altBekannt) {
     `<h3 class="ss-title">Neues Passwort festlegen</h3>` +
     `<p>Seelenstein ist offiziell gestartet. Zum Schutz deines Kontos braucht jedes Konto jetzt ein <b>sicheres Passwort</b>. ` +
     `Dein Konto <b class="no-tr">${escapeHtml(account.name || '')}</b> bleibt erhalten – bitte wähle ein neues Passwort, dann geht es los.</p>` +
-    `<ul class="ss-list pw-regeln"><li data-r="len">mindestens ${PW_MIN} Zeichen</li><li data-r="case">Groß- und Kleinbuchstaben</li><li data-r="num">mindestens eine Zahl</li><li data-r="sym">mindestens ein Sonderzeichen (z. B. . , ! ? # -)</li></ul>` +
+    `<ul class="ss-list pw-regeln"><li data-r="len">mindestens ${PW_MIN} Zeichen</li><li data-r="case">Groß- und Kleinbuchstaben</li><li data-r="num">mindestens eine Zahl</li><li data-r="sym">mindestens ein Sonderzeichen (. , ! ? # - …)</li></ul>` +
     (altBekannt ? '' : `<label class="ss-field"><span>Bisheriges Passwort</span><input id="pwAlt" type="password" maxlength="${PW_MAX}" autocomplete="current-password"></label>`) +
     `<label class="ss-field"><span>Neues Passwort</span><input id="pwNeu" type="password" maxlength="${PW_MAX}" autocomplete="new-password"></label>` +
     `<div class="pw-bar" aria-hidden="true"><i></i></div>` +

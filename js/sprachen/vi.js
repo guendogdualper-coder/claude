@@ -6249,4 +6249,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Đã gầm như sư tử trưởng thành – ít ra là hầu hết thời gian. Món quà của bốn trại.",
 "Lager verbündet": "Trại đồng minh",
 "EP": "KN",
+"Das Passwort braucht {a}.": "Mật khẩu cần có {a}.",
+"mindestens {0} Zeichen": "ít nhất {0} ký tự",
+"Das Passwort darf höchstens {0} Zeichen haben.": "Mật khẩu tối đa {0} ký tự.",
+"Das Passwort darf keine Leerzeichen enthalten.": "Mật khẩu không được có dấu cách.",
 };

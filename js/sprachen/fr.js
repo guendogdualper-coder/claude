@@ -6663,4 +6663,8 @@
 "Brüllt schon wie ein Großer – meistens jedenfalls. Ein Geschenk der vier Lager.": "Rugit déjà comme un grand – enfin, la plupart du temps. Un cadeau des quatre camps.",
 "Lager verbündet": "Camps alliés",
 "EP": "XP",
+"Das Passwort braucht {a}.": "Le mot de passe doit contenir {a}.",
+"mindestens {0} Zeichen": "au moins {0} caractères",
+"Das Passwort darf höchstens {0} Zeichen haben.": "Le mot de passe peut contenir au maximum {0} caractères.",
+"Das Passwort darf keine Leerzeichen enthalten.": "Le mot de passe ne doit pas contenir d'espaces.",
 };
