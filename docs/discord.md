@@ -6,9 +6,11 @@ Der Server wird von einem Programm aufgebaut. Kanäle, Rollen, Rechte, Regeln un
 
 1. In Discord links auf das **Plus**, dann **Selbst erstellen**. Name: Seelenstein. Der Server bleibt leer. (Bots dürfen keine Server anlegen, das muss ein Mensch machen.)
 2. Auf `discord.com/developers/applications` **New Application** anlegen, Name Seelenstein. Links auf **Bot**, dann **Reset Token** und den Schlüssel kopieren.
-3. Den Schlüssel nur in das sichere Formular der Sitzung eintragen (Host `discord.com`, Kopfzeile `Authorization`, Präfix `Bot`) oder als Umgebungsvariable `DISCORD_BOT_TOKEN` setzen. Er gehört nie in den Chat und nie ins Projekt.
-4. `node tools/discord/server.js einladen` gibt den Link aus, mit dem der Bot auf den Server kommt.
-5. `node tools/discord/server.js bauen --nur-zeigen` zeigt, was passieren würde. `node tools/discord/server.js bauen --ergebnis datei.json` baut auf und speichert die Einladungslinks.
+3. Den Schlüssel als GitHub-Secret speichern: Repository → Settings → Secrets and variables → Actions → **New repository secret**, Name `DISCORD_BOT_TOKEN`. Er gehört nie in den Chat und nie ins Projekt. Gemeint ist der **Token** von der Seite „Bot“, nicht der „Public Key“ (General Information) und nicht das „Client Secret“ (OAuth2).
+4. Den Bot auf den Server holen: `https://discord.com/oauth2/authorize?client_id=<Application ID>&scope=bot&permissions=8&guild_id=<Server-ID>` öffnen und bestätigen (Rechte des Bots: Administrator).
+5. In `tools/discord/auftrag.json` steht, was `server.js` tun soll, zum Beispiel `{ "nr": 1, "befehl": ["bauen", "--nur-zeigen"] }` (zeigt nur, was passieren würde) und danach `{ "nr": 2, "befehl": ["bauen"] }`. Jede Änderung an dieser Datei startet den GitHub-Lauf „Discord-Server“ (`.github/workflows/discord.yml`). Die Einladungslinks stehen am Ende im Protokoll.
+
+Ohne GitHub geht es auch: `DISCORD_BOT_TOKEN` als Umgebungsvariable setzen (oder den Schlüssel im sicheren Formular der Sitzung speichern: Host `discord.com`, Kopfzeile `Authorization`, Präfix `Bot`) und `node tools/discord/server.js bauen --ergebnis datei.json` selbst starten.
 
 Der Bot braucht das Recht „Administrator“. Kommt die Meldung, dass er eine Rolle nicht ändern darf: Servereinstellungen → Rollen → die Rolle des Bots ganz nach oben ziehen und noch einmal bauen.
 
