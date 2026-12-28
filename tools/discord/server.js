@@ -6,7 +6,8 @@
 //   node tools/discord/server.js einladen            Link, mit dem der Bot auf den Server kommt
 //   node tools/discord/server.js bauen               aufbauen oder ausbessern
 //   node tools/discord/server.js bauen --nur-zeigen  nur sagen, was sich ändern würde
-//   node tools/discord/server.js neuigkeit text.md [--bild bild.jpg] [--rufen]   Neuigkeit schreiben
+//   node tools/discord/server.js neuigkeit text.md --en text-en.md [--bild bild.jpg] [--bild-en bild-en.jpg] [--rufen]
+//                                                    Neuigkeit auf Deutsch und auf Englisch schreiben
 //
 // Weitere Angaben: --server <ID> (wenn der Bot auf mehreren Servern ist), --ergebnis datei.json (Links speichern).
 // Der Bot-Schlüssel steht nie im Projekt. Er kommt aus DISCORD_BOT_TOKEN, oder der Netzwerk-Vermittler setzt ihn ein.
@@ -93,12 +94,17 @@ async function ruf(art, weg, koerper, dateien) {
 }
 
 // --- Wortfilter: die Liste aus dem Spiel, so umgebaut, dass Discord sie versteht --------------------------------------
-// Im Spiel werden Umlaute und doppelte Buchstaben vorher entfernt, hier muss das Muster selbst beides erlauben. Ein paar
-// Wortanfänge sind für ganze Nachrichten zu grob (Fukushima, Nutella, weniger) und stehen darum unten genauer.
-const ZU_GROB = ['niger', 'niga', 'fagot', 'fag', 'nute', 'fik', 'fuk', 'sex', 'porn', 'opfa', 'titen', 'kys', 'retard', 'mongo', 'spast'];
-const GENAUER = ['nig{2,}(?:er|a)', 'fag{2,}ot', '\\bfags?\\b', '\\bnut{2,}en?\\b', '\\btit{2,}en', '\\bkys\\b', '\\bretard(?:ed|s)?\\b', '\\bmongos?\\b', '\\bspas(?:t|ti|tis|ten)\\b'];
-function spielMuster() {
-  const js = fs.readFileSync(path.join(WURZEL, 'js', 'spielerschutz.js'), 'utf8');
+// Im Spiel werden Umlaute und doppelte Buchstaben vorher entfernt, hier muss das Muster selbst beides erlauben. Manche
+// Wörter der Liste stecken auch in harmlosen (weniger, Tischlampe, Honiggarten, Drecksauto, snigger, trafficking, Hürrem).
+// Sie werden aus der Liste genommen und stehen dafür in GENAUER. Kein Lookbehind, das kann Discord (Rust) nicht.
+const ZU_GROB = ['niger', 'niga', 'niqa', 'fagot', 'fag', 'nute', 'fik', 'fuk', 'fick', 'sex', 'porn', 'opfa', 'titen', 'kys', 'retard', 'mongo', 'spast',
+  'schlampe', 'hitler', 'cunt', 'nazi', 'bastard', 'hure', 'drecksau'];
+const GENAUER = ['(?:\\bn*|[^oöns]|\\Bs)ni+g{2,}(?:e+r|a)', '\\bni+[gq]+a[sz]?\\b', 'fag{2,}ot', '\\bfag(?:s|ots?)?\\b', '\\bnut{2,}en?\\b', '\\btit{2,}en',
+  '\\bkys\\b', '\\bretard(?:ed|s)?\\b', '\\bmongos?\\b', '\\bspas(?:t|ti|tis|ten)\\b', '(?:\\bs*|[^aiouü])sc+h+l+[aä]mp+e', '(?:\\bf*|[^f])fi+c+k+(?:[^l]|$)',
+  '\\bfi?u?k+ (?:dich|dir|euch|you|u|off)\\b', '(?:\\b|[^w])hi+t+l+e+r', '(?:\\b|[^s])c+[uü]+n+t+', '\\bn+[aä]+z+i+(?:s|\\b)', '\\bb+[aä]+s+t+[aä]+r+d+(?:e|en|s)?\\b',
+  '\\bh+u+r+e+(?:n|\\b)', 'drecks+(?:au(?:en)?\\b|äue)'];
+const spielListe = () => fs.readFileSync(path.join(WURZEL, 'js', 'spielerschutz.js'), 'utf8');
+function spielMuster(js = spielListe()) {
   const a = js.indexOf('const SCHIMPF_VOLL');
   const b = js.indexOf('// harmlose Wörter', a);
   if (a < 0 || b < 0) throw new Error('Wortliste in js/spielerschutz.js nicht gefunden');
@@ -399,6 +405,9 @@ class Bau {
     }
   }
 
+  // alle Kanäle einer Sprache, mit null die gemeinsamen
+  kanaeleFuer(sprache) { return PLAN.kanaele.filter((k) => !k.team && (k.sprache || null) === sprache).flatMap((k) => k.kinder.map((x) => this.id[x.key])); }
+
   async aufnahme() {
     sag('Aufnahme');
     const da = await ruf('GET', this.w + '/onboarding');
@@ -408,12 +417,16 @@ class Bau {
     const fragen = PLAN.aufnahme.map((f) => {
       const alt = (da.prompts || []).find((p) => p.title === f.titel);
       return { id: alt ? alt.id : nummer(), type: 0, title: f.titel, single_select: !!f.eine, required: !!f.pflicht, in_onboarding: true,
-        options: f.antworten.map((a) => { const o = alt && alt.options.find((x) => x.title === a.titel); return { id: o ? o.id : nummer(), title: a.titel, description: a.text, role_ids: (a.rollen || []).map((r) => this.rolle[r]), channel_ids: (a.kanaele || []).map((k) => this.id[k]), ...zeichen(a.emoji) }; }) };
+        options: f.antworten.map((a) => { const o = alt && alt.options.find((x) => x.title === a.titel); return { id: o ? o.id : nummer(), title: a.titel, description: a.text, role_ids: (a.rollen || []).map((r) => this.rolle[r]), channel_ids: a.sprache ? this.kanaeleFuer(a.sprache) : [], ...zeichen(a.emoji) }; }) };
     });
-    const offen = PLAN.kanaele.filter((k) => !k.team).flatMap((k) => k.kinder.map((x) => this.id[x.key]));
-    const kern = (p) => JSON.stringify(p.map((f) => [f.title, f.single_select, f.required, f.options.map((o) => [o.title, o.description, o.role_ids, o.channel_ids, (o.emoji && (o.emoji.name || o.emoji.id)) || o.emoji_name || ''])]));
-    if (da.enabled && kern(da.prompts) === kern(fragen) && JSON.stringify([...da.default_channel_ids].sort()) === JSON.stringify([...offen].sort())) return;
-    await this.wahlweise('Fragen beim Beitreten', () => this.schreib('Fragen beim Beitreten', 'PUT', this.w + '/onboarding', { prompts: fragen, default_channel_ids: offen, enabled: true, mode: 0 }));
+    // Jeder sieht die gemeinsamen Kanäle, dazu die der gewählten Sprache. Modus 1: Discord zählt für seine Mindestzahl
+    // (sieben Kanäle, fünf davon zum Schreiben) auch die Kanäle an den Antworten mit.
+    const offen = this.kanaeleFuer(null);
+    const menge = (l) => [...(l || [])].sort();
+    const kern = (o) => JSON.stringify([!!o.enabled, o.mode, menge(o.default_channel_ids), (o.prompts || []).map((f) => [f.title, f.single_select, f.required, f.in_onboarding, f.options.map((a) => [a.title, a.description, menge(a.role_ids), menge(a.channel_ids), (a.emoji && (a.emoji.name || a.emoji.id)) || a.emoji_name || ''])])]);
+    const soll = { prompts: fragen, default_channel_ids: offen, enabled: true, mode: 1 };
+    if (kern(da) === kern(soll)) return;
+    await this.wahlweise('Fragen beim Beitreten', () => this.schreib('Fragen beim Beitreten', 'PUT', this.w + '/onboarding', soll));
   }
 
   // Platzhalter einsetzen
@@ -518,6 +531,8 @@ async function main(argv) {
     if (rest[i] === '--server') o.server = rest[++i];
     else if (rest[i] === '--ergebnis') o.ergebnis = rest[++i];
     else if (rest[i] === '--bild') o.bild = path.resolve(rest[++i]);
+    else if (rest[i] === '--bild-en') o.bildEn = path.resolve(rest[++i]);
+    else if (rest[i] === '--en') o.en = rest[++i];
     else if (rest[i] === '--nur-zeigen') o.zeigen = true;
     else if (rest[i] === '--rufen') o.rufen = true;
     else if (rest[i] === '--ohne-gruender') o.ohneGruender = true;
@@ -535,18 +550,31 @@ async function main(argv) {
     for (const r of PLAN.rollen) { const x = b.rollen.find((y) => schluessel(y.name) === schluessel(r.name)); if (x) b.rolle[r.key] = x.id; }
     for (const kat of PLAN.kanaele) for (const k of kat.kinder) { const x = b.finde(k, GRUPPE[TYP[k.art]]); if (x) b.id[k.key] = x.id; }
     for (const e of await ruf('GET', b.w + '/emojis')) b.emoji[e.name] = e.id;
-    const n = { text: fs.readFileSync(frei[0], 'utf8').trim(), bild: o.bild, knoepfe: [['Jetzt spielen', PLAN.SEITE]] };
-    if (o.rufen) n.text += '\n\n{@r-neu}';
-    const p = b.botschaft(n);
-    if (o.rufen) p.allowed_mentions = { roles: [b.rolle['r-neu']] };
-    const weg = `/channels/${b.id.neuigkeiten}/messages`;
-    const kopf = p.content.split('\n')[0];
-    if ((await ruf('GET', weg + '?limit=50')).some((m) => m.author.id === b.ich.id && m.content.split('\n')[0] === kopf)) throw new Error('Diese Neuigkeit steht schon dort: ' + kopf);
-    const m = await ruf('POST', weg, p, b.mitBild(n, p));
-    await b.wahlweise('An folgende Server weitergeben', () => ruf('POST', `${weg}/${m.id}/crosspost`));
-    sag('Geschrieben: ' + kopf);
+    if (!frei[0]) throw new Error('Bitte die Textdatei nennen: neuigkeit text.md --en text-en.md');
+    const teile = [{ in: 'Deutsch', kanal: 'neuigkeiten', rolle: 'r-neu', datei: frei[0], bild: o.bild, knopf: 'Jetzt spielen' }];
+    if (o.en) teile.push({ in: 'Englisch', kanal: 'news', rolle: 'r-neu-en', datei: o.en, bild: o.bildEn || o.bild, knopf: 'Play now' });
+    // erst beide Texte prüfen, dann schreiben, damit nicht nur eine Hälfte ankommt
+    for (const x of teile) {
+      const n = { text: fs.readFileSync(x.datei, 'utf8').trim(), bild: x.bild, knoepfe: [[x.knopf, PLAN.SEITE]] };
+      if (o.rufen) n.text += `\n\n{@${x.rolle}}`;
+      x.p = b.botschaft(n);
+      if (o.rufen) x.p.allowed_mentions = { roles: [b.rolle[x.rolle]] };
+      x.anhang = b.mitBild(n, x.p);
+      x.weg = `/channels/${b.id[x.kanal]}/messages`;
+      x.kopf = x.p.content.split('\n')[0];
+      x.da = (await ruf('GET', x.weg + '?limit=50')).some((m) => m.author.id === b.ich.id && m.content.split('\n')[0] === x.kopf);
+    }
+    if (teile.every((x) => x.da)) throw new Error('Diese Neuigkeit steht schon dort: ' + teile[0].kopf);
+    for (const x of teile) {
+      if (x.da) { sag(`${x.in}: steht schon dort`); continue; }
+      const m = await ruf('POST', x.weg, x.p, x.anhang);
+      await b.wahlweise('An folgende Server weitergeben', () => ruf('POST', `${x.weg}/${m.id}/crosspost`));
+      sag(`${x.in} geschrieben: ${x.kopf}`);
+    }
+    if (!o.en) sag('Nur auf Deutsch geschrieben. Für den englischen Kanal gibt es --en text-en.md.');
   } else {
-    sag(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 14).map((z) => z.replace(/^\/\/ ?/, '')).join('\n'));
+    const zeilen = fs.readFileSync(__filename, 'utf8').split('\n').slice(2);
+    sag(zeilen.slice(0, zeilen.findIndex((z) => !z.startsWith('//'))).map((z) => z.replace(/^\/\/ ?/, '')).join('\n'));
     process.exitCode = befehl ? 1 : 0;
   }
 }
@@ -563,4 +591,4 @@ if (require.main === module) {
     process.exit(1);
   });
 }
-module.exports = { Bau, PLAN, RECHTE, TYP, bits, schluessel, spielMuster, termine, doppelEp, berlin };
+module.exports = { Bau, PLAN, RECHTE, TYP, bits, schluessel, spielListe, spielMuster, termine, doppelEp, berlin };

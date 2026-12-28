@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 // Probe für tools/discord/server.js: stellt Discord auf dem eigenen Rechner nach (mit den Grenzen aus der Doku) und baut
-// den Server dort auf. Geprüft wird: Anlegen auf einem frischen deutschen und einem englischen Server, zweiter Lauf ohne
-// Änderung, eigene Kanäle bleiben stehen, Abweichungen werden ausgebessert, fehlende Rechte werden erklärt.
+// den Server dort auf. Geprüft wird: Anlegen auf einem frischen deutschen und einem englischen Server, wer welche Sprache
+// sieht, zweiter Lauf ohne Änderung, eigene Kanäle bleiben stehen, Abweichungen werden ausgebessert, fehlende Rechte
+// werden erklärt, Neuigkeiten in beiden Sprachen, Wortfilter.
 //
 //   node tools/discord/probe.js                  alle Prüfungen
 //   node tools/discord/probe.js --stand x.json   dazu den fertigen Server als Datei (für das Vorschaubild)
@@ -10,7 +11,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { PLAN, RECHTE, schluessel, spielMuster } = require('./server.js');
+const { PLAN, RECHTE, schluessel, spielListe, spielMuster } = require('./server.js');
 
 const BOT = '900000000000000001';
 const CHEFIN = '900000000000000002';
@@ -21,6 +22,15 @@ class Falsch extends Error { constructor(feld, was, code) { super(was); this.fel
 const muss = (ok, feld, was, code) => { if (!ok) throw new Falsch(feld, was, code); };
 const istText = (t, a, b) => typeof t === 'string' && [...t].length >= a && [...t].length <= b;
 const istBits = (t) => /^\d+$/.test(String(t)) && BigInt(t) < 1n << 53n;
+// Discord liest die Muster mit Rust: kein Lookaround, keine Rückverweise, und \\b kennt auch ä, ö, ü, ß (in JavaScript nicht)
+const WORT = '[\\p{L}\\p{M}\\p{N}_]';
+const muster = (p) => {
+  if (/\(\?(?:[=!]|<[=!])|\\[1-9]/.test(p)) throw new Error('Das kann Rust nicht: ' + p);
+  const j = p.replace(/^\(\?i\)/, '').replace(/\\b/g, `(?:(?<=${WORT})(?!${WORT})|(?<!${WORT})(?=${WORT}))`).replace(/\\B/g, `(?:(?<=${WORT})(?=${WORT})|(?<!${WORT})(?!${WORT}))`);
+  return new RegExp(j, /^\(\?i\)/.test(p) ? 'iu' : 'u');
+};
+// Stichwörter: * am Anfang oder Ende heißt „geht im Wort weiter“
+const stichwort = (w) => new RegExp((w.startsWith('*') ? '' : `(?<!${WORT})`) + w.replace(/^\*|\*$/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (w.endsWith('*') ? '' : `(?!${WORT})`), 'giu');
 const bildGroesse = (uri) => { const m = /^data:([\w/]+);base64,(.*)$/.exec(uri || ''); return m ? { art: m[1], b: Buffer.from(m[2], 'base64') } : null; };
 
 // Ein nachgestellter Server, so wie Discord ihn frisch anlegt
@@ -86,7 +96,7 @@ function discord(W) {
     muss((m.regex_patterns || []).length <= 10 && (m.regex_patterns || []).every((w) => istText(w, 1, 260)), 'regex_patterns', 'zu lang');
     muss((m.allow_list || []).length <= (art === 4 ? 1000 : 100) && (m.allow_list || []).every((w) => istText(w, 1, 60)), 'allow_list', 'zu lang');
     if (art === 1) muss((m.keyword_filter || []).length + (m.regex_patterns || []).length > 0, 'trigger_metadata', 'leer');
-    for (const p of m.regex_patterns || []) new RegExp(p.replace(/^\(\?i\)/, ''), 'iu');
+    for (const p of m.regex_patterns || []) muster(p);
     if (m.mention_total_limit != null) muss(art === 5 && m.mention_total_limit > 0 && m.mention_total_limit <= 50, 'mention_total_limit', 'ungültig');
     muss((r.exempt_roles || []).length <= 20 && (r.exempt_roles || []).every(rolle), 'exempt_roles', 'ungültig');
     for (const a of r.actions) {
@@ -96,7 +106,7 @@ function discord(W) {
       if (a.type === 4) muss(art === 6, 'actions', 'nur bei Profilen');
     }
   };
-  const nachricht = (kanalId, m, mehr) => { const n = { id: neueId(), type: 0, channel_id: kanalId, author: { id: BOT }, content: m.content, components: m.components || [], attachments: m.attachments || [], pinned: false, ...mehr }; (W.nachrichten[kanalId] = W.nachrichten[kanalId] || []).unshift(n); return n; };
+  const nachricht = (kanalId, m, mehr) => { const n = { id: neueId(), type: 0, channel_id: kanalId, author: { id: BOT }, content: m.content, components: m.components || [], attachments: m.attachments || [], pinned: false, gerufen: (m.allowed_mentions || {}).roles || [], ...mehr }; (W.nachrichten[kanalId] = W.nachrichten[kanalId] || []).unshift(n); return n; };
 
   const wege = [
     ['GET', '/applications/@me', () => ({ id: BOT, name: 'Seelenstein' })],
@@ -147,9 +157,13 @@ function discord(W) {
       muss(hat('COMMUNITY'), 'enabled', 'nur auf Community-Servern');
       const zu = (c) => (c.permission_overwrites.find((o) => o.id === G.id) || { deny: '0' }).deny;
       const kann = (id, recht) => { const c = kanal(id); const alle = BigInt(rolle(G.id).permissions); const b = 1n << BigInt(RECHTE[recht]); return !!(alle & b) && !(BigInt(zu(c)) & b); };
-      muss(k.default_channel_ids.every((id) => kanal(id) && kann(id, 'VIEW_CHANNEL')), 'default_channel_ids', 'nicht für alle sichtbar');
-      muss(k.default_channel_ids.length >= 7, 'default_channel_ids', 'mindestens 7');
-      muss(k.default_channel_ids.filter((id) => [0, 5, 15].includes(kanal(id).type) && kann(id, 'SEND_MESSAGES')).length >= 5, 'default_channel_ids', 'mindestens 5 zum Schreiben');
+      // Doku: „at least 7 Default Channels and at least 5 of them must allow sending messages to the @everyone role“.
+      // Modus 0 zählt nur die Standardkanäle, Modus 1 „Default Channels and Questions“.
+      muss([0, 1].includes(k.mode), 'mode', 'ungültig');
+      const zaehlt = [...new Set([...k.default_channel_ids, ...(k.mode === 1 ? k.prompts.flatMap((p) => p.options.flatMap((o) => o.channel_ids)) : [])])];
+      muss(zaehlt.every((id) => kanal(id) && kann(id, 'VIEW_CHANNEL')), 'default_channel_ids', 'nicht für alle sichtbar');
+      muss(zaehlt.length >= 7, 'default_channel_ids', 'mindestens 7');
+      muss(zaehlt.filter((id) => [0, 5, 15].includes(kanal(id).type) && kann(id, 'SEND_MESSAGES')).length >= 5, 'default_channel_ids', 'mindestens 5 zum Schreiben');
       k.prompts.forEach((p, i) => { muss(p.id && istText(p.title, 1, 100), `prompts.${i}.title`, 'ungültig'); muss(p.options.length >= 1 && p.options.length <= 50, `prompts.${i}.options`, 'ungültig'); p.options.forEach((o, n) => { muss(o.id && istText(o.title, 1, 50) && istText(o.description || '', 0, 100), `prompts.${i}.options.${n}`, 'ungültig'); muss(o.role_ids.length + o.channel_ids.length > 0, `prompts.${i}.options.${n}`, 'braucht Rolle oder Kanal'); muss(o.role_ids.every(rolle) && o.channel_ids.every(kanal), `prompts.${i}.options.${n}`, 'gibt es nicht'); muss(o.emoji_id ? W.emojis.some((e) => e.id === o.emoji_id) : o.emoji_name, `prompts.${i}.options.${n}.emoji`, 'Emoji fehlt'); }); });
       W.onboarding = { guild_id: G.id, enabled: k.enabled, mode: k.mode, default_channel_ids: k.default_channel_ids, prompts: k.prompts.map((p) => ({ ...p, options: p.options.map(({ emoji_id, emoji_name, emoji_animated, ...o }) => ({ ...o, emoji: { id: emoji_id, name: emoji_name, animated: emoji_animated } })) })) };
       return W.onboarding;
@@ -232,13 +246,41 @@ function bericht(titel) {
     const da = fs.readdirSync(path.join(__dirname, 'bilder', 'emoji')).map((f) => f.slice(0, -4));
     const benutzt = [...JSON.stringify([PLAN.nachrichten, PLAN.beitraege]).matchAll(/\{:(\w+):\}/g), ...JSON.stringify(PLAN.aufnahme).matchAll(/":(\w+):"/g)].map((m) => m[1]);
     pruef(benutzt.every((n) => da.includes(n)), `Alle ${new Set(benutzt).size} Emojis aus den Texten gibt es`, benutzt.filter((n) => !da.includes(n)).join(', '));
-    // Harmloses darf der Wortfilter nicht treffen, Grobes muss er treffen
-    const muster = [...spielMuster(), ...PLAN.schutz.flatMap((r) => r.muster || [])].map((m) => new RegExp(m.replace(/^\(\?i\)/, ''), /^\(\?i\)/.test(m) ? 'iu' : 'u'));
-    const trifft = (t) => muster.some((m) => m.test(t));
-    const harmlos = ['ich habe weniger Gold', 'einiger Zeit', 'Nutella', 'Fagott', 'Fukushima', 'Sechs Leute', 'Mongolei', 'Titanenkönig', 'Muscheln', 'Hurrikan', 'Penne', 'Ich brauche Gold für den Schmied', 'mein Konto geht nicht', 'Stufe 80, 150000 Gold', 'Version 16.68', 'um 18:30 Uhr', '2027-01-15', 'Klasse und Stufe: Ninja 45'];
-    const grob = ['du Hurensohn', 'huuurensohn', 'Arschlöcher', 'Schlampe', 'fick dich', 'Spasti', 'Nutte', 'verkaufe Gold per PayPal', 'PayPal gegen Account', 'ruf an 0151 23456789', '+49 170 1234567'];
-    pruef(!harmlos.some(trifft), 'Wortfilter lässt Harmloses durch', harmlos.filter(trifft).join(' | '));
-    pruef(grob.every(trifft), 'Wortfilter stoppt Grobes, Verkauf und Telefonnummern', grob.filter((t) => !trifft(t)).join(' | '));
+    // Zwei Sprachen: zu jedem deutschen Kanal gibt es einen englischen, der genauso funktioniert
+    const von = (s) => PLAN.kanaele.filter((k) => (k.sprache || null) === s && !k.team).flatMap((k) => k.kinder);
+    const kanal = (key) => jeder.find((k) => k.key === key);
+    pruef(JSON.stringify(Object.keys(PLAN.paare)) === JSON.stringify(von('de').map((k) => k.key)) && JSON.stringify(Object.values(PLAN.paare)) === JSON.stringify(von('en').map((k) => k.key)), `Alle ${von('de').length} deutschen Kanäle haben ein englisches Gegenstück und umgekehrt`, JSON.stringify(PLAN.paare));
+    const bau = (k) => JSON.stringify([k.art, !!k.nurLesen, !!k.reagieren, k.pause || 0, !!k.schildPflicht, k.reaktion || '', [...k.name][0], (k.schilder || []).map((x) => [x[1], !!x[2]])]);
+    const texte = (key) => JSON.stringify([(PLAN.nachrichten[key] || []).map((n) => [!!n.bild, !!n.pin, !!n.veroeffentlichen, !!n.knoepfe]), key in PLAN.beitraege]);
+    const schief = Object.entries(PLAN.paare).filter(([d, e]) => bau(kanal(d)) !== bau(kanal(e)) || texte(d) !== texte(e)).map((x) => x.join(' ≠ '));
+    pruef(!schief.length, 'Beide Seiten gleich gebaut: Art, Rechte, Schilder, Nachrichten', schief.join(', '));
+    // Verweise bleiben in der eigenen Sprache (nur die Begrüßung zeigt einmal auf die andere)
+    const falsch = [];
+    for (const [s, andere] of [['de', 'en'], ['en', 'de']]) for (const k of von(s)) {
+      const l = [k.thema, ...(PLAN.nachrichten[k.key] || []).map((n) => n.text), ...(PLAN.beitraege[k.key] ? [PLAN.beitraege[k.key].titel, PLAN.beitraege[k.key].text] : []), ...(k.schilder || []).map((x) => x[0])];
+      for (const z of l.join('\n').split('\n').filter((x) => !/^(🇬🇧|🇩🇪) /u.test(x))) {
+        for (const [, x] of z.matchAll(/\{#([\w-]+)\}/g)) if (von(andere).some((o) => o.key === x)) falsch.push(`${k.key} → ${x}`);
+        if (s === 'en' && /[äöüß„]|\b(?:und|oder|nicht|dein|deine|mit|für|wird|ist)\b/i.test(z)) falsch.push(`${k.key}: ${z}`);
+      }
+    }
+    pruef(!falsch.length, 'Englische Texte sind englisch, Verweise bleiben in der eigenen Sprache', falsch.join('\n'));
+    const f1 = PLAN.aufnahme[0];
+    pruef(f1.pflicht && !f1.eine && f1.antworten.map((a) => a.sprache).join() === 'de,en', 'Die erste Frage beim Beitreten ist die Sprache, Pflicht, beide gehen auch');
+    // Harmloses darf der Wortfilter nicht treffen, Grobes muss er treffen: mit der Liste, wie sie heute im Spiel steht, und
+    // mit vier Wörtern dazu, die früher auch mitten im Wort zählten
+    const js = spielListe();
+    const frueher = js.replace('const SCHIMPF_VOLL = [', "const SCHIMPF_VOLL = ['niger', 'niga', 'niqa', 'fagot', ");
+    const harmlos = ['ich habe weniger Gold', 'einiger Zeit', 'Nutella', 'Fagott', 'Fukushima', 'Sechs Leute', 'Mongolei', 'Titanenkönig', 'Muscheln', 'Hurrikan', 'Penne', 'Ich brauche Gold für den Schmied', 'mein Konto geht nicht', 'Stufe 80, 150000 Gold', 'Version 16.68', 'um 18:30 Uhr', '2027-01-15', 'Klasse und Stufe: Ninja 45',
+      'Tischlampe', 'Schreibtischlampe', 'Fischlampe', 'Froschlampe', 'Schlammpeitzger gefangen', 'Honiggarten', 'Honiggericht', 'Königgericht', 'alleiniger Boss', 'sonniger Tag', 'Nigeria', 'fiktiv', 'Fikus', 'Gratifikation', 'Spastik', 'Mongolisch', 'Bastardschwert', 'Waschlampe', 'Drecksauto', 'Drecksaufgabe', 'Spaßturnier', 'Fukuoka', 'Nazim und Nazire', 'Nazik', 'Nigar', 'Hürrem', 'Hurrem', 'Ebu Hureyre', 'Fikret',
+      'minigame', 'shenanigans', 'snigger', 'sniggered', 'mongoose', 'my account', 'I lost my account and my gold', 'fickle', 'trafficking', 'traffic king', 'whittler', 'niqab', 'Scunthorpe', 'nutter', 'flame retardant', 'bastard sword', 'document', 'discount', 'assassin', 'class', 'grape', 'Is there anything to buy for real money?', 'the fastest route', 'cockpit', 'Dickens'];
+    const grob = ['du Hurensohn', 'huuurensohn', 'du Hure', 'Hurenbock', 'du Drecksau', 'Dreckssau', 'Arschlöcher', 'Schlampe', 'du Schlampe', 'Drecksschlampe', 'fick dich', 'fik dich', 'ffick dich', 'Kinderficker', 'Spasti', 'Nutte', 'nigger', 'nigga', 'niga', 'Drecksnigger', 'faggot', 'fagot', 'Nazi', 'Nazis', 'Nazischwein', 'Hitler', 'du Bastard', 'cunt', 'fuck you', 'asshole', 'retard', 'kys', 'kill yourself',
+      'verkaufe Gold per PayPal', 'PayPal gegen Account', 'selling gold, paypal only', 'ruf an 0151 23456789', '+49 170 1234567', 'free nitro here', 'komm auf discord.gg/abc'];
+    for (const [was, liste] of [['heutige Liste', js], ['frühere Liste', frueher]]) {
+      const regeln = PLAN.schutz.filter((r) => r.art === 'woerter').map((r) => ({ erlaubt: (r.erlaubt || []).map(stichwort), alle: [...(r.ausSpiel ? spielMuster(liste) : []), ...(r.muster || [])].map(muster).concat((r.woerter || []).map(stichwort)) }));
+      const trifft = (x) => regeln.some((r) => { const rest = r.erlaubt.reduce((y, e) => y.replace(e, ' '), x); return r.alle.some((m) => { m.lastIndex = 0; return m.test(rest); }); });
+      pruef(!harmlos.some(trifft), `Wortfilter lässt ${harmlos.length} harmlose Beispiele durch (${was})`, harmlos.filter(trifft).join(' | '));
+      pruef(grob.every(trifft), `Wortfilter stoppt ${grob.length} grobe Beispiele (${was})`, grob.filter((x) => !trifft(x)).join(' | '));
+    }
     raus();
   }
   const frischer = async (sprache) => {
@@ -258,11 +300,27 @@ function bericht(titel) {
       const alle = BigInt(W.rollen.find((r) => r.id === W.guild.id).permissions);
       pruef(['ADMINISTRATOR', 'MENTION_EVERYONE', 'MANAGE_MESSAGES', 'CREATE_PRIVATE_THREADS', 'MANAGE_CHANNELS', 'KICK_MEMBERS'].every((r) => !(alle & (1n << BigInt(RECHTE[r])))), 'Mitglieder haben keine Team-Rechte');
       const zu = (n, r) => { const c = W.kanaele.find((x) => (x.type === 4) === (n === 'team') && schluessel(x.name) === n); const o = c.permission_overwrites.find((x) => x.id === W.guild.id); return !!o && !!(BigInt(o.deny) & (1n << BigInt(RECHTE[r]))); };
-      pruef(['willkommen', 'regeln', 'neuigkeiten', 'erste-schritte'].every((n) => zu(n, 'SEND_MESSAGES') && zu(n, 'SEND_MESSAGES_IN_THREADS')), 'In den Lesekanälen schreibt nur die Leitung');
+      pruef(['willkommen', 'regeln', 'neuigkeiten', 'erste-schritte', 'welcome', 'rules', 'news', 'first-steps'].every((n) => zu(n, 'SEND_MESSAGES') && zu(n, 'SEND_MESSAGES_IN_THREADS')), 'In den Lesekanälen schreibt nur die Leitung');
       pruef(['team-chat', 'team-protokoll', 'team'].every((n) => zu(n, 'VIEW_CHANNEL')), 'Teamkanäle sind für alle anderen unsichtbar');
       pruef(W.mitglieder[CHEFIN].length === 2, 'Wem der Server gehört, der hat die Rollen Spielleitung und Moderation');
       pruef(W.schutz.length === PLAN.schutz.length, `${W.schutz.length} Schutzregeln`);
-      pruef(W.onboarding.enabled && W.onboarding.prompts.length === PLAN.aufnahme.length, 'Fragen beim Beitreten');
+      const O = W.onboarding;
+      pruef(O.enabled && O.prompts.length === PLAN.aufnahme.length, `${O.prompts.length} Fragen beim Beitreten`);
+      // Wer sieht was? Verglichen werden die Namen der Kanäle, wie sie nach der Antwort in der Liste stehen
+      const namen = (ids) => ids.map((id) => W.kanaele.find((c) => c.id === id).name).sort().join(', ');
+      const plan = (s) => PLAN.kanaele.filter((k) => !k.team && (k.sprache || null) === s).flatMap((k) => k.kinder.map((x) => x.name)).sort().join(', ');
+      const S1 = O.prompts[0] || { options: [] };
+      pruef(S1.title === 'Sprache · Language' && S1.required && !S1.single_select && S1.in_onboarding, 'Zuerst die Sprache: Pflicht, vor dem Beitritt, beide Antworten möglich');
+      pruef(namen(O.default_channel_ids) === plan(null), `Für alle: ${O.default_channel_ids.length} gemeinsame Kanäle`, namen(O.default_channel_ids));
+      ['de', 'en'].forEach((s, i) => {
+        const a = S1.options[i] || { title: PLAN.aufnahme[0].antworten[i].titel, channel_ids: [], role_ids: [] };
+        pruef(namen(a.channel_ids) === plan(s) && a.role_ids.length === 1 && a.role_ids[0] === W.rollen.find((r) => r.name === a.title).id, `„${a.title}“ schaltet genau die ${a.channel_ids.length} ${s === 'de' ? 'deutschen' : 'englischen'} Kanäle frei und gibt die Rolle`, namen(a.channel_ids));
+        const sieht = [...new Set([...O.default_channel_ids, ...a.channel_ids])].map((id) => W.kanaele.find((c) => c.id === id));
+        const schreibt = sieht.filter((c) => [0, 5, 15].includes(c.type) && !c.permission_overwrites.some((x) => x.id === W.guild.id && BigInt(x.deny) & (1n << BigInt(RECHTE.SEND_MESSAGES))));
+        pruef(sieht.length >= 7 && schreibt.length >= 5, `Auch mit einer Sprache allein genug Kanäle: ${sieht.length}, davon ${schreibt.length} Textkanäle zum Schreiben`);
+      });
+      pruef(O.prompts.slice(1).every((p) => p.options.every((o) => !o.channel_ids.length)), 'Die anderen Fragen schalten keine Kanäle der falschen Sprache frei');
+      pruef(W.kanaele.every((c) => c.permission_overwrites.every((x) => x.id !== W.guild.id || !(BigInt(x.deny) & (1n << BigInt(RECHTE.VIEW_CHANNEL))) || /team/i.test(c.name))), 'Außer den Teamkanälen ist nichts gesperrt, jeder kann später umschalten');
       pruef(W.faeden.length === Object.keys(PLAN.beitraege).length && W.faeden.every((f) => f.flags === 2 && f.locked), 'Startbeiträge in allen Foren angeheftet');
       pruef(!Object.values(W.nachrichten).flat().some((m) => m.type === 6), 'Keine „hat angeheftet“-Hinweise übrig');
       pruef(W.emojis.length > 20 && W.sticker.length === 5 && W.klaenge.length === 8, `${W.emojis.length} Emojis, ${W.sticker.length} Sticker, ${W.klaenge.length} Klänge`);
@@ -274,26 +332,41 @@ function bericht(titel) {
         // von Hand verändert: eigener Kanal, anderer Text, andere Farbe, gelöschte Rolle, verdrehte Reihenfolge
         W.kanaele.push({ id: neueId(), type: 0, name: 'rezepte', position: 99, parent_id: null, permission_overwrites: [], topic: null });
         W.kanaele.find((c) => c.name.includes('plauderecke')).topic = 'Quatsch';
-        W.rollen.find((r) => r.name === 'Magier').colors = { primary_color: 1 };
+        W.rollen.find((r) => r.name.startsWith('Magier')).colors = { primary_color: 1 };
         W.nachrichten[W.kanaele.find((c) => c.name.includes('regeln')).id].find((m) => m.content.startsWith('# Regeln')).content = '# Regeln\nkeine';
-        W.rollen = W.rollen.filter((r) => r.name !== 'Helfer');
+        W.rollen = W.rollen.filter((r) => !r.name.startsWith('Helfer'));
+        W.onboarding.prompts[0].options[1].channel_ids.pop();
         const [x, y] = ['ideen', 'fehler-melden'].map((n) => W.kanaele.find((c) => c.name.includes(n)));
         [x.position, y.position] = [y.position, x.position];
         const c = await lauf('bauen');
         pruef(c.code === 0 && W.kanaele.some((k) => k.name === 'rezepte') && /bleibt stehen: rezepte/.test(c.t), 'Eigener Kanal bleibt stehen', c.t);
-        pruef(W.kanaele.find((k) => k.name.includes('plauderecke')).topic.startsWith('Einfach') && W.rollen.some((r) => r.name === 'Helfer') && W.nachrichten[W.kanaele.find((k) => k.name.includes('regeln')).id].some((m) => m.content.includes('Sei freundlich')), 'Abweichungen ausgebessert', c.t);
+        pruef(W.kanaele.find((k) => k.name.includes('plauderecke')).topic.startsWith('Einfach') && W.rollen.some((r) => r.name.startsWith('Helfer')) && W.onboarding.prompts[0].options[1].channel_ids.length === Object.keys(PLAN.paare).length && W.nachrichten[W.kanaele.find((k) => k.name.includes('regeln')).id].some((m) => m.content.includes('Sei freundlich')), 'Abweichungen ausgebessert', c.t);
         const vier = W.schreibt;
         const d = await lauf('bauen');
         pruef(W.schreibt === vier, 'Danach wieder alles ruhig', d.t);
         const i = process.argv.indexOf('--stand');
         W.kanaele = W.kanaele.filter((k) => k.name !== 'rezepte');
         if (i > 0) fs.writeFileSync(process.argv[i + 1], JSON.stringify(W));
-        const text = path.join(require('os').tmpdir(), `neu-${process.pid}.md`);
-        fs.writeFileSync(text, '# Version 0.0\nNur eine Probe.');
-        const n1 = await lauf('neuigkeit', text, '--rufen');
-        const n2 = await lauf('neuigkeit', text);
-        fs.unlinkSync(text);
-        pruef(n1.code === 0 && n2.code === 1 && /steht schon dort/.test(n2.t), 'Neuigkeit wird geschrieben, aber nicht doppelt', n1.t + n2.t);
+        // Neuigkeiten: beide Sprachen, jede ruft ihre eigene Rolle
+        const datei = (n, x) => { const d = path.join(require('os').tmpdir(), `${n}-${process.pid}.md`); fs.writeFileSync(d, x); return d; };
+        const de = datei('neu', '# Version 0.0\nNur eine Probe.');
+        const en = datei('new', '# Version 0.0 is here\nJust a test.');
+        const zwei = datei('neu2', '# Version 0.1\nNoch eine Probe.');
+        const post = (n) => W.nachrichten[W.kanaele.find((c) => c.name.endsWith('・' + n)).id];
+        const rolle = (key) => W.rollen.find((r) => r.name === PLAN.rollen.find((x) => x.key === key).name).id;
+        const bild = path.join(__dirname, 'bilder', 'neuigkeiten.jpg');
+        const n1 = await lauf('neuigkeit', de, '--en', en, '--bild', bild, '--rufen');
+        const [d0, e0] = [post('neuigkeiten')[0], post('news')[0]];
+        pruef(n1.code === 0 && d0.content.includes(`<@&${rolle('r-neu')}>`) && d0.gerufen.join() === rolle('r-neu') && e0.content.includes(`<@&${rolle('r-neu-en')}>`) && e0.gerufen.join() === rolle('r-neu-en') && d0.components[0].components[0].label === 'Jetzt spielen' && e0.components[0].components[0].label === 'Play now' && e0.attachments.length === 1, 'Neuigkeit kommt in beide Kanäle und ruft je die passende Rolle', n1.t);
+        const n2 = await lauf('neuigkeit', de, '--en', en);
+        pruef(n2.code === 1 && /steht schon dort/.test(n2.t), 'Dieselbe Neuigkeit kommt nicht zweimal', n2.t);
+        const wieViele = post('news').length;
+        const n3 = await lauf('neuigkeit', zwei);
+        pruef(n3.code === 0 && /Nur auf Deutsch/.test(n3.t) && post('news').length === wieViele && !post('neuigkeiten')[0].gerufen.length, 'Ohne --en nur auf Deutsch, mit Hinweis', n3.t);
+        const vorher = post('neuigkeiten').length;
+        const n4 = await lauf('neuigkeit', zwei, '--en', datei('new2', '# Version 0.1 is here\nAnother test.'));
+        pruef(n4.code === 0 && /Deutsch: steht schon dort/.test(n4.t) && post('news').length === wieViele + 1 && post('neuigkeiten').length === vorher, 'Fehlt nur die englische, kommt nur sie dazu', n4.t);
+        for (const n of ['neu', 'new', 'neu2', 'new2']) fs.unlinkSync(path.join(require('os').tmpdir(), `${n}-${process.pid}.md`));
         const e = await lauf('einladen');
         pruef(/client_id=\d+&scope=bot&permissions=8/.test(e.t), 'Einladungslink für den Bot', e.t);
       }
