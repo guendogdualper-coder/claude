@@ -916,7 +916,7 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
     | Frostturm | Feldsteine im Schnee, Astgabel mit Kristall | bereifter Rundturm mit Eisenklauen | Schaft aus blauem Eis, oben eine Eisblüte | Schieferturm, vom Gletscher gesprengt, mit gefrorener Welle | Eispalast mit vier Ecktürmen |
     | Feuerturm | rußiger Turm mit Eisenkorb | Basalt mit Glut in den Fugen und Hörnern | Basaltsäulen, an denen Lava herabläuft | Klauen aus Obsidian um einen glühenden Kern | Krater mit Lavasee und goldenen Drachenköpfen |
     | Gewitterturm | Fachwerk mit Drahtspule | blauer Schiefer mit Kupferbändern | grünes Kupferdach, Röhren voller Blitz | genieteter Stahl mit vier Masten | Marmor und Gold mit Zackenkrone |
-    | Golemturm | bemooster Feldstein | Steinbruch mit Laufrad und Kran | Stufenpyramide mit Steinköpfen und Jade | genietete Festung mit Zahnrädern, Schloten und Ketten | zwei riesige Steinhände tragen den Thron vor einem Gipfel |
+    | Golemturm | bemooster Feldstein | Steinbruch mit Laufrad und Kran | Stufenpyramide mit Steinköpfen und Jade | genietete Festung mit Zahnrädern, Schloten und Ketten | zwei riesige Steinhände tragen den Thron vor einem Gipfel, auf der Rückseite das Gesicht des Bergkönigs |
     | Drachenturm | Felsnadeln mit wildem Nest | Mauer am Fels, Holzbühne mit Pfählen | Rippen eines Riesen um den Horst | schwarzer Basalt mit Drachenköpfen | goldener Drache um den Turm, oben der Schatz |
     | Seelenturm | schiefer Obelisk | Rippen und zwei steinerne Wächter | gotischer Turm mit leuchtenden Fenstern | dunkle Feste mit Kristallspitzen | Amethyst und Gold mit Kristallflügeln |
 
@@ -1479,6 +1479,8 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
   hohen Formen liegen in einem Stück je Turm (`ztZier3`, `ztZierLauf`). Die 2D-Bilder entstehen aus denselben Modellen: Frost und Feuer über `ZT2W` (`js/zuhause-tuerme2d.js`), die vier besonderen
   Türme über `tn2Roh`, die Mine über `gm2Bild`. Jedes Bild wird einmal gezeichnet und dann behalten. Bollwerk: `ztBohlen`, `ztSchieferdach`, in 2D `zt2Bohlen` und
   `zt2Schieferdach` (`js/zuhause-tuerme2d.js`).
+  Weil sich Türme drehen lassen, braucht jede Form auch eine Rückseite: beim Golemturm der Form 5 baut `tnGipfel5` das Gesicht des Bergkönigs in den Fels (seit 16.70.1), `gmPunkt` liefert dafür die
+  Punkte auf dem Block, `tnGoldader` legt die Adern darauf.
 - **Last** (zwölf gemischte Türme der höchsten Form, Mine 20, Hof 10): bei Mittel 612.000 statt 649.000 Dreiecke und 145 statt 181 Zeichenaufrufe, bei Niedrig 214.000 statt 209.000 und 72 statt 70.
   In der 2D-Ansicht 4,4 statt 7,6 ms je Bild.
 - **Höhe von Münze und Baubalken:** `zaMineHoch` und `zaBauOrt` rechnen mit der Höhe der Form (`zuSpitzeH`), `zaHoch2` streckt sie für die 2D-Ansicht. Vorher standen beide vor Flamme, Kristall und Kuppel.

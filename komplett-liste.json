@@ -1,13 +1,13 @@
 {
   "hinweis": "Von tools/komplett-liste.js geschrieben (nicht von Hand ändern): alle Spieldateien mit [Bytes, SHA-256 (16 Zeichen)] für den Komplett-Download (js/komplett-download.js, docs/komplett-download.md); eine 1 dahinter: speichert der Service Worker selbst. Bei jedem Release nach dem Erhöhen der Versionen neu erzeugen.",
-  "version": "16.70",
-  "sw": "seelenstein-v519",
+  "version": "16.70.1",
+  "sw": "seelenstein-v520",
   "stand": "683053d0868ac0df",
   "speicher": {
     "klang": "seelenstein-klang-1",
     "daten": "seelenstein-daten-1"
   },
-  "bytes": 61857673,
+  "bytes": 61861842,
   "laden": 47597043,
   "dateien": {
     "bilder/drache-blau.webp": [14160,"c6a5adcc72403cdb"],
@@ -99,7 +99,7 @@
     "icons/icon-192.png": [43330,"9d27dae7958d2bd8",1],
     "icons/icon-512.png": [223211,"1f4ed2a86b7dc0d7",1],
     "icons/icon-maskable-512.png": [223211,"1f4ed2a86b7dc0d7"],
-    "index.html": [364068,"4bf7ec9782987f26",1],
+    "index.html": [364316,"b11403fb32e2bb21",1],
     "js/aderlass.js": [29153,"4469ed37655a058e",1],
     "js/aelvyr.js": [62154,"accf57233e22b1b2",1],
     "js/angeln.js": [150456,"d07ec03bb8f2a21d",1],
@@ -270,7 +270,7 @@
     "js/seiten.js": [26924,"6b2e35536c2613a5",1],
     "js/seltenheit.js": [19896,"651f7b9ff2badd80",1],
     "js/sozial-freischalten.js": [14722,"34379e92ae92a556",1],
-    "js/spiel.js": [22480,"e499973e80b63215",1],
+    "js/spiel.js": [22482,"6a319598223bf2a1",1],
     "js/spieler.js": [71146,"52d8aec92339e869",1],
     "js/spielerschutz.js": [29726,"936bc0f1ed6a2a70",1],
     "js/sprache.js": [14273,"b71f8bd869f0ea5b",1],
@@ -358,7 +358,7 @@
     "js/zuhause-tuerme.js": [194123,"4a6e6b27e80657bf",1],
     "js/zuhause-tuerme2d.js": [109606,"c686a768b23b481d",1],
     "js/zuhause-turmkraft.js": [84577,"0539f3644bea667f",1],
-    "js/zuhause-turmneu.js": [133573,"c76145b8c8809d82",1],
+    "js/zuhause-turmneu.js": [137492,"3b757f451e869b55",1],
     "js/zuhause-turmneu2d.js": [21674,"ee3eea86820f513c",1],
     "js/zuhause-turmwache.js": [16250,"94f580b1610b71e0",1],
     "js/zuhause-turmwesen.js": [39975,"13326f06a5e66ba4",1],

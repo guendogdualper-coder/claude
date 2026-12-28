@@ -708,6 +708,63 @@ function tnHand5(b, M, H, G, s, dmg) {
   S([s * 0.66, H - 0.3, 0.46], [0.18, 0.32, 0.17], [0.3, 0, 0.42]);
   S([s * 0.54, H - 0.1, 0.56], [0.16, 0.24, 0.15], [0.2, 0, 0.72], M, T[1]);
 }
+// Goldader über einen Felsblock: dünner Zickzack aus Gold, darin sitzen Klumpen (Winkel a, Höhenanteile q0 bis q1)
+function tnGoldader(b, M, B, a, q0, q1, n, s) {
+  const P = Array.from({ length: n + 1 }, (_, i) => gmPunkt(B, a + (i % 2 ? 0.2 : -0.16) + Math.sin(i * 2.1) * 0.07, q0 + ((q1 - q0) * i) / n));
+  P.forEach((p, i) => {
+    if (i < n) zwStab(b, M, p, P[i + 1], 0.021 - i * 0.002, i % 2 ? '#c89a38' : '#e6b94e', { mat: 'detail' });
+    if (i % 2) { const g = s * (0.8 + 0.35 * Math.abs(Math.sin(i * 3.1))); b.add(rockGeo(i % 5, 0), i % 4 > 2 ? '#f0c04a' : '#e2a52e', { parent: M, p, s: [g, g * 1.1, g * 0.8], r: [i, i * 1.7, 0], shine: 1, top: '#fff0b0', topK: 0.45 }); }
+  });
+}
+// Gipfel hinter dem Thron. Auf der Rückseite ist das Gesicht des Bergkönigs in den Fels gehauen: Krone, glühende Augen, goldener Bart;
+// daneben Simse mit Tannen und Goldadern (Türme lassen sich drehen, dann sieht man diese Seite)
+function tnGipfel5(b, M, H, G, dmg) {
+  const FELS = ['#5f5673', '#6f6585', '#534b65'];
+  // Blöcke wie an der Goldmine: Form, x, z, Halbmesser x und z, Höhe, Drehung, Farbe
+  const F = [[2, 0.02, -0.64, 0.46, 0.35, H + 1.6, 2.6, 0], [0, -0.45, -0.58, 0.37, 0.3, H + 1.36, 0, 1], [5, 0.48, -0.58, 0.36, 0.3, H + 1.16, 6.5, 2],
+    [3, -0.78, -0.46, 0.27, 0.22, H + 0.54, 3.9, 2], [1, 0.79, -0.44, 0.27, 0.22, H + 0.34, 1.3, 1], [7, 0.62, -0.8, 0.28, 0.22, 1.62, 0.5, 1], [4, -0.6, -0.82, 0.3, 0.22, 1.06, 2.1, 0]];
+  for (const [v, x, z, rx, rz, h, r, c] of F) {
+    if (dmg && v === 5) continue;
+    b.add(gmKlotz(v), FELS[c], ztQ(BAU3_STONE, { parent: M, p: [x, -0.04, z], s: [rx, h, rz], r: [0, r, 0], top: '#fff2cf', topK: 0.9 }));
+  }
+  for (const [i, x, z, g] of [[1, 0.2, -1.0, 0.17], [3, -0.08, -1.04, 0.12], [2, 0.36, -1.02, 0.09]]) b.add(rockGeo(i, 0), FELS[i % 3], ztQ(BAU3_STONE, { parent: M, p: [x, g * 0.42, z], s: [g * 1.2, g, g], r: [0, i * 1.4, 0] }));
+  tnGoldader(b, M, F[1], -2.7, 0.42, 0.95, 6, 0.06);
+  if (!dmg) tnGoldader(b, M, F[2], 2.7, 0.56, 0.95, 5, 0.06);
+  tnGoldader(b, M, F[0], Math.PI, 0.82, 0.97, 3, 0.05);
+  gmTanne(b, M, 0.64, 1.5, -0.82, 0.62);
+  if (!dmg) gmTanne(b, M, -0.64, 0.94, -0.86, 0.74);
+  // Gesicht: x nach rechts, z aus der Wand heraus; w Abstand der Wand in der Höhe y
+  const B = ztDreh(M, Math.PI);
+  const w = (y) => -gmPunkt(F[0], Math.PI, (y + 0.04) / F[0][5])[2];
+  const y = H + 0.3;
+  const T = TN_HAND;
+  const S = (v, f, p, s, r) => b.add(fwStein(v), f, ztQ(BAU3_STATUE, { parent: B, p, s, r }));
+  const z = w(y - 0.2);
+  for (const s of [-1, 1]) {
+    // Braue, darunter die Augenhöhle; das Auge schaut etwas nach oben, damit man es von der Kamera aus sieht
+    S(s > 0 ? 1 : 4, T[1], [s * 0.21, y + 0.05, z + 0.01], [0.42, 0.14, 0.2], [0.1, 0, s * 0.24]);
+    b.add(gmQ(0.3, 0.26, 0.05), '#17111f', { parent: B, p: [s * 0.2, y - 0.16, z + 0.02], r: [-0.3, 0, 0], mat: 'detail' });
+    if (!(dmg && s > 0)) b.add(ztRaute(0.23, 0.13, 0.05), G.glut, { parent: B, p: [s * 0.195, y - 0.16, z + 0.055], r: [-0.42, 0, s * 0.2], mat: 'glow' });
+    S(s > 0 ? 2 : 5, T[2], [s * 0.33, y - 0.38, z], [0.26, 0.24, 0.2], [0, s * 0.3, 0]);
+    // Schnurrbart: zwei Schwünge nach außen
+    b.add(ztSpitze(0.17, 0.16, 0.48), '#f0d383', ztQ(BAU3_STATUE, { parent: B, p: [s * 0.02, y - 0.5, z + 0.12], r: [0, 0, -s * 1.95] }));
+  }
+  S(3, T[1], [0, y - 0.24, z + 0.11], [0.18, 0.4, 0.22], [-0.22, 0, 0]);
+  // Bart aus spitzen Strähnen, die mittlere ist die längste: x, Ansatz, Länge, Breite, Abstand, Farbe
+  for (const [i, [x, dy, l, d, v, f]] of [[-0.35, 0.5, 0.66, 0.2, -0.03, 0], [0.35, 0.5, 0.66, 0.2, -0.03, 0], [-0.2, 0.54, 1.0, 0.24, 0.03, 1], [0.2, 0.54, 1.0, 0.24, 0.03, 1], [0, 0.56, 1.36, 0.28, 0.07, 2], [-0.1, 0.52, 0.7, 0.16, 0.12, 0], [0.1, 0.52, 0.7, 0.16, 0.12, 0]].entries()) {
+    if (dmg && (i === 1 || i === 3)) continue;
+    b.add(ztSpitze(d, d * 0.8, l), [G.eisen, '#c79a3e', '#e6c265'][f], ztQ(BAU3_STATUE, { parent: B, p: [x, y - dy, w(y - dy) + v], r: [Math.PI - 0.04, 0, -x * 0.35] }));
+  }
+  for (const [dy, d] of [[1.34, 0.17], [1.5, 0.13]]) b.add(ztKante(d, 0.05, d * 0.86), '#8e3420', { parent: B, p: [0, y - dy, w(y - dy) + 0.075], shine: 0.6 });
+  // Krone auf der Stirn
+  const zk = w(y + 0.24);
+  b.add(ztKante(0.84, 0.13, 0.22), G.eisen, { parent: B, p: [0, y + 0.22, zk], shine: 1 });
+  for (const [i, x] of [-0.34, -0.17, 0, 0.17, 0.34].entries()) {
+    if (dmg && i > 2) continue;
+    b.add(ztSpitze(0.17, 0.1, +(0.34 - Math.abs(x) * 0.36).toFixed(3)), i % 2 ? '#e9cb7a' : G.eisen, { parent: B, p: [x, y + 0.27, zk + 0.03], shine: 1 });
+    b.add(ztRaute(0.08, 0.1, 0.03), ['#5ec8f2', '#e0484f', '#c58cff', '#e0484f', '#5ec8f2'][i], { parent: B, p: [x, y + 0.22, zk + 0.11], mat: 'glow' });
+  }
+}
 // 5: Marmor und Gold zwischen zwei riesigen Händen, hinter dem Thron ragen Gipfel auf
 function tnThron5b(b, M, H, C, G, dmg) {
   const gold = G.eisen;
@@ -740,16 +797,9 @@ function tnThron5b(b, M, H, C, G, dmg) {
     b.add(cyl3(0.12, 0.06, 0.09, 9), gold, { parent: M, p: [s * 0.52, H + 0.32, 0.5], shine: 1 });
     fwFeuer(b, M, s * 0.52, H + 0.35, 0.5, 0.95);
   }
-  // Gipfel hinter dem Thron: dunkler Fels, oben hell beschienen, Goldadern und Kristalle
-  const P = [[2, 0.02, -0.66, 0.46, 1.56, 0], [0, -0.44, -0.62, 0.38, 1.32, 1], [5, 0.47, -0.62, 0.37, 1.12, 2], [3, -0.78, -0.48, 0.27, 0.5, 2], [1, 0.79, -0.46, 0.27, 0.3, 1]];
-  for (const [v, x, z, r, h, c] of P) {
-    if (dmg && v === 5) continue;
-    b.add(gmKlotz(v), ['#5f5673', '#6f6585', '#534b65'][c], ztQ(BAU3_STONE, { parent: M, p: [x, -0.04, z], s: [r, H + h, r * 0.78], r: [-0.03, v * 1.3, -x * 0.06], top: '#fff2cf', topK: 0.9 }));
-  }
+  tnGipfel5(b, M, H, G, dmg);
   const K = kristallPal3('#ffd86a', '#7a4a08');
   for (const [i, [x, y, z, r, h, n]] of [[-0.19, H + 0.1, -0.42, 0.075, 0.6, 0.18], [0.2, H + 0.08, -0.42, 0.07, 0.5, -0.2], [-0.5, H + 0.05, -0.36, 0.055, 0.34, 0.4], [0.52, H + 0.02, -0.34, 0.055, 0.32, -0.4]].entries()) kristall3(b, ztLage(M, [x, y, z], [-0.12, 0, n]), r, h, K, { v: i, tip: 1.9, lod: 1 });
-  // Fels und Gold am Fuß
-  for (const [v, x, z, r, h] of [[4, -0.36, -0.66, 0.24, 0.62], [6, 0.34, -0.68, 0.26, 0.74], [7, 0.0, -0.72, 0.2, 0.5]]) b.add(gmKlotz(v), v === 6 ? G.h : G.s, ztQ(BAU3_STONE, { parent: M, p: [x, -0.02, z], s: [r, h, r], r: [0, v, 0], top: '#e9cb7a', topK: 0.5 }));
   for (const [x, z, r, h, n] of [[-0.42, 0.66, 0.05, 0.22, 0.3], [0.44, 0.64, 0.055, 0.26, -0.3], [0.32, 0.72, 0.035, 0.15, 0.1]]) kristall3(b, ztLage(M, [x, 0.02, z], [0.14, 0, n]), r, h, K, { v: 1, tip: 1.6, lod: 1 });
 }
 function tnGolemturm(b, M, st, dmg) {
