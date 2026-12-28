@@ -461,6 +461,8 @@ if (typeof ZH_DEKO2 !== 'undefined') {
   });
 }
 
+const ZB_TROPF = '<svg class="zb-tropf" viewBox="0 0 30 36"><path d="M15 1.5C22.6 1.5 28.5 7 28.5 14S22.6 26.5 15 26.5c-.9 0-1.8-.1-2.6-.2L8.6 33.6 8 24.9C4 22.7 1.5 18.7 1.5 14 1.5 7 7.4 1.5 15 1.5z" fill="#fffdf4" stroke="#241608" stroke-width="2"/>' +
+  '<path d="M15 5c3.6 4.4 5.6 7 5.6 10a5.6 5.6 0 0 1-11.2 0C9.4 12 11.4 9.4 15 5z" fill="#3fa9f5" stroke="#12518c" stroke-width="1.5"/><path d="M12.2 15.2a2.9 2.9 0 0 0 2 2.8" fill="none" stroke="#e2f5ff" stroke-width="1.5" stroke-linecap="round"/></svg>';
 // --- Schilder über den Beeten (seit 16.53, Teil 9): was wächst und wie lange noch, „Gießen!“ oder „Reif!“ -------------
 // Kleine Schilder (HTML) über jedem bepflanzten Beet daheim und zu Besuch; Lage jedes Bild (nach render), Text
 // nur bei Änderung. Nicht beim Bauen und nicht beim Laden einer Karte. Sie liegen über der Welt und unter allen
@@ -482,6 +484,13 @@ function zbSchildCss() {
     '#zbSchilder .zb-tr span::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 16 20\'%3E%3Cpath d=\'M8 1.5C12 6.6 14.4 9.6 14.4 13a6.4 6.4 0 0 1-12.8 0C1.6 9.6 4 6.6 8 1.5z\' fill=\'none\' stroke=\'%23ffb45a\' stroke-width=\'2\'/%3E%3Cpath d=\'M1.5 18.5L14.5 3.5\' stroke=\'%23ff7a4a\' stroke-width=\'2.2\'/%3E%3C/svg%3E")}' +
     '#zbSchilder .zb-sl.zb-tr{color:#ffd9a0;border-color:rgba(255,170,90,.7);background:rgba(64,30,8,.8)}' +
     '#zbSchilder .zb-sl.zb-tr s i{background:#a08a70}' +
+    // seit 16.70: über trockenen Beeten hüpft ein großer Wassertropfen in einer Blase
+    '#zbSchilder .zb-tropf{display:none;position:absolute;left:50%;bottom:100%;width:30px;height:36px;margin:0 0 1px -15px;animation:zb-durst 1.15s ease-in-out infinite}' +
+    '#zbSchilder .zb-tr .zb-tropf{display:block}' +
+    // in 2D liegen die Beete dicht hintereinander: nur der Tropfen, ohne Schild
+    '#zbSchilder .zb-sl.zb-nur{background:none;border-color:transparent}#zbSchilder .zb-nur>:not(.zb-tropf){visibility:hidden}#zbSchilder .zb-nur .zb-tropf{bottom:2px}' +
+    '#zbSchilder.zb-gast .zb-tropf{display:none}' + // gießen kann nur, wem das Beet gehört
+    '@keyframes zb-durst{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-6px) scale(1.07,1.03)}}@media (prefers-reduced-motion:reduce){#zbSchilder .zb-tropf{animation:none}}' +
     '#zbSchilder .zb-sl.zb-reif{color:#e2ffbe;border-color:rgba(150,230,110,.7);background:rgba(20,46,12,.8)}';
   document.head.appendChild(st);
 }
@@ -512,6 +521,7 @@ function zbSchilder() {
   }
   const box0 = ZB_SCHILD.el;
   if (box0.hidden) box0.hidden = false;
+  if (box0.className !== (B ? 'zb-gast' : '')) box0.className = B ? 'zb-gast' : '';
   const now = Date.now();
   const W = innerWidth;
   const H = innerHeight;
@@ -534,16 +544,20 @@ function zbSchilder() {
     if (!el) {
       el = document.createElement('div');
       el.className = 'zb-sl';
-      el.innerHTML = '<span></span><s><i></i></s><s><i></i></s>';
+      el.innerHTML = '<span></span><s><i></i></s><s><i></i></s>' + ZB_TROPF;
       box0.appendChild(el);
       ZB_SCHILD.k[i] = el;
     }
     if (el.style.display === 'none') el.style.display = '';
     const S = zhBeetStand(b, now);
     // längs gedreht ist ein Beet schmal, daneben steht oft gleich das nächste: ohne Namen, was wächst, sieht man ja
-    const schmal = L.lang;
-    const t = schmal ? (S.reif ? 'Reif!' : S.trocken ? 'trocken' : zhUhr(S.rest)) : S.reif ? `${S.c.name} · Reif!` : S.trocken ? `${S.c.name} · kein Wasser` : `${S.c.name} ${zhUhr(S.rest)}`;
-    const cls = 'zb-sl' + (S.reif ? ' zb-reif' : S.trocken ? ' zb-tr' : b.gz ? ' zb-gz' : '');
+    // (seit 16.70 auch, wenn der lange Text breiter wäre als das Beet auf dem Bildschirm – sonst läge er über dem Nachbarn)
+    const lang = S.reif ? `${S.c.name} · Reif!` : S.trocken ? `${S.c.name} · kein Wasser` : `${S.c.name} ${zhUhr(S.rest)}`;
+    const r = L.lang ? null : v3 ? zbBildschirm(L.x + 1.5 * TILE, L.y, 0.95) : zbBildschirm(L.x + 1.5 * TILE, L.y - 26, 0);
+    const platz = r ? (r.x - q.x) * 2 : 0;
+    el.__k = !r || platz < lang.length * 5.7 + (S.trocken ? 26 : 14) + (el.__k ? 8 : 0);
+    const t = !el.__k ? lang : S.reif ? 'Reif!' : S.trocken ? 'trocken' : zhUhr(S.rest);
+    const cls = 'zb-sl' + (S.reif ? ' zb-reif' : S.trocken ? (el.__k && !v3 && !B ? ' zb-tr zb-nur' : ' zb-tr') : b.gz ? ' zb-gz' : '');
     if (el.__t !== t) {
       el.__t = t;
       el.firstChild.textContent = t;

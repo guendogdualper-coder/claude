@@ -5,7 +5,8 @@
 // - Beim Skillen (zgxSkill, gerufen von ztFkAusbauen): Der neue Stein springt golden auf, ein Lichtstreif läuft über die Karte,
 //   goldene Funken fliegen heraus, der Gewinn steigt als Text auf, der Klang wird mit jeder Stufe höher, das Handy vibriert kurz.
 //   Ist die Fähigkeit voll, leuchten alle Steine nacheinander.
-// - Beim Ausbau (zgxBau, gerufen von zaTick): dasselbe an der Leiste des Gebäudes; jede fünfte Stufe wird größer gefeiert.
+// - Beim Ausbau (zgxBau, gerufen von zaTick): dasselbe an der Leiste des Gebäudes. Seit 16.70 sind die Stufen mit neuem Look (I.look in
+//   zaInfo) große Steine und werden größer gefeiert.
 // Alles sind kurze DOM-Animationen (transform und opacity), sie laufen neben dem Spielbild und kosten kein neues 3D.
 
 const ZGX = { css: false, folge: 0, at: 0 };
@@ -24,7 +25,7 @@ ${W} .zg-st i.an{border-color:#fff3bd;background:linear-gradient(135deg,#fffbe2,
 ${W} .zg-st i.dran{border-color:#ffd97a;animation:zg-dran 1.5s ease-in-out infinite}
 ${W} .zg-st i.zu{border-color:#6a5636;opacity:.75}
 @keyframes zg-dran{50%{box-shadow:0 0 8px rgba(255,205,90,.95),inset 0 0 5px rgba(255,205,90,.75)}}
-/* Leiste der Gebäude: bis zu 20 Stufen, jede fünfte ein großer Stein */
+/* Leiste der Gebäude: bis zu 20 Stufen, ein großer Stein, wo es einen neuen Look gibt */
 ${W} .zg-leiste{justify-content:space-between;gap:1px;width:100%;height:16px}
 ${W} .zg-leiste i{width:7px;height:7px;border-width:1px;border-radius:1.5px}
 ${W} .zg-leiste i.gr{width:12px;height:12px;border-width:1.5px;border-radius:2.5px}
@@ -59,10 +60,10 @@ ${W} .zt-fk.voll em{background:linear-gradient(180deg,#fff2b8,#f2bf4a)}
 // === Steine ================================================================================================================
 // Steine einer Fähigkeit: da erreicht, max gibt es, bis hierhin geht es gerade (Turmstufe)
 const zgxSteine = (da, max, geht) => `<span class="zg-st" aria-label="Stufe ${da} von ${max}">${Array.from({ length: max }, (_, q) => `<i class="${q < da ? 'an' : q === da && q < geht ? 'dran' : q >= geht ? 'zu' : ''}"></i>`).join('')}</span>`;
-// Leiste eines Gebäudes: st erreicht, max Stufen, bau: gerade wird an der nächsten gebaut
-function zgxLeiste(st, max, bau) {
+// Leiste eines Gebäudes: st erreicht, max Stufen, bau: gerade wird an der nächsten gebaut, look: Stufen mit neuem Aussehen
+function zgxLeiste(st, max, bau, look = []) {
   zgxCss();
-  return `<div class="zg-st zg-leiste${max <= 8 ? ' wenig' : ''}" data-zg="leiste" aria-label="Stufe ${st} von ${max}">${Array.from({ length: max }, (_, q) => `<i class="${q < st ? 'an' : q === st && bau ? 'dran' : ''}${max > 8 && (q + 1) % 5 === 0 ? ' gr' : ''}"></i>`).join('')}</div>`;
+  return `<div class="zg-st zg-leiste${max <= 8 ? ' wenig' : ''}" data-zg="leiste" aria-label="Stufe ${st} von ${max}">${Array.from({ length: max }, (_, q) => `<i class="${q < st ? 'an' : q === st && bau ? 'dran' : ''}${max > 8 && look.includes(q + 1) ? ' gr' : ''}"></i>`).join('')}</div>`;
 }
 
 // === Freude ================================================================================================================
@@ -166,9 +167,10 @@ function zgxSkill(i, n, max, text) {
   const ic = karte.querySelector('.zg-ic');
   if (ic && ic.animate && !zgxRuhig()) ic.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.22)', filter: 'brightness(1.6)', offset: 0.35 }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 460, easing: 'ease-out' });
 }
-// Ein Ausbau ist fertig: ist die Karte des Stücks offen, springt der neue Stein der Leiste auf. st: neue Stufe, max: höchste
-function zgxBau(st, max) {
-  const gross = st > 1 && (st % 5 === 0 || st >= max);
+// Ein Ausbau ist fertig: ist die Karte des Stücks offen, springt der neue Stein der Leiste auf. st: neue Stufe, max: höchste,
+// look: Er sieht jetzt anders aus
+function zgxBau(st, max, look) {
+  const gross = st > 1 && (look || st >= max);
   zgxKlang(st / Math.max(1, max), gross);
   zgxVibrieren(gross);
   const L = document.querySelector('#zaKarte:not([hidden]) [data-zg="leiste"]');
@@ -177,4 +179,5 @@ function zgxBau(st, max) {
   if (gross) for (let q = Math.max(0, st - 5); q < st; q++) zgxStein(S[q], (q - st + 5) * 70, 0.8);
   else zgxStein(S[st - 1]);
   zgxFunken(S[st - 1], gross ? 34 : 16, gross ? 105 : 66);
+  if (look) zgxPlus(L, 'Neuer Look!', true);
 }

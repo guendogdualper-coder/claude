@@ -23,7 +23,7 @@ const BHF = {
   // Platzbedarf der Arbeitsplätze in Kacheln
   mass: { saege: [2, 1], mauer: [2, 1], rahmen: [2, 1], amboss: [2, 1], holz: [2, 1], moertel: [1, 1], tisch: [1, 1], stein: [1, 1] }
 };
-const bhStoff = (J) => { const L = BHF[J.a] || BHF.t; return L[Math.max(0, Math.min(L.length - 1, J.a === 'gm' && typeof zwForm === 'function' ? zwForm(J.z) : J.a === 'hf' && typeof hoForm === 'function' ? hoForm(J.z) : J.z | 0))]; };
+const bhStoff = (J) => { const L = BHF[J.a] || BHF.t; return L[Math.max(0, Math.min(L.length - 1, J.a === 'gm' && typeof zwForm === 'function' ? zwForm(J.z) : J.a === 'hf' && typeof hoForm === 'function' ? hoForm(J.z) : J.a === 't' ? zuFormBei(J.z) : J.z | 0))]; };
 const bhWerk = (st) => (st === 0 ? 'rahmen' : st === 3 ? 'amboss' : 'mauer');
 
 // Wo gearbeitet wird (vom Ursprung des Stücks): Sägeschnitt, Nagel, Werkstück, Mörtelkübel, Mitte der Mörtelwanne
@@ -429,7 +429,7 @@ function bhBauhof(s, Q, weg, T) {
   const traeger = [];
   for (const { J, B, job, x: zx, y: zy } of orte) {
     const st = bhStoff(J);
-    const n = J.a === 'mb' ? (B.w > 4 ? 6 : 4) : J.a === 'gm' ? 3 : J.a === 'hf' ? 4 : J.a === 'ms' ? 3 : J.z > 2 ? 2 : 1;
+    const n = J.a === 'mb' ? (B.w > 4 ? 6 : 4) : J.a === 'gm' ? 3 : J.a === 'hf' ? 4 : J.a === 'ms' ? 3 : zuFormBei(J.z) > 2 ? 2 : 1;
     for (const k0 of BH_LISTE[J.a].slice(0, n)) {
       const k = k0 === 'W' ? bhWerk(st) : k0;
       const [w, h] = BHF.mass[k];

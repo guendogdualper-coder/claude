@@ -10,7 +10,7 @@
 // - Frostturm: Eismagierin, hält den Kristall mit erhobener Hand in der Schwebe und stößt beim Schuss den Stab zum Ziel.
 // - Feuerturm: Feuerhüter mit Lederschürze und Schürhaken, der in der Glut stochert und sie zum Ziel schleudert.
 // Modelle: twModell3 (eines je Art und Stufe, gemeinsam für alle Türme), Haltung je Bild: twHaltung3. Aufgerufen aus
-// ztTuerme3 (zuhause-turmkraft.js). 2D: zt2Wache, zt2Magierin und zt2Hueter (zuhause-tuerme2d.js).
+// ztTuerme3 (zuhause-turmkraft.js). 2D (zuhause-tuerme2d.js): zt2Wache gemalt, die beiden anderen aus denselben Modellen (zt2wFigur).
 // =====================================================================
 
 const TURMW = {
@@ -271,6 +271,7 @@ function twKanzel3(h, t, dt, low, pr, R, S, alt, x, z, sd, yk) {
   const wz = z - kz;
   const o = { alt, ziel: !!m, x: (wx * c - wz * s) / gr, y: (yk - boden) / gr, z: (wx * s + wz * c) / gr };
   (frost ? twMagierin3 : twHueter3)(w.userData.tw, t, sd, o);
+  ztZierLauf(h, t, low, R, alt, x, z, sd, rq); // kleine Flammen und Splitter der höheren Formen (zuhause-tuerme.js)
 }
 // Figur aus dem Effekt-Vorrat holen (ein Vorrat je Art und Stufe)
 function twHole3(h, ai, st, low) {

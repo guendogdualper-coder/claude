@@ -276,6 +276,8 @@ function tnTreff(f, m) {
 // --- Bahn des Sturzflugs --------------------------------------------------------------------------------------------------------------------
 // Stützpunkte: [Zeit 0 … 1, längs (Anteil des Wegs), längs (Kacheln), quer (Kacheln), Höhe über dem Horst bzw. (wenn < 0) über dem Boden]
 const TN_BAHN = [[0, 0, 0, 0, 0.1], [0.12, 0.02, -0.25, 0, 0.9], [0.3, 0.42, 0, 0.5, 1.0], [0.44, 1, -0.9, 0.25, -2.1], [0.56, 1, 0.9, -0.3, -2.0], [0.68, 1, 2.4, -1.6, 0.4], [0.8, 0.7, 0.8, -2.7, 1.1], [0.92, 0.12, 0, -1.0, 0.9], [1, 0, 0, 0, 0.1]];
+// so viel höher fliegt der Drache an und ab, damit er über Rippen, Klauen und Lehne kommt (je Form)
+const TN_HUB = [0, 0, 0, 0.3, 0.4, 0.75];
 const _tnO = { x: 0, y: 0, z: 0 };
 const _tnO2 = { x: 0, y: 0, z: 0 };
 function tnBahnOrt(S, H, u, out) {
@@ -284,10 +286,11 @@ function tnBahnOrt(S, H, u, out) {
   const L = Math.hypot(dx, dz) || 1;
   const s = S.sd < 0.5 ? 1 : -1;
   const K = TN_BAHN;
+  const hub = TN_HUB[zuTSt(S.code)] || 0;
   let i = 0;
   while (i + 2 < K.length && u > K[i + 1][0]) i++;
   const a = Math.max(0, Math.min(1, (u - K[i][0]) / (K[i + 1][0] - K[i][0])));
-  const P = (j) => { const q = K[Math.max(0, Math.min(K.length - 1, j))]; return [q[1] * L + q[2], q[3] * s, q[4] < 0 ? -q[4] : H + q[4]]; };
+  const P = (j) => { const q = K[Math.max(0, Math.min(K.length - 1, j))]; return [q[1] * L + q[2], q[3] * s, q[4] < 0 ? -q[4] : H + q[4] + (q[4] > 0.5 ? hub : 0)]; };
   const [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
   const v = [0, 1, 2].map((n) => 0.5 * (2 * p1[n] + (p2[n] - p0[n]) * a + (2 * p0[n] - 5 * p1[n] + 4 * p2[n] - p3[n]) * a * a + (3 * p1[n] - p0[n] - 3 * p2[n] + p3[n]) * a * a * a));
   out.x = S.x * U3 + (dx / L) * v[0] - (dz / L) * v[1];
@@ -391,8 +394,9 @@ function tnGewitter3(h, t, low, R, S, alt, T, x, z, Hp, sd, rq, o, a) {
   const p = 0.5 + 0.5 * Math.sin(t * 3 + sd);
   ztGlow(h, x, Hp, z, 0.95 + 0.15 * p + 1.5 * b, '#8fc8ff', 0.22 + 0.08 * p + 0.55 * b);
   if (typeof n3Zap !== 'function') return;
-  const arme = [2, 3, 4, 4, 4][st - 1];
-  const a0 = (st === 1 ? Math.PI / 2 : Math.PI / 4) + (rq * Math.PI) / 2;
+  const F = TN_ARM[st];
+  const arme = F.n;
+  const a0 = F.a + (rq * Math.PI) / 2;
   const n = low ? 1 : 2 + (st >= 4 ? 1 : 0);
   for (let j = 0; j < n + (b > 0.3 ? arme : 0); j++) {
     const q = Math.floor(t / 0.075 + j * 0.37 + sd * 9);
@@ -401,7 +405,7 @@ function tnGewitter3(h, t, low, R, S, alt, T, x, z, Hp, sd, rq, o, a) {
     if (R.dmg && i === 0) continue;
     const w = a0 + (i / arme) * Math.PI * 2;
     _tnA.set(x + Math.sin(w) * 0.14, Hp + 0.04, z + Math.cos(w) * 0.14);
-    _tnB.set(x + Math.sin(w) * 0.41, Hp + 0.26, z + Math.cos(w) * 0.41);
+    _tnB.set(x + Math.sin(w) * F.r, Hp + F.h, z + Math.cos(w) * F.r);
     n3Zap(h, _tnA, _tnB, 0.011 + 0.006 * b, j < n ? 0.95 : b, q * 1.7 + j, { segs: 5, jit: 0.06, color: '#8fdcff', rim: false, halo: false });
   }
 }

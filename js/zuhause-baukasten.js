@@ -507,7 +507,7 @@ function zbkListe(kat) {
     return out;
   }
   const turm = (ai) => {
-    const T = ZU.arten[ai].stufen[0];
+    const T = zuTTafel(ai)[0];
     const w = ai === 3;
     const A = ZU.arten[ai];
     const E = { id: 'turm' + ai, name: A.name, preis: T.preis, n: zuTurmZahl(Z, w), max: w ? zuWasserMax(p) : zuTurmMax(p), zu: zaMb(Z) < T.ws ? `ab Mainbase Stufe ${T.ws}` : '' };
@@ -763,7 +763,7 @@ function zbkSetzVorschau(id, fx, fy, rot, T) {
   if (id === 'mauer' || id.slice(0, 4) === 'turm') {
     const [x, y] = zbkAnsLand(Z, Math.floor(fx), Math.floor(fy), 1);
     const Q = zbkWehrPruef(Z, x, y, ohne);
-    const preis = T || id === 'mauer' ? 0 : ZU.arten[+id[4]].stufen[0].preis;
+    const preis = T || id === 'mauer' ? 0 : zuTTafel(+id[4])[0].preis;
     return Object.assign(Q, { art: id === 'mauer' ? 'mauer' : 'turm', id, x, y, w: 1, h: 1, rot, T, preis, teuer: preis > p.gold });
   }
   const [w, h] = id === 'beet' ? zhBeetMass(rot) : zgMass(S, rot);

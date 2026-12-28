@@ -33,7 +33,9 @@ const tnSteinMat = () => mat3('tnStein', () => {
 });
 const tnStein = (o) => Object.assign({ mat: 'bau', shine: BAU3_STATUE }, o);
 
-// Kupferkugel mit zwei bis drei Reifen, die auf verschiedenen Achsen um sie kreisen (Mitte: Kugelhöhe)
+// Kupferkugel mit zwei bis drei Reifen, die auf verschiedenen Achsen um sie kreisen (Mitte: Kugelhöhe). Seit 16.70 fliegen ab Form 3
+// Kugelblitze herum (Knochen 5), Form 5 hat dazu einen weiten Goldreif mit Zacken (Knochen 6)
+const TN_KBLITZ = [0, 0, 0, 0.8, 0.79, 0.83]; // Abstand der Kugelblitze je Form
 function tnSpuleFigur(b, st) {
   const cu = st >= 5 ? ZT_GOLD : TN_KUPFER[0];
   const hell = st >= 5 ? '#ffe9a8' : TN_KUPFER[2];
@@ -63,6 +65,31 @@ function tnSpuleFigur(b, st) {
   reif(2, 0.25, 0.02, 2, cu);
   if (st >= 2) reif(3, 0.315, 0.018, 3, st >= 4 ? '#6a7184' : TN_KUPFER[1]);
   if (st >= 4) reif(4, 0.375, 0.017, 4, cu);
+  if (st >= 3) {
+    rig.push({ pos: [0, 0, 0], parent: 0 });
+    const n = [2, 3, 4][st - 3];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const Q = new THREE.Matrix4().makeTranslation(Math.sin(a) * TN_KBLITZ[st], 0.05 * (i % 2 ? 1 : -1.4), Math.cos(a) * TN_KBLITZ[st]);
+      const r = +(0.066 + 0.007 * (st - 3)).toFixed(3);
+      b.add(sphere3(r, 8, 6), '#f4fcff', { bone: 5, parent: Q, mat: 'glow' });
+      // kurze Blitze kriechen um die Kugel, einer springt weg
+      for (let k = 0; k < 3; k++) {
+        const A = Q.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(k * 1.25 + i, k * 2.1 + i * 0.8, 0.4)));
+        const P = [0, 1, 2, 3].map((j) => { const q = r * [1.1, 1.55, 1.2, k ? 1.7 : 2.5][j]; const w = j * (k ? 0.72 : 0.5); return [Math.cos(w) * q, 0.02 * Math.sin(j * 2.6 + k), Math.sin(w) * q]; });
+        for (let j = 1; j < 4; j++) ztStab(b, A, P[j - 1], P[j], 0.013 - 0.003 * j, k ? '#8fd8ff' : '#c4ecff', { kant: true, o: { bone: 5, mat: 'glow' } });
+      }
+    }
+  }
+  if (st >= 5) {
+    rig.push({ pos: [0, 0, 0], parent: 0 });
+    b.add(torus3(0.5, 0.024, Math.PI * 2, 5, 30), cu, { bone: 6, r: [Math.PI / 2, 0, 0], shine: 1 });
+    for (let i = 0; i < 6; i++) {
+      const Q = new THREE.Matrix4().makeRotationY((i * Math.PI) / 3);
+      b.add(horn3(0.13, 0.034, 4), hell, { bone: 6, parent: Q, p: [0, 0, 0.5], r: [Math.PI / 2, 0, 0], shine: 1 });
+      b.add(sphere3(0.034, 6, 5), '#bfe9ff', { bone: 6, parent: Q, p: [0, 0.02, 0.49], mat: 'glow' });
+    }
+  }
   return { rig };
 }
 
@@ -75,7 +102,7 @@ function tnGolemFigur(b, st) {
   const T = [G.s, G.h, mixColor(G.s, G.h, 0.5), mixColor(G.s, G.d, 0.4)];
   let n = 0;
   const S = (bone, p, s, r, f) => { b.add(fwStein(n % 6), f || T[n % 4], tnStein({ bone, p, s, r: r || [0.05 * Math.sin(n * 2.1), 0.12 * Math.sin(n * 1.7), 0.06 * Math.sin(n * 3.3)] })); n++; };
-  const glut = st >= 4 ? (st === 5 ? '#ffd86a' : '#7fd8ff') : '#ff9a3a';
+  const glut = G.glut;
   const R = (bone, y, r, x, z = -0.02) => b.add(torus3(r, 0.026, Math.PI * 2, 5, 12), G.eisen || '#c9b48a', { bone, p: [x, y, z], r: [Math.PI / 2, 0, 0], shine: G.eisen ? 0.7 : 0 });
   // Bauch und Brust
   S(1, [0, 0.12, -0.02], [0.56, 0.34, 0.46]);
@@ -136,7 +163,12 @@ function tnGolemFigur(b, st) {
     for (const [x, y, l, r] of [[0, 0.56, 0.2, 0.05], [0.05, 0.44, 0.13, -0.7], [-0.06, 0.43, 0.13, 0.8], [0.19, 0.38, 0.12, 1.35], [-0.2, 0.38, 0.12, -1.3]]) b.add(gmQ(0.026, l, 0.03), glut, { bone: 2, p: [x, y, 0.262 - Math.abs(x) * 0.1], r: [0, 0, r], mat: 'glow' });
     b.add(torus3(0.33, 0.034, Math.PI * 2, 4, 14), G.eisen, { bone: 1, p: [0, 0.1, -0.02], r: [Math.PI / 2, 0, 0], s: [1, 0.86, 1.6], shine: 0.6 });
   }
-  if (st === 4) {
+  if (st === 3) {
+    // Kopfschmuck: Stirnband aus Bronze, dahinter ein Fächer aus Sandstein und Jade
+    b.add(ztFase(0.44, 0.075, 0.34, 0.02), G.eisen, { bone: 3, p: [0, 1.115, 0.09], shine: 0.8 });
+    for (let i = -3; i <= 3; i++) b.add(ztStumpf(0.095, 0.05, 0.075, 0.035, [0.4, 0.37, 0.31, 0.22][Math.abs(i)]), i % 2 ? TN_JADE[0] : '#dcc48c', tnStein({ bone: 3, p: [i * 0.062, 1.1, -0.03 - Math.abs(i) * 0.008], r: [-0.22, 0, -i * 0.27] }));
+    b.add(ztRaute(0.1, 0.13, 0.05), glut, { bone: 3, p: [0, 1.125, 0.268], mat: 'glow' });
+  } else if (st === 4) {
     b.add(ztFase(0.42, 0.14, 0.12, 0.02), G.eisen, { bone: 4, p: [0, 0.77, 0.335], r: [0.06, 0, 0], shine: 0.8 });
     for (const x of [-0.14, 0, 0.14]) b.add(horn3(0.1, 0.028, 5), '#dfe7f0', { bone: 4, p: [x, 0.82, 0.395], r: [0.1, 0, 0], shine: 0.8 });
     b.add(ztFase(0.11, 0.06, 0.36, 0.015), G.eisen, { bone: 3, p: [0, 1.135, 0.1], shine: 0.8 });
@@ -200,6 +232,7 @@ const tnMantel = (key, L, zack, n = 14) => geo3('tnmantel' + key, () => {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 });
+const TN_SPLITTER = [0, 0, 0, 3, 4, 6]; // Zahl der schwebenden Splitter je Form
 function tnSeeleFigur(b, st) {
   const C = TN_SEELE[st];
   const K = kristallPal3(st === 5 ? '#d9b0ff' : '#b98cff', '#1e1250');
@@ -261,7 +294,17 @@ function tnSeeleFigur(b, st) {
     b.add(kristallGeo3('s', K, i & 3, 1, 1), null, { bone, m: atM3(M, [0, an + l, 0], null, [r, r * 3.4, r * 0.62]), mat: 'glow' });
     b.add(kristallGeo3('s', K, i & 3, 1, 1), null, { bone, m: atM3(M, [0, an, 0], null, [r, -r * 2.2, r * 0.62]), mat: 'glow' });
   }
-  return { rig, nf };
+  // ab Form 3 kreisen Splitter um die Seele (letzter Knochen); alle gleich groß, damit die vier Bilder in 2D nahtlos ineinander übergehen
+  const ns = TN_SPLITTER[st];
+  if (ns) {
+    rig.push(P(0, 0.02, 0, 0));
+    for (let i = 0; i < ns; i++) {
+      const M = ztLage(ztDreh(new THREE.Matrix4(), (i / ns) * Math.PI * 2), [0, 0.1 * (i % 2 ? 1 : -1), [0, 0, 0, 0.6, 0.72, 0.8][st]], [0.2 * (i % 2 ? 1 : -1), 0, 0.3]);
+      const r = 0.034 + 0.004 * st;
+      for (const [teil, y, h] of [['k', -0.05, 0.1], ['s', 0.05, r * 3], ['s', -0.05, -r * 3]]) b.add(kristallGeo3(teil, K, i & 3, 1, 1), null, { bone: rig.length - 1, m: atM3(M, [0, y, 0], null, [r, h, r]), mat: 'glow' });
+    }
+  }
+  return { rig, nf, ns };
 }
 // Matrix, die eine Form (wächst entlang +y) von a nach z legt
 function pointM3(a, z) {
@@ -439,6 +482,8 @@ function tnHaltungSpule(a, t, sd, o) {
   B[2].rotation.set(0.5 + w * 1.5, 0.2, 0, 'YXZ');
   B[3].rotation.set(-w * 1.15 + 1, w * 0.4, 0.4, 'YXZ');
   B[4].rotation.set(w * 0.8 + 2.2, -w * 0.55, 0.2, 'YXZ');
+  if (B[5]) B[5].rotation.set(0.12, w * 1.3, 0.1, 'YXZ');
+  if (B[6]) B[6].rotation.set(0.24, -w * 0.6, 0.12, 'XYZ');
 }
 
 // Golem: wirft bei alt 0,3 s, holt danach mit beiden Händen einen neuen Felsen aus dem Turm und hält ihn über dem Kopf.
@@ -583,6 +628,13 @@ function tnHaltungSeele(a, t, sd, o) {
     const r = 0.02 + 0.03 * u + 0.09 * w + 0.03 * kr * Math.sin(t * 17 + i * 2);
     f.position.x += s * r;
     f.position.y += 0.015 * u + 0.03 * w;
+  }
+  const ns = a.model.ns;
+  if (ns) {
+    const q = B[B.length - 1];
+    q.rotation.set(0.1, ((Math.PI * 2) / ns) * (t / 4.189) + sd, 0.06, 'YXZ'); // nach 4,2 s steht jeder Splitter dort, wo der nächste war
+    q.position.y += 0.04 * Math.sin(t * 1.5 + sd + 1) + 0.05 * w;
+    q.scale.setScalar(1 + 0.12 * w);
   }
 }
 // Figur der Art ai hinstellen

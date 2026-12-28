@@ -21,6 +21,8 @@ window.wikiZuhause = async function ({ add, pic, tbl, de, pc, tick }) {
   // Bild, Anzahl und Name bleiben in einer Zeile
   const fest = (s) => `<span style="white-space:nowrap">${s}</span>`;
   const zutat = ([art, id, n]) => (art === 'zutat' && FANG[id] ? fest(`${klein(id)}${n} × ${FANG[id].name}`) : `${n} × ${KOCH_GRUPPE[id] ? KOCH_GRUPPE[id].name : id}`);
+  // Reihe mit den Aussehen: [[Stufe, Name, Bildadresse], …]
+  const reihe = (L) => `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${L.filter((e) => e[2]).map(([n, name, u]) => `<figure style="margin:0;text-align:center"><img src="${u}" alt="${name || 'Stufe ' + n}" style="width:104px"><figcaption>Stufe ${n}</figcaption></figure>`).join('')}</div>`;
   const eintrag = (id, name, sub, html, img, mehr = {}) => add(Object.assign({ id: 'zuhause/' + id, cat: 'zuhause', group: 'Bauen und Leben', name, sub, answer: sub, text: '', sections: [{ title: '', html }], img, prio: 18 }, mehr));
 
   // --- Mainbase ---
@@ -48,13 +50,18 @@ window.wikiZuhause = async function ({ add, pic, tbl, de, pc, tick }) {
     mauer, { group: 'Verteidigung', tags: 'mauer mauern wand tor zaun verteidigung palisade' });
   for (let i = 0; i < ZU.arten.length; i++) {
     const A = ZU.arten[i];
-    const L = A.stufen;
+    // seit 16.70: zwanzig Stufen (Wasserspender zehn), alle fünf Stufen ein neues Aussehen
+    const L = zuTTafel(i);
     const wasser = A.id === 'wasser';
-    eintrag('turm-' + A.id, A.name, `Ab Mainbase ${L[0].ws} · ${A.text}`,
-      `<p>${A.text.charAt(0).toUpperCase() + A.text.slice(1)}. Aufstellen kannst du ihn im Bauladen ab Mainbase Stufe ${L[0].ws}${A.je ? `, höchstens ${A.je} davon` : ''}. ${wasser ? 'Er schießt nicht, sondern gießt.' : 'Auf der Karte des Turms lernst du außerdem Skills wie Schussrate, Reichweite und Schaden.'}</p>` +
+    const looks = [];
+    for (let f = 0; f < A.stufen.length; f++) looks.push([ZU.formAb[f], A.stufen[f].name, await laden(f === Math.min(2, A.stufen.length - 1) ? 'turm-' + A.id : `turm-${A.id}-${ZU.formAb[f]}`, `turm${i}:${f + 1}`)]);
+    const km = (n) => String(n).replace('.', ',') + ' Felder';
+    eintrag('turm-' + A.id, A.name, `${L.length} Stufen, ab Mainbase ${L[0].ws} · ${A.text}`,
+      `<p>${A.text.charAt(0).toUpperCase() + A.text.slice(1)}. Aufstellen kannst du ihn im Bauladen ab Mainbase Stufe ${L[0].ws}${A.je ? `, höchstens ${A.je} davon` : ''}. ${wasser ? 'Er schießt nicht, sondern gießt.' : 'Auf der Karte des Turms lernst du außerdem Skills wie Schussrate, Reichweite und Schaden.'} ` +
+      `Auf Stufe ${ZU.formAb.slice(1, A.stufen.length).join(', ').replace(/, (\d+)$/, ' und $1')} bekommt er ein neues Aussehen.</p>` + reihe(looks) +
       tbl(wasser ? ['Stufe', 'Name', 'Gold', 'ab Mainbase', 'gießt so weit'] : ['Stufe', 'Name', 'Gold', 'ab Mainbase', 'Reichweite', 'hält Treffer'],
-        L.map((S, k) => (wasser ? [String(k + 1), S.name, de(S.preis), String(S.ws), String(S.giess).replace('.', ',') + ' Felder'] : [String(k + 1), S.name, de(S.preis), String(S.ws), String(S.reich).replace('.', ',') + ' Felder', String(S.hp)]))),
-      await laden('turm-' + A.id, `turm${i}:${Math.min(3, L.length)}`), { group: 'Verteidigung', tags: 'turm türme verteidigung abwehr ' + A.kurz + ' ' + L.map((S) => S.name).join(' ') });
+        L.map((S) => (wasser ? [String(S.st), S.name, de(S.preis), String(S.ws), km(S.giess)] : [String(S.st), S.name, de(S.preis), String(S.ws), km(S.reich), String(S.hp)]))),
+      looks[Math.min(2, looks.length - 1)][2], { group: 'Verteidigung', tags: 'turm türme verteidigung abwehr ' + A.kurz + ' ' + A.stufen.map((S) => S.name).join(' ') });
     await tick();
   }
   const wellen = [1, 5, 10, 15, 20, 25, 30, 36].filter((n, i, a) => i === 0 || wlZahl(n) > wlZahl(a[i - 1]));
@@ -74,6 +81,7 @@ window.wikiZuhause = async function ({ add, pic, tbl, de, pc, tick }) {
   const M = ZA.mine;
   eintrag('goldmine', 'Goldmine', `${M.std.length} Stufen, sammelt von selbst Gold – auch, wenn du nicht spielst`,
     `<p>Steht im Bauladen unter „Ressourcen“. Das Lager fasst ${M.lager} Stunden, ein Tipp auf die Mine sammelt alles ein.</p>` +
+    reihe(await Promise.all([1, 5, 9, 13, 17].map(async (n) => [n, '', await laden('goldmine-' + n, `goldmine:L${n}F3`)]))) +
     tbl(['Stufe', 'Gold je Stunde', 'kostet', 'Bauzeit'], M.std.map((g, i) => [String(i + 1), de(g), de(M.gold[i]), zeit(M.s[i])])),
     await laden('goldmine', 'goldmine:L12F2'), { tags: 'goldmine mine gold farmen passiv einkommen' });
   if (typeof HOF !== 'undefined') eintrag('bauernhof', 'Bauernhof', 'Hühner, Bienen und Kühe liefern Eier, Honig und Milch – auch, wenn du nicht spielst',

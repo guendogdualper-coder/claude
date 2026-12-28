@@ -18,10 +18,12 @@ const ZBV_F = {
 // Beschreibung wie in zbkTeile, für ein Stück aus dem Katalog; mit Stufe im Namen: „turm0:3“, „goldmine:L5F2“, „hof:L3F1“ (Karte beim Antippen)
 const zbvS = () => (ZBK.an ? ZBK.s : Math.max(0, zuMeinS()));
 function zbvKatalogTeil(id, hs) {
-  if (id === 'haus') return { art: 'haus', id, x: 0, y: 0, w: hs[2], h: hs[3], rot: 0, hs };
+  // „haus@10“, „mauer@3“, „mtor@3“: so sieht es auf dieser Stufe aus (Vorschau „Neuer Look“, zaLookHtml)
+  const [art, stufe] = id.split('@');
+  if (art === 'haus') return { art, id, x: 0, y: 0, w: hs[2], h: hs[3], rot: 0, hs, stufe: +stufe || 0 };
   if (id === 'beet') return { art: 'beet', id, x: 0, y: 0, w: ZH.beete.breit, h: 1, rot: 0 };
-  if (id === 'mauer') return { art: id, id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
-  if (id === 'mtor') return { art: id, id, x: 0, y: 0, w: 3, h: 1, rot: 0 };
+  if (art === 'mauer') return { art, id, x: 0, y: 0, w: 1, h: 1, rot: 0, stufe: +stufe || 0 };
+  if (art === 'mtor') return { art, id, x: 0, y: 0, w: 3, h: 1, rot: 0, stufe: +stufe || 0 };
   if (id.slice(0, 4) === 'turm') return { art: 'turm', id, x: 0, y: 0, w: 1, h: 1, rot: 0 };
   const S = zgSt(id.slice(0, 9) === 'goldmine:' ? 'goldmine' : id.slice(0, 4) === 'hof:' ? 'hof' : id);
   if (!S) return null;
@@ -39,7 +41,7 @@ function zbvProp(T) {
       const pr = L.find((q) => (q.type === 'zhmauer' || q.type === 'zhtor' || q.type === 'zhturm') && Math.floor(q.x / TILE) - R.cx === T.e[0] && Math.floor(q.y / TILE) - R.cy === T.e[1]);
       if (pr) return [{ type: pr.type, roof: pr.roof, zuCode: pr.zuCode }, 0.25, 0];
     }
-    const ms = Z.ms || 1;
+    const ms = T.stufe || Z.ms || 1;
     if (T.art === 'mauer') return [{ type: 'zhmauer', roof: 'm' + ms + '-0' }, 0.25, 0];
     if (T.art === 'mtor') return [{ type: 'zhtor', roof: 't' + ms + (T.rot ? 'v3' : 'h3') }, 0.25, 0];
     const c = zuMitDreh(T.e ? T.e[2] : zuTCode(+T.id[4], +T.id.slice(6) || 1), T.rot);
@@ -53,18 +55,22 @@ function zbvProp(T) {
   if (S.art === 'tor') return [{ type: 'zhausgang', roof: '' }, 0.25, 0];
   return null;
 }
+// Mauer auf den kleinen Bildern (seit 16.70): drei Kacheln mit Pfeilern an den Enden. Ein einzelnes Stück ist nur ein Pfeiler, an ihm
+// sieht man kaum, wie die Mauer auf dieser Stufe wird
+const zbvMauerReihe = (roof) => [[-1, '1'], [0, '5p'], [1, '4']].map(([dx, m]) => [dx, { type: 'zhmauer', roof: roof.replace(/-0$/, '-' + m), va: 0 }]);
 // 3D: Vorlage des Stücks in eine Bake3 legen, Ursprung in der Mitte seiner Grundfläche
 function zbvBacke(b, T, innen, voll) {
   const rot = zgWinkel(T.rot);
   if (T.art === 'haus') {
-    const H = Object.assign(zgHausBau(zbvS(), T.hs || zbkZ().hs, zaMb(zbkZ())), { x: -T.w / 2, y: -T.h / 2 });
+    const H = Object.assign(zgHausBau(zbvS(), T.hs || zbkZ().hs, T.stufe || zaMb(zbkZ())), { x: -T.w / 2, y: -T.h / 2 });
     WORLD3.house(b, H, innen ? new Bake3(false) : null);
     return;
   }
   const P = zbvProp(T);
   if (P) {
     const M = placeAt(0, P[2], T.art === 'stueck' || T.art === 'turm' ? rot : 0);
-    if (PROP3[P[0].type]) b.addTemplate(tplProp(P[0]), M);
+    if (T.reihe) for (const [dx, q] of zbvMauerReihe(P[0].roof)) b.addTemplate(tplProp(q), placeAt(dx, P[2], 0));
+    else if (PROP3[P[0].type]) b.addTemplate(tplProp(P[0]), M);
     // Türme: auch Armbrust, Kristall und Flammen, die im Spiel als eigene Teile dazukommen; Goldmine: Seilrad, Kübel und Lore
     const still = !voll ? null : T.art === 'turm' ? (c) => ztStill3(c, P[0].zuCode) : P[0].type === 'zhmine' ? (c) => gmStill3(c, zwMineRoof(P[0].roof)[0]) : P[0].type === 'zhhof' ? (c) => hoErde3(c, hoM(), hoRoof(P[0].roof)[0]) : P[0].type === 'zhpresse' ? (c) => saftStill3(c, placeAt(0, 0, 0)) : null;
     if (still) {
@@ -192,6 +198,7 @@ function zbvIconArbeit() {
   if (Q) {
     try {
       const T = zbvKatalogTeil(Q.id, Q.hs);
+      T.reihe = T.art === 'mauer';
       const grp = zbvGruppe(T, true, false, 'bild');
       for (const m of grp.userData.deck) grp.remove(m);
       // Kamera schräg von oben, so nah, dass das Stück das Bild füllt
@@ -278,13 +285,18 @@ function zbvBild2(T) {
     // das große Tor besteht im Spiel aus zwei Bildern (hinten, vorn), hier braucht es eins
     if (P[0].type === 'zhtor' && typeof zt2TorGanz === 'function' && zuRoof(P[0].roof).gross) return aus(zt2TorGanz(P[0].roof), 0, P[1] * TILE);
     if (P[0].type === 'zhausgang' && typeof zt2AusgangGanz === 'function') return aus(zt2AusgangGanz(), 0, P[1] * TILE);
+    if (T.reihe) {
+      return aus(getSprite('zbvreihe:' + P[0].roof, { x: -52, y: -90, w: 104, h: 106 }, (c) => {
+        for (const [dx, q] of zbvMauerReihe(P[0].roof)) { c.save(); c.translate(dx * TILE, 0); PROP_ART.zhmauer(c, q); c.restore(); }
+      }), 0, P[1] * TILE);
+    }
     if (T.rot) P[0].rot = zgWinkel(T.rot);
     // Golem-, Drachen-, Seelen- und Gewitterturm: mit der Figur darauf
     if (P[0].type === 'zhturm' && zuRoof(P[0].roof).ai > 3) return aus(tn2Ganz(P[0].roof, T.rot & 3), 0, P[1] * TILE);
     return aus(propSprite(P[0]), 0, P[1] * TILE);
   }
   if (T.art === 'haus') {
-    const H = Object.assign(zgHausBau(zbvS(), T.hs || zbkZ().hs, zaMb(zbkZ())), { x: 0, y: 0 });
+    const H = Object.assign(zgHausBau(zbvS(), T.hs || zbkZ().hs, T.stufe || zaMb(zbkZ())), { x: 0, y: 0 });
     return aus(houseSprite(H), T.w * TILE * (H.enter ? 0 : 0), (T.h / 2) * TILE);
   }
   const S = T.S;
@@ -303,6 +315,7 @@ function zbvBild2(T) {
 }
 function zbvIcon2(id, hs) {
   const T = zbvKatalogTeil(id, hs);
+  if (T && T.art === 'mauer') T.reihe = true;
   const B = T && zbvBild2(T);
   const cv = document.createElement('canvas');
   cv.width = cv.height = ZBV_IC;
@@ -1124,7 +1137,7 @@ function zbvAuf(T, id) {
   if (!I.n) return '<div class="zbk-text"><b>Höchste Stufe</b><br>mehr geht nicht</div>';
   const N = I.n;
   const zu = N.zu || (zaFrei(Z) < 1 ? 'alle Bauarbeiter beschäftigt' : '');
-  return `<div class="zbk-pan">${zbvK('auf:' + id, `${ZBV_SVG.auf}<span class="zbk-auf"><b>${was}${id === 'ms' || (id === 't' && N.name) ? `: ${zhEsc(N.name)}` : ''}</b><small>${zu || `${zhGold(N.gold)} Gold · ${zaDauer(N.s)}`}</small></span>`, 'gold', zu || p.gold < N.gold ? ' disabled' : '')}</div>`;
+  return zaLookHtml(I) + `<div class="zbk-pan">${zbvK('auf:' + id, `${ZBV_SVG.auf}<span class="zbk-auf"><b>${was}${id === 'ms' || (id === 't' && N.name) ? `: ${zhEsc(N.name)}` : ''}</b><small>${zu || `${zhGold(N.gold)} Gold · ${zaDauer(N.s)}`}</small></span>`, 'gold', zu || p.gold < N.gold ? ' disabled' : '')}</div>`;
 }
 // Mainbase: Stufe und Verbessern, dazu Farben, Dach, Baustoff und Tür (gilt für die gebaute, sonst für die Vorlage)
 function zbvHausHtml() {

@@ -20,40 +20,42 @@
 // Besuch: dasselbe geht mit dem Land mit (zgPaket), die Zeiten als Abstand zu jetzt (rel), damit keine falsche Uhr stört.
 
 const ZA = {
-  // Preise (seit 16.66 höher): was eine Stunde Farmen auf dem Level einbringt, ab dem es die Stufe gibt (zaLv; docs/gold-beute.md),
-  // mal eine Zahl, die mit jeder Stufe wächst – am Anfang Minuten, Stufe 10 gut eine halbe Stunde, Stufe 20 knapp vier Stunden.
-  // Türme, Mauern, Fähigkeiten, Land und Beete steigen genauso (docs/zuhause.md, Teil 20)
+  // Preise (seit 16.70 deutlich höher): was eine Stunde Farmen auf dem Level einbringt, ab dem es die Stufe gibt (zaLv; docs/gold-beute.md),
+  // mal eine Zahl, die mit jeder Stufe wächst – am Anfang Minuten, Stufe 10 gut zwei Stunden, Stufe 20 knapp fünfzehn.
+  // Türme, Mauern, Mine, Hof und Fähigkeiten steigen genauso (docs/zuhause.md, Teil 24)
   // w × h: Außenmaß; gold und s: Preis und Sekunden bis zu dieser Stufe. Zwei Stufen teilen sich einen Baustoff (ZF_STOFF, zfStoffAb in
   // zuhause-baustoff.js): die ungerade bringt ihn, die gerade neuen Schmuck am Haus (zwGrad in zuhause-werk.js)
   base: [
     { name: 'Holzhütte', w: 4, h: 4, gold: 0, s: 10 },
-    { name: 'Blockhütte', w: 4, h: 4, gold: 500, s: 15 },
-    { name: 'Bretterhaus', w: 4, h: 4, gold: 1200, s: 20 },
-    { name: 'Landhaus', w: 4, h: 4, gold: 2500, s: 40 },
-    { name: 'Fachwerkhaus', w: 6, h: 4, gold: 5000, s: 60 },
-    { name: 'Gutshaus', w: 6, h: 4, gold: 9000, s: 150 },
-    { name: 'Steinhaus', w: 6, h: 4, gold: 15000, s: 300 },
-    { name: 'Rittersitz', w: 6, h: 4, gold: 24000, s: 600 },
-    { name: 'Backsteinhaus', w: 6, h: 5, gold: 36000, s: 900 },
-    { name: 'Backsteinburg', w: 6, h: 5, gold: 52000, s: 1800 },
-    { name: 'Eisenfeste', w: 6, h: 5, gold: 72000, s: 2700 },
-    { name: 'Eisenburg', w: 6, h: 5, gold: 96000, s: 4500 },
-    { name: 'Stahlburg', w: 6, h: 5, gold: 125000, s: 7200 },
-    { name: 'Stahlbastion', w: 6, h: 6, gold: 160000, s: 10800 },
-    { name: 'Marmorschloss', w: 6, h: 6, gold: 200000, s: 14400 },
-    { name: 'Königsschloss', w: 6, h: 6, gold: 250000, s: 21600 },
-    { name: 'Goldpalast', w: 6, h: 6, gold: 320000, s: 28800 },
-    { name: 'Kaiserpalast', w: 6, h: 6, gold: 420000, s: 36000 },
-    { name: 'Seelenpalast', w: 6, h: 6, gold: 560000, s: 43200 },
-    { name: 'Thron der Seelen', w: 6, h: 6, gold: 750000, s: 57600 }
+    { name: 'Blockhütte', w: 4, h: 4, gold: 800, s: 15 },
+    { name: 'Bretterhaus', w: 4, h: 4, gold: 2500, s: 20 },
+    { name: 'Landhaus', w: 4, h: 4, gold: 6000, s: 40 },
+    { name: 'Fachwerkhaus', w: 6, h: 4, gold: 14000, s: 60 },
+    { name: 'Gutshaus', w: 6, h: 4, gold: 30000, s: 150 },
+    { name: 'Steinhaus', w: 6, h: 4, gold: 60000, s: 300 },
+    { name: 'Rittersitz', w: 6, h: 4, gold: 110000, s: 600 },
+    { name: 'Backsteinhaus', w: 6, h: 5, gold: 170000, s: 900 },
+    { name: 'Backsteinburg', w: 6, h: 5, gold: 250000, s: 1800 },
+    { name: 'Eisenfeste', w: 6, h: 5, gold: 350000, s: 2700 },
+    { name: 'Eisenburg', w: 6, h: 5, gold: 470000, s: 4500 },
+    { name: 'Stahlburg', w: 6, h: 5, gold: 620000, s: 7200 },
+    { name: 'Stahlbastion', w: 6, h: 6, gold: 800000, s: 10800 },
+    { name: 'Marmorschloss', w: 6, h: 6, gold: 1000000, s: 14400 },
+    { name: 'Königsschloss', w: 6, h: 6, gold: 1300000, s: 21600 },
+    { name: 'Goldpalast', w: 6, h: 6, gold: 1650000, s: 28800 },
+    { name: 'Kaiserpalast', w: 6, h: 6, gold: 2050000, s: 36000 },
+    { name: 'Seelenpalast', w: 6, h: 6, gold: 2500000, s: 43200 },
+    { name: 'Thron der Seelen', w: 6, h: 6, gold: 3000000, s: 57600 }
   ],
   bauer: [2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5],
   // Bauzeit in Sekunden bis zur Stufe (Stelle 0: Neubau)
-  turm: [10, 20, 120, 900, 3600],
+  turm: [10, 15, 20, 30, 45, 60, 90, 150, 240, 420, 600, 900, 1200, 1800, 2400, 3000, 3600, 4500, 5400, 7200],
   mauer: [0, 20, 60, 300, 900, 2700, 7200, 14400],
   mine: {
-    std: [100, 160, 230, 310, 400, 500, 620, 750, 880, 1000, 1200, 1400, 1650, 1900, 2200, 2550, 2950, 3400, 4000, 5000],
-    gold: [500, 800, 1400, 2400, 3800, 5800, 8500, 12000, 16000, 21000, 30000, 38000, 50000, 62000, 80000, 100000, 125000, 155000, 210000, 300000],
+    // seit 16.70 bringt sie ab Stufe 3 mehr und kostet mehr; alt: Preise bis 16.69 (fürs Abreißen, zaBauWert)
+    std: [100, 160, 240, 340, 460, 600, 770, 960, 1180, 1420, 1700, 2050, 2450, 2900, 3450, 4050, 4750, 5600, 6600, 8000],
+    gold: [500, 1000, 2000, 4000, 7000, 12000, 19000, 28000, 40000, 55000, 78000, 105000, 140000, 180000, 230000, 300000, 380000, 480000, 620000, 800000],
+    alt: [500, 800, 1400, 2400, 3800, 5800, 8500, 12000, 16000, 21000, 30000, 38000, 50000, 62000, 80000, 100000, 125000, 155000, 210000, 300000],
     s: [10, 20, 40, 90, 180, 300, 480, 720, 1200, 1800, 2700, 3600, 5400, 7200, 10800, 14400, 18000, 21600, 25200, 28800],
     lager: 24
   },
@@ -65,10 +67,10 @@ const zaBase = (n) => ZA.base[zaKlemm(n | 0, 1, ZA.base.length) - 1];
 const zaMb = (Z) => zaKlemm((Z && Z.mb) | 0, 1, ZA.base.length);
 const zaBauer = (Z) => ZA.bauer[zaMb(Z) - 1];
 const zaHausHp = (mb) => ZU.haus.hp + ZU.haus.proWs * mb;
-// Gold, das in Mainbase (Z.mbG) und Goldmine steckt: Abreißen gibt die Hälfte davon zurück (zgWert). Die Mine zählt nur halb, zurück kommt
-// also ein Viertel: Seit 16.66 kostet sie gut doppelt so viel, und niemand soll mehr herausbekommen, als er damals bezahlt hat
-const zaBauWert = (Z) => (Z.hs ? Z.mbG || 0 : 0) + (Z.gm && zaMineTeil(Z) ? ZA.mine.gold.slice(1, Z.gm[0]).reduce((a, g) => a + g, 0) / 2 : 0) +
-  (Z.hof && zaHofTeil(Z) ? HOF.gold.slice(1, Z.hof[0]).reduce((a, g) => a + g, 0) / 2 : 0);
+// Gold, das in Mainbase (Z.mbG), Goldmine und Bauernhof steckt: Abreißen gibt die Hälfte davon zurück (zgWert). Mine und Hof zählen nur
+// halb und mit den Preisen bis 16.69 (alt): Niemand soll mehr herausbekommen, als er damals bezahlt hat
+const zaBauWert = (Z) => (Z.hs ? Z.mbG || 0 : 0) + (Z.gm && zaMineTeil(Z) ? ZA.mine.alt.slice(1, Z.gm[0]).reduce((a, g) => a + g, 0) / 2 : 0) +
+  (Z.hof && zaHofTeil(Z) ? HOF.alt.slice(1, Z.hof[0]).reduce((a, g) => a + g, 0) / 2 : 0);
 // höchste Stufe der Goldmine: immer eine über der Mainbase
 const zaMineBei = (mb) => Math.min(ZA.mine.std.length, mb + 1);
 const zaMineMax = (Z) => zaMineBei(zaMb(Z));
@@ -225,7 +227,10 @@ function zaPruefen(d, land, hs, bau) {
     } else if (J.a === 'hf') {
       if (!hof || J.z > HOF.std.length) continue;
     } else if (J.a === 't') {
-      if (!Number.isInteger(J.x) || !Number.isInteger(J.y) || J.z > 5) continue;
+      // v 20: zählt in zwanzig Stufen (seit 16.70). Ältere Aufträge zählen bis fünf: aus Stufe 3 wird Stufe 10
+      Q.z = J.v === 20 ? J.z : ZU.formAb[J.z - 1] || 0;
+      if (!Number.isInteger(J.x) || !Number.isInteger(J.y) || Q.z < 1 || Q.z > ZA.turm.length) continue;
+      Q.v = 20;
       Q.x = J.x;
       Q.y = J.y;
     } else continue;
@@ -313,7 +318,7 @@ function zaZug(Z, ax, ay, bx, by) {
 // Neuer Turm (zuTurmBauen): zehn Sekunden Gerüst, er schießt aber gleich
 function zaTurmNeu(Z, x, y) {
   const now = Date.now();
-  Z.jobs = zaJobs(Z).concat([{ a: 't', z: 1, x, y, s: now, e: now + ZA.turm[0] * 1000, g: 0 }]);
+  Z.jobs = zaJobs(Z).concat([{ a: 't', z: 1, v: 20, x, y, s: now, e: now + ZA.turm[0] * 1000, g: 0 }]);
 }
 // Abreißen im Baukasten: Zum halben Wert (zgWert) kommen der Inhalt der Goldmine, was der Bauernhof im Lager hat (es wird verkauft),
 // und die Hälfte laufender Aufträge dazu
@@ -368,14 +373,14 @@ function zaFertig(p, Z, J) {
       Z.mbG = (Z.mbG || 0) + J.g;
       delete Z.hausHp;
       const neu = zaFreiAb(J.z);
-      return { titel: `Mainbase Stufe ${J.z}`, text: `${B.name}${neu.length ? ` · Neu: ${neu.slice(0, 3).join(', ')}` : ''}`, ort: Z.hs, st: J.z, max: ZA.base.length };
+      return { titel: `Mainbase Stufe ${J.z}`, text: `${B.name}${neu.length ? ` · Neu: ${neu.slice(0, 3).join(', ')}` : ''}`, ort: Z.hs, st: J.z, max: ZA.base.length, look: ZA_LOOK.mb.includes(J.z) };
     }
     return { titel: 'Mainbase fertig', text: 'Tippe sie an, um sie zu verbessern', ort: Z.hs };
   }
   if (J.a === 'ms') {
     if (J.z <= (Z.ms || 1) || !ZU.stufen[J.z - 1]) return null;
     Z.ms = J.z;
-    return { titel: 'Mauern verbessert', text: `${ZU.stufen[J.z - 1].name} · ${ZU.stufen[J.z - 1].hp} Treffer je Stück`, mauern: true, st: J.z, max: ZU.stufen.length };
+    return { titel: 'Mauern verbessert', text: `${ZU.stufen[J.z - 1].name} · ${ZU.stufen[J.z - 1].hp} Treffer je Stück`, mauern: true, st: J.z, max: ZU.stufen.length, look: true };
   }
   if (J.a === 'gm') {
     if (!Z.gm) return null;
@@ -383,19 +388,20 @@ function zaFertig(p, Z, J) {
     if (J.z > 1) Z.gm[0] = J.z;
     const e = zaMineTeil(Z);
     const std = zhGold(ZA.mine.std[Z.gm[0] - 1]);
-    return { titel: J.z > 1 ? `Goldmine Stufe ${J.z}` : 'Goldmine fertig', text: `${std} Gold in der Stunde`, ort: e ? [e[1], e[2], 3, 3] : null, st: J.z, max: ZA.mine.std.length };
+    return { titel: J.z > 1 ? `Goldmine Stufe ${J.z}` : 'Goldmine fertig', text: `${std} Gold in der Stunde`, ort: e ? [e[1], e[2], 3, 3] : null, st: J.z, max: ZA.mine.std.length, look: ZA_LOOK.gm.includes(J.z) };
   }
   if (J.a === 'hf') return zaHofFertig(Z, J);
   const i = (Z.turm || []).findIndex((e) => e[0] === J.x && e[1] === J.y);
   if (i < 0) return null;
   const e = Z.turm[i];
   // der Ausbau macht den Turm auch wieder heil
-  if (J.z > 1) Z.turm[i] = [e[0], e[1], zuCodeStufe(e[2], J.z)];
+  const vor = zuTSt(e[2]);
+  if (J.z > 1) Z.turm[i] = [e[0], e[1], zuCodeStufe(e[2], Math.min(zuTMax(e[2]), Math.max(J.z, zuTStufe(e[2]))))];
   const W = zuTWerte(Z.turm[i][2]);
   const N = zuTDef(Z.turm[i][2]);
   return {
-    titel: J.z > 1 ? `${N.name} · Stufe ${J.z}` : `${N.name} fertig`,
-    text: W.giess ? `gießt ${ztKomma(W.giess)} Kacheln weit` : `${ztKomma(W.reich)} Kacheln weit · ${N.hp} Treffer`, ort: [J.x, J.y, 1, 1], hoch: 2.4, st: J.z, max: zuTArt(Z.turm[i][2]).stufen.length
+    titel: J.z > 1 ? `${N.name} · Stufe ${N.st}` : `${N.name} fertig`,
+    text: W.giess ? `gießt ${ztKomma(W.giess)} Kacheln weit` : `${ztKomma(W.reich)} Kacheln weit · ${N.hp} Treffer`, ort: [J.x, J.y, 1, 1], hoch: 2.4, st: N.st, max: zuTMax(Z.turm[i][2]), look: N.form > vor
   };
 }
 function zaTick(p) {
@@ -417,6 +423,7 @@ function zaTick(p) {
   const daheim = zaDaheim(p);
   zaNeu();
   if (!F.length) return;
+  for (const f of F) if (f.look) f.text = `Neuer Look! ${f.text}`;
   const E = F[F.length - 1];
   if (daheim && typeof ui !== 'undefined' && ui.banner && !(ZBK.an && ZBK.hilfe)) ui.banner(E.titel, E.text);
   zhMsg(F.length > 1 ? `Zuhause · fertig gebaut: ${F.map((f) => f.titel).join(', ')}` : `${daheim ? '' : 'Zuhause · '}${E.titel} · ${E.text}`, 'level');
@@ -424,7 +431,7 @@ function zaTick(p) {
   for (const f of F) zaFertigFunken(Z, f);
   // seit 16.69: Karte gleich neu, der neue Stein springt auf, dazu Klang und Vibration (zuhause-glanz.js)
   if (zaK.sel) zaKarte();
-  zgxBau(E.st || 1, E.max || 1);
+  zgxBau(E.st || 1, E.max || 1, E.look);
 }
 function zaFertigFunken(Z, f) {
   if (typeof particles !== 'function') return;
@@ -437,6 +444,14 @@ function zaFertigFunken(Z, f) {
   }
   if (!f.ort) return;
   const [x, y, w, h] = f.ort;
+  // neuer Look: drei Schübe Goldfunken von oben nach unten
+  if (f.look) {
+    for (let k = 0; k < 3; k++) {
+      setTimeout(() => particles((R.cx + x + w / 2) * TILE, (R.cy + y + h * (0.1 + 0.35 * k)) * TILE, {
+        count: Math.min(46, 18 + w * h), color: ['#ffe27a', '#ffc23a', '#fff6d8', '#ff9f2a'], angle: -Math.PI / 2, spread: 3.4, speed: [50, 150], life: [0.7, 1.7], size: [2, 4.2], drag: 1.3, jitter: Math.max(w, h) * 12, shape: 'spark'
+      }), 150 + 230 * k);
+    }
+  }
   particles((R.cx + x + w / 2) * TILE, (R.cy + y + h * 0.8) * TILE, { count: Math.min(60, 16 + w * h), color: F, angle: -Math.PI / 2, spread: 2.8, speed: [30, 90], life: [0.5, 1.2], size: [1.8, 3.4], drag: 1.6, jitter: Math.max(w, h) * 14, shape: 'spark' });
   particles((R.cx + x + w / 2) * TILE, (R.cy + y + h) * TILE, { count: 24, color: ['#d8c8a0', '#a8916a'], angle: -Math.PI / 2, spread: 3, speed: [14, 46], life: [0.4, 1], size: [1.6, 3], drag: 2, jitter: Math.max(w, h) * 16 });
 }
@@ -776,8 +791,26 @@ if (typeof zuGiessBeete === 'function') {
 // === Was lässt sich verbessern? ============================================================================================
 // Angaben für Karte und Baukasten zu einem Stück T (zbkTeile): { a, name, st, max, unter, bild, job, zeilen: [[Text, jetzt, dann]],
 // n: { st, name, gold, s, zu } (nächste Stufe; zu: Grund, warum noch nicht), neu: [neu ab der nächsten Stufe] }
+// seit 16.70: look – Stufen mit neuem Aussehen, kommt: das nächste davon { ab, name, bild }
+const ZA_LOOK = { mb: [5, 10, 15, 20], gm: [5, 9, 13, 17], hf: [3, 5, 7, 9], ms: ZU.stufen.slice(1).map((e, i) => i + 2) };
+const zaLookVon = (a, c) => (a === 't' ? ZU.formAb.slice(1, zuTArt(c).stufen.length) : ZA_LOOK[a] || []);
 const zaMalText = (B) => `${B.w} × ${B.h}`;
 function zaInfo(p, Z, T) {
+  const I = zaInfoWerte(p, Z, T);
+  if (!I) return I;
+  I.look = zaLookVon(I.a, T.e && T.e[2]);
+  const ab = I.look.find((st) => st > I.st);
+  if (!ab) return I;
+  if (I.a === 'mb') {
+    const hs = Z.hs.slice();
+    [hs[2], hs[3], hs[4]] = [zaBase(ab).w, zaBase(ab).h, 0];
+    I.kommt = { ab, name: zaBase(ab).name, bild: ['haus@' + ab, hs] };
+  } else if (I.a === 'ms') I.kommt = { ab, name: ZU.stufen[ab - 1].name, bild: [T.art + '@' + ab] };
+  else if (I.a === 't') I.kommt = { ab, name: zuTArt(T.e[2]).stufen[zuFormBei(ab) - 1].name, bild: [`turm${zuTAi(T.e[2])}:${zuFormBei(ab)}`] };
+  else I.kommt = { ab, name: '', bild: [I.a === 'gm' ? `goldmine:L${ab}F3` : `hof:L${ab}F3`] };
+  return I;
+}
+function zaInfoWerte(p, Z, T) {
   const mb = zaMb(Z);
   if (T.art === 'haus') {
     const N = ZA.base[mb];
@@ -802,21 +835,21 @@ function zaInfo(p, Z, T) {
   }
   if (T.art === 'turm') {
     const c = T.e[2];
-    const st = zuTSt(c);
+    const st = zuTStufe(c);
     const A = zuTArt(c);
-    const N = A.stufen[st];
+    const N = zuTTafel(zuTAi(c))[st];
     const W = zuTWerte(c);
     const V = N ? zuTWerte(zuCodeStufe(c, st + 1)) : null;
     const zeilen = W.giess ? [['Gießt', `${ztKomma(W.giess)} Kacheln weit`, V && ztKomma(V.giess)]]
-      : [['Reichweite', ztKomma(W.reich), V && ztKomma(V.reich)], ['Schaden', `${Math.round(W.dmg * 100)} %`, V && `${Math.round(V.dmg * 100)} %`], ['Schuss alle', `${ztKomma(W.cd, 2)} s`, V && `${ztKomma(V.cd, 2)} s`]];
+      : [['Reichweite', ztKomma(W.reich), V && ztKomma(V.reich)], ['Schaden', `${ztKomma(W.dmg * 100)} %`, V && `${ztKomma(V.dmg * 100)} %`], ['Schuss alle', `${ztKomma(W.cd, 2)} s`, V && `${ztKomma(V.cd, 2)} s`]];
     // das Besondere der neuen Arten (16.67)
     if (W.kette) zeilen.push(['Springt auf', `${W.kette} weitere`, V && V.kette !== W.kette && V.kette]);
     else if (W.atem) zeilen.push(['Speit Feuer', `${ztKomma(W.atem)} s`, V && ztKomma(V.atem)]);
     else if (W.strahl) zeilen.push(['Wird stärker', `bis ×${ztKomma(W.strahl, 2)}`, V && `×${ztKomma(V.strahl, 2)}`]);
     else if (W.flaeche && zuTAi(c) > 3) zeilen.push(['Trifft im Umkreis', `${ztKomma(W.flaeche, 2)}`, V && ztKomma(V.flaeche, 2)]);
     zeilen.push(['Hält aus', zuTDef(c).hp, N && N.hp]);
-    return { a: 't', name: A.name, st, max: A.stufen.length, unter: zuTDef(c).name, bild: ['turm' + zuTAi(c) + ':' + st], job: zaJob(Z, 't', T.e[0], T.e[1]), zeilen, neu: [],
-      n: N && { st: st + 1, name: N.name, gold: N.preis, s: ZA.turm[st], zu: mb < N.ws ? `ab Mainbase Stufe ${N.ws}` : '' } };
+    return { a: 't', name: A.name, st, max: zuTMax(c), unter: zuTDef(c).name, bild: ['turm' + zuTAi(c) + ':' + zuTSt(c)], job: zaJob(Z, 't', T.e[0], T.e[1]), zeilen, neu: [],
+      n: N && { st: st + 1, name: N.form > zuTSt(c) ? N.name : '', gold: N.preis, s: ZA.turm[st], zu: mb < N.ws ? `ab Mainbase Stufe ${N.ws}` : '' } };
   }
   if (T.id === 'goldmine') {
     const M = zaMine(Z) || { st: 1, std: ZA.mine.std[0], max: zaLager(1), menge: 0, k: 0 };
@@ -1045,6 +1078,11 @@ function zaCss() {
 #zaKarte .za-werte span{padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.28);font-size:12px;white-space:nowrap}
 #zaKarte .za-werte i{font-style:normal;opacity:.75;margin-right:3px}#zaKarte .za-werte b{color:#a8f08a;margin-left:4px}
 #zaKarte .za-neu{margin-top:5px;font-size:12px;color:#cfe8ff}
+:is(#zhHud,#zbkDock,#zaKarte) .za-look{display:flex;align-items:center;gap:9px;margin-top:6px;padding:3px 10px 3px 4px;border-radius:10px;background:rgba(20,13,8,.42);box-shadow:inset 0 0 0 1px rgba(255,226,160,.16);text-align:left;line-height:1.2}
+:is(#zhHud,#zbkDock,#zaKarte) .za-look :is(img,.za-leer){display:block;width:62px;height:50px;flex:none;object-fit:contain;margin:0;padding:2px;box-sizing:border-box;border-radius:7px;background:linear-gradient(180deg,#9fd6f2 0,#dff3ea 52%,#a8d26e 53%,#74ac45 100%);box-shadow:inset 0 0 0 1px rgba(40,22,6,.5)}
+:is(#zhHud,#zbkDock,#zaKarte) .za-look b{display:block;font-size:12.5px;color:#f3e3b4}:is(#zhHud,#zbkDock,#zaKarte) .za-look small{display:block;font-size:12px;opacity:.85;margin:0}
+:is(#zhHud,#zbkDock,#zaKarte) .za-look.dran{background:linear-gradient(90deg,rgba(255,196,70,.34),rgba(255,196,70,.08));box-shadow:inset 0 0 0 1.5px rgba(255,212,110,.75)}:is(#zhHud,#zbkDock,#zaKarte) .za-look.dran b{color:#ffe27a}
+#zbkDock .za-look{flex:none;align-self:center;margin:0}
 #zaKarte .za-bar{position:relative;height:20px;margin-top:8px;border-radius:7px;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(0,0,0,.6)}
 #zaKarte .za-bar>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#ffe27a,#e0a02e);transition:width .25s linear}
 #zaKarte .za-bar.gruen>i{background:linear-gradient(180deg,#b8e86a,#5a9a3a)}#zaKarte .za-bar.gold>i{background:linear-gradient(180deg,#ffd84a,#c98a1e)}
@@ -1146,6 +1184,17 @@ function zaHausStil(i, n) {
   zaNeu();
 }
 // Karte für alles, was Stufen hat
+// Zeile mit Bild: So sieht das Stück ab der nächsten großen Stufe aus. Bringt schon die nächste Stufe den Look, leuchtet sie
+function zaLookHtml(I) {
+  const K = I.kommt;
+  if (!K) return '';
+  zaCss(); // im Baumenü war vielleicht noch keine Karte offen
+  const dran = (I.job ? I.job.z : I.n ? I.n.st : 0) >= K.ab;
+  let u = '';
+  try { u = zbvIcon(K.bild[0], K.bild[1]); } catch (err) { u = ''; }
+  const bild = !u ? '' : u[0] === '?' ? `<span class="za-leer" data-ic="${zhEsc(u.slice(1))}"></span>` : `<img alt="" src="${u}">`;
+  return `<div class="za-look${dran ? ' dran' : ''}">${bild}<span><b>${dran ? `Neuer Look mit Stufe ${K.ab}` : `Neuer Look ab Stufe ${K.ab}`}</b>${K.name ? `<small>${zhEsc(K.name)}</small>` : ''}</span></div>`;
+}
 function zaStufenHtml(p, Z, T, I) {
   const S = zuSchaden(p);
   const kaputt = T.art === 'haus' ? S.haus < 100 : T.art === 'turm' ? T.e[3] != null : (T.art === 'mauer' || T.art === 'mtor') && S.liste.some((e) => e.art === 'mauer' || e.art === 'tor');
@@ -1153,9 +1202,10 @@ function zaStufenHtml(p, Z, T, I) {
   if (zaK.seite === 'farbe' && T.art === 'haus') return kopf + zaFarbHtml(Z);
   if (zaK.seite === 'fk' && T.art === 'turm') return kopf + ztFkHtml(p, T.e) + `<div class="za-tun">${zaKnopf('fk', 'Zurück')}</div>`;
   const N = I.n;
-  let h = kopf + zgxLeiste(I.st, I.max, I.job ? I.job.z > I.st : N && !N.zu);
+  let h = kopf + zgxLeiste(I.st, I.max, I.job ? I.job.z > I.st : N && !N.zu, I.look);
   h += '<div class="za-werte">' + I.zeilen.map(([t, a, b]) => `<span><i>${t}</i> ${a}${N && b && String(b) !== String(a) ? `<b>→ ${b}</b>` : ''}</span>`).join('') +
     (T.art === 'haus' && S.haus < 100 ? `<span><i>Zustand</i> ${S.haus} %</span>` : T.art === 'turm' && T.e[3] != null ? `<span><i>Zustand</i> ${T.e[3]} %</span>` : '') + '</div>';
+  h += zaLookHtml(I);
   if (N && I.neu.length) h += `<div class="za-neu">Neu mit Stufe ${N.st}: ${zhEsc(I.neu.join(', '))}</div>`;
   if (I.mine) h += `<div class="za-bar gold"><i data-za-live="mk"></i><span data-za-live="mt"></span></div>`;
   if (I.hof) h += zaHofLagerHtml(I.hof) + zaHofBalkenHtml();
@@ -1559,6 +1609,10 @@ if (typeof zhTick === 'function') {
 // === Über den Baustellen: Balken mit Restzeit, Münze über der Goldmine, Ei über dem Hof, Ecken um das angetippte Stück ======================
 // punkte: wo Balken und Münze zuletzt standen, [x0, y0, x1, y1, Kennung des Stücks] – sie zählen beim Antippen mit
 const ZAZ = { at: 0, da: false, punkte: [] };
+// In 2D stehen Türme und Mine höher im Bild, als zaSchirm rechnet (ihre Bilder kommen aus den 3D-Modellen, B2.H)
+const zaHoch2 = (h) => (typeof V3 !== 'undefined' && V3.on ? h : h * 1.2);
+// Höhe der Münze über der Goldmine: ab Stufe 17 über Kuppel und Kristallen
+const zaMineHoch = (Q) => zaHoch2(Q.gm && Q.gm[0] > 16 ? 3.8 : 2.7);
 // Baustelle als Rechteck in Kacheln ab der Mitte mit Höhe des Balkens
 function zaBauOrt(Q, J) {
   if (J.a === 'mb') {
@@ -1567,7 +1621,7 @@ function zaBauOrt(Q, J) {
   }
   if (J.a === 'gm') {
     const e = zaMineTeil(Q);
-    return e && [e[1], e[2], 3, 3, 2.9];
+    return e && [e[1], e[2], 3, 3, zaMineHoch(Q) + 0.2];
   }
   if (J.a === 'hf') {
     const e = zaHofTeil(Q);
@@ -1576,7 +1630,7 @@ function zaBauOrt(Q, J) {
   if (J.a === 't') {
     const e = (Q.turm || []).find((q) => q[0] === J.x && q[1] === J.y);
     const ai = e ? zuTAi(e[2]) : 0;
-    return [J.x, J.y, 1, 1, ai > 3 ? Math.max(3.7, tnSpitzeH(ai, zuTSt(e[2])) + (ai === 7 ? 1.6 : 1.1)) : 3.7];
+    return [J.x, J.y, 1, 1, e ? Math.max(3.7, zaHoch2(zuSpitzeH(e[2]) + (ai === 7 ? 1.6 : ai > 3 ? 1.1 : 0.85))) : 3.7];
   }
   // Mauern: am ersten Tor, sonst am südlichsten Stück nahe der Mitte
   const M = Q.mauer || [];
@@ -1740,9 +1794,10 @@ function zaZeichnen(ctx) {
   }
   if (A.muenze) {
     const e = zaMineTeil(A.Q);
-    if (e && zaSchirm((R.cx + e[1] + 1.5) * TILE, (R.cy + e[2] + 1.5) * TILE, 2.7, o)) {
-      zaMuenze(ctx, o.x, o.y + (ZAZ.ruhig ? 0 : Math.sin(performance.now() / 320) * 2.5), A.muenze.voll);
-      ZAZ.punkte.push([o.x - 21, o.y - 41, o.x + 21, o.y + 6, zgKey(e)]);
+    if (e && zaSchirm((R.cx + e[1] + 1.5) * TILE, (R.cy + e[2] + 1.5) * TILE, zaMineHoch(A.Q), o)) {
+      const y = o.y > -60 ? Math.max(46, o.y) : o.y; // ragt die Mine oben aus dem Bild, bleibt die Münze am Rand sichtbar
+      zaMuenze(ctx, o.x, y + (ZAZ.ruhig ? 0 : Math.sin(performance.now() / 320) * 2.5), A.muenze.voll);
+      ZAZ.punkte.push([o.x - 21, y - 41, o.x + 21, y + 6, zgKey(e)]);
     }
   }
   if (A.hof) {

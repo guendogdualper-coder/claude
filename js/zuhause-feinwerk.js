@@ -569,12 +569,47 @@ function fwTurm(b, M, R, va) {
       b.add(torus3(0.088, 0.026, Math.PI * 2, 5, 12), '#2f62b4', { parent: Q, p: [0, 0.435, 0], r: [Math.PI / 2, 0, 0], mat: 'detail' });
       b.add(gmQ(0.05, 0.13, 0.02), '#2f62b4', { parent: Q, p: [0.06, 0.37, 0.115], r: [0.1, 0, 0.2], mat: 'detail' });
       for (const y of [0.3, 0.36]) b.add(gmQ(0.022, 0.022, 0.014), '#22262e', { parent: Q, p: [0, y, 0.122], mat: 'detail' });
+      // seit 16.70 trägt er ab Form 4 eine Krone: erst aus Eis, zuletzt aus Gold
+      if (st > 3) {
+        if (st > 4) b.add(cyl3(0.066, 0.066, 0.035, 9), ZT_GOLD, { parent: Q, p: [0, 0.6, 0], mat: 'detail' });
+        for (const [px, pz, a] of ztKreis(5, 0.058)) b.add(ztSpitze(0.04, 0.02, st > 4 ? 0.075 : 0.11), st > 4 ? '#ffe08a' : '#8fdcff', { parent: Q, p: [px, st > 4 ? 0.61 : 0.575, pz], r: [0.12, a, 0], mat: st > 4 ? 'detail' : 'glow' });
+      }
+    }
+    if (st > 2) {
+      // Kristalle an der freien Ecke
+      const K = kristallPal3(...ZT_EIS);
+      for (const [dx, dz, r, h, n, a] of [[0, 0, 0.085, 0.3, 0.06, 0.4], [0.12, 0.04, 0.06, 0.16, 0.42, 1.5], [-0.09, 0.08, 0.055, 0.14, 0.45, -0.8], [0.01, -0.12, 0.05, 0.12, 0.5, 3]]) kristall3(b, ztLage(M, [E[3][0] + dx, 0, E[3][1] + dz], [n, a, 0]), r, h, K, { v: (a * 10) & 3, tip: 2, lod: 1 });
     }
     const [x, z] = E[2];
     ztStab(b, M, [x, 0, z], [x, 0.98, z], 0.028, '#5b6b80', { kant: true });
     fwLaterne(b, ztLage(M, [x, 0.78, z], [0, -Math.PI * 0.75, 0]), 0, 0, 0.02, '#4a586a', '#a8ecff');
   } else {
-    // Feuerturm: Kohlehaufen mit Glut, Loren-Kiste voll Kohle, Schaufel, Brandflecken
+    // Feuerturm: Kohlehaufen mit Glut, Loren-Kiste voll Kohle, Schaufel. Seit 16.70 bei Form 1 gestapelte Scheite mit
+    // Hackklotz und Beil, bei Form 5 zwei goldene Feuerschalen
+    if (st === 1) {
+      for (const [dx, y] of [[-0.17, 0.055], [-0.03, 0.055], [0.11, 0.055], [-0.1, 0.155], [0.04, 0.155], [-0.03, 0.25]]) {
+        const l = 0.17 + 0.02 * ((dx * 100) & 1);
+        ztStab(b, M, [x0 + dx, y, z0 - l], [x0 + dx + 0.01, y, z0 + l * 0.8], 0.058, ZT_HOLZ[(y * 40 + dx * 30) & 3], { seg: 7 });
+        b.add(cyl3(0.045, 0.045, 0.012, 7), ZT_HOLZ_HELL, { parent: M, p: [x0 + dx + 0.01, y, z0 + l * 0.8], r: [Math.PI / 2, 0, 0], mat: 'detail' });
+      }
+      b.add(cyl3(0.12, 0.135, 0.2, 9), ZT_HOLZ[1], ztQ(BAU3_HOLZ, { parent: M, p: [x1 - 0.02, 0.1, z1], top: ZT_HOLZ_HELL, topK: 0.9 }));
+      ztStab(b, M, [x1 + 0.01, 0.24, z1 + 0.01], [x1 + 0.2, 0.44, z1 + 0.1], 0.015, '#8a6440', { kant: true, o: { mat: 'detail' } });
+      b.add(gmQ(0.03, 0.12, 0.1), '#aab2bc', { parent: ztLage(M, [x1 + 0.01, 0.23, z1 + 0.005], [0, -0.45, -0.75]), mat: 'detail', shine: 0.6 });
+      for (const [dx, dz, a] of [[0.2, -0.12, 0.6], [-0.2, 0.02, 2.2]]) ztStab(b, M, [x1 + dx - 0.07 * Math.cos(a), 0.035, z1 + dz - 0.07 * Math.sin(a)], [x1 + dx + 0.07 * Math.cos(a), 0.04, z1 + dz + 0.07 * Math.sin(a)], 0.032, ZT_HOLZ_HELL, { seg: 5, o: { mat: 'detail' } });
+      fwFass(b, M, E[2][0], E[2][1], 0.66);
+      for (const s of [-1, 1]) ztFackel(b, M, s * 0.3, 0.42, 0.46, st);
+      return;
+    }
+    if (st === 5) {
+      for (const [i, x] of [x0 + 0.06, x1 - 0.06].entries()) {
+        for (const [px, pz] of ztKreis(3, 1, i * 0.5)) ztStab(b, M, [x + px * 0.13, 0, z0 + pz * 0.13], [x + px * 0.03, 0.32, z0 + pz * 0.03], 0.016, ZT_GOLD, { seg: 5, o: { shine: 0.75 } });
+        b.add(lathe3('ztbeck', [[0.05, 0], [0.12, 0.05], [0.15, 0.13], [0.125, 0.13], [0.1, 0.07]], 9), ZT_GOLD, { parent: M, p: [x, 0.3, z0], shine: 0.75 });
+        b.add(cyl3(0.12, 0.12, 0.02, 9), '#ff8a26', { parent: M, p: [x, 0.4, z0], mat: 'glow' });
+        ztFeuerchen(b, M, [x, 0.39, z0], 0.36, i + v);
+      }
+      fwFass(b, M, E[2][0], E[2][1], 0.66);
+      return;
+    }
     for (const [dx, y, dz, g, k] of [[0, 0.07, 0, 0.17, 0], [0.16, 0.05, 0.04, 0.12, 1], [-0.14, 0.05, 0.05, 0.13, 2], [0.02, 0.17, -0.02, 0.12, 3], [0.06, 0.05, 0.16, 0.1, 4]]) b.add(rockGeo(k, 0), k % 2 ? '#3a3533' : '#2a2626', ztQ(BAU3_STATUE, { parent: M, p: [x0 + dx, y, z0 + dz], s: g, r: [k, k * 2, 0] }));
     for (const [dx, y, dz] of [[0.07, 0.13, 0.1], [-0.07, 0.15, 0.06], [0.02, 0.07, 0.2]]) b.add(rockGeo(1, 0), '#ff8a2c', { parent: M, p: [x0 + dx, y, z0 + dz], s: 0.045, mat: 'glow' });
     ztStab(b, M, [x0 + 0.26, 0.02, z0 + 0.2], [x0 + 0.06, 0.72, z0 - 0.06], 0.018, '#8a6440', { kant: true, o: { mat: 'detail' } });
@@ -583,7 +618,9 @@ function fwTurm(b, M, R, va) {
     for (const [dx, dz, k] of [[-0.07, 0.04, 0], [0.07, 0.02, 1], [0, -0.07, 2]]) b.add(rockGeo(k, 0), '#2a2626', { parent: M, p: [x1 + dx, 0.31, z1 + dz], s: 0.085, r: [k, k, 0] });
     b.add(rockGeo(2, 0), '#ff9a3c', { parent: M, p: [x1 + 0.02, 0.35, z1 + 0.05], s: 0.04, mat: 'glow' });
     fwFass(b, M, E[2][0], E[2][1], 0.66);
-    for (const s of [-1, 1]) if (st < 4) ztFackel(b, M, s * 0.3, 0.42, 0.46, st);
+    if (st < 3) for (const s of [-1, 1]) ztFackel(b, M, s * 0.3, 0.42, 0.46, st);
+    // Obsidian bricht neben dem Turm aus dem Boden
+    if (st === 4) for (const [dx, dz, g, h, n, a] of [[0, 0, 0.1, 0.44, 0.1, 0], [0.12, 0.05, 0.075, 0.28, 0.4, 1.2], [-0.1, 0.07, 0.07, 0.24, 0.45, -0.9]]) ztZacken(b, ztLage(M, [E[3][0] + dx, 0, E[3][1] + dz], [n, a, 0]), g, h, ztObsidian(), (a * 2) & 3, 5);
   }
 }
 

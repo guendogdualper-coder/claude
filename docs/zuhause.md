@@ -28,6 +28,8 @@ gelten seit 16.66 nicht mehr**, auch nicht, dass Beete ohne Wasser langsam weite
 Teil 21 bringt vier besondere Türme ab Mainbase Stufe 8: Gewitter-, Golem-, Drachen- und Seelenturm.
 Teil 22 bringt den Bauernhof (Eier, Honig, Milch) und die Saftpresse: neun Säfte, die eine Stunde wirken.
 Teil 23 macht das Verbessern sichtbar: Jede Stufe ist ein Stein, der golden aufspringt.
+Teil 24 macht den Ausbau deutlich teurer, gibt Türmen zwanzig Stufen mit neuem Aussehen alle fünf Stufen und zeigt trockene Beete mit einem Wassertropfen. **Die Preise für
+Mainbase, Goldmine, Türme, Fähigkeiten, Mauern und Bauernhof in Teil 20 bis 22 gelten seit 16.70 nicht mehr**, auch nicht die fünf Turmstufen.
 
 Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.67 `js/zuhause-turmneu.js`, `js/zuhause-turmwesen.js`, `js/zuhause-turmzauber.js` und `js/zuhause-turmneu2d.js`, seit 16.68 `js/zuhause-hof.js`, `js/zuhause-hoftiere.js`, `js/zuhause-hofwerk.js`, `js/zuhause-hof2d.js`, `js/zuhause-presse.js` und `js/zuhause-saft.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
@@ -692,7 +694,7 @@ Stufe mehrere 100.000 Gold, damit man nicht zu schnell am Ende ist.
   - Die **Mainbase** schaut immer nach vorn; bei ihr versetzt der Knopf die Tür (links, Mitte, rechts).
   - **Ohne Vorderseite** sind Mauern, Bäume, Büsche, Laternen, Brunnen und Wasserblöcke, die drehen sich nicht. Was an der Wand hängt, bleibt an der Rückwand.
   - In der 2D-Ansicht hat jedes Stück ein eigenes Bild je Seite. Statuen, Trophäen und der Rüstungsständer schauen dort nur nach rechts oder links.
-- **Neue Preise:** Bauzeiten, Freischaltung und Einnahmen der Mine sind gleich geblieben. Was schon steht, bleibt stehen und kostet nichts nach.
+- **Neue Preise** (Mainbase, Goldmine, Türme, Fähigkeiten und Mauern seit 16.70 neu, siehe Teil 24): Bauzeiten, Freischaltung und Einnahmen der Mine sind gleich geblieben. Was schon steht, bleibt stehen und kostet nichts nach.
 
   | Stufe | Mainbase | Goldmine | Charakterlevel |
   |---|---|---|---|
@@ -751,7 +753,7 @@ Wunsch: Es soll noch andere Türme geben, die cooler aussehen, und zwar erst ab 
     über alle, die vor ihm stehen.
   - **Seelenturm:** Zwischen vier steinernen Krallen schwebt eine Seele. Ihr Strahl bleibt an einem Plünderer hängen und wird immer stärker, je länger er trifft.
 - **Höchstzahl je Art:** vier Gewittertürme, drei Golems, zwei Drachen, zwei Seelentürme. Sie zählen bei der Gesamtzahl der Türme mit (höchstens zwölf auf Mainbase Stufe 20).
-- **Fünf Stufen**, jede mit eigenem Aussehen. In Klammern steht die nötige Stufe der Mainbase:
+- **Fünf Stufen**, jede mit eigenem Aussehen (seit 16.70 zwanzig Stufen mit fünf Aussehen und neuen Preisen, siehe Teil 24). In Klammern steht die nötige Stufe der Mainbase:
 
   | Turm (Gold je Stufe) | 1 | 2 | 3 | 4 | 5 |
   |---|---|---|---|---|---|
@@ -783,7 +785,7 @@ Intelligenz. Dann hat das Ernten einen Sinn.
 
 - **Aufstellen:** Bauen → „Ressourcen“, ab Mainbase Stufe 2, ein Hof je Zuhause (5 × 4 Kacheln, drehbar). Hühner legen Eier, Bienen machen Honig, Kühe geben Milch, auch wenn man nicht spielt.
   Das Lager fasst einen Tag. Antippen sammelt alles ein, auf der Karte steht auch der Ausbau.
-- **Zehn Stufen**, alle zwei Stufen mit neuem Aussehen (Knüppelholz und Stroh, Bretter, Scheune, rot-weiß mit Ziegeln, Schiefer und Gold):
+- **Zehn Stufen**, alle zwei Stufen mit neuem Aussehen (Knüppelholz und Stroh, Bretter, Scheune, rot-weiß mit Ziegeln, Schiefer und Gold; Preise seit 16.70 siehe Teil 24):
 
   | Hofstufe | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
   |---|---|---|---|---|---|---|---|---|---|---|
@@ -832,6 +834,106 @@ Wunsch: Beim Skillen stand zwar oben eine Meldung, aber im Kästchen selbst pass
 - **Zu wenig Gold:** Die Karte lässt sich trotzdem antippen, dann steht da, wie viel Gold noch fehlt.
 - **Gebäude:** Mainbase, Goldmine, Bauernhof, Mauern und Türme zeigen auf ihrer Karte dieselbe Leiste. Jeder fünfte Stein ist größer. Wird ein Ausbau fertig, während die Karte offen ist, springt der neue Stein auf.
 - Wer am Gerät „Bewegung reduzieren“ eingeschaltet hat, sieht den Stein golden werden, ohne Funken und Springen.
+
+## Teil 24 (16.70): Deutlich teurer, alle fünf Stufen ein neuer Look, Wassertropfen
+
+Wunsch: Stufe 10 der Mainbase für 50.000 Gold ist zu billig. Je höher etwas wird, desto teurer soll es werden, damit Gold sammeln Sinn hat. Alle fünf Stufen soll alles krasser aussehen. Und
+man soll besser sehen, dass die Pflanzen Wasser brauchen.
+
+- **Neue Preise:** Was schon steht, bleibt stehen und kostet nichts nach.
+
+  | Stufe | Mainbase | Goldmine | Mine: Gold je Stunde |
+  |---|---|---|---|
+  | 2 | 800 | 1.000 | 160 |
+  | 3 | 2.500 | 2.000 | 240 |
+  | 4 | 6.000 | 4.000 | 340 |
+  | 5 | 14.000 | 7.000 | 460 |
+  | 6 | 30.000 | 12.000 | 600 |
+  | 7 | 60.000 | 19.000 | 770 |
+  | 8 | 110.000 | 28.000 | 960 |
+  | 9 | 170.000 | 40.000 | 1.180 |
+  | 10 | 250.000 | 55.000 | 1.420 |
+  | 11 | 350.000 | 78.000 | 1.700 |
+  | 12 | 470.000 | 105.000 | 2.050 |
+  | 13 | 620.000 | 140.000 | 2.450 |
+  | 14 | 800.000 | 180.000 | 2.900 |
+  | 15 | 1.000.000 | 230.000 | 3.450 |
+  | 16 | 1.300.000 | 300.000 | 4.050 |
+  | 17 | 1.650.000 | 380.000 | 4.750 |
+  | 18 | 2.050.000 | 480.000 | 5.600 |
+  | 19 | 2.500.000 | 620.000 | 6.600 |
+  | 20 | 3.000.000 | 800.000 | 8.000 |
+
+  | Turmstufe | Pfeil | Frost | Feuer | Wasser | Gewitter | Golem | Drache | Seele |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | 1.500 | 4.000 | 7.000 | 2.500 | 20.000 | 30.000 | 50.000 | 90.000 |
+  | 2 | 2.200 | 5.400 | 9.500 | 4.000 | 23.000 | 34.000 | 56.000 | 100.000 |
+  | 3 | 3.200 | 7.500 | 12.000 | 6.000 | 27.000 | 40.000 | 65.000 | 110.000 |
+  | 4 | 4.800 | 10.000 | 17.000 | 9.500 | 32.000 | 46.000 | 70.000 | 120.000 |
+  | **5** | 7.000 | 14.000 | 22.000 | 15.000 | 36.000 | 52.000 | 80.000 | 130.000 |
+  | 6 | 9.500 | 18.000 | 28.000 | 21.000 | 44.000 | 60.000 | 95.000 | 150.000 |
+  | 7 | 13.000 | 24.000 | 36.000 | 29.000 | 52.000 | 75.000 | 110.000 | 170.000 |
+  | 8 | 18.000 | 30.000 | 46.000 | 40.000 | 60.000 | 90.000 | 130.000 | 190.000 |
+  | 9 | 24.000 | 40.000 | 58.000 | 54.000 | 75.000 | 100.000 | 150.000 | 210.000 |
+  | **10** | 32.000 | 52.000 | 75.000 | 75.000 | 90.000 | 120.000 | 180.000 | 240.000 |
+  | 11 | 42.000 | 65.000 | 90.000 | – | 110.000 | 150.000 | 210.000 | 270.000 |
+  | 12 | 54.000 | 80.000 | 110.000 | – | 130.000 | 170.000 | 240.000 | 320.000 |
+  | 13 | 70.000 | 100.000 | 140.000 | – | 150.000 | 200.000 | 280.000 | 360.000 |
+  | 14 | 85.000 | 120.000 | 160.000 | – | 180.000 | 240.000 | 320.000 | 400.000 |
+  | **15** | 110.000 | 150.000 | 200.000 | – | 220.000 | 280.000 | 380.000 | 460.000 |
+  | 16 | 130.000 | 180.000 | 240.000 | – | 260.000 | 320.000 | 440.000 | 520.000 |
+  | 17 | 160.000 | 210.000 | 280.000 | – | 300.000 | 380.000 | 500.000 | 600.000 |
+  | 18 | 190.000 | 250.000 | 320.000 | – | 360.000 | 440.000 | 580.000 | 700.000 |
+  | 19 | 230.000 | 300.000 | 380.000 | – | 420.000 | 520.000 | 650.000 | 800.000 |
+  | **20** | 280.000 | 360.000 | 450.000 | – | 500.000 | 600.000 | 750.000 | 900.000 |
+
+  | Alle Mauern verbessern | Stein | Festung | Bollwerk | Zitadelle | Eisen | Stahl | Seelenstein |
+  |---|---|---|---|---|---|---|---|
+  | Gold | 8.000 | 45.000 | 150.000 | 350.000 | 700.000 | 1.300.000 | 2.200.000 |
+
+  | Stufe | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Bauernhof | 1.000 | 4.000 | 15.000 | 40.000 | 90.000 | 180.000 | 320.000 | 500.000 | 750.000 | 1.100.000 |
+  | Fähigkeit (Pfeilturm) | 1.200 | 4.500 | 18.000 | 50.000 | 120.000 | – | – | – | – | – |
+  | Besondere Fähigkeit (Pfeilturm) | 12.000 | 55.000 | 180.000 | – | – | – | – | – | – | – |
+
+  - **Gleich geblieben:** ein einzelnes Mauerstück, Tore, Reparieren, Land, Beete, Möbel und Schmuck, dazu die Bauzeiten von Mainbase, Mine, Mauern und Hof.
+  - **Die Goldmine bringt mehr:** ab Stufe 3 etwas, auf Stufe 20 8.000 statt 5.000 Gold in der Stunde.
+  - **Wie lange dauert das?** Auf dem Level, ab dem es die Stufe gibt, jagt man für Mainbase 5 rund eine Viertelstunde, für Stufe 10 gut zwei Stunden, für Stufe 15 gut sechs und für Stufe 20 knapp
+    fünfzehn. Alles zusammen kostet rund 99 statt 29 Millionen Gold (mit den vier besonderen Türmen und dem Hof). Dazu kommt Gold aus Mine, Garten, Hof und Wellen.
+  - **Abreißen** rechnet bei Türmen, Fähigkeiten, Goldmine und Bauernhof weiter mit den Preisen bis 16.69 und gibt davon ein Viertel zurück. Sonst bekäme jemand mehr heraus, als er damals
+    bezahlt hat. Die Mainbase gibt wie immer die Hälfte des wirklich bezahlten Goldes zurück.
+- **Türme haben zwanzig Stufen**, der Wasserspender zehn. Jede Stufe macht den Turm ein kleines Stück stärker, auf 5, 10, 15 und 20 bekommt er ein neues Aussehen und einen neuen Namen.
+  - **Alte Türme** stehen gleich an der passenden Stelle: aus Stufe 1 bis 5 wird Stufe 1, 5, 10, 15 und 20, mit den neuen Modellen. Kraft und Fähigkeiten bleiben gleich, auch ein laufender Ausbau zählt richtig weiter.
+  - **Nötige Mainbase:** Sie steigt gleichmäßig von Aussehen zu Aussehen. Beim Pfeilturm zum Beispiel Stufe 5 ab Mainbase 3, Stufe 10 ab 7, Stufe 15 ab 11, Stufe 20 ab 15.
+  - **Bauzeit:** 10 Sekunden bis 2 Stunden, früher waren es für fünf Stufen 10 Sekunden bis 1 Stunde.
+  - **Besondere Fähigkeit:** die drei Schritte ab Turmstufe 5, 10 und 20, das ist dieselbe Stelle wie vorher.
+- **Alle fünf Stufen ein neuer Look:** Mainbase und Türme auf 5, 10, 15 und 20, Goldmine auf 5, 9, 13 und 17, Bauernhof auf 3, 5, 7 und 9, Mauern mit jeder Stufe.
+  - **Neu gebaut** sind sieben Gebäude und die vierte Mauer. Vorher sah jede Form aus wie die davor mit etwas mehr Schmuck, jetzt ist jede ein eigenes Bauwerk:
+
+    | | Stufe 1 | Stufe 5 | Stufe 10 | Stufe 15 | Stufe 20 |
+    |---|---|---|---|---|---|
+    | Frostturm | Feldsteine im Schnee, Astgabel mit Kristall | bereifter Rundturm mit Eisenklauen | Schaft aus blauem Eis, oben eine Eisblüte | Schieferturm, vom Gletscher gesprengt, mit gefrorener Welle | Eispalast mit vier Ecktürmen |
+    | Feuerturm | rußiger Turm mit Eisenkorb | Basalt mit Glut in den Fugen und Hörnern | Basaltsäulen, an denen Lava herabläuft | Klauen aus Obsidian um einen glühenden Kern | Krater mit Lavasee und goldenen Drachenköpfen |
+    | Gewitterturm | Fachwerk mit Drahtspule | blauer Schiefer mit Kupferbändern | grünes Kupferdach, Röhren voller Blitz | genieteter Stahl mit vier Masten | Marmor und Gold mit Zackenkrone |
+    | Golemturm | bemooster Feldstein | Steinbruch mit Laufrad und Kran | Stufenpyramide mit Steinköpfen und Jade | genietete Festung mit Zahnrädern, Schloten und Ketten | zwei riesige Steinhände tragen den Thron vor einem Gipfel |
+    | Drachenturm | Felsnadeln mit wildem Nest | Mauer am Fels, Holzbühne mit Pfählen | Rippen eines Riesen um den Horst | schwarzer Basalt mit Drachenköpfen | goldener Drache um den Turm, oben der Schatz |
+    | Seelenturm | schiefer Obelisk | Rippen und zwei steinerne Wächter | gotischer Turm mit leuchtenden Fenstern | dunkle Feste mit Kristallspitzen | Amethyst und Gold mit Kristallflügeln |
+
+    | Goldmine | Stufe 1 | Stufe 5 | Stufe 9 | Stufe 13 | Stufe 17 |
+    |---|---|---|---|---|---|
+    | | Rundholz mit Brettdach | Feldstein mit Schindeldach | Tor mit Treppengiebel und rotem Dach | Stahlhalle mit Schornsteinen | Tempel aus Marmor mit goldener Kuppel |
+
+    Das **Bollwerk** (vierte Mauer) hat angespitzte Bohlen mit Eisenbändern und Dornen vor dem Stein, Schieferdächer auf den Pfeilern und ein Fallgitter im Tor. Bis 16.69 sah es der
+    Festungsmauer zum Verwechseln ähnlich. Pfeilturm, Wasserspender, Mainbase, Hof und die übrigen Mauern unterschieden sich schon deutlich genug.
+  - **Vorschau:** Auf der Karte steht mit Bild, wie das nächste Aussehen wird („Neuer Look ab Stufe 10 · Wehrturm“). Bringt schon die nächste Stufe den neuen Look, leuchtet die Zeile golden.
+  - **Leiste:** Die großen Steine stehen genau bei den Stufen mit neuem Look.
+  - **Wenn er da ist:** „Neuer Look!“ groß im Bild, dreimal Goldfunken über dem Gebäude und die große Feier in der Leiste.
+- **Wasser deutlich sichtbar:** Pflanzen wachsen weiter nur mit Wasser (Teil 20). Neu ist, dass man es sofort sieht:
+  - Über jedem trockenen Beet hüpft ein großer **Wassertropfen**.
+  - Am Handy erscheint unten rechts ein blauer Knopf **„Gießen ×4“** mit der Zahl der trockenen Beete, am PC „Beete gießen (4)“ im Kasten „Dein Zuhause“. Ein Tipp gießt alle auf einmal. Ist alles feucht,
+    verschwindet er wieder.
+  - In der 2D-Ansicht lagen die Schilder dicht stehender Beete übereinander. Dort steht jetzt nur noch die Zeit, bei trockenen nur der Tropfen.
 
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
@@ -1242,7 +1344,7 @@ Wunsch: Beim Skillen stand zwar oben eine Meldung, aber im Kästchen selbst pass
   Vorher hatte das ganze Zimmer den Maßstab seiner hinteren Kante und passte nicht zur Vorderwand. Gilt für alle Häuser zum Hineingehen.
 - **Besatzung:** `js/zuhause-turmwache.js` (Vorsilbe `tw`) stellt und bewegt die Figuren; gebaut wurden sie bis 16.61 mit `humanoid3`, seit 16.62 siehe Teil 16. `twModell3` hält ein Modell je Art und Stufe, `twFigur3` je Turm ein
   eigenes Skelett, `twHaltung3` stellt es je Bild (Stand, Kurbeln, Zielen, Schuss). Frost- und Feuerturm haben dafür an der Ostseite eine Kanzel
-  (`ZT_KANZEL`, `ztKanzel` in `js/zuhause-tuerme.js`). 2D: `zt2Wache`, `zt2Magierin` und `zt2Hueter`. Bilder im Baumenü: `ztStill3` und `twStehend3`.
+  (`ZT_KANZEL`, `ztKanzel` in `js/zuhause-tuerme.js`). 2D: `zt2Wache`, bis 16.69 auch `zt2Magierin` und `zt2Hueter` (seither entstehen diese beiden aus den 3D-Modellen, Technik Teil 24). Bilder im Baumenü: `ztStill3` und `twStehend3`.
 - **Last** (zehn Türme der Stufe 5, Mainbase 10, ganze Base im Bild): 352.000 statt 248.000 Dreiecke bei Mittel, 186.000 statt 134.000 bei Niedrig, zwei bis fünf Zeichenaufrufe
   mehr, gleiche Zeit je Bild bei Niedrig.
 - **Prüfung im Spiel** (3D und 2D, Handy und PC): alle zehn Stufen in allen Dachformen, natürlich und gestrichen, Tag und Nacht, hohe und niedrige Grafik; Zimmer,
@@ -1360,7 +1462,30 @@ Wunsch: Beim Skillen stand zwar oben eine Meldung, aber im Kästchen selbst pass
   nächste Takt die Karte noch einmal gebaut und die Bewegung weggerissen.
 - Das große Banner in der Bildmitte kommt nur noch, wenn keine Karte offen ist.
 
-## Die dreiundzwanzig Teile
+### Technik Teil 24
+
+- **Turm-Code:** Die Form (1–5) steht weiter in der Einerstelle, dazu kommt vorn die Feinstufe: `… + ZT_FEIN (10 Millionen) × 0–4`. Stufe = `ZU.formAb[Form − 1] + Feinstufe`. Alte Codes ohne Feinstufe
+  stehen damit von selbst auf 1, 5, 10, 15 oder 20. `zuTSt` liefert die Form (für Modelle und Bilder), `zuTStufe` die Stufe 1–20, `zuTDef` die Werte der Stufe, `zuTCodeSt(ai, st)` und
+  `zuCodeStufe(c, st)` bauen Codes. `zuCodePruefen` begrenzt die Feinstufe je Form.
+- **Werte je Stufe:** `zuTTafel(ai)` rechnet einmal alle Stufen zwischen den fünf Formen gleichmäßig aus (Leben, Schaden, Reichweite, Zeit je Schuss, Bremsen, Fläche, Gießweite …). Preise stehen in `ZU.preise`,
+  Bauzeiten in `ZA.turm`.
+- **Aufträge** tragen `v: 20`. Fehlt es, stammt der Auftrag aus der Zeit mit fünf Stufen und wird beim Laden umgerechnet (`zaPruefen`).
+- **Rückgabe:** `ZA.mine.alt`, `HOF.alt`, `ZT_ALT`, `ZT_ALT_EIGEN` und `preis` in den Formen sind die Preise bis 16.69.
+- **Neuer Look:** `ZA_LOOK` und `zaLookVon` nennen die Stufen, `zaInfo` ergänzt `look` und `kommt`, `zaLookHtml` baut die Zeile. Bilder wie `haus@10`, `mauer@3` und `turm2:3` liefert `zbvIcon`.
+  Mauern stehen darauf als drei Kacheln mit Pfeilern (`zbvMauerReihe`), an einem einzelnen Pfeiler sieht man die Stufe kaum. Die große Flamme zeichnet dort `ztStill3` mit denselben Zungen wie in den
+  Feuerbecken (`ztLohe`), im Spiel macht das der Feuer-Shader.
+- **Formen:** `ztFrost1`–`5` und `ztFeuer1`–`5` in `js/zuhause-tuerme.js`, Gewitter, Golem (`tnFeldturm`, `tnKran2`, `tnPyramide3`, `tnFestung4`, `tnThron5b`), Drache und Seele in
+  `js/zuhause-turmneu.js`, die Mine in `js/zuhause-goldmine.js`. Bewegte Flammen und Splitter der
+  hohen Formen liegen in einem Stück je Turm (`ztZier3`, `ztZierLauf`). Die 2D-Bilder entstehen aus denselben Modellen: Frost und Feuer über `ZT2W` (`js/zuhause-tuerme2d.js`), die vier besonderen
+  Türme über `tn2Roh`, die Mine über `gm2Bild`. Jedes Bild wird einmal gezeichnet und dann behalten. Bollwerk: `ztBohlen`, `ztSchieferdach`, in 2D `zt2Bohlen` und
+  `zt2Schieferdach` (`js/zuhause-tuerme2d.js`).
+- **Last** (zwölf gemischte Türme der höchsten Form, Mine 20, Hof 10): bei Mittel 612.000 statt 649.000 Dreiecke und 145 statt 181 Zeichenaufrufe, bei Niedrig 214.000 statt 209.000 und 72 statt 70.
+  In der 2D-Ansicht 4,4 statt 7,6 ms je Bild.
+- **Höhe von Münze und Baubalken:** `zaMineHoch` und `zaBauOrt` rechnen mit der Höhe der Form (`zuSpitzeH`), `zaHoch2` streckt sie für die 2D-Ansicht. Vorher standen beide vor Flamme, Kristall und Kuppel.
+- **Tropfen und Kurztext:** `ZB_TROPF` und `el.__k` in `js/zuhause-bau.js` (kurz, wenn der lange Text breiter wäre als das Beet im Bild), Knopf in `js/zuhause-handy.js` (`data-zhh="giessen"`) und `js/zuhause.js`
+  (`zhTrockene`).
+
+## Die vierundzwanzig Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1387,3 +1512,4 @@ Wunsch: Beim Skillen stand zwar oben eine Meldung, aber im Kästchen selbst pass
 | 21 | Gewitter-, Golem-, Drachen- und Seelenturm ab Mainbase Stufe 8, je fünf Stufen mit eigenen Figuren und Fähigkeiten | 16.67 |
 | 22 | Bauernhof mit Hühnern, Bienen und Kühen (zehn Stufen, sammelt auch offline), Saftpresse mit neun Säften und fünf neue Gerichte, je eine Stunde Wirkung | 16.68 |
 | 23 | Steine je Stufe, die beim Skillen und Ausbauen golden aufspringen, mit Funken, Klang und Vibration | 16.69 |
+| 24 | Ausbau deutlich teurer (Mainbase bis 3 Millionen), Türme mit 20 Stufen, alle fünf Stufen ein neuer Look mit Vorschau, Wassertropfen und Gießen-Knopf | 16.70 |

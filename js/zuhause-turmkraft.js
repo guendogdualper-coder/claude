@@ -5,6 +5,8 @@
 //   seine eigene Fähigkeit in drei Schritten (Pfeil: Doppelpfeil, Dreifachpfeil, Pfeilhagel …). Sie stehen mit im Code des
 //   Turms: Art × 10 + Stufe + 100 × (Schussrate + 10 × Reichweite + 100 × Schaden + 1000 × Eigenes). So laufen sie ohne
 //   neue Felder durch Spielstand, Besuch und Überfall; alte Spielstände (Code unter 100) haben einfach noch keine.
+//   Seit 16.70 haben Türme zwanzig Stufen; „Stufe“ meint hier im Code die Form 1–5 (zuTSt, ab Stufe 1, 5, 10, 15, 20): Mit jeder neuen
+//   Form geht jede Fähigkeit eine Stufe höher.
 // - Geschosse: eigene Liste ZT_FLUG (nicht game.projectiles) – ein Geschoss fliegt in fester Zeit im Bogen von der Spitze
 //   des Turms zu seinem Ziel, auch wenn es läuft. Beim Ankommen das Bild (ztTreff) und beim Host der Schaden (onHit).
 // - Bewegliche Teile: Armbrust mit Wache (zielt, schießt, spannt nach), schwebender Kristall, Flammen, Fahnen, Torflügel.
@@ -29,22 +31,25 @@ const ZT_EIGEN = [
   [{ name: 'Dünger', text: 'jede 4. Ernte in Reichweite bringt 1 mehr' }, { name: 'Guter Dünger', text: 'jede 2. Ernte in Reichweite bringt 1 mehr' },
     { name: 'Seelendünger', text: 'jede Ernte in Reichweite bringt 1 mehr' }]
 ];
-const ZT_PREIS = [1000, 3000, 8000, 20000, 45000];
-const ZT_PREIS_EIGEN = [8000, 28000, 90000];
+const ZT_PREIS = [1200, 4500, 18000, 50000, 120000];
+const ZT_PREIS_EIGEN = [12000, 55000, 180000];
+// bis 16.69 – danach richtet sich, was das Abreißen bringt (wie zuTurmWert)
+const ZT_ALT = [1000, 3000, 8000, 20000, 45000];
+const ZT_ALT_EIGEN = [8000, 28000, 90000];
 const ZT_PREIS_ART = [1, 1.25, 1.5, 0.75];
 const ZT_STELLE = [100, 1000, 10000, 100000];
 const ztZiffer = (c, i) => Math.floor((c | 0) / ZT_STELLE[i]) % 10;
 // Fähigkeiten, die es für die Turmart gibt (Wasserspender: Reichweite und Dünger)
 const ztFkListe = (c) => (zuTAi(c) === 3 ? [1, 3] : [0, 1, 2, 3]);
-// höchste Stufe der Fähigkeit i beim Ausbau dieses Turms
+// höchste Stufe der Fähigkeit i bei der Form dieses Turms
 function ztFkMax(c, i) {
   const st = zuTSt(c);
   if (!ztFkListe(c).includes(i)) return 0;
   if (i < 3 || zuTAi(c) === 3) return st;
   return ZT_FK[3].ab.filter((s) => st >= s).length;
 }
-// Turmstufe, ab der die Fähigkeit i auf Stufe n geht
-const ztFkAb = (c, i, n) => (i < 3 || zuTAi(c) === 3 ? n : ZT_FK[3].ab[n - 1]);
+// Turmstufe (1–20), ab der die Fähigkeit i auf Stufe n geht
+const ztFkAb = (c, i, n) => ZU.formAb[(i < 3 || zuTAi(c) === 3 ? n : ZT_FK[3].ab[n - 1]) - 1];
 // Code prüfen (Spielstand, Besuch, Anfrage beim Host): Art und Stufe gültig, Fähigkeiten höchstens so hoch wie erlaubt
 function zuCodePruefen(c) {
   if (!Number.isInteger(c) || c < 1) return 1;
@@ -52,18 +57,18 @@ function zuCodePruefen(c) {
   const g = zuTGueltig(b) ? b : zuTCode(zuTAi(b), zuTSt(b));
   let aus = g;
   for (let i = 0; i < 4; i++) aus += Math.min(ztZiffer(c, i), ztFkMax(g, i)) * ZT_STELLE[i];
-  return aus + zuDreh(c) * ZT_DREHUNG;
+  return aus + zuDreh(c) * ZT_DREHUNG + zuTFein(g + (Math.floor(c / ZT_FEIN) % 10) * ZT_FEIN) * ZT_FEIN;
 }
 const zuBasis = (c) => (c | 0) % 100;
 // Drehung (seit 16.66, Teil 20): Vierteldrehungen in der siebten Stelle, Vorderseite nach Süden, Osten, Norden, Westen. Ältere
 // Fassungen kennen die Stelle nicht und zeigen den Turm wie bisher
 const ZT_DREHUNG = 1e6;
-const zuDreh = (c) => Math.floor((c | 0) / ZT_DREHUNG) & 3;
-const zuMitDreh = (c, r) => ((c | 0) % ZT_DREHUNG) + ((r | 0) & 3) * ZT_DREHUNG;
+const zuDreh = (c) => (Math.floor((c | 0) / ZT_DREHUNG) % 10) & 3;
+const zuMitDreh = (c, r) => (c | 0) + (((r | 0) & 3) - (Math.floor((c | 0) / ZT_DREHUNG) % 10)) * ZT_DREHUNG;
 // Punkt (x, z) eines Modells nach r Vierteldrehungen
 const zuUm = (x, z, r) => (r === 1 ? [z, -x] : r === 2 ? [-x, -z] : r === 3 ? [-z, x] : [x, z]);
-// nächste Stufe des Turms, die Fähigkeiten bleiben
-const zuCodeStufe = (c, st) => c - zuBasis(c) + zuTCode(zuTAi(c), st);
+// derselbe Turm auf einer anderen Stufe (1–20), Fähigkeiten und Drehung bleiben
+const zuCodeStufe = (c, st) => ((c | 0) % ZT_FEIN) - zuBasis(c) + zuTCodeSt(zuTAi(c), st);
 const ztFkPreis = (c, i, n) => Math.round(((i === 3 ? ZT_PREIS_EIGEN[n - 1] : ZT_PREIS[n - 1]) * ZT_PREIS_ART[zuTAi(c)]) / 50) * 50;
 const ztFkName = (c, i, n) => (i === 3 ? ZT_EIGEN[zuTAi(c)][Math.max(0, Math.min(2, n - 1))].name : ZT_FK[i].name);
 // Gold, das in den Fähigkeiten steckt (Abreißen gibt ein Viertel zurück, zuRueckgabe)
@@ -566,11 +571,14 @@ function ztStill3(b, code) {
   } else if (ai === 2) {
     const r = ZT_SCHALE[st];
     const y = ZT_PH[2][st] + 0.42;
-    for (const [x, z, w, l, f] of [[0, 0, 1, 3, '#e8501c'], [-0.42, 0.05, 0.62, 1.9, '#f0641e'], [0.44, 0.02, 0.6, 1.7, '#f0641e'], [0, 0.3, 0.66, 2.1, '#ff9a2e'], [0.04, 0.5, 0.4, 1.35, '#ffe39a']]) {
-      c.add(new THREE.ConeGeometry(r * w * 0.72, r * l, 6), f, { p: [x * r, y + (r * l) / 2, z * r], r: [0, w * 5, -x * 0.24], mat: 'glow' });
+    // seit 16.70 Zungen wie in den Feuerbecken, vorher glatte Kegel
+    for (const [x, z, w, l, v] of [[0, -0.12, 1, 3, 0], [-0.44, 0.08, 0.66, 1.9, 1], [0.46, 0.04, 0.64, 2.1, 2], [0.04, 0.36, 0.72, 1.7, 3]]) {
+      c.add(ztLohe(v), null, { p: [x * r, y, z * r], s: [r * w * 1.7, r * l, r * w * 1.7], r: [0, v * 1.3, -x * 0.2], mat: 'glow' });
     }
     b.addTemplate(c.raw(), new THREE.Matrix4());
   }
+  // seit 16.70: kleine Flammen und Splitter der höheren Formen (zuhause-tuerme.js)
+  if (ztHatZier(ai, st)) ztZier3(b, new THREE.Matrix4().makeTranslation(0, ZT_PH[ai][st], 0), ai, st);
 }
 // Bolzen der Türme, Spitze nach +z, Mitte bei 0 (Länge 0,66)
 const ZT_BOLZEN = [null, ['#a8b0ba', '#efe8da', '#9a7650'], ['#b4bcc6', '#d24a34', '#9a7650'], ['#c3cbd5', '#d24a34', '#8f6a45'], ['#5b626d', '#9c2f38', '#4d3a2a'], ['#f0cc66', '#3a6fd0', '#6b4a2c']];
@@ -1227,7 +1235,7 @@ function ztTuerme3(h, t, low) {
         o.scale.setScalar(1 + 0.22 * blitz);
         const p = 0.5 + 0.5 * Math.sin(t * 2.2 + sd);
         ztGlow(h, x, y, z, 1.15 + 0.2 * p + 0.9 * blitz, '#7fd8ff', 0.24 + 0.1 * p + 0.5 * blitz);
-        const ns = low ? 2 : 3 + (R.st >= 4 ? 1 : 0);
+        const ns = ztHatZier(1, R.st) ? 0 : low ? 2 : 3 + (R.st >= 4 ? 1 : 0); // ab Form 5 fliegen mehr Splitter in einem Stück (ztZierLauf)
         for (let i = 0; i < ns; i++) {
           const a = t * 1.5 + (i * Math.PI * 2) / ns + sd;
           const q = ztTeil(h, 'splitter', ztSplitterGeo);
@@ -1258,7 +1266,7 @@ function ztTuerme3(h, t, low) {
           }
         }
         ztGlow(h, x, yb + R0 * 1.2, z, R0 * 5.4 * auf, '#ff7a2a', 0.24);
-        if (typeof flmSpark === 'function') for (let i = 0; i < (low ? 2 : 6); i++) {
+        if (typeof flmSpark === 'function') for (let i = ztHatZier(2, R.st) ? 1 : 0; i < (low ? 2 : 6); i++) {
           const ph = (t * (0.55 + 0.25 * zuHash(i, 4)) + zuHash(i, sd)) % 1;
           flmSpark(h, x + (zuHash(i, sd + 1) - 0.5) * (0.4 + 0.7 * ph), yb + 0.25 + ph * 1.5, z + (zuHash(i, sd + 2) - 0.5) * (0.4 + 0.5 * ph), 0.2, 1.2, 0, 0.12, 0.04, i % 2 ? '#ffd36a' : '#ff9a3a', 1 - ph);
         }
@@ -1529,8 +1537,9 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       'Pfeiltürme treffen einzelne Plünderer, Frosttürme bremsen, Feuertürme treffen alle rund um das Ziel. ' +
       `Mit einer höheren Mainbase kommen vier besondere Türme dazu: ${[4, 5, 6, 7].map((ai) => `der ${ZU.arten[ai].name} ab Stufe ${ZU.arten[ai].stufen[0].ws} (${ZU.arten[ai].text}, höchstens ${ZU.arten[ai].je})`).join(', ')}. ` +
       '<b>Tippst du auf einen Turm oder eine Mauer</b>, siehst du sofort, was du verbessern kannst. Ausbauen kostet Gold und etwas Zeit; wie hoch es geht, bestimmt die Stufe deiner Mainbase. ' +
-      'Bei Türmen verbesserst du dort auch die <b>Fähigkeiten</b>: Schussrate, Reichweite und Schaden – jede höchstens so hoch wie die Turmstufe. ' +
-      'Dazu hat jede Art ihre eigene Fähigkeit in drei Schritten (ab Turmstufe 2, 3 und 5): ' +
+      'Türme haben <b>20 Stufen</b>. Auf den Stufen 5, 10, 15 und 20 bekommen sie jedes Mal ein <b>neues Aussehen</b>; wie das nächste aussieht, zeigt dir die Karte des Turms. ' +
+      'Dort verbesserst du auch die <b>Skills</b>: Schussrate, Reichweite und Schaden. Mit jedem neuen Aussehen des Turms gehen sie eine Stufe höher. ' +
+      'Dazu hat jede Art ihren eigenen Skill in drei Schritten (ab Turmstufe 5, 10 und 20): ' +
       [0, 1, 2, 4, 5, 6, 7].map((ai) => `${ZU.arten[ai].name}: ${ZT_EIGEN[ai].map((e) => e.name).join(' → ')}`).join('; ') + '. ' +
       'Nach dem Überfall bleibt der Schaden, bis du auf „Reparieren“ tippst.',
     k: 'turm türme mauer tor überfall plünderer welle verteidigen fähigkeit skillen doppelpfeil schussrate reichweite schaden frostturm feuerturm gewitterturm golemturm drachenturm seelenturm blitz golem drache seele reparieren'

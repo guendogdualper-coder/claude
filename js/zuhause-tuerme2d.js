@@ -5,7 +5,8 @@
 // - Ursprung am Fuß, Kachelmitte bei (0, -8): Kachel x −16 … 16, y −24 … 8. Höhen gehen nach oben (y kleiner).
 // - Mauerstücke enden genau an der Kachelgrenze und tragen dort keinen Umriss, damit ein Zug ohne Striche durchläuft;
 //   oben und unten malen sie ihren dunklen Rand selbst (Schlüssel „wall:v…“: der Bildbäcker umrandet nur links und rechts).
-// - Türme haben vier Bilder (Fahne, Flammen, Funkeln), einmal gebacken und dann aus dem Speicher.
+// - Pfeilturm und Wasserspender haben vier Bilder (Fahne, Funkeln), einmal gebacken und dann aus dem Speicher.
+// - Frost- und Feuerturm (seit 16.70) malt der Zeichner aus den 3D-Modellen (ZT2W, weiter unten).
 
 const ZT2_RAND = '#1d1512';
 const ZT2_PX = 1.35;
@@ -115,6 +116,38 @@ function zt2Kristall(ctx, x, y, w, h, c, hi) {
   zt2P(ctx, [[x - w * 0.62, y - 0.6], [x - w * 0.62, y - h * 0.58], [x, y - h * 0.9], [x - 0.1, y - 0.6]], hi);
 }
 // waagerechter Zug von x0 bis x1 (Vorderseite, Wehrgang, zwei Reihen Aufsätze); p: Strebepfeiler in der Mitte
+// Bollwerk (seit 16.70): angespitzte Bohlen vor dem Stein, zwei Eisenbänder mit Bolzen, Dornen darüber (wie ztBohlen in 3D)
+function zt2Bohlen(ctx, x0, x1, yv, h) {
+  const B = 16 / 3;
+  for (let i = Math.floor(x0 / B); i * B < x1 - 0.2; i++) {
+    const a = Math.max(x0, i * B);
+    const e = Math.min(x1, (i + 1) * B);
+    const k = (((i % 6) + 6) * 5) % 7;
+    const y = yv - h + (k % 3) * 0.9;
+    zt2P(ctx, [[a, yv], [a, y], [(a + e) / 2, y - 3.6], [e, y], [e, yv]], ZT_BOHLE[k % 4]);
+    zt2F(ctx, a, y, 1.1, yv - y, lighter(ZT_BOHLE[k % 4], 0.16));
+    zt2F(ctx, e - 0.9, y, 0.9, yv - y, '#241710');
+    zt2P(ctx, [[a, y], [(a + e) / 2, y - 3.6], [e, y], [(a + e) / 2, y - 1.4]], '#8a6748');
+  }
+  for (const q of [0.24, 0.7]) {
+    const y = yv - h * q;
+    zt2F(ctx, x0, y - 1.8, x1 - x0, 3.6, '#2b2f36');
+    zt2F(ctx, x0, y - 1.8, x1 - x0, 0.9, '#5a626d');
+    for (const x of [-13.3, -8, -2.7, 2.7, 8, 13.3]) if (x > x0 && x < x1) zt2O(ctx, x, y + 0.3, 0.95, 0.95, '#a9b1bb');
+  }
+  for (const x of [-10.7, 0, 10.7]) if (x > x0 + 2 && x < x1 - 2) zt2P(ctx, [[x - 1.9, yv - h - 2.2], [x + 1.9, yv - h - 2.2], [x + 0.4, yv - h + 5.4]], '#b9c1cb', true);
+}
+// Schieferdach mit Eisenspitze: Mitte x, Traufe vorn y, halbe Breite B, Tiefe t, Höhe h
+function zt2Schieferdach(ctx, x, y, B, t, h) {
+  const c = '#465064';
+  const f1 = y - t * 0.36 - h;
+  const f2 = y - t * 0.64 - h;
+  zt2P(ctx, [[x + B, y], [x, f1], [x, f2], [x + B, y - t]], darker(c, 0.24), true);
+  zt2P(ctx, [[x - B, y], [x, f1], [x, f2], [x - B, y - t]], lighter(c, 0.2), true);
+  zt2P(ctx, [[x - B, y], [x, f1], [x + B, y]], c, true);
+  for (const q of [0.3, 0.58]) zt2L(ctx, [[x - B * (1 - q), y + (f1 - y) * q], [x + B * (1 - q), y + (f1 - y) * q]], darker(c, 0.26), 1);
+  for (const q of t > 14 ? [f2, f1] : [f1]) zt2P(ctx, [[x - 1.5, q + 1], [x, q - 9], [x + 1.5, q + 1]], '#2b2f36', true);
+}
 function zt2Quer(ctx, x0, x1, st, p) {
   const S = ztStufe(st);
   const H = ZT2_H[st];
@@ -138,11 +171,11 @@ function zt2Quer(ctx, x0, x1, st, p) {
   zt2F(ctx, x0, yv - H, w, 2.4, S.h);
   zt2F(ctx, x0, yv - 5, w, 5, S.d);
   zt2F(ctx, x0, yv - 5, w, 1.2, darker(S.d, 0.3));
-  if (st >= 3 && st <= 5) {
+  if (st === 3 || st === 5) {
     zt2F(ctx, x0, yv - H * 0.62, w, 2.4, S.h);
     zt2F(ctx, x0, yv - H * 0.62 + 2.4, w, 1.2, darker(S.s, 0.3));
   }
-  if (st === 4) for (const x of [-12, -4, 4, 12]) if (x > x0 && x < x1) zt2O(ctx, x, yv - H * 0.3, 1.3, 1.3, '#23262c');
+  if (st === 4) zt2Bohlen(ctx, x0, x1, yv - 1, H * 0.62);
   if (st === 5) {
     // Nischen mit Spitzbogen, darüber die Goldleiste
     zt2F(ctx, x0, yv - H + 2.4, w, 1.6, ZT_GOLD);
@@ -197,7 +230,10 @@ function zt2Laengs(ctx, y0, y1, st) {
           zt2F(ctx, x - 2.6, y - H - 4.6, 5.2, 5, st === 5 ? ZT_GOLD : S.h);
           zt2F(ctx, x - 2.6, y - H + 0.2, 5.2, 4.4, c);
           zt2L(ctx, [[x - 2.6, y - H + 4.6], [x + 2.6, y - H + 4.6]], darker(S.s, 0.4), 1.2);
-          if (st === 4) zt2P(ctx, [[x - 1.4, y - H - 2], [x, y - H - 8], [x + 1.4, y - H - 2]], '#2b2f36');
+          if (st === 4) {
+            zt2P(ctx, [[s * w / 2, y - H + 3.4], [s * (w / 2 + 5.4), y - H + 6.4], [s * w / 2, y - H + 6.6]], '#b9c1cb', true);
+            zt2P(ctx, [[x - 1.4, y - H - 2], [x, y - H - 8], [x + 1.4, y - H - 2]], '#2b2f36');
+          }
         } else if (st <= 7) zt2P(ctx, [[x - 2, y - H + 2], [x, y - H - 7], [x + 2, y - H + 2]], st === 6 ? '#2b2f36' : '#e9f0f7', st === 7 ? '#5c6878' : true);
         else zt2Kristall(ctx, x, y - H + 2, 2, 9, '#7a4fd0', '#d2b2ff');
       }
@@ -213,10 +249,11 @@ function zt2Pfeiler(ctx, st) {
   const platte = st === 6 || st === 7;
   zt2F(ctx, -B, yv - H - 16, B * 2, 16, lighter(S.s, 0.12));
   zt2Werk(ctx, -B, yv - H, B * 2, H, S, platte ? 22 : 8, platte ? 11 : 6, st + 1);
+  if (st === 4) zt2Bohlen(ctx, -B, B, yv - 1, H * 0.5);
   zt2Licht(ctx, -B, yv - H, B * 2, H);
   zt2F(ctx, -B - 1, yv - H, B * 2 + 2, 3, S.h);
-  zt2F(ctx, -B - 1, yv - 6, B * 2 + 2, 6, S.d);
-  if (st >= 4) zt2F(ctx, -B, yv - H * 0.6, B * 2, 3, st === 5 ? ZT_GOLD : st === 8 ? '#a274ff' : st === 7 ? '#eef4fa' : '#23262c');
+  zt2F(ctx, -B - 1, yv - (st === 4 ? 2.6 : 6), B * 2 + 2, st === 4 ? 2.6 : 6, S.d);
+  if (st >= 5) zt2F(ctx, -B, yv - H * 0.6, B * 2, 3, st === 5 ? ZT_GOLD : st === 8 ? '#a274ff' : st === 7 ? '#eef4fa' : '#23262c');
   ctx.strokeStyle = ZT2_RAND;
   ctx.lineWidth = 1.2;
   ctx.strokeRect(-B, yv - H - 16, B * 2, H + 16);
@@ -226,7 +263,10 @@ function zt2Pfeiler(ctx, st) {
     zt2P(ctx, [[-B + 1, o - 3.6], [0, o - 20], [0, o - 3.6]], S.h);
     zt2O(ctx, 0, o - 22, 3, 3, S.h, true);
   } else if (st <= 4) {
-    for (const [x, y] of [[-7.6, o - 11], [7.6, o - 11], [-7.6, o + 1], [7.6, o + 1]]) zt2Zinne(ctx, x, y, st, S, y < o - 5);
+    for (const [x, y] of [[-7.6, o - 11], [7.6, o - 11], [-7.6, o + 1], [7.6, o + 1]]) {
+      if (st === 4 && x < 0 && y > o) zt2Schieferdach(ctx, 0, o - 2, 7.6, 11, 15);
+      zt2Zinne(ctx, x, y, st, S, y < o - 5);
+    }
   } else if (st === 5) {
     zt2P(ctx, [[-B + 0.5, o - 2], [0, o - 25], [B - 0.5, o - 2]], darker(ZT_BLAU, 0.12), true);
     zt2P(ctx, [[-B + 1.6, o - 2.6], [0, o - 23], [1, o - 2.6]], lighter(ZT_BLAU, 0.14));
@@ -528,7 +568,8 @@ function zt2Torturm(ctx, x, yv, b, t, R, k, vorn) {
   zt2F(ctx, x - b - 2, o - 1, b * 2 + 4, 5, S.h);
   zt2F(ctx, x - b - 2, o + 4, b * 2 + 4, 1.4, darker(S.s, 0.4));
   if (st === 5) zt2F(ctx, x - b, o + 6, b * 2, 2, ZT_GOLD);
-  if (st === 4) for (const q of [22, 47]) {
+  if (st === 4) zt2Bohlen(ctx, x - b, x + b, yv - 1.4, 21);
+  if (st === 4) for (const q of [47]) {
     zt2F(ctx, x - b, yv - q, b * 2, 3, '#2b2f36');
     for (const c of [-0.66, 0, 0.66]) zt2O(ctx, x + c * b, yv - q + 1.5, 1, 1, '#8b939e');
   }
@@ -560,6 +601,7 @@ function zt2Torturm(ctx, x, yv, b, t, R, k, vorn) {
     const X = b > 12 ? [-11.2, -3.7, 3.7, 11.2] : [-7, 0, 7];
     for (const q of X) zt2Zinne(ctx, x + q, o - t + 4, st, S, true);
     for (const q of [X[0], X[X.length - 1]]) zt2Zinne(ctx, x + q, o - t * 0.5 + 2.6, st, S, true);
+    if (st === 4) zt2Schieferdach(ctx, x, o - 2, b - 2.6, t - 5, 15);
     for (const q of X) if (!leck || q < 2) zt2Zinne(ctx, x + q, o + 1, st, S, false);
   } else if (platte) {
     const c = st === 6 ? '#2b2f36' : '#dfe8f1';
@@ -689,6 +731,12 @@ function zt2Torbogen(ctx, R) {
     zt2P(ctx, [p(-0.4, -d), p(5.4, -d), p(5.4, d), p(-0.4, d)], i === 6 ? (st === 5 ? ZT_GOLD : lighter(S.h, 0.15)) : i % 2 ? S.s : S.h, darker(S.s, 0.45));
   }
   zt2L(ctx, Array.from({ length: 21 }, (_, i) => { const a = (Math.PI * i) / 20; return [Math.cos(a) * (B - 0.6), yv - k - Math.sin(a) * (s - k - 0.6)]; }), ZT2_RAND, 1.6);
+  if (st === 4) for (const x of [-20, -10, 0, 10, 20]) {
+    // Fallgitter, hochgezogen: die Zähne schauen unter dem Bogen heraus
+    const y = yv - k - (s - k) * Math.sqrt(1 - (x / B) ** 2);
+    zt2F(ctx, x - 1.3, y - 1, 2.6, 7, '#2b2f36');
+    zt2P(ctx, [[x - 2, y + 5.4], [x + 2, y + 5.4], [x, y + 11]], '#8b939e', true);
+  }
   zt2F(ctx, -B, o - 1, B * 2, 4, S.h);
   zt2F(ctx, -B, o + 3, B * 2, 1.2, darker(S.s, 0.38));
   if (st === 5) zt2F(ctx, -B, o + 4.2, B * 2, 1.6, ZT_GOLD);
@@ -1167,200 +1215,6 @@ function zt2Haende(ctx, x, y, st) {
     zt2L(ctx, [[hx - 1.2, hy - 0.2], [hx + 1.2, hy - 0.2]], darker(C.hand, 0.35), 0.6);
   }
 }
-// Kanzel rechts an der Krone: Kragstein, Platte, Geländer (vorn erst nach der Figur: vorne = true)
-function zt2Kanzel(ctx, y, S, metall, knauf, vorne, gerade) {
-  if (!vorne) {
-    // seit 16.66: nach vorn oder hinten gedreht sitzt der Kragstein in der Mitte
-    if (gerade) zt2P(ctx, [[17, y + 6], [36, y + 6], [31, y + 16], [22, y + 16]], S.d, true);
-    else zt2P(ctx, [[15, y + 16], [15, y + 5], [36, y + 5]], S.d, true);
-    zt2F(ctx, 16, y - 6, 21, 10, S.h);
-    zt2F(ctx, 17.4, y - 4.6, 18.2, 7.6, '#a37a4c');
-    for (let x = 21; x < 35; x += 4.4) zt2F(ctx, x, y - 4.6, 1, 7.6, '#7d5a36');
-    zt2L(ctx, [[36, y - 5], [36, y - 14]], ZT2_RAND, 3.2);
-    zt2L(ctx, [[36, y - 5], [36, y - 14]], metall, 1.6);
-    return;
-  }
-  zt2F(ctx, 16, y + 3, 21, 4.6, S.s);
-  zt2F(ctx, 16, y + 3, 21, 1.4, S.h);
-  ctx.strokeStyle = ZT2_RAND;
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(16, y + 3, 21, 4.6);
-  for (const h of [-1, -5]) { zt2L(ctx, [[18, y + h + 2], [36, y + h + 2]], ZT2_RAND, 2.8); zt2L(ctx, [[18, y + h + 2], [36, y + h + 2]], metall, 1.4); }
-  for (const x of [18, 36]) { zt2L(ctx, [[x, y + 3], [x, y - 5]], ZT2_RAND, 3.6); zt2L(ctx, [[x, y + 3], [x, y - 5]], metall, 2); zt2O(ctx, x, y - 6, 1.9, 1.9, knauf, true); }
-}
-// Eismagierin am Frostturm: links die Hand zum Kristall, rechts der Eisstab. m Mantel, k Kapuze, s Fell, z Zöpfe, r Streifen
-const ZT2_MAGIE = [null,
-  { m: '#8d6e50', k: '#7c5e44', s: '#ecdcb6', z: '#ecd9a6', r: '#b9cfdc', stab: '#6f472c', g: '#ecdcb6' },
-  { m: '#3f7fae', k: '#3a78a8', s: '#ffffff', z: '#f3efe2', r: '#bcd8e8', stab: '#6f472c', g: '#dcebf4' },
-  { m: '#2a56a8', k: '#264f9e', s: '#ffffff', z: '#f1f4f8', r: '#9cc0e6', stab: '#5f4c46', g: '#dcebf4' },
-  { m: '#1c3068', k: '#1a2c5f', s: '#ffffff', z: '#e6f1f8', r: '#7fb6d4', stab: '#b4cfe0', g: '#a9c8dc' },
-  { m: '#f1e7d2', k: '#f6efdf', s: '#ffffff', z: '#bfe6f2', r: '#d5e8f0', stab: '#eaf1f6', g: '#e2ac36' }];
-const zt2Eis = (ctx, x, y, w, h, dx = 0) => { zt2P(ctx, [[x - w, y], [x + dx - w * 0.3, y - h * 0.7], [x + dx, y - h], [x + dx + w * 0.4, y - h * 0.66], [x + w, y]], '#8fdcf8', '#2f78a8'); zt2L(ctx, [[x - w * 0.2, y - 0.6], [x + dx - 0.1, y - h * 0.78]], '#eafaff', 0.9); };
-function zt2Magierin(ctx, x, y, st, fr) {
-  const C = ZT2_MAGIE[st];
-  const w = fr % 2 ? 0.8 : 0;
-  const k = y - 24.6;
-  // Umhang und Eis hinter den Schultern
-  if (st >= 2) zt2P(ctx, [[x - 5, y - 20], [x - 10.4, y - 1.6], [x - 7.4, y - 3], [x - 5, y - 0.4], [x + 5, y - 0.4], [x + 7, y - 3], [x + 9.4, y - 1.6], [x + 5, y - 20]], darker(st === 5 ? '#cdb78a' : C.m, 0.3), true);
-  if (st >= 3) for (const q of [-1, 1]) { zt2Eis(ctx, x + q * 5.6, y - 17.4, 1.7, 7.4 + st * 0.4, q * 3.2); zt2Eis(ctx, x + q * 7, y - 16, 1.4, 5.4, q * 4); }
-  // Gewand in Bahnen mit Streifen, vorn offener Mantel mit Pelzkante
-  zt2P(ctx, [[x - 7.6, y], [x - 4, y - 12], [x - 4.8, y - 19.4], [x + 4.8, y - 19.4], [x + 4, y - 12], [x + 7.6, y]], '#f2f5f6', true);
-  zt2P(ctx, [[x - 6.8, y - 3], [x - 6, y - 5.6], [x + 6, y - 5.6], [x + 6.8, y - 3]], C.r);
-  zt2P(ctx, [[x - 1.8, y - 11.4], [x + 1.8, y - 11.4], [x + 3, y - 6], [x - 3, y - 6]], mixColor(C.r, '#ffffff', 0.45));
-  for (const q of [-4.4, -1.5, 1.5, 4.4]) zt2L(ctx, [[x + q * 0.5, y - 10.4], [x + q * 1.3, y - 0.8]], '#cbd8df', 0.8);
-  for (const q of [-1, 1]) {
-    zt2P(ctx, [[x + q * 1.6, y - 19.6], [x + q * 5, y - 19.6], [x + q * 4.6, y - 12], [x + q * 8.4, y - 4.6], [x + q * 6.6, y - 5.2], [x + q * 5.6, y - 2.6], [x + q * 3.2, y - 6.4], [x + q * 1.8, y - 11.6]], C.m, true);
-    zt2L(ctx, [[x + q * 1.7, y - 18.8], [x + q * 2, y - 11.6], [x + q * 3.6, y - 6.4], [x + q * 5.6, y - 3.4]], C.g, 1.3);
-    zt2L(ctx, [[x + q * 4, y - 11], [x + q * 6.4, y - 6]], lighter(C.m, 0.16), 0.9);
-  }
-  if (st >= 2) for (const q of [-5.4, -2.8, 0, 2.8, 5.4]) zt2P(ctx, [[x + q - 0.8, y - 0.2], [x + q + 0.8, y - 0.2], [x + q, y + 1.9]], '#bfeaff');
-  // Gürtel mit Stein, Beutel und Eisanhänger
-  zt2F(ctx, x - 4.4, y - 12.8, 8.8, 1.7, st >= 4 ? '#9db4c4' : '#7a4a28');
-  zt2O(ctx, x, y - 12, 1.4, 1.3, '#d8f6ff', '#3a2414');
-  zt2O(ctx, x + 3.8, y - 9.8, 1.5, 1.8, '#8a5a34', ZT2_RAND);
-  zt2L(ctx, [[x - 3, y - 11], [x - 3.4, y - 8]], '#6b4428', 0.8);
-  zt2P(ctx, [[x - 4.2, y - 8.4], [x - 2.6, y - 8.4], [x - 3.4, y - 5.4]], '#6fd0f4', '#2f78a8');
-  // Stab aus Wurzelholz: oben eine Klaue um den Splitter
-  const stab = [[x + 9, y + 1], [x + 9.8, y - 9], [x + 8.9, y - 18], [x + 9.8, y - 27]];
-  zt2L(ctx, stab, ZT2_RAND, 3.4);
-  zt2L(ctx, stab, C.stab, 1.8);
-  for (const q of [-1, 1]) { const P = [[x + 9.8, y - 26.4], [x + 9.8 + q * 3.6, y - 29.6], [x + 9.8 + q * 3.2, y - 34], [x + 9.8 + q * 1.2, y - 37]]; zt2L(ctx, P, ZT2_RAND, 3); zt2L(ctx, P, C.stab, 1.6); }
-  zt2P(ctx, [[x + 9.8, y - 36.4], [x + 7.9, y - 32], [x + 9.8, y - 28], [x + 11.7, y - 32]], '#7fd4ff', '#2f78a8');
-  zt2P(ctx, [[x + 9.6, y - 35], [x + 8.6, y - 32], [x + 9.6, y - 30]], '#effcff');
-  for (const q of [0, 1.2]) zt2L(ctx, [[x + 8.4, y - 24.6 + q * 1.4], [x + 10.8, y - 24.8 + q * 1.4]], '#e6d6ac', 0.9);
-  // rechter Arm am Stab, linker Arm zum Kristall, Finger voll Reif
-  zt2Arm(ctx, [[x + 4.8, y - 17], [x + 7.6, y - 13.8]], C.m, 4);
-  zt2P(ctx, [[x + 5.6, y - 16], [x + 9.2, y - 16.2], [x + 9, y - 10.6], [x + 7.4, y - 12], [x + 5.4, y - 11]], darker(C.m, 0.1), true);
-  zt2L(ctx, [[x + 5.6, y - 11.4], [x + 7.4, y - 12.2], [x + 9, y - 11]], C.s, 1.3);
-  zt2O(ctx, x + 9.2, y - 13.6, 1.8, 1.8, '#e8c6ae', true);
-  zt2Arm(ctx, [[x - 4.8, y - 17.4], [x - 8, y - 18.6], [x - 10.8, y - 22.4 - w]], C.m, 3.6);
-  zt2P(ctx, [[x - 7.2, y - 20.6], [x - 11, y - 23 - w], [x - 12, y - 18 - w], [x - 10, y - 18.4], [x - 8.6, y - 15.6]], darker(C.m, 0.1), true);
-  zt2L(ctx, [[x - 11.2, y - 22.8 - w], [x - 12, y - 18.4 - w]], C.s, 1.3);
-  zt2O(ctx, x - 11.8, y - 24 - w, 1.8, 1.7, '#e8c6ae', true);
-  for (const q of [-1.4, -0.2, 1]) zt2L(ctx, [[x - 11.8 + q, y - 24.6 - w], [x - 12 + q * 1.4, y - 27.2 - w]], '#8fdcf8', 1);
-  // Kragen aus Fell, Zöpfe mit Ringen
-  zt2Fell(ctx, [[x + 6.4, y - 18.6], [x + 3, y - 16.8], [x, y - 16.2], [x - 3, y - 16.8], [x - 6.4, y - 18.6]], 2.4, -1, C.s, darker(C.s, 0.12), true);
-  zt2P(ctx, [[x - 6.4, y - 18.8], [x - 3, y - 17], [x, y - 16.4], [x + 3, y - 17], [x + 6.4, y - 18.8], [x + 4, y - 21], [x - 4, y - 21]], C.s);
-  for (const q of [-1, 1]) {
-    zt2P(ctx, [[x + q * 2.2, y - 20], [x + q * 5, y - 20], [x + q * 4.9, y - 11.2], [x + q * 3.6, y - 8.4], [x + q * 2.4, y - 11.2]], C.z, darker(C.z, 0.6));
-    for (let h = 18.8; h > 11.6; h -= 1.7) zt2L(ctx, [[x + q * 2.4, y - h - 0.7], [x + q * 3.6, y - h + 0.5], [x + q * 4.9, y - h - 0.7]], darker(C.z, 0.3), 0.8);
-    zt2F(ctx, x + q * 3.6 - 1.4, y - 12, 2.8, 1.2, st >= 5 ? '#e2ac36' : st >= 3 ? '#6fb4dc' : '#8a5a34');
-  }
-  // Kronen aus Eis hinter der Kapuze
-  if (st === 2) for (const [a, h] of [[-2.6, 4.4], [0.2, 6.4], [2.6, 3.8]]) zt2Eis(ctx, x + a, k - 6.2 + Math.abs(a) * 0.3, 1.3, h, a * 0.3);
-  if (st === 3) for (const [a, h] of [[-4.8, 4], [-2.6, 6], [0, 9], [2.6, 6], [4.8, 4]]) zt2Eis(ctx, x + a, k - 6.2 + Math.abs(a) * 0.4, 1.4, h, a * 0.35);
-  if (st === 4) {
-    for (const [a, h] of [[-2, 5], [0, 7], [2, 5]]) zt2Eis(ctx, x + a, k - 6.2, 1.3, h, a * 0.3);
-    for (const q of [-1, 1]) for (const P of [[[4, -5], [7, -9.4], [7.6, -14.6]], [[6.6, -9], [10, -11.4]], [[7.3, -12], [10.2, -15.4]]]) { const G = P.map(([a, b]) => [x + q * a, k + b]); zt2L(ctx, G, '#2f78a8', 2.6); zt2L(ctx, G, '#c4f0ff', 1.3); }
-  }
-  if (st >= 5) for (let i = 0; i < 9; i++) {
-    const a = Math.PI * (1.04 + (i / 8) * 0.92);
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    const l = i === 4 ? 5.6 : i % 2 ? 3 : 4;
-    const r = 9.6;
-    zt2P(ctx, [[x + c * r, k + s * r], [x + c * (r + l * 0.4) - s * 1.1, k + s * (r + l * 0.4) + c * 1.1], [x + c * (r + l), k + s * (r + l)], [x + c * (r + l * 0.4) + s * 1.1, k + s * (r + l * 0.4) - c * 1.1]], '#c9f3ff', '#2f78a8');
-  }
-  // Kapuze, Gesicht im Schatten mit leuchtenden Augen, Fellrand
-  zt2P(ctx, [[x - 6, k + 5.4], [x - 7.2, k - 0.6], [x - 5.6, k - 5.8], [x - 1, k - 8.6], [x + 4.2, k - 7], [x + 7, k - 1.4], [x + 6, k + 5.4]], C.k, true);
-  zt2P(ctx, [[x - 6.4, k - 0.6], [x - 5, k - 5.2], [x - 1, k - 7.6], [x - 3.6, k - 4.6], [x - 5, k + 0.4]], lighter(C.k, 0.2));
-  zt2O(ctx, x, k + 0.6, 4.6, 5.4, '#141d2c');
-  zt2P(ctx, [[x - 3.4, k + 0.6], [x + 3.4, k + 0.6], [x + 2.6, k + 4], [x, k + 5.6], [x - 2.6, k + 4]], st >= 4 ? '#c3d3dc' : '#dcbfb0');
-  zt2P(ctx, [[x - 3.6, k - 2], [x, k - 2.8], [x + 3.6, k - 2], [x + 3.5, k + 1.6], [x + 1, k + 1], [x, k + 1.8], [x - 1, k + 1], [x - 3.5, k + 1.6]], '#1f5f92');
-  for (const q of [-1, 1]) { zt2P(ctx, [[x + q * 0.7, k + 0.5], [x + q * 1.8, k - 0.8], [x + q * 3.2, k - 1], [x + q * 2.2, k + 0.6]], '#dffaff'); zt2F(ctx, x + q * 1.9 - 0.4, k - 0.7, 0.9, 1, '#6fd8ff'); }
-  zt2F(ctx, x - 0.5, k + 1.4, 1, 1.1, '#a98a80');
-  zt2F(ctx, x - 1.2, k + 3.3, 2.4, 0.9, st >= 3 ? '#5a5aa0' : '#9c4a52');
-  // Strähnen seitlich
-  for (const q of [-1, 1]) zt2P(ctx, [[x + q * 0.6, k - 4], [x + q * 3.4, k - 3], [x + q * 4.3, k + 1.6], [x + q * 3.2, k - 0.6], [x + q * 1.6, k - 2.4]], C.z, darker(C.z, 0.5));
-  const R = [];
-  for (let i = 0; i <= 14; i++) { const a = Math.PI * (0.72 + (i / 14) * 1.56); R.push([x + Math.cos(a) * 4.9, k + 0.4 + Math.sin(a) * 5.8]); }
-  zt2L(ctx, R, ZT2_RAND, 3.4);
-  zt2Fell(ctx, R, 1.8, 1, C.s, darker(C.s, 0.14), true);
-  zt2L(ctx, R, C.s, 2.2);
-  if (st >= 5) zt2L(ctx, [[x - 6.6, k - 0.6], [x - 5.2, k - 5], [x - 1, k - 7.8], [x + 3.6, k - 6.4], [x + 6.4, k - 1.4]], '#e2ac36', 1);
-}
-// Feuerhüter am Feuerturm: Glutbart, Schweißbrille oder eiserne Maske, Lederschürze voller Brandlöcher, Kiepe mit Kohlen
-const ZT2_HUETER = [null,
-  { hemd: '#9a8768', haut: '#d99a70', leder: '#835632', bart: '#b9431b', eisen: '#6a6f78', rand: '#c9a35a' },
-  { hemd: '#7c3428', haut: '#cc8a62', leder: '#6e4627', bart: '#c8481a', eisen: '#6a6f78', rand: '#e0762e' },
-  { hemd: '#8a2f24', haut: '#c58560', leder: '#563721', bart: '#cf4c1a', eisen: '#6a707a', rand: '#e0762e' },
-  { hemd: '#4a2a24', haut: '#cf9068', leder: '#46301f', bart: '#e2581c', eisen: '#565b65', rand: '#ff7a2a' },
-  { hemd: '#8f2016', haut: '#d99c74', leder: '#73231a', bart: '#f08a2a', eisen: '#f0c146', rand: '#fff0b0' }];
-function zt2Hueter(ctx, x, y, st, fr) {
-  const C = ZT2_HUETER[st];
-  const w = [0, 1, 1.6, 0.6][fr & 3];
-  const k = y - 24.2;
-  // Umhang mit verkohltem Saum, Kiepe mit glühenden Kohlen
-  if (st >= 4) { zt2P(ctx, [[x - 5, y - 19], [x - 7, y - 2], [x - 2, y - 4], [x + 3, y - 1.4], [x + 7, y - 4], [x + 10.6, y - 1.6], [x + 6, y - 19]], st >= 5 ? '#a32a18' : '#5e2018', true); zt2L(ctx, [[x + 3, y - 2], [x + 7, y - 4.6], [x + 10.2, y - 2.4]], '#1d1210', 1.4); }
-  if (st >= 2) {
-    zt2P(ctx, [[x + 4, y - 23], [x + 12.4, y - 24], [x + 11.4, y - 10], [x + 4, y - 10]], st >= 5 ? '#c98f2a' : '#6f4a2c', true);
-    for (const q of [6.4, 9]) zt2L(ctx, [[x + q, y - 23], [x + q - 0.4, y - 10.4]], '#3c2616', 0.9);
-    for (const h of [13.4, 19.4]) zt2L(ctx, [[x + 4, y - h], [x + 11.9, y - h - 0.4]], C.eisen, 1.6);
-    for (const [a, b, r, c] of [[5.4, 24, 2.2, '#3a2a26'], [11, 24.6, 2, '#ff8a2a'], [8.2, 25.4, 2.5, fr & 1 ? '#ffb347' : '#ff7a2a'], [6.6, 26.6, 1.6, '#ffd98a'], [10, 26.8, 1.5, '#3a2a26']]) zt2O(ctx, x + a, y - b, r, r * 0.86, c, ZT2_RAND);
-  }
-  // Beine, Stiefel, Hemd
-  for (const q of [-3, 3]) { zt2F(ctx, x + q - 2.4, y - 7, 4.8, 5, '#33251f'); zt2P(ctx, [[x + q - 3, y], [x + q - 2.6, y - 3.8], [x + q + 2.6, y - 3.8], [x + q + 3.2, y]], '#2a1f1a', true); zt2L(ctx, [[x + q - 2.4, y - 0.8], [x + q + 2.8, y - 0.8]], '#8d96a2', 0.8); }
-  zt2P(ctx, [[x - 6.4, y - 5], [x - 7, y - 17], [x - 4.4, y - 19.8], [x + 4.4, y - 19.8], [x + 7, y - 17], [x + 6.4, y - 5]], C.hemd, true);
-  zt2L(ctx, [[x - 5.6, y - 8], [x - 6, y - 15]], lighter(C.hemd, 0.2), 1);
-  // Schürze: Naht, Flicken, Brandlöcher, ausgefranster Saum
-  zt2P(ctx, [[x - 5.4, y - 2.4], [x - 5, y - 11], [x - 3.8, y - 17], [x + 3.8, y - 17], [x + 5, y - 11], [x + 5.4, y - 2.4], [x + 3, y - 3.4], [x + 1, y - 2], [x - 1.4, y - 3.2], [x - 3.2, y - 1.8]], C.leder, true);
-  zt2P(ctx, [[x - 4.4, y - 3.6], [x - 4.2, y - 10.8], [x - 3.1, y - 16.2], [x - 1.4, y - 16.2], [x - 1.8, y - 3.8]], lighter(C.leder, 0.16));
-  for (let h = 4; h < 15; h += 2) { zt2F(ctx, x - 4.5 + (h > 11 ? 0.7 : 0), y - h, 0.8, 0.9, '#e6cfa0'); zt2F(ctx, x + 3.7 - (h > 11 ? 0.7 : 0), y - h, 0.8, 0.9, '#e6cfa0'); }
-  for (const [a, b, r] of [[1.8, 5.8, 1.1], [-1.2, 4.8, 0.8], [3, 7.6, 0.7]]) { zt2O(ctx, x + a, y - b, r + 0.5, r + 0.4, st >= 3 ? '#ff8a2a' : '#c8602a'); zt2O(ctx, x + a, y - b, r, r, '#1d1210'); }
-  // Gürtel aus Tau, daran Hammer und Kette
-  zt2L(ctx, [[x - 6, y - 10.4], [x, y - 9.4], [x + 6, y - 10.4]], ZT2_RAND, 3);
-  zt2L(ctx, [[x - 6, y - 10.4], [x, y - 9.4], [x + 6, y - 10.4]], '#d8b87a', 1.8);
-  for (let q = -5; q <= 5; q += 2) zt2L(ctx, [[x + q - 0.4, y - 10.8 + (5 - Math.abs(q)) * 0.18], [x + q + 0.4, y - 9.2 + (5 - Math.abs(q)) * 0.18]], '#8a6a3a', 0.8);
-  zt2L(ctx, [[x + 5.4, y - 9.4], [x + 5.8, y - 4.4]], ZT2_RAND, 2.6);
-  zt2L(ctx, [[x + 5.4, y - 9.4], [x + 5.8, y - 4.4]], '#a3aab4', 1.2);
-  // Haken in die Glut
-  zt2L(ctx, [[x + 1, y - 13], [x - 17 - w, y - 9.6]], ZT2_RAND, 3);
-  zt2L(ctx, [[x + 1, y - 13], [x - 17 - w, y - 9.6]], '#77747c', 1.5);
-  zt2L(ctx, [[x - 10 - w, y - 10.9], [x - 17 - w, y - 9.6], [x - 19.6 - w, y - 12]], '#ffb347', 1.7);
-  // kräftige Arme, Ärmel, Stulpen, Handschuhe
-  for (const [q, hx, hy, ex, ey] of [[-1, x - 7.6 - w * 0.6, y - 11.4, x - 9, y - 13.6], [1, x + 0.6 - w * 0.6, y - 12.8, x + 7.8, y - 11.4]]) {
-    zt2Arm(ctx, [[x + q * 6.4, y - 16.4], [ex, ey], [hx, hy]], C.haut, 4);
-    zt2O(ctx, x + q * 6.8, y - 16.6, 3.2, 3.2, C.hemd, true);
-    zt2L(ctx, [[x + q * 5.4, y - 14.2], [x + q * 9.4, y - 14.6]], st >= 5 ? '#fff0b0' : darker(C.hemd, 0.3), 1);
-    zt2L(ctx, [[ex + (hx - ex) * 0.3, ey + (hy - ey) * 0.3 - 0.2], [ex + (hx - ex) * 0.66, ey + (hy - ey) * 0.66]], '#4a3024', 4.4);
-    zt2O(ctx, hx, hy, 2.4, 2.2, '#3a2a22', true);
-    if (st >= 4 || (st === 3 && q > 0)) {
-      zt2P(ctx, [[x + q * 3.6, y - 19.4], [x + q * 7, y - 20.6], [x + q * 10.4, y - 18], [x + q * 10.2, y - 15.2], [x + q * 4.8, y - 15.6]], C.eisen, true);
-      zt2L(ctx, [[x + q * 4.6, y - 17.6], [x + q * 10, y - 17.4]], C.rand, 1.1);
-      if (st >= 4) zt2L(ctx, [[x + q * 5, y - 16], [x + q * 10, y - 15.6]], C.rand, 1.1);
-    }
-  }
-  // Hörner, Flammen
-  if (st === 4) for (const q of [-1, 1]) { zt2P(ctx, [[x + q * 4.2, k - 4], [x + q * 8.8, k - 4.4], [x + q * 10.8, k - 8], [x + q * 10.2, k - 12.4], [x + q * 8.4, k - 8.4], [x + q * 4.2, k - 7]], '#e8dab8', true); zt2P(ctx, [[x + q * 10.6, k - 9], [x + q * 10.2, k - 12.4], [x + q * 9, k - 9.4]], '#d8602a'); }
-  if (st >= 5) for (const [a, h, c] of [[-3.6, 6, '#ff7a2a'], [3.4, 5.4, '#ff7a2a'], [-1.4, 9, '#ff9a2e'], [1.6, 8, '#ff9a2e'], [0, 5.6, '#ffe07a']]) { const v = ((fr + (a > 0 ? 1 : 0)) & 1) * 1.2; zt2P(ctx, [[x + a - 1.9, k - 6], [x + a - 1.4, k - 6 - h * 0.5], [x + a + (fr & 1 ? 0.6 : -0.4), k - 6 - h - v], [x + a + 1.3, k - 6 - h * 0.45], [x + a + 1.9, k - 6]], c, c === '#ffe07a' ? null : '#a83410'); }
-  // Kopf: Bart, dann Gesicht mit Kappe und Brille oder Maske
-  if (st <= 2) {
-    zt2O(ctx, x, k, 4.9, 5.1, C.haut, ZT2_RAND);
-    for (const q of [-1, 1]) zt2P(ctx, [[x + q * 4.9, k - 2.6], [x + q * 5.6, k + 3.6], [x + q * 3.6, k + 3], [x + q * 3.8, k - 1.6]], C.bart, darker(C.bart, 0.6));
-  }
-  zt2Bart(ctx, x, k + 2.4, 5.2, st >= 3 ? 9 : 9.8, C.bart, st >= 5 ? '#ffe07a' : st >= 2 ? '#ff9a3a' : null);
-  if (st <= 2) {
-    zt2P(ctx, [[x, k + 1.8], [x - 3.6, k + 2.4], [x - 4.4, k + 4.6], [x, k + 3.6], [x + 4.4, k + 4.6], [x + 3.6, k + 2.4]], lighter(C.bart, 0.12), darker(C.bart, 0.5));
-    zt2P(ctx, [[x - 1.1, k + 0.2], [x + 1.1, k + 0.2], [x + 1.5, k + 2.2], [x - 1.5, k + 2.2]], '#c9724e');
-    if (st === 1) { zt2Augen(ctx, x, k + 0.2, darker(C.bart, 0.2), '#7a4a1e'); zt2F(ctx, x - 4, k + 0.9, 1.4, 1, 'rgba(40,26,20,0.45)'); }
-    // Lederkappe in Bahnen
-    zt2P(ctx, [[x - 5.4, k - 1.8], [x - 5, k - 5], [x - 2.4, k - 7.6], [x + 2.4, k - 7.6], [x + 5, k - 5], [x + 5.4, k - 1.8]], st === 1 ? '#6f4d32' : '#4c3427', true);
-    for (const q of [-2.2, 0, 2.2]) zt2L(ctx, [[x + q * 0.6, k - 7.2], [x + q, k - 2.4]], st === 1 ? '#53371f' : '#332118', 0.9);
-    zt2F(ctx, x - 5.2, k - 2.8, 10.4, 1.3, '#33221a');
-    const yb = st === 1 ? k - 4 : k + 0.1;
-    for (const q of [-2.2, 2.2]) { zt2O(ctx, x + q, yb, 2.1, 2, '#c08a3a', true); zt2O(ctx, x + q, yb, 1.3, 1.2, st === 1 ? '#3f7a62' : '#ffa62e'); zt2F(ctx, x + q - 0.8, yb - 0.7, 0.8, 0.6, st === 1 ? '#bfe6d0' : '#fff0b0'); }
-    zt2F(ctx, x - 0.6, yb - 0.4, 1.2, 0.9, '#7a5a2a');
-    return;
-  }
-  // Maske: Helm mit Reif, Sehschlitze in Glut, Atemgitter
-  zt2P(ctx, [[x - 5.4, k + 2.4], [x - 5.8, k - 2], [x - 4.6, k - 5.6], [x - 1.8, k - 7.6], [x + 1.8, k - 7.6], [x + 4.6, k - 5.6], [x + 5.8, k - 2], [x + 5.4, k + 2.4], [x + 2.6, k + 4.6], [x - 2.6, k + 4.6]], C.eisen, true);
-  zt2P(ctx, [[x - 4.9, k - 2.6], [x - 3.8, k - 5.2], [x - 1.4, k - 6.6], [x - 1.6, k - 2.8]], lighter(C.eisen, 0.32));
-  if (st < 5) zt2P(ctx, [[x + 1, k - 7.2], [x + 3.4, k - 6.2], [x + 3.6, k - 3.6], [x + 1.2, k - 3.8]], '#a3572e');
-  zt2F(ctx, x - 5.6, k - 3.2, 11.2, 1.6, C.rand);
-  for (const q of [-1, 1]) { zt2P(ctx, [[x + q * 1, k + 0.2], [x + q * 4, k - 1.2], [x + q * 4, k + 0.4], [x + q * 1.4, k + 1.2]], '#1d1210'); zt2P(ctx, [[x + q * 1.4, k + 0.3], [x + q * 3.6, k - 0.6], [x + q * 3.6, k + 0.1], [x + q * 1.7, k + 0.8]], st >= 5 ? '#fffbe0' : '#ffb347'); }
-  for (const q of [-1.8, -0.6, 0.6, 1.8]) zt2F(ctx, x + q - 0.35, k + 2, 0.7, 1.9, st === 4 ? '#ff8a2a' : '#1d1210');
-  if (st >= 5) zt2P(ctx, [[x - 5.6, k - 3], [x - 6.8, k - 6], [x - 3.6, k - 4.4], [x, k - 5.6], [x + 3.6, k - 4.4], [x + 6.8, k - 6], [x + 5.6, k - 3]], '#fff0b0', '#8a5a10');
-}
-// Armbrust auf der Brüstung: Bogen quer, Schaft und Bolzen
 function zt2Armbrust(ctx, x, y, st) {
   const holz = st >= 4 ? '#5e4128' : '#8f6a45';
   const metall = st >= 5 ? ZT_GOLD : st >= 3 ? '#4a4f57' : '#6b4a2e';
@@ -1467,30 +1321,18 @@ function zt2BannerSeite(ctx, y, s, B, tuch, saum) {
   zt2P(ctx, [[s * (B - 0.4), y], [s * (B + 2.4), y + 0.6], [s * (B + 3), y + 17], [s * (B - 0.4), y + 18.6]], tuch, saum);
   zt2F(ctx, s > 0 ? B - 1 : -B - 3.2, y - 1.6, 4.2, 2.8, saum);
 }
-// Kanzel samt Besatzung rechts, hinten (etwas nach links gerückt, sonst verdeckt sie die Spitze), links oder vorn
-function zt2Balkon(ctx, rq, mal) {
-  ctx.save();
-  if (rq === 1) ctx.translate(-41, -11);
-  else if (rq === 2) ctx.scale(-1, 1);
-  else if (rq === 3) ctx.translate(-26.5, 13);
-  mal(rq & 1);
-  ctx.restore();
-}
 function zt2Scharte(ctx, x, y, S, c = '#1c1a18') {
   zt2F(ctx, x - 3, y - 6, 6, 12, S.h);
   zt2F(ctx, x - 1.2, y - 4.6, 2.4, 9.2, c);
   zt2L(ctx, [[x - 3, y + 6], [x - 3, y - 6], [x + 3, y - 6], [x + 3, y + 6], [x - 3, y + 6]], darker(S.s, 0.45), 1);
 }
 // Banner mit Zeichen: 0 Pfeil, 1 Schneeflocke, 2 Flamme
-function zt2Banner(ctx, y, ai, tuch, saum) {
+function zt2Banner(ctx, y, tuch, saum) {
   zt2P(ctx, [[-6, y], [6, y], [6, y + 19], [0, y + 14.5], [-6, y + 19]], tuch, saum);
   zt2F(ctx, -7.4, y - 1.6, 14.8, 3, saum);
-  const c = ai === 2 ? '#ffb347' : '#f6f2e4';
-  if (ai === 0) {
-    zt2L(ctx, [[0, y + 4], [0, y + 13]], c, 1.6);
-    zt2P(ctx, [[-2.6, y + 6.4], [0, y + 2.4], [2.6, y + 6.4]], c);
-  } else if (ai === 1) for (const a of [0, 1.05, 2.1]) zt2L(ctx, [[-Math.cos(a) * 3.8, y + 8 - Math.sin(a) * 3.8], [Math.cos(a) * 3.8, y + 8 + Math.sin(a) * 3.8]], c, 1.3);
-  else zt2P(ctx, [[-3, y + 12], [-2.6, y + 7], [-0.4, y + 9], [0.4, y + 3], [3, y + 8.4], [3, y + 12]], c);
+  const c = '#f6f2e4';
+  zt2L(ctx, [[0, y + 4], [0, y + 13]], c, 1.6);
+  zt2P(ctx, [[-2.6, y + 6.4], [0, y + 2.4], [2.6, y + 6.4]], c);
 }
 // Schaft: B halbe Breite, von y0 (Fuß) H hoch
 function zt2Schaft(ctx, y0, B, H, S, rund, st) {
@@ -1511,7 +1353,7 @@ function zt2TurmSchaden(ctx, S, H) {
   zt2P(ctx, [[-10, -H * 0.62], [-5, -H * 0.66], [-3, -H * 0.56], [-8, -H * 0.52]], '#1c1917');
   zt2Brocken(ctx, S, [[-13, 5, 4], [12, 6, 4.4], [3, 8, 3]]);
 }
-function zt2Ruine(ctx, S, ai, st) {
+function zt2Ruine(ctx, S, st) {
   // hinten stehen gebliebene Wand, vorn Stumpf, dazwischen Schutt
   zt2Werk(ctx, -15, -44, 9, 34, S, 9, 6, 3);
   zt2L(ctx, [[-15, -10], [-15, -44], [-11, -47], [-9, -41], [-6, -39], [-6, -10]], ZT2_RAND, 1.2);
@@ -1519,12 +1361,11 @@ function zt2Ruine(ctx, S, ai, st) {
   zt2L(ctx, [[-6, -34], [0, -37], [4, -32], [7, -30], [7, -12]], ZT2_RAND, 1.2);
   zt2Kasten(ctx, 6, -20, 9, 14, 4, S);
   zt2F(ctx, -13, -16, 26, 8, '#2a211c');
-  if (ai === 1) for (const [x, r] of [[-4, -0.5], [5, 0.4]]) { ctx.save(); ctx.translate(x, -9); ctx.rotate(r); zt2Kristall(ctx, 0, 0, 3.4, 15, '#4aa8e0', '#d8f6ff'); ctx.restore(); }
-  if (ai === 2) for (const [x, y] of [[-5, -12], [2, -14], [7, -11]]) zt2O(ctx, x, y, 2.2, 1.7, '#ff8a3a');
-  if (!ai) { zt2Splitter(ctx, -2, -13, 0.5); zt2Splitter(ctx, 4, -11, -0.6); }
+  zt2Splitter(ctx, -2, -13, 0.5);
+  zt2Splitter(ctx, 4, -11, -0.6);
   zt2Kasten(ctx, -15, -8, 30, 11, 4, S);
   zt2Brocken(ctx, S, [[-12, 8, 4.4], [2, 9, 3.6], [13, 7, 5], [6, -10, 4], [-6, -9, 3.4]]);
-  if (!ai && st >= 3) zt2P(ctx, [[8, 9], [14, -5], [22, 6]], st === 3 ? ZT_ZIEGEL : st === 4 ? '#3d4654' : ZT_BLAU, true);
+  if (st >= 3) zt2P(ctx, [[8, 9], [14, -5], [22, 6]], st === 3 ? ZT_ZIEGEL : st === 4 ? '#3d4654' : ZT_BLAU, true);
 }
 function zt2Holzturm(ctx, R, fr, rq = 0) {
   const H = zt2PH(0, 1);
@@ -1588,7 +1429,7 @@ function zt2Pfeilturm(ctx, R, fr, rq = 0) {
   const st = R.st;
   if (st === 1) return zt2Holzturm(ctx, R, fr, rq);
   const S = ztStufe(st);
-  if (R.kap) return zt2Ruine(ctx, S, 0, st);
+  if (R.kap) return zt2Ruine(ctx, S, st);
   const H = zt2PH(0, st);
   const rund = st === 2;
   const B = rund ? 14 : 15;
@@ -1619,7 +1460,7 @@ function zt2Pfeilturm(ctx, R, fr, rq = 0) {
       zt2L(ctx, [[0, y + 21.4], [0, y + 29]], '#f6f2e4', 1.6);
       zt2P(ctx, [[-2.6, y + 24], [0, y + 20.4], [2.6, y + 24]], '#f6f2e4');
     } else {
-      zt2Banner(ctx, y + 18, 0, tuch, saum);
+      zt2Banner(ctx, y + 18, tuch, saum);
       if (st === 5) { zt2F(ctx, -B - 1, 5 - H * 0.5, B * 2 + 2, 3, ZT_GOLD); zt2F(ctx, -B - 1.6, -1, B * 2 + 3.2, 1.6, ZT_GOLD); }
     }
   }
@@ -1656,99 +1497,230 @@ function zt2Pfeilturm(ctx, R, fr, rq = 0) {
   if (R.dmg) zt2TurmSchaden(ctx, S, H);
   return undefined;
 }
-const ZT2_EIS = { s: '#9fb6cd', h: '#dbe8f3', d: '#7189a2' };
-const ZT2_GLUT = { s: '#5c5049', h: '#7d6e64', d: '#3a322e' };
-function zt2Frostturm(ctx, R, fr, rq = 0) {
-  const st = R.st;
-  const S = ZT2_EIS;
-  if (R.kap) return zt2Ruine(ctx, S, 1, st);
-  const H = zt2PH(1, st);
-  const y = 5 - H;
-  // Schnee und Eis am Fuß
-  zt2O(ctx, 0, 5, 19, 6, '#f2f9ff', '#b9cfe2');
-  const ls = zt2Seite(rq);
-  if (ls) {
-    zt2TuerSeite(ctx, 4, S, ls, 13.5);
-    if (st >= 4) zt2BannerSeite(ctx, y + 18, ls, 13.5, '#2f6fb0', '#dfe9f2');
-  }
-  zt2Schaft(ctx, 5, 13.5, H, S, true, st);
-  if (!rq) zt2Tuer(ctx, 4, S);
-  else zt2Scharte(ctx, 0, 5 - H * 0.26, S, '#7fe0ff');
-  if (st >= 4 && !rq) zt2Banner(ctx, y + 18, 1, '#2f6fb0', '#dfe9f2');
-  else zt2Scharte(ctx, 0, y + (rq === 3 ? 38 : 25), S, '#7fe0ff');
-  for (const [x, h, r] of [[-15, 9 + st, -0.3], [15, 11 + st, 0.3], [-11, 6 + st, 0.1], [11, 6 + st, -0.1]]) { ctx.save(); ctx.translate(x, 5); ctx.rotate(r); zt2Kristall(ctx, 0, 0, 2.6, h, '#4aa8e0', '#d8f6ff'); ctx.restore(); }
-  const kz = (vorne, g) => zt2Kanzel(ctx, y, S, '#a9bccf', st >= 5 ? ZT_GOLD : '#bfeaff', vorne, g);
-  const alles = (g) => { kz(false, g); zt2Magierin(ctx, 26, y - 0.5, st, fr); kz(true, g); };
-  if (rq === 1) zt2Balkon(ctx, rq, alles);
-  else if (rq !== 3) zt2Balkon(ctx, rq, () => kz(false));
-  zt2Krone(ctx, y, 19, 16, S, st, true, false, '#f2f9ff');
-  // Klauen und schwebender Kristall
-  const kl = 24 + st * 3;
-  const yk = y - 10 - (fr % 2 ? 1.35 : 0);
-  for (const s of [-1, 1]) { zt2L(ctx, [[s * 8, y - 4], [s * 12, y - 15], [s * 9, y - 26 - st]], ZT2_RAND, 5); zt2L(ctx, [[s * 8, y - 4], [s * 12, y - 15], [s * 9, y - 26 - st]], '#e8f1f8', 2.8); }
-  ctx.globalAlpha = 0.9;
-  zt2P(ctx, [[0, yk + 4], [-7 - st * 0.4, yk - kl * 0.3], [-6 - st * 0.4, yk - kl * 0.62], [0, yk - kl], [6 + st * 0.4, yk - kl * 0.62], [7 + st * 0.4, yk - kl * 0.3]], '#3f9fe0', '#17507c');
-  ctx.globalAlpha = 1;
-  zt2P(ctx, [[-1, yk + 1], [-5, yk - kl * 0.3], [-4.4, yk - kl * 0.6], [-0.6, yk - kl * 0.93]], '#bff0ff');
-  zt2P(ctx, [[1, yk], [1.4, yk - kl * 0.86], [4, yk - kl * 0.58], [4.4, yk - kl * 0.32]], '#74c8f4');
-  zt2F(ctx, -3.4, yk - kl * 0.62, 1.6, kl * 0.34, '#ffffff');
-  // kreisende Splitter
-  for (let i = 0; i < 3; i++) {
-    const a = (fr / 4) * 2.1 + i * 2.1;
-    zt2P(ctx, [[Math.cos(a) * 14, yk - kl * 0.45 + Math.sin(a) * 4 - 4], [Math.cos(a) * 14 + 1.8, yk - kl * 0.45 + Math.sin(a) * 4], [Math.cos(a) * 14, yk - kl * 0.45 + Math.sin(a) * 4 + 4], [Math.cos(a) * 14 - 1.8, yk - kl * 0.45 + Math.sin(a) * 4]], '#d8f6ff', '#2a78b8');
-  }
-  zt2Krone(ctx, y, 19, 16, S, st, true, true, '#f2f9ff');
-  if (!(rq & 1)) zt2Balkon(ctx, rq, () => { zt2Magierin(ctx, 26, y - 0.5, st, fr); kz(true); });
-  // Eiszapfen am Kranz
-  for (const x of [-15, -9, -3, 4, 10, 15]) zt2P(ctx, [[x - 1.7, y + 6 + (Math.abs(x) < 12 ? 2 : 0)], [x + 1.7, y + 6 + (Math.abs(x) < 12 ? 2 : 0)], [x, y + 14 + ((x * 3) & 3)]], '#d8f6ff', '#5f9fc4');
-  if (rq === 3) zt2Balkon(ctx, rq, alles);
-  if (R.dmg) zt2TurmSchaden(ctx, S, H);
-  return undefined;
+// --- Frost- und Feuerturm (seit 16.70) ---------------------------------------------------------------------------------------
+// Bis 16.69 von Hand gemalt und in allen fünf Formen fast gleich. Jetzt malt sie der Zeichner der Bauleute (zuhause-bauleute2d.js) aus
+// denselben Modellen wie in 3D (zuhause-tuerme.js), je Form und Seite einmal. Flammen bzw. Kristall und die Figur liegen als eigene
+// kleine Bilder darüber; was vom Turm davorsteht, verdeckt sie. zt2wHol malt neue Bilder nach und nach
+const ZT2W = { roh: new Map(), fig: new Map(), tief: new Map(), welt: false };
+const ZT2W_R = 8; // Blickrichtungen der Figur
+const ZT2W_F = 4; // Bilder der Flammen
+const ZT2W_K = [0, 8, 8, 8, 8, 14]; // Bilder der kreisenden Splitter je Form
+const zt2wMat = (rq) => zqMat(rq, zqForm('zhturm', '', 0));
+function zt2wRoh(roof) {
+  let r = ZT2W.roh.get(roof);
+  if (r) return r;
+  ZT_2D.an = true; // mit Fugen als Formen (ztFugen)
+  try { r = b2Roh((b) => PROP3.zhturm(b, placeAt(0, 0, 0), { type: 'zhturm', roof, x: 0 })).R; } finally { ZT_2D.an = false; }
+  ZT2W.roh.set(roof, r);
+  return r;
 }
-function zt2Feuerturm(ctx, R, fr, rq = 0) {
-  const st = R.st;
-  const S = ZT2_GLUT;
-  if (R.kap) return zt2Ruine(ctx, S, 2, st);
-  const H = zt2PH(2, st);
-  const y = 5 - H;
-  const ls = zt2Seite(rq);
-  if (ls) {
-    zt2TuerSeite(ctx, 4, S, ls, 15);
-    if (st >= 4) zt2BannerSeite(ctx, y + 18, ls, 15, '#a5261d', ZT_GOLD);
-  }
-  zt2Schaft(ctx, 5, 15, H, S, false, st);
-  // Glutadern
-  for (const L of [[[-12, 5 - H * 0.2], [-8, 5 - H * 0.3], [-11, 5 - H * 0.4]], [[12, 5 - H * 0.24], [8, 5 - H * 0.36], [12, 5 - H * 0.44]], [[-13, 5 - H * 0.64], [-9, 5 - H * 0.72], [-12, 5 - H * 0.82]], [[13, 5 - H * 0.62], [10, 5 - H * 0.74]]]) { zt2L(ctx, L, '#c43d10', 3); zt2L(ctx, L, fr % 2 ? '#ffb347' : '#ff9a3a', 1.5); }
-  if (!rq) zt2Tuer(ctx, 4, S);
-  else zt2Scharte(ctx, 0, 5 - H * 0.26, S, '#ffb347');
-  if (st >= 4 && !rq) zt2Banner(ctx, y + 18, 2, '#a5261d', ZT_GOLD);
-  else zt2Scharte(ctx, 0, y + (rq === 3 ? 38 : 24), S, '#ffb347');
-  const kz = (vorne, g) => zt2Kanzel(ctx, y, S, st >= 5 ? ZT_GOLD : '#6a6460', st >= 5 ? '#fff0c0' : '#ff9a3a', vorne, g);
-  const alles = (g) => { kz(false, g); zt2Hueter(ctx, 27, y - 0.5, st, fr); kz(true, g); };
-  if (rq === 1) zt2Balkon(ctx, rq, alles);
-  else if (rq !== 3) zt2Balkon(ctx, rq, () => kz(false));
-  zt2Krone(ctx, y, 20, 16, S, st, false, false);
-  // Feuerschale mit Flammen
-  const r = 8 + st * 0.9;
-  const fl = (dx, w, h, c) => {
-    const q = Math.sin(fr * 1.57 + dx) * 2.4;
-    zt2P(ctx, [[dx - w, y - 12], [dx - w * 0.9, y - 12 - h * 0.4], [dx - w * 0.4 + q * 0.3, y - 12 - h * 0.62], [dx - w * 0.2 + q, y - 12 - h], [dx + w * 0.3 + q * 0.4, y - 12 - h * 0.6], [dx + w * 0.75 + q * 0.6, y - 12 - h * 0.74], [dx + w, y - 12 - h * 0.26], [dx + w, y - 12]], c);
+// Flamme als flaches Bild zur Kamera: rot, davor orange, davor gelb; Höhe 1, halbe Breite etwa 0,5. f Bild, v Spielart
+const zt2wFlammeGeo = (f, v) => geo3(`zt2wfl${f},${v}`, () => {
+  const [P, N, F, I] = [[], [], [], []];
+  const zunge = (x0, w, xt, h, z, farbe, ph) => {
+    const c = new THREE.Color(farbe);
+    const o = P.length / 3;
+    const T = [[0, 0.62], [0.12, 0.94], [0.28, 1], [0.46, 0.8], [0.66, 0.5], [0.84, 0.24], [1, 0]];
+    for (const [u, k] of T) {
+      const x = x0 + (xt - x0) * u ** 1.5 + 0.075 * u * Math.sin(u * 5 + ph);
+      for (const s of [-1, 1]) { P.push(x + s * w * k, h * u, z); N.push(0, 0, 1); F.push(c.r, c.g, c.b); }
+    }
+    for (let i = 0; i + 1 < T.length; i++) { const q = o + i * 2; I.push(q, q + 1, q + 3, q, q + 3, q + 2); }
   };
-  fl(0, r, 27 + st * 3 + (fr % 2) * 3, '#e8481a');
-  fl(0.6, r * 0.72, 21 + st * 2.4 + ((fr + 1) % 2) * 3, '#ff9a2e');
-  fl(0.2, r * 0.42, 14 + st * 1.6 + (fr % 2) * 2, '#ffe9a0');
-  zt2P(ctx, [[-r - 1, y - 14], [r + 1, y - 14], [r - 3, y - 4], [-r + 3, y - 4]], '#2e2a28', true);
-  zt2F(ctx, -r - 1, y - 14.6, r * 2 + 2, 2.4, st >= 5 ? ZT_GOLD : '#57504b');
-  zt2Krone(ctx, y, 20, 16, S, st, false, true);
-  // Hörner an den Ecken
-  for (const s of [-1, 1]) {
-    if (s < 0) zt2P(ctx, [[s * 17, y + 3], [s * 24, y - 1], [s * 26, y - 12], [s * 20, y - 21], [s * 21.4, y - 11], [s * 17, y - 5]], '#4a3c35', true);
-    zt2P(ctx, [[s * 13, y - 13], [s * 19, y - 17], [s * 20, y - 25], [s * 15, y - 32], [s * 16, y - 24], [s * 12, y - 18]], '#3f332d', true);
+  const ph = (f / ZT2W_F) * Math.PI * 2 + v * 1.7;
+  const [a, b, c] = [Math.sin(ph), Math.sin(ph + 2.1), Math.sin(ph + 4.2)];
+  for (const [farbe, z, w, h] of [['#e8481a', 0, 1, 1], ['#ff9a2e', 0.012, 0.74, 0.76], ['#ffe9a0', 0.024, 0.44, 0.5]]) {
+    zunge(0, 0.34 * w, 0.05 * a, h * (0.95 + 0.05 * b), z, farbe, ph);
+    zunge(-0.22 * w, 0.2 * w, -0.34 * w + 0.05 * b, h * (0.62 + 0.09 * c), z, farbe, ph + 1.3);
+    zunge(0.23 * w, 0.19 * w, 0.36 * w + 0.05 * c, h * (0.56 + 0.1 * a), z, farbe, ph + 2.6);
   }
-  if (st >= 3) zt2F(ctx, -20, y + 2, 40, 1.6, st >= 5 ? ZT_GOLD : '#8a5a2c');
-  if (rq & 1) { if (rq === 3) zt2Balkon(ctx, rq, alles); } else zt2Balkon(ctx, rq, () => { zt2Hueter(ctx, 27, y - 0.5, st, fr); kz(true); });
-  if (R.dmg) zt2TurmSchaden(ctx, S, H);
-  return undefined;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(F, 3));
+  g.setIndex(I);
+  return g;
+});
+// was sich bewegt: Flammen der Schale und der Becken, Drachenfeuer; Kristall mit Splittern. M: Lage des Turms
+function zt2wBewegt(b, M, ai, st, f, dmg) {
+  const H = ZT_PH[ai][st];
+  const g = zqForm('zhturm', '', 0).g;
+  if (ai === 1) {
+    const KL = ZT_KRISTALL[st];
+    const y = H + 0.42 + KL;
+    const E = kristallPal3(...ZT_EIS);
+    kristall3(b, ztLage(M, [0, y - KL * 0.42, 0], [0, 0.35, 0]), 0.17 + st * 0.012, +(KL * 0.84).toFixed(3), E, { v: 2, both: true, tip: 1.7, tipLow: 1 });
+    if (ztHatZier(1, st)) { ztZier3(b, new THREE.Matrix4().multiplyMatrices(M, ztLage(new THREE.Matrix4(), [0, H, 0], [0, (f / ZT2W_K[st]) * Math.PI * 2, 0])), 1, st, 0, dmg); return; }
+    const n = 3 + (st > 3 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const a = ((i + f / ZT2W_K[st]) / n) * Math.PI * 2;
+      kristall3(b, ztLage(M, [Math.cos(a) * 0.44, y - 0.05 + 0.1 * Math.sin(a * n), Math.sin(a) * 0.44], [0.4, -a, 0.3]), 0.045, 0.1, E, { v: i & 3, both: true, tip: 1.8, tipLow: 1.4, lod: 1 });
+    }
+    return;
+  }
+  const v = new THREE.Vector3();
+  const flamme = (x, y, z, w, h, i) => {
+    v.set(x, y, z).applyMatrix4(M);
+    b.add(zt2wFlammeGeo((f + i * 3) % ZT2W_F, i & 3), null, { p: [v.x, v.y, v.z], s: [w * g, h * g, 1], mat: 'glow' });
+  };
+  const R0 = ZT_SCHALE[st];
+  flamme(0, H + 0.42, 0, R0 * 1.95, R0 * 3, 0);
+  ztZierOrte(st, dmg).forEach(([x, y, z, q], i) => flamme(x, H + y, z, q * 0.8, q * 1.15, i + 1));
+  if (st > 4) ztDrachenfeuer(b, new THREE.Matrix4().multiplyMatrices(M, new THREE.Matrix4().makeTranslation(0, H, 0)), f, dmg);
+}
+const zt2wTurm = (roof, rq) => b2Bild(`zt2w:${roof}:${rq}`, () => [{ R: zt2wRoh(roof), M: zt2wMat(rq) }], 3);
+// Rahmen der kleinen Zusatzbilder (0 Flammen bzw. Kristall, 1 Figur) und darin die Tiefe des Turms: Sie verdeckt, was hinter ihm liegt
+function zt2wTief(roof, rq, art) {
+  const key = `${roof}:${rq}:${art}`;
+  let T = ZT2W.tief.get(key);
+  if (T) return T;
+  const { ai, st } = zt2Roof(roof);
+  const f = zqForm('zhturm', '', 0);
+  const oben = (h) => Math.floor(f.dy + B2.OY - h * f.g * B2.H);
+  const H = ZT_PH[ai][st];
+  let r;
+  if (art) {
+    const [x, z] = zuUm(ZT_KANZEL.x, ZT_KANZEL.z, rq);
+    r = { x: Math.round(x * f.g * 32) - 38, y: oben(H + 2) + Math.round(z * f.g * B2.T), w: 76, h: 76 };
+  } else {
+    const y = oben(H + (ai === 1 ? 0.62 + ZT_KRISTALL[st] * 2.2 : 0.5 + ZT_SCHALE[st] * 3.1));
+    r = { x: -46, y, w: 92, h: oben(H - 0.9) + 14 - y };
+  }
+  b2Raster([{ R: zt2wRoh(roof), M: zt2wMat(rq), nur: true }], r, 3);
+  ZT2W.tief.set(key, T = { r, t: b2Raster.tief });
+  return T;
+}
+// Zusatzbild aus dem Speicher oder neu gemalt; machen liefert seine Teile. Der Pixel-Stil zieht um jedes Bild einen dunklen Rand
+// (bakePixelSprite) – auch dort, wo der Turm etwas verdeckt. An diesen Schnittkanten kommt er wieder weg
+function zt2wBild(key, roof, rq, art, machen) {
+  const { r, t } = zt2wTief(roof, rq, art);
+  let T = null;
+  const sp = getSprite(key, r, (x) => { T = machen(); x.drawImage(b2Raster(T, r, 3, t), r.x, r.y, r.w, r.h); });
+  if (!T || !PIX.inWorld) return sp;
+  const ganz = bakePixelSprite(r, (x) => x.drawImage(b2Raster(T, r, 3), r.x, r.y, r.w, r.h));
+  const [w, h] = [sp.img.width, sp.img.height];
+  const x = sp.img.getContext('2d', CPU_CANVAS);
+  const bild = x.getImageData(0, 0, w, h);
+  const [A, G] = [bild.data, ganz.img.getContext('2d', CPU_CANVAS).getImageData(0, 0, w, h).data];
+  const rand = (D, i) => D[i] === PIX_OUT[0] && D[i + 1] === PIX_OUT[1] && D[i + 2] === PIX_OUT[2];
+  for (let i = 0; i < A.length; i += 4) if (A[i + 3] && rand(A, i) && G[i + 3] && !rand(G, i)) A[i + 3] = 0;
+  x.putImageData(bild, 0, 0);
+  return sp;
+}
+// wie b2Hol: je Augenblick höchstens ein neues Bild, so lange bleibt das vorige stehen
+function zt2wHol(D, ...a) {
+  if (b2Da(a[0])) return (D.sp = zt2wBild(...a));
+  const j = performance.now();
+  if (D.sp && j < B2.neu) return D.sp;
+  D.sp = zt2wBild(...a);
+  const e = performance.now();
+  B2.neu = e + Math.max(50, (e - j) * 4);
+  return D.sp;
+}
+const zt2wBewegtBild = (R, roof, rq, f) => [`zt2wb:${roof}:${rq}:${f}`, roof, rq, 0, () => [{ R: b2Roh((b) => zt2wBewegt(b, zt2wMat(rq), R.ai, R.st, f, R.dmg)).R }]];
+// Figuren aus zuhause-besatzung.js mit den Haltungen aus zuhause-turmwache.js
+function zt2wFigur(ai, st) {
+  const key = ai * 10 + st;
+  let F = ZT2W.fig.get(key);
+  if (F) return F;
+  const { R, info } = b2Roh((b) => (ai === 1 ? bzMagierin : bzHueter)(b, st), true);
+  const group = new THREE.Group();
+  const bones = info.rig.map(() => new THREE.Bone());
+  info.rig.forEach((r, i) => {
+    const pp = r.parent >= 0 ? info.rig[r.parent].pos : [0, 0, 0];
+    bones[i].position.set(r.pos[0] - pp[0], r.pos[1] - pp[1], r.pos[2] - pp[2]);
+    if (r.parent >= 0) bones[r.parent].add(bones[i]);
+  });
+  group.add(bones[0]);
+  F = { R, m: info, group, a: { group, bones, model: info, rest: bones.map((q) => q.position.clone()) }, K: bones.map(() => new THREE.Matrix4()) };
+  ZT2W.fig.set(key, F);
+  return F;
+}
+// Haltungen: [Zeit für twMagierin3 bzw. twHueter3, Zeit seit dem Schuss]. s: er stochert in der Glut, r: Ruhe, a/w/n: der Wurf
+const ZT2W_H = {
+  1: { r0: [0, 99], r1: [1.2, 99], r2: [2.4, 99], r3: [3.6, 99], a: [1, 0.07], w: [1, 0.2], n: [1, 0.5] },
+  2: { s0: [0.95, 99], s1: [1.12, 99], s2: [1.29, 99], s3: [1.46, 99], r0: [3.2, 99], r1: [3.8, 99], r2: [4.4, 99], a: [1, 0.08], w: [1, 0.24], n: [1, 0.55] }
+};
+// Teile der Figur auf der Kanzel; dir: Blick (0 … 7), −1: in Ruhe halb zur Mitte, halb nach Süden
+function zt2wFigurTeile(ai, st, rq, dir, h) {
+  const F = zt2wFigur(ai, st);
+  const f = zqForm('zhturm', '', 0);
+  const boden = ZT_PH[ai][st] + (ai === 1 ? 0.042 : 0.067);
+  const [x, z] = zuUm(ZT_KANZEL.x, ZT_KANZEL.z, rq);
+  const w = dir < 0 ? (rq * Math.PI) / 2 + (ai === 1 ? -0.62 : -0.95) : (dir / ZT2W_R) * Math.PI * 2;
+  const gr = TURMW.gr[ai];
+  const yk = ai === 1 ? ZT_PH[1][st] + 0.42 + ZT_KRISTALL[st] : ZT_PH[2][st] + 0.48;
+  const [t, alt] = ZT2W_H[ai][h];
+  const o = { alt, ziel: dir >= 0, x: (-x * Math.cos(w) + z * Math.sin(w)) / gr, y: (yk - boden) / gr, z: (-x * Math.sin(w) - z * Math.cos(w)) / gr };
+  (ai === 1 ? twMagierin3 : twHueter3)(F.a, t, 0, o);
+  return b2Steh(F, gr * f.g, { x: x * f.g, y: boden * f.g - f.dy / B2.H, z: z * f.g, ry: w });
+}
+const zt2wFigurBild = (R, roof, rq, dir, h) => [`zt2wm:${roof}:${rq}:${dir}:${h}`, roof, rq, 1, () => [zt2wFigurTeile(R.ai, R.st, rq, dir, h)]];
+// alles in einem Bild (Karte im Bauladen, Stück in der Hand, Ruine)
+function zt2wGanz(roof, rq) {
+  const R = zt2Roof(roof);
+  if (R.kap) return zt2wTurm(roof, rq);
+  return b2Bild(`zt2wg:${roof}:${rq}`, () => {
+    const M = zt2wMat(rq);
+    return [{ R: zt2wRoh(roof), M }, { R: b2Roh((b) => zt2wBewegt(b, M, R.ai, R.st, 1, R.dmg)).R }, zt2wFigurTeile(R.ai, R.st, rq, -1, R.ai === 1 ? 'r0' : 's0')];
+  }, 3);
+}
+// welche Haltung gerade?
+function zt2wHaltung(ai, t, sd, alt) {
+  if (alt < 0.13) return 'a';
+  if (alt < 0.32) return 'w';
+  if (alt < (ai === 1 ? 0.72 : 0.8)) return 'n';
+  if (ai === 1) return 'r' + (Math.floor(t * 1.5 + sd) & 3);
+  const p = (t * 0.21 + sd) % 1;
+  return p < 0.6 ? 's' + (Math.floor(p * 28) & 3) : 'r' + Math.min(2, Math.floor((p - 0.6) * 7.5));
+}
+// Flammen bzw. Kristall und Figur auf den fertigen Turm o.prop malen
+function zt2wWesen(ctx, o, R) {
+  const pr = o.prop;
+  const t = game.time;
+  const { ai, st } = R;
+  const py = pr.y - 0.25 * TILE;
+  const sd = (pr.x * 0.013 + pr.y * 0.007) % 7;
+  const rq = pr.rot ? zqViertel(pr.rot) : 0;
+  const S = ZT_SCHUSS.get(ztRund(pr.x, py));
+  const alt = S ? t - S.t : 99;
+  const auf = Math.exp(-Math.max(0, alt) * 5);
+  const D = pr.zt2w || (pr.zt2w = { b: {}, m: {} });
+  const f = zqForm('zhturm', '', 0);
+  const setz = (sp, dy = 0) => ctx.drawImage(sp.img, pr.x + sp.bounds.x, pr.y + sp.bounds.y + dy, sp.bounds.w, sp.bounds.h);
+  const oben = (h) => pr.y - h * f.g * B2.H + f.dy + B2.OY;
+  const [kx, kz] = zuUm(ZT_KANZEL.x, ZT_KANZEL.z, rq);
+  const figur = () => {
+    const m = S && S.m && !S.m.dead && alt < (ai === 1 ? 2.4 : 0.95) ? S.m : null;
+    const w = m ? Math.atan2(m.x - pr.x - kx * TILE, ztFuss(m) - py - kz * TILE) : 0;
+    const dir = m ? ((Math.round((w / (Math.PI * 2)) * ZT2W_R) % ZT2W_R) + ZT2W_R) % ZT2W_R : -1;
+    setz(zt2wHol(D.m, ...zt2wFigurBild(R, pr.roof, rq, dir, zt2wHaltung(ai, t, sd, alt))));
+  };
+  if (kz < -0.3) figur();
+  if (ai === 1) {
+    const y = oben(ZT_PH[1][st] + 0.42 + ZT_KRISTALL[st]);
+    glow(ctx, pr.x, y, 24 + 3 * st + 3 * Math.sin(t * 2.2 + sd) + 22 * auf, '#7fd8ff', 0.26 + 0.45 * auf);
+    const n = ZT2W_K[st];
+    const u = (t * 1.5 + sd + auf) / (Math.PI * 2);
+    setz(zt2wHol(D.b, ...zt2wBewegtBild(R, pr.roof, rq, Math.floor((st > 4 ? u * 0.45 : u * (3 + (st > 3 ? 1 : 0))) * n) % n)), 1.2 * Math.sin(t * 1.7 + sd));
+    // Schneeflocken rieseln von der Krone
+    for (let i = 0; i < 4; i++) {
+      const q = (t * 0.24 + zuHash(i, sd)) % 1;
+      const a = zuHash(i, sd + 2) * 6.28 + q * 1.4;
+      dot(ctx, pr.x + Math.cos(a) * 21, oben(ZT_PH[1][st] * (1 - q)) + Math.sin(a) * 12, 1.1, 1.1, '#ffffff');
+    }
+  } else {
+    const R0 = ZT_SCHALE[st];
+    const y = oben(ZT_PH[2][st] + 0.42 + R0 * 1.1);
+    glow(ctx, pr.x, y, (60 + 14 * auf) * (0.6 + R0), '#ff7a2a', 0.26 + 0.05 * Math.sin(t * 9 + sd) + 0.3 * auf);
+    setz(zt2wHol(D.b, ...zt2wBewegtBild(R, pr.roof, rq, Math.floor(t * 8.5 + sd * 3) % ZT2W_F)));
+    // Funken
+    for (let i = 0; i < 4; i++) {
+      const q = (t * (0.55 + 0.25 * zuHash(i, 4)) + zuHash(i, sd)) % 1;
+      dot(ctx, pr.x + (zuHash(i, sd + 1) - 0.5) * (12 + 24 * q), y - 12 - q * 40, 1.1 - 0.5 * q, 1.1 - 0.5 * q, i % 2 ? '#ffd36a' : '#ff9a3a');
+    }
+  }
+  if (kz >= -0.3) figur();
 }
 // Wasserspender: Regentonne mit Rinne, Pumpe mit Steintrog, Sprühbrunnen
 function zt2Wasser(ctx, R, fr) {
@@ -1865,13 +1837,14 @@ if (typeof PROP_ART !== 'undefined') {
   PROP_ART.zhausgangb = (ctx) => { ctx.translate(0, 40); zt2AusgangBoden(ctx); };
   PROP_ART.zhturm = (ctx, pr, fr) => {
     const R = zt2Roof(pr && pr.roof);
-    if (R.ai > 3) {
-      const sp = zqPropBild(pr, pr.rot ? zqViertel(pr.rot) : 0);
+    if (R.ai > 3 || R.ai === 1 || R.ai === 2) {
+      const rq = pr.rot && !R.kap ? zqViertel(pr.rot) : 0;
+      const sp = R.ai > 3 ? zqPropBild(pr, rq) : zt2wGanz(pr.roof, rq);
       const b = sp.bounds;
       ctx.drawImage(sp.img, b.x, b.y, b.w, b.h);
       return;
     }
-    ([zt2Pfeilturm, zt2Frostturm, zt2Feuerturm, zt2Wasser][R.ai] || zt2Pfeilturm)(ctx, R, fr | 0, pr && pr.rot ? zqViertel(pr.rot) : 0);
+    (R.ai === 3 ? zt2Wasser : zt2Pfeilturm)(ctx, R, fr | 0, pr && pr.rot ? zqViertel(pr.rot) : 0);
   };
   if (typeof PROP_BOUNDS !== 'undefined') {
     PROP_BOUNDS.zhmauer = { x: -16, y: -86, w: 32, h: 98 };
@@ -1892,6 +1865,7 @@ if (typeof propSprite === 'function') {
       const rq = pr.rot && !R.kap ? zqViertel(pr.rot) : 0;
       // Gewitter-, Golem-, Drachen- und Seelenturm malt der Zeichner (zuhause-turmneu2d.js)
       if (R.ai > 3) return zqPropBild({ type: typ, roof: pr.roof, x: 0 }, rq);
+      if (R.ai === 1 || R.ai === 2) return ZT2W.welt ? zt2wTurm(pr.roof, rq) : zt2wGanz(pr.roof, rq);
       // Tonne und Pumpe malt von den anderen Seiten der Zeichner, der Sprühbrunnen ist rundum gleich
       if (rq && R.ai === 3) return R.st < 3 ? zqPropBild({ type: typ, roof: pr.roof, zuCode: R.code }, rq) : propSprite({ type: typ, roof: pr.roof, x: pr.x });
       return getSprite('p:zhturm:' + pr.roof + ':' + fr + (rq ? ':r' + rq : ''), PROP_BOUNDS.zhturm, (ctx) => PROP_ART.zhturm(ctx, pr, fr));
@@ -1968,9 +1942,28 @@ if (typeof occludesPlayer === 'function') {
       const fy = feetY(p);
       const turm = o.prop.type === 'zhturm';
       const ai = turm ? zt2Roof(o.prop.roof).ai : 3;
-      return Math.abs(p.x - o.x) < (turm ? 27 : 21) && fy < o.y - 6 && fy > o.y - (ai > 3 ? 138 : ai < 3 ? 118 : 54);
+      const st = turm ? zt2Roof(o.prop.roof).st : 0;
+      return Math.abs(p.x - o.x) < (turm ? 27 : 21) && fy < o.y - 6 && fy > o.y - (ai > 3 ? 138 : ai === 1 || ai === 2 ? 28 + ZT_PH[ai][st] * 31 : ai < 3 ? 118 : 54);
     }
     return _zt2Verdeckt(o);
+  };
+}
+// Frost- und Feuerturm (seit 16.70): erst der Turm, darüber Flammen bzw. Kristall und die Figur
+if (typeof drawWorldObject === 'function') {
+  const _zt2wMalen = drawWorldObject;
+  // eslint-disable-next-line no-global-assign
+  drawWorldObject = function (ctx, o) {
+    const R = o.worldObj === 'prop' && o.prop.type === 'zhturm' ? zt2Roof(o.prop.roof) : null;
+    if (!R || (R.ai !== 1 && R.ai !== 2)) return _zt2wMalen.apply(this, arguments);
+    let r;
+    ZT2W.welt = true;
+    try { r = _zt2wMalen.apply(this, arguments); } finally { ZT2W.welt = false; }
+    if (R.kap) return r;
+    ctx.save();
+    if (occludesPlayer(o)) ctx.globalAlpha = 0.45;
+    try { zt2wWesen(ctx, o, R); } catch (err) { if (!ZT2W.fehler) console.error('Zuhause: Frost- und Feuerturm in 2D', err); ZT2W.fehler = err; }
+    ctx.restore();
+    return r;
   };
 }
 // Das große Tor in einer Mauer von Nord nach Süd malen nur zhtorh und zhtorv (seit 16.58); an den Fackeln flackert Licht

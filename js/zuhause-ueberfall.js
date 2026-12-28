@@ -20,7 +20,7 @@
 // bis zur Reparatur gibt es kein Ausruhen im Bett. Neue Meldungen: 'zuh' (Haus zerstört), 'zuf' (Schüsse der Türme, nur
 // zum Ansehen); 'zus' trägt den Schaden (h, hh), 'zue' den ganzen Stand (wm, hh).
 // Teil 9 (16.53): Turmarten – neben dem Pfeilturm der Frostturm (Eis bremst die Plünderer) und der Feuerturm (Feuerkugeln
-// treffen alle um das Ziel), je fünf Stufen; dazu der Wasserspender, der die Beete in seiner Nähe gießt
+// treffen alle um das Ziel); dazu der Wasserspender, der die Beete in seiner Nähe gießt
 // (zuhause-garten.js). Drei Mauerstufen mehr bis Metall: Eisenmauer, Stahlmauer, Seelensteinmauer. Seit 16.59
 // schaltet die Stufe der Mainbase Türme und Mauern frei, der Ausbau braucht Zeit (zuhause-ausbau.js). Geschosse von Frost- und Feuerturm fliegen im Bogen von der Turmspitze.
 // Seit 16.54 liegen Aussehen und Geschosse in eigenen Dateien: zuhause-tuerme.js (3D), zuhause-tuerme2d.js (2D),
@@ -36,10 +36,10 @@
 const ZU = {
   stufen: [
     { name: 'Holzpalisade', preis: 40, hp: 12, ws: 1, auf: 0, farbe: '#a07850' },
-    { name: 'Steinmauer', preis: 100, hp: 24, ws: 3, auf: 4000, farbe: '#b0aa9e' },
-    { name: 'Festungsmauer', preis: 180, hp: 40, ws: 5, auf: 20000, farbe: '#7d8590' },
-    { name: 'Bollwerk', preis: 280, hp: 60, ws: 9, auf: 60000, farbe: '#5c636e' },
-    { name: 'Zitadellenmauer', preis: 400, hp: 85, ws: 11, auf: 130000, farbe: '#d6cdb6' }
+    { name: 'Steinmauer', preis: 100, hp: 24, ws: 3, auf: 8000, farbe: '#b0aa9e' },
+    { name: 'Festungsmauer', preis: 180, hp: 40, ws: 5, auf: 45000, farbe: '#7d8590' },
+    { name: 'Bollwerk', preis: 280, hp: 60, ws: 9, auf: 150000, farbe: '#5c636e' },
+    { name: 'Zitadellenmauer', preis: 400, hp: 85, ws: 11, auf: 350000, farbe: '#d6cdb6' }
   ],
   // seit 16.58 drei Kacheln breit; weit: so weit neben der Mitte ist der Durchgang frei (Bildpunkte, zwischen den Pfeilern)
   tor: { preis: 500, hp: 2.5, weit: 28 },
@@ -61,8 +61,8 @@ const ZU = {
   // (höher von [0] und Stufe × [1], dazu [2] je Stufe der Mainbase: auf Charakterstufe 10 etwa 400 Gold für ein zerstörtes Haus, Stufe 80 etwa 2.800)
   // Der Ausbau kostet seit 16.66 mehr, das Reparieren nicht (Anteile entsprechend kleiner)
   rep: { mauer: 0.22, tor: 0.2, turm: 350, haus: [2, 0.2, 1] },
-  // Abreißen: Mauern und Tore geben die Hälfte zurück, Türme seit 16.66 ein Viertel (sie kosten bis zum Dreieinhalbfachen, alte Türme sollen
-  // keinen Gewinn bringen)
+  // Abreißen: Mauern und Tore geben die Hälfte zurück, Türme seit 16.66 ein Viertel – seit 16.70 gerechnet mit den Preisen bis 16.69
+  // (zuTurmWert), damit niemand an alten Türmen verdient
   max: 320, maxTore: 10, rueck: 0.5, rueckTurm: 0.25,
   warn: 12,                 // Sekunden Vorwarnung, wenn die Welle von selbst kommt
   seek: 8,                  // Plünderer jagen Spieler in dieser Nähe (Kacheln)
@@ -74,9 +74,9 @@ const ZU = {
 // seit 16.53: drei Mauerstufen mehr, mehr Türme und Wasserspender (seit 16.59 je Stufe der Mainbase, seit 16.64 sind es zwanzig) und die Turmarten. Im Spielstand steht die Art in der Stufe: Art × 10 + Stufe (Pfeil 1–5 wie
 // bisher, Frost 11–15, Feuer 21–25, Wasser 31–33) – so bleiben alte Spielstände und Meldungen gültig.
 ZU.stufen.push(
-  { name: 'Eisenmauer', preis: 540, hp: 115, ws: 13, auf: 240000, farbe: '#4a4f57' },
-  { name: 'Stahlmauer', preis: 700, hp: 150, ws: 15, auf: 400000, farbe: '#9aa6b6' },
-  { name: 'Seelensteinmauer', preis: 900, hp: 200, ws: 19, auf: 650000, farbe: '#4a3a62' }
+  { name: 'Eisenmauer', preis: 540, hp: 115, ws: 13, auf: 700000, farbe: '#4a4f57' },
+  { name: 'Stahlmauer', preis: 700, hp: 150, ws: 15, auf: 1300000, farbe: '#9aa6b6' },
+  { name: 'Seelensteinmauer', preis: 900, hp: 200, ws: 19, auf: 2200000, farbe: '#4a3a62' }
 );
 ZU.turm.max = [2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12];
 ZU.wasserMax = [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5];
@@ -104,12 +104,56 @@ ZU.arten = [
     { name: 'Sprühbrunnen', preis: 45000, hp: 55, ws: 9, giess: 7 }
   ] }
 ];
+// Stufen der Türme (seit 16.70): zwanzig je Turm, beim Wasserspender zehn. Alle fünf Stufen bekommt er eine neue Form mit eigenem Namen
+// und Aussehen – „stufen“ einer Art sind diese Formen, sie beginnen auf Stufe 1, 5, 10, 15 und 20 (formAb). Dazwischen wachsen die Werte
+// gleichmäßig (zuTTafel). Im Code des Turms steht hinten wie bisher Art × 10 + Form, die achte Stelle (ZT_FEIN) zählt die Stufen über der
+// ersten dieser Form. Türme von vor 16.70 (Stufe 1–5) stehen damit von selbst auf Stufe 1, 5, 10, 15 oder 20: gleich stark wie vorher
+// preise: Gold je Stufe (docs/zuhause.md, Teil 24). „preis“ in den Formen ist der Preis bis 16.69 – nach ihm richtet sich, was das Abreißen
+// bringt (zuTurmWert), sonst verdiente daran, wer noch zu alten Preisen gebaut hat
+ZU.formAb = [1, 5, 10, 15, 20];
+ZU.preise = {
+  pfeil: [1500, 2200, 3200, 4800, 7000, 9500, 13000, 18000, 24000, 32000, 42000, 54000, 70000, 85000, 110000, 130000, 160000, 190000, 230000, 280000],
+  frost: [4000, 5400, 7500, 10000, 14000, 18000, 24000, 30000, 40000, 52000, 65000, 80000, 100000, 120000, 150000, 180000, 210000, 250000, 300000, 360000],
+  feuer: [7000, 9500, 12000, 17000, 22000, 28000, 36000, 46000, 58000, 75000, 90000, 110000, 140000, 160000, 200000, 240000, 280000, 320000, 380000, 450000],
+  wasser: [2500, 4000, 6000, 9500, 15000, 21000, 29000, 40000, 54000, 75000],
+  blitz: [20000, 23000, 27000, 32000, 36000, 44000, 52000, 60000, 75000, 90000, 110000, 130000, 150000, 180000, 220000, 260000, 300000, 360000, 420000, 500000],
+  golem: [30000, 34000, 40000, 46000, 52000, 60000, 75000, 90000, 100000, 120000, 150000, 170000, 200000, 240000, 280000, 320000, 380000, 440000, 520000, 600000],
+  drache: [50000, 56000, 65000, 70000, 80000, 95000, 110000, 130000, 150000, 180000, 210000, 240000, 280000, 320000, 380000, 440000, 500000, 580000, 650000, 750000],
+  seele: [90000, 100000, 110000, 120000, 130000, 150000, 170000, 190000, 210000, 240000, 270000, 320000, 360000, 400000, 460000, 520000, 600000, 700000, 800000, 900000]
+};
+const ZT_FEIN = 1e7;
+// Form (1–5) einer Stufe
+const zuFormBei = (st) => ZU.formAb.reduce((f, ab, i) => (st >= ab ? i + 1 : f), 1);
+// Werte je Stufe einer Art: { st, form, name, preis, ws, hp, dmg, … }, Stelle 0 ist Stufe 1
+function zuTTafel(ai) {
+  const A = ZU.arten[ai];
+  if (A.tafel) return A.tafel;
+  const n = A.stufen.length;
+  const out = [];
+  for (let st = 1; st <= ZU.formAb[n - 1]; st++) {
+    const form = zuFormBei(st);
+    const a = A.stufen[form - 1];
+    const b = A.stufen[Math.min(n, form + 1) - 1];
+    const k = form < n ? (st - ZU.formAb[form - 1]) / (ZU.formAb[form] - ZU.formAb[form - 1]) : 0;
+    const W = Object.assign({}, a, { st, form, preis: ZU.preise[A.id][st - 1], ws: Math.floor(a.ws + (b.ws - a.ws) * k + 1e-9) });
+    for (const [w, s] of [['hp', 0], ['dmg', 4], ['reich', 2], ['cd', 3], ['slow', 3], ['slowDur', 2], ['flaeche', 2], ['giess', 1], ['atem', 2], ['strahl', 2]]) if (a[w] != null) W[w] = +(a[w] + (b[w] - a[w]) * k).toFixed(s);
+    out.push(W);
+  }
+  A.tafel = out;
+  return out;
+}
 // seit 16.54 stehen über den letzten zwei Ziffern die Fähigkeiten des Turms (zuhause-turmkraft.js)
 const zuTAi = (c) => { const a = Math.floor(((c | 0) % 100) / 10); return ZU.arten[a] ? a : 0; };
 const zuTArt = (c) => ZU.arten[zuTAi(c)];
+// Form (1–5: Name und Aussehen), Stufe (1–20), höchste Stufe der Art und die Werte dieser Stufe
 const zuTSt = (c) => Math.max(1, Math.min(zuTArt(c).stufen.length, (c | 0) % 10 || 1));
-const zuTDef = (c) => zuTArt(c).stufen[zuTSt(c) - 1];
-const zuTCode = (ai, st) => ai * 10 + st;
+const zuTFein = (c) => { const f = zuTSt(c); return f < zuTArt(c).stufen.length ? Math.min(Math.floor((c | 0) / ZT_FEIN) % 10, ZU.formAb[f] - ZU.formAb[f - 1] - 1) : 0; };
+const zuTStufe = (c) => ZU.formAb[zuTSt(c) - 1] + zuTFein(c);
+const zuTMax = (c) => ZU.formAb[zuTArt(c).stufen.length - 1];
+const zuTDef = (c) => zuTTafel(zuTAi(c))[zuTStufe(c) - 1];
+// Code einer Art in dieser Form (auf ihrer ersten Stufe) und auf dieser Stufe
+const zuTCode = (ai, form) => ai * 10 + form;
+const zuTCodeSt = (ai, st) => zuTCode(ai, zuFormBei(st)) + (st - ZU.formAb[zuFormBei(st) - 1]) * ZT_FEIN;
 const zuIstWasser = (c) => zuTAi(c) === 3;
 const zuTGueltig = (c) => Number.isInteger(c) && !!ZU.arten[Math.floor(c / 10)] && c % 10 >= 1 && c % 10 <= ZU.arten[Math.floor(c / 10)].stufen.length;
 // Welche Beete gießen die Wasserspender (seit 16.53)? Ganze Spender (nicht zerstört), Abstand Spendermitte–Beetmitte in
@@ -740,8 +784,13 @@ const zuWerte = (st, t) => (t ? ZU.tor.preis : zuStufe(st).preis);
 const zuWsVon = (p) => zaMb(zhState(p));
 const zuTurmMax = (p) => ZU.turm.max[Math.max(1, Math.min(ZU.turm.max.length, zuWsVon(p))) - 1];
 const zuWasserMax = (p) => ZU.wasserMax[Math.max(1, Math.min(ZU.wasserMax.length, zuWsVon(p))) - 1];
-// Wert eines Turms (seit 16.53 je Art): alle Stufen bis zur jetzigen
-const zuTurmWert = (c) => zuTArt(c).stufen.slice(0, zuTSt(c)).reduce((a, T) => a + T.preis, 0) + ztFkWert(c);
+// Wert eines Turms fürs Abreißen: alle Formen bis zur jetzigen zu den Preisen bis 16.69, von der nächsten der erreichte Teil
+const zuTurmWert = (c) => {
+  const S = zuTArt(c).stufen;
+  const f = zuTSt(c);
+  const teil = S[f] ? (S[f].preis * zuTFein(c)) / (ZU.formAb[f] - ZU.formAb[f - 1]) : 0;
+  return S.slice(0, f).reduce((a, T) => a + T.preis, 0) + teil + ztFkWert(c);
+};
 const zuTurmZahl = (Z, wasser) => (Z.turm || []).filter((e) => zuIstWasser(e[2]) === wasser).length;
 // Türme einer Art (seit 16.67 gibt es von den vier neuen Arten je Zuhause nur wenige: je)
 const zuArtZahl = (Z, ai) => (Z.turm || []).filter((e) => zuTAi(e[2]) === ai).length;
@@ -863,7 +912,7 @@ function zuTurmBauen(x, y, ai, rot) {
   const Z = zhState(p);
   const wasser = ai === 3;
   const A = ZU.arten[ai];
-  const T = A.stufen[0];
+  const T = zuTTafel(ai)[0];
   const ws = zuWsVon(p);
   if (ws < T.ws) return zhMsg(`${A.name} gibt es ab Mainbase Stufe ${T.ws}.`);
   const max = wasser ? zuWasserMax(p) : zuTurmMax(p);
@@ -889,15 +938,15 @@ function zuTurmAusbauen() {
   const i = ZUB.wahl ? (Z.turm || []).findIndex(([x, y]) => x + ',' + y === ZUB.wahl) : -1;
   if (i < 0) return zaNein('Erst einen Turm antippen.');
   const e = Z.turm[i];
-  const st = zuTSt(e[2]);
-  const N = zuTArt(e[2]).stufen[st];
+  const st = zuTStufe(e[2]);
+  const N = zuTTafel(zuTAi(e[2]))[st];
   if (!N) return zaNein(zuIstWasser(e[2]) ? 'Der Wasserspender hat schon die höchste Stufe.' : 'Der Turm hat schon die höchste Stufe.');
   if (zaJob(Z, 't', e[0], e[1])) return zaNein(`${zuTDef(e[2]).name}: Hier wird schon gebaut.`);
-  if (zuWsVon(p) < N.ws) return zaNein(`${N.name} gibt es ab Mainbase Stufe ${N.ws}.`);
+  if (zuWsVon(p) < N.ws) return zaNein(`Stufe ${st + 1} gibt es ab Mainbase Stufe ${N.ws}.`);
   const G = zaGeht(p, Z, N.preis);
   if (G) return zaNein(G);
   // seit 16.59 mit Bauzeit: solange arbeitet er auf seiner alten Stufe weiter (zuhause-ausbau.js: zaFertig)
-  zaAuftrag(p, Z, { a: 't', z: st + 1, x: e[0], y: e[1] }, N.preis, ZA.turm[st]);
+  zaAuftrag(p, Z, { a: 't', z: st + 1, v: 20, x: e[0], y: e[1] }, N.preis, ZA.turm[st]);
   zaBauBeginn([e[0], e[1], 1, 1]);
   return true;
 }

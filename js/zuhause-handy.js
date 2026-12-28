@@ -109,6 +109,8 @@ body.zhh-ruhe .banner{margin-top:34px}
 #hud .zhh-rund.gold{width:52px;height:52px;background:radial-gradient(circle at 40% 28%,#6a5426,#2a1d0c 72%);margin-bottom:0}
 #hud .zhh-rund.gold .zhi{width:31px;height:31px;margin-top:-7px}
 #hud .zhh-rund.gold b{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);padding:2px 6px 2.5px;border-radius:8px;background:#2a1c0a;border:1px solid #e8b84a;color:#ffe08a;font-size:10.5px;line-height:1;white-space:nowrap}
+#hud .zhh-rund.wasser{background:radial-gradient(circle at 40% 28%,#8fd6ff,#2f86cf 58%,#154a7e);animation:zhh-durst 1.4s ease-in-out infinite}#hud .zhh-rund.wasser b{border-color:#8fd0ff;background:#0f2c48;color:#d8f0ff}
+@keyframes zhh-durst{50%{transform:translateY(-4px) scale(1.05)}}@media (prefers-reduced-motion:reduce){#hud .zhh-rund.wasser{animation:none}}
 #hud .zhh-pille{display:flex;align-items:center;gap:6px;height:38px;margin:0;padding:0 14px 0 8px;border-radius:19px;border:0;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;color:#2a1c08;font:700 14px/1 inherit;font-family:inherit;
  background:linear-gradient(180deg,#fff0bc,#e8bc52);box-shadow:0 0 0 1.5px #120c08,0 0 0 3px #a87a2c,0 3px 8px rgba(0,0,0,.5);white-space:nowrap;transition:transform .1s}
 #hud .zhh-pille.blau{background:linear-gradient(180deg,#dcf2ff,#8cc4ec);box-shadow:0 0 0 1.5px #120c08,0 0 0 3px #3c78a6,0 3px 8px rgba(0,0,0,.5)}
@@ -252,12 +254,18 @@ function zhhChipsZeigen(L) {
 }
 
 // === Unten rechts: Bauen, Welle, Kampftasten, Einsammeln und was hier gerade zu tun ist=========================================
-// Was liegt bereit? { gold, reif, hof (Eier, Honig und Milch zusammen) }
+// Was liegt bereit? { gold, reif, hof (Eier, Honig und Milch zusammen), trocken (Beete, in denen ohne Wasser nichts wächst) }
 function zhhErtrag(Z) {
   const M = Z.gm && !zaJob(Z, 'gm') && zaMineTeil(Z) ? zaMine(Z) : null;
   let reif = 0;
-  for (let i = 0; i < ZH.beete.n; i++) if (Z.beet[i] && zhBeetDa(i, Z.plus) && zhBeetStand(Z.beet[i]).reif) reif++;
-  return { gold: M && (M.voll || M.k * ZA.mine.lager >= 0.5) ? M.menge : 0, reif, hof: (zaHofReif(Z) || { summe: 0 }).summe };
+  let trocken = 0;
+  for (let i = 0; i < ZH.beete.n; i++) {
+    if (!Z.beet[i] || !zhBeetDa(i, Z.plus)) continue;
+    const S = zhBeetStand(Z.beet[i]);
+    if (S.reif) reif++;
+    else if (S.trocken) trocken++;
+  }
+  return { gold: M && (M.voll || M.k * ZA.mine.lager >= 0.5) ? M.menge : 0, reif, hof: (zaHofReif(Z) || { summe: 0 }).summe, trocken };
 }
 const zhhKurz = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} Mio.` : n >= 1e5 ? `${Math.floor(n / 1e3)}k` : zhGold(n));
 function zhhEckeZeigen(L) {
@@ -277,6 +285,8 @@ function zhhEckeZeigen(L) {
     const SD = zuSchaden(p);
     if (SD.summe) nah += `<button type="button" class="zhh-pille" data-zhh="rep">${ZHI.flick}Reparieren<i class="za-mz"></i>${zhhKurz(SD.summe)}</button>`;
     const E = zhhErtrag(Z);
+    // seit 16.70: gießt alle trockenen Beete auf einmal
+    if (E.trocken) gr += `<button type="button" class="zhh-rund gold wasser" data-zhh="giessen" aria-label="Trockene Beete gießen">${ZHI.giessen}<b>Gießen${E.trocken > 1 ? ' ×' + E.trocken : ''}</b></button>`;
     if (E.gold || E.reif || E.hof) gr += `<button type="button" class="zhh-rund gold" data-zhh="sammeln" aria-label="Einsammeln">${ZHI[E.gold ? 'muenzen' : E.reif ? 'ernten' : 'ei']}<b>${E.gold ? '+' + zhhKurz(E.gold) : E.reif ? E.reif + ' reif' : '+' + E.hof}</b></button>`;
     gr += rund('kampf', 'schwerter', '', '', 'Kampftasten zeigen') + (Z.hs ? rund('welle', 'horn', 'welle', 'Welle', 'Welle aussuchen und starten') : '') + rund('bauen', 'bauen', 'gross', 'Bauen');
   } else if (!kampf && B) gr = rund('kampf', 'schwerter', '', '', 'Kampftasten zeigen') + rund('raus', 'raus', 'gross', 'Verlassen');
@@ -320,6 +330,10 @@ function zhhKlick(e) {
       zaZu();
     } else if (a === 'rep') zuReparieren();
     else if (a === 'sammeln') zhhSammeln();
+    else if (a === 'giessen') {
+      zhMsg(zhAllesGiessen(), 'level');
+      zhShowUpdate();
+    }
     else if (a === 'nah') {
       const q = zh.el && zh.el.querySelector(`.zh-b [data-zh="${w}"]`);
       if (q) q.click();
@@ -421,8 +435,8 @@ function zhhStufenHtml(p, Z, T, I) {
   if (zaK.seite === 'fk' && T.art === 'turm') return zhhBlatt('fk', 'Skills', I.name, ztFkHtml(p, T.e));
   if (zaK.seite === 'werte') {
     const zu = zaZuSatz(p, N);
-    return zhhBlatt('werte', I.name, N && !I.job ? `Stufe ${I.st} → ${N.st}` : `Stufe ${I.st} von ${I.max}`, zgxLeiste(I.st, I.max, N && !N.zu) +
-      `<div class="zhh-werte">${I.zeilen.map(([t, a, b]) => `<div><i>${t}</i>${a}${N && b && String(b) !== String(a) ? `<b>→ ${b}</b>` : ''}</div>`).join('')}${zustand < 100 ? `<div><i>Zustand</i>${zustand} %</div>` : ''}</div>` +
+    return zhhBlatt('werte', I.name, N && !I.job ? `Stufe ${I.st} → ${N.st}` : `Stufe ${I.st} von ${I.max}`, zgxLeiste(I.st, I.max, N && !N.zu, I.look) +
+      `<div class="zhh-werte">${I.zeilen.map(([t, a, b]) => `<div><i>${t}</i>${a}${N && b && String(b) !== String(a) ? `<b>→ ${b}</b>` : ''}</div>`).join('')}${zustand < 100 ? `<div><i>Zustand</i>${zustand} %</div>` : ''}</div>` + zaLookHtml(I) +
       (N && I.neu.length ? `<div class="za-neu">Neu mit Stufe ${N.st}: ${zhEsc(I.neu.join(', '))}</div>` : '') +
       (N && !I.job && !N.zu ? zaJaKnopf(p, N, N.alle ? `Alle auf Stufe ${N.st}` : 'Verbessern') : '') + (zu ? zaSatz(zu) : '') + (N ? '' : zaSatz('Höchste Stufe erreicht.', 'gut')), Z);
   }
@@ -436,7 +450,7 @@ function zhhStufenHtml(p, Z, T, I) {
   if (T.art === 'haus') t += zhhTaste('farbe', 'farben', 'Farben');
   const unter = zustand < 100 ? [`beschädigt · ${zustand} %`, 'rot'] : I.mine ? [`Stufe ${I.st} · ${zhGold(I.mine.std)} Gold je Stunde`, ''] : I.hof ? [`Stufe ${I.st} · ${I.unter}`, ''] : [`Stufe ${I.st} von ${I.max}`, ''];
   // seit 16.69 die Stufen als goldene Steine (zuhause-glanz.js)
-  return zhhKopf(T, zhhTitel(I.name, ...unter)) + `<div class="zhh-stufen">${zgxLeiste(I.st, I.max, I.job && I.job.z > I.st)}</div>` +
+  return zhhKopf(T, zhhTitel(I.name, ...unter)) + `<div class="zhh-stufen">${zgxLeiste(I.st, I.max, I.job && I.job.z > I.st, I.look)}</div>` +
     (I.job ? `<div class="za-bar"><i data-za-live="jk"></i><span>${ZA_SVG.hammer}<span data-za-live="jt"></span></span></div>` : I.mine ? '<div class="za-bar gold"><i data-za-live="mk"></i><span data-za-live="mt"></span></div>' : I.hof ? zaHofLagerHtml(I.hof) : '') + zhhReihe(t);
 }
 function zhhBeetHtml(p, Z, T) {

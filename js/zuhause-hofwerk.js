@@ -10,7 +10,8 @@ const HOF = {
   std: [[2, 0, 0], [3, 0, 0], [3, 1, 0], [4, 1, 0], [4, 2, 1], [5, 2, 2], [6, 3, 2], [7, 3, 4], [8, 4, 5], [10, 5, 6]],
   // ab dieser Stufe der Mainbase, Gold und Bauzeit (Sekunden) je Stufe
   mb: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20],
-  gold: [1000, 3000, 8000, 18000, 36000, 70000, 120000, 190000, 280000, 400000],
+  gold: [1000, 4000, 15000, 40000, 90000, 180000, 320000, 500000, 750000, 1100000],
+  alt: [1000, 3000, 8000, 18000, 36000, 70000, 120000, 190000, 280000, 400000], // bis 16.69, fürs Abreißen (zaBauWert)
   s: [10, 60, 300, 900, 2700, 5400, 10800, 16200, 21600, 28800],
   // so viele Stunden passen ins Lager
   lager: 24,
@@ -279,7 +280,7 @@ function zaHofFertig(Z, J) {
   if (J.z > 1) Z.hof[0] = Math.min(hofMax, J.z);
   const e = zaHofTeil(Z);
   const st = Z.hof[0];
-  return { titel: J.z > 1 ? `Bauernhof Stufe ${st}` : 'Bauernhof fertig', text: `${zaHofText(HOF.std[st - 1])} in der Stunde`, ort: e ? zaHofKasten(e) : null, st, max: hofMax };
+  return { titel: J.z > 1 ? `Bauernhof Stufe ${st}` : 'Bauernhof fertig', text: `${zaHofText(HOF.std[st - 1])} in der Stunde`, ort: e ? zaHofKasten(e) : null, st, max: hofMax, look: J.z > 1 && ZA_LOOK.hf.includes(st) };
 }
 
 // === Karte beim Antippen ===================================================================================================

@@ -56,6 +56,8 @@ function tn2Figurbild(ai, st, q, dir, h) {
       B[2].rotation.set(0.5 + w, 0.2, 0, 'YXZ');
       B[3].rotation.set(1 - w, 0.7, 0.4, 'YXZ');
       B[4].rotation.set(2.2 + w, -1.1, 0.2, 'YXZ');
+      if (B[5]) B[5].rotation.set(0.12, w * 2, 0.1, 'YXZ');
+      if (B[6]) B[6].rotation.set(0.24, -w / 3, 0.12, 'XYZ');
     } else tnHaltung3(F.a, (TN2_H[ai][h].t || 0) + 4.189, 1, Object.assign({ fest: 1, dt: 0 }, TN2_H[ai][h]));
     const T = b2Steh(F, tnFigurG(ai, st) * f.g, { x: 0, y: flug ? 0 : tnFigurY(ai, st) * f.g - f.dy / B2.H, z: 0, ry: (dir / TN2_R) * Math.PI * 2 });
     if (ai === 6) {
@@ -135,12 +137,13 @@ function tn2Wesen(ctx, o, R) {
     // Blitze zwischen Kugel und Fangarmen, beim Schuss flammt die Kugel auf
     const an = Math.exp(-alt * 7);
     glow(ctx, pr.x, y0, 15 + 4 * Math.sin(t * 3 + sd) + 26 * an, '#8fc8ff', 0.34 + 0.5 * an);
-    const n = [2, 3, 4, 4, 4][st - 1];
+    const F = TN_ARM[st];
+    const n = F.n;
     for (let j = 0; j < 2 + (an > 0.3 ? n : 0); j++) {
       const z = Math.floor(t / 0.08 + j * 0.37 + sd * 9);
       if (j < 2 && zuHash(z >> 1, j + sd) > 0.5) continue;
-      const w = (st === 1 ? Math.PI / 2 : Math.PI / 4) + (q * Math.PI) / 2 + ((j < 2 ? Math.floor(zuHash(z >> 2, j * 3 + 1) * n) : j - 2) / n) * Math.PI * 2;
-      blz2(ctx, pr.x + Math.sin(w) * 4, y0 + Math.cos(w) * 3, pr.x + Math.sin(w) * 13.6, y0 + Math.cos(w) * 8.2 - 8, 1.5, 0.95, z * 1.7 + j, { segs: 4, jit: 2.2, color: '#8fdcff' });
+      const w = F.a + (q * Math.PI) / 2 + ((j < 2 ? Math.floor(zuHash(z >> 2, j * 3 + 1) * n) : j - 2) / n) * Math.PI * 2;
+      blz2(ctx, pr.x + Math.sin(w) * 4, y0 + Math.cos(w) * 3, pr.x + Math.sin(w) * F.r * 32, y0 + Math.cos(w) * F.r * 19.2 - F.h * B2.H, 1.5, 0.95, z * 1.7 + j, { segs: 4, jit: 2.2, color: '#8fdcff' });
     }
   } else if (ai === 7) for (let i = 0; i < 4; i++) {
     const u = (t * 0.42 + zuHash(i, sd)) % 1;

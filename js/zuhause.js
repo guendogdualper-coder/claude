@@ -214,7 +214,7 @@ function zhCss() {
     'background:linear-gradient(180deg,rgba(40,52,30,.92),rgba(24,30,18,.92));border:1px solid rgba(214,200,140,.55);' +
     'box-shadow:0 4px 14px rgba(0,0,0,.45);color:#f4ecd0;font-size:13px;line-height:1.35;pointer-events:auto}' +
     '#zhHud .zh-t{font-weight:700;color:#ffe6a0;letter-spacing:.02em}#zhHud .zh-l{opacity:.9;font-size:12px;margin-top:1px}' +
-    '#zhHud .zh-b{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}' +
+    '#zhHud .zh-b{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}#zhHud .zh-b .zh-durst{background:linear-gradient(180deg,#dcf2ff,#8cc4ec);border-color:#3c78a6;color:#0f2c48}' +
     '#zhHud button,.zh-seite .zh-knopf{font:inherit;font-weight:700;color:#2a2010;background:linear-gradient(180deg,#ffe9a8,#e8c060);' +
     'border:1px solid #8a6a2a;border-radius:7px;padding:5px 12px;cursor:pointer}' +
     '#zhHud button:hover,.zh-seite .zh-knopf:hover{filter:brightness(1.08)}' +
@@ -288,13 +288,16 @@ function zhHud() {
   const mb = own ? (zhState(p).hs ? zaMb(zhState(p)) : 0) : B && B.dat && B.dat.hs ? zaMb(B.dat) : 0;
   // seit 16.54: beim ersten Betreten einmal sagen, dass Säen jetzt Samen braucht (zuhause-samen.js)
   if (own && ZH.beete) zsHinweis(zhState(p));
-  const key = [s, own, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id + zsKey(zhState(p)) : '', gaeste.join(','), platz ? platz.id : '', ws, gs, mb].join('|');
+  // seit 16.70: trockene Beete meldet der Kasten von überall
+  const durst = own && ZH.beete && !(beet && beet.act === 'giessen') ? zhTrockene(zhState(p)) : 0;
+  const key = [s, own, durst, B ? B.name : '', near, beet ? beet.act + beet.i : '', wahl ? wahl.id + zsKey(zhState(p)) : '', gaeste.join(','), platz ? platz.id : '', ws, gs, mb].join('|');
   if (key !== zh.key) {
     zh.key = key;
     const knopf = beet && beet.act === 'ernten' ? `<button type="button" data-zh="ernten" data-i="${beet.i}">Ernten</button>`
       : beet && beet.act === 'giessen' ? `<button type="button" data-zh="giessen" data-i="${beet.i}">Gießen</button><button type="button" data-zh="allegiessen">Alle gießen</button>`
       : wahl ? zsHudKnoepfe(zhState(p), beet.i)
-        : platz && own && platz.bett ? '<button type="button" data-zh="ruhen">Ausruhen</button>' : '';
+        : (platz && own && platz.bett ? '<button type="button" data-zh="ruhen">Ausruhen</button>' : '') +
+          (durst ? `<button type="button" class="zh-durst" data-zh="allegiessen">Beete gießen (${durst})</button>` : '');
     const titel = own ? 'Dein Zuhause' : B ? `Zu Besuch bei ${zhEsc(B.name)}` : 'Tief im Wald';
     const stufe = ws ? `${mb ? `Mainbase Stufe ${mb}` : 'Noch keine Mainbase'} · Gartenstufe ${gs}` : '';
     const zeile = near ? zhEsc(near) : stufe || (B ? 'Haus und Garten' : 'Hier wohnt jemand anderes');
@@ -1073,6 +1076,12 @@ function zhBeetStand(b, now = Date.now()) {
 }
 // Lohnt sich Gießen? (das Wasser reicht nicht, bis es reif ist, und die letzte Kanne ist schon ein Stück her)
 const zhDurst = (b, S) => !b.gz && !S.reif && S.wRest < Math.min(S.rest, ZH.wasser.dauer * 0.85);
+// Beete, in denen gerade nichts wächst, weil Wasser fehlt
+function zhTrockene(Z, now = Date.now()) {
+  let n = 0;
+  for (let i = 0; i < ZH.beete.n; i++) if (Z.beet[i] && zhBeetDa(i, Z.plus) && zhBeetStand(Z.beet[i], now).trocken) n++;
+  return n;
+}
 // Restzeit als Uhr (2:05)
 function zhUhr(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -1598,7 +1607,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       'Zum Säen brauchst du <b>Samen</b>: Ein paar liegen zum Start bereit, neue verkauft die <b>Gärtnerin</b> in jeder Stadt, und jede Ernte gibt 1–2 zurück. ' +
       'Tippe ein freies Beet an und wähle die Samen – auf Wunsch gleich für alle freien Beete. ' +
       'Es wächst in Minuten: ' + ZH.saat.map((c) => `${c.name} ${zhDauerText(c.min * 60000)}`).join(', ') + ' – aber <b>nur mit Wasser</b>: Ist die Erde trocken, steht das Wachstum still, und die Pflanzen lassen die Blätter hängen. ' +
-      `<b>Gießen</b> kannst du am Beet oder im Reiter (eine Kanne reicht ${zhDauerText(ZH.wasser.dauer)}). Ein <b>Wasserblock</b> hält ` +
+      `Hüpft über einem Beet ein <b>Wassertropfen</b>, tippe auf <b>Gießen</b> (Handy unten rechts, PC im Kasten „Dein Zuhause“): Das gießt alle trockenen Beete auf einmal und reicht ${zhDauerText(ZH.wasser.dauer)}. Ein <b>Wasserblock</b> hält ` +
       'bis zu fünf Beete daneben von selbst feucht, auch wenn du nicht spielst: Tippe ein Beet an, und der Knopf <b>Wasserblock</b> stellt gleich einen dazu. Ein Teich aus gemaltem Wasser wirkt genauso, und die Regentonne ' +
       '(Bauen → Ressourcen) gießt alles in ihrer Reichweite. Über jedem Beet steht, was wächst und wie lange noch; der grüne Balken zeigt das Wachstum, der blaue, wie feucht die Erde ist. ' +
       'Reifes erntest du im Reiter oder am Beet; manchmal gibt es eine gute Ernte mit einem Stück mehr. Mit jeder Ernte steigt deine <b>Gartenstufe</b> ' +
