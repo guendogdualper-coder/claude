@@ -2395,10 +2395,15 @@ function adaptQuality(dtMs, cap) {
     // seit 14.88: schon ab 15 % über der Bildzeit (vorher 30 %: ein Handy mit 25 Bildern/s regelte nie nach)
     // seit dem Wärme-Update gegen den echten Abstand (ganze Bildschirmtakte, capInterval in spiel.js): Grenze 40 heißt auf
     // 60-Hz-Bildschirmen 33 ms, das ist kein Ruckeln
-    if (median <= (typeof capInterval === 'function' ? capInterval(cap) : 1000 / cap) * 1.15) {
+    const soll = typeof capInterval === 'function' ? capInterval(cap) : 1000 / cap;
+    if (median <= soll * 1.15) {
       quality.bad = 0;
+      // seit 16.69: läuft es wieder eine halbe Minute glatt, kommt alles zurück (vorher blieb das Bild bis zum Neuladen
+      // schlechter, auch wenn nur eine große Welle das Gerät kurz überfordert hatte)
+      if ((quality.noShadow || quality.weichAb) && !quality.noRaise && now - quality.downAt > 30000 && ++quality.good >= 8) capQualityBack();
       return;
     }
+    quality.good = 0;
     // seit 14.98: Handy im 60er-Takt (Auto) – hält es die 60 über drei Messungen (rund 6 s) nicht, zuerst auf
     // gleichmäßige 30 wechseln (scharfes Bild bleibt), erst danach wie bisher Grafik absenken
     if (cap >= 60) {
@@ -2411,7 +2416,7 @@ function adaptQuality(dtMs, cap) {
     }
     if (++quality.bad < 2) return;
     quality.bad = 0;
-    capQualityStep();
+    capQualityStep(median / soll);
     return;
   } else if (median <= 20) {
     // länger richtig flüssig: eine Stufe Auflösung zurück. Seit 13.25 erst nach 60 s ohne Absenken und nur, solange
@@ -2432,9 +2437,9 @@ function adaptQuality(dtMs, cap) {
   // Schritt für Schritt (seit 9.9): Auflösung runter, dann Schatten aus, zuletzt gleichmäßige 30 Bilder/s
   const r = renderer;
   const cur = Math.min(window.devicePixelRatio || 1, r.maxDpr || 2);
-  // seit 13.23 nicht mehr bis 1-fach: auf Handys mit 3-fach-Bildschirm wurde das Bild sonst grob verpixelt.
-  // Reicht das nicht, gehen erst die Schatten aus, dann 30 Bilder pro Sekunde.
-  const minDpr = Math.min(gfx().dpr, IS_PC ? 1.25 : 1.45);
+  // seit 13.23 nicht mehr bis 1-fach: auf Handys mit 3-fach-Bildschirm wurde das Bild sonst grob verpixelt, seit 16.69 dort
+  // nicht mehr unter 2-fach. Reicht das nicht, gehen erst die Schatten aus, dann 30 Bilder pro Sekunde.
+  const minDpr = Math.min(gfx().dpr, IS_PC ? 1.25 : 2);
   // gleich nach dem Anheben wieder zu langsam: für diese Sitzung nicht mehr anheben
   if (performance.now() - quality.upAt < 30000) quality.noRaise = true;
   // Grafik Plus (seit 14.11): zuerst die Nachbearbeitung aus, sie kostet am meisten
@@ -2444,7 +2449,7 @@ function adaptQuality(dtMs, cap) {
   } else if (quality.steps < 2 && cur > minDpr + 0.05) {
     quality.steps++;
     quality.downAt = performance.now();
-    r.maxDpr = Math.max(minDpr, cur - 0.3);
+    r.maxDpr = IS_PC ? Math.max(minDpr, cur - 0.3) : minDpr;
     resizeRenderer();
     if (V3.on) v3ApplyGraphics();
   } else if (!quality.noShadow && gfx().castShadows) {
@@ -2454,32 +2459,53 @@ function adaptQuality(dtMs, cap) {
     quality.cap30 = true;
   }
 }
-// Nachregeln im 30er-Takt (Handy, seit 13.74): zuerst die Schatten aus, erst danach – wenn es dann immer noch zu
-// langsam ist – einmal die Auflösung, und zwar möglichst auf die halbe Bildschirmdichte (3-fach → 1,5: ganzzahlig
-// hochskaliert). Bis 13.71 ging es zuerst in zwei Schritten auf 1,7 und 1,45: krumm hochskaliert und ohne
-// Kantenglättung flimmerten Kanten, Pflaster und das Durchsicht-Raster beim Laufen sichtbar (Flackern am Handy).
-// Nach jeder Änderung 5 s nicht messen (der Neuaufbau der Shader bzw. Puffer ist selbst ein langes Bild).
-function capQualityStep() {
-  const r = renderer;
-  const dev = window.devicePixelRatio || 1;
-  const cur = Math.min(dev, r.maxDpr || 2);
+// Nachregeln im 30er-Takt (Handy, seit 13.74): zuerst die Schatten aus. Seit 16.69 wird die Schärfe nur noch angefasst,
+// wenn das Gerät trotzdem weit nicht nachkommt (unter etwa 21 statt 30 Bildern/s, in den ersten zwei Minuten schon unter
+// 25), und dann auf 1,5-fach (2D 1,35-fach) mit geglätteten Kanten: etwas weicher, aber nicht verpixelt. „Ultra“ geht vorher
+// auf 2-fach. Für die nächsten Spiele gemerkt (SCHAERFE, waermeschutz.js). Läuft es wieder glatt, kommt alles zurück
+// (capQualityBack). Nach jeder Änderung 5 s nicht messen (der Neuaufbau der Shader bzw. Puffer ist selbst ein langes Bild).
+function capQualityStep(faktor = 1) {
+  const now = performance.now();
+  // gleich nach dem Zurückholen wieder zu langsam: für diese Sitzung dabei bleiben
+  if (now - quality.upAt < 60000) quality.noRaise = true;
   if (V3.on && opts.graphics === 'plus' && !quality.noPost && GP.on) {
     quality.noPost = true; // Grafik Plus (seit 14.11) zuerst aus
     v3ApplyGraphics();
   } else if (V3.on && !quality.noShadow && gfx().castShadows) {
     quality.noShadow = true;
     v3ApplyGraphics();
-  } else if (quality.steps < (V3.on ? 1 : 2)) {
-    // 2D (seit 14.88): bis zu zwei Stufen, herunter bis 1,2-fach
-    const minDpr = Math.min(gfx().dpr, V3.on ? 1.45 : 1.2);
-    const half = dev / 2;
-    const to = half >= minDpr && half < cur - 0.05 ? half : Math.max(minDpr, cur - 0.3);
-    if (to >= cur - 0.05) return;
-    quality.steps++;
-    quality.downAt = performance.now();
-    r.maxDpr = to;
-    resizeRenderer();
-    if (V3.on) v3ApplyGraphics();
+  } else if (!IS_PC && SCHAERFE.stufe < 2 && faktor >= (now - quality.runAt < 120000 ? 1.2 : 1.4)) {
+    if (!quality.weichAb) quality.weichVon = SCHAERFE.stufe;
+    quality.weichAb = true;
+    SCHAERFE.setzen(Math.min(window.devicePixelRatio || 1, gfx().dpr) > 2.05 ? 1 : 2);
+    schaerfeAnwenden();
   } else return;
+  quality.downAt = now;
   qualityPause(5000);
+}
+// Schatten und Schärfe zurückholen (nur, was diese Sitzung selbst weggenommen hat)
+function capQualityBack() {
+  quality.good = 0;
+  quality.upAt = performance.now();
+  if (quality.weichAb) {
+    quality.weichAb = false;
+    SCHAERFE.setzen(quality.weichVon);
+    schaerfeAnwenden();
+  } else {
+    quality.noShadow = false;
+    v3ApplyGraphics();
+  }
+  qualityPause(5000);
+}
+// Grafikstufe oder Leistung neu gewählt (setOpt, optionen.js): von vorn messen
+function qualityNeu() {
+  quality.steps = 0;
+  quality.noPost = quality.noShadow = quality.weichAb = quality.noRaise = false;
+  SCHAERFE.setzen(0);
+  qualityPause(5000);
+}
+function schaerfeAnwenden() {
+  renderer.maxDpr = gfx().dpr;
+  resizeRenderer();
+  if (V3.on) v3ApplyGraphics();
 }

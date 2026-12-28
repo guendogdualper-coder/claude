@@ -5368,6 +5368,7 @@
 "Ausgewogen": "Dengeli",
 "Maximal": "Maksimum",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "Cihaz ısınıyor: grafik şimdi biraz performans tasarrufu yapıyor",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "Cihaz ısınıyor: oyun artık saniyede {0} kareyle çalışıyor. Grafikler aynı kalıyor",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Pil neredeyse bitti: oyun şimdi enerji tasarrufu yapıyor",
 "Feld größer: {0} statt {1}": "Daha büyük alan: {1} yerine {0}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Kor Çekimi: her darbe düşmanları merkeze {0} çeker",

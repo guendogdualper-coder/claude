@@ -935,10 +935,18 @@ function v3SoftShoulder() {
 	return mix(pc, color * (mt / m), 0.5);
 }`);
 }
+// Kantenglättung braucht Grafikspeicher (auf dem iPhone rund 40 MB). Hat das Gerät den Grafikkontext zweimal kurz
+// hintereinander verloren (v3CtxLost), läuft es eine Woche ohne sie.
+const ECKIG_KEY = 'seelenstein.eckig';
+function v3Glatt() {
+  try { const t = +localStorage.getItem(ECKIG_KEY); return !(t > 0 && Date.now() - t < 7 * 86400000); } catch (e) { return true; }
+}
 function v3MakeRenderer(canvas) {
-  // Kantenglättung (MSAA) nur am PC und auf Bildschirmen mit niedriger Pixeldichte: auf Handys mit 2–3facher
-  // Dichte sieht man kaum Treppen, die Glättung kostet dort aber viel Grafikleistung (seit 9.9)
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: IS_PC || (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
+  // Kantenglättung (MSAA) überall. Von 9.9 bis 16.68 nur am PC: Auf Handys sieht man bei voller Dichte kaum Treppen –
+  // gezeichnet wurde aber mit 1,2- bis 2-facher Dichte, also mit sichtbaren Pixelstufen an allen Kanten und Umrissen.
+  // Die Grafikchips in Handys glätten beim Zusammensetzen ihrer Kacheln, das kostet dort wenig.
+  // Schablonenpuffer (stencil) braucht das Spiel nirgends: ohne ihn wird der Puffer nur halb so groß.
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: v3Glatt(), stencil: false, powerPreference: 'high-performance' });
   // Grafikkontext verloren (Speicherdruck, Treiber-Neustart; seit 11.0): beim Zurückkommen die Welt neu
   // aufbauen und die Größe neu setzen, statt mit leerem (hellem) Bild weiterzulaufen. Kommt er nicht von selbst
   // zurück (iOS unter Speicherdruck), holt ihn v3CtxStep zurück (seit 15.49)
@@ -997,6 +1005,7 @@ function v3CtxLost(e) {
   const now = Date.now();
   CTX3.history = CTX3.history.filter((t) => now - t < CTX3.span);
   CTX3.history.push(now);
+  if (CTX3.history.length >= 2 && !IS_PC) try { localStorage.setItem(ECKIG_KEY, String(now)); } catch (err) { /* privat */ }
   console.warn('3D: Grafikkontext verloren (' + CTX3.history.length + '× in ' + CTX3.span / 1000 + ' s)');
   clearTimeout(CTX3.timer);
   CTX3.timer = setTimeout(v3CtxStep, CTX3.wait);

@@ -4964,6 +4964,7 @@
 "Ausgewogen": "Cân bằng",
 "Maximal": "Tối đa",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "Thiết bị đang nóng: đồ họa giờ tiết kiệm bớt hiệu năng",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "Thiết bị đang nóng: trò chơi giờ chạy ở {0} khung hình mỗi giây. Đồ họa vẫn giữ nguyên",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Pin sắp hết: trò chơi giờ tiết kiệm điện",
 "Feld größer: {0} statt {1}": "Vùng lớn hơn: {0} thay vì {1}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Hút Than Hồng: mỗi đợt kéo kẻ địch {0} về giữa",

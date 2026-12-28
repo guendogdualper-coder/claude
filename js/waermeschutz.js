@@ -10,9 +10,13 @@
 //   - Offene Fenster, große Karte und Stillstand (keine Eingabe, Figur steht) brauchen keine volle Bildrate.
 //   - Wärmeschutz: Es gibt keine Temperatur-Schnittstelle. Ein heißes Handy drosselt den Prozessor – dieselbe kleine
 //     Rechenprobe (alle 10 s, wenige Millisekunden) dauert dann deutlich länger als in den ersten Minuten. Bleibt sie
-//     zwei Minuten lang mindestens 40 % langsamer, wird eine Stufe gespart (erst Nachbearbeitung von „Plus“, dann
-//     Schatten, dann Auflösung, zuletzt weniger Bilder) – nicht zurück in derselben Sitzung (ein heißes Handy kühlt im
-//     Spiel kaum ab).
+//     zwei Minuten lang mindestens 40 % langsamer, wird gespart – nicht zurück in derselben Sitzung (ein heißes Handy
+//     kühlt im Spiel kaum ab). Seit 16.69 nur noch dort, wo man es nicht sieht: höchstens 30 Bilder/s, dann die
+//     Schattenkarte seltener neu. Bis 16.68 gingen nach rund 7 Minuten die Schatten aus und nach rund 10 Minuten die
+//     Auflösung auf 1,2-fach („nach 10 Minuten verpixelt“). Dabei muss das Handy nicht einmal heiß sein: iOS taktet
+//     auch bei ruhigen Szenen herunter, dann dauert die Probe genauso länger.
+//   - Schärfe (seit 16.69): Die 3D-Welt wird am Handy in jedem Modus 2-fach und mit geglätteten Kanten gezeichnet
+//     (v3MakeRenderer). Nur wenn das Gerät nicht einmal annähernd nachkommt, geht es einmal auf 1,5-fach (SCHAERFE).
 //   - Akku: Wo der Browser ihn verrät (Android), spart das Spiel bei höchstens 20 % ohne Ladekabel wie „Akku schonen“.
 // PC: Standard „Maximal“ (wie bisher); der Wärmeschutz greift nur am Handy.
 
@@ -28,8 +32,24 @@ const LEISTUNG_FPS = { spar: 30, mittel: 40, max: 60 };
 const LEISTUNG_RUHE = { spar: 20, mittel: 30 };
 const HEAT = {
   inputAt: 0, moveAt: 0, px: 0, py: 0, panel: false, panelAt: 0, still: false,
-  iters: 0, probes: [], mins: [], base: 0, hot: 0, steps: 0, startAt: 0, said: {}, dpr: false, fps: false,
+  iters: 0, probes: [], mins: [], base: 0, hot: 0, steps: 0, startAt: 0, said: {}, schatten: false, fps: false,
   batLow: false
+};
+// Schwaches Gerät (seit 16.69): kam es weit nicht nach (capQualityStep in zeichnen.js), wird die Welt etwas weicher
+// gezeichnet: 1 = höchstens 2-fach (nur bei Ultra weniger als sonst), 2 = 1,5-fach. Für drei Tage gemerkt, damit das
+// nächste Spiel gleich so beginnt und sich mittendrin nichts ändert.
+const SCHAERFE = {
+  key: 'seelenstein.schaerfe',
+  stufe: (() => {
+    try {
+      const [n, t] = (localStorage.getItem('seelenstein.schaerfe') || '').split(':').map(Number);
+      return (n === 1 || n === 2) && Date.now() - t < 3 * 86400000 ? n : 0;
+    } catch (e) { return 0; }
+  })(),
+  setzen(n) {
+    this.stufe = n;
+    try { if (n) localStorage.setItem(this.key, n + ':' + Date.now()); else localStorage.removeItem(this.key); } catch (e) { /* privat */ }
+  }
 };
 
 function leistungMode() {
@@ -47,13 +67,13 @@ function leistungCap() {
   return leistungRuheCap(cap);
 }
 
-// Wärmeschutz-Endstufe und Ruhe auf eine Bildrate anwenden: für „Auto“ (leistungCap) und seit Wärme 2 auch für die
+// Wärmeschutz und Ruhe auf eine Bildrate anwenden: für „Auto“ (leistungCap) und seit Wärme 2 auch für die
 // Bildrate „30 (Akku)“ (frameCap, spiel.js) – vorher lief „30 (Akku)“ in Fenstern und im Stillstand weiter mit 30
 // statt 20 Bildern/s, also gerade die sparsamste Einstellung ohne Ruhe-Drosselung
 function leistungRuheCap(cap) {
   const m = leistungMode();
-  // Wärmeschutz, letzte Stufe: noch einmal weniger Bilder (30 bzw. 24 – auf 60 Hz gleichmäßig 20)
-  if (HEAT.fps) cap = cap === 0 || cap > 30 ? 30 : 24;
+  // Wärmeschutz: höchstens 30 Bilder/s (bis 16.68 ging es danach noch auf 24)
+  if (HEAT.fps && (cap === 0 || cap > 30)) cap = 30;
   const ruhe = LEISTUNG_RUHE[m];
   const still = !!ruhe && (cap === 0 || cap > ruhe) && leistungRuhig();
   if (still) cap = ruhe;
@@ -86,23 +106,22 @@ function leistungRuhig() {
   return !(p.lastCombat > game.time - 10) && !p.__chased && !p.dead;
 }
 
-// Auflösung der 3D-Welt am Handy (gfx in optionen.js): „Akku schonen“ zeichnet auf Bildschirmen mit hoher Dichte
-// (ab 2,6-fach) mit der halben Gerätedichte – 3-fach → 1,5, 2,625-fach → 1,31: genau doppelt hochskaliert, Kanten und
-// Pflaster flimmern beim Laufen nicht (krumme Faktoren taten das, siehe capQualityStep in zeichnen.js); darunter wie
-// „Ausgewogen“ höchstens 2. Die Auflösungsstufe des Wärmeschutzes nimmt davon noch 20 %.
+// Auflösung am Handy (gfx in optionen.js): die 3D-Welt 2-fach, bei „Maximal“ so fein, wie die Grafikstufe es vorgibt.
+// Bis 16.68 zeichnete „Akku schonen“ sie mit der halben Gerätedichte (1,5-fach auf dem iPhone, ohne Kantenglättung) und
+// der Wärmeschutz nahm davon noch 20 %. Mit geglätteten Kanten flimmern auch krumme Faktoren nicht mehr. Die 2D-Ansicht
+// bleibt bei der halben Dichte: Dort malt der Prozessor jeden Bildpunkt, und krumme Faktoren sieht man an den Kacheln.
 function leistungDprCap() {
   if (typeof IS_PC !== 'undefined' && IS_PC) return 99;
   const dev = window.devicePixelRatio || 1;
   const m = leistungMode();
-  let cap = m === 'spar' ? (dev >= 2.6 ? dev / 2 : 2) : m === 'mittel' ? 2 : 99;
-  if (HEAT.dpr) cap = Math.max(1, Math.min(cap, dev, 2) * 0.8);
-  return Math.round(cap * 100) / 100;
+  if (opts.view === '2d') return SCHAERFE.stufe === 2 ? 1.35 : m === 'spar' && dev >= 2.6 ? Math.round(dev * 50) / 100 : m === 'max' ? 99 : 2;
+  return SCHAERFE.stufe === 2 ? 1.5 : SCHAERFE.stufe || m !== 'max' ? 2 : 99;
 }
 
 // Schattenkarte nur jedes n-te Bild neu (v3RenderScene): „Akku schonen“ jedes zweite – die Schatten werfen nur Figuren,
 // bei 30 Bildern/s fällt das nicht auf; die Karte bleibt mit ihrer eigenen Lage gültig (kein Verrutschen)
 function leistungShadowEvery() {
-  return leistungMode() === 'spar' ? 2 : 1;
+  return (leistungMode() === 'spar' ? 2 : 1) + (HEAT.schatten ? 1 : 0);
 }
 
 // --- Wärmeschutz: Rechenprobe ---------------------------------------------------------------------------------
@@ -157,33 +176,24 @@ function heatProbe() {
   if (!HEAT.base || now - HEAT.startAt < 5 * 60000) return;
   if (med >= HEAT.base * 1.4) HEAT.hot++;
   else HEAT.hot = 0;
-  if (HEAT.hot >= 2 && !HEAT.fps) {
+  if (HEAT.hot >= 2 && !HEAT.schatten) {
     HEAT.hot = 0;
     heatStep();
   }
 }
-// je Stufe das Teuerste, was noch an ist: Nachbearbeitung (Grafik Plus) → Schatten → Auflösung → Bildrate
+// Sparen, ohne dass das Bild schlechter wird (seit 16.69): erst höchstens 30 Bilder/s, dann die Schattenkarte seltener.
+// Schärfe, Schatten und die Nachbearbeitung von „Plus“ bleiben.
 function heatStep() {
   HEAT.steps++;
-  const v3 = typeof V3 !== 'undefined' && V3.on;
-  if (v3 && typeof GP !== 'undefined' && GP.on && !quality.noPost) {
-    quality.noPost = true;
-    v3ApplyGraphics();
-  } else if (v3 && !quality.noShadow && gfx().castShadows) {
-    quality.noShadow = true;
-    v3ApplyGraphics();
-  } else if (!HEAT.dpr) {
-    HEAT.dpr = true;
-    renderer.maxDpr = Math.min(renderer.maxDpr || 2, gfx().dpr);
-    resizeRenderer();
-    if (v3) v3ApplyGraphics();
-  } else HEAT.fps = true;
+  const vorher = typeof frameCap === 'function' ? frameCap() : 30;
+  if (!HEAT.fps && (vorher === 0 || vorher > 30)) HEAT.fps = true;
+  else HEAT.fps = HEAT.schatten = true;
   if (typeof qualityPause === 'function') qualityPause(5000);
   // gemessen wird weiter gegen den Grundwert der ersten Minuten (Sparen macht die Probe nicht schneller)
   console.info('Wärmeschutz: Stufe ' + HEAT.steps);
-  if (!HEAT.said.heat && typeof ui !== 'undefined' && ui.log) {
+  if (!HEAT.schatten && !HEAT.said.heat && typeof ui !== 'undefined' && ui.log) {
     HEAT.said.heat = true;
-    ui.log('Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung.', 'info');
+    ui.log('Das Gerät wird warm: Das Spiel läuft jetzt mit 30 Bildern pro Sekunde. Die Grafik bleibt gleich.', 'info');
   }
 }
 setInterval(() => { try { heatProbe(); } catch (e) { /* nur Schutz */ } }, 10000);

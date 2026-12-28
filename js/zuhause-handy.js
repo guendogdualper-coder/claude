@@ -155,6 +155,7 @@ body.zhh #zhHud button{min-height:36px;padding:5px 14px}
 #zaKarte .zhh-taste.zu{filter:grayscale(.8);opacity:.85}
 #zaKarte .zhh-taste.saat{width:58px;background:linear-gradient(180deg,#fff6d8,#dcc48c);color:#2a1c08;box-shadow:inset 0 0 0 1.5px #a87a3c,0 3px 8px rgba(0,0,0,.5)}#zaKarte .zhh-taste.saat span{text-shadow:none;font-size:10.5px;max-width:54px;overflow:hidden;text-overflow:ellipsis}
 #zaKarte .zhh-taste.saat em{left:auto;right:-1px;transform:none;border-radius:0 11px 0 8px;color:#fff3cf}
+#zaKarte .zhh-stufen{width:max-content;max-width:100%;padding:2px 9px;border-radius:11px;background:rgba(18,12,6,.8);pointer-events:none}#zaKarte .zhh-stufen .zg-leiste:not(.wenig){width:min(236px,70vw)}
 /* Seiten darüber: Werte, Skills, Farben */
 #zaKarte .zhh-blatt{width:min(400px,100%);max-height:calc(100vh - 34px);overflow-y:auto;padding:8px 10px 10px;border-radius:14px;border:1.5px solid #c9a35a;color:#f4ecd0;font-size:12.5px;
  background:linear-gradient(180deg,rgba(66,52,32,.97),rgba(28,20,11,.98));box-shadow:0 0 0 1.5px #120c08,0 6px 20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,190,.2)}
@@ -420,7 +421,7 @@ function zhhStufenHtml(p, Z, T, I) {
   if (zaK.seite === 'fk' && T.art === 'turm') return zhhBlatt('fk', 'Skills', I.name, ztFkHtml(p, T.e));
   if (zaK.seite === 'werte') {
     const zu = zaZuSatz(p, N);
-    return zhhBlatt('werte', I.name, N && !I.job ? `Stufe ${I.st} → ${N.st}` : `Stufe ${I.st} von ${I.max}`,
+    return zhhBlatt('werte', I.name, N && !I.job ? `Stufe ${I.st} → ${N.st}` : `Stufe ${I.st} von ${I.max}`, zgxLeiste(I.st, I.max, N && !N.zu) +
       `<div class="zhh-werte">${I.zeilen.map(([t, a, b]) => `<div><i>${t}</i>${a}${N && b && String(b) !== String(a) ? `<b>→ ${b}</b>` : ''}</div>`).join('')}${zustand < 100 ? `<div><i>Zustand</i>${zustand} %</div>` : ''}</div>` +
       (N && I.neu.length ? `<div class="za-neu">Neu mit Stufe ${N.st}: ${zhEsc(I.neu.join(', '))}</div>` : '') +
       (N && !I.job && !N.zu ? zaJaKnopf(p, N, N.alle ? `Alle auf Stufe ${N.st}` : 'Verbessern') : '') + (zu ? zaSatz(zu) : '') + (N ? '' : zaSatz('Höchste Stufe erreicht.', 'gut')), Z);
@@ -434,7 +435,8 @@ function zhhStufenHtml(p, Z, T, I) {
   if (T.art === 'turm') t += zhhTaste('fk', 'stern', 'Skills');
   if (T.art === 'haus') t += zhhTaste('farbe', 'farben', 'Farben');
   const unter = zustand < 100 ? [`beschädigt · ${zustand} %`, 'rot'] : I.mine ? [`Stufe ${I.st} · ${zhGold(I.mine.std)} Gold je Stunde`, ''] : I.hof ? [`Stufe ${I.st} · ${I.unter}`, ''] : [`Stufe ${I.st} von ${I.max}`, ''];
-  return zhhKopf(T, zhhTitel(I.name, ...unter)) +
+  // seit 16.69 die Stufen als goldene Steine (zuhause-glanz.js)
+  return zhhKopf(T, zhhTitel(I.name, ...unter)) + `<div class="zhh-stufen">${zgxLeiste(I.st, I.max, I.job && I.job.z > I.st)}</div>` +
     (I.job ? `<div class="za-bar"><i data-za-live="jk"></i><span>${ZA_SVG.hammer}<span data-za-live="jt"></span></span></div>` : I.mine ? '<div class="za-bar gold"><i data-za-live="mk"></i><span data-za-live="mt"></span></div>' : I.hof ? zaHofLagerHtml(I.hof) : '') + zhhReihe(t);
 }
 function zhhBeetHtml(p, Z, T) {

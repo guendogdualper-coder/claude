@@ -5369,6 +5369,7 @@
 "Ausgewogen": "Equilibrado",
 "Maximal": "Máximo",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "El dispositivo se calienta: los gráficos ahorran ahora algo de rendimiento",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "El dispositivo se calienta: el juego va ahora a {0} imágenes por segundo. Los gráficos siguen igual",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Batería casi vacía: el juego ahorra ahora energía",
 "Feld größer: {0} statt {1}": "Campo mayor: {0} en vez de {1}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Succión ardiente: cada pulso atrae a los enemigos {0} hacia el centro",

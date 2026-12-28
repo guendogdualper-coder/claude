@@ -279,7 +279,7 @@ function zaHofFertig(Z, J) {
   if (J.z > 1) Z.hof[0] = Math.min(hofMax, J.z);
   const e = zaHofTeil(Z);
   const st = Z.hof[0];
-  return { titel: J.z > 1 ? `Bauernhof Stufe ${st}` : 'Bauernhof fertig', text: `${zaHofText(HOF.std[st - 1])} in der Stunde`, ort: e ? zaHofKasten(e) : null };
+  return { titel: J.z > 1 ? `Bauernhof Stufe ${st}` : 'Bauernhof fertig', text: `${zaHofText(HOF.std[st - 1])} in der Stunde`, ort: e ? zaHofKasten(e) : null, st, max: hofMax };
 }
 
 // === Karte beim Antippen ===================================================================================================

@@ -4964,6 +4964,7 @@
 "Ausgewogen": "균형",
 "Maximal": "최대",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "기기가 뜨거워지고 있습니다: 그래픽이 성능을 조금 아낍니다",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "기기가 뜨거워지고 있습니다: 이제 게임이 초당 {0}프레임으로 실행됩니다. 그래픽은 그대로입니다",
 "Akku fast leer: Das Spiel spart jetzt Strom": "배터리가 거의 없습니다: 게임이 전력을 아낍니다",
 "Feld größer: {0} statt {1}": "범위 확대: {1} 대신 {0}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "불씨 흡인: 파동마다 적을 중심으로 {0} 끌어당김",

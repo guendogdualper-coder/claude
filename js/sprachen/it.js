@@ -5365,6 +5365,7 @@
 "Ausgewogen": "Bilanciato",
 "Maximal": "Massimo",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "Il dispositivo si scalda: la grafica ora risparmia un po' di prestazioni",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "Il dispositivo si scalda: il gioco ora gira a {0} fotogrammi al secondo. La grafica resta uguale",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Batteria quasi scarica: il gioco ora risparmia energia",
 "Feld größer: {0} statt {1}": "Campo più grande: {0} invece di {1}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Risucchio ardente: ogni impulso attira i nemici di {0} verso il centro",

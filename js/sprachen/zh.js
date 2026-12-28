@@ -4965,6 +4965,7 @@
 "Ausgewogen": "均衡",
 "Maximal": "最高",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "设备发热：画面现在会节省一些性能",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "设备发热：游戏现在以每秒{0}帧运行，画质保持不变",
 "Akku fast leer: Das Spiel spart jetzt Strom": "电量即将耗尽：游戏现在会省电",
 "Feld größer: {0} statt {1}": "范围更大：{0}（原 {1}）",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "余烬吸引：每次脉冲将敌人向中心拉 {0}",

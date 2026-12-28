@@ -4964,6 +4964,7 @@
 "Ausgewogen": "バランス",
 "Maximal": "最大",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "端末が熱くなっている：グラフィックの負荷を少し下げる",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "端末が熱くなっている：ゲームは毎秒{0}フレームで動作する。画質はそのまま",
 "Akku fast leer: Das Spiel spart jetzt Strom": "バッテリー残量わずか：ゲームが省電力になる",
 "Feld größer: {0} statt {1}": "範囲拡大：{1} → {0}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "熾火の吸引：脈動ごとに敵を中心へ {0} 引き寄せる",

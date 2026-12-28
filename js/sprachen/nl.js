@@ -5361,6 +5361,7 @@
 "Ausgewogen": "Gebalanceerd",
 "Maximal": "Maximaal",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "Het apparaat wordt warm: de graphics sparen nu wat prestaties",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "Het apparaat wordt warm: het spel draait nu op {0} beelden per seconde. De graphics blijven gelijk",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Accu bijna leeg: het spel spaart nu stroom",
 "Feld größer: {0} statt {1}": "Groter veld: {0} in plaats van {1}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Gloedzuiging: elke puls trekt vijanden {0} naar het midden",

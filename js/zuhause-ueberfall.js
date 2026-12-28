@@ -995,11 +995,12 @@ if (typeof window !== 'undefined') {
     if (!b) return;
     e.stopPropagation();
     const id = b.dataset.zu;
+    // vorher, nicht nachher: sonst baute der nächste Takt die Karte neu auf, und der goldene Stein (zuhause-glanz.js) wäre weg
+    zaK.key = '';
     if (id === 'aus') zuAusbauen();
     else if (id === 'rep') zuReparieren();
     else if (id === 'turmauf') zuTurmAusbauen();
     else if (/^fk\d$/.test(id)) ztFkAusbauen(+id[2]);
-    zaK.key = '';
     if (typeof zbkNeu === 'function') zbkNeu();
   }, true);
 }
@@ -2076,14 +2077,8 @@ function zuCss() {
     '#zhHud .zu-haus{display:flex;align-items:center;gap:6px;font-size:11.5px;margin-top:4px}#zhHud .zu-haus .zu-balken{flex:1;margin:0}' +
     '#zhHud .zu-balken.zu-hp i{background:linear-gradient(90deg,#3f8a3a,#8fd04a)}#zhHud .zu-balken.zu-hp.zu-tief i{background:linear-gradient(90deg,#a02a2a,#e0703a)}' +
     '#zhHud .zu-schaden{color:#ffc9a0;margin-top:4px}' +
-    // seit 16.54: Fähigkeiten des gewählten Turms, zwei Knöpfe je Zeile
+    // seit 16.54: Fähigkeiten des gewählten Turms, zwei Karten je Zeile (die Karten selbst: zuhause-glanz.js)
     ':is(#zhHud,#zbkDock,#zaKarte) .zt-fks{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;max-width:340px}' +
-    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk{display:grid;grid-template-columns:20px 1fr auto;gap:1px 5px;align-content:start;align-items:center;text-align:left;padding:5px 7px;line-height:1.2;font-size:11px}' +
-    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk svg{width:20px;height:20px;grid-row:1/3;fill:none;stroke:#7a4a10;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
-    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk b{font-size:12px;grid-column:2/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}:is(#zhHud,#zbkDock,#zaKarte) .zt-p{display:flex;gap:2px;grid-column:2/4}' +
-    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk small{grid-column:1/4;font-size:10.5px;font-weight:400;opacity:.92;margin-top:2px}:is(#zhHud,#zbkDock,#zaKarte) .zt-fk em{grid-column:1/4;font-style:normal;font-weight:700;font-size:11.5px}' +
-    ':is(#zhHud,#zbkDock,#zaKarte) .zt-p i{width:9px;height:5px;border-radius:2px;background:rgba(60,40,10,.25);border:1px solid rgba(60,40,10,.35)}:is(#zhHud,#zbkDock,#zaKarte) .zt-p i.an{background:#e8791e;border-color:#7a3a00}' +
-    ':is(#zhHud,#zbkDock,#zaKarte) .zt-fk[disabled]{background:linear-gradient(180deg,#b9b096,#978c6c);cursor:default;opacity:.82}:is(#zhHud,#zbkDock,#zaKarte) .zt-fk.voll[disabled]{background:linear-gradient(180deg,#cdeeb4,#86c46c);border-color:#3f7a34;opacity:1}' +
     '@keyframes zuPuls{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}' +
     '.zh-seite .zu-balken{height:10px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;margin:6px 0 2px}' +
     '.zh-seite .zu-balken i{display:block;height:100%;background:linear-gradient(90deg,#c0392b,#e8833a)}';

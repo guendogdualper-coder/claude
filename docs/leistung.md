@@ -630,6 +630,8 @@ Inventar offen, Stillstand (20 s ohne Eingabe, nachgestellt). Einstellungen wie 
   Nachbearbeitung (Plus) → Schatten → Auflösung −20 % → Bildrate 30 → 24 (auf 60 Hz gleichmäßig 20). Einmal im
   Chat: „Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung.“ Getestet mit künstlicher Drosselung über CDP
   (Faktor 2,5): drei Stufen nacheinander, im kühlen Lauf keine.
+  **Seit 16.69 spart er nur noch bei Bildrate und Schattenkarte, nie bei der Schärfe** (Abschnitt „Verpixeln nach zehn
+  Minuten“ am Ende).
 - **Akku** (Chrome/Android): ≤ 20 % ohne Ladekabel → wie „Akku schonen“, einmal im Chat „Akku fast leer: Das Spiel
   spart jetzt Strom.“ (Safari verrät den Akku nicht.)
 - **Hintergrund:** Ist die App verdeckt, stehen Bildschleife (rAF) und Musik ohnehin (vorhandene Behandlung in
@@ -1350,3 +1352,41 @@ und nach jedem Block), die Effektteile liegen nach den ersten Sekunden im Vorrat
 ### Neue Texte
 
 Keine.
+
+## 16.69: Verpixeln nach zehn Minuten
+
+Gemeldet mit Bild (iPhone 16 Pro, 3D, im Zuhause): „Nach gefühlt zehn Minuten wird die Grafik verpixelt.“
+
+**Ursachen**
+
+1. Der Wärmeschutz nahm nach rund 7 Minuten die Schatten weg und nach rund 10 Minuten 20 % der Auflösung. Bei „Akku schonen“
+   blieb davon 1,2-fach auf einem 3-fach-Bildschirm. Auf dem Bild gemessen: ein Bildpunkt der Welt war 2,5 Punkte des Handys groß.
+2. Das Handy muss dafür nicht heiß sein. iOS taktet den Prozessor auch bei ruhigen Szenen herunter, dann dauert die Rechenprobe
+   genauso länger. Zu Hause stehen und bauen reicht.
+3. Am Handy war die Kantenglättung aus. Darum sah man jede Stufe an Dächern und Mauern doppelt so deutlich.
+
+**Jetzt**
+
+| | bis 16.68 | seit 16.69 |
+|---|---|---|
+| 3D am Handy, „Akku schonen“ | halbe Gerätedichte (iPhone 1,5) | 2-fach |
+| Kanten am Handy | roh | geglättet (`v3Glatt` in `js/drei-kern.js`) |
+| Wärmeschutz | Plus aus → Schatten aus → Auflösung −20 % → 24 Bilder/s | höchstens 30 Bilder/s → Schattenkarte seltener neu |
+| Gerät kommt nicht nach (`adaptQuality`) | Schatten aus, dann stufenweise Auflösung herunter, bleibt so | Plus aus → Schatten aus; nach 30 s glattem Lauf kommt alles zurück |
+| Auflösung sinkt | schon bei leichtem Rückstand | nur, wenn ein Bild mindestens 1,4-mal so lange braucht wie erlaubt: einmal auf 1,5-fach |
+
+- **Gemerkt statt mittendrin:** Muss die Auflösung doch herunter, merkt sich das Gerät das drei Tage (`SCHAERFE` in
+  `js/waermeschutz.js`, Schlüssel `seelenstein.schaerfe`). Das nächste Spiel beginnt gleich so, und nichts ändert sich beim Spielen.
+- **Eigene Wahl gilt:** Wer in den Einstellungen Grafik oder Leistung ändert, bekommt sofort wieder alles (`qualityNeu`).
+- **Schutz vor Abstürzen:** Verliert ein Handy zweimal kurz hintereinander das 3D-Bild, läuft es eine Woche ohne Kantenglättung
+  (Schlüssel `seelenstein.eckig`).
+- **2D:** bleibt bei der halben Gerätedichte (iPhone 1,5-fach). Dort malt der Prozessor jeden Bildpunkt, und an den Kacheln sieht man
+  krumme Faktoren.
+
+**Geprüft** mit einer Uhr von Hand (874 × 402, Dichte 3): sechs Hitzestufen, zehn Minuten flüssig, 1,3-fach und 2-fach zu langsam –
+3D bei Mittel/Akku schonen und Ultra/Plus, 2D bei Mittel/Akku schonen und Hoch/Maximal. Das 3D-Bild bleibt bei 1748 × 804 Punkten
+(vorher 1049 × 482 nach zehn Minuten), nur bei doppelt zu langsamen Bildern geht es auf 1311 × 603.
+
+**Kosten:** 2-fach statt 1,5-fach sind 1,8-mal so viele Bildpunkte, dazu kommt die Glättung. Auf Apple-Chips ist sie billig, weil
+das Bild in kleinen Kacheln entsteht. Auf einem echten Gerät ist die Wärme nicht gemessen; die 30 Bilder je Sekunde bei „Akku
+schonen“ bleiben der größte Hebel.

@@ -5370,6 +5370,7 @@
 "Ausgewogen": "Zrównoważony",
 "Maximal": "Maksymalna",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "Urządzenie się nagrzewa: grafika oszczędza teraz trochę wydajności",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "Urządzenie się nagrzewa: gra działa teraz w {0} klatkach na sekundę. Grafika się nie zmienia",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Bateria prawie pusta: gra oszczędza teraz energię",
 "Feld größer: {0} statt {1}": "Większe pole: {0} zamiast {1}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Żarowy ciąg: każdy puls przyciąga wrogów o {0} do środka",

@@ -27,6 +27,7 @@ Teil 20 lässt Pflanzen nur noch mit Wasser wachsen, macht fast alles drehbar un
 gelten seit 16.66 nicht mehr**, auch nicht, dass Beete ohne Wasser langsam weiterwachsen.
 Teil 21 bringt vier besondere Türme ab Mainbase Stufe 8: Gewitter-, Golem-, Drachen- und Seelenturm.
 Teil 22 bringt den Bauernhof (Eier, Honig, Milch) und die Saftpresse: neun Säfte, die eine Stunde wirken.
+Teil 23 macht das Verbessern sichtbar: Jede Stufe ist ein Stein, der golden aufspringt.
 
 Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.67 `js/zuhause-turmneu.js`, `js/zuhause-turmwesen.js`, `js/zuhause-turmzauber.js` und `js/zuhause-turmneu2d.js`, seit 16.68 `js/zuhause-hof.js`, `js/zuhause-hoftiere.js`, `js/zuhause-hofwerk.js`, `js/zuhause-hof2d.js`, `js/zuhause-presse.js` und `js/zuhause-saft.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
@@ -820,6 +821,18 @@ Intelligenz. Dann hat das Ernten einen Sinn.
 - **Gerichte aus eigener Ernte** wirken seit 16.68 auch eine Stunde statt einer halben. Fünf neue Rezepte mit Eiern, Milch und Honig stehen in `docs/angeln-kochen.md`.
 - **Erfolge:** Frisch gepresst (erster Saft), Saftladen (100 Säfte), Einmal alles, bitte (jeder der neun Säfte, Titel „Saftmeister“).
 
+## Teil 23 (16.69): Upgrades, die man sieht
+
+Wunsch: Beim Skillen stand zwar oben eine Meldung, aber im Kästchen selbst passierte nichts. Die Punkte sollen dort golden werden, und man soll sich über das Upgrade freuen.
+
+- **Fähigkeiten der Türme:** Jede Karte hat eine Reihe Steine, für jede Stufe einen. Beim Skillen springt der nächste Stein golden auf, Funken fliegen, ein Lichtstreif läuft über die Karte und neben dem Namen
+  steigt auf, was es gebracht hat („+6 %“). Dazu gibt es einen Klang, der mit jeder Stufe höher wird, und am Handy eine kurze Vibration.
+- **Voll ausgebaut:** Beim letzten Stein bekommt die Karte einen goldenen Rahmen, und die Feier fällt größer aus.
+- **Warten auf die nächste Turmstufe:** Die Karte bleibt farbig und zeigt mit einem Schloss, ab welcher Turmstufe es weitergeht. Bis 16.68 wurde sie direkt nach dem Skillen grau.
+- **Zu wenig Gold:** Die Karte lässt sich trotzdem antippen, dann steht da, wie viel Gold noch fehlt.
+- **Gebäude:** Mainbase, Goldmine, Bauernhof, Mauern und Türme zeigen auf ihrer Karte dieselbe Leiste. Jeder fünfte Stein ist größer. Wird ein Ausbau fertig, während die Karte offen ist, springt der neue Stein auf.
+- Wer am Gerät „Bewegung reduzieren“ eingeschaltet hat, sieht den Stein golden werden, ohne Funken und Springen.
+
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
 - **Haus-Knopf:** Ab Stufe 10 sitzt unten rechts auf dem Rand der kleinen Karte ein runder Knopf mit einem Haus (am Handy
@@ -1339,7 +1352,15 @@ Intelligenz. Dann hat das Ernten einen Sinn.
 - **Säfte:** `SAFT_REZEPTE` in `js/zuhause-saft.js`; jeder Saft ist ein Vorrat (`FANG[id]`, Art `saft`). Was wirkt, steht in `p.koch.saft` und `p.koch.saftT` (Sekunden), gezählt in `saftN` und `saftRez`. Eingehängt in `playerStats`
   (Werte), `gainXp` (Erfahrung) und die Leiste mit den Wirkungen (`saftBuffTick`). Im PvP schaltet `saftImPvp` die Kampfwerte ab.
 
-## Die zweiundzwanzig Teile
+### Technik Teil 23
+
+- `js/zuhause-glanz.js`: `zgxSteine` (Reihe je Fähigkeit), `zgxLeiste` (Leiste je Gebäude, bis 20 Steine), `zgxSkill` und `zgxBau` (Stein, Funken, Streif, Text, Klang, Vibration). Alle Teile sind eigene Elemente im Dokument
+  mit `Element.animate` und räumen sich danach selbst weg.
+- **Karte sofort neu:** `ztFkAusbauen` baut die Karte gleich nach dem Kauf neu und spielt erst dann die Bewegung ab. Der Klick in `js/zuhause-ueberfall.js` leert `zaK.key` deshalb **vor** der Aktion; danach hätte der
+  nächste Takt die Karte noch einmal gebaut und die Bewegung weggerissen.
+- Das große Banner in der Bildmitte kommt nur noch, wenn keine Karte offen ist.
+
+## Die dreiundzwanzig Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1365,3 +1386,4 @@ Intelligenz. Dann hat das Ernten einen Sinn.
 | 20 | Pflanzen wachsen nur mit Wasser, Türme, Beete, Möbel und Schmuck drehen, neue Preise bis 750.000 Gold | 16.66 |
 | 21 | Gewitter-, Golem-, Drachen- und Seelenturm ab Mainbase Stufe 8, je fünf Stufen mit eigenen Figuren und Fähigkeiten | 16.67 |
 | 22 | Bauernhof mit Hühnern, Bienen und Kühen (zehn Stufen, sammelt auch offline), Saftpresse mit neun Säften und fünf neue Gerichte, je eine Stunde Wirkung | 16.68 |
+| 23 | Steine je Stufe, die beim Skillen und Ausbauen golden aufspringen, mit Funken, Klang und Vibration | 16.69 |

@@ -376,16 +376,24 @@ function regelnFragen(then) {
 // voll: trifft auch mitten im Wort (Drecks-fotze, duhurensohn); sonst nur am Wortanfang (fick, fickt, ficker …)
 const SCHIMPF_VOLL = ['hurensohn', 'hurenkind', 'fotz', 'wichser', 'wixer', 'misgeburt', 'schlampe', 'arschloch', 'arschloecher',
   'arschlocher', 'schwuchtel', 'kinderficker', 'kinderschander', 'vergewaltig', 'motherfuck', 'muterficker', 'schwanzlutscher',
-  'drecksau', 'kanacke', 'kanake', 'niger', 'niga', 'fagot', 'retard', 'ashole', 'dickhead', 'siegheil', 'heilhitler', 'hitler',
+  'drecksau', 'kanacke', 'kanake', 'retard', 'ashole', 'dickhead', 'siegheil', 'heilhitler', 'hitler',
   'judensau', 'kilyourself', 'bringdichum', 'whore', 'cunt', 'bitch', 'fuck', 'fick',
   // seit 14.65: weitere Umgehungen (q statt g, l statt i) und Hetzparolen
-  'niqer', 'niqa', 'nlger', 'nlga', 'judenraus', 'auslanderaus', 'judenvergas', 'whitepower'];
+  'nlger', 'nlga', 'judenraus', 'auslanderaus', 'judenvergas', 'whitepower'];
 const SCHIMPF_ANFANG = ['hure', 'spast', 'mongo', 'nute', 'neger', 'nazi', 'slut', 'fag', 'kys', 'gefickt', 'bastard', 'pisser',
-  'penner', 'opfa', 'hurn', 'fik', 'fuk', 'schlampn', 'wichs', 'titen', 'muschi', 'pimel', 'porn', 'sex'];
+  'penner', 'opfa', 'hurn', 'fik', 'fuk', 'schlampn', 'wichs', 'titen', 'muschi', 'pimel', 'porn', 'sex',
+  // seit 16.69 nur noch am Wortanfang (vorher traf es auch „weniger“, „einiger“, „sonniger“, „Minigame“); mitten im Wort: SCHIMPF_ROH
+  'niger', 'niga', 'niqer', 'niqa', 'fagot'];
 const SCHIMPF_PAROLEN = ['siegheil', 'heilhitler', 'kilyourself', 'bringdichum', 'hurensohn', 'judensau', 'judenraus', 'auslanderaus', 'judenvergas'];
-// harmlose Wörter, die sonst getroffen würden
+// harmlose Wörter, die sonst getroffen würden (Wortanfang), dazu Namen wie Nazim, Hürrem und Nigar
 const SCHIMPF_AUSNAHMEN = ['spastik', 'mongolei', 'mongolisch', 'mongole', 'nigeria', 'sexta', 'sext', 'sextant', 'schwanzfeder',
-  'schwanzflosse'];
+  'schwanzflosse', 'mongolian', 'mongols', 'mongose', 'nutela', 'fikus', 'fiktiv', 'fiktion', 'fukushima', 'fukuoka', 'fukuda', 'fukui',
+  'niqab', 'nigar', 'nazim', 'nazif', 'nazir', 'nazik', 'nazil', 'hurem', 'hureyre', 'fickle', 'trafick', 'retardier', 'whitler', 'scunthorpe'];
+// harmlose Wortteile, die mitten im Wort stören: Tischlampe, Duschlampe, Schlammpeitzger (ein Fisch im Spiel), Drecksauto
+const SCHIMPF_HARMLOS = /(?:ti|du|fi|flei|fro|bu|wa)schlamp|schlampeitzger|drecksau(?=[fbt]|sr|sg)/g;
+// mitten im Wort zählt das N-Wort nur mit doppeltem g, geprüft am ungekürzten Wort (schimpfRoh); „Honiggericht“ und „snigger“ nicht
+const SCHIMPF_ROH = /nig{2,}(?:er|a)|fag{2,}ot/;
+const SCHIMPF_ROH_HARMLOS = /honig|konig|pfennig|snig+er/g;
 // reservierte Namen (Verwechslung mit dem Betreiber)
 const NAMEN_RESERVIERT = ['admin', 'moderator', 'support', 'gamemaster', 'spielleit', 'selensteinteam', 'system', 'betreiber'];
 // alle Listen in dieselbe Form bringen wie schimpfNorm (doppelte Buchstaben zu einem)
@@ -393,19 +401,29 @@ for (const liste of [SCHIMPF_VOLL, SCHIMPF_ANFANG, SCHIMPF_AUSNAHMEN, NAMEN_RESE
   liste.forEach((w, k) => { liste[k] = w.replace(/(.)\1+/g, '$1'); });
 }
 const LEET = { 0: 'o', 1: 'i', 2: 'z', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g', '@': 'a', $: 's', '!': 'i', '|': 'i', '€': 'e' };
-function schimpfNorm(t) {
-  let s = String(t || '').toLowerCase()
+// ungekürzt: klein, Ziffern als Buchstaben, ohne Umlaute und Zeichen; doppelte Buchstaben und ß bleiben
+function schimpfRoh(t) {
+  return String(t || '').toLowerCase()
     .replace(/[0-9@$!|€]/g, (c) => LEET[c] || c)
-    .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 's')
+    .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u')
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z]/g, '');
-  return s.replace(/(.)\1+/g, '$1');
+    .replace(/[^a-zß]/g, '');
 }
-// Ist ein schon normalisiertes Wort anstößig?
-function schimpfWort(n) {
+const schimpfNorm = (t) => schimpfRoh(t).replace(/ß/g, 's').replace(/(.)\1+/g, '$1');
+// steckt irgendwo im Wort ein Schimpfwort? (n: normalisiert, roh: ungekürzt)
+function schimpfDrin(n, roh) {
+  if (SCHIMPF_ROH.test(roh.replace(SCHIMPF_ROH_HARMLOS, ''))) return true;
+  const k = n.replace(SCHIMPF_HARMLOS, '');
+  return SCHIMPF_VOLL.some((w) => k.includes(w));
+}
+// Ist ein Wort anstößig? (n: normalisiert, roh: ungekürzt)
+function schimpfWort(n, roh = n) {
   if (!n || n.length < 3) return false;
+  if (SCHIMPF_ROH.test(roh.replace(SCHIMPF_ROH_HARMLOS, ''))) return true;
+  // Fagott (Instrument), Spaßturnier
+  if (/^fagott|^spaß/.test(roh)) return false;
   if (SCHIMPF_AUSNAHMEN.some((a) => n.startsWith(a))) return false;
-  if (SCHIMPF_VOLL.some((w) => n.includes(w))) return true;
+  if (schimpfDrin(n, roh)) return true;
   return SCHIMPF_ANFANG.some((w) => n.startsWith(w));
 }
 // Text: anstößige Wörter durch *** ersetzen (auch über Satzzeichen und einzeln getippte Buchstaben hinweg)
@@ -413,15 +431,16 @@ function chatFilter(text) {
   if (typeof text !== 'string' || !text) return text;
   const teile = text.split(/(\s+)/); // gerade Indizes = Wörter, ungerade = Leerraum
   const stern = (w) => '*'.repeat(Math.min(8, Math.max(3, w.length)));
-  for (let i = 0; i < teile.length; i += 2) if (schimpfWort(schimpfNorm(teile[i]))) teile[i] = stern(teile[i]);
+  for (let i = 0; i < teile.length; i += 2) if (schimpfWort(schimpfNorm(teile[i]), schimpfRoh(teile[i]))) teile[i] = stern(teile[i]);
   // einzeln getippte Buchstaben (f i c k) zusammen prüfen
   for (let i = 0; i < teile.length; i += 2) {
     if (schimpfNorm(teile[i]).length !== 1) continue;
     let j = i;
     while (j + 2 < teile.length && schimpfNorm(teile[j + 2]).length === 1) j += 2;
     if (j > i) {
-      const zusammen = schimpfNorm(teile.slice(i, j + 1).filter((_, k) => k % 2 === 0).join(''));
-      if (schimpfWort(zusammen) || SCHIMPF_VOLL.some((w) => zusammen.includes(w))) for (let k = i; k <= j; k += 2) teile[k] = '*';
+      const T = teile.slice(i, j + 1).filter((_, k) => k % 2 === 0).join('');
+      const zusammen = schimpfNorm(T);
+      if (schimpfWort(zusammen, schimpfRoh(T)) || schimpfDrin(zusammen, schimpfRoh(T))) for (let k = i; k <= j; k += 2) teile[k] = '*';
     }
     i = j;
   }
@@ -434,11 +453,12 @@ function chatFilter(text) {
 // Namen (Charakter, Gilde, Konto): anstößig, wenn irgendwo darin ein Schimpfwort steckt oder er reserviert ist
 function nameAnstoessig(name) {
   const n = schimpfNorm(name);
+  const roh = schimpfRoh(name);
   if (!n) return false;
   if (NAMEN_RESERVIERT.some((r) => n.includes(r))) return true;
-  if (SCHIMPF_AUSNAHMEN.some((a) => n.startsWith(a)) && !SCHIMPF_VOLL.some((w) => n.includes(w))) return false;
-  if (SCHIMPF_VOLL.some((w) => n.includes(w))) return true;
+  if (schimpfDrin(n, roh)) return !SCHIMPF_AUSNAHMEN.some((a) => n.startsWith(a)) || SCHIMPF_ROH.test(roh.replace(SCHIMPF_ROH_HARMLOS, ''));
+  if (SCHIMPF_AUSNAHMEN.some((a) => n.startsWith(a)) || /^fagott|^spaß/.test(roh)) return false;
   // Wortstämme vom Anfang: am Namensanfang oder nach Leerzeichen/Bindestrich/Unterstrich
-  return String(name).toLowerCase().split(/[\s_-]+/).some((t) => schimpfWort(schimpfNorm(t)));
+  return String(name).toLowerCase().split(/[\s_-]+/).some((t) => schimpfWort(schimpfNorm(t), schimpfRoh(t)));
 }
 const NAME_ABGELEHNT = 'Dieser Name ist nicht erlaubt (beleidigend, anstößig oder reserviert). Bitte wähle einen anderen.';

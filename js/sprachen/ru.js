@@ -4965,6 +4965,7 @@
 "Ausgewogen": "Сбалансированно",
 "Maximal": "Максимум",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "Устройство нагревается: графика теперь немного экономит ресурсы",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "Устройство нагревается: игра теперь идёт с частотой {0} кадров в секунду. Графика остаётся прежней",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Батарея почти разряжена: игра теперь экономит энергию",
 "Feld größer: {0} statt {1}": "Поле больше: {0} вместо {1}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Тяга жара: каждый импульс притягивает врагов на {0} к центру",

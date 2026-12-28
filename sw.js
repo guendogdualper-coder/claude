@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v517';
+const VERSION = 'seelenstein-v518';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -241,6 +241,7 @@ const FILES = [
   'js/zuhause-ueberfall.js', // seit 16.51: Mauern, Tore und Überfälle in Wellen; seit 16.52 Türme, Schaden, Reparatur; seit 16.53 Frost, Feuer, Wasserspender
   'js/zuhause-tuerme.js', // seit 16.54: Aussehen der Mauern, Tore und Türme in 3D, Bodenschatten
   'js/zuhause-feinwerk.js', // seit 16.62: Feinheiten daheim – Mauersteine, Efeu, Dachziegel, Wiese, Garten, Kochstelle, Rauch
+  'js/zuhause-glanz.js', // seit 16.69: goldene Steine, Funken und Klang beim Verbessern
   'js/zuhause-turmkraft.js', // seit 16.54: Turm-Fähigkeiten, Geschosse, Armbrust, Fahnen, Torflügel
   'js/zuhause-besatzung.js', // seit 16.62: Figuren der Turmbesatzung, von Hand gebaut
   'js/zuhause-turmwache.js', // seit 16.60: Haltung und Bewegung der Turmbesatzung

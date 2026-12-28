@@ -5372,6 +5372,7 @@
 "Ausgewogen": "Équilibré",
 "Maximal": "Maximal",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "L'appareil chauffe : les graphismes économisent un peu de performances",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "L'appareil chauffe : le jeu tourne maintenant à {0} images par seconde. Les graphismes restent les mêmes",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Batterie presque vide : le jeu économise maintenant l'énergie",
 "Feld größer: {0} statt {1}": "Champ plus grand : {0} au lieu de {1}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Aspiration ardente : chaque pulsation attire les ennemis de {0} vers le centre",

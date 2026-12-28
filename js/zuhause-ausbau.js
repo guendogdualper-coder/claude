@@ -368,14 +368,14 @@ function zaFertig(p, Z, J) {
       Z.mbG = (Z.mbG || 0) + J.g;
       delete Z.hausHp;
       const neu = zaFreiAb(J.z);
-      return { titel: `Mainbase Stufe ${J.z}`, text: `${B.name}${neu.length ? ` · Neu: ${neu.slice(0, 3).join(', ')}` : ''}`, ort: Z.hs };
+      return { titel: `Mainbase Stufe ${J.z}`, text: `${B.name}${neu.length ? ` · Neu: ${neu.slice(0, 3).join(', ')}` : ''}`, ort: Z.hs, st: J.z, max: ZA.base.length };
     }
     return { titel: 'Mainbase fertig', text: 'Tippe sie an, um sie zu verbessern', ort: Z.hs };
   }
   if (J.a === 'ms') {
     if (J.z <= (Z.ms || 1) || !ZU.stufen[J.z - 1]) return null;
     Z.ms = J.z;
-    return { titel: 'Mauern verbessert', text: `${ZU.stufen[J.z - 1].name} · ${ZU.stufen[J.z - 1].hp} Treffer je Stück`, mauern: true };
+    return { titel: 'Mauern verbessert', text: `${ZU.stufen[J.z - 1].name} · ${ZU.stufen[J.z - 1].hp} Treffer je Stück`, mauern: true, st: J.z, max: ZU.stufen.length };
   }
   if (J.a === 'gm') {
     if (!Z.gm) return null;
@@ -383,7 +383,7 @@ function zaFertig(p, Z, J) {
     if (J.z > 1) Z.gm[0] = J.z;
     const e = zaMineTeil(Z);
     const std = zhGold(ZA.mine.std[Z.gm[0] - 1]);
-    return { titel: J.z > 1 ? `Goldmine Stufe ${J.z}` : 'Goldmine fertig', text: `${std} Gold in der Stunde`, ort: e ? [e[1], e[2], 3, 3] : null };
+    return { titel: J.z > 1 ? `Goldmine Stufe ${J.z}` : 'Goldmine fertig', text: `${std} Gold in der Stunde`, ort: e ? [e[1], e[2], 3, 3] : null, st: J.z, max: ZA.mine.std.length };
   }
   if (J.a === 'hf') return zaHofFertig(Z, J);
   const i = (Z.turm || []).findIndex((e) => e[0] === J.x && e[1] === J.y);
@@ -395,7 +395,7 @@ function zaFertig(p, Z, J) {
   const N = zuTDef(Z.turm[i][2]);
   return {
     titel: J.z > 1 ? `${N.name} · Stufe ${J.z}` : `${N.name} fertig`,
-    text: W.giess ? `gießt ${ztKomma(W.giess)} Kacheln weit` : `${ztKomma(W.reich)} Kacheln weit · ${N.hp} Treffer`, ort: [J.x, J.y, 1, 1], hoch: 2.4
+    text: W.giess ? `gießt ${ztKomma(W.giess)} Kacheln weit` : `${ztKomma(W.reich)} Kacheln weit · ${N.hp} Treffer`, ort: [J.x, J.y, 1, 1], hoch: 2.4, st: J.z, max: zuTArt(Z.turm[i][2]).stufen.length
   };
 }
 function zaTick(p) {
@@ -422,7 +422,9 @@ function zaTick(p) {
   zhMsg(F.length > 1 ? `Zuhause · fertig gebaut: ${F.map((f) => f.titel).join(', ')}` : `${daheim ? '' : 'Zuhause · '}${E.titel} · ${E.text}`, 'level');
   if (!daheim) return;
   for (const f of F) zaFertigFunken(Z, f);
-  if (typeof anTon === 'function') anTon('stufe', { vol: 0.35 }, 'item');
+  // seit 16.69: Karte gleich neu, der neue Stein springt auf, dazu Klang und Vibration (zuhause-glanz.js)
+  if (zaK.sel) zaKarte();
+  zgxBau(E.st || 1, E.max || 1);
 }
 function zaFertigFunken(Z, f) {
   if (typeof particles !== 'function') return;
@@ -1082,8 +1084,6 @@ function zaCss() {
 #zaKarte .za-haken i{width:15px;height:15px;border-radius:4px;border:1.5px solid #c9a35a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:#2a2010}
 #zaKarte .za-haken.an i{background:#ffd76a}
 #zaKarte .zt-fks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0;max-width:none}
-#zaKarte .zt-fk{width:auto;color:#2a2010;background:linear-gradient(180deg,#ffe9a8,#e8c060);border:1px solid #8a6a2a;border-radius:9px}
-#zaKarte .zt-fk[disabled]{background:linear-gradient(180deg,#a59c80,#857b5e);opacity:.85}#zaKarte .zt-fk.voll[disabled]{background:linear-gradient(180deg,#cdeeb4,#86c46c);opacity:1}
 #zaKarte.eng{padding:7px 9px 8px;font-size:12px;border-radius:12px}
 #zaKarte.eng .za-bild,#zaKarte.eng .za-kopf .za-leer{width:40px;height:34px}
 #zaKarte.eng .za-kopf{gap:7px}#zaKarte.eng .za-kopf b{font-size:14.5px}#zaKarte.eng .za-kopf small{font-size:11px}
@@ -1153,7 +1153,7 @@ function zaStufenHtml(p, Z, T, I) {
   if (zaK.seite === 'farbe' && T.art === 'haus') return kopf + zaFarbHtml(Z);
   if (zaK.seite === 'fk' && T.art === 'turm') return kopf + ztFkHtml(p, T.e) + `<div class="za-tun">${zaKnopf('fk', 'Zurück')}</div>`;
   const N = I.n;
-  let h = kopf;
+  let h = kopf + zgxLeiste(I.st, I.max, I.job ? I.job.z > I.st : N && !N.zu);
   h += '<div class="za-werte">' + I.zeilen.map(([t, a, b]) => `<span><i>${t}</i> ${a}${N && b && String(b) !== String(a) ? `<b>→ ${b}</b>` : ''}</span>`).join('') +
     (T.art === 'haus' && S.haus < 100 ? `<span><i>Zustand</i> ${S.haus} %</span>` : T.art === 'turm' && T.e[3] != null ? `<span><i>Zustand</i> ${T.e[3]} %</span>` : '') + '</div>';
   if (N && I.neu.length) h += `<div class="za-neu">Neu mit Stufe ${N.st}: ${zhEsc(I.neu.join(', '))}</div>`;

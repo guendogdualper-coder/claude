@@ -4964,6 +4964,7 @@
 "Ausgewogen": "Seimbang",
 "Maximal": "Maksimal",
 "Das Gerät wird warm: Die Grafik spart jetzt etwas Leistung": "Perangkat mulai panas: grafis kini sedikit menghemat performa",
+"Das Gerät wird warm: Das Spiel läuft jetzt mit {0} Bildern pro Sekunde. Die Grafik bleibt gleich": "Perangkat mulai panas: game kini berjalan pada {0} frame per detik. Grafisnya tetap sama",
 "Akku fast leer: Das Spiel spart jetzt Strom": "Baterai hampir habis: game kini menghemat daya",
 "Feld größer: {0} statt {1}": "Medan lebih besar: {0} alih-alih {1}",
 "Glutsog: Jeder Puls zieht die Gegner {0} zur Mitte": "Hisapan Bara: tiap denyut menarik musuh {0} ke tengah",

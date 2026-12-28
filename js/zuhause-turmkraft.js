@@ -105,22 +105,37 @@ const ZT_SYMBOL = [
     '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z"/>', '<path d="M12 21V10M12 12C7 12 4 9 4 4c5 0 8 3 8 8zM12 15c4 0 8-2 8-7-5 0-8 2-8 7z"/>']
 ];
 const ztSymbol = (c, i) => `<svg viewBox="0 0 24 24" aria-hidden="true">${i === 3 ? ZT_SYMBOL[3][zuTAi(c)] : ZT_SYMBOL[i]}</svg>`;
-// Knöpfe der Fähigkeiten für den gewählten Turm (Baukasten)
+const ZT_SCHLOSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+// Karten der Fähigkeiten für den gewählten Turm. Seit 16.69 je Stufe ein Stein, der beim Skillen golden aufspringt
+// (zuhause-glanz.js). Wartet eine Fähigkeit auf die nächste Turmstufe, bleibt ihre Karte farbig (vorher wurde sie nach dem Skillen
+// grau). Reicht das Gold nicht, lässt sie sich trotzdem antippen – dann steht da, wie viel fehlt
 function ztFkHtml(p, e) {
+  zgxCss();
   const c = e[2];
   const k = ztFkListe(c).map((i) => {
     const da = ztZiffer(c, i);
     const max = zuTAi(c) === 3 ? 3 : ZT_FK[i].max;
-    const punkte = Array.from({ length: max }, (_, q) => `<i class="${q < da ? 'an' : ''}"></i>`).join('');
-    const kopf = (n) => `${ztSymbol(c, i)}<b>${zhEsc(ztFkName(c, i, n))}</b><span class="zt-p">${punkte}</span>`;
-    if (da >= max) return `<button type="button" class="zt-fk voll" disabled>${kopf(max)}<small>ganz ausgebaut</small></button>`;
-    const n = da + 1;
+    const n = Math.min(max, da + 1);
+    const karte = (cls, mehr, text, preis) => `<button type="button" class="zt-fk ${cls}" data-fk="${i}"${mehr}><span class="zg-ic">${ztSymbol(c, i)}</span><b>${zhEsc(ztFkName(c, i, n))}</b>${zgxSteine(da, max, ztFkMax(c, i))}` +
+      `<span class="zg-u"><small>${zhEsc(text)}</small><em>${preis}</em></span></button>`;
+    if (da >= max) return karte('voll', ' disabled', ztFkStand(c, i), 'Voll');
+    if (n > ztFkMax(c, i)) return karte('wartet', ' disabled', ztFkStand(c, i), `${ZT_SCHLOSS}Turmstufe ${ztFkAb(c, i, n)}`);
     const preis = ztFkPreis(c, i, n);
-    if (n > ztFkMax(c, i)) return `<button type="button" class="zt-fk" disabled>${kopf(n)}<small>ab Turmstufe ${ztFkAb(c, i, n)}</small></button>`;
-    return `<button type="button" class="zt-fk" data-zu="fk${i}"${p.gold >= preis ? '' : ' disabled'}>${kopf(n)}<small>${zhEsc(ztFkText(c, i, n))}</small><em>${zhGold(preis)} Gold</em></button>`;
+    return karte(p.gold >= preis ? '' : 'arm', ` data-zu="fk${i}"`, ztFkText(c, i, n), `<i class="za-mz"></i>${zhGold(preis)}`);
   }).join('');
   return `<div class="zt-fks">${k}</div>`;
 }
+// was die Fähigkeit jetzt bringt (Karte, die gerade nicht weitergeht)
+function ztFkStand(c, i) {
+  const n = ztZiffer(c, i);
+  const W = zuTWerte(c);
+  if (i === 3) return n ? ZT_EIGEN[zuTAi(c)][n - 1].text : ZT_EIGEN[zuTAi(c)][0].text;
+  if (i === 0) return `Schuss alle ${ztKomma(W.cd, 2)} s`;
+  if (i === 1) return `${ztKomma(W.giess || W.reich)} Kacheln weit`;
+  return `+${Math.round(ZT_FK[2].je * 100 * n)} % Schaden`;
+}
+// was diese Stufe gebracht hat, ganz kurz (steigt beim Skillen neben dem Namen auf)
+const ztFkGewinn = (i) => (i === 3 ? 'Neu!' : i === 1 ? `+${ztKomma(ZT_FK[1].je)}` : `+${Math.round(ZT_FK[i].je * 100)} %`);
 // was ändert die Knöpfe außer dem Code? (Schlüssel der Anzeige)
 const ztFkKey = (p, c) => ztFkListe(c).map((i) => (p.gold >= ztFkPreis(c, i, Math.min(ztZiffer(c, i) + 1, ZT_FK[i].max)) ? 1 : 0)).join('');
 // Fähigkeit des gewählten Turms verbessern
@@ -135,7 +150,7 @@ function ztFkAusbauen(i) {
   if (!ztFkListe(e[2]).includes(i) || n > max) return;
   if (n > ztFkMax(e[2], i)) return zhMsg(`${ztFkName(e[2], i, n)} gibt es ab Turmstufe ${ztFkAb(e[2], i, n)}.`);
   const preis = ztFkPreis(e[2], i, n);
-  if (p.gold < preis) return zhMsg(`Zu wenig Gold – ${ztFkName(e[2], i, n)} kostet ${zhGold(preis)} Gold.`);
+  if (p.gold < preis) return zaNein(`Zu wenig Gold – dir fehlen noch ${zhGold(preis - p.gold)} Gold.`);
   p.gold -= preis;
   const name = ztFkName(e[2], i, n);
   const text = ztFkText(e[2], i, n);
@@ -144,9 +159,23 @@ function ztFkAusbauen(i) {
   zuFunken(e[0], e[1], F, i === 3 ? 26 : 16);
   const R = zhRect(zuMeinS());
   if (typeof particles === 'function') particles((R.cx + e[0] + 0.5) * TILE, (R.cy + e[1] + 0.5) * TILE - zuSpitzeH(e[2]) * TILE, { count: 12, color: F, speed: [20, 70], life: [0.4, 0.9], size: [1.6, 3], drag: 2, shape: 'spark' });
-  zuBanner(i === 3 ? name : `${name} ${n}`, `${zuTDef(e[2]).name} · ${text}`);
-  if (typeof anTon === 'function') anTon(i === 3 ? 'seele' : 'stufe', { vol: 0.32 }, 'item');
   zuNeuStellen();
+  // Karte gleich neu (nicht erst beim nächsten Takt), dann springt der neue Stein auf (seit 16.69). Der Hinweis groß in der Bildmitte
+  // kommt nur noch, wenn keine Karte offen ist
+  zaK.druck = 0;
+  zaK.key = '';
+  zaKarte();
+  const da = () => document.querySelector(`#zaKarte:not([hidden]) .zt-fk[data-fk="${i}"],#zbkDock .zt-fk[data-fk="${i}"]`);
+  if (!da()) zuBanner(i === 3 ? name : `${name} ${n}`, `${zuTDef(e[2]).name} · ${text}`);
+  if (ZBK.an) {
+    // Baukasten: erst neu zeichnen (zbkMach merkt sich danach noch den Schritt für „Rückgängig“)
+    setTimeout(() => {
+      if (!ZBK.an) return;
+      zbkNeu();
+      zbvDock();
+      zgxSkill(i, n, max, ztFkGewinn(i));
+    }, 0);
+  } else zgxSkill(i, n, max, ztFkGewinn(i));
 }
 // Dünger des Wasserspenders: bringt diese Ernte 1 mehr? (Beet i in Reichweite, der beste Spender zählt)
 function zuDuenger(s, Z, i) {
