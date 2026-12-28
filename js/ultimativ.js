@@ -177,21 +177,6 @@ function randomInCircle(x, y, r) {
   return { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.75 };
 }
 
-function crackLines(n, r) {
-  return Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2 + rand(-0.2, 0.2);
-    const pts = [[0, 0]];
-    let d = 0;
-    let ang = a;
-    while (d < r) {
-      d += rand(r * 0.12, r * 0.22);
-      ang += rand(-0.35, 0.35);
-      pts.push([Math.cos(ang) * d, Math.sin(ang) * d * 0.5]);
-    }
-    return pts;
-  });
-}
-
 // Ablauf je Ultimativer Attacke (lokaler Spieler)
 const ULT_RUN = {
   klingenhimmel(p, u, pw) {
@@ -227,7 +212,7 @@ const ULT_RUN = {
     later(0.45, () => {
       if (p.dead) return;
       const fy = feetY(p);
-      addEffect({ type: 'ultshock', ground: true, x: p.x, y: fy, lines: crackLines(14, 210), dur: 3, color: u.color });
+      addEffect({ type: 'ultshock', ground: true, x: p.x, y: fy, r: 210, dur: 3, color: u.color });
       particles(p.x, fy - 6, { count: 60, color: ['#a88f62', '#c9b28a', '#6a5038'], speed: [120, 340], life: [0.4, 0.9], size: [3, 7], drag: 3, glow: false, gravity: 300 });
       particles(p.x, fy - 10, { count: 30, color: [u.color, '#ffd34d'], speed: [100, 260], life: [0.3, 0.6], size: [2, 4], shape: 'ember', drag: 3 });
       shakeScreen(14);
@@ -687,27 +672,9 @@ const ULT_EFFECTS = {
     ctx.stroke();
   },
 
-  // Risse im Boden, glühend
+  // Risse im Boden, glühend (Bilder seit 16.73 aus bodenspuren.js, wie in 3D)
   ultshock(ctx, e, k, x, y) {
-    const grow = Math.min(1, k * 8);
-    ctx.globalAlpha = Math.pow(1 - k, 0.7);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (const [col, wdt] of [['#1a0e06', 6], [e.color, 2.5]]) {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = wdt * (1 - k * 0.5);
-      for (const pts of e.lines) {
-        const n = Math.max(2, Math.ceil(pts.length * grow));
-        ctx.beginPath();
-        for (let i = 0; i < n; i++) {
-          if (i) ctx.lineTo(x + pts[i][0], y + pts[i][1]);
-          else ctx.moveTo(x + pts[i][0], y + pts[i][1]);
-        }
-        ctx.stroke();
-      }
-    }
-    ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, x, y, 60, e.color, 0.5 * (1 - k));
+    spurBeben2d(ctx, e, k, x, y);
   },
 
   // Seelenstrudel

@@ -2543,10 +2543,11 @@ body.has-target { --target-h: 46px; }
 .ql-q.done b { color: #ffd34d; }
 .ql-goal { color: #e8dcc0; font-size: 10.5px; }
 .ql-where { color: #9fc8ff; font-size: 10px; }
-.ql-bar { position: relative; height: 9px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(201, 163, 90, 0.35); }
+.ql-bar { position: relative; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(201, 163, 90, 0.35); }
 .ql-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #c9a35a, #ffd34d); }
 .ql-q.side .ql-bar i { background: linear-gradient(90deg, #4a9a4a, #8fe07a); }
-.ql-bar em { position: relative; display: block; text-align: center; font: 700 8.5px/9px inherit; font-family: inherit; color: #fff; text-shadow: 0 1px 1px #000; font-style: normal; }
+/* seit 16.73 einzeln: „font: … inherit“ ist ungültig und fiel weg, am Handy ragte die Zahl deshalb aus dem Balken */
+.ql-bar em { position: relative; display: block; text-align: center; font-weight: 700; font-size: 10px; line-height: 12px; font-family: inherit; color: #fff; text-shadow: 0 1px 1px #000; font-style: normal; }
 #hud.touch .ql-goal { font-size: 9.5px; }
 #hud.touch .ql-where { font-size: 9px; }
 .tip-box {

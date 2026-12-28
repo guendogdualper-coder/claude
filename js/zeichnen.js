@@ -228,7 +228,7 @@ function renderOverlays2d(r) {
 
 // Effekte am Boden liegen unter den Figuren
 function sceneGroundFx(e) {
-  return e.ground || e.type === 'corpse' || e.type === 'afterimage' || e.type === 'runes' || e.type === 'decal' || e.type === 'warn' || e.type === 'aim';
+  return e.ground || e.type === 'corpse' || e.type === 'afterimage' || e.type === 'runes' || e.type === 'decal' || e.type === 'warn' || e.type === 'aim' || e.type === 'ipool';
 }
 // Fußlinie für die Tiefensortierung
 function sceneBaseY(e) {

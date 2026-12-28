@@ -3648,6 +3648,8 @@ function v3SyncBounds() {
 function v3WarmFx() {
   if (!V3.on || !V3.gl || !FX3.group || V3.fxWarm || !game.player) return;
   V3.fxWarm = true;
+  // Bilder der Bodenspuren in kleinen Schritten danach (seit 16.73, bodenspuren.js)
+  if (typeof spurVorbereiten === 'function') spurVorbereiten();
   const p = game.player;
   const hs = [];
   const types = new Set([...FX3_TYPES]);

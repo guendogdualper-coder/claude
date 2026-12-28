@@ -1385,34 +1385,12 @@ function drawEffect(ctx, e) {
       break;
     }
     case 'decal': {
-      // Spuren am Boden, verblassen langsam
+      // Spuren am Boden, verblassen langsam. Risse, Ruß und Pfützen seit 16.73 aus bodenspuren.js (gleiche Bilder wie
+      // in 3D; dort liegen sie als Flächen unter den Figuren und kommen hier gar nicht mehr an)
       ctx.globalAlpha = Math.pow(1 - k, 0.6) * 0.75;
       const r = e.r;
-      if (e.kind === 'scorch' || e.kind === 'splash') {
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(${hexRgb(e.color)},0.85)`);
-        g.addColorStop(0.7, `rgba(${hexRgb(e.color)},0.45)`);
-        g.addColorStop(1, `rgba(${hexRgb(e.color)},0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2);
-        ctx.fill();
-        if (e.kind === 'scorch' && k < 0.5) {
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = `rgba(255,140,50,${0.5 * (1 - k * 2)})`;
-          for (let i = 0; i < 5; i++) circle(ctx, x + Math.cos(i * 1.3 + e.start) * r * 0.5, y + Math.sin(i * 1.3 + e.start) * r * 0.2, 1.6);
-        }
-      } else if (e.kind === 'crack') {
-        ctx.strokeStyle = e.color;
-        ctx.lineWidth = 2;
-        for (let i = 0; i < 6; i++) {
-          const a = i / 6 * Math.PI * 2 + e.start;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.22 + 2);
-          ctx.lineTo(x + Math.cos(a + 0.3) * r, y + Math.sin(a + 0.3) * r * 0.45);
-          ctx.stroke();
-        }
+      if (e.kind === 'crack' || e.kind === 'scorch' || e.kind === 'splash') {
+        spurDecal2d(ctx, e, k, x, y);
       } else if (e.kind === 'ring' || e.kind === 'rune' || !e.kind) {
         // seit 14.89: keine Ringe und Runenkreise mehr am Boden – nur ein schwacher Lichtfleck, der verblasst
         glow(ctx, x, y + 2, r * 0.8, e.color, 0.35 * (1 - k));

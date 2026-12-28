@@ -914,17 +914,7 @@ function instHazardTick() {
     if (hyp(p.x - h.x, (feetY(p) - h.y) * 1.2) < h.r) damagePlayer(calcDamage(h.atk, 0.22 * levelBonus(h.lvl, p.level), game.stats.def, 0, h.lvl).amount, h.m, { sure: true });
   }
 }
-EXTRA_EFFECTS.ipool = (ctx, e, k, x, y) => {
-  const t = game.time - e.start;
-  const a = Math.min(1, t / 0.3) * Math.min(1, (e.dur - t) / 0.8);
-  ctx.save();
-  ctx.globalAlpha = 0.35 * a;
-  ctx.fillStyle = e.color;
-  ctx.beginPath();
-  ctx.ellipse(x, y, e.r, e.r / 1.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-};
+EXTRA_EFFECTS.ipool = (ctx, e, k, x, y) => spurLache2d(ctx, e, x, y); // Bild seit 16.73 aus bodenspuren.js, wie in 3D
 
 // --- Beute (aus rewardKill, für jeden Spieler selbst) ----------------------------------------------------------
 // Mitglieder der eigenen Gruppe in derselben Instanz (mindestens man selbst)
