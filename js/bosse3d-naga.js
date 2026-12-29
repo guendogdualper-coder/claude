@@ -38,19 +38,20 @@ const BNA_WEG3 = [
 // Maße des Oberkörpers für Schmuck und Mieder (bkoStuetz3)
 const BNA_REIHEN3 = BNA_WEG3.slice(17).map((p) => [p[1], p[2], p[3], p[4], p[5]]);
 let _bnaW = null;
-function bnaWeg3() {
-  if (_bnaW) return _bnaW;
-  const W = BNA_WEG3, n = W.length, K = new THREE.CatmullRomCurve3(W.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
+function bnaWeg3() { return _bnaW || (_bnaW = bnaWegAus3(BNA_WEG3, BS_NAGA_J3)); }
+// Weg aus einer Tabelle W wie BNA_WEG3 und den Gelenkmaßen J; eigen(Weg): eigene Gewichte (mobs3d-nagas.js)
+function bnaWegAus3(W, J, eigen) {
+  const n = W.length, K = new THREE.CatmullRomCurve3(W.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
   const N = 520, S = new Float32Array(N + 1), P = [], v = new THREE.Vector3();
   for (let i = 0; i <= N; i++) { K.getPoint(i / N, v); P.push([v.x, v.y, v.z]); if (i) S[i] = S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); }
   const L = S[N], tS = (s) => { let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; if (S[m] > s) b = m; else a = m; } return (a + Math.max(0, Math.min(1, (s - S[a]) / (S[b] - S[a] || 1)))) / N; };
   const nah = (p) => { let k = 0, d = 1e9; P.forEach((q, i) => { const e = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); if (e < d) { d = e; k = i; } }); return S[k]; };
   const mass = (c, t) => { const f = t * (n - 1), i = Math.min(n - 2, Math.floor(f)), x = f - i, a = W[Math.max(0, i - 1)][c], b = W[i][c], d = W[i + 1][c], e = W[Math.min(n - 1, i + 2)][c]; return b + 0.5 * x * (d - a + x * (2 * a - 5 * b + 4 * d - e + x * (3 * (b - d) + e - a))); };
-  const J = BS_NAGA_J3, G = J.coil.slice(0, 7).map(nah).concat([nah([0, 1.1, 0]), nah([0, J.waistY, 0.02]), nah([0, J.chestY, 0.03]), nah([0, J.neckY, 0.05])]);
+  const G = J.coil.slice(0, 7).map(nah).concat([nah([0, 1.1, 0]), nah([0, J.waistY, 0.02]), nah([0, J.chestY, 0.03]), nah([0, J.neckY, 0.05])]);
   const kn = [BN3.n0, BN3.n1, BN3.n2, BN3.n3, BN3.n4, BN3.n5, BN3.n6, BN3.n7, BN3.pelvis, BN3.spine, BN3.chest, BN3.neck];
-  const sBo = G[5] + 0.1, sHo = G[7] - 0.35;
-  _bnaW = {
-    L, G, tS,
+  const Q = {
+    // sBo … sHo: dort richtet sich der Leib auf
+    L, G, tS, sBo: G[5] + 0.1, sHo: G[7] - 0.35,
     s: (y) => nah([0, y, 0.02]),
     // Gewichte nach der Weglänge: in der Mitte eines Glieds trägt es allein, am Gelenk je zur Hälfte
     gew(s) {
@@ -63,25 +64,29 @@ function bnaWeg3() {
     },
     // Ring an der Stelle s: Mitte p, Richtung T (zum Hals), Rücken B, Seite X (+x), Maße, h (0 am Boden … 1 aufrecht)
     ring(s) {
-      const t = tS(s), e = 0.004, a = K.getPoint(Math.max(0, t - e)), b = K.getPoint(Math.min(1, t + e)), m = K.getPoint(t), T = bgwNorm3([b.x - a.x, b.y - a.y, b.z - a.z]), h = hautStufe3(sBo, sHo, s);
+      const t = tS(s), e = 0.004, a = K.getPoint(Math.max(0, t - e)), b = K.getPoint(Math.min(1, t + e)), m = K.getPoint(t), T = bgwNorm3([b.x - a.x, b.y - a.y, b.z - a.z]), h = hautStufe3(Q.sBo, Q.sHo, s);
       const r = [0, 1 - h, -h], q = r[0] * T[0] + r[1] * T[1] + r[2] * T[2], B = bgwNorm3([r[0] - q * T[0], r[1] - q * T[1], r[2] - q * T[2]]);
       return { p: [m.x, m.y, m.z], T, B, X: [B[1] * T[2] - B[2] * T[1], B[2] * T[0] - B[0] * T[2], B[0] * T[1] - B[1] * T[0]], w: Math.max(0.004, mass(3, t)), f: Math.max(0.004, mass(4, t)), k: Math.max(0.004, mass(5, t)), h };
     }
   };
-  return _bnaW;
+  return eigen ? Object.assign(Q, eigen(Q)) : Q;
 }
 // Punkt auf dem Leib: f Winkel um den Leib (0 Rückenmitte, ±π Bauch, + = Seite X), hub Abstand zur Haut
 function bnaAuf3(R, f, hub = 0) {
   const s = Math.sin(f), c = Math.cos(f), d = c > 0 ? R.k : R.f * (R.h < 1 ? 1 - 0.12 * (1 - R.h) * s * s : 1), n = bgwNorm3([0, 1, 2].map((i) => (R.X[i] * s) / R.w + (R.B[i] * c) / d));
   return { p: [0, 1, 2].map((i) => R.p[i] + R.X[i] * s * R.w + R.B[i] * c * d + n[i] * hub), n };
 }
-// Leib in einem Stück. C: scale, scaleTop, scaleD, mark, skin, skinTop, bauch. o.flicken: unregelmäßige Flecken statt Rauten
+// Leib in einem Stück. C: scale, scaleTop, scaleD, mark, skin, skinTop, bauch. o.flicken: unregelmäßige Flecken statt Rauten;
+// moos: Moospolster; W, name, m, ns, shX: eigener Weg, dessen Name, Feinheit und Schulterbreite (mobs3d-nagas.js)
 function bnaLeib3(A, id, C, o) {
-  const fern = GEO3_LOD < 1, W = bnaWeg3(), m = fern ? 10 : 22, ns = fern ? 40 : 84;
+  const fern = GEO3_LOD < 1, W = o.W || bnaWeg3(), m = o.m || (fern ? 10 : 22), ns = o.ns || (fern ? 40 : 84), shX = o.shX || BS_NAGA_J3.shX;
   const netz = (ns, m, form) => {
     const pos = [], cl = [], si = [], sw = [], ha = [], sh = [], idx = [], c = new THREE.Color();
     const cS = new THREE.Color(C.scale), cT = new THREE.Color(C.scaleTop), cD = new THREE.Color(C.scaleD), cM = new THREE.Color(C.mark), cB = new THREE.Color(C.bauch), cH = new THREE.Color(C.skin), cHt = new THREE.Color(C.skinTop), cR = new THREE.Color(darker(C.bauch, 0.45));
     const sB = W.s(1.12), sT = W.s(1.42), st = [];
+    // Moospolster auf dem Rücken (o.moos: [dunkel, hell]), leicht erhaben
+    const cMo = o.moos ? [new THREE.Color(o.moos[0]), new THREE.Color(o.moos[1])] : null, cX = new THREE.Color();
+    const moos = (s, a, w) => hautStufe3(0.53, 0.64, gdrRausch3(s * 3.4 + 11, a * 1.4 + 20, 7) * 0.66 + 0.34 * gdrRausch3(s * 13, a * 5, 9)) * hautStufe3(1.7, 1.1, w) * hautStufe3(0.35, 0.7, s);
     for (let j = 0; j < ns; j++) { st.push([(j / ns) * W.L, 0]); if (!form) st.push([((j + 0.8) / ns) * W.L, 1]); }
     st.push([W.L, 0]);
     st.forEach(([s, q]) => {
@@ -89,10 +94,10 @@ function bnaLeib3(A, id, C, o) {
       // Raute: Mitte 0 … 1 Rand, längs des Rückens
       const Ld = 0.36, z = s / Ld, rz = Math.abs(2 * (z - Math.floor(z)) - 1), nr = Math.floor(z);
       for (let i = 0; i < m; i++) {
-        const f = (i / m) * BGW_TAU, a = f > Math.PI ? f - BGW_TAU : f, w = Math.abs(a), bauch = hautStufe3(1.98, 2.16, w), P = bnaAuf3(R, a, stufe * bauch);
+        const f = (i / m) * BGW_TAU, a = f > Math.PI ? f - BGW_TAU : f, w = Math.abs(a), bauch = hautStufe3(1.98, 2.16, w), mo = o.moos && !form ? moos(s, a, w) : 0, P = bnaAuf3(R, a, stufe * bauch + 0.012 * mo);
         pos.push(P.p[0], P.p[1], P.p[2]);
         // Halbe Schultern tragen die Haut am Armansatz mit
-        const y = P.p[1], hs = R.h > 0.99 && y > 1.5 ? 0.6 * hautStufe3(0.5, 1, Math.abs(P.p[0]) / BS_NAGA_J3.shX) * hautStufe3(1.58, 1.74, y) : 0;
+        const y = P.p[1], hs = R.h > 0.99 && y > 1.5 ? 0.6 * hautStufe3(0.5, 1, Math.abs(P.p[0]) / shX) * hautStufe3(1.58, 1.74, y) : 0;
         aelPushW3(si, sw, hs > 0 ? G.map(([b, g]) => [b, g * (1 - hs)]).concat([[P.p[0] > 0 ? 23 : 24, hs]]) : G);
         if (form) { cl.push(0, 0, 0); ha.push(0, 0, 0, 255); sh.push(0); continue; }
         const ra = gdrRausch3(P.p[0] * 5, P.p[1] * 5, P.p[2] * 5) - 0.5, ra2 = gdrRausch3(P.p[0] * 14, P.p[1] * 14, P.p[2] * 14) - 0.5;
@@ -111,16 +116,24 @@ function bnaLeib3(A, id, C, o) {
         // Bauchschilder: hell, dunkle Fuge unter jeder Stufe
         const bk = bauch * (1 - 0.35 * hautStufe3(sT, sT + 0.3, s));
         c.lerp(cB, 0.92 * bk).lerp(cR, bk * (q || fern ? 0 : 0.62) + 0.55 * (hautStufe3(1.86, 1.98, w) - hautStufe3(2.06, 2.16, w)) * (1 - 0.5 * hu));
+        if (mo > 0) c.lerp(cX.copy(cMo[0]).lerp(cMo[1], hautStufe3(-0.25, 0.3, ra2)), 0.9 * mo);
         // am Boden unten dunkler
         c.multiplyScalar((1 - 0.3 * (1 - R.h) * hautStufe3(1.7, 2.5, w)) * (0.95 + 0.1 * ra));
         cl.push(Math.min(1, c.r), Math.min(1, c.g), Math.min(1, c.b));
-        ha.push(Math.round(255 * (0.9 * (1 - bauch) * (1 - 0.55 * hu * hautStufe3(0.6, 1.3, w)) + 0.12 * bauch)), 0, 0, 255);
+        ha.push(Math.round(255 * (1 - 0.7 * mo) * (0.9 * (1 - bauch) * (1 - 0.55 * hu * hautStufe3(0.6, 1.3, w)) + 0.12 * bauch)), 0, 0, 255);
         sh.push(Math.round(255 * (0.34 - 0.12 * bauch)));
       }
     });
     const nR = st.length;
     for (let j = 0; j < nR - 1; j++) for (let i = 0; i < m; i++) { const a = j * m + i, b = j * m + ((i + 1) % m); idx.push(a, b + m, b, a, a + m, b + m); }
     // Schwanzspitze schließen
+    const sp = W.ring(0), z = pos.length / 3;
+    pos.push(sp.p[0] - sp.T[0] * 2 * sp.w, sp.p[1] - sp.T[1] * 2 * sp.w, sp.p[2] - sp.T[2] * 2 * sp.w);
+    cl.push(cl[0], cl[1], cl[2]);
+    aelPushW3(si, sw, W.gew(0));
+    ha.push(0, 0, 0, 255);
+    sh.push(0);
+    for (let i = 0; i < m; i++) idx.push((i + 1) % m, z, i);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
@@ -133,18 +146,18 @@ function bnaLeib3(A, id, C, o) {
     return g;
   };
   A(geo3('bna:leib:' + id + ':' + GEO3_LOD, () => netz(ns, m, 0)), null, { ao: 0, noShadow: true });
-  if (!fern) A(geo3('bna:leibschatten', () => netz(38, 8, 1)), '#000000', { mat: 'shadow', ao: 0 });
+  if (!fern) A(geo3('bna:leibschatten' + (o.name || ''), () => netz(o.name ? 26 : 38, 8, 1)), '#000000', { mat: 'shadow', ao: 0 });
 }
 // Kamm auf der Rückenlinie: flache, nach hinten geneigte Zacken, groß am Rücken, klein zur Spitze; o: von, bis (Weglänge), k
 // Größe, spitz, breit
 function bnaKamm3(A, id, C, o = {}) {
-  const W = bnaWeg3(), fern = GEO3_LOD < 1, von = o.von == null ? 0.7 : o.von, bis = o.bis == null ? W.s(1.5) : o.bis;
+  const W = o.W || bnaWeg3(), fern = GEO3_LOD < 1, von = o.von == null ? 0.7 : o.von, bis = o.bis == null ? W.s(1.5) : o.bis;
   bgwGefieder3(A, 'bna:' + id + ':kamm', (E) => {
     const F = { feather: C.crest, featherTip: C.kammTop || C.mark, featherB: C.crest };
     for (let s = von, i = 0; s < bis; i++) {
-      const R = W.ring(s), l = (o.k || 1) * (0.03 + 0.62 * R.k) * (0.9 + 0.2 * bkoZufall3(i + 7)) * (1 - 0.45 * hautStufe3(bis - 0.5, bis, s)) * (1 - 0.62 * Math.exp(-(((s - 4.95) / 0.36) ** 2))), P = bnaAuf3(R, 0, -0.012);
+      const R = W.ring(s), l = (o.k || 1) * (0.03 + 0.62 * R.k) * (0.9 + 0.2 * bkoZufall3(i + 7)) * (1 - 0.45 * hautStufe3(bis - 0.5, bis, s)) * (o.W ? 1 : 1 - 0.62 * Math.exp(-(((s - 4.95) / 0.36) ** 2))), P = bnaAuf3(R, 0, -0.012);
       bgwFeder3(E, P.p, [R.B[0] - R.T[0] * 0.85, R.B[1] - R.T[1] * 0.85, R.B[2] - R.T[2] * 0.85], R.X, l, l * (o.breit || 0.34) * (fern ? 1.4 : 1), { m: 3, spitz: o.spitz == null ? 0.9 : o.spitz, krumm: 0, seit: 0.18, farbe: bgwFederFarbe3(F, 0.95 + 0.12 * bkoZufall3(i), 0.8, 0.3), gew: () => W.gew(s), haut: 0.3, glanz: 0.35 });
-      s += l * (fern ? 0.95 : 0.52);
+      s += l * (o.dicht || 1) * (fern ? 0.95 : 0.52);
     }
   }, fern ? { mat: 'face' } : {});
 }
@@ -152,7 +165,7 @@ function bnaKamm3(A, id, C, o = {}) {
 // nach vorn. Vorn Rippen und Querschilder, hinten Schuppen mit der Brillenzeichnung. o: b halbe Breite, rippen, bogen
 // (Rand gewellt wie eine Flosse), zeichen (0 keine)
 function bnaHaube3(A, id, C, o = {}) {
-  const b = o.b || 0.47, y0 = 1.4, y1 = 2.5, n = o.rippen || 9, T = [[BN3.hoodL, 0], [BN3.neck, 0], [BN3.head, 0], [BN3.chest, 0], [BN3.spine, 0]];
+  const b = o.b || 0.47, y0 = 1.4, y1 = o.y1 || 2.5, n = o.rippen || 9, fe = o.fein || 1, T = [[BN3.hoodL, 0], [BN3.neck, 0], [BN3.head, 0], [BN3.chest, 0], [BN3.spine, 0]];
   const breit = (v) => { const q = Math.max(0, (v - 0.6) / 0.4); return (0.05 + (b - 0.05) * Math.pow(hautStufe3(0.04, 0.64, v), 1.1)) * Math.sqrt(Math.max(0, 1 - 0.975 * q * q)); };
   const rippe = (e, v) => Math.sin(BGW_TAU * n * (v + 0.09 * e * e)), hoehe = (v) => y0 + (y1 - y0) * v;
   const pt = (h) => (u, v) => {
@@ -167,7 +180,7 @@ function bnaHaube3(A, id, C, o = {}) {
   const F = (c) => new THREE.Color(c), cK = F(C.hoodEdge), cD = F(C.scaleD), cB = F(C.bauch), cF = F(darker(C.bauch, 0.5)), cT = F(C.scaleTop);
   // Augenflecken: dunkle Mitte in der Haut, darum ein erhabener Ring (unten)
   const fleck = (x, y, c) => { const d = Math.hypot((x - 0.25) / 0.84, y - 2.15); c.lerp(cD, 0.85 * hautStufe3(0.12, 0.03, d)); };
-  const M = { nu: 28, nv: 30, gew, schatten: 0, dick: 0.012 }, tief = (u, v) => 0.009 * hautStufe3(0.15, 0.6, Math.abs(2 * u - 1)) * hautStufe3(0.15, 0.4, v);
+  const M = { nu: Math.round(28 * fe), nv: Math.round(30 * fe), gew, schatten: 0, dick: 0.012 }, tief = (u, v) => 0.009 * hautStufe3(0.15, 0.6, Math.abs(2 * u - 1)) * hautStufe3(0.15, 0.4, v);
   bgwStoff3(A, 'bna:' + id + ':haube', pt(0), Object.assign({}, M, {
     hin: [0, 2, -1.4], haut: 0.45, glanz: 0.3, col: C.hood, kamm: lighter(C.hood, 0.22), tal: darker(C.hood, 0.42),
     falte: (u, v) => rippe(2 * u - 1, v) * hautStufe3(0.2, 0.42, Math.abs(2 * u - 1)), tief,
@@ -214,12 +227,12 @@ function bnaKobra3(A, key, sx, pts, blick, C) {
 // Dreizack: Schaft längs z durch die Hand G, drei geschwungene Zinken mit Widerhaken
 function bnaDreizack3(A, id, G, C) {
   const um = () => [[BN3.haR, 1]], p = (x, y, z) => [G[0] + x, G[1] + y, G[2] + z], me = { gew: um, haut: 0, shine: 1, col: (v, a) => mixColor(C.goldD, C.gold, 0.5 + 0.5 * Math.sin(a + 0.8)) };
-  bkoZug3(A, id + ':schaft', [p(0, 0, -0.72), p(0, 0, 0.2), p(0, 0, 1.12)], (v) => 0.022 * (1 + 0.06 * Math.sin(v * 110)) * (v < 0.02 ? 0.5 : 1), 26, 7, { col: (v, a) => mixColor(C.wood, lighter(C.wood, 0.4), 0.5 + 0.5 * Math.sin(a + v * 55)), gew: um, haut: 0, noShadow: false });
+  bkoZug3(A, id + ':schaft', [p(0, 0, -0.72), p(0, 0, 0.2), p(0, 0, 1.12)], (v) => 0.022 * (1 + 0.06 * Math.sin(v * 110)) * (v < 0.02 ? 0.5 : 1), 26, 7, { col: (v, a) => mixColor(C.wood, lighter(C.wood, 0.4), 0.5 + 0.5 * Math.sin(a + v * 55)), gew: um, haut: 0, schatten: [3, 4] });
   for (const z of [-0.7, -0.13, 0.13, 1.08]) A(cyl3(1, 1, 1, 12), C.gold, { bone: BN3.haR, p: p(0, 0, z), r: [Math.PI / 2, 0, 0], s: [0.031, 0.03, 0.031], shine: 1, haut: 0, noShadow: true });
   // Zinken: schmaler Hals, dann eine Lanzenspitze
   const spitz = (r) => (v) => r * (v < 0.55 ? 0.72 - 0.2 * v : v < 0.68 ? 0.61 + 0.62 * hautStufe3(0.55, 0.68, v) : 1.23 * Math.pow(Math.max(0, (1 - v) / 0.32), 0.85)) + 0.001;
-  bkoZug3(A, id + ':mitte', [p(0, 0, 1.08), p(0, 0, 1.26), p(0, 0, 1.44), p(0, 0, 1.64)], spitz(0.03), 20, 8, Object.assign({ noShadow: false, platt: 0.62 }, me));
-  for (const s of [-1, 1]) bkoZug3(A, id + ':zinke' + s, [p(0, 0, 1.13), p(s * 0.07, 0, 1.125), p(s * 0.13, 0, 1.19), p(s * 0.125, 0, 1.31), p(s * 0.135, 0, 1.41), p(s * 0.15, 0, 1.54)], spitz(0.026), 24, 8, Object.assign({ noShadow: false }, me));
+  bkoZug3(A, id + ':mitte', [p(0, 0, 1.08), p(0, 0, 1.26), p(0, 0, 1.44), p(0, 0, 1.64)], spitz(0.03), 20, 8, Object.assign({ platt: 0.62 }, me, { schatten: [5, 4] }));
+  for (const s of [-1, 1]) bkoZug3(A, id + ':zinke' + s, [p(0, 0, 1.13), p(s * 0.07, 0, 1.125), p(s * 0.13, 0, 1.19), p(s * 0.125, 0, 1.31), p(s * 0.135, 0, 1.41), p(s * 0.15, 0, 1.54)], spitz(0.026), 24, 8, Object.assign({}, me, { schatten: [5, 4] }));
   A(ball(10), C.glow, { bone: BN3.haR, p: p(0, 0, 1.13), s: [0.034, 0.03, 0.034], mat: 'glow', noShadow: true });
 }
 // Rundschild am linken Unterarm: gewölbt, mit Strahlen (o.muschel: Rippen bis zum gewellten Rand)
@@ -278,7 +291,7 @@ function bsNaga3(b, id, V) {
     bkoZug3(A, 'bna:' + id + ':arm' + sx, [[Q.S[0] - sx * 0.088, Q.S[1] - 0.012, Q.S[2]], [Q.S[0] - sx * 0.028, Q.S[1] - 0.006, Q.S[2]], [Q.S[0] + sx * 0.014, Q.S[1] - 0.05, Q.S[2] - 0.002], bsLerp3(Q.S, Q.E, 0.42), bsLerp3(Q.S, Q.E, 0.8), Q.E, bsLerp3(Q.E, Q.W, 0.3), bsLerp3(Q.E, Q.W, 0.7), Q.W, bsLerp3(Q.W, Q.Hd, 0.14)],
       (v) => BNA_ARM3(v), 26, 10, {
         col: (v, a) => { const z = Math.abs(((v * 10 + 0.25 * Math.sin(a * 2)) % 1) - 0.5); return mixColor(z < 0.12 ? C.mark : mixColor(C.scale, C.scaleTop, 0.5 + 0.5 * Math.sin(a)), mixColor(C.skin, C.skinTop, 0.4 + 0.3 * Math.sin(a)), hautStufe3(0.2, 0.44, v)); },
-        gew: (v) => { const s = 0.72 * (1 - hautStufe3(0.04, 0.22, v)), e = hautStufe3(vE - 0.07, vE + 0.07, v), h = 0.6 * hautStufe3(vW - 0.1, 1, v); return [[hs, s], [ub, (1 - s) * (1 - e)], [fb, (1 - s) * e * (1 - h)], [hd, (1 - s) * e * h]]; }, haut: 0.7, shine: 0.25, noShadow: false });
+        gew: (v) => { const s = 0.72 * (1 - hautStufe3(0.04, 0.22, v)), e = hautStufe3(vE - 0.07, vE + 0.07, v), h = 0.6 * hautStufe3(vW - 0.1, 1, v); return [[hs, s], [ub, (1 - s) * (1 - e)], [fb, (1 - s) * e * (1 - h)], [hd, (1 - s) * e * h]]; }, haut: 0.7, shine: 0.25, schatten: [9, 5] });
     bsHand3(A, sx, P, 0.052, C.skin, { neu: 1, C, top: C.skinTop, claw: V.moss || V.rot ? C.tooth : C.goldD, clawL: 0.04 });
     if (!V.moss) {
       bkoStulpe3(A, fb, bsLerp3(Q.E, Q.W, 0.42), bsLerp3(Q.E, Q.W, 0.93), 0.05, 0.041, { col: C.gold, top: C.gold, kante: C.goldD, shine: 1, haut: 0 });
@@ -410,7 +423,7 @@ function bnaMoor3(A, R0, id, C, o) {
   // Stab mit Schädellaterne, in eigenen Koordinaten (y den Stab hinauf, z zum Gesicht der Laterne); er liegt wie jede
   // Waffe längs z in der Hand
   const G = bsLerp3(P[-1].W, P[-1].Hd, 0.55), hr = BN3.haR, uh = () => [[hr, 1]], ST = bsLocal3(A.b, G, Math.PI / 2, 0, 0, 1);
-  bkoZug3(ST, 'bna:' + id + ':stab', [[0.015, -0.78, 0.02], [-0.012, -0.4, 0.008], [0, 0, 0], [-0.016, 0.42, -0.01], [0.02, 0.78, 0], [0, 0.93, 0]], (v) => 0.025 * (1 + 0.12 * Math.sin(v * 47)) * (0.75 + 0.35 * v) * (v < 0.02 ? 0.3 : 1), 30, 7, { col: rinde, gew: uh, haut: 0, noShadow: false });
+  bkoZug3(ST, 'bna:' + id + ':stab', [[0.015, -0.78, 0.02], [-0.012, -0.4, 0.008], [0, 0, 0], [-0.016, 0.42, -0.01], [0.02, 0.78, 0], [0, 0.93, 0]], (v) => 0.025 * (1 + 0.12 * Math.sin(v * 47)) * (0.75 + 0.35 * v) * (v < 0.02 ? 0.3 : 1), 30, 7, { col: rinde, gew: uh, haut: 0, schatten: [5, 4] });
   for (const s of [-1, 1]) bkoZug3(ST, 'bna:' + id + ':gabel' + s, [[0, 0.9, 0], [s * 0.085, 0.95, 0.012], [s * 0.125, 1.06, 0.01], [s * 0.08, 1.2, 0], [s * 0.02, 1.26, 0.01]], (v) => 0.019 * (1 - 0.7 * v) + 0.002, 14, 6, { col: rinde, gew: uh, haut: 0, noShadow: true });
   const Z = { skin: C.bone, skinTop: lighter(C.bone, 0.3), skinD: darker(C.bone, 0.4) }, oS = bkoKopf3(ST, 'schaedel', [0, 1.05, 0.005], 0.066, Z, { klein: 1, nr: () => hr, haut: 0 });
   const SH = bsLocal3(A.b, [G[0], G[1] - 0.005, G[2] + 1.05], Math.PI / 2, 0, 0, 0.066);

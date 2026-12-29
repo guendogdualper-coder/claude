@@ -1092,6 +1092,11 @@ function bkoStiefel3(A, sx, K, Ak, r, col, o = {}) {
 // Zug mit eigener Farbe, eigenen Gewichten und Hautmerkmal: Punkte pts (weiche Kurve), rr = Radius je Punkt oder Funktion(v),
 // col(v, a) → Farbe, gew(v, p) → [[Knochen, Gewicht], …], platt = Höhe zu Breite, haut = Stärke der Struktur
 function bkoZug3(A, key, pts, rr, seg, rad, o) {
+  // o.schatten: [Ringe, Punkte] eines eigenen groben Schattennetzes, das den Gewichten folgt (Arme, Stangenwaffen; seit 16.82)
+  if (o.schatten) {
+    if (GEO3_LOD >= 1) bkoZug3(A, key + ':schatten', pts, rr, o.schatten[0], o.schatten[1], { gew: o.gew, platt: o.platt, mat: 'shadow', col: () => '#000000', haut: 0 });
+    o = Object.assign({}, o, { schatten: null, noShadow: true });
+  }
   seg = lodSeg3(seg, 3);
   rad = lodSeg3(rad, 4);
   A(geo3('bko:zug:' + key + ':' + seg + ',' + rad, () => {

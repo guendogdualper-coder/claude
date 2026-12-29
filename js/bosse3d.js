@@ -1731,7 +1731,7 @@ function bsNagaAnim3(a, e, dt, corpse) {
   const P = S.P, T = S.T;
   if (corpse) {
     const u = now - e.start;
-    if (u < 0.8) Object.assign(T, { rise: 0.6, lean: -0.4, headUp: 1, jaw: 1, hood: 1, aLz: 1.2, aRz: 1.2, aLx: -0.6, aRx: -0.6, glow: 0.8, tail: 1 });
+    if (u < (def.tod ? def.tod.at : 0.8)) Object.assign(T, { rise: 0.6, lean: -0.4, headUp: 1, jaw: 1, hood: 1, aLz: 1.2, aRz: 1.2, aLx: -0.6, aRx: -0.6, glow: 0.8, tail: 1 });
     else {
       // seit 16.77 liegt sie ganz am Boden (vorher stützte sie sich im Tod auf die Hände): ein Arm nach vorn geworfen, der
       // andere am Leib, der Kopf zur Seite
@@ -1772,13 +1772,14 @@ function bsNagaAnim3(a, e, dt, corpse) {
       if (k > 0) { T.rise += 0.35 * k; T.hood += 0.7 * k; T.headUp += 0.3 * k; T.jaw += 0.3 * k; }
     }
   }
+  if (def.anim) def.anim(T, c, e, 'pre', B, a);
   if (c.wind > 0 || c.hit > 0) {
     bsHieb3(T, BS_NAGA_HIEB3[S.kind], c, S);
     T.side += 0.08 * Math.max(c.wind, c.hit) * S.va;
   }
   bsFolge3(S, T, BS_NAGA_F3, c);
   bsLook3(a, e, c, P.look);
-  const ort = bsOrt3(a, e, c), px = ort.x.x, pz = ort.z.x;
+  const ort = bsOrt3(a, e, c), px = c.px = ort.x.x, pz = c.pz = ort.z.x;
   const vr = bsGait3(a, e, c, S, 1, BS_GAIT_F3, px, pz);
   bsTraeg3(S, c);
   // Schlangenleib: die Welle läuft immer weiter zur Schwanzspitze, im Gleiten so schnell, wie er vorankommt (vorher sprang
@@ -1833,7 +1834,7 @@ function bsNagaAnim3(a, e, dt, corpse) {
     B[hb].rotation.y = sx * (0.9 * P.hood - 0.3 + 0.03 * atem);
     B[hb].rotation.z = -sx * 0.15 * P.hood;
   }
-  if (def.anim) def.anim(P, c, e, 'post', B);
+  if (def.anim) def.anim(P, c, e, 'post', B, a);
   if (fl > 0) for (const hd of def.zwei ? [BN3.haR, BN3.haL] : [BN3.haR]) bsWaffeLiegt3(a, B, def, Math.min(1, fl), hd);
   bsWucht3(c, px, pz);
   let hover = 0;
@@ -1901,7 +1902,8 @@ function bossAnim3(a, e, dt, corpse = false) {
   if (!def) return null;
   // Großdrachen (seit 16.77): eigener Gang, eigene Lider (drei-grossdrache-gang.js)
   if (a.model.gd) return gdrAnim3(a, e, dt, corpse, def);
-  const S = def.kind === 'quad' ? bsQuadAnim3(a, e, dt, corpse) : def.kind === 'naga' ? bsNagaAnim3(a, e, dt, corpse) : bsBipAnim3(a, e, dt, corpse);
+  // def.lauf (seit 16.82): eigene Bewegung für Leiber ohne Beine (mobs3d-kriecher.js)
+  const S = def.lauf ? def.lauf(a, e, dt, corpse) : def.kind === 'quad' ? bsQuadAnim3(a, e, dt, corpse) : def.kind === 'naga' ? bsNagaAnim3(a, e, dt, corpse) : bsBipAnim3(a, e, dt, corpse);
   bsHalb3(a);
   // Eigene Glieder einzelner Bosse: Seitenköpfe des Zerberos, Rüssel des Sturmhorns (bosse3d-tiere.js)
   if (def.nach) def.nach(a, e, e.frozen > game.time ? 0 : dt, corpse);

@@ -703,9 +703,28 @@ class Bake3 {
 // der Schatten nur einen Bruchteil, und das sichtbare Modell darf viel mehr Einzelheiten haben.
 const SHADOW3_MIN = 0.07;
 const _sbS = new THREE.Vector3();
+// seit 16.82: Teile mit eigenen Gewichten (Arme und Waffen aus einem Stück) bekommen je Knochen eine Kugel. Vorher hing ihr
+// Schatten am Wurzelknochen und blieb liegen, wenn sich der Arm oder die Waffe bewegte
+function schattenKnochen3(geo) {
+  if (geo.userData.schatten) return geo.userData.schatten;
+  const P = geo.attributes.position, I = geo.attributes.skinIndex, W = geo.attributes.skinWeight, M = new Map(), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    let k = 0;
+    for (let j = 1; j < 4; j++) if (W.array[i * 4 + j] > W.array[i * 4 + k]) k = j;
+    const bone = I.array[i * 4 + k];
+    let e = M.get(bone);
+    if (!e) M.set(bone, (e = { bone, n: 0, box: new THREE.Box3() }));
+    e.n++;
+    e.box.expandByPoint(v.fromBufferAttribute(P, i));
+  }
+  return (geo.userData.schatten = [...M.values()].filter((e) => e.n > 3));
+}
 function shadowPart(b, geo, m, o) {
+  if (geo.attributes.skinIndex && geo.attributes.skinWeight) { for (const e of schattenKnochen3(geo)) shadowBall3(b, e.box, m, o, e.bone); return; }
   if (!geo.boundingBox) geo.computeBoundingBox();
-  const bb = geo.boundingBox;
+  shadowBall3(b, geo.boundingBox, m, o, o.bone || 0);
+}
+function shadowBall3(b, bb, m, o, bone) {
   bb.getSize(_v1);
   _sbS.setFromMatrixScale(m);
   if (Math.max(_v1.x * _sbS.x, _v1.y * _sbS.y, _v1.z * _sbS.z) < SHADOW3_MIN) return;
@@ -713,7 +732,7 @@ function shadowPart(b, geo, m, o) {
   const M = m.clone().multiply(new THREE.Matrix4().makeTranslation(_v2.x, _v2.y, _v2.z))
     .multiply(new THREE.Matrix4().makeScale(Math.max(0.01, _v1.x / 2), Math.max(0.01, _v1.y / 2), Math.max(0.01, _v1.z / 2)));
   (b.lists.shadow = b.lists.shadow || []).push({
-    geo: geo3('shadowball', () => new THREE.SphereGeometry(1, 6, 4)), color: '#000000', m: M, bone: o.bone || 0, shade: 0,
+    geo: geo3('shadowball', () => new THREE.SphereGeometry(1, 6, 4)), color: '#000000', m: M, bone, shade: 0,
     parent: o.parent || null, top: null, topK: 0.5, shine: 0, ao: 0
   });
 }

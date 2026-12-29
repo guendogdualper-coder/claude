@@ -15,6 +15,18 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - **Weitere Dateien (seit 16.81)**: `js/mobs3d-horden.js` (Orks, Dämonen, Gargoyles, Glutwicht: Waffen, Fell aus vielen schmalen
   Zacken `gmoPelz3`, Flammen `gmoFlammen3`, Hörner, Flügel) und `js/mobs3d-skelette.js` (Knochengerüst `gmoKnochen3`, Kleidung und
   Panzer über den Rippen). Beide tragen nur Gestalten, Köpfe und Pläne in die Tabellen von `js/mobs3d.js` ein.
+- **Kriecher (seit 16.82)**: `js/mobs3d-kriecher.js` (Schlangen, Vorsilbe `mkr`) und `js/mobs3d-nagas.js` (Nagas, Vorsilbe `mna`) mit
+  eigenem Bauer und eigener Bewegung:
+  - Der Leib ist ein Stück mit gemaltem Muster (`mkrLeibGeo3`, `MKR_ZEICHEN3`: Flecken, Rauten, Binden, Sattel) und Bauchschienen. Jeder
+    Leibknoten hängt an der Wurzel. `mkrLeibAmBoden3` merkt sich den Weg des Kopfes, der Leib folgt genau dieser Spur (`MkrSpur3`),
+    im Stand legt er sich in Kurven.
+  - Köpfe (`MKR_KOPF3`: Viper, Kobra, Python, Aal) mit beweglichem Kiefer, Gaumen, Giftzähnen, Zunge und gewölbten Augen mit
+    Schlitzpupille. Die Haube (`mkrHaubenNetz3`) hat eigene Knochen und spreizt sich im Kampf.
+  - Schläge `MKR_HIEB3`: Biss, kurzer Schnapper, Umschlingen, Speien.
+  - Nagas: Oberkörper mit dem Baukasten der Boss-Nagas (`js/bosse3d-naga.js`), dazu Arme mit Zweigelenk-Rechnung (`mnaArm3`). Die Pose sagt
+    nur, wo der Griff der Waffe ist und wohin sie zeigt (`wX … wA`), beide Hände greifen von selbst zu.
+- **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
+  hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
   `bossAnim3` und `animateCreature` ein gewöhnliches Monster mit neuem Körper.
 - **`gmoAnim3`**: setzt den Schwung zurück, wenn eine Figur aus dem Vorrat ein neues Monster bekommt, hält die Pose im
@@ -39,10 +51,15 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - Nah und fern gleich viele Knochen, dieselben Netzarten und gleich viele Augen, sonst gibt es kein fernes Netz.
 - Fell, Zacken und Zähne ohne Umriss (`mat: 'face'`), sonst wirken sie wie Eiszapfen mit schwarzem Rand.
 - Zwischenspeicher-Namen enthalten die `id`, sonst bekommt eine Kopie (Blutoger) die Farben der Vorlage.
+- Schatten: `shadowPart` legt je Teil eine grobe Kugel an den Knochen des Teils. Teile mit eigenen Gewichten (Arme, Stangenwaffen aus
+  einem Stück) bekommen seit 16.82 je Knochen eine eigene Kugel. Vorher hing ihr Schatten an der Wurzel und blieb am Boden stehen.
+  Schöner ist `schatten: [Ringe, Punkte]` in `bkoZug3`: ein grobes Netz in echter Form, das den Gewichten folgt.
+- Umfang von Schlangenköpfen (`mkrRinge3`) immer durch drei teilbar, sonst klafft vorn am Maul ein Spalt.
 - `kuppe` (Körper) hält die Schulterkuppe unter dem Hals, `bauch` macht den Bauch rund, `zu` schließt Hörner und Keulen.
 
 ## Stand
 
 - 16.80: Oger, Yetis, Ghule, Trolle, Minotauren, Riesen und alle Golems (27 Arten, dazu sechs Rissmonster).
 - 16.81: Orks (8), Dämonen, Gargoyles und Glutwicht (10), Skelette (7), dazu ihre Rissmonster.
-- Offen: Harpyien, Nagas, Schlangen, Spinnen, Skorpione, Geister, kleine Drachen.
+- 16.82: Schlangen (10) und Nagas (5), dazu ihr Rissmonster.
+- Offen: Harpyien, Spinnen, Skorpione, Geister, kleine Drachen.
