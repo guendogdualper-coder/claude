@@ -14,18 +14,27 @@ const SND_VARIANTS = 3;
 // --- Vorberechnen ----------------------------------------------------------------------------------
 // seit 15.71 in einer Warteschlange, höchstens zwei gleichzeitig: Beim Start (warm, ~50 Laute) und wenn neue Monster
 // auftauchen, liefen vorher Dutzende Offline-Kontexte auf einmal – am Handy nahm das dem laufenden Ton die Rechenzeit.
-const SND_QUEUE = { run: 0, wait: [] };
+// seit 16.76 nie mitten im Bild: Das Bauen eines Klangs (viele Einzeltöne) dauert am Handy einige Millisekunden und lief
+// bisher genau in dem Bild, in dem der Treffer sitzt. Jetzt kommt es in der Pause danach dran, je Pause ein Klang.
+const SND_QUEUE = { run: 0, wait: [], takt: 0 };
 function sndRender(dur, build) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!OAC) return Promise.resolve(null);
   return new Promise((resolve) => {
     SND_QUEUE.wait.push({ dur, build, resolve });
-    sndRenderNext();
+    sndRenderBald(0);
   });
+}
+function sndRenderBald(ms) {
+  if (SND_QUEUE.takt || !SND_QUEUE.wait.length) return;
+  SND_QUEUE.takt = setTimeout(() => {
+    SND_QUEUE.takt = 0;
+    sndRenderNext();
+  }, ms);
 }
 function sndRenderNext() {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  while (SND_QUEUE.run < 2 && SND_QUEUE.wait.length) {
+  if (SND_QUEUE.run < 2 && SND_QUEUE.wait.length) {
     const job = SND_QUEUE.wait.shift();
     SND_QUEUE.run++;
     let done = false;
@@ -34,7 +43,7 @@ function sndRenderNext() {
       done = true;
       SND_QUEUE.run--;
       job.resolve(buf || null);
-      setTimeout(sndRenderNext, 0);
+      sndRenderBald(0);
     };
     try {
       const c = new OAC(1, Math.max(1, Math.ceil(job.dur * SND_RATE)), SND_RATE);
@@ -45,6 +54,8 @@ function sndRenderNext() {
     } catch (e) {
       fin(null);
     }
+    // der nächste frühestens im übernächsten Bild
+    sndRenderBald(20);
   }
 }
 

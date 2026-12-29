@@ -1839,7 +1839,7 @@ if (typeof render === 'function') {
   const _zaRender = render;
   // eslint-disable-next-line no-global-assign
   render = function () {
-    if (!ZBK.an && zaK.sel && (ZBV.warte.length || (ZBV.ic && ZBV.ic.voll.length))) {
+    if (!ZBK.an && zaK.sel && zbvIconOffen()) {
       try { zbvIconArbeit(); } catch (err) { ZBV.warte = []; }
     }
     return _zaRender.apply(this, arguments);

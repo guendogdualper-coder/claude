@@ -4,6 +4,11 @@
 // Land von oben, in 3D mit einer eigenen Kamera (gerade Projektion, damit jede Kachel gleich groß ist), in 2D mit denselben
 // Bildern wie im Spiel. Das Foto entsteht in kleinen Stücken zwischen den Bildern und erst, wenn eine Weile nichts mehr
 // gebaut wurde; bis dahin bleibt das alte stehen. Danach ist die Karte nur noch ein Bild und kostet nichts.
+// Seit 16.76 wartet das Spiel dabei nie mehr auf die Grafikkarte: Die Stücke werden in einen Puffer gelesen und erst
+// abgeholt, wenn sie fertig sind (pxLesen3, drei-kern.js). Vorher hielt jedes Stück das iPhone rund 60 ms an, 30 Stücke
+// hintereinander – und weil jede Änderung an einem Beet (nass, trocken, gewachsen) ein neues Foto auslöste, lief das Spiel
+// daheim immer wieder für Sekunden mit 15 statt 60 Bildern. Ein neues Foto gibt es jetzt nur, wenn etwas gebaut wurde;
+// Pflanzen werden höchstens alle zwei Minuten nachgetragen.
 // Gehört zu karte.js (mapArt, renderMinimap, renderBigMap) und zuhause-grund.js (Land, mapAreaAt).
 
 const ZK = {
@@ -12,7 +17,9 @@ const ZK = {
   job: null,    // angefangenes Foto { s, key, sig, S, gen }
   sig: '',      // letzter gesehener Stand des Landes und seit wann er ruht
   seit: 0,
-  ruhe: 1200,   // so viele Millisekunden Ruhe nach dem letzten Bauen
+  ruhe: 2500,   // so viele Millisekunden Ruhe nach dem letzten Bauen
+  beete: 120000, // nur Pflanzen gewachsen: frühestens so lange nach dem letzten Foto
+  naechst: 0,   // 3D: vorher kein weiteres Stück fotografieren
   winkel: 1.12, // Blick der 3D-Kamera: 64° – Dächer von oben, dazu ein Stück der Vorderseiten
   N: 512,       // Kantenlänge eines Teilfotos
   rt: null,
@@ -25,8 +32,8 @@ const zkKey = (s) => {
   const g = game.world && game.world.zg && game.world.zg[s];
   return [s, g ? g.nr : -1, zkDrei() ? '3' : '2' + (typeof pixel2dAktiv === 'function' && pixel2dAktiv() ? 'p' : '')].join(':');
 };
-// Stand von allem, was auf dem Foto zu sehen ist (Bauten, Mauern und Türme, Pflanzen, Trophäen)
-const zkSig = (s) => zh.showKey + '|' + ((game.world.zuSig && game.world.zuSig[s]) || '');
+// Stand von allem Gebauten auf dem Foto (Bauten, Mauern und Türme, Trophäen); '' solange zhShowUpdate noch nicht lief
+const zkSig = (s) => (zh.showKey && zh.showBau ? zh.showBau + '|' + ((game.world.zuSig && game.world.zuSig[s]) || '') : '');
 function zkArea(s) {
   const R = zhRect(s);
   const L = zgLandVon(s);
@@ -134,24 +141,61 @@ function* zkFoto3(A, S) {
   cam.position.set(mx, 200 * sn, mz + 200 * Math.cos(w));
   cam.lookAt(mx, 0, mz);
   cam.updateMatrixWorld(true);
-  for (let y = 0; y < H; y += N) {
-    for (let x = 0; x < W; x += N) {
-      zkSzene3((gl, sz) => {
-        cam.setViewOffset(W, H, x, y, N, N);
-        gl.setRenderTarget(ZK.rt);
-        gl.render(sz, cam);
-        gl.readRenderTargetPixels(ZK.rt, 0, 0, N, N, buf);
-      });
-      // die Zeilen stehen auf dem Kopf; überall voll deckend
-      for (let r = 0; r < N; r++) {
-        const von = (N - 1 - r) * N;
-        const nach = r * N;
-        for (let i = 0; i < N; i++) id32[nach + i] = buf32[von + i] | 0xff000000;
-      }
-      tx.putImageData(id, 0, 0);
-      cx.drawImage(teil, 0, 0, N, N, x / ss, y / ss, N / ss, N / ss);
-      yield;
+  const malen = (x, y) => {
+    // die Zeilen stehen auf dem Kopf; überall voll deckend
+    for (let r = 0; r < N; r++) {
+      const von = (N - 1 - r) * N;
+      const nach = r * N;
+      for (let i = 0; i < N; i++) id32[nach + i] = buf32[von + i] | 0xff000000;
     }
+    tx.putImageData(id, 0, 0);
+    cx.drawImage(teil, 0, 0, N, N, x / ss, y / ss, N / ss, N / ss);
+  };
+  // Stücke, die noch auf der Grafikkarte unterwegs sind (seit 16.76): [Auftrag, x, y]
+  const weg = [];
+  try {
+    for (let y = 0; y < H; y += N) {
+      for (let x = 0; x < W; x += N) {
+        // höchstens zwei gleichzeitig unterwegs; fertige abholen, je Bild eins
+        while (weg.length) {
+          const st = pxStand3(weg[0][0]);
+          if (st < 0) throw new Error('Foto nicht angekommen');
+          if (st) {
+            const [J, vx, vy] = weg.shift();
+            pxHolen3(J, buf);
+            malen(vx, vy);
+            yield 'da';
+          } else if (weg.length > 1) yield 'warte';
+          else break;
+        }
+        let J = null;
+        zkSzene3((gl, sz) => {
+          cam.setViewOffset(W, H, x, y, N, N);
+          gl.setRenderTarget(ZK.rt);
+          gl.render(sz, cam);
+          J = pxLesen3(N, N);
+          if (!J) gl.readRenderTargetPixels(ZK.rt, 0, 0, N, N, buf);
+        });
+        if (J) weg.push([J, x, y]);
+        else malen(x, y);
+        yield 'foto';
+      }
+    }
+    while (weg.length) {
+      const st = pxStand3(weg[0][0]);
+      if (st < 0) throw new Error('Foto nicht angekommen');
+      if (!st) {
+        yield 'warte';
+        continue;
+      }
+      const [J, vx, vy] = weg.shift();
+      pxHolen3(J, buf);
+      malen(vx, vy);
+      yield 'da';
+    }
+  } finally {
+    // abgebrochen (Land verlassen, neu gebaut): nichts auf der Grafikkarte liegen lassen
+    for (const [J] of weg) pxHolen3(J);
   }
   return cv;
 }
@@ -211,10 +255,18 @@ function* zkFoto2(A, S, s) {
 }
 
 // === Ablauf ===============================================================================================================
+// angefangenes Foto verwerfen (räumt auf der Grafikkarte auf, finally in zkFoto3)
+function zkAbbruch() {
+  const J = ZK.job;
+  ZK.job = null;
+  if (!J) return;
+  try { J.gen.return(); } catch (err) { /* Kontext weg */ }
+}
 function zkWeg() {
+  zkAbbruch();
   ZK.a = null;
   ZK.vor = null;
-  ZK.job = null;
+  ZK.vorG = null;
   if (ZK.rt) {
     ZK.rt.dispose();
     ZK.rt = null;
@@ -242,13 +294,17 @@ function zkAnfang(s, key, sig) {
   const S = zkS();
   const A = zkArea(s);
   const drei = zkDrei() && !zkLuecke(s);
-  ZK.job = { s, key, sig, S, drei, gen: drei ? zkFoto3(A, S) : zkFoto2(A, S, s) };
+  zkAbbruch();
+  ZK.naechst = 0;
+  ZK.job = { s, key, sig, beet: zh.showBeet || '', S, drei, gen: drei ? zkFoto3(A, S) : zkFoto2(A, S, s) };
 }
-// weiterarbeiten, höchstens ms Millisekunden (mindestens ein Stück)
-function zkSchritt(ms) {
+// weiterarbeiten: in 2D höchstens ms Millisekunden (mindestens ein Stück), in 3D ein Schritt je Aufruf und nach jedem
+// fotografierten Stück eine Pause – ein zusätzliches Bild der Szene in jedem Bild des Spiels wäre auch ohne Warten zu viel
+function zkSchritt(ms, offen) {
   const J = ZK.job;
   if (!J) return;
   const t0 = performance.now();
+  if (J.drei && t0 < ZK.naechst) return;
   try {
     for (;;) {
       const r = J.gen.next();
@@ -256,7 +312,8 @@ function zkSchritt(ms) {
         zkFertig(J, r.value);
         return;
       }
-      if (performance.now() - t0 >= ms) return;
+      if (r.value === 'foto') ZK.naechst = t0 + (offen ? 0 : zkPause());
+      if ((offen ? r.value === 'warte' : r.value) || performance.now() - t0 >= ms) return;
     }
   } catch (err) {
     // geht es in 3D nicht (Grafik verloren), malt die 2D-Fassung
@@ -286,6 +343,11 @@ function zkTon(J, c) {
     g.fillRect(x, y, w, h);
   }
 }
+// Pause nach jedem Stück; fehlt noch das erste Foto, geht es zügiger
+function zkPause() {
+  const pc = typeof IS_PC !== 'undefined' && IS_PC;
+  return ZK.a ? (pc ? 60 : 130) : pc ? 30 : 70;
+}
 function zkFertig(J, c) {
   zkTon(J, c);
   // halb so groß für die kleine Karte (sonst flimmert das stark verkleinerte Bild)
@@ -294,9 +356,10 @@ function zkFertig(J, c) {
   kx.imageSmoothingEnabled = true;
   kx.imageSmoothingQuality = 'high';
   kx.drawImage(c, 0, 0, klein.width, klein.height);
-  ZK.a = { world: game.world, s: J.s, key: J.key, sig: J.sig, S: J.S, c, gen: null, klein: { world: game.world, S: J.S / 2, c: klein, gen: null } };
+  ZK.a = { world: game.world, s: J.s, key: J.key, sig: J.sig, beet: J.beet, at: performance.now(), S: J.S, c, gen: null, klein: { world: game.world, S: J.S / 2, c: klein, gen: null } };
   ZK.job = null;
   ZK.vor = null;
+  ZK.vorG = null;
   ZK.nr++;
 }
 function zkArbeit() {
@@ -309,18 +372,25 @@ function zkArbeit() {
   }
   const key = zkKey(s);
   const sig = zkSig(s);
+  // gleich nach einer Änderung fehlt der neue Stand noch (zhShowUpdate läuft viermal je Sekunde)
+  if (!sig) return;
   const now = performance.now();
   if (ZK.sig !== sig) {
     ZK.sig = sig;
     ZK.seit = now;
   }
-  if (ZK.job && ZK.job.key !== key) ZK.job = null;
+  // anderes Land oder mittendrin gebaut: verwerfen (nur das allererste Foto wird trotzdem fertig, damit es eins gibt)
+  if (ZK.job && (ZK.job.key !== key || (ZK.job.sig !== sig && ZK.a && ZK.a.key === key))) zkAbbruch();
   if (ZK.job) {
-    zkSchritt(typeof IS_PC !== 'undefined' && IS_PC ? 6 : 2);
+    // steht die große Karte offen, zügig: alles dahinter ruht
+    const offen = typeof bigMapOpen === 'function' && bigMapOpen();
+    zkSchritt(offen ? 14 : typeof IS_PC !== 'undefined' && IS_PC ? 6 : 2, offen);
     return;
   }
   const neu = !ZK.a || ZK.a.key !== key;
-  if ((!neu && ZK.a.sig === sig) || ZK.aus === key || !zkBereit(s)) return;
+  // Bauten gleich, Pflanzen erst nach einer Weile
+  const alt = !neu && (ZK.a.sig !== sig || (ZK.a.beet !== zh.showBeet && now - ZK.a.at > ZK.beete));
+  if ((!neu && !alt) || ZK.aus === key || !zkBereit(s)) return;
   // beim Bauen ist die kleine Karte nicht zu sehen; im Überfall fällt ständig etwas um – beides danach
   if (typeof ZBK !== 'undefined' && ZBK.an) return;
   if (!neu && (now - ZK.seit < ZK.ruhe || (typeof ZUL !== 'undefined' && ZUL && ZUL.ph === 'lauf'))) return;
@@ -338,7 +408,8 @@ if (typeof render === 'function') {
 
 // === Einbau in die Karte ==================================================================================================
 // mapArt (karte.js): fürs Zuhause das Foto, für die kleine Karte halb so groß. Öffnet jemand die große Karte, bevor es
-// fertig ist, wird es sofort zu Ende gebracht
+// fertig ist, zeigt sie erst die schlichte Fassung (buildMapArt) und tauscht sie aus, sobald das Foto da ist (seit 16.76;
+// vorher hielt das Spiel an, bis es fertig war, am Handy bis zu zwei Sekunden)
 if (typeof mapArt === 'function') {
   const _zkMapArt = mapArt;
   // eslint-disable-next-line no-global-assign
@@ -353,18 +424,9 @@ if (typeof mapArt === 'function') {
       if (!ZK.vor || ZK.vor.key !== area.key || ZK.vor.world !== game.world) ZK.vor = { key: area.key, world: game.world, S: 6, c: buildMapArt(area, 6), gen: null };
       return ZK.vor;
     }
-    if (!passt() && ZK.aus !== key && zkBereit(s)) {
-      if (!ZK.job || ZK.job.key !== key) zkAnfang(s, key, zkSig(s));
-      zkSchritt(Infinity);
-    }
     if (passt()) return ZK.a;
-    if (!ZK.leer) {
-      ZK.leer = newCanvas(8, 8);
-      const c = ZK.leer.getContext('2d');
-      c.fillStyle = '#2f5a30';
-      c.fillRect(0, 0, 8, 8);
-    }
-    return { world: game.world, S: 1, c: ZK.leer, gen: null };
+    if (!ZK.vorG || ZK.vorG.key !== key || ZK.vorG.world !== game.world) ZK.vorG = { key, world: game.world, S: 10, c: buildMapArt(area, 10), gen: null };
+    return ZK.vorG;
   };
 }
 // Rahmen und Kompass wie auf den anderen Karten

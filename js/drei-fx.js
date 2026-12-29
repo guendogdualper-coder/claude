@@ -3683,13 +3683,21 @@ function v3WarmFx() {
     FX3.group.add(o);
     warmM.push(o);
   }
-  // beleuchtete Teile (Kegel, Kugeln, Knochen: einseitig, mit Nebel) – Programm mit Mehrfachzeichnen und Farbe je Teil
-  {
-    const lit = new THREE.InstancedMesh(fx3Geo('cone', () => new THREE.ConeGeometry(1, 1, 5)), fxm3LitMat(new THREE.MeshLambertMaterial({ transparent: true }), false), 1);
+  // beleuchtete Teile (Kegel, Kugeln, Knochen: einseitig; Kristalle und Eis: beidseitig, seit 16.76 – sonst übersetzte es
+  // das erste Eisgefängnis mitten im Kampf) – Programm mit Mehrfachzeichnen und Farbe je Teil
+  for (const side of [THREE.FrontSide, THREE.DoubleSide]) {
+    const lit = new THREE.InstancedMesh(fx3Geo('cone', () => new THREE.ConeGeometry(1, 1, 5)), fxm3LitMat(new THREE.MeshLambertMaterial({ transparent: true, side }), false), 1);
     lit.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
     lit.visible = false;
     FX3.group.add(lit);
     warmM.push(lit);
+  }
+  // Warnflächen der Bosse (bsk3Mat, bossangriffe.js) und die Wand der Kampfzone: beidseitig mit Nebel, ohne und mit Bild
+  for (const map of [null, fx3Texture('ring')]) {
+    const o = new THREE.Mesh(fx3Geo('plane', () => new THREE.PlaneGeometry(2, 2)), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    o.visible = false;
+    FX3.group.add(o);
+    warmM.push(o);
   }
   try { V3.gl.compile(V3.scene, V3.camera); } catch (err) { /* nur Vorwärmen */ }
   for (const o of warmM) FX3.group.remove(o);

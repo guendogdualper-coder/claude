@@ -432,8 +432,8 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
   | Trophäen | eine Bronzestatue je besiegtem Endboss und der Rüstungsständer, frei aufstellbar |
 
 - **Karte:** Kleine und große Karte zeigen das eigene Land so, wie es wirklich aussieht: Haus mit Dach, Wege, Beete, Teich,
-  Mauern und Türme, Bäume und den Wald ringsum. Das Spiel macht dafür ein Foto von oben und erneuert es, sobald 1,2
-  Sekunden nichts mehr gebaut wurde. Auf der großen Karte stehen dazu Ausgang und „Reif!“ über fertigen Beeten.
+  Mauern und Türme, Bäume und den Wald ringsum. Das Spiel macht dafür ein Foto von oben und erneuert es, sobald 2,5
+  Sekunden nichts mehr gebaut wurde (gewachsene Pflanzen höchstens alle zwei Minuten, seit 16.76). Auf der großen Karte stehen dazu Ausgang und „Reif!“ über fertigen Beeten.
 - **Wohnstufe:** Gemütlichkeit bringt jede Sorte einmal (das beste Stück der Gruppe zählt), dazu die angezogene Puppe und
   jede aufgestellte Trophäe.
 - **Überfälle** beginnen erst, wenn ein Haus steht. Plünderer kommen aus dem Wald.
@@ -1258,7 +1258,9 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
   einer Änderung (so weit reicht der weiche Übergang der Bodenfarben).
 - **Karte:** `zkFoto3` fotografiert die 3D-Szene mit gerader Projektion in Teilen von 512 × 512 Punkten (Tag, ohne Nebel, Figuren
   und Marken; auch Blöcke, die gerade nicht in der Szene hängen), `zkFoto2` malt mit den 2D-Bildern. Ein Teil je Bild, danach
-  ist die Karte nur noch ein Bild. Fehlen am Handy Blöcke (Speicher), malt die 2D-Fassung.
+  ist die Karte nur noch ein Bild. Fehlen am Handy Blöcke (Speicher), malt die 2D-Fassung. Seit 16.76 holt das Spiel die Teile
+  über einen Puffer ab, ohne auf die Grafikkarte zu warten (`pxLesen3` in `js/drei-kern.js`); das Warten ließ das Spiel daheim
+  immer wieder sekundenlang ruckeln (`docs/leistung.md`, 16.76).
 - **Überfall beim Host:** Mitspieler schicken Land und Bauten mit (`zur`), der Host baut sie für die Dauer auf (`zuHostLand`) und forstet
   danach wieder auf.
 - **Prüfung im Spiel** (3D und 2D, Handy und PC): erster Besuch mit Anleitung, alle Stücke setzen und drehen, gerade Linien und

@@ -2353,6 +2353,14 @@ function drawGearSparkles(ctx, p, fy, hand, angle, kind) {
 // Seit 12.1 geht die Auflösung wieder hoch, wenn das Spiel länger flüssig läuft, und nach dem Zurückkehren
 // aus dem Hintergrund oder dem Drehen wird ein paar Sekunden nicht gemessen (dort ruckelt es immer kurz –
 // das senkte früher die Auflösung dauerhaft, das Bild blieb bis zum Neuladen unscharf).
+// Mit 16.76 einmal vergessen, was sich das Spiel über ein „zu langsames“ Gerät gemerkt hat (30 Bilder/s, weichere Zeichnung):
+// Bis dahin hielt das Kartenfoto vom Zuhause das Bild sekundenlang an (zuhause-karte.js), das zählte als Ruckeln des Geräts.
+try {
+  if (localStorage.getItem('seelenstein.messung') !== '2') {
+    for (const k of ['seelenstein.fps30', 'seelenstein.schaerfe']) localStorage.removeItem(k);
+    localStorage.setItem('seelenstein.messung', '2');
+  }
+} catch (e) { /* privat */ }
 // cap30 am Handy (seit 14.98): gemerkt für 3 Tage, wenn das Gerät die 60 Bilder/s nicht gehalten hat
 const FPS30_KEEP = (() => { try { const t = +localStorage.getItem('seelenstein.fps30'); return !IS_PC && t > 0 && Date.now() - t < 3 * 86400000; } catch (e) { return false; } })();
 const quality = { frames: [], at: 0, steps: 0, noPost: false, noShadow: false, cap30: FPS30_KEEP, good: 0, bad: 0, runAt: 0, pauseUntil: 0, downAt: -1e9, upAt: -1e9, noRaise: false };

@@ -154,6 +154,8 @@ const zbvFarbe = (grp, farbe, alpha) => { for (const m of grp.userData.deck) m.m
 // --- Bilder der Stücke für die Leiste ------------------------------------------------------------------------------------
 // In 3D ein kleines Foto des echten Modells (höchstens eins je Bild, drei zusammen von der Grafikkarte gelesen), in 2D das
 // gemalte Bild des Stücks. Boden bekommt ein gemaltes Muster.
+// Seit 16.76 wartet das Spiel nicht mehr auf die Grafikkarte (pxLesen3, drei-kern.js), und je Bild entsteht höchstens ein
+// fertiges Kärtchen (toDataURL kostet am Handy selbst einige Millisekunden).
 // seit 16.61: Bild 192 Punkte (große Karten im Bauladen), gerechnet wird doppelt so fein
 const ZBV_IC = 192;
 const ZBV_IC_N = 3;
@@ -169,7 +171,9 @@ function zbvIcon(id, hs) {
     ZBV.icon.set(key, u);
     return u;
   }
-  if (!ZBV.warte.some((q) => q.key === key)) ZBV.warte.push({ key, id, hs });
+  // schon bestellt oder gerade unterwegs?
+  const I = ZBV.ic;
+  if (!ZBV.warte.some((q) => q.key === key) && !(I && [...I.voll, ...(I.lesen ? I.lesen.L : []), ...I.malen].some(([q]) => q.key === key))) ZBV.warte.push({ key, id, hs });
   return '?' + key;
 }
 function zbvIconSzene() {
@@ -179,11 +183,31 @@ function zbvIconSzene() {
   const sonne = new THREE.DirectionalLight(0xfff0d4, 0.72);
   sonne.position.set(-3, 6, 4.5);
   sz.add(hemi, sonne, sonne.target);
-  return (ZBV.ic = { sz, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80), rt: null, buf: null, voll: [] });
+  return (ZBV.ic = { sz, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80), rt: null, buf: null, voll: [], lesen: null, malen: [] });
 }
+// noch etwas zu tun: Aufträge, volle Plätze im Streifen, unterwegs von der Grafikkarte oder noch zu malen
+const zbvIconOffen = () => !!(ZBV.warte.length || (ZBV.ic && (ZBV.ic.voll.length || ZBV.ic.lesen || ZBV.ic.malen.length)));
 function zbvIconArbeit() {
-  if (!zbkDrei() || !V3.gl || (!ZBV.warte.length && !(ZBV.ic && ZBV.ic.voll.length))) return;
+  if (!zbkDrei() || !V3.gl || !zbvIconOffen()) return;
   const I = zbvIconSzene();
+  // gelesene Bilder malen, je Durchgang eins
+  if (I.malen.length) {
+    zbvIconMalen(I, I.malen.shift());
+    return;
+  }
+  // unterwegs von der Grafikkarte
+  if (I.lesen) {
+    const st = pxStand3(I.lesen.J);
+    if (st) {
+      pxHolen3(I.lesen.J, st > 0 ? I.buf : null);
+      if (st > 0) I.malen = I.lesen.L;
+      // verloren (Grafik neu gestartet): noch einmal, höchstens zweimal
+      else for (const [Q] of I.lesen.L) if ((Q.mal = (Q.mal || 0) + 1) < 3) ZBV.warte.push(Q); else ZBV.icon.set(Q.key, '');
+      I.lesen = null;
+      return;
+    }
+    if (I.voll.length === ZBV_IC_N || !ZBV.warte.length) return;
+  }
   const N = ZBV_IC * 2;
   const Q6 = ZBV_IC_N;
   if (!I.rt) {
@@ -194,7 +218,8 @@ function zbvIconArbeit() {
   const alt = { rt: gl.getRenderTarget(), c: gl.getClearColor(new THREE.Color()), a: gl.getClearAlpha(), s: gl.shadowMap.enabled, f: V3.fadeScreen[2] };
   gl.shadowMap.enabled = false;
   V3.fadeScreen[2] = 0;
-  const Q = ZBV.warte.shift();
+  // nur, solange im Streifen Platz ist (er kann sich gefüllt haben, während der vorige unterwegs war)
+  const Q = I.voll.length < Q6 ? ZBV.warte.shift() : null;
   if (Q) {
     try {
       const T = zbvKatalogTeil(Q.id, Q.hs);
@@ -237,41 +262,48 @@ function zbvIconArbeit() {
       gl.clear();
       gl.render(I.sz, cam);
       disposeTree(grp);
-      I.voll.push(Q.key);
+      I.voll.push([Q, n]);
     } catch (err) {
       ZBV.icon.set(Q.key, '');
       zbkFehler(err);
     }
   }
-  if (I.voll.length === Q6 || (!ZBV.warte.length && I.voll.length)) {
-    gl.readRenderTargetPixels(I.rt, 0, 0, N * Q6, N, I.buf);
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = N;
-    const cx = cv.getContext('2d');
-    const kl = document.createElement('canvas');
-    kl.width = kl.height = ZBV_IC;
-    const kx = kl.getContext('2d');
-    kx.imageSmoothingQuality = 'high';
-    I.voll.forEach((key, n) => {
-      const id = cx.createImageData(N, N);
-      for (let y = 0; y < N; y++) {
-        const o = ((N - 1 - y) * N * Q6 + n * N) * 4;
-        id.data.set(I.buf.subarray(o, o + N * 4), y * N * 4);
-      }
-      cx.putImageData(id, 0, 0);
-      kx.clearRect(0, 0, ZBV_IC, ZBV_IC);
-      kx.drawImage(cv, 0, 0, ZBV_IC, ZBV_IC);
-      const u = kl.toDataURL();
-      ZBV.icon.set(key, u);
-      // gleich an seinen Platz in der Leiste, ohne sie neu aufzubauen
-      for (const q of document.querySelectorAll('#zbkDock [data-ic],#zlHandy [data-ic]')) if (q.dataset.ic === key) q.outerHTML = `<img alt="" src="${u}">`;
-    });
+  if (!I.lesen && (I.voll.length === Q6 || (!ZBV.warte.length && I.voll.length))) {
+    gl.setRenderTarget(I.rt);
+    const J = pxLesen3(N * Q6, N);
+    if (J) I.lesen = { J, L: I.voll };
+    else {
+      gl.readRenderTargetPixels(I.rt, 0, 0, N * Q6, N, I.buf);
+      I.malen = I.voll;
+    }
     I.voll = [];
   }
   gl.setRenderTarget(alt.rt);
   gl.setClearColor(alt.c, alt.a);
   gl.shadowMap.enabled = alt.s;
   V3.fadeScreen[2] = alt.f;
+}
+// ein gelesenes Bild ([Auftrag, Platz im Streifen]) verkleinern und an seinen Platz setzen
+function zbvIconMalen(I, [{ key }, n]) {
+  const N = ZBV_IC * 2;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const cx = cv.getContext('2d');
+  const kl = document.createElement('canvas');
+  kl.width = kl.height = ZBV_IC;
+  const kx = kl.getContext('2d');
+  kx.imageSmoothingQuality = 'high';
+  const id = cx.createImageData(N, N);
+  for (let y = 0; y < N; y++) {
+    const o = ((N - 1 - y) * N * ZBV_IC_N + n * N) * 4;
+    id.data.set(I.buf.subarray(o, o + N * 4), y * N * 4);
+  }
+  cx.putImageData(id, 0, 0);
+  kx.drawImage(cv, 0, 0, ZBV_IC, ZBV_IC);
+  const u = kl.toDataURL();
+  ZBV.icon.set(key, u);
+  // gleich an seinen Platz in der Leiste, ohne sie neu aufzubauen
+  for (const q of document.querySelectorAll('#zbkDock [data-ic],#zlHandy [data-ic]')) if (q.dataset.ic === key) q.outerHTML = `<img alt="" src="${u}">`;
 }
 // 2D: Bild eines Stücks { img, x, y, w, h } – Lage in Weltpixeln um die Mitte seiner Grundfläche
 function zbvBild2(T) {
@@ -926,11 +958,10 @@ function zbvAus() {
   ZBV.m3sig = '';
   if (ZBV.dock) ZBV.dock.hidden = true;
   if (ZBV.schild) ZBV.schild.hidden = true;
-  if (ZBV.ic && ZBV.ic.rt) {
-    ZBV.ic.rt.dispose();
-    ZBV.ic.rt = null;
-    ZBV.ic.buf = null;
-    ZBV.ic.voll = [];
+  if (ZBV.ic) {
+    if (ZBV.ic.lesen) pxHolen3(ZBV.ic.lesen.J);
+    if (ZBV.ic.rt) ZBV.ic.rt.dispose();
+    Object.assign(ZBV.ic, { rt: null, buf: null, voll: [], lesen: null, malen: [] });
   }
   ZBV.warte = [];
   ZBV.L = null;

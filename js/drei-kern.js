@@ -3962,6 +3962,51 @@ function v3RenderFailed(err) {
   V3FAIL.at = now;
   if (typeof v3ResetFigures === 'function') v3ResetFigures();
 }
+// Pixel von der Grafikkarte lesen, ohne dass das Spiel wartet (seit 16.76). Ein gewöhnliches readPixels hält alles an, bis
+// die Grafikkarte fertig hat, was schon bestellt ist – am iPhone drei bis vier Bilder lang (rund 60 ms je Aufruf). Hier
+// schreibt sie in einen eigenen Puffer (WebGL 2), und abgeholt wird erst, wenn sie Bescheid gibt (Zaun). Gebraucht für die
+// Karte vom Zuhause (zuhause-karte.js) und die Bilder im Bauladen (zuhause-bauansicht.js); Figurenbilder (v3PortraitLesen)
+// und Zuschauer (tribuene-bild.js) machen es genauso.
+// pxLesen3: das gerade gesetzte Zielbild lesen; gibt den Auftrag zurück oder null (kein WebGL 2: dann wie früher lesen)
+function pxLesen3(w, h) {
+  const gl = V3.gl;
+  if (!gl || !gl.capabilities || !gl.capabilities.isWebGL2) return null;
+  const c = gl.getContext();
+  if (!c || typeof c.fenceSync !== 'function') return null;
+  const pbo = c.createBuffer();
+  if (!pbo) return null;
+  c.bindBuffer(c.PIXEL_PACK_BUFFER, pbo);
+  c.bufferData(c.PIXEL_PACK_BUFFER, w * h * 4, c.STREAM_READ);
+  c.readPixels(0, 0, w, h, c.RGBA, c.UNSIGNED_BYTE, 0);
+  c.bindBuffer(c.PIXEL_PACK_BUFFER, null);
+  const sync = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) {
+    c.deleteBuffer(pbo);
+    return null;
+  }
+  c.flush();
+  return { c, pbo, sync, at: performance.now() };
+}
+// 0: noch unterwegs, 1: fertig, -1: verloren (Grafik neu gestartet oder nach 3 s keine Antwort)
+function pxStand3(J) {
+  if (!V3.gl || V3.gl.getContext() !== J.c || J.c.isContextLost()) return -1;
+  if (J.c.getSyncParameter(J.sync, J.c.SYNC_STATUS) === J.c.SIGNALED) return 1;
+  return performance.now() - J.at > 3000 ? -1 : 0;
+}
+// Pixel nach buf holen (nur wenn pxStand3 1 meldet) und aufräumen; ohne buf nur aufräumen
+function pxHolen3(J, buf) {
+  const c = J.c;
+  try {
+    if (buf) {
+      c.bindBuffer(c.PIXEL_PACK_BUFFER, J.pbo);
+      c.getBufferSubData(c.PIXEL_PACK_BUFFER, 0, buf);
+      c.bindBuffer(c.PIXEL_PACK_BUFFER, null);
+    }
+    c.deleteSync(J.sync);
+    c.deleteBuffer(J.pbo);
+  } catch (err) { /* Kontext weg */ }
+}
+
 function renderDrei() {
   const r = renderer;
   const ctx = r.ctx;

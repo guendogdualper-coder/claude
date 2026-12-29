@@ -1390,3 +1390,55 @@ Gemeldet mit Bild (iPhone 16 Pro, 3D, im Zuhause): „Nach gefühlt zehn Minuten
 **Kosten:** 2-fach statt 1,5-fach sind 1,8-mal so viele Bildpunkte, dazu kommt die Glättung. Auf Apple-Chips ist sie billig, weil
 das Bild in kleinen Kacheln entsteht. Auf einem echten Gerät ist die Wärme nicht gemessen; die 30 Bilder je Sekunde bei „Akku
 schonen“ bleiben der größte Hebel.
+
+## 16.76: Ruckeln zu Hause
+
+Gemeldet mit einer Bildschirmaufnahme (iPhone, 3D, im Zuhause): Das Spiel läuft mit 60 Bildern je Sekunde, dann plötzlich für
+vier Sekunden mit 15, danach wieder glatt.
+
+**Ursache:** das Foto des eigenen Landes für die Karte (`js/zuhause-karte.js`). Es entsteht in rund 30 Stücken, und jedes Stück
+wurde mit `readPixels` von der Grafikkarte zurückgeholt. Das hält alles an, bis die Grafikkarte fertig hat, was schon bestellt
+ist – am iPhone etwa 60 ms je Stück. Ein neues Foto gab es bei jeder Änderung am Land, und dazu zählte auch jedes Beet, das
+nass, trocken oder ein Stück gewachsen war. Mit einem Garten passierte das also alle paar Minuten.
+
+**Jetzt**
+
+| | bis 16.75 | seit 16.76 |
+|---|---|---|
+| Pixel zurückholen | `readPixels`, das Spiel wartet | in einen Puffer, abgeholt erst, wenn die Grafikkarte Bescheid gibt (`pxLesen3`, `pxStand3`, `pxHolen3` in `js/drei-kern.js`) |
+| neues Kartenfoto | bei jeder Änderung am Land, auch an Pflanzen | wenn etwas gebaut wurde; Pflanzen höchstens alle zwei Minuten |
+| große Karte öffnen, bevor das Foto da ist | wartet bis zu zwei Sekunden | öffnet sofort mit der schlichten Karte und tauscht sie aus |
+| Bilder im Bauladen | dasselbe Warten je vier Bilder | über denselben Puffer, je Bild des Spiels ein Kärtchen |
+
+Beim Suchen fielen weitere kurze Hänger auf, die überall auftraten:
+
+- **Modelle vorbauen** (`v3Prewarm`, `js/drei-figuren.js`): Beim Laufen durch neues Gebiet entstand alle 0,25 s ein ganzes
+  Monstermodell in einem einzigen Bild (bis 30 ms im Container). Jetzt in Häppchen von 3 ms (`modelSteps3`), das Nächste zuerst,
+  dazu auch die Seelensteine.
+- **Klänge** (`js/klang-welt.js`): Ein Klang wurde in dem Bild gebaut, in dem der Treffer saß (7–9 ms). Jetzt in der Pause danach.
+- **Oberfläche** (`js/oberflaeche.js`): Beim Aufleuchten einer bereiten Fertigkeit und der EP-Leiste zwang `offsetWidth` den
+  Browser, die ganze Oberfläche neu zu berechnen (3–5 ms, im Kampf mehrmals je Sekunde). Jetzt ohne.
+- **Zwei Shader** übersetzte erst der erste Einsatz (Eisgefängnis, Warnflächen der Bosse). Beide stehen jetzt in `v3WarmFx`.
+  Gesucht mit allen Fertigkeiten aller Klassen und allen 317 Monstern: Es kommt keiner mehr dazu.
+- **Falsch gemerkte Sparwerte:** Das Ruckeln durch das Foto zählte als „Gerät ist zu langsam“. Dann lief das Spiel drei Tage mit
+  30 statt 60 Bildern oder weicher gezeichnet (`seelenstein.fps30`, `seelenstein.schaerfe`). Beides wird mit 16.76 einmal gelöscht.
+
+**Gemessen** (Chromium im Container, 874 × 402, 3D „Hoch“, echte 60 Bilder/s, Zeichenbefehle leer; gezählt wird nur die Rechenzeit
+im Bildaufruf, erlaubt sind 16,7 ms):
+
+| Ort | Bilder/s | Mitte | 99 % | längstes |
+|---|---|---|---|---|
+| Zuhause | 59,9 | 6,1 ms | 9,2 ms | 12,0 ms |
+| Zuhause, Welle 9 | 59,5 | 7,8 ms | 14,6 ms | 22,4 ms |
+| Zuhause, große Karte | 59,6 | 5,9 ms | 9,5 ms | 20,7 ms |
+| Kampf (vorher) | 59,3 | 6,6 ms | 12,1 ms | 19,5 ms |
+| Kampf (jetzt) | 59,7 | 5,1 ms | 8,7 ms | 13,4 ms |
+| Stadt | 58,6 | 6,3 ms | 11,9 ms | 16,1 ms |
+| Instanz | 58,7 | 5,9 ms | 12,0 ms | 23,0 ms |
+| Feld, große Karte | 59,7 | 5,6 ms | 9,4 ms | 11,8 ms |
+
+Das Kartenfoto selbst: vorher 19 wartende Leseaufrufe mit bis zu 626 ms am Stück, jetzt keiner und höchstens 9 ms je Schritt. Das
+Bild ist gleich (mittlere Abweichung 0,08 von 255).
+
+**Offen:** Beim ersten Öffnen des Bauladens entstehen die Modelle für die Bilder, je Stück ein Bild des Spiels mit 20–40 ms (im
+Container mit Vermessung). Auf einem echten iPhone ist die neue Fassung nicht gemessen.

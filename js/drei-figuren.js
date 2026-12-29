@@ -6604,24 +6604,26 @@ function modelDa3(key, info, geos) {
 // Modell einer Monsterart samt vereinfachtem Modell in Schritten (seit 16.65): gibt nach jeweils slice ms Rechenzeit ab. So
 // entstehen die Gegner einer Welle nebenbei, bevor sie kommen (zuhause-fluessig.js) – am Stück hielt jede Art am Handy
 // 30 bis 60 ms das Bild an. Wird ein Modell unterdessen doch gebraucht, baut model3 es wie bisher in einem Zug
+function* modelSteps3(key, baue, slice) {
+  if (MODELS3.has(key)) return;
+  const b = new Bake3(true);
+  const info = baue(b);
+  if (!info) return;
+  yield;
+  const litN = key.startsWith('m:') ? mergeFace3(b) : -1;
+  const geos = yield* b.steps(slice);
+  if (MODELS3.has(key)) for (const k in geos) geos[k].dispose();
+  else {
+    const m = modelDa3(key, info, finishGeos3(geos, litN));
+    // Maße für die Aura (koerperaura.js), solange die Eckpunkte noch da sind – sonst nimmt sie das model3 dort
+    if (typeof kaFitModel === 'function') kaFitModel(m);
+  }
+  yield;
+}
 function* model3Steps(typeId, v, slice) {
   const key = monKey3(typeId, v);
   const weg = (geos) => { for (const k in geos) geos[k].dispose(); };
-  if (!MODELS3.has(key)) {
-    const b = new Bake3(true);
-    const info = monsterBuild(b, typeId, v);
-    if (!info) return;
-    yield;
-    const litN = mergeFace3(b);
-    const geos = yield* b.steps(slice);
-    if (MODELS3.has(key)) weg(geos);
-    else {
-      const m = modelDa3(key, info, finishGeos3(geos, litN));
-      // Maße für die Aura (koerperaura.js), solange die Eckpunkte noch da sind – sonst nimmt sie das model3 dort
-      if (typeof kaFitModel === 'function') kaFitModel(m);
-    }
-    yield;
-  }
+  yield* modelSteps3(key, (b) => monsterBuild(b, typeId, v), slice);
   for (let i = 1; i <= LOD3.length; i++) {
     const m = MODELS3.get(key);
     if (!m || (m.lods && m.lods[i - 1] !== undefined)) return;
@@ -6938,31 +6940,66 @@ function warmPrograms() {
   V3.warm.push(ring);
 }
 
+// Was in der Nähe steht, wird gebaut, bevor es ins Bild kommt. Seit 16.76 in Häppchen von 3 ms (modelSteps3, model3Steps):
+// Bisher entstand alle 0,25 s ein ganzes Modell in einem einzigen Bild – beim Laufen durch neues Gebiet am Handy ein Hänger
+// nach dem anderen. Das Nächste zuerst, dazu jetzt auch die Seelensteine
+const VORBAU3 = { lauf: null, key: '', weg: new Set(), ms: 3 };
+function vorbauWeiter3() {
+  const t0 = performance.now();
+  try {
+    do {
+      if (VORBAU3.lauf.next().done) {
+        VORBAU3.lauf = null;
+        break;
+      }
+    } while (performance.now() - t0 < VORBAU3.ms);
+  } catch (err) {
+    // nicht immer wieder versuchen; gebraucht, baut es model3 am Stück
+    VORBAU3.lauf = null;
+    VORBAU3.weg.add(VORBAU3.key);
+    console.warn('3D-Vorbauen:', VORBAU3.key, err);
+  }
+}
 function v3Prewarm() {
   if (!V3.warm && game.running && chunks3.size) warmPrograms();
+  if (VORBAU3.lauf) {
+    vorbauWeiter3();
+    return;
+  }
   if (V3.time < prewarmAt) return;
-  prewarmAt = V3.time + 0.25;
+  prewarmAt = V3.time + 0.15;
   const p = game.player;
   if (!p) return;
+  let best = null;
+  let bd = Infinity;
   for (const m of v3Monsters()) {
-    if (m.isStone || Math.abs(m.x - p.x) > 1400 || Math.abs(m.y - p.y) > 1100) continue;
-    const key = monModelKey3(m);
+    const dx = Math.abs(m.x - p.x);
+    const dy = Math.abs(m.y - p.y);
+    if (dx > 1400 || dy > 1100) continue;
+    const key = m.isStone ? stoneKey3(m) : monModelKey3(m);
     const have = MODELS3.get(key);
+    let d = dx + dy;
     if (have) {
-      // seit 14.26: danach die vereinfachten Modelle (eines je Aufruf)
+      if (m.isStone) continue;
+      // seit 14.26: danach die vereinfachten Modelle
       let lv = 0;
       for (let i = 1; i <= LOD3.length && !lv; i++) {
         const l = have.lods ? have.lods[i - 1] : undefined;
         if (l === undefined) lv = i;
         else if (!l) break;
       }
-      if (lv) {
-        modelLod3(have, lv);
-        return;
-      }
-      continue;
+      if (!lv) continue;
+      d += 900;
     }
-    model3(key, (b) => monsterBuild(b, m.typeId, m.__v3));
+    if (d >= bd || VORBAU3.weg.has(key)) continue;
+    bd = d;
+    best = m;
+  }
+  if (best) {
+    const m = best;
+    VORBAU3.key = m.isStone ? stoneKey3(m) : monModelKey3(m);
+    VORBAU3.lauf = m.isStone ? modelSteps3(VORBAU3.key, (b) => stoneBuild3(b, m.stoneType), VORBAU3.ms) : model3Steps(m.typeId, m.__v3, VORBAU3.ms);
+    vorbauWeiter3();
     return;
   }
   // Diener (seit 8.5): Skelettkrieger, Knochenhund, seit 13.94 Knochendrachen und Seelenkoloss, wenn man selbst beschwört
@@ -8910,9 +8947,10 @@ function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
   if (a.model.ogre && typeof ogerKeule3 === 'function') ogerKeule3(a, B, a.brDir);
 }
 
+const stoneKey3 = (s) => 'st2:' + STONE_TYPES.indexOf(s.stoneType);
+const stoneBuild3 = (b, typ) => Object.assign(buildStone3(b, typ), { blob: 0.9 });
 function syncStone3(s, dt) {
-  const idx = STONE_TYPES.indexOf(s.stoneType);
-  const a = actorFor(entityKey(s), 'st2:' + idx, (b) => Object.assign(buildStone3(b, s.stoneType), { blob: 0.9 }));
+  const a = actorFor(entityKey(s), stoneKey3(s), (b) => stoneBuild3(b, s.stoneType));
   if (!a) return;
   resetBones(a);
   const B = a.bones;

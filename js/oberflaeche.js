@@ -914,13 +914,20 @@ const ui = {
     $('btnNet').classList.toggle('on', on);
   },
 
-  // EP-Leiste leuchtet kurz auf, wenn Erfahrung dazukommt
+  // EP-Leiste leuchtet kurz auf, wenn Erfahrung dazukommt (neu gestartet im nächsten Bild: offsetWidth zwang hier bei jedem
+  // besiegten Monster zum Neuberechnen der ganzen Oberfläche, seit 16.76)
   xpPulse() {
+    if (this.xpPulsAn) return;
     const bar = document.querySelector('.xp');
     if (!bar) return;
+    this.xpPulsAn = true;
     bar.classList.remove('gain');
-    void bar.offsetWidth;
-    bar.classList.add('gain');
+    // zwei Bilder später: Kommt die Erfahrung aus einem Klick (Auftrag abgeben), fällt die Klasse sonst im selben Bild weg
+    // und wieder an, und nichts leuchtet
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      this.xpPulsAn = false;
+      bar.classList.add('gain');
+    }));
   },
 
   openChat() {
@@ -1403,12 +1410,9 @@ const ui = {
         el.hidden = !shown;
         el.textContent = shown;
         const btn = el.parentElement;
-        // kurz aufleuchten, sobald die Fertigkeit wieder bereit ist
-        if (!shown && btn.classList.contains('on-cd')) {
-          btn.classList.remove('ready');
-          void btn.offsetWidth;
-          btn.classList.add('ready');
-        }
+        // kurz aufleuchten, sobald die Fertigkeit wieder bereit ist (seit 16.76 fällt „ready“ schon beim Start der Uhr weg,
+        // darum braucht der Neustart hier kein erzwungenes Neuberechnen der Oberfläche mehr)
+        btn.classList.toggle('ready', !shown && btn.classList.contains('on-cd'));
         btn.classList.toggle('on-cd', !!shown);
         el.style.setProperty('--p', String(Math.min(1, left / full)));
       });
@@ -1431,11 +1435,7 @@ const ui = {
       const btn = $('skillUlt');
       if (!btn) return;
       const el = btn.querySelector('.cd');
-      if (!v && btn.classList.contains('on-cd')) {
-        btn.classList.remove('ready');
-        void btn.offsetWidth;
-        btn.classList.add('ready');
-      }
+      btn.classList.toggle('ready', !v && btn.classList.contains('on-cd'));
       btn.classList.toggle('on-cd', !!v);
       btn.classList.toggle('charged', !v && p.level >= ULT_UNLOCK);
       el.hidden = !v;

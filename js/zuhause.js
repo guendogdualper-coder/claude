@@ -683,6 +683,9 @@ function zhShowUpdate() {
     return;
   }
   zh.showKey = key;
+  // seit 16.76 für das Kartenfoto (zuhause-karte.js): Bauten und Pflanzen getrennt, bei den Pflanzen nur Sorte und Größe
+  zh.showBau = [s, B ? B.name : '', Q.tro.join(','), JSON.stringify(Q.st || null), beete.map((q) => (q ? 1 : 0)).join(''), (w && w.zhSig && w.zhSig[s]) || ''].join('|');
+  zh.showBeet = beete.map((q) => q.replace(/:[nft]$/, '')).join(',');
   const items = [];
   const ex3 = [];
   let fig = null;
