@@ -4438,7 +4438,8 @@ function buildMonster3(b, id, v = 0) {
       res.litMat = () => hautMat3(h);
     }
     // seit 16.43: Augen der Endbosse an eigenen Knochen (blinzeln, bosse3d.js)
-    if (res && res.boss3 && typeof bsEyeBones3 === 'function') bsEyeBones3(b, res);
+    // (Greife blinzeln nur mit ihren Lidern: res.auge)
+    if (res && res.boss3 && !res.auge && typeof bsEyeBones3 === 'function') bsEyeBones3(b, res);
   } else switch (def.fn) {
     case 'beastArt': {
       const dragon = !!def.wings;
@@ -6637,13 +6638,31 @@ function* modelSteps3(key, baue, slice) {
   }
   yield;
 }
+// Aufwendige Bauer rechnen ihre Netze vorher in einzelnen Schritten (Plan.schritte oder MON3_SCHRITTE[typ], z. B. Greife):
+// Danach liegt alles in den Zwischenspeichern, und der eigentliche Bau am Stück dauert nur noch wenige Millisekunden
+const MON3_SCHRITTE = {};
+function* monSchritte3(typeId, v, lod) {
+  const plan = typeof gmoPlan3 === 'function' ? gmoPlan3(typeId) : null, f = MON3_SCHRITTE[typeId] || (plan && plan.schritte);
+  if (!f) return;
+  const S = f(v);
+  for (;;) {
+    let r;
+    GEO3_LOD = lod;
+    try { r = S.next(); } finally { GEO3_LOD = 1; }
+    if (r.done) return;
+    yield;
+  }
+}
 function* model3Steps(typeId, v, slice) {
   const key = monKey3(typeId, v);
+  if (!MODELS3.has(key)) yield* monSchritte3(typeId, v, 1);
   const weg = (geos) => { for (const k in geos) geos[k].dispose(); };
   yield* modelSteps3(key, (b) => monsterBuild(b, typeId, v), slice);
   for (let i = 1; i <= LOD3.length; i++) {
     const m = MODELS3.get(key);
     if (!m || (m.lods && m.lods[i - 1] !== undefined)) return;
+    yield* monSchritte3(typeId, v, LOD3[i - 1].k);
+    if (m.gone3 || (m.lods && m.lods[i - 1] !== undefined)) return;
     const b = new Bake3(true);
     const info = lodTeile3(b, m, i);
     if (!info) return;

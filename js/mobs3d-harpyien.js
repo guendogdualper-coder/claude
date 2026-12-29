@@ -119,23 +119,23 @@ function harRumpf3(Q) {
   }, (v, k) => harGew3(pt(v, k)[0], y1 - ber * v), () => 0, 0.06), null, { ao: 0, noShadow: true, mat: 'face' });
   if (!fern) A(mkrRinge3(id + ':rumpfschatten', 6, 7, pt, (c) => c.set('#000000'), (v, k) => harGew3(pt(v, k)[0], y1 - ber * v), () => 0, 0), null, { mat: 'shadow', ao: 0 });
   // --- Federkleid: Reihen kleiner Federn wie Dachziegel, vorn hell mit dunkler Sperberung, hinten in der Rückenfarbe ---
-  const rnd = (i, q) => bkoZufall3(i * 5 + q * 23 + 3), reihen = fern ? 4 : C.vogel ? 10 : 8, oben = C.vogel ? 1.6 : 1.45, unten = fern ? 0.87 : 0.93;
+  const rnd = (i, q) => bkoZufall3(i * 5 + q * 23 + 3), reihen = C.vogel ? (fern ? 7 : 10) : fern ? 6 : 8, oben = C.vogel ? 1.6 : 1.45, unten = fern ? 0.9 : 0.93;
   bgwGefieder3(A, id + ':kleid', (E) => {
     for (let r = reihen - 1; r >= 0; r--) {
-      const y = oben - ((oben - unten) * r) / (reihen - 1), mm = fern ? 9 : 16;
+      const y = oben - ((oben - unten) * r) / (reihen - 1), mm = fern ? 12 : 16;
       for (let i = 0; i < mm; i++) {
         const a = ((i + (r % 2) / 2) / mm) * BGW_TAU, q = harOrt3(R, y, a, 1.0), h = hautStufe3(-0.15, 0.55, Math.cos(a)), z = rnd(i, r), ab = fern ? 0.2 : 0.16;
         const col = mixColor(C.feather, C.brust, h), band = mixColor(C.band, C.brustBand || C.feather, h);
-        bgwFeder3(E, q.p, [q.d[0] + q.n[0] * ab, q.d[1] + q.n[1] * ab, q.d[2] + q.n[2] * ab], q.n, (fern ? 0.24 : 0.13 + 0.02 * z) * (C.vogel ? 1.12 : 1), fern ? 0.078 : 0.041, {
-          m: 3, zwei: 0, krumm: 0.12, spitz: C.spitzkleid || 0.15, gew: (t) => harGew3(q.p[0], y - 0.08 * t),
+        bgwFeder3(E, q.p, [q.d[0] + q.n[0] * ab, q.d[1] + q.n[1] * ab, q.d[2] + q.n[2] * ab], q.n, (fern ? 0.18 : 0.13 + 0.02 * z) * (C.vogel ? 1.12 : 1), fern ? 0.06 : 0.041, {
+          m: 3, leicht: fern, zwei: 0, krumm: 0.12, spitz: C.spitzkleid || 0.15, gew: (t) => harGew3(q.p[0], y - 0.08 * t),
           farbe: harFarbe3(C, { col, tip: h > 0.5 ? C.brustTip || C.brust : C.featherTip, bandCol: band, band: fern ? 0 : 1.45, ph: 0.06, kraft: C.sperber == null ? 0.62 : C.sperber, spitze: 0.45, ab: 0.8, hell: 0.9 + 0.16 * z })
         });
       }
     }
     // Hüftfedern: decken den Übergang vom Rumpf zur Federhose
-    for (const [r, y, l] of fern ? [[0, 1.0, 0.27]] : [[0, 0.95, 0.2], [1, 1.0, 0.19], [2, 1.05, 0.17]]) { const mm = fern ? 9 : 16; for (let i = 0; i < mm; i++) {
+    for (const [r, y, l] of fern ? [[0, 0.965, 0.23], [1, 1.035, 0.21]] : [[0, 0.95, 0.2], [1, 1.0, 0.19], [2, 1.05, 0.17]]) { const mm = fern ? 12 : 16; for (let i = 0; i < mm; i++) {
       const a = ((i + (r % 2) / 2) / mm) * BGW_TAU, q = harOrt3(R, y, a, 1.03), h = hautStufe3(-0.15, 0.55, Math.cos(a)), s = Math.abs(Math.sin(a)), z = rnd(i, r + 31), col = mixColor(C.feather, C.brust, h);
-      bgwFeder3(E, q.p, [q.n[0] * (0.3 + 0.12 * s), -1, q.n[2] * 0.3 + 0.05], q.n, l * (0.92 + 0.16 * z) * (1 + 0.15 * s), fern ? 0.08 : 0.044, { m: 3, zwei: 0, krumm: 0.16, spitz: 0.3, farbe: harFarbe3(C, { col, tip: h > 0.5 ? C.brustTip || C.brust : C.featherTip, bandCol: mixColor(C.band, C.brustBand || C.feather, h), band: fern ? 0 : 1.45, ph: 0.06, kraft: C.sperber == null ? 0.62 : C.sperber, spitze: 0.45, ab: 0.8, hell: 0.92 + 0.16 * z }), gew: (t) => { const u = 0.55 * hautStufe3(0.1, 1, t), w = hautStufe3(-0.05, 0.05, q.p[0]); return [[BB3.pelvis, 1 - u], [BB3.thL, u * w], [BB3.thR, u * (1 - w)]]; } });
+      bgwFeder3(E, q.p, [q.n[0] * (0.3 + 0.12 * s), -1, q.n[2] * 0.3 + 0.05], q.n, l * (0.92 + 0.16 * z) * (1 + 0.15 * s), fern ? 0.06 : 0.044, { m: 3, leicht: fern, zwei: 0, krumm: 0.16, spitz: 0.3, farbe: harFarbe3(C, { col, tip: h > 0.5 ? C.brustTip || C.brust : C.featherTip, bandCol: mixColor(C.band, C.brustBand || C.feather, h), band: fern ? 0 : 1.45, ph: 0.06, kraft: C.sperber == null ? 0.62 : C.sperber, spitze: 0.45, ab: 0.8, hell: 0.92 + 0.16 * z }), gew: (t) => { const u = 0.55 * hautStufe3(0.1, 1, t), w = hautStufe3(-0.05, 0.05, q.p[0]); return [[BB3.pelvis, 1 - u], [BB3.thL, u * w], [BB3.thR, u * (1 - w)]]; } });
     } }
   }, { mat: 'face' });
 }
@@ -144,18 +144,18 @@ function harRumpf3(Q) {
 function harKragen3(Q) {
   const { A, id, C, R, fern } = Q, rnd = (i, q) => bkoZufall3(i * 7 + q * 31 + 11);
   if (!C.vogel) bgwGefieder3(A, id + ':krause', (E) => {
-    const nz = fern ? 9 : 17;
+    const nz = fern ? 13 : 17;
     for (const [r, l, y] of fern ? [[0, 0.2, 1.485]] : [[0, 0.21, 1.455], [1, 0.16, 1.48], [2, 0.11, 1.5]]) for (let i = 0; i < nz; i++) {
       const a = ((i + r * 0.33) / nz) * BGW_TAU, q = harOrt3(R, y, a, 1.02), s = Math.abs(Math.sin(a)), v = Math.max(0, Math.cos(a)), z = rnd(i, r);
-      bgwFeder3(E, q.p, [Math.sin(a) * (0.8 + 0.3 * s), -0.75 - 0.15 * v, Math.cos(a) * 0.85], [q.n[0] * 0.5, 1, q.n[2] * 0.5], l * (0.93 + 0.14 * z) * (C.krauseL || 1), fern ? 0.062 : 0.036, { m: 3, zwei: fern || r ? 0 : 1, krumm: 0.32, spitz: 0.45, farbe: harFarbe3(C, { col: r === 1 ? C.krause2 || C.featherB : r || fern ? C.krause || C.feather : mixColor(C.feather, C.brust, hautStufe3(-0.15, 0.55, Math.cos(a))), tip: r || fern ? C.featherTip : mixColor(C.featherTip, C.brust, hautStufe3(-0.15, 0.55, Math.cos(a))), spitze: r ? 0.75 : 0.3, ab: 0.5, hell: 0.94 + 0.12 * z }), gew: (t) => harGew3(q.p[0] * (1 + t), Math.max(1.36, y - 0.1 * t)) });
+      bgwFeder3(E, q.p, [Math.sin(a) * (0.8 + 0.3 * s), -0.75 - 0.15 * v, Math.cos(a) * 0.85], [q.n[0] * 0.5, 1, q.n[2] * 0.5], l * (0.93 + 0.14 * z) * (C.krauseL || 1), fern ? 0.046 : 0.036, { m: 3, leicht: fern, zwei: fern || r ? 0 : 1, krumm: 0.32, spitz: 0.45, farbe: harFarbe3(C, { col: r === 1 ? C.krause2 || C.featherB : r || fern ? C.krause || C.feather : mixColor(C.feather, C.brust, hautStufe3(-0.15, 0.55, Math.cos(a))), tip: r || fern ? C.featherTip : mixColor(C.featherTip, C.brust, hautStufe3(-0.15, 0.55, Math.cos(a))), spitze: r ? 0.75 : 0.3, ab: 0.5, hell: 0.94 + 0.12 * z }), gew: (t) => harGew3(q.p[0] * (1 + t), Math.max(1.36, y - 0.1 * t)) });
     }
   });
   for (const sx of [1, -1]) bgwGefieder3(A, id + ':schulter' + sx, (E) => {
     const hs = HAR.halb + (sx > 0 ? 0 : 1), [ob] = bsArmB3(sx), M = harMass3(C);
-    for (const [r, l, y] of fern ? [[0, 0.26, 1.42]] : [[0, 0.24, 1.38], [1, 0.22, 1.42], [2, 0.18, 1.455]]) { const mm = fern ? 6 : 10; for (let i = 0; i < mm; i++) {
+    for (const [r, l, y] of fern ? [[0, 0.25, 1.385], [1, 0.21, 1.44]] : [[0, 0.24, 1.38], [1, 0.22, 1.42], [2, 0.18, 1.455]]) { const mm = fern ? 8 : 10; for (let i = 0; i < mm; i++) {
       // von vorn über die Schulter nach hinten
       const a = 0.9 + (1.95 * i) / (mm - 1), z = rnd(i, r + 5), c = Math.cos(a), s = Math.sin(a), k = 1.03 - 0.02 * r, v = hautStufe3(0.25, 0.7, c), p = [sx * (0.112 + 0.07 * s) * k, y - 0.03 * v, 0.004 + 0.118 * c * k - 0.02];
-      bgwFeder3(E, p, [sx * (0.42 * s + 0.12), -1, 0.32 * c - 0.1], [sx * s, 0.35, c], l * (0.92 + 0.16 * z) * (1 - 0.35 * v), fern ? 0.066 : 0.038, { m: 3, zwei: 0, krumm: 0.16, spitz: 0.3, farbe: harFarbe3(C, { col: mixColor(C.deck || C.feather, C.brust, 0.9 * v), tip: mixColor(C.featherTip, C.brust, v), spitze: 0.5, ab: 0.6, hell: 0.95 + 0.14 * z }), gew: (t) => { const h = 0.5 + 0.2 * t, o = 0.25 * t; return [[BB3.chest, 1 - h - o], [hs, h], [ob, o]]; } });
+      bgwFeder3(E, p, [sx * (0.42 * s + 0.12), -1, 0.32 * c - 0.1], [sx * s, 0.35, c], l * (0.92 + 0.16 * z) * (1 - 0.35 * v), fern ? 0.052 : 0.038, { m: 3, leicht: fern, zwei: 0, krumm: 0.16, spitz: 0.3, farbe: harFarbe3(C, { col: mixColor(C.deck || C.feather, C.brust, 0.9 * v), tip: mixColor(C.featherTip, C.brust, v), spitze: 0.5, ab: 0.6, hell: 0.95 + 0.14 * z }), gew: (t) => { const h = 0.5 + 0.2 * t, o = 0.25 * t; return [[BB3.chest, 1 - h - o], [hs, h], [ob, o]]; } });
     } }
   }, { mat: 'face' });
 }
@@ -170,29 +170,34 @@ function harFluegel3(Q, sx) {
   const ufer = new THREE.Color(C.feather), hell = new THREE.Color(C.featherB), dick = (s) => (0.041 * (1 - 0.8 * Math.pow(s, 0.8)) + 0.005 * Math.exp(-(((s - w) / 0.05) ** 2))) * k;
   bkoZug3(A, id + ':arm' + sx, [0, 0.15, e, 0.46, w, 0.8, 0.97].map((s) => m(M.arm(s))), (v) => dick(v), 12, 6, { col: (v, a) => '#' + ufer.clone().lerp(hell, 0.35 + 0.3 * Math.sin(a)).getHexString(), gew: (v) => armG(v * 0.97), haut: 0, mat: 'face', noShadow: true });
   // --- Schwungfedern: neun am Arm, zehn an der Hand; außen schmal und mit Lücken wie gespreizte Finger ---
-  const nA = fern ? 5 : 9, nH = fern ? 5 : 10;
+  const nA = fern ? 8 : 9, nH = fern ? 8 : 10;
   const feder = (E, i, extra) => {
     const hand = i >= nA, s = hand ? 0.645 + (0.355 * (i - nA)) / (nH - 1) : 0.085 + (0.535 * i) / (nA - 1), h = hautStufe3(0.62, 0.95, s), r = rnd(i), d = M.richt(s), p = M.arm(s);
     p[2] += tief(s) + (extra ? extra.z : 0);
     const g = fedG(s), sp = C.spitzfeder || 0.3;
-    bgwFeder3(E, m(p), m([d[0], d[1] + (r - 0.5) * 0.04, d[2]]), m(schraeg(d, 0.13, extra ? extra.seite : 1)), M.lang(s) * (extra ? 0.9 : 0.975 + 0.05 * r), extra ? extra.b : (fern ? 0.074 : 0.046 - 0.007 * h) * k * (C.federB || 1), Object.assign({ m: fern ? 3 : 6, krumm: 0.07 - 0.1 * h, seit: -sx * 0.06 * (1 - 0.5 * h), schmal: sx, spitz: sp + (0.85 - sp) * h, glanz: 0.18, farbe: harFarbe3(C, { band: fern ? 0 : C.baender == null ? 3.6 : C.baender, ph: 0.1, spitze: 0.9, ab: 0.74, hell: 0.95 + 0.1 * r }), gew: () => g }, extra && extra.o));
+    bgwFeder3(E, m(p), m([d[0], d[1] + (r - 0.5) * 0.04, d[2]]), m(schraeg(d, 0.13, extra ? extra.seite : 1)), M.lang(s) * (extra ? 0.9 : 0.975 + 0.05 * r), extra ? extra.b : (fern ? 0.056 - 0.006 * h : 0.046 - 0.007 * h) * k * (C.federB || 1), Object.assign({ m: 6, leicht: fern, krumm: 0.07 - 0.1 * h, seit: -sx * 0.06 * (1 - 0.5 * h), schmal: sx, spitz: sp + (0.85 - sp) * h, glanz: 0.18, farbe: harFarbe3(C, { band: fern ? 0 : C.baender == null ? 3.6 : C.baender, ph: 0.1, spitze: 0.9, ab: 0.74, hell: 0.95 + 0.1 * r }), gew: () => g }, extra && extra.o));
   };
   bgwGefieder3(A, id + ':schwingen' + sx, (E) => { for (let i = 0; i < nA + nH; i++) feder(E, i); });
   // Leuchtende Kiele (Blitzharpyie) bzw. Lichtsaum
-  if (C.kielglut) bgwGefieder3(A, id + ':kiele' + sx, (E) => { const cg = new THREE.Color(C.kielglut), cw = new THREE.Color('#ffffff'); for (let i = fern ? nA : 2; i < nA + nH; i++) for (const seite of fern ? [1] : [1, -1]) feder(E, i, { z: -seite * 0.012, seite, b: fern ? 0.012 : 0.007, o: { m: fern ? 2 : 4, zwei: 0, spitz: 1, schmal: 0, farbe: (t, j, u, c) => { c.copy(cg).lerp(cw, 0.4 * (1 - t)); } } }); }, { mat: 'glow' });
+  if (C.kielglut) bgwGefieder3(A, id + ':kiele' + sx, (E) => { const cg = new THREE.Color(C.kielglut), cw = new THREE.Color('#ffffff'); for (let i = fern ? nA : 2; i < nA + nH; i++) for (const seite of fern ? [1] : [1, -1]) feder(E, i, { z: -seite * 0.012, seite, b: fern ? 0.012 : 0.007, o: { m: 4, leicht: fern, zwei: 0, spitz: 1, schmal: 0, farbe: (t, j, u, c) => { c.copy(cg).lerp(cw, 0.4 * (1 - t)); } } }); }, { mat: 'glow' });
   // --- Deckfedern: große, mittlere und kleine Reihe, oben und unten ---
   const deck = (E, nz, ort, L, b, seite, hub, gw, o) => {
     for (let i = 0; i < nz; i++) {
       const s = o.von + ((o.bis - o.von) * (i + (o.v || 0))) / (nz - 1 + (o.v || 0) * 2), r = rnd(i, nz + (seite > 0 ? 1 : 2)), d = M.richt(s), p = ort(s), g = gw(s);
       p[2] += (o.arm ? 0.4 : 1) * tief(s) - seite * ((o.arm ? dick(s) * o.arm + 0.004 : hub) + 0.003 * (i % 2));
-      bgwFeder3(E, m(p), m([d[0], d[1], d[2] + seite * 0.05]), m(schraeg(d, 0.1, seite)), L * M.lang(s) * (0.93 + 0.14 * r), b * k * (fern ? 1.7 : 1), { m: 3, zwei: 0, krumm: 0.05, spitz: 0.12, farbe: harFarbe3(C, { col: seite > 0 ? o.col || C.feather : C.deckB || C.featherB, unten: C.featherB, band: fern ? 0 : o.band || 0, ph: 0.05, kraft: 0.45, tip: o.tip, spitze: o.sp == null ? 0.4 : o.sp, ab: 0.62, hell: (o.hell || 1) * (0.94 + 0.12 * r) }), gew: () => g });
+      bgwFeder3(E, m(p), m([d[0], d[1], d[2] + seite * 0.05]), m(schraeg(d, 0.1, seite)), L * M.lang(s) * (0.93 + 0.14 * r), b * k, { m: 3, leicht: fern, zwei: 0, krumm: 0.05, spitz: 0.12, farbe: harFarbe3(C, { col: seite > 0 ? o.col || C.feather : C.deckB || C.featherB, unten: C.featherB, band: fern ? 0 : o.band || 0, ph: 0.05, kraft: 0.45, tip: o.tip, spitze: o.sp == null ? 0.4 : o.sp, ab: 0.62, hell: (o.hell || 1) * (0.94 + 0.12 * r) }), gew: () => g });
     }
   };
   const vor = (z) => (s) => bsLerp3(M.arm(s), M.kante(s), z), kG = (z) => (s) => { if (s >= w) return armG(s); const a = armG(s), t = hautStufe3(0.12, 0.88, s / w); return [[hs, a[0][1] * (1 - z)], [ob, a[1][1] * (1 - z) + (1 - t) * z], [ub, a[2][1] * (1 - z) + t * z], [hb, a[3][1] * (1 - z)]]; };
   bgwGefieder3(A, id + ':deck' + sx, (E) => {
     const D = C.deck || C.feather, Dt = C.deckTip || C.featherTip;
     for (const seite of [1, -1]) {
-      if (fern) { deck(E, 8, vor(0), 0.56, 0.05, seite, 0.012, fedG, { von: 0.06, bis: 0.98, col: D, tip: Dt }); deck(E, 7, vor(0.6), 0.34, 0.055, seite, 0.03, kG(0.6), { arm: 1.05, von: 0.03, bis: 0.85, col: D, tip: Dt, hell: 1.08 }); continue; }
+      if (fern) {
+        deck(E, 12, vor(0), 0.53, 0.056, seite, 0.012, fedG, { von: 0.06, bis: 0.99, col: D, tip: Dt });
+        if (seite > 0) deck(E, 11, vor(0.2), 0.3, 0.05, seite, 0.026, kG(0.2), { arm: 1.02, von: 0.03, bis: 0.96, col: D, tip: Dt, v: 0.5, hell: 1.05 });
+        deck(E, 9, vor(0.75), 0.3, 0.05, seite, 0.032, kG(0.75), { arm: 1.04, von: 0.02, bis: 0.87, col: D, tip: Dt, hell: 1.1 });
+        continue;
+      }
       const o = seite > 0 ? 0 : 3; // unten genügen weniger Federn
       deck(E, 16 - o, vor(0), 0.52, 0.041, seite, 0.011, fedG, { von: 0.06, bis: 0.99, col: D, tip: Dt, band: 2.4 });
       deck(E, 15 - o, vor(0.1), 0.33, 0.037, seite, 0.021, fedG, { von: 0.05, bis: 0.96, col: D, tip: Dt, v: 0.5, sp: 0.6, hell: 1.04 });
@@ -231,14 +236,14 @@ function harBein3(Q, sx) {
   bkoZug3(A, id + ':hose' + sx, [[H[0] * 0.8, H[1] + 0.02, H[2] - 0.01], ...mitte.slice(1)], hose, 12, 9, { col: (v, a) => mixColor(hc, hb, 0.35 + 0.25 * Math.cos(a)), gew, haut: 0, mat: 'face', schatten: [4, 5] });
   const KV = new THREE.CatmullRomCurve3(mitte.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal'), pv = new THREE.Vector3(), tv = new THREE.Vector3();
   bgwGefieder3(A, id + ':hosenfedern' + sx, (E) => {
-    const rs = fern ? [0.1, 0.5] : [0.05, 0.23, 0.42, 0.61, 0.79], mm = fern ? 6 : 9;
-    for (const [r, hy, R, ab, l] of fern ? [[0, 0.05, 0.088, 0.42, 0.26]] : [[0, 0.092, 0.03, 1.5, 0.16], [1, 0.07, 0.074, 0.8, 0.18], [2, 0.03, 0.102, 0.36, 0.18]]) for (let i = 0; i < mm; i++) {
+    const rs = fern ? [0.05, 0.3, 0.55, 0.78] : [0.05, 0.23, 0.42, 0.61, 0.79], mm = fern ? 7 : 9;
+    for (const [r, hy, R, ab, l] of fern ? [[0, 0.085, 0.05, 1.1, 0.18], [1, 0.035, 0.098, 0.42, 0.21]] : [[0, 0.092, 0.03, 1.5, 0.16], [1, 0.07, 0.074, 0.8, 0.18], [2, 0.03, 0.102, 0.36, 0.18]]) for (let i = 0; i < mm; i++) {
       const a = ((i + (r % 2) / 2) / mm) * BGW_TAU, z = rnd(i, r + 7), n = [Math.sin(a), 0.5, Math.cos(a)], h = hautStufe3(-0.2, 0.7, Math.cos(a));
-      bgwFeder3(E, [H[0] * 0.92 + n[0] * R * weit, H[1] + hy, H[2] + 0.012 + n[2] * R * weit * 1.05], [n[0] * ab, -1, n[2] * ab + 0.12], n, l * weit * (0.92 + 0.16 * z), (fern ? 0.07 : 0.041) * weit, { m: 3, zwei: 0, krumm: 0.2, spitz: 0.25, farbe: harFarbe3(C, { col: mixColor(hc, hb, 0.6 * h), tip: C.hoseTip, band: fern ? 0 : 1.45, ph: 0.06, bandCol: C.brustBand || C.band, kraft: 0.4, spitze: 0.5, hell: 0.92 + 0.14 * z }), gew: (t) => { const q = 0.6 - 0.35 * t; return [[BB3.pelvis, q], [th, 1 - q]]; } });
+      bgwFeder3(E, [H[0] * 0.92 + n[0] * R * weit, H[1] + hy, H[2] + 0.012 + n[2] * R * weit * 1.05], [n[0] * ab, -1, n[2] * ab + 0.12], n, l * weit * (0.92 + 0.16 * z), (fern ? 0.056 : 0.041) * weit, { m: 3, leicht: fern, zwei: 0, krumm: 0.2, spitz: 0.25, farbe: harFarbe3(C, { col: mixColor(hc, hb, 0.6 * h), tip: C.hoseTip, band: fern ? 0 : 1.45, ph: 0.06, bandCol: C.brustBand || C.band, kraft: 0.4, spitze: 0.5, hell: 0.92 + 0.14 * z }), gew: (t) => { const q = 0.6 - 0.35 * t; return [[BB3.pelvis, q], [th, 1 - q]]; } });
     }
     rs.forEach((v, r) => { KV.getPointAt(v, pv); KV.getTangentAt(v, tv); for (let i = 0; i < mm; i++) {
       const a = ((i + (r % 2) / 2) / mm) * BGW_TAU, z = rnd(i, r), n = [Math.sin(a), 0.1, Math.cos(a)], R = hose(v) * 0.96, h = hautStufe3(-0.2, 0.7, Math.cos(a));
-      bgwFeder3(E, [pv.x + n[0] * R, pv.y, pv.z + n[2] * R], [tv.x + n[0] * 0.2, tv.y, tv.z + n[2] * 0.2 - 0.1], n, (fern ? 0.24 : 0.135 - 0.01 * r) * weit * (0.92 + 0.16 * z), fern ? 0.062 : (0.036 - 0.0025 * r) * weit, { m: 3, zwei: 0, krumm: 0.12, spitz: 0.25, farbe: harFarbe3(C, { col: mixColor(hc, hb, 0.6 * h), tip: C.hoseTip, band: fern ? 0 : 1.45, ph: 0.06, bandCol: C.brustBand || C.band, kraft: 0.4, spitze: 0.5, hell: 0.92 + 0.14 * z }), gew: (t) => gew(Math.min(1, v + 0.25 * t)) });
+      bgwFeder3(E, [pv.x + n[0] * R, pv.y, pv.z + n[2] * R], [tv.x + n[0] * 0.2, tv.y, tv.z + n[2] * 0.2 - 0.1], n, (fern ? 0.17 - 0.012 * r : 0.135 - 0.01 * r) * weit * (0.92 + 0.16 * z), (fern ? 0.05 - 0.004 * r : 0.036 - 0.0025 * r) * weit, { m: 3, leicht: fern, zwei: 0, krumm: 0.12, spitz: 0.25, farbe: harFarbe3(C, { col: mixColor(hc, hb, 0.6 * h), tip: C.hoseTip, band: fern ? 0 : 1.45, ph: 0.06, bandCol: C.brustBand || C.band, kraft: 0.4, spitze: 0.5, hell: 0.92 + 0.14 * z }), gew: (t) => gew(Math.min(1, v + 0.25 * t)) });
     } });
   }, { mat: 'face' });
   // Lauf mit Schildchen, Zehen mit Ballen, gebogene Krallen
@@ -254,14 +259,14 @@ function harBein3(Q, sx) {
 }
 
 function harSchwanz3(Q) {
-  const { A, id, C, fern } = Q, t1 = HAR.schwanz, L = (C.schwanzL || 0.66), n = fern ? 5 : 9, oben = [0, 0.5, -0.86];
+  const { A, id, C, fern } = Q, t1 = HAR.schwanz, L = (C.schwanzL || 0.66), n = fern ? 8 : 9, oben = [0, 0.5, -0.86];
   const gw = (e) => { const s = Math.abs(e), f = HAR.faecher + (e > 0 ? 0 : 1), z = hautStufe3(0.05, 0.75, s); return (t) => { const x = hautStufe3(0.1, 0.5, t) * (1 - z), y = hautStufe3(0.5, 0.95, t); return [[t1, (1 - z) * (1 - hautStufe3(0.1, 0.5, t))], [f, z], [t1 + 1, x * (1 - y)], [t1 + 2, x * y]]; }; };
   const lage = (E, m, l, b, hub, o) => { for (let i = 0; i < m; i++) {
     const e = m > 1 ? (i / (m - 1)) * 2 - 1 : 0, a = e * (C.schwanzW || 0.42), z = bkoZufall3(i * 11 + m), gab = C.gabel ? 0.62 + 0.62 * Math.pow(Math.abs(e), 1.5) : 1 - 0.16 * e * e;
-    bgwFeder3(E, [Math.sin(a) * 0.045 + e * 0.02, 0.965 - 0.006 * Math.abs(e) + oben[1] * hub, -0.105 + oben[2] * hub - 0.01 * (1 - Math.abs(e))], [Math.sin(a), -0.86 * Math.cos(a), -0.5 * Math.cos(a)], [-e * 0.16, oben[1] * o.seite, oben[2] * o.seite], l * gab * (0.97 + 0.06 * z), b * (fern ? 1.7 : 1), { m: o.m, zwei: o.zwei, krumm: -0.05, spitz: C.gabel ? 0.75 : 0.2, seit: e * 0.03, glanz: 0.18, farbe: harFarbe3(C, { col: o.col, band: fern ? 0 : o.band, ph: 0.1, spitze: 0.9, ab: 0.8, hell: 0.95 + 0.1 * z }), gew: gw(e) });
+    bgwFeder3(E, [Math.sin(a) * 0.045 + e * 0.02, 0.965 - 0.006 * Math.abs(e) + oben[1] * hub, -0.105 + oben[2] * hub - 0.01 * (1 - Math.abs(e))], [Math.sin(a), -0.86 * Math.cos(a), -0.5 * Math.cos(a)], [-e * 0.16, oben[1] * o.seite, oben[2] * o.seite], l * gab * (0.97 + 0.06 * z), b * (fern ? 1.18 : 1), { m: o.m, leicht: fern, zwei: o.zwei, krumm: -0.05, spitz: C.gabel ? 0.75 : 0.2, seit: e * 0.03, glanz: 0.18, farbe: harFarbe3(C, { col: o.col, band: fern ? 0 : o.band, ph: 0.1, spitze: 0.9, ab: 0.8, hell: 0.95 + 0.1 * z }), gew: gw(e) });
   } };
   bgwGefieder3(A, id + ':schwanz', (E) => {
-    lage(E, n, L, 0.045, 0, { seite: 1, m: fern ? 3 : 6, band: C.baender == null ? 3.6 : C.baender });
+    lage(E, n, L, 0.045, 0, { seite: 1, m: 6, band: C.baender == null ? 3.6 : C.baender });
     if (!fern) for (const seite of [1, -1]) lage(E, 7, L * 0.42, 0.036, seite * 0.014, { seite, m: 3, zwei: 0, col: seite > 0 ? C.feather : C.deckB || C.featherB, band: 0 });
   });
 }
@@ -284,14 +289,14 @@ function harHaar3(Q, L, o = {}) {
   const { A, id, C, K0, KS } = Q, kp = harKopfP3(K0, KS), hb = BB3.head, rnd = (i, q) => bkoZufall3(i * 3 + q * 17 + 5), Ch = { feather: C.hair, featherB: darker(C.hair, 0.25), featherTip: C.hairTop, band: C.hair };
   bgwGefieder3(A, id + ':haar', (E) => { for (const [ph, w, m, l, dy, sch, br] of L) for (let i = 0; i < m; i++) {
     const a = m > 1 ? -w + (2 * w * i) / (m - 1) : 0, q = kp(ph, a), hin = 1 - 0.14 * Math.abs(a), z = rnd(i, m);
-    bgwFeder3(E, q.p, [q.n[0] * (o.breit || 0.55) + 0.1 * (rnd(i, 9) - 0.5), dy + 0.22 * (rnd(i, 7) - 0.5), -hin], q.n, l * (1 - 0.05 * Math.abs(a)) * (0.92 + 0.16 * z), br || (Q.fern ? 0.066 : 0.027), { m: Q.fern ? 2 : 3, krumm: 0.12, spitz: 0.7, farbe: harFarbe3(Ch, { spitze: 0.75, ab: 0.35, hell: 0.92 + 0.16 * z }), gew: (t) => { const x = 0.6 * hautStufe3(0.3, 1, t) * sch; return [[hb, 1 - x], [BB3.neck, x]]; } });
+    bgwFeder3(E, q.p, [q.n[0] * (o.breit || 0.55) + 0.1 * (rnd(i, 9) - 0.5), dy + 0.22 * (rnd(i, 7) - 0.5), -hin], q.n, l * (1 - 0.05 * Math.abs(a)) * (0.92 + 0.16 * z), br || (Q.fern ? 0.044 : 0.027), { m: 3, leicht: Q.fern, krumm: 0.12, spitz: 0.7, farbe: harFarbe3(Ch, { spitze: 0.75, ab: 0.35, hell: 0.92 + 0.16 * z }), gew: (t) => { const x = 0.6 * hautStufe3(0.3, 1, t) * sch; return [[hb, 1 - x], [BB3.neck, x]]; } });
   } });
 }
-const HAR_HAAR3 = (fern) => fern ? [[0.6, 2.2, 5, 0.26, 0.05, 0.4], [1.3, 1.6, 6, 0.34, -0.85, 1]] : [[1.6, 1.25, 9, 0.35, -1.35, 1], [1.28, 1.55, 11, 0.35, -0.95, 1], [0.95, 1.95, 12, 0.3, -0.42, 0.7], [0.62, 2.35, 11, 0.24, 0.02, 0.4], [0.34, 2.5, 8, 0.19, 0.25, 0.2], [-0.34, 1.0, 7, 0.17, 0.3, 0.1]];
+const HAR_HAAR3 = (fern) => fern ? [[1.45, 1.35, 7, 0.35, -1.15, 1], [1.0, 1.9, 9, 0.31, -0.5, 0.75], [0.58, 2.35, 8, 0.25, 0.04, 0.4]] : [[1.6, 1.25, 9, 0.35, -1.35, 1], [1.28, 1.55, 11, 0.35, -0.95, 1], [0.95, 1.95, 12, 0.3, -0.42, 0.7], [0.62, 2.35, 11, 0.24, 0.02, 0.4], [0.34, 2.5, 8, 0.19, 0.25, 0.2], [-0.34, 1.0, 7, 0.17, 0.3, 0.1]];
 // Schopffedern hängen am Schopfknochen: sie stellen sich bei Drohung auf
 function harSchopf3(Q, L) {
   const { A, id, C } = Q;
-  bgwGefieder3(A, id + ':schopf', (E) => L.forEach(([p, d, n, l, b, o = {}], i) => bgwFeder3(E, p, d, n, l, b * (Q.fern ? 1.5 : 1), { m: Q.fern ? 3 : 6, krumm: o.k == null ? 0.1 : o.k, spitz: o.spitz == null ? 0.35 : o.spitz, seit: o.seit || 0, farbe: harFarbe3(C, { col: C.schopf || C.feather, unten: C.schopfB || C.featherB, tip: C.schopfTip || C.featherTip, band: Q.fern ? 0 : o.band || 0, kraft: 0.6, spitze: 0.9, ab: o.ab || 0.62, hell: 0.95 + 0.1 * bkoZufall3(i + 7) }), gew: () => [[HAR.schopf, 1]] })));
+  bgwGefieder3(A, id + ':schopf', (E) => L.forEach(([p, d, n, l, b, o = {}], i) => bgwFeder3(E, p, d, n, l, b * (Q.fern ? 1.3 : 1), { m: 6, leicht: Q.fern, krumm: o.k == null ? 0.1 : o.k, spitz: o.spitz == null ? 0.35 : o.spitz, seit: o.seit || 0, farbe: harFarbe3(C, { col: C.schopf || C.feather, unten: C.schopfB || C.featherB, tip: C.schopfTip || C.featherTip, band: Q.fern ? 0 : o.band || 0, kraft: 0.6, spitze: 0.9, ab: o.ab || 0.62, hell: 0.95 + 0.1 * bkoZufall3(i + 7) }), gew: () => [[HAR.schopf, 1]] })));
 }
 const HAR_KOPF3 = {
   // Haube: zwei Fächer breiter Federn wie beim Harpyienadler

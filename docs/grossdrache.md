@@ -3,8 +3,8 @@
 Wunsch des Besitzers nach dem Discord-Video: Der Drache und alle Monster sollen nicht „statisch“ und „gebottet“
 wirken, die Flügel und Körper sollen natürlicher aussehen, die Bewegungen sanft und geschmeidig sein.
 
-Betroffen sind zehn Drachen: Aelvyr, Ignar, Vulkhar, Urdrache, Ishra, Vorr, Brakkar, Kaelos, Vindrakor und der
-Rissherr des Kristalls. Vorher bestanden sie aus vielen Kugeln, Röhren und Platten; jeder hatte eigenen Code. Jetzt
+Betroffen sind neun Drachen: Aelvyr, Ignar, Vulkhar, Urdrache, Ishra, Vorr, Brakkar, Vindrakor und der Rissherr des
+Kristalls. Kaelos war bis 16.87 der zehnte; seit 16.88 ist er ein Greif auf demselben Skelett (`docs/mobs-koerper.md`). Vorher bestanden sie aus vielen Kugeln, Röhren und Platten; jeder hatte eigenen Code. Jetzt
 teilen sie sich einen Körper, ein Skelett und eine Bewegung und unterscheiden sich in Farben, Hörnern, Kämmen,
 Flügelrändern, Glut und Größe.
 
@@ -44,6 +44,10 @@ Flughaut. Das Rechnen läuft in kleinen Häppchen, damit kein Bild ausfällt.
 - Ruhegesten mit Pfote: `D.pfote = {i, k, p, h, z, a}` führt eine Pfote zu einem Punkt am Körper; `a` dreht das Knie nach außen.
 - Kopf zielt auf den Gegner; steht der dicht vor dem Drachen, rückt der Leib zurück (`a.rueck`).
 - Lider blinzeln, das Maul atmet Glut.
+- **Haken für andere Leiber (seit 16.88, Greife)**: `M.fl` (eigene Flügelmaße), `falten.ell` (Zusatzknochen am Ellbogen), `model.auge` (Lage
+  der Lider), `W.liegt` (eigene Maße von Kopf und Hals im Liegen), `def.kopfF` (Feder des Kopfs, Vögel blicken schneller), `def.flugAb`
+  (Entfernung für den Tiefflug), `G.eins` (Geste mit nur einem Flügel).
+- **Schwanzwurzel (seit 16.88)**: Der Schwanz folgte dem gekippten Leib in die falsche Richtung und löste sich beim Liegen ein Stück vom Körper.
 
 ## Rechenzeit (PC)
 Modell 9–22 ms einmalig, in Häppchen von 4–10 ms. Bewegung 0,05–0,09 ms je Bild. Download +178 KB (gepackt).

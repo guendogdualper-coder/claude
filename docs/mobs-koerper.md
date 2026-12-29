@@ -93,6 +93,21 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
     Greift ein Fernkämpfer aus der Nähe an, fliegt nichts (`K.stumm`).
   - Flammen zerplatzen als lodernder Ball (`uP` läuft von 0 bis 1). Höchstens 16 Geschosse zugleich, bei niedriger Grafik 8.
   - Die 2D-Ansicht zeichnet weiter Leuchtpunkte (`drawProjectile`).
+- **Greife (seit 16.88)**: `js/mobs3d-greife.js` (Vorsilbe `gre`), Sturmgreif und Boss Kaelos auf dem Skelett der Großdrachen.
+  - Leib: `greNetz3` nimmt den Großdrachen ohne Hörner, Zacken, Kopf und Flughaut. `GRE_WUCHS3` kennt `greif` und `fuerst`, die Schwinge
+    `GRE_SCHWINGE3` hat eigene Maße (`M.fl` in `gdrWuchs3`). 63 Knochen: 58/59 Ellbogen, 60/61 Ohren, 62 Schopf.
+  - Hals: `greHals3` legt einen glatten Schlauch vom Rumpf zum Kopf. `Q.halsLage` sagt für jeden Punkt, wo er am Hals liegt.
+  - Federkleid: `greKleid3` streut Federn gleichmäßig über Rumpf und Hals (`greStreu3`). Ein Strahl prüft, ob dort schon der Leib darüber
+    liegt (`verdeckt`), `heb` spreizt eine Feder so weit ab, dass sie nicht in einer Mulde verschwindet.
+  - Flügel: `greFluegel3` mit Hand- und Armschwingen und drei bis vier Reihen Deckfedern. Beim Anlegen dreht ein Zusatzknochen am
+    Ellbogen mit (`GRE_FALTEN3.ell`).
+  - Bewegung: `greZiel3` (ruckweiser Vogelblick, Haube), `greHieb3` (Fänge, Schnabel, Schwinge), `GRE_GESTEN3` (Gefieder ordnen,
+    Schwinge strecken, aufplustern, Schnabel wetzen, scharren, rufen). Kaelos trägt seinen Schmuck über `C.zusatz`.
+- **Bau in Schritten (seit 16.88)**: Aufwendige Bauer liefern eine Generatorfunktion (`MON3_SCHRITTE[typ]` oder `plan.schritte`).
+  `monSchritte3` lässt sie vor der ersten Begegnung über mehrere Bilder laufen und füllt die Zwischenspeicher. Ohne das hätte der
+  erste Greif 190 bis 340 ms am Stück gekostet, jetzt höchstens 28 ms je Schritt.
+- **Leichte Federn (seit 16.88)**: `bgwFeder3(…, { leicht: 1 })` legt sechs Ecken und vier Dreiecke je Seite. Damit trägt die ferne Fassung
+  zwei- bis dreimal so viele Federn bei weniger Dreiecken. Das zählt am Handy, dort stehen gewöhnliche Monster meist in der fernen Fassung.
 - **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
   hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
@@ -137,4 +152,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.85: Geister (18) mit vier Rissmonstern, Weltboss Aurun (damit auch das Haustier Mini-Aurun).
 - 16.86: Harpyien (5) mit dem Lichtfalken.
 - 16.87: kleine Drachen (7) mit zwei Rissmonstern, räumliche Geschosse für alle Fernkämpfer und Boss-Salven.
-- Offen: Greif. In der 2D-Ansicht wird der Krabbenkrieger noch als Skorpion gezeichnet.
+- 16.88: Greife (Sturmgreif, Boss Kaelos), feinere Federn in der Ferne für Harpyien und ihre Bosse.
+- Offen: Tiere und Menschen, 2D-Ansicht (dort wird der Krabbenkrieger noch als Skorpion gezeichnet).

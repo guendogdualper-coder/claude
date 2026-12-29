@@ -367,12 +367,32 @@ const BGW_FT3 = { 2: [0, 0.58, 1], 3: [0, 0.36, 0.78, 1], 4: [0, 0.22, 0.58, 0.8
 const _gfC = new THREE.Color();
 // Eine Feder: p Ansatz, d Richtung, n Oberseite, l Länge, w halbe Breite. o: krumm (biegt sich zur Unterseite), seit
 // (Schwung in der Fläche), schmal (±1: diese Seite trägt die schmale Fahne), spitz (0 rund … 1 spitz), m Abschnitte,
-// zwei (0: nur Oberseite), farbe(t, s, u, c) (längs, quer -1…1, Seite 1 oben / -1 unten), gew(t)
+// zwei (0: nur Oberseite), farbe(t, s, u, c) (längs, quer -1…1, Seite 1 oben / -1 unten), gew(t);
+// leicht: für die ferne Fassung sechs Ecken ohne Kiel (Wurzel, zwei Paare, Spitze) – vier Dreiecke je Seite
+const bgwLeichtI3 = (E, a, oben) => { if (oben) E.idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 4, a + 1, a + 4, a + 3, a + 3, a + 4, a + 5); else E.idx.push(a, a + 1, a + 2, a + 1, a + 4, a + 2, a + 1, a + 3, a + 4, a + 3, a + 5, a + 4); };
 function bgwFeder3(E, p, d, n, l, w, o) {
   const T = BGW_FT3[o.m || 4], m = T.length - 1, kr = (o.krumm || 0) * l, se = (o.seit || 0) * l, sp = 2.6 - 1.5 * (o.spitz == null ? 0.4 : o.spitz);
   d = bgwNorm3(d);
   const q = n[0] * d[0] + n[1] * d[1] + n[2] * d[2], N = bgwNorm3([n[0] - d[0] * q, n[1] - d[1] * q, n[2] - d[2] * q]);
   const X = [d[1] * N[2] - d[2] * N[1], d[2] * N[0] - d[0] * N[2], d[0] * N[1] - d[1] * N[0]];
+  if (o.leicht) {
+    const b2 = 0.86 - 0.42 * (o.spitz == null ? 0.4 : o.spitz);
+    for (const u of o.zwei === 0 ? [1] : [1, -1]) {
+      const base = E.pos.length / 3;
+      for (const [t, i, b] of [[0, 0, 0], [0.42, -1, 1], [0.42, 1, 1], [0.8, -1, b2], [0.8, 1, b2], [1, 0, 0]]) {
+        const k = (2 * kr * t) / l, x = se * t * t + i * b * w * (o.schmal && i === o.schmal ? 0.5 : 1), h = -kr * t * t, f = bgwNorm3([N[0] + d[0] * k + X[0] * i * 0.4 * u, N[1] + d[1] * k + X[1] * i * 0.4 * u, N[2] + d[2] * k + X[2] * i * 0.4 * u]);
+        E.pos.push(p[0] + d[0] * l * t + X[0] * x + N[0] * h, p[1] + d[1] * l * t + X[1] * x + N[1] * h, p[2] + d[2] * l * t + X[2] * x + N[2] * h);
+        E.nor.push(f[0] * u, f[1] * u, f[2] * u);
+        o.farbe(t, i || 1, u, _gfC);
+        E.cl.push(Math.min(1, _gfC.r), Math.min(1, _gfC.g), Math.min(1, _gfC.b));
+        aelPushW3(E.si, E.sw, o.gew(t));
+        E.ha.push(o.haut ? Math.round(255 * o.haut) : 0, 0, 0, 255);
+        E.sh.push(o.glanz == null ? 60 : Math.round(255 * o.glanz));
+      }
+      bgwLeichtI3(E, base, u > 0);
+    }
+    return;
+  }
   for (const u of o.zwei === 0 ? [1] : [1, -1]) {
     const base = E.pos.length / 3;
     for (let j = 0; j <= m; j++) {
@@ -440,25 +460,32 @@ function bgwFluegel3(A, id, sx, J, C, k) {
   bgwStoff3(A, id + ':flughaut' + sx, bahn(0.36), { nu: 20, nv: 5, hin, dick: 0.012, col: C.feather, kamm: C.feather, tal: C.feather, innen: C.featherB || C.feather, ende: C.featherTip, endeV: 0.7, endeK: 0.3, haut: 0.25, tief: 0, schatten: 0, gew: (u, w) => gew(0.02 + 0.97 * u, w) });
   if (!fern) A(geo3('bgw:' + id + ':fluegelschatten' + sx, () => bgwNetz3(bahn(0.94), { nurForm: 1, hin, haut: 0, gew: (u, w) => gew(0.02 + 0.97 * u, w) }, 12, 3, false)), '#000000', { mat: 'shadow', ao: 0 });
   // --- Schwungfedern: Armschwingen innen, Handschwingen außen, an der Spitze mit Lücken dazwischen ---
-  const n = fern ? 11 : 21, no = (d, q) => { const x = [d[1] * oben[2] - d[2] * oben[1], d[2] * oben[0] - d[0] * oben[2], d[0] * oben[1] - d[1] * oben[0]]; return [oben[0] + x[0] * q, oben[1] + x[1] * q, oben[2] + x[2] * q]; };
+  const n = fern ? 17 : 21, no = (d, q) => { const x = [d[1] * oben[2] - d[2] * oben[1], d[2] * oben[0] - d[0] * oben[2], d[0] * oben[1] - d[1] * oben[0]]; return [oben[0] + x[0] * q, oben[1] + x[1] * q, oben[2] + x[2] * q]; };
   bgwGefieder3(A, id + ':schwingen' + sx, (E) => {
     for (let i = 0; i < n; i++) {
       const s = i / (n - 1), r = rnd(i), d = richt(s), l = lang(s) * (0.97 + 0.07 * r), p = bsAdd3(arm(s), [oben[0] * (i % 2) * 0.007, oben[1] * (i % 2) * 0.007, oben[2] * (i % 2) * 0.007]);
       const hand = hautStufe3(0.55, 0.85, s);
-      bgwFeder3(E, m(p), m([d[0], d[1] + (r - 0.5) * 0.05, d[2]]), m(no(d, 0.16)), l, (0.072 - 0.012 * hand) * k * (fern ? 1.75 : 1), { m: fern ? 3 : 6, krumm: 0.09 - 0.12 * hand, seit: -sx * 0.07 * (1 - 0.4 * hand), schmal: sx, spitz: 0.25 + 0.5 * hand, farbe: bgwFederFarbe3(C, 0.93 + 0.14 * r, 0.92, 0.42), gew: (t) => gew(s, t) });
+      bgwFeder3(E, m(p), m([d[0], d[1] + (r - 0.5) * 0.05, d[2]]), m(no(d, 0.16)), l, (0.072 - 0.012 * hand) * k * (fern ? 1.22 : 1), { m: 6, leicht: fern, krumm: 0.09 - 0.12 * hand, seit: -sx * 0.07 * (1 - 0.4 * hand), schmal: sx, spitz: 0.25 + 0.5 * hand, farbe: bgwFederFarbe3(C, 0.93 + 0.14 * r, 0.92, 0.42), gew: (t) => gew(s, t) });
     }
   });
-  if (fern) return;
   // --- Deckfedern in Reihen, oben und unten ---
   const deck = (E, nz, ort, L, b, seite, hub, hell, sp) => {
     for (let i = 0; i < nz; i++) {
       const s = 0.015 + (0.955 * (i + (sp ? 0.5 : 0))) / nz, r = rnd(i + nz * 13), d = richt(s), q = ort(s), z = seite * ((typeof hub === 'function' ? hub(s) : hub) + 0.004 * (i % 2)), p = [q[0] + oben[0] * z, q[1] + oben[1] * z, q[2] + oben[2] * z];
       const e = no(d, 0.12 * seite), ab = seite * 0.05;
-      bgwFeder3(E, m(p), m([d[0] - oben[0] * ab, d[1] - oben[1] * ab, d[2] - oben[2] * ab]), m([e[0] * seite, e[1] * seite, e[2] * seite]), L * lang(s) * (0.93 + 0.14 * r), b * k, { m: 3, zwei: 0, krumm: 0.05, spitz: 0.1, farbe: bgwFederFarbe3(seite > 0 ? C : { feather: C.featherB || C.feather, featherTip: C.featherTip }, hell * (0.94 + 0.12 * r), 0.45, 0.35), gew: (t) => gew(s, t * 0.4) });
+      bgwFeder3(E, m(p), m([d[0] - oben[0] * ab, d[1] - oben[1] * ab, d[2] - oben[2] * ab]), m([e[0] * seite, e[1] * seite, e[2] * seite]), L * lang(s) * (0.93 + 0.14 * r), b * k, { m: 3, leicht: fern, zwei: 0, krumm: 0.05, spitz: 0.1, farbe: bgwFederFarbe3(seite > 0 ? C : { feather: C.featherB || C.feather, featherTip: C.featherTip }, hell * (0.94 + 0.12 * r), 0.45, 0.35), gew: (t) => gew(s, t * 0.4) });
     }
   };
   const mitte = (s) => bsLerp3(kante(s), arm(s), 0.45), dick = (s) => 0.078 * (1 - 0.72 * s) + 0.004, rand = (s) => bsLerp3(kante(s), arm(s), 0.12);
   bgwGefieder3(A, id + ':deck' + sx, (E) => {
+    if (fern) {
+      deck(E, 12, arm, 0.46, 0.088, 1, 0.022, 1.0, 0);
+      deck(E, 11, arm, 0.44, 0.092, -1, 0.02, 0.98, 0);
+      deck(E, 11, mitte, 0.29, 0.082, 1, 0.045, 1.06, 1);
+      deck(E, 12, arm, 0.24, 0.07, 1, dick, 1.1, 0);
+      deck(E, 10, arm, 0.24, 0.08, -1, dick, 1.08, 0);
+      return;
+    }
     deck(E, 17, arm, 0.46, 0.066, 1, 0.022, 1.0, 0);
     deck(E, 17, arm, 0.44, 0.066, -1, 0.02, 0.98, 0);
     deck(E, 16, mitte, 0.29, 0.058, 1, 0.045, 1.06, 1);

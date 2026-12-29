@@ -174,10 +174,10 @@ const DRA_KRAGENF3 = bwFeder(9, 0.55);
 
 // Ziele über die Haltung der Großdrachen hinaus: Tiefflug (def.flug) oder Hopser (def.hops)
 function draZiel3(T, D, G, c, o) {
-  const def = o.a.model.def3, foe = c.foe, frei = foe && !(c.sl && c.sl.an) && c.roar >= 1.95 && !c.stagger;
+  const def = o.a.model.def3 || BOSS3[o.a.model.boss3], foe = c.foe, frei = foe && !(c.sl && c.sl.an) && c.roar >= 1.95 && !c.stagger;
   if (def.flug) {
     // hinter einem fernen Ziel her: abheben und dicht über dem Boden gleiten, vor dem Ziel landen
-    const will = frei && o.tempo > 1.5 && o.wd > (G.tief > 0.3 ? 2.2 : 3.4) ? 1 : 0;
+    const ab = def.flugAb || 3.4, will = frei && o.tempo > 1.5 && o.wd > (G.tief > 0.3 ? ab * 0.65 : ab) ? 1 : 0;
     G.tief = (G.tief || 0) + (will - (G.tief || 0)) * Math.min(1, c.dt * (will ? 3.2 : 4.5));
     const f = bwStufe(0.12, 0.8, G.tief);
     if (f > 0.01) {

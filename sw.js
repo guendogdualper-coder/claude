@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v538';
+const VERSION = 'seelenstein-v539';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -100,7 +100,7 @@ const FILES = [
   'js/bosse3d-modelle.js',
   'js/bosse3d-modelle2.js',
   'js/bosse3d-modelle3.js',
-  'js/mobs3d.js', 'js/mobs3d-horden.js', 'js/mobs3d-skelette.js', 'js/mobs3d-kriecher.js', 'js/mobs3d-nagas.js', 'js/mobs3d-spinnen.js', 'js/mobs3d-kraken.js', 'js/mobs3d-skorpione.js', 'js/mobs3d-geister.js', 'js/mobs3d-harpyien.js', 'js/mobs3d-drachen.js',
+  'js/mobs3d.js', 'js/mobs3d-horden.js', 'js/mobs3d-skelette.js', 'js/mobs3d-kriecher.js', 'js/mobs3d-nagas.js', 'js/mobs3d-spinnen.js', 'js/mobs3d-kraken.js', 'js/mobs3d-skorpione.js', 'js/mobs3d-geister.js', 'js/mobs3d-harpyien.js', 'js/mobs3d-drachen.js', 'js/mobs3d-greife.js',
   'js/kartenformen.js',
   'js/wahrzeichen.js',
   'js/wahrzeichen2d.js',

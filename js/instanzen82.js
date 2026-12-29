@@ -360,9 +360,9 @@ if (typeof BOSS3 !== 'undefined' && typeof bsWardReg3 === 'function') {
     fx: 'wind', jawOpen: 0.8, emi: [0.06, 0.08, 0.12], pts: Object.assign({}, BS_HARPY_PTS3, { weapon: [BB3.haR, [BS_HARPY_G3[0], BS_HARPY_G3[1], BS_HARPY_G3[2] + 0.5]], emit: [BB3.jaw, [0, 2.0, 0.18]] }),
     ambient: bsAmb3('aeris', [{ k: 'orbit', n: 5, R: 1.5, tex: 'spark' }, { k: 'ground', n: 3, sp: 0.4, r: 1.3, col: '#e8f2ff', op: 0.2 }])
   });
-  // Kaelos, der Greifenfürst: Greif mit braunem Fell, weißem Gefieder an Kopf und Schwingen, goldenem Schnabelhorn
-  MON3_BUILD.kaelos = (b) => grossdrache3(b, 'kaelos', GDR_KAELOS3);
-  BOSS3.kaelos = Object.assign({}, BS_DRAKE_G3, {
+  // Kaelos, der Greifenfürst: goldenes Fell, weißgoldenes Gefieder, Haube und Goldschmuck (seit 16.88, js/mobs3d-greife.js)
+  MON3_BUILD.kaelos = greKaelos3;
+  BOSS3.kaelos = Object.assign({}, BS_DRAKE_G3, GRE_KAELOS_DEF3, {
     fx: 'wind', emi: [0.06, 0.07, 0.1],
     ambient: bsAmb3('kaelos', [{ k: 'orbit', n: 4, R: 1.8, tex: 'spark' }, { k: 'ground', n: 3, sp: 0.35, r: 1.4, col: '#e8f2ff', op: 0.2 }])
   });

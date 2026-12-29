@@ -1,6 +1,6 @@
 'use strict';
 // Der Großdrache in 3D (seit 16.77): ein Körper für alle Boss-Drachen – Aelvyr, Ignar, Vulkhar, Urdrache, Ishra, Vorr,
-// Brakkar, Kaelos, Vindrakor und den Rissdrachen. Vorher waren sie aus Kugeln, Röhren und Quadern zusammengesteckt: der
+// Brakkar, Vindrakor und den Rissdrachen (Greife: js/mobs3d-greife.js). Vorher waren sie aus Kugeln, Röhren und Quadern zusammengesteckt: der
 // Hals ein Rohr, der Kopf ein Kasten, die Flügel flache Bretter. Jetzt ein Leib aus einem Stück (tools/blender/
 // grossdrache.py: Muskeln, Rippen, Bauchplatten, Kiefer mit Zähnen, gewölbte Flughäute), weich auf 58 Knochen gewichtet.
 // Gespeichert ist nur die linke Hälfte; hier wird sie gespiegelt und je Boss eingefärbt. Hörner, Zacken, Kristalle,
@@ -343,6 +343,13 @@ function gdrWuchs3(M) {
   }
   const runter = sohle(GDR.toFL);
   for (let i = 1; i < n; i++) neu[i][1] -= runter;
+  // eigene Schwinge (Greife, M.fl): Gelenke vom Schultergelenk aus neu gesetzt, F je Finger [Mitte, Spitze]
+  const fe = M.fl ? ((o) => { const S0 = o(M.fl.S), E0 = o(M.fl.E), W0 = o(M.fl.W); return { S: S0, E: E0, W: W0, daumen: bsAdd3(W0, M.fl.daumen || [0.1, 0.1, 0.2]), F: M.fl.F.map((q) => q.map((p) => bsAdd3(W0, p))) }; })(((s) => (p) => bsAdd3(s, p))(neu[GDR.arm[0]].slice())) : null;
+  if (fe) for (let s = 0; s < 2; s++) {
+    const sp = (p) => [s ? -p[0] : p[0], p[1], p[2]];
+    neu[GDR.arm[s]] = sp(fe.S); neu[GDR.unter[s]] = sp(fe.E); neu[GDR.hand[s]] = sp(fe.W);
+    for (let i = 0; i < 4; i++) { neu[GDR.f[s][i]] = sp(fe.W); neu[GDR.g[s][i]] = sp(fe.F[i][0]); }
+  }
   const punkt = (i, p) => { const o = i * 9, d = zu(pos[i], p); return [0, 1, 2].map((c) => neu[i][c] + S[o + c * 3] * d[0] + S[o + c * 3 + 1] * d[1] + S[o + c * 3 + 2] * d[2]); };
   // Ecken und Normalen eines Netzes nachziehen
   const netze = {};
@@ -375,8 +382,8 @@ function gdrWuchs3(M) {
     return (netze[name] = Object.assign({}, q, { pos: P, nor: N }));
   };
   // Aufhängepunkte aus der Blender-Datei
-  const KO = GDR.head, g = { neigung: g0.neigung, fl: { S: neu[GDR.arm[0]], E: neu[GDR.unter[0]], W: neu[GDR.hand[0]], daumen: punkt(GDR.hand[0], F.daumen) } };
-  for (let i = 0; i < 4; i++) g.fl['F' + (i + 1)] = [neu[GDR.g[0][i]], punkt(GDR.g[0][i], F['F' + (i + 1)][1])];
+  const KO = GDR.head, g = { neigung: g0.neigung, fl: { S: neu[GDR.arm[0]], E: neu[GDR.unter[0]], W: neu[GDR.hand[0]], daumen: fe ? fe.daumen : punkt(GDR.hand[0], F.daumen) } };
+  for (let i = 0; i < 4; i++) g.fl['F' + (i + 1)] = [neu[GDR.g[0][i]], fe ? fe.F[i][1] : punkt(GDR.g[0][i], F['F' + (i + 1)][1])];
   GDR.hals.forEach((i, k) => { g['hals' + (k + 1)] = neu[i]; });
   GDR.t.forEach((i, k) => { g['rute' + (k + 1)] = neu[i]; });
   Object.assign(g, {
@@ -696,13 +703,6 @@ const GDR_BRAKKAR3 = {
   mem: '#a6b8f2', memB: '#94a6ea', memEdge: '#eef3ff', wingBone: '#8094e2', wingTop: '#ccd8ff',
   eye: '#ffffff', eyeD: '#24348c', eyeW: '#5a6cc0', lava: '#e0f0ff', kristall: '#bfe4ff', kristallT: '#e6d6ff',
   glut: 0.3, glutF: '#d8f0ff', ader: 0.35, durch: '#ffffff', horns: 'krone', spitzen: true, spines: 'crystal', tailEnd: 'crystal', hautGlanz: 0.55, worldH: 4.6
-};
-// Kaelos, der Greifenfürst: goldbraunes Fell, weißes Gefieder
-const GDR_KAELOS3 = {
-  hide: '#a07a4c', hideTop: '#dabb8a', scaleD: '#70502e', belly: '#f0e6d0', bellyTop: '#ffffff', armor: '#d8ccb4', armorTop: '#ffffff',
-  horn: '#d8ac34', hornTip: '#fff0a0', claw: '#4a3826', tooth: '#fff8e8', maul: '#5a2420', zunge: '#c8706a',
-  mem: '#e4d8c0', memB: '#d6c8ac', memEdge: '#ffffff', wingBone: '#94744a', wingTop: '#ece2cc',
-  eye: '#ffc83a', lava: null, glut: 0, ader: 0, durch: '#fff0d0', horns: 'stummel', tailEnd: 'glatt', hautArt: 'feder', hautMass: 1.3, worldH: 4.6
 };
 // Vindrakor, der Sturmdrache: sturmblau, weißer Bauch, lange helle Hörner, Blitzkristalle
 const GDR_VINDRAKOR3 = {
