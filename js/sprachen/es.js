@@ -6665,4 +6665,5 @@
 "mindestens {0} Zeichen": "al menos {0} caracteres",
 "Das Passwort darf höchstens {0} Zeichen haben.": "La contraseña puede tener como máximo {0} caracteres.",
 "Das Passwort darf keine Leerzeichen enthalten.": "La contraseña no puede contener espacios.",
+"Die Antworten gibt es bisher nur auf Englisch": "Por ahora las respuestas solo están en inglés",
 };

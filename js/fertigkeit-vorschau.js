@@ -18,11 +18,13 @@ const SKV_DMG = new Set(['Schaden', 'Letzter Hieb', 'Biss', 'Hieb', 'Feuerball',
   'Pulse', 'Lanzen', 'Geister', 'Blitze', 'Schrei', 'Tornados', 'Zaps', 'Zum Schluss', 'Zerdrücken', 'Entladung', 'Explosion',
   'Auf dem Weg', 'Nachhall', 'Brand', 'Brand gesamt', 'Blutung', 'Felsen', 'Blitzspur', 'Seelenwelle', 'Zerspringen']);
 
-// Zahlen in deutscher Schreibweise aus einem Wert lesen: „1.234“, „29,6 %“, „8 × 1.308“
+// Zahlen aus einem Wert lesen: „1.234“, „29,6 %“, „8 × 1.308“ – seit 16.75 auch in englischer Schreibweise („1,234“):
+// Nach Punkt oder Komma mit genau drei Ziffern geht es um Tausender (außer hinter einer 0), sonst um Nachkommastellen
 function skvNums(v) {
-  const out = [];
-  String(v).replace(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g, (m) => { out.push(Number(m.replace(/\./g, '').replace(',', '.'))); return m; });
-  return out;
+  return (String(v).match(/[1-9]\d{0,2}(?:[.,]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?/g) || []).map((m) => {
+    const t = m.match(/^([1-9]\d{0,2}(?:[.,]\d{3})+)(?:[.,](\d{1,2}))?$/);
+    return Number(t ? t[1].replace(/[.,]/g, '') + '.' + (t[2] || 0) : m.replace(',', '.'));
+  });
 }
 function skvNum(n) {
   const a = Math.abs(n);

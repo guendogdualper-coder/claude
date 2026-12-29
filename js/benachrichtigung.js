@@ -177,11 +177,12 @@
       titel: `Weltboss in ${Math.round(REGEL.bossVor / 60000)} Min.`, text: 'Weltboss' };
   }
 
-  // ---------- Ratgeber (auf allen Plattformen, nur deutsch) ----------
+  // ---------- Ratgeber (auf allen Plattformen) ----------
   if (typeof RATGEBER_WISSEN !== 'undefined' && Array.isArray(RATGEBER_WISSEN)) {
     RATGEBER_WISSEN.push({
       c: 'einstellungen',
       q: 'Kann mich das Spiel erinnern (Benachrichtigungen)?',
+      z: REGEL, // für die englische Antwort (js/sprachen/ratgeber-en.js)
       a: () => {
         const wb = typeof WB !== 'undefined' ? WB.minLevel : 75;
         const ab = typeof EV !== 'undefined' ? EV.ep.ab : 18;

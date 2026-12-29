@@ -6669,4 +6669,5 @@
 "mindestens {0} Zeichen": "pelo menos {0} caracteres",
 "Das Passwort darf höchstens {0} Zeichen haben.": "A palavra-passe pode ter no máximo {0} caracteres.",
 "Das Passwort darf keine Leerzeichen enthalten.": "A palavra-passe não pode conter espaços.",
+"Die Antworten gibt es bisher nur auf Englisch": "Por agora as respostas só existem em inglês",
 };

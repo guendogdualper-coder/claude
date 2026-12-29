@@ -2382,7 +2382,7 @@ if (typeof ERFOLGE !== 'undefined' && typeof ERFOLG_BY_ID !== 'undefined') {
 // --- Ratgeberin (Fragen und Antworten) ---------------------------------------------------------------------------------
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push(
-    { c: 'zusammen', q: 'Was sind Gildenstufen?',
+    { c: 'zusammen', p: 2, q: 'Was sind Gildenstufen?',
       a: 'Jedes Mitglied sammelt Gildenbeitrag: Monster (höchstens 10 Stufen unter dir) 1 Punkt, Elite 2, Seelensteine 8, Dungeon-Bosse und Instanz-Wächter 25, Instanz-Endbosse, Endbosse und Turm 60, jede Quest 15, Tagesauftrag 10, Wochenauftrag 40, Weltboss 120, Gildenboss 300, Grenzschlacht 150 (Sieg) bzw. 60. Aus der Summe aller Mitglieder ergibt sich die Gildenstufe 1–10: je zwei Stufen +1 % Erfahrung (bis +5 %), ab Stufe 3 mehr Gold von Monstern (bis +10 %) und Zeichen über dem Namen: Gildenband (3), Wappen (5), Goldrand (8), Standarte (10). Alles steht im Fenster Freunde &amp; Gilde ({k:social}) im Reiter „Gilde“.',
       k: 'gildenstufe gildenstufen gildenbeitrag beitrag gilde stufe level guild bonus erfahrung gold zeichen wappen banner' },
     { c: 'zusammen', q: 'Warum sieht ein Mitglied eine andere Gildenstufe als ich?',

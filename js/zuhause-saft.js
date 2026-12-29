@@ -550,7 +550,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       k: 'saft saefte saftpresse presse trinken buff stunde erfahrung xp intelligenz moehre moehrensaft limonade nektar most milch honig'
     },
     {
-      c: 'angeln', q: 'Was bringt der Bauernhof?',
+      c: 'angeln', p: 2, q: 'Was bringt der Bauernhof?',
       a: () => `Ab Mainbase Stufe ${HOF.mb[0]} stellst du ihn unter Bauen → Ressourcen auf. Hühner legen Eier, Bienen machen Honig (ab Hofstufe 3), Kühe geben Milch (ab Hofstufe 5) – auch, wenn du nicht spielst. Das Lager fasst einen Tag. ` +
         'Tippe den Hof an, um alles einzusammeln oder ihn zu verbessern. Aus Eiern, Milch und Honig werden Säfte an der Saftpresse und Gerichte an der Kochstelle, die eine Stunde wirken. Händler kaufen sie auch.',
       k: 'bauernhof hof farm huhn huehner ei eier biene bienen honig kuh kuehe milch stall sammeln'

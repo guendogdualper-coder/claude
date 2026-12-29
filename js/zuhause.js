@@ -542,7 +542,7 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
 // --- Ratgeber und Ladebild-Tipp ---------------------------------------------------------------------------------------
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
-    c: 'karten', q: 'Habe ich ein eigenes Zuhause?',
+    c: 'karten', p: 3, q: 'Habe ich ein eigenes Zuhause?',
     a: () => `Ja, ab Stufe ${ZH.minLevel}: ein eigenes Stück Land mitten im Wald. Am Anfang ist es leer – mit <b>Bauen</b> setzt du ` +
       'alles selbst: zuerst deine <b>Mainbase</b> (eine kleine Hütte aus Holz, die mit jeder Stufe schöner wird und aus besserem Baustoff besteht), dann Goldmine, Mauern, Türme, Beete, Wege, Möbel und Schmuck. Von vielem ist eine Grundmenge ' +
       'umsonst, alles Weitere kostet Gold; Abreißen gibt die Hälfte zurück, bei Türmen und der Goldmine ein Viertel. Mehr Land kaufst du unter <b>Bauen → Land</b>. ' +
@@ -1602,7 +1602,7 @@ function zhGartenCss() {
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push({
     c: typeof RATGEBER_KATEGORIEN !== 'undefined' && RATGEBER_KATEGORIEN.some((k) => k.id === 'angeln') ? 'angeln' : 'karten',
-    q: 'Wie baue ich Gemüse an?',
+    p: 4, q: 'Wie baue ich Gemüse an?',
     a: () => `In deinem Zuhause (ab Stufe ${ZH.minLevel}) stellst du <b>Hochbeete</b> auf, wo du willst (Bauen → Ressourcen): die ersten sechs umsonst, bis zu zwanzig insgesamt. ` +
       'Zum Säen brauchst du <b>Samen</b>: Ein paar liegen zum Start bereit, neue verkauft die <b>Gärtnerin</b> in jeder Stadt, und jede Ernte gibt 1–2 zurück. ' +
       'Tippe ein freies Beet an und wähle die Samen – auf Wunsch gleich für alle freien Beete. ' +

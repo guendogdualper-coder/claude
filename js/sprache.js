@@ -85,6 +85,25 @@ document.documentElement.lang = I18N_HTML_LANG[i18n.lang] || i18n.lang;
   }
 })();
 
+// Zahlen so, wie man sie in der Sprache schreibt (seit 16.75): Das Spiel schreibt alle Zahlen deutsch („1.200“, „4,5“, „35 %“).
+// Auf Englisch, Chinesisch, Japanisch und Koreanisch heißen sie „1,200“, „4.5“ und „35%“ (ein Punkt wäre dort ein Komma).
+// Noch einmal angewendet ändert sich nichts mehr; Versionen („16.74“), Daten („28.12.2026“) und Reihen („5,10,15“) bleiben stehen.
+const I18N_ZAHL_EN = /^(en|zh|ja|ko)$/.test(i18n.lang);
+const I18N_ZAHL = /(^|[^\d.,])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?!\d|[.,]\d)/g;
+function trZahlen(s) {
+  if (!I18N_ZAHL_EN || !/\d[.,\s%]/.test(s)) return s;
+  return s.replace(I18N_ZAHL, (m, vor, ganz, rest) => {
+    if (ganz.includes('.') && ganz[0] !== '0') ganz = ganz.replace(/\./g, ',');
+    else if (rest === undefined || (rest.length > 2 && ganz !== '0')) return m; // „200“, „0.125“ und „1,200“ stimmen schon
+    return vor + ganz + (rest === undefined ? '' : '.' + rest);
+  }).replace(/(\d)[ \u00a0\u202f]%/g, '$1%');
+}
+// (auch dort, wo Zahlen ohne trText ins Bild kommen: auf Zeichenflächen und in .no-tr)
+if (I18N_ZAHL_EN) {
+  const vorher = Number.prototype.toLocaleString;
+  Number.prototype.toLocaleString = function (sprache, opt) { return vorher.call(this, sprache === 'de-DE' ? 'en-US' : sprache, opt); };
+}
+
 const I18N_NUM = /\d+(?:[.,]\d+)*/g;
 // Nachschlagen eines bereinigten Textes (ohne Rand): genau, mit Zahlen als Platzhaltern, Wort vor Zahl, Rolle vor Name
 function trLookup(d, t, genau) {
@@ -261,6 +280,7 @@ function trText(s) {
     });
     if (any) out = s.replace(s.trim(), parts.join(' · '));
   }
+  out = trZahlen(out);
   if (i18n.cache.size > 20000) i18n.cache.clear();
   i18n.cache.set(s, out);
   // ein fertiger Text bleibt auch dann stehen, wenn er noch einmal hereinkommt (außer er ist selbst ein deutscher
@@ -298,7 +318,7 @@ function trAttrs(el) {
 function trZeilen(s) {
   if (!i18n.dict || !s || !s.includes('\n')) return trText(s);
   const ganz = trLookup(window.LANG_DATA[i18n.lang] || i18n.dict, s.replace(/\s+/g, ' ').trim(), true);
-  return ganz !== undefined ? ganz : s.split('\n').map(trText).join('\n');
+  return ganz !== undefined ? trZahlen(ganz) : s.split('\n').map(trText).join('\n');
 }
 // Text gleich übersetzt einsetzen (so stimmt auch die Größe sofort); der Beobachter lässt ihn danach in Ruhe
 function trSetzen(el, s) {

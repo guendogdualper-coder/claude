@@ -6667,4 +6667,5 @@
 "mindestens {0} Zeichen": "co najmniej {0} znaków",
 "Das Passwort darf höchstens {0} Zeichen haben.": "Hasło może mieć najwyżej {0} znaków.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Hasło nie może zawierać spacji.",
+"Die Antworten gibt es bisher nur auf Englisch": "Odpowiedzi są na razie tylko po angielsku",
 };

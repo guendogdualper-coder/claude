@@ -6255,4 +6255,5 @@
 "Das Passwort darf höchstens {0} Zeichen haben.": "Mật khẩu tối đa {0} ký tự.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Mật khẩu không được có dấu cách.",
 "Arena": "Đấu trường",
+"Die Antworten gibt es bisher nur auf Englisch": "Câu trả lời hiện chỉ có bằng tiếng Anh",
 };

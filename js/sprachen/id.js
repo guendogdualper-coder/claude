@@ -6254,4 +6254,5 @@
 "mindestens {0} Zeichen": "minimal {0} karakter",
 "Das Passwort darf höchstens {0} Zeichen haben.": "Kata sandi maksimal {0} karakter.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Kata sandi tidak boleh mengandung spasi.",
+"Die Antworten gibt es bisher nur auf Englisch": "Jawaban saat ini hanya tersedia dalam bahasa Inggris",
 };

@@ -6255,4 +6255,5 @@
 "Das Passwort darf höchstens {0} Zeichen haben.": "비밀번호는 최대 {0}자까지 가능합니다.",
 "Das Passwort darf keine Leerzeichen enthalten.": "비밀번호에 공백을 사용할 수 없습니다.",
 "Arena": "투기장",
+"Die Antworten gibt es bisher nur auf Englisch": "답변은 아직 영어로만 제공됩니다",
 };

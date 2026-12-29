@@ -97,6 +97,12 @@ const RATGEBER_WISSEN = [
     k: 'wiki nachschlagen lexikon datenbank liste monster fundort beute webseite seite'
   },
   {
+    c: 'start', p: 1, q: 'Seid ihr auf Discord?',
+    a: 'Ja, unter <b>seelenstein.online/discord</b>: Dort findest du Mitspieler, liest die neuesten Updates und kannst Fehler melden – auf Deutsch und Englisch. ' +
+      'Den Knopf „💬 Discord“ gibt es auf dem Startbildschirm, in der Hilfe (Taste {k:help}) und in den Einstellungen (Taste {k:opts}).',
+    k: 'discord server community gemeinschaft mitspieler finden suchen neuigkeiten news updates einladung link'
+  },
+  {
     c: 'start', q: 'Wo sehe ich meine Werte?',
     a: 'Im Charakterfenster (Taste {k:char}): Auf der Seite „Status“ verteilst du Punkte, unter „Fertigkeiten“ steigerst du sie, unter „Werte“ stehen Angriff, Rüstung, Leben, kritische Treffer, Tempo und mehr.',
     k: 'werte charakter charakterfenster angriff ruestung leben staerke anzeigen stats'
@@ -116,23 +122,23 @@ const RATGEBER_WISSEN = [
     k: 'sinn ziel worum geht es spiel zweck was macht man hier story idee langweilig'
   },
   {
-    c: 'sinn', q: 'Was kann ich machen, wenn ich weit oben bin?',
+    c: 'sinn', p: 3, q: 'Was kann ich machen, wenn ich weit oben bin?',
     a: 'Höchststufe 80, Ausrüstung bis +20, epische und legendäre Teile, Endbosse mit fünf Spielern, Instanzen wie der Thron der Unterwelt, ein Rang in der Turnierarena bis Champion und eine neue Bestwelle in der Prüfungsarena. ' +
       'Seit 15.75 geht es auf Stufe 80 weiter: <b>Seelenstufen</b> (bis 100, jede gibt einen Punkt), jeden Tag drei <b>Tagesaufträge</b> und jede Woche drei <b>Wochenaufträge</b> mit Truhen und alle drei Stunden ein <b>Weltboss</b> auf einer Lv-80-Karte.',
     k: 'endgame ende maximal hohe stufe was danach ziel langfristig legendaer champion seelenstufen tagesaufträge weltboss stufe 80'
   },
   {
-    c: 'sinn', q: 'Wie hoch ist die Höchststufe?',
+    c: 'sinn', p: 2, q: 'Wie hoch ist die Höchststufe?',
     a: () => `Stufe ${(typeof MAX_LEVEL !== 'undefined') ? MAX_LEVEL : 80}. Jede Stufe braucht mehr Erfahrung als die davor.`,
     k: 'hoechststufe maximal max level stufe 80 cap obergrenze'
   },
   {
-    c: 'sinn', q: 'Wie bekomme ich Erfahrung (EP)?',
+    c: 'sinn', p: 4, q: 'Wie bekomme ich Erfahrung (EP)?',
     a: 'Von Monstern, Seelensteinen und Aufträgen. Monster, die viel schwächer sind als du, geben kaum noch Erfahrung – dann zieh ins nächste Gebiet weiter. In einer Gruppe bekommt jedes Mitglied in der Nähe etwas mehr.',
     k: 'erfahrung ep xp exp leveln aufsteigen punkte stufe'
   },
   {
-    c: 'sinn', q: 'Wie komme ich an Gold?',
+    c: 'sinn', p: 4, q: 'Wie komme ich an Gold?',
     // seit 14.75: Gold von jedem Monster nach Stufe und Gebiet (killGoldRoll, kampf.js; docs/gold-beute.md)
     a: 'Jedes Monster lässt Gold fallen – je höher seine Stufe, desto mehr. Zähe Monster, Dungeons, Nachtmonster und Elite bringen etwas mehr, ab und zu fällt ein <b>Goldbeutel</b> mit dem Fünffachen. ' +
       'Monster weit unter deiner Stufe geben kaum noch Gold. Seelensteine geben viel, der Stein der Gier sogar dreimal so viel; Bosse haben dazu ihre eigene Beute. In einer Gruppe wird das Gold der Monster geteilt (jeder bekommt seinen Anteil plus 10 % je weiterem Mitglied in der Nähe). ' +
@@ -253,7 +259,7 @@ const RATGEBER_WISSEN = [
     c: 'kampf', q: 'Kann ich Statuspunkte oder Fertigkeiten zurücksetzen?',
     a: 'Ja, bei <b>{n:lehrmeister}</b>. Das erste Zurücksetzen kostet 10.000 Gold, jedes weitere das Doppelte (höchstens 5 Millionen) – Statuspunkte und Fertigkeiten zählen getrennt. ' +
       'Beim Zurücksetzen der Fertigkeiten bekommst du alle Punkte zurück und die Gegenstände, die die Stufen mindestens gekostet haben: Fertigkeitsbücher für E, Schriftrollen für H, Seelensteine für L und V.',
-    k: 'zuruecksetzen reset neu verteilen statuspunkte fertigkeiten lehrmeister fehler buecher schriftrollen seelensteine zurueck'
+    k: 'zuruecksetzen reset neu verteilen statuspunkte fertigkeiten lehrmeister fehler buecher schriftrollen seelensteine zurueck umskillen skille um umskille'
   },
   {
     c: 'kampf', p: 3, q: 'Wie steigere ich meine Fertigkeiten?',
@@ -332,7 +338,7 @@ const RATGEBER_WISSEN = [
     k: 'klassen klasse krieger ninja schamane nekromant magier auswahl charakter'
   },
   {
-    c: 'klassen', q: 'Welche Klasse ist gut für Anfänger?',
+    c: 'klassen', p: 2, q: 'Welche Klasse ist gut für Anfänger?',
     a: 'Der Krieger hält am meisten aus und trifft ganze Gruppen auf einmal – der sicherste Weg zum Farmen. Aber jede Klasse ist gut spielbar; nimm die, die dir am meisten Spaß macht.',
     k: 'beste klasse anfaenger einfach empfehlung welche klasse waehlen noob'
   },
@@ -429,7 +435,7 @@ const RATGEBER_WISSEN = [
     k: 'seelenstufen zu stark bosse instanzen alleine solo op übermächtig balance grenze deckel'
   },
   {
-    c: 'quests', p: 3, q: 'Gibt es Tages- und Wochenaufträge?',
+    c: 'quests', p: 4, q: 'Gibt es Tages- und Wochenaufträge?',
     a: 'Ja, ab Stufe 80. Jeden Tag bekommst du drei <b>Tagesaufträge</b> (z. B. Monster ab Stufe 75 besiegen, Seelensteine zerstören, Elite-Gegner, einen Instanzboss oder Gold von Monstern sammeln) und jede Woche (Montag bis Sonntag) drei <b>Wochenaufträge</b> ' +
       '(15 Tagesaufträge, 3 Weltbosse, 5 große Bosse ab Stufe 75). Der Fortschritt zählt überall, die Belohnung kommt <b>sofort</b> – ohne Abgabe. ' +
       'Alle drei eines Tages geben zusätzlich die <b>Tagestruhe</b>, alle drei einer Woche die <b>Wochentruhe</b> mit einem Ausrüstungsteil (mit Glück legendär). Du findest sie im Questfenster (L) und rechts in der Auftragsliste.',
@@ -547,7 +553,7 @@ const RATGEBER_WISSEN = [
     k: 'seltenheit selten episch legendaer gewoehnlich normal farbe lila gold blau gruen'
   },
   {
-    c: 'ausruestung', q: 'Was sind Boni und wie bekomme ich mehr davon?',
+    c: 'ausruestung', p: 4, q: 'Was sind Boni und wie bekomme ich mehr davon?',
     a: 'Ein Gegenstand trägt bis zu 5 normale und 2 besondere Boni. <b>Verstärkung</b> fügt Boni hinzu (bis zum 4.), <b>Seltene Verstärkung</b> den 5. (braucht genau 4), der <b>Switcher</b> würfelt Bonus 1–5 neu, ' +
       'der <b>Sternenstein</b> gibt Bonus 6 und dann 7, der <b>Sternen-Switcher</b> würfelt 6 und 7 neu. Anwenden im Inventar am Gegenstand. ' +
       'Alle diese Materialien gibt es <b>nur aus Seelensteinen</b>: Die Steine der ersten Karte (Stufe 5–15) geben vor allem Verstärkungen, Switcher nur sehr selten; ' +
@@ -755,7 +761,7 @@ const RATGEBER_WISSEN = [
 
   // --- Dungeons & Endbosse ----------------------------------------------------------------------------------
   {
-    c: 'dungeons', p: 3, q: 'Was sind Dungeons und wo finde ich sie?',
+    c: 'dungeons', p: 4, q: 'Was sind Dungeons und wo finde ich sie?',
     a: () => {
       const list = (typeof DUNGEONS !== 'undefined') ? DUNGEONS.filter((d) => !d.raid && !d.instanz && !d.inst60 && d.entry)
         .sort((a, b) => a.minLevel - b.minLevel)
@@ -780,7 +786,7 @@ const RATGEBER_WISSEN = [
     k: 'endboss raid boss halle gruppe 5 spieler tank heiler angriffe wellen bahnen lawine eisfeld gift fessel hetzjagd gewitter'
   },
   {
-    c: 'dungeons', q: 'Was sind Instanzen?',
+    c: 'dungeons', p: 4, q: 'Was sind Instanzen?',
     a: 'Große Gruppeninhalte ab Stufe 60: der <b>Thron der Unterwelt</b> im Feuerberg für 6–7 Spieler, acht Instanzen für 2–5 Spieler in den Ecken von Frostgipfel, Totenmoor, Donnerklamm und Feuerberg, ' +
       'dazu zwei im Kristallabgrund und je zwei auf der Nebelküste und den Himmelsterrassen ab Stufe 75 (allein oder bis 5 Spieler). Erst fallen die Wächter, dann der Instanzboss. Legendäre Beute gibt es nur hier; die Beute gibt es je Spieler und Instanz einmal in 60 Minuten (gezählt ab dem Betreten).',
     k: 'instanz instanzen hoellenthron thron der unterwelt abaddor legendaer stufe 60 75'
@@ -820,7 +826,7 @@ const RATGEBER_WISSEN = [
   },
   // Turm der Verdammten (turm.js): die Zahlen kommen aus den Spieldaten
   {
-    c: 'dungeons', p: 2, q: 'Was ist der Turm der Verdammten?',
+    c: 'dungeons', p: 4, q: 'Was ist der Turm der Verdammten?',
     a: () => {
       const T = (typeof TURM !== 'undefined') ? TURM : { level: 80, maxPlayers: 10, ebenen: 15, respawn: 8, wonStay: 150 };
       const min = (typeof INST !== 'undefined') ? INST.lockMin : 60;
@@ -916,7 +922,7 @@ const RATGEBER_WISSEN = [
     k: 'kanal wechseln server channel allein spielen online offline'
   },
   {
-    c: 'zusammen', q: 'Wie gründe ich eine Gruppe?',
+    c: 'zusammen', p: 3, q: 'Wie gründe ich eine Gruppe?',
     a: () => `Tipp einen Mitspieler an → „Gruppe“, oder im Fenster Freunde &amp; Gilde (Taste ${rgKey('social')}) den Reiter „Gruppe“. Bis zu ${(typeof PARTY !== 'undefined') ? PARTY.max : 8} Spieler; ` +
       'jedes Mitglied in der Nähe bekommt 10 % mehr Erfahrung je weiterem Mitglied in der Nähe. Die Verteilung ist gleich oder nach Stufe.',
     k: 'gruppe party einladen team zusammen erfahrung bonus'
@@ -941,7 +947,7 @@ const RATGEBER_WISSEN = [
     k: 'gilde gruenden clan guild beitreten einladen'
   },
   {
-    c: 'zusammen', q: 'Wie füge ich Freunde hinzu?',
+    c: 'zusammen', p: 2, q: 'Wie füge ich Freunde hinzu?',
     a: 'Tipp einen Mitspieler an → „Freund“. Er bekommt eine Anfrage und nimmt an. Deine Freunde siehst du im Fenster Freunde &amp; Gilde (Taste {k:social}).',
     k: 'freunde freund hinzufuegen freundesliste anfrage'
   },
@@ -1046,10 +1052,10 @@ const RATGEBER_WISSEN = [
   {
     c: 'pferd', p: 4, q: 'Wie bekomme ich ein Pferd?',
     a: () => {
-      const S = (typeof STABLE_QUEST !== 'undefined') ? STABLE_QUEST : { level: 20, count: 120, minLevel: 15, time: 1200, reward: { gold: 15000 } };
-      const H = (typeof HORSES !== 'undefined') ? HORSES[1] : { speed: 0.35 };
+      const S = (typeof STABLE_QUEST !== 'undefined') ? STABLE_QUEST : { level: 20, count: 120, minLevel: 15, time: 1200, lives: 3 };
+      const H = (typeof HORSES !== 'undefined') ? HORSES[1] : { speed: 0.35, price: 100000 };
       return `Ab Stufe ${S.level} hat <b>{n:stallmeister}</b> (und jeder Stallmeister in den Lagern) eine Prüfung: ${S.count} Monster ab Stufe ${S.minLevel} in ${S.time / 60} Minuten. ` +
-        `Belohnung: ein eigenes Reitpferd (+${rgPct(H.speed)} Lauftempo) und ${rgFmt(S.reward.gold || 0)} Gold.`;
+        `Bis zu ${S.lives}-mal darfst du dabei sterben. Danach kannst du bei ihm dein eigenes Reitpferd kaufen: ${rgFmt(H.price)} Gold, +${rgPct(H.speed)} Lauftempo.`;
     },
     k: 'pferd reiten reittier mount stallmeister pruefung bekommen'
   },
@@ -1114,7 +1120,7 @@ const RATGEBER_WISSEN = [
     k: 'konto account registrieren anmelden cloud speichern geraet wechseln login'
   },
   {
-    c: 'konto', q: 'Wie viele Charaktere kann ich haben?',
+    c: 'konto', p: 4, q: 'Wie viele Charaktere kann ich haben?',
     a: () => `Bis zu ${(typeof MAX_CHARS !== 'undefined') ? MAX_CHARS : 4} Charaktere. Wechseln geht über Einstellungen → „Figur und Spiel“ → „Charakter wechseln“.`,
     k: 'charaktere anzahl plaetze zweiter charakter neuer charakter wechseln'
   },

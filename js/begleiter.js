@@ -3241,7 +3241,7 @@ if (typeof document !== 'undefined') {
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push(
     {
-      c: 'dungeons', p: 4, q: 'Kann ich Dungeons, Instanzen und den Turm allein spielen?',
+      c: 'dungeons', p: 1, q: 'Kann ich Dungeons, Instanzen und den Turm allein spielen?',
       a: 'Ja – mit <b>Begleitern</b>. Das sind KI-Mitstreiter, die deine Gruppe auffüllen: am Eingang „Mit Begleitern betreten“, ' +
         'drinnen am Steinkreis des Ausgangs „Mit Begleitern auffüllen“, am Turm „Mit Begleitern beginnen“ oder im Gruppenfinder (J) „Mit Begleitern los“. ' +
         'Rollen wählst du selbst oder automatisch passend zu deiner Rolle: Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe ' +

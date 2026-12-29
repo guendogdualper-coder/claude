@@ -6256,4 +6256,5 @@
 "Das Passwort darf höchstens {0} Zeichen haben.": "Пароль может содержать не более {0} символов.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Пароль не должен содержать пробелов.",
 "Arena": "Арена",
+"Die Antworten gibt es bisher nur auf Englisch": "Ответы пока есть только на английском",
 };

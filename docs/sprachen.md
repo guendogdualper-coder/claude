@@ -1,4 +1,4 @@
-# Sprachen (seit 13.9, erweitert 15.46, 16.71 und 16.74)
+# Sprachen (seit 13.9, erweitert 15.46, 16.71, 16.74 und 16.75)
 
 ## Sprache wählen
 
@@ -12,7 +12,7 @@
 
 ## Umfang je Sprache
 
-Stand 16.74 (Einträge im Wörterbuch). Englisch ist vollständig bis auf die beiden Texte unter „Was noch fehlt“; die anderen Sprachen sind es bis 15.46, Neueres zeigen sie auf Englisch:
+Stand 16.75 (Einträge im Wörterbuch). Englisch ist vollständig bis auf die Versionsliste in der Hilfe; die anderen Sprachen sind es bis 15.46, Neueres zeigen sie auf Englisch:
 
 | Sprache | Code | Einträge | Umfang |
 |---|---|---|---|
@@ -21,19 +21,35 @@ Stand 16.74 (Einträge im Wörterbuch). Englisch ist vollständig bis auf die be
 | Français, Español, Italiano, Polski, Nederlands, Português, Türkçe | fr es it pl nl pt tr | 6636–6647 | Oberfläche und alle kurzen Texte bis 100 Zeichen (Namen, Knöpfe, Meldungen, Infofelder), Stand 15.46. Längere und neuere Texte erscheinen auf Englisch. |
 | Bahasa Indonesia, Русский, Tiếng Việt, 简体中文, 日本語, 한국어 | id ru vi zh ja ko | 6232–6234 | wie die Zeile darüber (seit 15.46). Weniger Einträge, weil die älteren Wörterbücher noch Schlüssel früherer Versionen enthalten. |
 
-Nicht übersetzt werden: die Versionsliste in der Hilfe, das Wissen der Ratgeberin (`.rg-list`, nur deutsch), Namen von
+Nicht übersetzt werden: die Versionsliste in der Hilfe, die Antworten der Ratgeberin (`.rg-list`, eigene Datei, siehe unten), Namen von
 Spielern und Eigennamen von NPCs (Vornamen bleiben, Rollen wie „Waffenhändler“ werden übersetzt; in 简体中文/日本語/한국어
 und Русский sind die Namen der Dorfbewohner umschrieben).
 Meldungen, die mit einem Namen beginnen („Goro hat die Gruppe verlassen.“), übersetzt das Spiel seit 15.46 (siehe unten);
 Namen mitten im Satz übersetzen die Muster mit `{a}` (seit 16.71).
 
-### Was noch fehlt (Stand 16.74)
+### Was noch fehlt (Stand 16.75)
 
-- **Englisch:** nur noch das Wissen der Ratgeberin (`js/daten/ratgeber-wissen.js` und die `RATGEBER_WISSEN.push(…)` in anderen Dateien; ihr Fenster sagt selbst,
-  dass die Antworten auf Deutsch sind) und die Versionsliste in der Hilfe. Zahlen stehen in jeder Sprache in deutscher Schreibweise (1.200 und 4,5).
-- **Alle anderen Sprachen** zeigen alles, was nach 15.46 dazugekommen ist, auf Englisch (eigene Einträge fehlen, `en.js` springt ein).
+- **Englisch:** nur noch die Versionsliste in der Hilfe.
+- **Alle anderen Sprachen** zeigen alles, was nach 15.46 dazugekommen ist, auf Englisch (eigene Einträge fehlen, `en.js` springt ein), dazu die Antworten der Ratgeberin.
 - Geprüft für 16.74: alle Fenster und Reiter mit jeder Klasse und jedem Weg (am PC oder am Handy quer, 874 × 402), alle 102 Bewohner auf beiden Geräten, alle Monster,
   Orte, Aufträge und Gegenstände mit echten Werten. Nur Eigennamen bleiben stehen.
+
+## Ratgeberin (seit 16.75)
+
+- Die deutschen Fragen und Antworten stehen in `js/daten/ratgeber-wissen.js` und in den `RATGEBER_WISSEN.push(…)` anderer Dateien, die englischen in
+  `js/sprachen/ratgeber-en.js` (Schlüssel ist die deutsche Frage). Die Datei wird erst geholt, wenn jemand das Fenster in einer anderen Sprache öffnet;
+  sie steht darum nicht im Vorrat von `sw.js`. Klappt das Laden nicht, zeigt das Fenster die deutschen Antworten mit Hinweis.
+- Alle Sprachen außer Deutsch bekommen die englischen Antworten. Damit „cheval“, „馬“ oder „лошадь“ trotzdem „horse“ findet, baut `rgFremdBauen`
+  (`js/ratgeber.js`) aus dem eigenen Wörterbuch und `en.js` eine Wortliste; was dort fehlt, steht unter `fremd` in `ratgeber-en.js`.
+- Neue oder geänderte Antwort auf Deutsch: die englische nachziehen, dann prüfen mit `node --expose-internals tools/sprachen/ratgeber.js`
+  (meldet fehlende, überzählige und veraltete Fassungen) und den Stand mit `--stand` festhalten.
+- `p` an einem Eintrag ist der Vorrang in der Suche (0–5): Bei gleich guten Treffern steht der wichtigere oben.
+
+## Zahlen (seit 16.75)
+
+Das Spiel schreibt alle Zahlen deutsch (1.200 und 4,5). Auf Englisch, Chinesisch, Japanisch und Koreanisch macht `trZahlen` daraus 1,200 und 4.5, dazu
+„35%“ ohne Leerzeichen; `toLocaleString('de-DE')` liefert dort gleich die englische Schreibweise. Alle übrigen Sprachen schreiben Zahlen wie auf Deutsch
+oder verstehen sie so. Wer eine angezeigte Zahl wieder einliest, muss beide Formen kennen (Beispiel: `skvNums` in `js/fertigkeit-vorschau.js`).
 
 ## Schrift
 

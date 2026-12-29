@@ -6669,4 +6669,5 @@
 "Das Passwort darf höchstens {0} Zeichen haben.": "Le mot de passe peut contenir au maximum {0} caractères.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Le mot de passe ne doit pas contenir d'espaces.",
 "Arena": "Arène",
+"Die Antworten gibt es bisher nur auf Englisch": "Les réponses n'existent pour l'instant qu'en anglais",
 };

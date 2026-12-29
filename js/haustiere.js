@@ -1972,7 +1972,7 @@ if (typeof ui !== 'undefined' && ui.renderCharPanel) {
 if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push(
     {
-      c: 'sinn', q: 'Wie bekomme ich ein Haustier?',
+      c: 'sinn', p: 3, q: 'Wie bekomme ich ein Haustier?',
       a: 'Jede Figur hat das <b>Igelchen</b> von Anfang an. Alle anderen Tiere sind seltene Beute, wenn du Monster besiegst – jeder würfelt selbst: ' +
         'Fuchsjunges in Sonnenwiesen, Dunkelwald und Dämmerwiesen, Eulenküken von Monstern bei Nacht, Laternenkäfer in Dungeons, Kristallgeist an ' +
         'Seelensteinen, Schneehase in Frostgipfel und Nachtfrost, Pilzling in Totenmoor, Schwarzmoor und Nagadschungel, Glutsalamander am Feuerberg, ' +
