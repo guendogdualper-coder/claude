@@ -1263,7 +1263,7 @@ Object.assign(ui, {
         const low = p.level < wm.minLevel && !(typeof htFree === 'function' && htFree() && wm.id === htMapId()) &&
           !(typeof instFree === 'function' && instFree() && wm.minLevel >= 40);
         const cur = wm.id === here;
-        return `<div class="travel-item"><strong>${wm.name}</strong><small>${wm.levels} · ${wm.text}${low ? ` Ab Stufe ${wm.minLevel}.` : ''}</small>` +
+        return `<div class="travel-item"><strong>${wm.name}</strong><small>${wm.levels} · ${wm.text}${low ? ` <span>Ab Stufe ${wm.minLevel}.</span>` : ''}</small>` +
           `<button type="button" class="mini-btn" data-map="${wm.id}" ${cur || low ? 'disabled' : ''}>${cur ? 'Du bist hier' : low ? `ab Stufe ${wm.minLevel}` : 'Reisen'}</button></div>`;
       }).join('') + '</div>';
     body.querySelectorAll('[data-map]').forEach((b) => b.addEventListener('click', () => {
@@ -1322,9 +1322,9 @@ Object.assign(ui, {
     const left = rift ? Math.max(0, Math.ceil(npc.until - game.time)) : 0;
     body.innerHTML = (rift ? `<p class="quest-step">Dungeon-Riss · schließt sich in ${formatBuffTime(left)}</p><p>Ein flackernder Riss in der Luft. Er führt direkt in die ${dg.def.name}. Allein schließt er sich, sobald du hindurchgehst; in einer Gruppe bleibt er offen, bis seine Zeit um ist.</p>` : '') +
       `<p class="quest-step">Dungeon · ab Stufe ${dg.def.minLevel}</p><h3>${dg.def.name}</h3>` +
-      `<p>Drei Räume voller Monster: ${mobs}. Am Ende ${boss.name} (Stufe ${boss.level}), der ${bossInfo}.</p>` +
+      `<p>Drei Räume voller Monster: <span>${mobs}.</span> <span>Am Ende ${boss.name} (Stufe ${boss.level}), der ${bossInfo}.</span></p>` +
       '<p class="hint-text">Bosse kündigen ihren Stampfer mit einem roten Kreis am Boden an: Raus da! Bei zwei Dritteln und einem Drittel Leben rufen sie Verstärkung. Beute: zwei Teile Ausrüstung +1 bis +4, Fertigkeitsbücher, Schmiede-Teile und viel Gold.</p>' +
-      (!rift && typeof entryMovable === 'function' && entryMovable(dg) ? `<p class="hint-text">Dieser Eingang zieht alle 3 Stunden an einen anderen Ort der Karte – nächster Umzug in ${entryNextShiftText()}.</p>` : '') +
+      (!rift && typeof entryMovable === 'function' && entryMovable(dg) ? `<p class="hint-text">Dieser Eingang zieht alle 3 Stunden an einen anderen Ort der Karte – nächster Umzug in ${entryNextShiftText()}</p>` : '') +
       `<button type="button" class="btn btn-primary" data-dg="enter" ${low ? 'disabled' : ''}>${low ? `Ab Stufe ${dg.def.minLevel}` : 'Betreten'}</button>`;
     body.querySelector('[data-dg]').addEventListener('click', () => {
       const err = rift ? enterRift(npc) : enterDungeon(npc.dungeon);

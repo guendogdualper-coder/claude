@@ -6254,4 +6254,5 @@
 "mindestens {0} Zeichen": "ít nhất {0} ký tự",
 "Das Passwort darf höchstens {0} Zeichen haben.": "Mật khẩu tối đa {0} ký tự.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Mật khẩu không được có dấu cách.",
+"Arena": "Đấu trường",
 };

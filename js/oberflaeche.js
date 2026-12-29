@@ -322,7 +322,7 @@ const ui = {
   pendingNote() {
     const pend = (readSlots().pending || []).filter((sv) => sv && !sv.deleted);
     if (!pend.length) return '';
-    const who = pend.map((sv) => `${escapeHtml(sv.name)} (Stufe ${sv.level})`).join(', ');
+    const who = pend.map((sv) => `<span class="no-tr">${escapeHtml(sv.name)}</span> <span>(Stufe ${sv.level})</span>`).join(', ');
     return `<p class="acc-pending">Im Konto sind alle vier Plätze belegt. ${who} ${pend.length > 1 ? 'warten' : 'wartet'} sicher auf diesem Gerät ` +
       'und ' + (pend.length > 1 ? 'kommen' : 'kommt') + ' automatisch dazu, sobald du einen Platz frei machst.</p>';
   },
@@ -883,7 +883,7 @@ const ui = {
       } else if (act === 'share') {
         const link = netLink();
         try {
-          if (navigator.share) await navigator.share({ title: 'Seelenstein', text: `Komm zu mir auf ${serverName(net.server)}, Kanal ${net.channel}!`, url: link });
+          if (navigator.share) await navigator.share({ title: 'Seelenstein', text: trText(`Komm zu mir auf ${serverName(net.server)}, Kanal ${net.channel}!`), url: link });
           else {
             await navigator.clipboard.writeText(link);
             $('netMsg').textContent = 'Link kopiert.';
@@ -1062,7 +1062,7 @@ const ui = {
     let cur = null;
     const show = (el) => {
       cur = el;
-      box.textContent = el.dataset.tip;
+      trSetzen(box, el.dataset.tip);
       box.hidden = false;
       const r = el.getBoundingClientRect();
       const w = Math.min(280, window.innerWidth - 16);
@@ -1331,7 +1331,12 @@ const ui = {
 
     const zone = zoneAt(p.x, p.y);
     this.set('zone', zone.id, () => {
-      $('zoneName').textContent = zone.name;
+      const zn = $('zoneName');
+      trSetzen(zn, zone.name);
+      // lange Namen („Thron des Waldtyrannen“) stehen am Handy in zwei Zeilen statt mit „…“ (seit 16.74)
+      zn.classList.remove('lang');
+      zn.classList.toggle('lang', zn.scrollWidth > zn.clientWidth + 1);
+      schriftPassend(zn);
       $('zoneLevels').textContent = zone.levels;
     });
 
@@ -1469,8 +1474,11 @@ const ui = {
     this.set('targetFx', fx.map((e) => e.key).join('|'), () => this.renderFx($('targetFx'), fx));
 
     this.set('talk', game.nearNpc ? game.nearNpc.id : '', (v) => {
-      $('btnTalk').hidden = !v || !input.touchUi;
-      if (v) $('btnTalk').textContent = NPC_TALK_LABEL[v] || 'Sprechen';
+      const b = $('btnTalk');
+      b.hidden = !v || !input.touchUi;
+      if (!v) return;
+      trSetzen(b, NPC_TALK_LABEL[v] || 'Sprechen');
+      if (!b.hidden) schriftPassend(b, -6); // „Tournament“ ragte aus dem runden Knopf (die Schrift darf in den Innenabstand reichen)
     });
   },
 
@@ -1935,7 +1943,7 @@ const ui = {
           drawPortrait($('hudPortrait'), p);
           const back = res.items ? itemsHtml(res.items) : '';
           const extra = (back ? ` <span>Zurück in Tasche und Aufwertungsteilen:</span> ${back}.` : '') +
-            (res.moved ? ` ${res.moved === 1 ? 'Ein Teil' : res.moved + ' Teile'} deiner Ausrüstung ${res.moved === 1 ? 'liegt' : 'liegen'} jetzt in der Tasche.` : '');
+            (res.moved ? ` <span>${res.moved === 1 ? 'Ein Teil' : res.moved + ' Teile'} deiner Ausrüstung ${res.moved === 1 ? 'liegt' : 'liegen'} jetzt in der Tasche.</span>` : '');
           text = kind === 'path' && mage
             ? `<b>${pickName}</b> ist jetzt dein Element – deine Fertigkeiten ${res.restored ? 'haben wieder ihre früheren Stufen aus diesem Element.' : 'behalten ihre Stufen.'}` + extra
             : kind === 'path'
@@ -2637,6 +2645,17 @@ function buffTip(b) {
   if (fx && fx.weaponGlow) lines.push('Leuchtende Waffe');
   if (b.id === 'knochenpanzer') lines.push('Schild fängt Schaden ab');
   return lines.join('\n');
+}
+
+// Schrift so weit verkleinern, dass der Text in sein Feld passt (lange Wörter in anderen Sprachen, seit 16.74)
+function schriftPassend(el, rand = 0) {
+  el.style.fontSize = '';
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const cs = getComputedStyle(el);
+  const platz = el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - rand;
+  const zu = platz > 0 ? r.getBoundingClientRect().width / platz : 0;
+  if (zu > 1) el.style.fontSize = (Math.floor(parseFloat(cs.fontSize) / zu * 10) / 10) + 'px';
 }
 
 // Zustände eines Monsters für das Zielfenster (seit 13.41)

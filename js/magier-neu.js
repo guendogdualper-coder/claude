@@ -927,20 +927,21 @@ EXTRA_EFFECTS.mcastbar = (ctx, e, k, x, y) => {
   ctx.roundRect(x - w / 2 + 1.5, y - h / 2 + 1.5, (w - 3) * Math.min(1, k), h - 3, 3);
   ctx.fill();
   const left = Math.max(0, e.dur - (game.time - e.start)).toFixed(1).replace('.', ',');
+  const name = typeof trName === 'function' ? trName(e.name) : e.name; // (in der gewählten Sprache, seit 16.74)
   // seit 15.97: Name und Restzeit als fertiges Bild (labelBild, zeichnen.js; eigenes Bild, neu gemalt nur bei neuem
   // Text – zehnmal je Sekunde). Vorher setzte jedes Bild die Schrift (ctx.font) neu und malte Rand und Füllung: im
   // Massenkampf mit Dauerzauber im Profil bis 1,6 % der ganzen Rechenzeit allein für das Setzen der Schrift
   if (typeof labelBild === 'function') {
-    const lab = mcastBarText(`${e.name} ${left} s`);
+    const lab = mcastBarText(`${name} ${left} s`);
     ctx.drawImage(lab.c, x + lab.x0, y + 16 + lab.y0, lab.w, lab.h);
   } else {
     ctx.font = '700 10px sans-serif';
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.strokeText(`${e.name} ${left} s`, x, y + 16);
+    ctx.strokeText(`${name} ${left} s`, x, y + 16);
     ctx.fillStyle = '#fff1c8';
-    ctx.fillText(`${e.name} ${left} s`, x, y + 16);
+    ctx.fillText(`${name} ${left} s`, x, y + 16);
   }
   ctx.restore();
 };

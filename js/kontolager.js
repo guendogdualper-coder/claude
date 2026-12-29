@@ -329,7 +329,7 @@ function klRender(msg) {
   const waiting = solo ? klLocalRead().length : 0;
   body.innerHTML = `<div id="klRoot"${KL.busy ? ' class="kl-busy"' : ''}>` +
     `<p class="hint-text">Tippe in der Tasche auf einen Gegenstand, um ihn einzulagern, und im Lager, um ihn herauszuholen. ` +
-    (solo ? `${KL_DENIED_TEXT}${waiting ? ` ${waiting} Sachen aus dem Lager dieses Geräts warten darauf.` : ''}</p>` : `Das Lager gehört ${who}.</p>`) + note +
+    (solo ? `<span>${KL_DENIED_TEXT}</span>${waiting ? ` <span>${waiting} Sachen aus dem Lager dieses Geräts warten darauf.</span>` : ''}</p>` : `<span>Das Lager gehört ${who}.</span></p>`) + note +
     (over ? `<p class="form-error">Das Lager ist übervoll (${items.length} von ${STORAGE_SIZE} Plätzen) – beim Zusammenlegen der alten Lager kam mehr zusammen. Nimm erst etwas heraus, bevor du wieder einlagerst.</p>` : '') +
     `<section class="store-box"><h3>${handelOn() && !solo ? 'Konto-Lager' : 'Lager'} <small>${items.length}/${STORAGE_SIZE}</small><span class="bag-tabs">${tabs(pages, STORAGE.page, items, ui.stPage, 'data-spage')}</span></h3>` +
     `<div class="bag-grid">${sGrid}</div></section>` +

@@ -1829,7 +1829,7 @@ ui.openNpc = function (npc) {
   }
   return _arenaOpenNpc.call(this, npc);
 };
-NPC_TALK_LABEL.arena = 'Herausforderung';
+NPC_TALK_LABEL.arena = 'Arena'; // (bis 16.73 „Herausforderung“: ragte am Handy weit aus dem runden Knopf)
 if (!SAVE_FIELDS.includes('arena')) SAVE_FIELDS.push('arena');
 NPC_LINES.arena = ['Allein oder mit der Gruppe in die Arena – und mit vollen Taschen zurück.'];
 

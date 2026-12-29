@@ -2267,10 +2267,11 @@ function drawLabel(ctx, e) {
   const nameColor = e.isStone || targeted ? '#fff3d8' : boss ? '#ffb08a' : 'rgba(240,232,214,0.92)';
   // seit 15.16: das Schild hängt am Monster, solange Stufe, Name, Größe und Farben gleich bleiben – vorher wurde je
   // Monster und Bild ein Schlüssel aus fünf Teilen zusammengesetzt (neuer Speicher) und nachgeschlagen
+  // (Name in der gewählten Sprache, seit 16.74 – über den Köpfen stand er bis dahin immer deutsch)
   const s = labelScale();
   let lc = e.__lab;
   if (!lc || lc.lv !== e.level || lc.nm !== e.name || lc.big !== big || lc.c1 !== lvColor || lc.c2 !== nameColor || lc.s !== s || lc.gen !== LABEL_FONT.gen) {
-    lc = e.__lab = { lab: monsterLabel('LVL ' + e.level, e.name, big, lvColor, nameColor), lv: e.level, nm: e.name, big, c1: lvColor, c2: nameColor, s, gen: LABEL_FONT.gen };
+    lc = e.__lab = { lab: monsterLabel('LVL ' + e.level, trName(e.name), big, lvColor, nameColor), lv: e.level, nm: e.name, big, c1: lvColor, c2: nameColor, s, gen: LABEL_FONT.gen };
   }
   const lab = lc.lab;
   ovImg(ctx, lab, e.x, top);

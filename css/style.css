@@ -2832,6 +2832,8 @@ body.aiming canvas { cursor: crosshair; }
   background: linear-gradient(180deg, rgba(40, 28, 14, 0.88), rgba(20, 14, 8, 0.88)); box-shadow: 0 0 0 1px rgba(201, 163, 90, 0.7);
   color: #ffe6a8; text-shadow: 0 1px 1px #000;
 }
+/* lange Ortsnamen in zwei Zeilen statt abgeschnitten (seit 16.74) */
+#hud.touch .zone-name.lang { white-space: normal; text-wrap: balance; font-size: 8.5px; line-height: 1.05; padding: 1px 4px; }
 #hud.touch .menu { right: calc(var(--map-r) + 100px); top: max(5px, env(safe-area-inset-top, 0px)); gap: 10px; }
 #hud.touch .menu-btn { width: 36px; height: 36px; opacity: 1; }
 #hud.touch .menu-btn .menu-icon { width: 20px; height: 20px; }
@@ -3103,8 +3105,9 @@ body.aiming canvas { cursor: crosshair; }
 
 /* Charakterfenster in Seiten (seit 12.4): Status, Fertigkeiten, Werte */
 .char-tabs { display: flex; gap: 6px; margin: 4px 0 10px; position: sticky; top: -14px; z-index: 2; padding: 6px 0; background: rgb(24, 19, 14); }
+/* (seit 16.74 ohne Umbruch im Knopf: „Fishing & Cooking“ stand auf Englisch in drei Zeilen und machte die Reihe doppelt so hoch) */
 .char-tabs button {
-  flex: 1; position: relative; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--brass-dim, #6a5230);
+  flex: 1; white-space: nowrap; position: relative; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--brass-dim, #6a5230);
   background: linear-gradient(#2a2016, #1a130c); color: var(--parchment, #efe4c4); font: inherit; font-weight: 700; letter-spacing: 0.02em; cursor: var(--zeiger-hand, pointer);
 }
 .char-tabs button.on { color: #1a120a; border-color: #f0d08a; background: linear-gradient(#f3d891, #c9a35a); }

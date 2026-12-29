@@ -64,7 +64,7 @@ function dataNames() {
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 }, bypassCSP: true })).newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));

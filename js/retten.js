@@ -400,7 +400,8 @@ if (typeof startGame === 'function') {
     if (tries && RETTEN.notes) {
       const notes = RETTEN.notes;
       RETTEN.notes = null;
-      ui.log(`${game.player.name} kam nicht ins Spiel und wurde automatisch gerettet: ${notes.join(' ')}`, 'warn');
+      ui.log(`${game.player.name} kam nicht ins Spiel und wurde automatisch gerettet.`, 'warn');
+      for (const t of notes) ui.log(t, 'info'); // jede Notiz für sich, damit die Übersetzung greift
       ui.banner('Charakter gerettet', 'Er kam nicht ins Spiel und steht jetzt sicher in der Stadt');
     }
     rettenMerker();

@@ -6255,4 +6255,5 @@
 "mindestens {0} Zeichen": "至少 {0} 个字符",
 "Das Passwort darf höchstens {0} Zeichen haben.": "密码最多 {0} 个字符。",
 "Das Passwort darf keine Leerzeichen enthalten.": "密码不能包含空格。",
+"Arena": "竞技场",
 };

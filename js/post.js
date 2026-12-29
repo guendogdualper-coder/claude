@@ -203,7 +203,7 @@ function postListHtml(mine) {
     // seit 15.84: Kennung im Attribut immer maskiert (zusätzlich zur Prüfung in postClean)
     return `<button type="button" class="hd-mail${m.gelesen ? '' : ' unread'}" data-mail="${escapeHtml(m.id)}">` +
       `<span class="hd-env" aria-hidden="true"></span>` +
-      `<span class="hd-mail-main"><b class="hd-from${m.sys ? '' : ' no-tr'}">${escapeHtml(m.von)}</b><span class="hd-subj no-tr">${escapeHtml(m.betreff || '(ohne Betreff)')}</span></span>` +
+      `<span class="hd-mail-main"><b class="hd-from${m.sys ? '' : ' no-tr'}">${escapeHtml(m.von)}</b><span class="hd-subj${m.sys || !m.betreff ? '' : ' no-tr'}">${escapeHtml(m.betreff || '(ohne Betreff)')}</span></span>` +
       `<span class="hd-mail-side">${stuff}<small>${postDate(m.at)}</small></span></button>`;
   }).join('');
   return (rows ? `<div class="hd-mails">${rows}</div>` : `<p class="hint-text">Dein Briefkasten ist leer.</p>`) +
@@ -232,7 +232,7 @@ function postReadHtml(m) {
   return `<article class="hd-letter">` +
     `<button type="button" class="mini-btn" id="btnPostBack">← Zurück</button>` +
     `<header><span>Von <b class="${m.sys ? '' : 'no-tr'}">${escapeHtml(m.von)}</b></span><small>${postDate(m.at)}</small></header>` +
-    `<h3 class="no-tr">${escapeHtml(m.betreff ? (m.sys || typeof chatFilter !== 'function' ? m.betreff : chatFilter(m.betreff)) : '(ohne Betreff)')}</h3>` +
+    `<h3${m.sys || !m.betreff ? '' : ' class="no-tr"'}>${escapeHtml(m.betreff ? (m.sys || typeof chatFilter !== 'function' ? m.betreff : chatFilter(m.betreff)) : '(ohne Betreff)')}</h3>` +
     (m.text ? `<p class="hd-text${m.sys ? '' : ' no-tr'}">${escapeHtml(m.sys || typeof chatFilter !== 'function' ? m.text : chatFilter(m.text))}</p>` : '') +
     (m.kaputt ? `<p class="form-error">Die Anhänge dieses Briefs sind beschädigt und können nicht abgeholt werden.</p>` : '') +
     (has ? `<section class="hd-attach"><h4>Anhänge</h4><div class="bag-grid">${tiles}</div>` +

@@ -1610,7 +1610,8 @@ function drawEffect(ctx, e) {
       if (e._labN !== e.count || e._labName !== e.name) {
         e._labN = e.count;
         e._labName = e.name;
-        e._lab = e.count > 1 ? `${e.name} ×${e.count.toLocaleString('de-DE')}` : e.name;
+        const nm = typeof trName === 'function' ? trName(e.name) : e.name; // (in der gewählten Sprache, seit 16.74)
+        e._lab = e.count > 1 ? `${nm} ×${e.count.toLocaleString('de-DE')}` : nm;
       }
       if (typeof labelBild === 'function') {
         // Bild am Effekt gemerkt (kein Schlüssel-Text je Bild, solange sich nichts ändert; wie heldText, zeichnen.js)

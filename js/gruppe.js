@@ -520,7 +520,7 @@ function partyPanelHtml() {
       const x = partyMember(n);
       const me = n === p.name;
       const rp = x && x.rp;
-      return `<div class="soc-row"><span class="soc-dot${x ? ' on' : ''}"></span><div class="soc-info"><strong>${escapeHtml(n)}${me ? ' (du)' : ''}</strong>` +
+      return `<div class="soc-row"><span class="soc-dot${x ? ' on' : ''}"></span><div class="soc-info"><strong>${escapeHtml(n)}${me ? ' <span>(du)</span>' : ''}</strong>` +
         `<small>${party.leader === n ? '<b class="lead">Anführer</b> · ' : ''}${rp ? social.classLine(me ? p.classId : rp.classId, rp.level) : 'nicht im Kanal'}</small></div>` +
         (partyLead() && !me ? `<button type="button" class="mini-btn" data-pkick="${escapeHtml(n)}">Entfernen</button>` : '') + '</div>';
     }).join('');

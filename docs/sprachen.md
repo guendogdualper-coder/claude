@@ -1,4 +1,4 @@
-# Sprachen (seit 13.9, erweitert 15.46 und 16.71)
+# Sprachen (seit 13.9, erweitert 15.46, 16.71 und 16.74)
 
 ## Sprache wählen
 
@@ -12,27 +12,28 @@
 
 ## Umfang je Sprache
 
-Stand 15.46, Englisch 16.71 (Einträge im Wörterbuch; „fehlt“ laut `pruefen.js` über alle damals gesammelten Texte: 0 in jeder Sprache):
+Stand 16.74 (Einträge im Wörterbuch). Englisch ist vollständig bis auf die beiden Texte unter „Was noch fehlt“; die anderen Sprachen sind es bis 15.46, Neueres zeigen sie auf Englisch:
 
 | Sprache | Code | Einträge | Umfang |
 |---|---|---|---|
 | Deutsch | de | – | Original |
-| English | en | 9570 | alles bis 15.46, dazu seit 16.71 das ganze Zuhause (siehe „Was noch fehlt“): Oberfläche, Fertigkeiten mit Texten, Monster, Gebiete, Gegenstände, Quests, Instanzen, Turm, Arena, Sets, Endgame Stufe 80, Einführung, Hilfe |
-| Français, Español, Italiano, Polski, Nederlands, Português, Türkçe | fr es it pl nl pt tr | 4979–4990 | Oberfläche und alle kurzen Texte bis 100 Zeichen (Namen, Knöpfe, Meldungen, Infofelder). Längere Texte erscheinen auf Englisch. |
-| Bahasa Indonesia, Русский, Tiếng Việt, 简体中文, 日本語, 한국어 | id ru vi zh ja ko | 4582–4583 | wie die Zeile darüber (seit 15.46). Weniger Einträge, weil die älteren Wörterbücher noch Schlüssel früherer Versionen enthalten. |
+| English | en | 10.442 | alles, was im Spiel steht: Oberfläche, Fertigkeiten mit Texten, Monster, Gebiete, Gegenstände, Quests, Instanzen, Turm, Arena, Sets, Endgame Stufe 80, Einführung, Lernaufträge, Inschriften, Zuhause, Hilfe |
+| Français, Español, Italiano, Polski, Nederlands, Português, Türkçe | fr es it pl nl pt tr | 6636–6647 | Oberfläche und alle kurzen Texte bis 100 Zeichen (Namen, Knöpfe, Meldungen, Infofelder), Stand 15.46. Längere und neuere Texte erscheinen auf Englisch. |
+| Bahasa Indonesia, Русский, Tiếng Việt, 简体中文, 日本語, 한국어 | id ru vi zh ja ko | 6232–6234 | wie die Zeile darüber (seit 15.46). Weniger Einträge, weil die älteren Wörterbücher noch Schlüssel früherer Versionen enthalten. |
 
 Nicht übersetzt werden: die Versionsliste in der Hilfe, das Wissen der Ratgeberin (`.rg-list`, nur deutsch), Namen von
 Spielern und Eigennamen von NPCs (Vornamen bleiben, Rollen wie „Waffenhändler“ werden übersetzt; in 简体中文/日本語/한국어
 und Русский sind die Namen der Dorfbewohner umschrieben).
 Meldungen, die mit einem Namen beginnen („Goro hat die Gruppe verlassen.“), übersetzt das Spiel seit 15.46 (siehe unten);
-Namen mitten im Satz bleiben weiter teilweise deutsch.
+Namen mitten im Satz übersetzen die Muster mit `{a}` (seit 16.71).
 
-### Was noch fehlt (Stand 16.71)
+### Was noch fehlt (Stand 16.74)
 
-- **Englisch:** Das Zuhause (16.45 bis 16.71) ist seit 16.71 ganz übersetzt. Andere Texte, die nach 15.46 dazugekommen sind, erscheinen auf Englisch
-  noch deutsch: vor allem Inschriften, Lernaufträge, Tasten, Gruppenfinder, neue Einstellungen und einige Meldungen.
-  Liste je Datei: `node --expose-internals tools/sprachen/schablonen.js en lernauftraege` (Dateianfang wechseln).
-- **Alle anderen Sprachen** zeigen das Zuhause auf Englisch (eigene Einträge fehlen, `en.js` springt ein).
+- **Englisch:** nur noch das Wissen der Ratgeberin (`js/daten/ratgeber-wissen.js` und die `RATGEBER_WISSEN.push(…)` in anderen Dateien; ihr Fenster sagt selbst,
+  dass die Antworten auf Deutsch sind) und die Versionsliste in der Hilfe. Zahlen stehen in jeder Sprache in deutscher Schreibweise (1.200 und 4,5).
+- **Alle anderen Sprachen** zeigen alles, was nach 15.46 dazugekommen ist, auf Englisch (eigene Einträge fehlen, `en.js` springt ein).
+- Geprüft für 16.74: alle Fenster und Reiter mit jeder Klasse und jedem Weg (am PC oder am Handy quer, 874 × 402), alle 102 Bewohner auf beiden Geräten, alle Monster,
+  Orte, Aufträge und Gegenstände mit echten Werten. Nur Eigennamen bleiben stehen.
 
 ## Schrift
 
@@ -87,6 +88,18 @@ Namen mitten im Satz bleiben weiter teilweise deutsch.
   und auf Französisch aus „Voie du Corps“ „Voie toi Corps“. Prüfen: `node tools/sprachen/doppelt.js en fr es` (übrig bleiben nur Wörter, die zugleich deutsche Schlüssel
   sind, wie „Siege“; im Spiel fängt sie `I18N_FERTIG` ab).
 - Texte auf der Zeichenfläche laufen über `trText`. Das betrifft Namen über den Köpfen (`trName` in `zeichnen.js`) und schwebende Hinweise (`addText`).
+  **Wer einen Namen malt, ruft immer `trName` auf:** Bis 16.73 standen die Namen über den Monstern, die Beute am Boden und der Zauberbalken in jeder Sprache auf Deutsch.
+- **Stücke mit Zusatz** (seit 16.74): In einer Aufzählung darf jedes Stück einen Zusatz haben („Höhlenspinne (Stufe 18), Netzweber (Stufe 21)“, „3 × Drachenblut (M)“, `trStueck`).
+  Text, der auf „ und“ endet, weil danach ein Bild kommt, wird ohne das „und“ nachgeschlagen, danach kommt es wieder dazu.
+- **Was als Name gilt** (`i18nName`, seit 16.74 strenger): bis zu vier Wörter, das erste und das letzte groß geschrieben („Weg des Falken“), dazu Dauern („1 h 5 min“).
+  Sonst hielt `{a} erwacht!` aus „Abaddor ist erwacht!“ „Abaddor ist“ für einen Namen.
+- **Hinweise mit Umbrüchen** (`\n` im Hinweis, etwa bei Buffs; seit 16.74): `trZeilen` sucht zuerst den ganzen Hinweis (Umbrüche als Leerzeichen), sonst Zeile für
+  Zeile, die Umbrüche bleiben. Neue Einträge also je Zeile anlegen („noch {0} min Spielzeit“).
+- `trSetzen(el, text)` setzt einen Text gleich übersetzt ein und merkt ihn als fertig. Nötig, wenn direkt danach gemessen wird (Hinweiskasten, Sprechknopf, Ortsname).
+- **Allgemeine Muster** (seit 16.74), die viele Einzeleinträge sparen und mit den eigenen Namen jeder Sprache arbeiten: `LVL {0} {a}`, `Map {a}`, `{a} oder {b}`, `Sprich mit {a}`,
+  `Drei {a} erheben sich aus dem Boden.`
+- **Platz für längere Wörter** (seit 16.74): Reiter im Charakterfenster brechen nicht mitten im Text um. `schriftPassend(el, rand)` in `oberflaeche.js` verkleinert die Schrift,
+  bis der Text in sein Feld passt (runder Sprechknopf am Handy: „Tournament“). Lange Ortsnamen unter der kleinen Karte stehen am Handy in zwei Zeilen (`.zone-name.lang`).
 - Elemente mit der Klasse `no-tr` werden nicht übersetzt.
 
 ## Abdeckung prüfen und Wörterbücher erweitern
@@ -96,7 +109,7 @@ Die Werkzeuge liegen in `tools/sprachen/` (Aufruf dort: `cd tools/sprachen`). Zw
 
 | Skript | Aufgabe |
 |---|---|
-| `sammeln.js [port]` | startet das Spiel (Playwright, `python3 -m http.server <port>` im Repo), spielt alle Klassen und Wege, öffnet alle Fenster und Reiter, spricht alle NPCs an, rendert Infofelder von Gegenständen und Fertigkeiten und liest alle Datentabellen → `daten/laufzeit.json`, `daten/daten.json` (dauert 5–8 Minuten) |
+| `sammeln.js [port]` | startet das Spiel (Playwright, `python3 -m http.server <port>` im Repo), spielt alle Klassen und Wege, öffnet alle Fenster und Reiter, spricht alle NPCs an, rendert Infofelder von Gegenständen und Fertigkeiten und liest alle Datentabellen → `daten/laufzeit.json`, `daten/daten.json` (dauert 5–8 Minuten; `sammeln.js` und `bilder.js` schalten im Testbrowser die Sicherheitsregeln der Seite aus, `bypassCSP`, sonst lädt `helfer.js` nicht) |
 | `statisch.js` | sucht deutsche Zeichenketten in `js/` und `index.html` (Meldungen, die selten erscheinen), auch den Rest von „${name} hat …“ → `daten/statisch.json` |
 | `vorlagen.js` | Vorlagen mit Zahlen („… ab Stufe ${GF.level} …“, Ladebild-Tipps): Zahl-Ausdrücke werden zu „7“ → `daten/vorlagen.json` |
 | `nachtrag-bauen.js <txt…>` | macht aus Textlisten anderer Helfer (`neue-texte-*.txt`) `daten/nachtrag.json` (ohne Überschriften, Erklärzeilen und Ratgeber-Abschnitte) |
@@ -107,7 +120,7 @@ Die Werkzeuge liegen in `tools/sprachen/` (Aufruf dort: `cd tools/sprachen`). Zw
 | `spalten.js <datei>` | mehrsprachige Datei (`#spalten fr es …`, je Zeile `id <TAB> fr <TAB> es …`, `-` = nichts) aufteilen und einfügen |
 | `muster.js <code>` | zusammengesetzte Einträge aus Mustern („Fertigkeit: X“, „Endboss: X“, „X besiegen“ …, `muster-texte.js`) und den schon übersetzten Namen → `ue/<code>-muster.tsv` |
 | `e80.js` | Namen der zwölf Prägungen der Stufe-80-Ausrüstung („Splitterschwert“) aus den „Ewigkeits…“-Einträgen aller Sprachen → `ue/<code>-e80.tsv` |
-| `schablonen.js <code> <Dateianfang> [--alle] [--klein]` | liest die Texte direkt aus dem Quelltext (auch Vorlagen mit Verzweigungen und langes HTML), setzt sie zu den Textknoten zusammen, die das Spiel später anzeigt, und schlägt sie nach. Aufruf im Repo: `node --expose-internals tools/sprachen/schablonen.js en zuhause`. Übrig bleiben auch Fehltreffer (CSS-Klassen, Tastennamen) (seit 16.71) |
+| `schablonen.js <code> <Dateianfang> [--alle] [--klein]` | liest die Texte direkt aus dem Quelltext (auch Vorlagen mit Verzweigungen und langes HTML), setzt sie zu den Textknoten zusammen, die das Spiel später anzeigt, und schlägt sie nach. Aufruf im Repo: `node --expose-internals tools/sprachen/schablonen.js en zuhause`. Liest seit 16.74 auch `js/daten/` und `index.html`; `--jetzt` zeigt dahinter die heutige Übersetzung und Wörter, die darin deutsch geblieben sind. Übrig bleiben auch Fehltreffer (CSS-Klassen, Tastennamen) (seit 16.71) |
 | `alt-check.js <code>` / `altlauf.js <code>` | Schlüssel, die die älteren Sprachen haben und die eine neue Sprache (noch) nicht übersetzt |
 | `trtest.js <code> "Text" …` | einen Text so übersetzen wie das Spiel (eigenes Wörterbuch zuerst, dann Englisch) |
 | `ladetest.js <port> [codes…]` | lädt jede Sprache einmal (ohne Bilder): Seitenfehler, `html lang`, Schrift in Fenstern und auf der Zeichenfläche |

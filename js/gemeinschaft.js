@@ -441,7 +441,7 @@ const social = {
       const members = g.members.slice().sort((a, b) => (b.r === 'Anführer') - (a.r === 'Anführer') || (b.l || 0) - (a.l || 0)).map((m) => {
         const me = m.n === p.name;
         const on = me || onlinePlayer(m.n);
-        return `<div class="soc-row"><span class="soc-dot${on ? ' on' : ''}"></span><div class="soc-info"><strong>${escapeHtml(m.n)}${me ? ' (du)' : ''}</strong>` +
+        return `<div class="soc-row"><span class="soc-dot${on ? ' on' : ''}"></span><div class="soc-info"><strong>${escapeHtml(m.n)}${me ? ' <span>(du)</span>' : ''}</strong>` +
           `<small>${m.r === 'Anführer' ? '<b class="lead">Anführer</b> · ' : ''}${this.classLine(m.c, m.l)}</small></div>` +
           (lead && !me ? `<button type="button" class="mini-btn" data-kick="${escapeHtml(m.n)}">Entfernen</button>` : '') + '</div>';
       }).join('');

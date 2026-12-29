@@ -6254,4 +6254,5 @@
 "mindestens {0} Zeichen": "{0} 文字以上",
 "Das Passwort darf höchstens {0} Zeichen haben.": "パスワードは {0} 文字までです。",
 "Das Passwort darf keine Leerzeichen enthalten.": "パスワードにスペースは使えません。",
+"Arena": "闘技場",
 };

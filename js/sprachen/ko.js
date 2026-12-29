@@ -6254,4 +6254,5 @@
 "mindestens {0} Zeichen": "최소 {0}자",
 "Das Passwort darf höchstens {0} Zeichen haben.": "비밀번호는 최대 {0}자까지 가능합니다.",
 "Das Passwort darf keine Leerzeichen enthalten.": "비밀번호에 공백을 사용할 수 없습니다.",
+"Arena": "투기장",
 };

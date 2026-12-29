@@ -110,6 +110,15 @@ function trLookup(d, t, genau) {
   if (sp > 0 && !(t.startsWith('und ') && ((window.LANG_DATA && window.LANG_DATA.en) || d)[t.slice(4)] !== undefined) && d[t.slice(0, sp)] !== undefined && /^[A-ZÄÖÜ][^\s]*( [A-ZÄÖÜ][^\s]*)?$/.test(t.slice(sp + 1))) return d[t.slice(0, sp)] + t.slice(sp);
   return undefined;
 }
+// Ein Stück einer Aufzählung: mit eigenem Eintrag, seit 16.74 auch mit Zusatz („Höhlenspinne (Stufe 18)“, „3 × Drachenblut (M)“)
+function trStueck(d, x) {
+  const hit = trLookup(d, x, true);
+  const k = hit === undefined && x.match(/^([^()]+) \(([^()]+)\)$/);
+  if (!k) return hit;
+  const a = trLookup(d, k[1], true);
+  const b = /[A-Za-zÄÖÜäöüß]{2}/.test(k[2]) ? trLookup(d, k[2], true) : k[2];
+  return a !== undefined && b !== undefined ? `${a} (${b})` : undefined;
+}
 // Zeichen am Rand, die nicht zum Text gehören (Trenner, Klammern, Anführungszeichen, Symbole wie 📍 – seit 15.46 alle)
 const I18N_EDGE = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u;
 // Ein Textstück übersetzen (undefined, wenn es keinen Eintrag gibt): genau, ohne Zeichen am Rand („ · Lauftempo“,
@@ -147,7 +156,7 @@ function trOne(d, t) {
   }
   // Aufzählung („Banditen und Spinnen“, „Süden, Norden und Westen“, „3 Eier und 1 Honig“, seit 16.71): wenn jedes Stück einen Eintrag hat
   if (/, | und /.test(t)) {
-    const l = t.split(/(, | und )/).map((x, i) => (i % 2 ? x : trLookup(d, x, true)));
+    const l = t.split(/(, | und )/).map((x, i) => (i % 2 ? x : trStueck(d, x)));
     if (!l.includes(undefined)) return l.map((x, i) => (i % 2 ? (x !== ', ' ? i18nUnd(d) : i18nTail(l[0], ':') === ':' ? x : '、') : x)).join('');
   }
   // Name vor einer Meldung („Goro hat die Gruppe verlassen.“, seit 15.46): der Name bleibt (Monsternamen übersetzt), der Rest wird übersetzt
@@ -160,6 +169,8 @@ function trOne(d, t) {
     if (hit !== undefined) return (trLookup(d, nm[1]) || nm[1]) + ' ' + hit;
   }
   hit = i18nMuster(d, t);
+  // „10 × Drachenblut (M) und“: danach kommt ein Bild, das „und“ gehört zur Aufzählung (seit 16.74)
+  if (hit === undefined && t.endsWith(' und')) { hit = trOne(d, t.slice(0, -4)); if (hit !== undefined) hit += i18nUnd(d).trimEnd(); }
   // alles auch ohne die Zeichen davor („· Titel: Drachentöter“, seit 16.71)
   if (hit === undefined && m && m[1]) { hit = trOne(d, m[2] + m[3]); if (hit !== undefined) hit = m[1] + hit; }
   return hit;
@@ -201,7 +212,8 @@ function i18nName(d, x) {
     const l = x.split(/(, | und )/).map((s, i) => (i % 2 ? (s === ', ' ? s : i18nUnd(d)) : i18nName(d, s)));
     return l.includes(undefined) ? undefined : l.join('');
   }
-  return !x.includes(' ') || /^[^a-zäöüß][^ ]*( [^ ]+){0,3}$/.test(x) ? x : undefined;
+  // (das letzte Wort ist groß geschrieben: „Weg des Falken“ ist ein Name, „Abaddor ist“ nicht, seit 16.74; „1 h 5 min“ ist eine Dauer)
+  return !x.includes(' ') || /^[^a-zäöüß][^ ]*(( [^ ]+){0,2} [^a-zäöüß][^ ]*)?$/.test(x) || /^\d[\d.,:]*( (\d[\d.,:]*|h|min|s|m))+$/.test(x) ? x : undefined;
 }
 // „ und “ in der Sprache des Wörterbuchs (chinesisch und japanisch ohne Leerzeichen)
 const i18nUnd = (d) => (!d.und ? ' und ' : i18nTail(d.und, ':') === ':' ? ` ${d.und} ` : d.und);
@@ -274,12 +286,24 @@ function trAttrs(el) {
     if (!v) continue;
     const f = I18N_FERTIG.get(el);
     if (f && f[a] === v) continue;
-    const t = trText(v);
+    const t = trZeilen(v);
     if (t === v) continue;
     el.setAttribute(a, t);
     if (f) f[a] = t;
     else I18N_FERTIG.set(el, { [a]: t });
   }
+}
+// Hinweise mit Umbrüchen („Erfahrungsring\n+25 % Erfahrung\nnoch 40 min“, seit 16.74): zuerst der ganze Hinweis, wenn er
+// einen eigenen Eintrag hat (der bringt seine Umbrüche mit), sonst Zeile für Zeile – so bleiben die Umbrüche stehen
+function trZeilen(s) {
+  if (!i18n.dict || !s || !s.includes('\n')) return trText(s);
+  const ganz = trLookup(window.LANG_DATA[i18n.lang] || i18n.dict, s.replace(/\s+/g, ' ').trim(), true);
+  return ganz !== undefined ? ganz : s.split('\n').map(trText).join('\n');
+}
+// Text gleich übersetzt einsetzen (so stimmt auch die Größe sofort); der Beobachter lässt ihn danach in Ruhe
+function trSetzen(el, s) {
+  el.textContent = trZeilen(s);
+  if (el.firstChild) I18N_FERTIG.set(el.firstChild, el.firstChild.data);
 }
 function trTree(root) {
   if (root.nodeType === 3) {

@@ -100,7 +100,13 @@ const gehe = (n, f, ort) => {
     if (Array.isArray(v)) v.forEach((x) => gehe(x, f, ort)); else if (v && typeof v.type === 'string') { if (n.type === 'Property' && k === 'key') continue; gehe(v, f, ort); }
   }
 };
-for (const f of fs.readdirSync(ROOT + 'js').filter((f) => f.endsWith('.js') && muster.test(f) && !/blender-modelle|three\.min/.test(f))) {
+// auch die Datentabellen (js/daten) und die feste Seite (index.html, ohne die Versionsliste in der Hilfe)
+const DATEIEN = fs.readdirSync(ROOT + 'js').concat(fs.readdirSync(ROOT + 'js/daten').map((f) => 'daten/' + f));
+if (muster.test('index.html')) {
+  const html = fs.readFileSync(ROOT + 'index.html', 'utf8').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, (x) => x.replace(/[^\n]/g, ' '));
+  html.split('\n').forEach((z, i) => { if (!/^\s*<li>Version \d/.test(z)) zerlegen(z, 'index.html:' + (i + 1)); });
+}
+for (const f of DATEIEN.filter((f) => f.endsWith('.js') && muster.test(f) && !/blender-modelle|three\.min|peerjs|ratgeber/.test(f))) {
   gehe(acorn.parse(fs.readFileSync(ROOT + 'js/' + f, 'utf8'), { ecmaVersion: 'latest', locations: true, sourceType: 'script', allowReturnOutsideFunction: true }), f, f);
 }
 const schluessel = (t) => { let i = 0, j = 0; return t.replace(/\d+(?:[.,]\d+)*/g, () => `{${i++}}`).replace(/Qname/g, () => `{${'abcdefgh'[j++]}}`); };
@@ -118,6 +124,14 @@ for (const [t, ort] of fund) {
   if (da(t)) { if (ALLE) aus.set(schluessel(t), ort + '\t= ' + ctx.trOne(dict, t)); continue; }
   for (const x of t.includes(' · ') ? t.split(' · ') : [t]) { const k = schluessel(x); if (!da(x) && (DE.test(x.replace(/Qname/g, '').trim()) || nurDe(x)) && !ignore.has(k) && !aus.has(k)) aus.set(k, ort); }
 }
-for (const [k, ort] of aus) console.log(k + '\t' + ort);
+// --jetzt: dahinter die heutige Übersetzung (leer = kein Eintrag) und die Wörter, die darin deutsch geblieben sind
+const JETZT = process.argv.includes('--jetzt');
+const stand = (k) => {
+  const t = k.replace(/\{\d+\}/g, '7').replace(/\{[a-h]\}/g, 'Qname'), h = ctx.trOne(dict, t);
+  if (h === undefined) return '\t';
+  const W = new Set(h.split(/[^A-Za-zÄÖÜäöüß]+/));
+  return '\t' + h + '\t' + t.split(/[^A-Za-zÄÖÜäöüß]+/).filter((x) => x.length > 2 && !GLEICH.test(x) && W.has(x)).join(' ');
+};
+for (const [k, ort] of aus) console.log(k + '\t' + ort + (JETZT && !ALLE ? stand(k) : ''));
 if (KLEIN) for (const [k, ort] of klein) if (!da(k)) console.log('klein: ' + k + '\t' + ort);
 console.error(`${code}: ${fund.size} Stücke, ${aus.size} ${ALLE ? 'gezeigt' : 'ohne Eintrag'}`);

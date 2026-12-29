@@ -6668,4 +6668,5 @@
 "mindestens {0} Zeichen": "au moins {0} caractères",
 "Das Passwort darf höchstens {0} Zeichen haben.": "Le mot de passe peut contenir au maximum {0} caractères.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Le mot de passe ne doit pas contenir d'espaces.",
+"Arena": "Arène",
 };
