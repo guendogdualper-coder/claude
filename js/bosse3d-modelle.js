@@ -273,192 +273,8 @@ BOSS3.vharok = Object.assign({}, BS_ORC_DEF3, { fx: 'knochen', emi: [0.06, 0.06,
 
 // ============================================================================================================
 // Fenris, der Urwolf (Karte 1) und Skarn, der Nachtwolf (Karte 11)
-// Riesiger Wolf mit tiefer Brust, schmaler Taille und mächtiger Mähne (Hals, Schultern, Wangen), langer Schnauze mit
-// Fängen und aufklappbarem Kiefer, Stehohren, buschiger Rute. Fenris trägt die gesprengten Fesseln der Götter: Halsring
-// und Fußringe aus Eisen mit glühenden Goldrunen, daran zerrissene Ketten. Skarn: fast schwarz, Mähnenspitzen und
-// Zeichnungen leuchten nachtblau, Knochenmaske auf der Schnauze, Mondsichel auf der Stirn, Schattennebel steigt auf.
+// Körper und Fell stehen in js/bosse3d-tiere.js (bqoWolf3); hier Kampfart, Farben der Effekte und was um sie herum passiert
 // ============================================================================================================
-const BS_WOLF_J3 = {
-  body: [0, 1.2, -0.6], chest: [0, 1.28, 0.4], neck: [0, 1.45, 0.82], head: [0, 1.62, 1.12], jaw: [0, 1.56, 1.18],
-  tail: [[0, 1.3, -1.12], [0, 1.2, -1.5], [0, 1.03, -1.86]],
-  fl: [[0.3, 1.12, 0.5], [0.32, 0.62, 0.38], [0.32, 0.16, 0.48], [0.32, 0.02, 0.66]],
-  bl: [[0.33, 1.15, -0.7], [0.35, 0.74, -0.46], [0.35, 0.36, -0.88], [0.35, 0.02, -0.72]],
-  ear: [0.12, 1.84, 1.04]
-};
-const BS_WOLF_PTS3 = { mouth: [BQ3.jaw, [0, 1.56, 1.6]], emit: [BQ3.head, [0, 1.58, 1.66]], core: [BQ3.chest, [0, 1.25, 0.65]], weapon: [BQ3.pwFL, [0.32, 0.1, 0.62]], back: [BQ3.chest, [0, 1.7, 0.2]], sky: [BQ3.head, [0, 1.9, 1.3]] };
-function bsWolf3(b, id, V) {
-  const A = adder(b, null);
-  const J = BS_WOLF_J3, C = V;
-  const rig = bsQuadRig3(J);
-  const fur = { top: C.furTop, topK: 0.55, shade: 0.3, shadowExact: true };
-  // Rumpf
-  const rows = [[-1.15, 1.25, 0.16, 0.14, 0.16], [-0.95, 1.25, 0.29, 0.22, 0.27], [-0.65, 1.23, 0.31, 0.24, 0.28], [-0.3, 1.2, 0.27, 0.23, 0.23],
-    [0.05, 1.22, 0.3, 0.26, 0.3], [0.38, 1.28, 0.37, 0.3, 0.46], [0.66, 1.36, 0.36, 0.32, 0.44], [0.88, 1.46, 0.28, 0.27, 0.32], [1.0, 1.52, 0.18, 0.18, 0.2]];
-  const bodyW = bsChain3([[BQ3.body, [0, 1.22, -1.2]], [BQ3.body, J.body], [BQ3.chest, [0, 1.28, 0.15]], [BQ3.neck, J.neck], [BQ3.head, J.head]]);
-  A(bsSkin3(id + ':rumpf' + GEO3_LOD, loft3(rows, 18, 4), bodyW), C.fur, fur);
-  // Hals
-  const neckW = bsChain3([[BQ3.chest, [0, 1.3, 0.5]], [BQ3.neck, J.neck], [BQ3.head, J.head], [BQ3.head, [0, 1.66, 1.3]]]);
-  A(bsSkin3(id + ':hals' + GEO3_LOD, tubeProfile3([[0, 1.3, 0.52], [0, 1.45, 0.84], [0, 1.6, 1.1]], [0.32, 0.25, 0.19], 14, 14), neckW), C.fur, fur);
-  // Bauch heller
-  A(bsSkin3(id + ':bauch' + GEO3_LOD, loft3([[-0.5, 1.04, 0.16, 0.08, 0.06], [-0.1, 1.0, 0.18, 0.1, 0.07], [0.35, 0.86, 0.22, 0.12, 0.07], [0.62, 0.98, 0.18, 0.12, 0.06]], 12, 3), bodyW), C.belly, { shade: 0.3, noShadow: true });
-  // Beine (weich gewichtet) mit Pfoten und Krallen
-  for (const [L, front] of [[J.fl, true], [J.bl, false]]) {
-    for (const sx of [1, -1]) {
-      const [ub, lb, pb] = bsLegQ3(front, sx);
-      const Q = L.map((q) => [sx * q[0], q[1], q[2]]);
-      const r = front ? [0.2, 0.15, 0.1, 0.085, 0.075] : [0.24, 0.19, 0.1, 0.08, 0.075];
-      const pts = [Q[0], bsLerp3(Q[0], Q[1], 0.5), Q[1], bsLerp3(Q[1], Q[2], 0.5), Q[2]];
-      A(bsSkin3(id + ':bein' + front + sx + GEO3_LOD, tubeProfile3(pts, r, 16, 12), bsChain3([[ub, Q[0]], [lb, Q[1]], [pb, Q[2]], [pb, Q[3]]])), C.fur, fur);
-      // Schulter-/Schenkelmuskel
-      A(ball(14), C.fur, { bone: ub, p: [Q[0][0] - sx * 0.02, Q[0][1] - 0.15, Q[0][2] + (front ? 0.02 : 0.05)], s: front ? [0.17, 0.27, 0.22] : [0.19, 0.29, 0.26], top: C.furTop, topK: 0.6, shade: 0.3 });
-      // Pfote: Ballen, vier Zehen, Krallen (seit 14.82 V.hooves: gespaltene Hufe mit Fesselbüschel, Raik)
-      const T = Q[3];
-      if (V.hooves) {
-        A(tubeProfile3([Q[2], [T[0], 0.12, (Q[2][2] + T[2]) / 2]], [0.075, 0.08], 6, 8), C.fur, { bone: pb, top: C.furTop, topK: 0.5 });
-        for (const hx of [-1, 1]) A(ball(8), C.hoof, { bone: pb, p: [T[0] + hx * 0.045, 0.06, (Q[2][2] + T[2]) / 2 + 0.04], s: [0.045, 0.06, 0.08], shine: 0.6 });
-        bsTufts3(A, [0, 1, 2, 3].map((k) => [[T[0] + Math.sin(k * 1.6) * 0.07, 0.16, (Q[2][2] + T[2]) / 2 + Math.cos(k * 1.6) * 0.06], [Math.sin(k * 1.6), -1, Math.cos(k * 1.6)], 0.12, 0.04, pb]), C.furD, C.fur);
-      } else A(tubeProfile3([Q[2], [T[0], 0.09, (Q[2][2] + T[2]) / 2], [T[0], 0.07, T[2]]], [0.08, 0.075, 0.08], 6, 8), C.fur, { bone: pb, top: C.furTop, topK: 0.5 });
-      for (let k = 0; k < (V.hooves ? 0 : 4); k++) {
-        const a = (k - 1.5) * 0.3;
-        const p0 = [T[0] + Math.sin(a) * 0.08, 0.05, T[2] + Math.cos(a) * 0.06];
-        A(ball(8), darker(C.fur, 0.15), { bone: pb, p: p0, s: [0.04, 0.035, 0.05], noShadow: true });
-        bsSpike3(A, 0.09, 0.016, C.claw, [p0[0], 0.04, p0[2] + 0.04], [Math.sin(a) * 0.3, -0.35, 1], { bone: pb, seg: 5, shine: 0.6 });
-      }
-      // Fellbüschel am Ellbogen / Sprunggelenk
-      bsTufts3(A, [[bsLerp3(Q[1], Q[2], 0.15), [sx * 0.3, -0.3, -1], 0.16, 0.05, lb], [bsLerp3(Q[1], Q[2], 0.35), [sx * 0.5, -0.4, -1], 0.13, 0.045, lb]], C.furD, C.fur);
-    }
-  }
-  // Rute: buschig, mit Büscheln
-  const tp = [[0, 1.3, -1.08], [0, 1.24, -1.45], [0, 1.08, -1.82], [0, 0.88, -2.15], [0, 0.72, -2.38]];
-  const tailW = bsChain3([[BQ3.body, [0, 1.3, -0.9]], [BQ3.t1, J.tail[0]], [BQ3.t2, J.tail[1]], [BQ3.t3, J.tail[2]], [BQ3.t3, [0, 0.7, -2.4]]]);
-  // seit 14.82: V.tail 'cat' (lang und dünn mit Quaste), 'stub' (kurz, Bock)
-  if (V.tail === 'cat') {
-    A(bsSkin3(id + ':rute' + GEO3_LOD, tubeProfile3(tp, [0.09, 0.075, 0.065, 0.055, 0.04], 18, 8), tailW), C.fur, fur);
-    bsTufts3(A, [0, 1, 2].map((k) => [[0, 0.74, -2.36], [Math.sin(k * 2.1) * 0.4, -0.3, -1], 0.2, 0.06, BQ3.t3]), C.furD, C.fur);
-  } else if (V.tail === 'stub') A(ball(10), C.fur, { bone: BQ3.t1, p: [0, 1.32, -1.16], s: [0.1, 0.13, 0.12], top: C.furTop });
-  else A(bsSkin3(id + ':rute' + GEO3_LOD, tubeProfile3(tp, [0.11, 0.16, 0.17, 0.13, 0.03], 18, 10), tailW), C.fur, fur);
-  for (let i = 0; i < (V.tail ? 0 : 12); i++) {
-    const u = 0.15 + (i / 11) * 0.8;
-    const f = u * (tp.length - 1), k0 = Math.min(tp.length - 2, Math.floor(f));
-    const p = bsLerp3(tp[k0], tp[k0 + 1], f - k0);
-    const a = i * 2.4;
-    const bn = aelBoneAt3(tailW, p);
-    bsTufts3(A, [[[p[0] + Math.cos(a) * 0.1, p[1] + Math.sin(a) * 0.1, p[2]], [Math.cos(a) * 0.5, Math.sin(a) * 0.5, -1], 0.2, 0.06, bn]], i % 3 ? C.fur : C.furD, C.furTop);
-  }
-  if (V.glow2) bsGem3(A, C.glow, [0, 0.74, -2.36], [0.05, 0.05, 0.12], null, BQ3.t3);
-
-  // --- Kopf: Schädel, lange Schnauze, Nase, Brauen, Augen, Ohren, Zähne ---
-  // seit 14.81 als Funktion: Zerberos (V.heads3, bosse3d-modelle2.js) trägt zwei weitere Köpfe am Hals
-  const wolfHead = (A, hb, jb, ears) => {
-    if (V.headKind) return bsBeastHead3(A, hb, jb, J, C, V);
-    A(ball(16), C.fur, { bone: hb, p: [0, 1.7, 1.15], s: [0.21, 0.19, 0.23], top: C.furTop, topK: 0.55, shade: 0.25 });
-    A(loft3([[1.2, 1.64, 0.16, 0.12, 0.08], [1.35, 1.61, 0.115, 0.09, 0.06], [1.5, 1.59, 0.085, 0.07, 0.045], [1.6, 1.58, 0.058, 0.052, 0.035], [1.65, 1.575, 0.03, 0.03, 0.02]], 12, 3), C.fur, { bone: hb, top: C.furTop, topK: 0.5, shade: 0.2 });
-    A(ball(10), '#121014', { bone: hb, p: [0, 1.615, 1.64], s: [0.045, 0.035, 0.035], shine: 0.8 });
-    A(loft3([[1.2, 1.53, 0.12, 0.04, 0.05], [1.38, 1.53, 0.09, 0.03, 0.04], [1.54, 1.535, 0.055, 0.025, 0.03], [1.6, 1.535, 0.03, 0.02, 0.02]], 10, 2), C.furD, { bone: jb, shade: 0.3 });
-    A(loft3([[1.22, 1.555, 0.1, 0.02, 0.02], [1.5, 1.555, 0.06, 0.015, 0.015]], 8, 2), '#3a1418', { bone: jb, noShadow: true });
-    for (const sx of [-1, 1]) {
-      for (let k = 0; k < 5; k++) {
-        const z = 1.28 + k * 0.07;
-        const x = sx * (0.1 - k * 0.012);
-        bsSpike3(A, k === 4 ? 0.09 : 0.04, 0.013, C.tooth, [x, 1.565, z], [0, -1, 0.15], { bone: hb, seg: 4 });
-        bsSpike3(A, k === 3 ? 0.075 : 0.035, 0.012, C.tooth, [x * 0.9, 1.55, z - 0.02], [0, 1, 0.1], { bone: jb, seg: 4 });
-      }
-      A(ball(10), '#0e0c10', { bone: hb, p: [sx * 0.1, 1.715, 1.3], s: [0.05, 0.03, 0.05], noShadow: true });
-      A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.105, 1.715, 1.315], s: [0.035, 0.016, 0.03], r: [0, sx * 0.4, sx * 0.25], mat: 'glow' });
-      A(roundBox(0.09, 0.035, 0.14, 0.015), C.furD, { bone: hb, p: [sx * 0.1, 1.755, 1.28], r: [0.25, sx * 0.3, sx * 0.3], shade: 0.2 });
-      // Ohren am Ohrknochen
-      const eb = ears ? (sx > 0 ? BQ3.earL : BQ3.earR) : hb;
-      const E = [sx * J.ear[0], J.ear[1], J.ear[2]];
-      pointAt3(A, horn3(0.28, 0.085, 6), C.fur, E, [sx * 0.35, 1, -0.25], { bone: eb, top: C.furTop, topK: 0.6, s: [1, 1, 0.45] });
-      pointAt3(A, horn3(0.2, 0.05, 5), V.earIn, [E[0], E[1] + 0.02, E[2] + 0.025], [sx * 0.35, 1, -0.25], { bone: eb, s: [1, 1, 0.3], noShadow: true });
-      // Wangenkrause
-      bsTufts3(A, [0, 1, 2, 3].map((k) => [[sx * 0.18, 1.62 - k * 0.05, 1.12 - k * 0.04], [sx * 0.8, -0.2 - k * 0.15, -0.5], 0.2 - k * 0.02, 0.06, hb]), C.ruff, C.furTop);
-    }
-  };
-  wolfHead(A, BQ3.head, BQ3.jaw, true);
-  const hb = BQ3.head;
-  if (V.heads3) for (const sx of [-1, 1]) {
-    const c = [0, 1.62, 1.1];
-    const M = new THREE.Matrix4().makeTranslation(c[0] + sx * 0.36, c[1] - 0.12, c[2] - 0.2).multiply(new THREE.Matrix4().makeRotationY(sx * 0.42)).multiply(new THREE.Matrix4().makeRotationX(0.12)).multiply(new THREE.Matrix4().makeTranslation(-c[0], -c[1], -c[2]));
-    const AS = adder(b, M);
-    wolfHead(AS, BQ3.neck, BQ3.neck, false);
-    // Hals zum Seitenkopf
-    A(tubeProfile3([[sx * 0.12, 1.36, 0.62], [sx * 0.26, 1.42, 0.86], [sx * 0.34, 1.5, 0.98]], [0.2, 0.16, 0.14], 10, 10), C.fur, { bone: BQ3.neck, top: C.furTop, topK: 0.55, shade: 0.3 });
-  }
-  // --- Mähne: dichte Büschel an Hals und Schultern, Kamm über den Rücken ---
-  const mane = [];
-  for (let i = 0; i < 34; i++) {
-    const u = (i % 17) / 16;
-    const row = i < 17 ? 0 : 1;
-    const a = (-0.95 + 1.9 * u) * (Math.PI / 2) * 1.05;
-    const z = 0.95 - row * 0.32 - Math.abs(Math.sin(a)) * 0.05;
-    const y = 1.42 + row * 0.02;
-    const R = 0.3 + row * 0.08;
-    const p = [Math.sin(a) * R, y + Math.cos(a) * R * 0.85, z];
-    mane.push([p, [Math.sin(a) * 0.8, Math.cos(a) * 0.7 + 0.1, -0.9], 0.36 - row * 0.04 + 0.05 * Math.sin(i * 1.7), 0.1, row ? BQ3.chest : BQ3.neck]);
-  }
-  for (let i = 0; i < 9; i++) mane.push([[0, 1.62 - i * 0.025, 0.45 - i * 0.18], [0, 0.6, -1], 0.26 - i * 0.012, 0.08, i < 3 ? BQ3.chest : BQ3.body]);
-  // Brustlatz
-  for (let i = 0; i < 7; i++) mane.push([[(i - 3) * 0.08, 1.12 - Math.abs(i - 3) * 0.03, 0.82], [(i - 3) * 0.12, -1, 0.5], 0.24, 0.07, BQ3.chest]);
-  if (V.glow2) {
-    // Skarn: Mähnenspitzen leuchten
-    mane.forEach((m2, i) => {
-      if (i % 2) return;
-      const [p, d, len] = m2;
-      const l = Math.hypot(...d);
-      pointAt3(A, horn3(+(len * 0.45).toFixed(3), 0.035, 4), C.glow, [p[0] + (d[0] / l) * len * 0.6, p[1] + (d[1] / l) * len * 0.6, p[2] + (d[2] / l) * len * 0.6], d, { bone: m2[4], mat: 'glow', noShadow: true });
-    });
-  }
-  // seit 14.82 V.mane: 0 keine Mähne (Katzen), 'small' nur Halskrause (Bock, Wächterwölfe – weniger Dreiecke)
-  if (V.mane === 'small') bsTufts3(A, mane.filter((m2, i) => i < 17 && i % 2 === 0), C.ruff, C.furTop, { seg: 5 });
-  else if (V.mane !== 0) bsTufts3(A, mane, C.ruff, C.furTop, { seg: 5 });
-  if (V.extra) V.extra(A, b, id, J, C);
-
-  if (V.shackles) {
-    // Halsring mit Dornen und Runen, zerrissene Kette
-    A(torus3(0.33, 0.06, Math.PI * 2, 6, 24), C.iron, { bone: BQ3.neck, p: [0, 1.42, 0.78], r: [0.75, 0, 0], s: [1, 1.1, 1], top: C.ironTop, topK: 0.5, shine: 0.9 });
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      const p = [Math.cos(a) * 0.37, 1.42 + Math.sin(a) * 0.4 * Math.cos(0.75), 0.78 - Math.sin(a) * 0.4 * Math.sin(0.75)];
-      bsSpike3(A, 0.11, 0.03, C.ironD, p, [Math.cos(a), Math.sin(a) * 0.7, -Math.sin(a) * 0.5], { bone: BQ3.neck, shine: 0.9 });
-      if (k % 2) A(roundBox(0.05, 0.07, 0.015, 0.006), C.glow, { bone: BQ3.neck, p: [Math.cos(a + 0.4) * 0.39, 1.42 + Math.sin(a + 0.4) * 0.43 * 0.73, 0.78 - Math.sin(a + 0.4) * 0.43 * 0.68 + 0.02], r: [0.75, 0, a], mat: 'glow', noShadow: true });
-    }
-    bsChainLinks3(A, [0.05, 1.12, 0.92], [0.12, 0.62, 0.98], 6, 0.05, C.iron, BQ3.neck);
-    // Fußringe mit Kettenresten
-    for (const [L, front] of [[J.fl, true], [J.bl, false]]) {
-      for (const sx of [1, -1]) {
-        const [, lb] = bsLegQ3(front, sx);
-        const p = [sx * L[2][0], L[2][1] + 0.1, L[2][2] + (front ? 0 : 0.03)];
-        A(torus3(0.1, 0.035, Math.PI * 2, 5, 14), C.iron, { bone: lb, p, r: [Math.PI / 2, 0, 0], top: C.ironTop, shine: 0.9 });
-        A(torus3(0.112, 0.01, Math.PI * 2, 3, 14), C.glow, { bone: lb, p: [p[0], p[1] + 0.012, p[2]], r: [Math.PI / 2, 0, 0], mat: 'glow', noShadow: true });
-        if (front === (sx > 0)) bsChainLinks3(A, [p[0] + sx * 0.1, p[1] - 0.02, p[2] - 0.05], [p[0] + sx * 0.18, 0.05, p[2] - 0.32], 4, 0.04, C.iron, lb);
-      }
-    }
-  }
-  if (V.mask) {
-    // Skarn: Knochenmaske auf Schnauze und Stirn, Mondsichel, leuchtende Zeichnungen auf den Flanken
-    A(loft3([[1.22, 1.66, 0.14, 0.09, 0.02], [1.4, 1.63, 0.1, 0.07, 0.02], [1.55, 1.605, 0.065, 0.05, 0.02]], 10, 2), C.mask, { bone: hb, shine: 0.3, top: '#f4f0e4', topK: 0.5 });
-    A(torus3(0.07, 0.016, Math.PI * 1.2, 4, 14), C.glow, { bone: hb, p: [0, 1.83, 1.2], r: [-0.3, 0, -Math.PI * 0.1], mat: 'glow', noShadow: true });
-    for (const sx of [-1, 1]) {
-      bsSpike3(A, 0.14, 0.03, C.mask, [sx * 0.1, 1.82, 1.1], [sx * 0.3, 1, -0.7], { bone: hb, shine: 0.3 });
-      for (const [z, y, r] of [[0.45, 1.35, 0.4], [0.2, 1.3, 0.2], [-0.15, 1.28, 0.5], [-0.55, 1.3, 0.3]]) {
-        A(box3(), C.glow, { bone: z > 0.15 ? BQ3.chest : BQ3.body, p: [sx * 0.3, y, z], r: [r, 0, 0], s: [0.012, 0.18, 0.04], mat: 'glow', noShadow: true });
-      }
-    }
-  }
-  return bsRes3(id, rig, J, 2.0, V.worldH);
-}
-const BS_FENRIS3 = {
-  fur: '#3a3e46', furTop: '#646a76', furD: '#26282e', ruff: '#2e3038', belly: '#7a7e86', claw: '#d8d0c0', tooth: '#efe8da', eye: '#ffcc4a',
-  earIn: '#4a2a2e', iron: '#4a4a52', ironD: '#2a2a30', ironTop: '#7a7a86', glow: '#ffcc4a', shackles: true, worldH: 6.2
-};
-const BS_SKARN3 = Object.assign({}, BS_FENRIS3, {
-  fur: '#1e1e28', furTop: '#34344a', furD: '#121218', ruff: '#18181f', belly: '#3a3a4e', eye: '#c8d0ff', earIn: '#2a2240', glow: '#9aa8ff',
-  mask: '#d8d4c8', shackles: false, glow2: true, worldH: 6.2
-});
-MON3_BUILD.fenris = (b) => bsWolf3(b, 'fenris', BS_FENRIS3);
-MON3_BUILD.skarn = (b) => bsWolf3(b, 'skarn', BS_SKARN3);
-const BS_WOLF_DEF3 = { kind: 'quad', melee: ['bite', 'claw', 'bite', 'maul'], howl: true, blob: 1.5, dome: 1.45, pts: BS_WOLF_PTS3, deathPts: ['core', 'mouth', 'back'], skyAt: 'sky', gait: 0.9, tailUp: 0.1 };
 BOSS3.fenris = Object.assign({}, BS_WOLF_DEF3, {
   fx: 'wild', emi: [0.08, 0.06, 0.01],
   // Runenglut steigt von den Fesseln auf
@@ -488,196 +304,25 @@ BOSS3.skarn = Object.assign({}, BS_WOLF_DEF3, {
 
 // ============================================================================================================
 // Schlangengöttin Vritra (Karte 2) und Moormutter Veyla (Karte 16): Naga
-// Langer Schlangenleib, am Boden in einem Bogen geringelt und vorn aufgerichtet, Schuppenmuster und Rückenkamm; darauf
-// ein schlanker Frauenkörper. Vritra: Kobrahaube mit Brillenzeichnung, vier Kobras wachsen aus den Schultern, goldene
-// Krone, Halskragen und Schuppenrock, zwei Sichelklingen mit leuchtender Schneide. Veyla: Moorhexe mit Haar aus Schilf
-// und Moos, Geweihkrone aus Wurzeln mit Leuchtpilzen, Moosumhang, Stab mit glimmendem Schädel-Laternchen, Krallenhand.
+// Langer Schlangenleib, am Boden halb um sich gelegt und vorn aufgerichtet, Bauchschilder, Schuppenmuster und Rückenkamm;
+// der Leib geht ohne Absatz in einen schlanken Frauenkörper über (Bauer: js/bosse3d-naga.js). Vritra: Kobrahaube mit
+// Brillenzeichnung, vier Kobras wachsen aus den Schultern, goldene Krone, Halskragen, Schuppenschurz, zwei Sichelklingen
+// mit leuchtender Schneide. Veyla: Moorhexe mit Haar aus Schilf und Moos, Wurzelgeweih mit Leuchtpilzen, Blätterumhang,
+// Stab mit glimmender Schädellaterne.
 // ============================================================================================================
+// coil: Gelenke auf der Mittellinie des Leibs (BNA_WEG3) von der Schwanzspitze bis zum Becken
 const BS_NAGA_J3 = {
-  coil: [[0.55, 0.05, -0.12], [0.85, 0.09, -0.65], [0.48, 0.12, -1.12], [-0.2, 0.14, -1.1], [-0.65, 0.16, -0.62], [-0.48, 0.18, -0.04], [0, 0.22, 0.22], [0, 0.66, 0.14], [0, 1.1, 0]],
-  waistY: 1.32, chestY: 1.55, shY: 1.8, shX: 0.32, neckY: 1.92, headY: 2.0, headZ: 0.06, hunch: 0.06, upper: 0.42, fore: 0.38, hand: 0.13, armOut: 0.07, jaw: [-0.05, 0.06]
+  coil: [[0.807, 0.058, 0.291], [0.923, 0.092, -0.338], [0.632, 0.118, -0.901], [0.044, 0.142, -1.152], [-0.538, 0.163, -0.913], [-0.702, 0.182, -0.31], [-0.32, 0.251, 0.183], [0, 0.66, 0.2], [0, 1.1, 0]],
+  waistY: 1.32, chestY: 1.55, shY: 1.79, shX: 0.252, neckY: 1.9, headY: 2.0, headZ: 0.06, hunch: 0.06, upper: 0.39, fore: 0.345, hand: 0.125, armOut: 0.07, jaw: [-0.05, 0.06]
 };
 const BS_NAGA_R3 = bsNagaRig3(BS_NAGA_J3);
-const BS_NAGA_PTS3 = {
-  mouth: [BN3.jaw, [0, 2.02, 0.2]], core: [BN3.chest, [0, 1.6, 0.25]], back: [BN3.chest, [0, 1.85, -0.2]],
-  emit: [BN3.jaw, [0, 2.02, 0.2]], weapon: [BN3.haR, [-0.5, 0.95, 0.45]], sky: [BN3.haR, [-0.5, 0.95, 0.45]], tail: [BN3.n2, [0.48, 0.2, -1.12]]
-};
-function bsNaga3(b, id, V) {
-  const A = adder(b, null);
-  const J = BS_NAGA_J3, C = V;
-  const { rig, P } = BS_NAGA_R3;
-  const Cl = J.coil;
-  // Schlangenleib: Röhre durch alle Gelenkpunkte, weich über die Kette gewichtet
-  const chain = [];
-  for (let i = 0; i < 7; i++) chain.push([BN3.n0 + i, Cl[i]]);
-  chain.push([BN3.n7, Cl[7]], [BN3.pelvis, Cl[8]], [BN3.spine, [0, J.waistY, 0.02]]);
-  const tailW = bsChain3(chain);
-  const tpts = Cl.concat([[0, 1.3, 0.01]]);
-  A(bsSkin3(id + ':schlange' + GEO3_LOD, tubeProfile3(tpts, [0.03, 0.08, 0.13, 0.17, 0.2, 0.22, 0.24, 0.23, 0.21, 0.19], 60, 14), tailW), C.scale, { top: C.scaleTop, topK: 0.55, shade: 0.35, shadowExact: true });
-  // Bauchschuppen (helle Platten unten) und Rückenzeichnung (Rauten), Kamm aus Stacheln
-  const curve = new THREE.CatmullRomCurve3(tpts.map((q) => new THREE.Vector3(...q)));
-  const pt = new THREE.Vector3(), tg = new THREE.Vector3();
-  const rr = [0.03, 0.08, 0.13, 0.17, 0.2, 0.22, 0.24, 0.23, 0.21, 0.19];
-  const rAt = (u) => { const f = u * (rr.length - 1), i = Math.min(rr.length - 2, Math.floor(f)); return rr[i] + (rr[i + 1] - rr[i]) * (f - i); };
-  for (let i = 0; i < 46; i++) {
-    const u = 0.04 + (i / 45) * 0.86;
-    curve.getPointAt(u, pt);
-    curve.getTangentAt(u, tg);
-    const r = rAt(u);
-    const p = [pt.x, pt.y, pt.z];
-    const bn = aelBoneAt3(tailW, p);
-    const yaw = Math.atan2(tg.x, tg.z), pitch = -Math.asin(Math.max(-1, Math.min(1, tg.y)));
-    const up = u > 0.75;
-    // Rückenraute
-    if (i % 2 === 0) A(roundBox(+(r * 0.9).toFixed(3), 0.02, +(r * 0.9).toFixed(3), 0.008), C.mark, { bone: bn, p: up ? [p[0], p[1], p[2] - r * 0.92] : [p[0], p[1] + r * 0.93, p[2]], r: up ? [Math.PI / 2 + pitch, 0, Math.PI / 4] : [pitch, yaw + Math.PI / 4, 0], noShadow: true, shine: 0.4 });
-    // Kamm
-    if (i % 3 === 0 && u > 0.08) bsSpike3(A, r * (V.moss ? 0.5 : 0.8), r * 0.18, C.crest, up ? [p[0], p[1], p[2] - r * 0.95] : [p[0], p[1] + r * 0.95, p[2]], up ? [0, 0.3, -1] : [-tg.x * 0.6, 1, -tg.z * 0.6], { bone: bn, shine: 0.5 });
-    if (V.rot && i % 6 === 3 && u < 0.8) {
-      A(ball(8), C.sac, { bone: bn, p: [p[0] + 0.03, p[1] + r * 0.8, p[2]], s: [r * 0.5, r * 0.42, r * 0.5], top: C.sacTop, shine: 0.6, noShadow: true });
-      A(ball(6), C.glow, { bone: bn, p: [p[0] + 0.03, p[1] + r * 1.15, p[2]], s: [r * 0.22, r * 0.15, r * 0.22], mat: 'glow', noShadow: true });
-    }
-    if (V.moss && i % 5 === 2) A(ball(8), C.mossC, { bone: bn, p: up ? [p[0] + 0.05, p[1], p[2] - r * 0.85] : [p[0], p[1] + r * 0.85, p[2]], s: [r * 0.7, r * 0.25, r * 0.7], top: lighter(C.mossC, 0.2), noShadow: true });
-  }
-  // Schwanzspitze: Rassel (Vritra: goldene Ringe) bzw. Wurzelspitze
-  for (let k = 0; k < 3; k++) A(torus3(0.045 - k * 0.008, 0.015, Math.PI * 2, 4, 10), V.moss ? C.wood : C.gold, { bone: BN3.n0, p: bsLerp3(Cl[0], Cl[1], 0.12 + k * 0.12), r: [0, Math.atan2(Cl[1][0] - Cl[0][0], Cl[1][2] - Cl[0][2]), 0], shine: 1, noShadow: true });
-
-  // Oberkörper
-  const rows = [[1.0, 0, 0.2, 0.17, 0.17], [1.15, 0, 0.21, 0.17, 0.16], [1.3, 0.01, 0.17, 0.13, 0.12], [1.45, 0.03, 0.21, 0.15, 0.13], [1.6, 0.04, 0.23, 0.16, 0.13], [1.73, 0.04, 0.26, 0.14, 0.13], [1.84, 0.05, 0.18, 0.1, 0.1], [1.94, 0.06, 0.075, 0.065, 0.065]];
-  bsBipBody3(id, A, { hipY: 1.1 }, P, { C, rows, arm: [0.085, 0.08, 0.06, 0.06, 0.045], noLegs: true, B: BN3, armB: bsArmN3, shade: 0.2, skinTop: C.skinTop });
-  for (const sx of [-1, 1]) A(cap3(1, 1.2, 0, Math.PI * 2, 12, 5), V.moss ? C.mossC : C.gold, { bone: BN3.chest, p: [sx * 0.095, 1.6, 0.12], r: [Math.PI / 2 - 0.15, 0, 0], s: [0.065, 0.055, 0.055], shine: V.moss ? 0 : 1 });
-  // Schuppen an Hüfte und Schultern
-  for (let k = 0; k < 14; k++) {
-    const a = (k / 14) * Math.PI * 2;
-    A(roundBox(0.09, 0.08, 0.02, 0.01), k % 2 ? C.scale : C.scaleTop, { bone: BN3.pelvis, p: [Math.sin(a) * 0.205, 1.12, Math.cos(a) * 0.18], r: [-0.25, a, 0], noShadow: true });
-  }
-  // Kopf: Gesicht, Schlitzaugen, Fänge, Brauen, Wangenschuppen
-  const hb = BN3.head, jb = BN3.jaw;
-  A(ball(16), C.skin, { bone: hb, p: [0, 2.1, 0.1], s: [0.1, 0.125, 0.115], top: C.skinTop, topK: 0.4, shade: 0.2 });
-  A(roundBox(0.12, 0.05, 0.1, 0.03), C.skin, { bone: jb, p: [0, 2.0, 0.15], r: [0.2, 0, 0], shade: 0.2 });
-  A(ball(8), '#2a0a10', { bone: jb, p: [0, 2.03, 0.2], s: [0.03, 0.01, 0.01], noShadow: true });
-  for (const sx of [-1, 1]) {
-    A(ball(8), '#0a0a0c', { bone: hb, p: [sx * 0.045, 2.12, 0.19], s: [0.032, 0.02, 0.02], r: [0, 0, sx * 0.25], noShadow: true });
-    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.045, 2.12, 0.2], s: [0.026, 0.011, 0.012], r: [0, 0, sx * 0.25], mat: 'glow' });
-    bsSpike3(A, 0.04, 0.008, C.tooth, [sx * 0.022, 2.035, 0.19], [0, -1, 0.1], { bone: hb, seg: 4 });
-    for (let k = 0; k < 3; k++) A(ball(6), C.scaleTop, { bone: hb, p: [sx * (0.085 - k * 0.006), 2.1 - k * 0.025, 0.14 + k * 0.01], s: [0.018, 0.012, 0.018], noShadow: true });
-  }
-  if (!V.moss) {
-    // Vritra: Kobrahaube (zwei Hälften), Haar, Krone, vier Kobras, Kragen, Klingen
-    for (const sx of [-1, 1]) {
-      const hk = sx > 0 ? BN3.hoodL : BN3.hoodR;
-      bsSheetAdd3(b, A, bsSheet3(id + 'haube' + sx, 8, 10, (u, v) => {
-        const w = 0.48 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.08 + v * 0.97)), 0.6);
-        return [sx * (0.04 + u * w), 1.76 + v * 0.66, -0.1 + 0.1 * u * u - 0.04 * Math.sin(Math.PI * v)];
-      }, (u) => [[hk, u], [BN3.neck, 1 - u]], (u, v, s) => {
-        const d = hyp((u - 0.55) * 1.6, v - 0.62);
-        return d < 0.12 ? '#0a1a14' : d < 0.2 ? C.gold : s > 0 ? mixColor(C.hood, C.hoodEdge, u * u) : C.scaleD;
-      }), true);
-    }
-    for (let k = 0; k < 6; k++) A(tube3([[(k - 2.5) * 0.04, 2.2, 0.0], [(k - 2.5) * 0.06, 2.0, -0.12], [(k - 2.5) * 0.07, 1.7, -0.12], [(k - 2.5) * 0.08, 1.45, -0.16]], 0.03, 0.012, 12, 5), C.hair, { bone: hb, shade: 0.2 });
-    A(torus3(0.105, 0.016, Math.PI * 2, 4, 18), C.gold, { bone: hb, p: [0, 2.19, 0.09], r: [Math.PI / 2 - 0.25, 0, 0], shine: 1 });
-    for (let k = 0; k < 5; k++) bsSpike3(A, 0.08 + (k === 2 ? 0.05 : 0), 0.016, C.gold, [(k - 2) * 0.045, 2.2, 0.15 - Math.abs(k - 2) * 0.02], [(k - 2) * 0.15, 1, 0.15], { bone: hb, shine: 1 });
-    bsGem3(A, C.glow, [0, 2.215, 0.19], [0.022, 0.03, 0.012], null, hb);
-    // seit 14.81 Moormutter Vethra (V.rot, bosse3d-modelle2.js): statt der Kobras Brutbeulen und freiliegende Rippen
-    if (V.rot) {
-      for (const [x, y, z, r] of [[0.16, 1.86, -0.2, 0.09], [-0.13, 1.78, -0.22, 0.08], [0.02, 1.66, -0.24, 0.1], [0.2, 1.6, -0.15, 0.06], [-0.2, 1.62, -0.14, 0.07]]) {
-        A(ball(10), C.sac, { bone: BN3.chest, p: [x, y, z], s: [r, r * 0.9, r], top: C.sacTop, topK: 0.5, shine: 0.6 });
-        A(ball(8), C.glow, { bone: BN3.chest, p: [x, y + r * 0.2, z - r * 0.55], s: [r * 0.45, r * 0.4, r * 0.3], mat: 'glow', noShadow: true });
-      }
-      for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) A(torus3(0.12, 0.014, Math.PI * 0.5, 3, 8), C.gold, { bone: BN3.chest, p: [sx * 0.1, 1.66 - k * 0.06, 0.06], r: [Math.PI / 2 - 0.2, 0, sx > 0 ? -0.3 : Math.PI + 0.3], s: [1, 0.8, 1], noShadow: true });
-    } else if (V.headdress) {
-      // seit 14.82 Naga-Königin Sseth: Fächer aus goldenen Schuppenblättern hinter dem Kopf, Stirnschmuck
-      for (let k = 0; k < 9; k++) {
-        const a = (k / 8 - 0.5) * 2.2;
-        A(bsBlade3('sseth-fächer', [[0, -0.03], [0.32, -0.05], [0.42, 0], [0.32, 0.05], [0, 0.03]], 0.012, 0.004), k % 2 ? C.gold : C.goldD, { bone: hb, p: [Math.sin(a) * 0.08, 2.18 + Math.cos(a) * 0.04, 0.0], r: [0, Math.PI / 2, Math.PI / 2 - a], shine: 1 });
-        if (k % 2 === 0) bsGem3(A, k % 4 ? C.glow : C.gem2, [Math.sin(a) * 0.36, 2.18 + Math.cos(a) * 0.32, -0.02], [0.018, 0.025, 0.01], null, hb);
-      }
-    } else for (const [x, h, lean] of [[0.24, 2.32, 0.4], [0.36, 2.15, 0.65], [-0.24, 2.32, -0.4], [-0.36, 2.15, -0.65]]) {
-      const base = [x * 0.75, 1.78, -0.12];
-      const top = [x + lean * 0.12, h, 0.0];
-      A(tube3([base, [x * 0.95, (base[1] + h) / 2, -0.2], [top[0], top[1] - 0.06, -0.08], top], 0.045, 0.03, 14, 7), C.scale, { bone: BN3.chest, top: C.scaleTop, topK: 0.6, shade: 0.2 });
-      A(ball(10), C.scale, { bone: BN3.chest, p: [top[0], top[1] + 0.02, top[2] + 0.07], s: [0.038, 0.026, 0.065], r: [0.25, 0, 0], top: C.scaleTop, topK: 0.5 });
-      A(cap3(1, 1.1, 0, Math.PI * 2, 12, 4), C.hood, { bone: BN3.chest, p: [top[0], top[1] - 0.03, top[2] - 0.01], r: [Math.PI / 2 - 0.2, 0, 0], s: [0.1, 0.03, 0.12], top: C.hoodEdge, topK: 0.6 });
-      for (const ex of [-1, 1]) A(ball(6), C.eye, { bone: BN3.chest, p: [top[0] + ex * 0.025, top[1] + 0.035, top[2] + 0.1], s: [0.012, 0.01, 0.01], mat: 'glow' });
-      bsSpike3(A, 0.035, 0.007, C.tooth, [top[0], top[1] - 0.005, top[2] + 0.125], [0, -1, 0.3], { bone: BN3.chest, seg: 3 });
-    }
-    // Halskragen und Schuppenrock aus Gold
-    A(torus3(0.2, 0.035, Math.PI * 2, 5, 22), C.gold, { bone: BN3.chest, p: [0, 1.84, 0.04], r: [Math.PI / 2 - 0.1, 0, 0], s: [1.3, 1, 1], shine: 1 });
-    for (let k = 0; k < 7; k++) bsGem3(A, k % 2 ? C.glow : C.gem2, [Math.sin((k - 3) * 0.32) * 0.25, 1.8 - Math.cos((k - 3) * 0.32) * 0.02, 0.17 + Math.cos((k - 3) * 0.32) * 0.05], [0.02, 0.028, 0.012], null, BN3.chest);
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2;
-      A(roundBox(0.075, 0.16, 0.015, 0.006), k % 2 ? C.gold : C.goldD, { bone: BN3.pelvis, p: [Math.sin(a) * 0.215, 1.05, Math.cos(a) * 0.19], r: [-0.18, a, 0], shine: 1, noShadow: true });
-    }
-    for (const sx of [-1, 1]) {
-      const [ub, fb] = bsArmN3(sx);
-      A(torus3(0.09, 0.016, Math.PI * 2, 4, 14), C.gold, { bone: ub, p: bsLerp3(P[sx].S, P[sx].E, 0.45), r: [Math.PI / 2, 0, 0], shine: 1 });
-      A(cyl3(0.07, 0.065, 0.1, 12), C.gold, { bone: fb, p: bsLerp3(P[sx].E, P[sx].W, 0.75), shine: 1 });
-      bsHand3(A, sx, P, 0.06, C.skin, { top: C.skinTop, armB: bsArmN3, claw: C.tooth });
-      // Sichelklinge (seit 14.82 V.trident: Dreizack rechts, Rundschild links)
-      const G = bsLerp3(P[sx].W, P[sx].Hd, 0.55);
-      const hbn = bsArmN3(sx)[2];
-      if (V.trident && sx < 0) {
-        A(cyl3(0.022, 0.024, 1.9, 8), C.wood, { bone: hbn, p: [G[0], G[1], G[2] + 0.3], r: [Math.PI / 2, 0, 0] });
-        const T = [G[0], G[1], G[2] + 1.25];
-        A(roundBox(0.24, 0.04, 0.04, 0.015), C.gold, { bone: hbn, p: T, shine: 1 });
-        for (const dx of [-0.11, 0, 0.11]) bsSpike3(A, dx ? 0.26 : 0.34, 0.025, C.gold, [T[0] + dx, T[1], T[2]], [dx * 0.6, 0, 1], { bone: hbn, shine: 1 });
-        bsGem3(A, C.glow, [T[0], T[1], T[2] + 0.02], [0.025, 0.025, 0.02], null, hbn);
-        continue;
-      }
-      if (V.trident) {
-        const fb2 = bsArmN3(sx)[1];
-        const c = bsLerp3(P[sx].E, P[sx].W, 0.6);
-        A(cyl3(0.2, 0.2, 0.03, 18), C.gold, { bone: fb2, p: [c[0] + 0.07, c[1], c[2] + 0.02], r: [0, 0, Math.PI / 2], top: C.goldD, shine: 1 });
-        A(cap3(1, 1.2, 0, Math.PI * 2, 10, 4), C.goldD, { bone: fb2, p: [c[0] + 0.09, c[1], c[2] + 0.02], r: [0, 0, -Math.PI / 2], s: [0.07, 0.04, 0.07], shine: 1 });
-        bsGem3(A, C.gem2, [c[0] + 0.12, c[1], c[2] + 0.02], [0.02, 0.03, 0.03], null, fb2);
-        continue;
-      }
-      A(cyl3(0.022, 0.022, 0.24, 8), C.wood, { bone: hbn, p: [G[0], G[1], G[2] + 0.02], r: [Math.PI / 2, 0, 0] });
-      const bl = [[0.0, 0.03], [0.3, 0.05], [0.52, 0.0], [0.62, -0.18], [0.56, -0.34], [0.5, -0.2], [0.42, -0.1], [0.22, -0.04], [0.0, -0.03]];
-      A(bsBlade3('vritra-sichel', bl, 0.025, 0.008), C.blade, { bone: hbn, p: [G[0], G[1], G[2] + 0.12], top: C.bladeTop, shine: 1 });
-      A(box3(), C.glow, { bone: hbn, p: [G[0], G[1] - 0.04, G[2] + 0.62], r: [0.9, 0, 0], s: [0.03, 0.2, 0.025], mat: 'glow', noShadow: true });
-      A(box3(), C.glow, { bone: hbn, p: [G[0], G[1] + 0.035, G[2] + 0.42], r: [-0.12, 0, 0], s: [0.03, 0.02, 0.22], mat: 'glow', noShadow: true });
-    }
-  } else {
-    // Veyla: Schilfhaar, Wurzelgeweih mit Leuchtpilzen, Moosumhang, Stab mit Schädel-Laterne
-    for (let k = 0; k < 11; k++) {
-      const a = (k / 10 - 0.5) * 2.4;
-      A(tube3([[Math.sin(a) * 0.09, 2.18, 0.08 - Math.cos(a) * 0.06], [Math.sin(a) * 0.17, 2.05, -0.05 - Math.cos(a) * 0.06], [Math.sin(a) * 0.2, 1.75, -0.08], [Math.sin(a) * 0.22, 1.45 - (k % 3) * 0.06, -0.06]], 0.025, 0.008, 12, 4), k % 3 ? C.hair : C.mossC, { bone: hb, shade: 0.25, noShadow: k % 2 === 1 });
-    }
-    for (const sx of [-1, 1]) {
-      const br = [[sx * 0.07, 2.2, 0.06], [sx * 0.2, 2.35, 0.0], [sx * 0.26, 2.55, -0.06], [sx * 0.36, 2.66, -0.04]];
-      A(tube3(br, 0.03, 0.008, 14, 6), C.wood, { bone: hb, top: lighter(C.wood, 0.2), shine: 0.2 });
-      A(tube3([br[1], [sx * 0.32, 2.4, 0.04], [sx * 0.42, 2.45, 0.06]], 0.018, 0.006, 8, 5), C.wood, { bone: hb });
-      A(tube3([br[2], [sx * 0.18, 2.66, -0.05], [sx * 0.16, 2.76, -0.02]], 0.016, 0.005, 8, 5), C.wood, { bone: hb });
-      for (const q of [br[3], [sx * 0.42, 2.45, 0.06], [sx * 0.16, 2.76, -0.02]]) A(ball(8), C.glow, { bone: hb, p: q, s: [0.03, 0.022, 0.03], mat: 'glow', noShadow: true });
-    }
-    // Moosumhang über den Schultern
-    const shawl = [];
-    for (let i = 0; i < 22; i++) {
-      const a = -Math.PI * 0.8 + (i / 21) * Math.PI * 1.6;
-      shawl.push([[Math.sin(a) * 0.3, 1.82 + 0.02 * Math.sin(i * 1.9), 0.02 - Math.cos(a) * 0.17], [Math.sin(a) * 0.6, -0.8, -Math.cos(a) * 0.5], 0.2 + 0.08 * Math.sin(i * 2.7), 0.06, BN3.chest]);
-    }
-    bsTufts3(A, shawl, C.mossC, lighter(C.mossC, 0.2));
-    // Rock aus Schilf an der Hüfte
-    const skirt = [];
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2;
-      skirt.push([[Math.sin(a) * 0.2, 1.12, Math.cos(a) * 0.18], [Math.sin(a) * 0.4, -1, Math.cos(a) * 0.4], 0.22, 0.04, BN3.pelvis]);
-    }
-    bsTufts3(A, skirt, C.hair, C.mossC);
-    for (const sx of [-1, 1]) bsHand3(A, sx, P, 0.065, C.skin, { top: C.skinTop, armB: bsArmN3, claw: C.tooth });
-    // Stab mit Schädel-Laterne (rechte Hand)
-    const G = bsLerp3(P[-1].W, P[-1].Hd, 0.55);
-    const hbn = BN3.haR;
-    A(tube3([[G[0], G[1] - 0.75, G[2] + 0.02], [G[0] + 0.02, G[1], G[2]], [G[0] - 0.02, G[1] + 0.6, G[2] - 0.01], [G[0] + 0.03, G[1] + 0.95, G[2]]], 0.03, 0.022, 16, 6), C.wood, { bone: hbn, top: lighter(C.wood, 0.2) });
-    for (const sx of [-1, 1]) A(tube3([[G[0], G[1] + 0.9, G[2]], [G[0] + sx * 0.12, G[1] + 1.02, G[2]], [G[0] + sx * 0.1, G[1] + 1.16, G[2]]], 0.02, 0.006, 8, 5), C.wood, { bone: hbn });
-    const L = [G[0], G[1] + 1.02, G[2] + 0.02];
-    A(ball(10), C.bone, { bone: hbn, p: L, s: [0.07, 0.065, 0.075], shine: 0.3 });
-    for (const ex of [-1, 1]) A(ball(6), C.glow, { bone: hbn, p: [L[0] + ex * 0.025, L[1] + 0.005, L[2] + 0.06], s: [0.016, 0.018, 0.01], mat: 'glow' });
-    A(ball(8), C.glow, { bone: hbn, p: [L[0], L[1] - 0.09, L[2]], s: [0.035, 0.05, 0.035], mat: 'glow', noShadow: true });
-    bsChainLinks3(A, [L[0], L[1] - 0.04, L[2]], [L[0], L[1] - 0.1, L[2]], 2, 0.012, C.wood, hbn);
-  }
-  return bsRes3(id, rig, J, 2.5, V.worldH);
-}
+// Griffpunkt der rechten Hand; Waffen liegen dort längs z
+const BS_NAGA_G3 = bsLerp3(BS_NAGA_R3.P[-1].W, BS_NAGA_R3.P[-1].Hd, 0.55);
+const bsNagaPts3 = (y, z) => ({
+  mouth: [BN3.jaw, [0, 2.03, 0.19]], core: [BN3.chest, [0, 1.6, 0.2]], back: [BN3.chest, [0, 1.8, -0.16]],
+  emit: [BN3.jaw, [0, 2.03, 0.19]], weapon: [BN3.haR, bsAdd3(BS_NAGA_G3, [0, y, z])], sky: [BN3.haR, bsAdd3(BS_NAGA_G3, [0, y, z])], tail: [BN3.n2, [0.8, 0.24, -0.65]]
+});
+const BS_NAGA_PTS3 = bsNagaPts3(-0.06, 0.55);
 const BS_VRITRA3 = {
   skin: '#2e7a68', skinTop: '#4aa08a', scale: '#1a5a4a', scaleTop: '#2e8a70', scaleD: '#0e2e26', mark: '#8a7230', crest: '#0e3a30', hood: '#1e6a58', hoodEdge: '#7ad8c8',
   hair: '#0e1a18', gold: '#d8a83a', goldD: '#a8782a', gem2: '#ff6a8a', glow: '#7ad8c8', eye: '#e8ff7a', tooth: '#f0ece0', wood: '#3a2a1c', blade: '#6a7a7a', bladeTop: '#b8c8c8', worldH: 7.0
@@ -690,7 +335,7 @@ MON3_BUILD.vritra = (b) => bsNaga3(b, 'vritra', BS_VRITRA3);
 MON3_BUILD.moormutter = (b) => bsNaga3(b, 'moormutter', BS_VEYLA3);
 const BS_NAGA_BOSS3 = { kind: 'naga', melee: ['strike', 'slash', 'whip'], emit: 'mouth', blob: 1.5, dome: 1.4, pts: BS_NAGA_PTS3, deathPts: ['core', 'mouth', 'tail'], skyAt: 'sky' };
 BOSS3.vritra = Object.assign({}, BS_NAGA_BOSS3, {
-  fx: 'gift', emi: [0.02, 0.07, 0.06],
+  zwei: 1, fx: 'gift', emi: [0.02, 0.07, 0.06],
   // Gifttropfen an den Klingen, ab und zu Dampf aus dem Maul
   ambient(h, a, e, t, th) {
     if (!a.bones) return;
@@ -702,7 +347,9 @@ BOSS3.vritra = Object.assign({}, BS_NAGA_BOSS3, {
   }
 });
 BOSS3.moormutter = Object.assign({}, BS_NAGA_BOSS3, {
-  fx: 'moor', emi: [0.03, 0.07, 0.04], pts: Object.assign({}, BS_NAGA_PTS3, { emit: [BN3.haR, [-0.5, 2.02, 0.45]], sky: [BN3.haR, [-0.5, 2.02, 0.45]], weapon: [BN3.haR, [-0.5, 2.02, 0.45]] }),
+  fx: 'moor', emi: [0.03, 0.07, 0.04], pts: Object.assign(bsNagaPts3(0, 1.05), { emit: [BN3.haR, bsAdd3(BS_NAGA_G3, [0, 0, 1.05])] }),
+  // sie steht auf den Stab gestützt: Unterarm waagerecht, der Stab aufrecht
+  base: { aRx: -0.35, aRe: -1.15, aRz: 0.22, aLx: -0.45, aLe: -0.9, aLz: 0.3 },
   // Sumpfnebel um den Leib, Glühwürmchen um die Laterne
   ambient(h, a, e, t, th) {
     if (!a.bones) return;
@@ -733,7 +380,8 @@ function bsDemonJ3(f) {
     tail: [[0, 1.0, -0.2], [0, 0.72, -0.62], [0, 0.42, -1.02]], wing: [0.16, 1.8, -0.2], cape: [[0, 1.9, -0.25], [0, 1.1, -0.3]], bat: 1
   };
 }
-const BS_DEMON_J3 = bsDemonJ3(1), BS_DEMONF_J3 = bsDemonJ3(0.8);
+// Dämoninnen seit 16.79 schmaler gebaut: Schultern und Arme wie bei einer Frau statt wie beim Dämonenfürsten in Klein
+const BS_DEMON_J3 = bsDemonJ3(1), BS_DEMONF_J3 = Object.assign(bsDemonJ3(0.8), { shX: 0.272, shY: 1.87, upper: 0.44, fore: 0.41, hand: 0.14 });
 function bsDemonPts3(J) {
   const P = bsBipJ3(J);
   const G = bsLerp3(P[-1].W, P[-1].Hd, 0.5);
@@ -811,11 +459,14 @@ function bsDemon3(b, id, V) {
   const { rig, P } = bsBipRig3(J);
   const f = fem ? 0.8 : 1;
   const rows = fem
-    ? [[0.95, 0, 0.2, 0.16, 0.17], [1.08, 0, 0.23, 0.17, 0.18], [1.25, 0.02, 0.18, 0.13, 0.13], [1.42, 0.04, 0.19, 0.14, 0.13], [1.58, 0.06, 0.25, 0.17, 0.15], [1.74, 0.07, 0.31, 0.16, 0.16], [1.88, 0.07, 0.28, 0.12, 0.14], [1.98, 0.09, 0.09, 0.07, 0.07], [2.05, 0.09, 0.065, 0.055, 0.055]]
+    ? [[0.95, 0, 0.2, 0.16, 0.17], [1.08, 0, 0.215, 0.162, 0.172], [1.22, 0.015, 0.172, 0.126, 0.128], [1.33, 0.03, 0.152, 0.112, 0.112], [1.46, 0.045, 0.172, 0.136, 0.12], [1.61, 0.06, 0.208, 0.158, 0.132], [1.75, 0.065, 0.226, 0.138, 0.136], [1.85, 0.068, 0.205, 0.1, 0.118], [1.92, 0.076, 0.122, 0.08, 0.09], [1.97, 0.085, 0.074, 0.064, 0.068], [2.05, 0.09, 0.062, 0.055, 0.056]]
     : [[0.95, 0, 0.22, 0.17, 0.18], [1.08, 0, 0.26, 0.19, 0.19], [1.25, 0.02, 0.24, 0.18, 0.15], [1.42, 0.05, 0.3, 0.21, 0.17], [1.6, 0.07, 0.4, 0.24, 0.2], [1.76, 0.08, 0.46, 0.21, 0.21], [1.9, 0.08, 0.38, 0.16, 0.19], [1.99, 0.1, 0.13, 0.09, 0.1], [2.06, 0.1, 0.085, 0.07, 0.07]];
-  bsBipBody3(id, A, J, P, { neu: 1, hand: fem ? 0.075 : 0.1, C, muskel: fem ? 0.3 : 1, hautStd: V.gargoyle ? 0.7 : null, rows, arm: fem ? [0.11, 0.1, 0.075, 0.08, 0.055] : [0.15, 0.14, 0.1, 0.11, 0.08], leg: fem ? [0.15, 0.12, 0.085, 0.08, 0.06] : [0.19, 0.16, 0.11, 0.1, 0.075], shade: 0.3 });
-  // geschlossener Brustharnisch der Dämoninnen
-  if (fem) bkoPanzer3(A, id + ':harnisch', rows, (y) => (y > 1.62 ? [[BB3.chest, 1]] : [[BB3.spine, 1 - hautStufe3(1.4, 1.62, y)], [BB3.chest, hautStufe3(1.4, 1.62, y)]]), { von: 1.34, bis: 1.88, k: 1.13, brust: 0.07, hals: 0.05, spitz: 0.08, col: C.armor, kamm: C.armorTop, kante: C.armorTop, kanteR: 0.012 });
+  bsBipBody3(id, A, J, P, { neu: 1, hand: fem ? 0.062 : 0.1, C, muskel: fem ? 0.12 : 1, hautStd: V.gargoyle ? 0.7 : null, rows, arm: fem ? [0.082, 0.072, 0.054, 0.06, 0.042] : [0.15, 0.14, 0.1, 0.11, 0.08], leg: fem ? [0.142, 0.114, 0.08, 0.078, 0.056] : [0.19, 0.16, 0.11, 0.1, 0.075], shade: 0.3 });
+  // Dämoninnen: geschlossener Brustharnisch über einem Mieder bis zum Gürtel
+  if (fem) {
+    bgwMieder3(A, id, rows.map((r) => [r[0], r[1], r[2] * 1.06 + 0.004, r[3] * 1.1 + 0.006, r[4] * 1.08 + 0.006]), { y1: 1.52, y0: 1.14, nv: 8, H: bkoHalb3(J), sX: J.shX, col: C.cloth, kamm: lighter(C.cloth, 0.22), tal: darker(C.cloth, 0.55), tief: 0.004, glanz: 0.4, haut: 0.3, borte: null });
+    bkoPanzer3(A, id + ':harnisch', rows, (y) => (y > 1.62 ? [[BB3.chest, 1]] : [[BB3.spine, 1 - hautStufe3(1.4, 1.62, y)], [BB3.chest, hautStufe3(1.4, 1.62, y)]]), { von: 1.3, bis: 1.915, k: 1.19, brust: 0.03, hals: 0.012, spitz: 0.07, col: C.armor, kamm: C.armorTop, kante: C.armorTop, kanteR: 0.01 });
+  }
 
   // --- Kopf ---
   const hb = BB3.head, jb = BB3.jaw;
@@ -849,7 +500,7 @@ function bsDemon3(b, id, V) {
   const kranz = (n, r, y, l, br, a0 = 0) => Array.from({ length: n }, (_, k) => { const a = a0 + (k / n) * Math.PI * 2; return [[Math.sin(a) * r, y, D0[2] - 0.02 + Math.cos(a) * r], [Math.sin(a) * 0.35, 1, Math.cos(a) * 0.35 - 0.25], l, br]; });
   if (fem) {
     // langes Haar, bei den Feuerdämoninnen züngeln Flammen darin; Dornenreif mit Stein
-    bkoMaehne3(A, ort, D0, DS, C, { lang: 5, rows, yS: 1.99, schwer: 0.6 });
+    bgwHaar3(A, id, D0, DS, C, { lang: 0.7, weit: 0.21, tief1: 0.21 });
     if (V.flameHair) bkoFlammen3(A, Array.from({ length: 18 }, (_, k) => { const a = Math.PI + (k / 17 - 0.5) * 3.2, y = 2.27 - 0.045 * (k % 5); return [[Math.sin(a) * 0.1, y, D0[2] - 0.02 + Math.cos(a) * 0.11], [Math.sin(a) * 0.7, 0.35 - 0.12 * (k % 5), Math.cos(a) - 0.3], 0.46 + 0.1 * (k % 3), 0.019]; }), C, hb, { mitte: D0, schwer: 0.1, spitz: C.hair });
     for (let k = 0; k < 7; k++) bsSpike3(A, 0.07 + (k === 3 ? 0.06 : 0), 0.013, C.armor, [(k - 3) * 0.033, 2.262 - Math.abs(k - 3) * 0.004, 0.242 - Math.abs(k - 3) * 0.016], [(k - 3) * 0.12, 1, 0.1], { bone: hb, shine: 0.9 });
     bsGem3(A, C.lava, [0, 2.262, 0.262], [0.016, 0.026, 0.01], null, hb);
@@ -881,11 +532,11 @@ function bsDemon3(b, id, V) {
   for (const sx of [-1, 1]) {
     const [ub, fb] = bsArmB3(sx);
     const S = P[sx].S;
-    bkoSchulter3(A, sx, S, P[sx].E, fem ? 0.122 : 0.19, C, { col: C.armor, top: C.armorTop, kante: C.armorTop, glut: C.lava, dornen: 1 });
+    bkoSchulter3(A, sx, S, P[sx].E, fem ? 0.1 : 0.19, C, { col: C.armor, top: C.armorTop, kante: C.armorTop, glut: C.lava, dornen: 1 });
     const m = bsLerp3(P[sx].E, P[sx].W, 0.6);
-    bkoStulpe3(A, fb, bsLerp3(P[sx].E, P[sx].W, 0.3), bsLerp3(P[sx].E, P[sx].W, 0.9), 0.118 * f, 0.093 * f, { col: C.armor, top: C.armorTop, kante: C.armorTop, shine: 0.8, haut: 0 });
-    for (let k = 0; k < 3; k++) bsSpike3(A, 0.1 * f, 0.02, C.armor, [m[0] + sx * 0.1 * f, m[1] - 0.08 + k * 0.08, m[2] - 0.03], [sx, 0.35, -0.4], { bone: fb, shine: 0.9 });
-    bsHand3(A, sx, P, fem ? 0.075 : 0.1, C.skin, { neu: 1, C, top: C.skinTop, claw: C.claw });
+    bkoStulpe3(A, fb, bsLerp3(P[sx].E, P[sx].W, 0.3), bsLerp3(P[sx].E, P[sx].W, 0.9), fem ? 0.072 : 0.118, fem ? 0.056 : 0.093, { col: C.armor, top: C.armorTop, kante: C.armorTop, shine: 0.8, haut: 0 });
+    for (let k = 0; k < 3; k++) bsSpike3(A, 0.1 * f, 0.02, C.armor, [m[0] + sx * (fem ? 0.055 : 0.1), m[1] - 0.08 + k * 0.08, m[2] - 0.03], [sx, 0.35, -0.4], { bone: fb, shine: 0.9 });
+    bsHand3(A, sx, P, fem ? 0.062 : 0.1, C.skin, { neu: 1, C, top: C.skinTop, claw: C.claw });
     const [tb, sb, fb2] = bsLegB3(sx);
     const Ak = P[sx].A;
     bkoStulpe3(A, sb, bsLerp3(P[sx].K, Ak, 0.12), bsLerp3(P[sx].K, Ak, 0.66), 0.122 * f, 0.094 * f, { col: C.armor, top: C.armorTop, kante: C.armorTop, shine: 0.8, haut: 0 });
@@ -1258,142 +909,136 @@ const BS_LICH_PTS3 = {
   sky: [BB3.haR, [BS_LICH_G3[0], BS_LICH_G3[1], BS_LICH_G3[2] + 1.22]], hand: [BB3.haL, BS_LICH_P3[1].Hd]
 };
 function bsLich3(b, id, V) {
-  const A = adder(b, null);
-  const J = BS_LICH_J3, P = BS_LICH_P3, C = V;
-  const { rig } = bsBipRig3(J);
-  const rows = [[0.04, 0.0, 0.48, 0.42, 0.46], [0.3, 0, 0.41, 0.35, 0.38], [0.6, 0, 0.33, 0.27, 0.3], [0.9, 0, 0.27, 0.22, 0.24], [1.1, 0.01, 0.24, 0.19, 0.2], [1.3, 0.03, 0.25, 0.18, 0.18], [1.5, 0.05, 0.31, 0.2, 0.2], [1.7, 0.07, 0.39, 0.19, 0.2], [1.86, 0.08, 0.33, 0.15, 0.17], [1.96, 0.09, 0.1, 0.08, 0.08]];
-  bsBipBody3(id, A, J, P, { C, rows, noArms: true, noLegs: true, torsoCol: C.robe, skinTop: C.robeTop, shade: 0.35 });
-  // zerrissener Saum, Runenborte vorn und am Saum
-  const hem = [];
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2;
-    hem.push([[Math.sin(a) * 0.47, 0.1, Math.cos(a) * 0.44], [Math.sin(a) * 0.25, -1, Math.cos(a) * 0.25], 0.16 + 0.08 * Math.sin(i * 2.9), 0.07, BB3.pelvis]);
-  }
-  bsTufts3(A, hem, C.robe, C.robeTop);
-  for (let k = 0; k < 9; k++) A(box3(), C.glow, { bone: k < 5 ? BB3.pelvis : BB3.spine, p: [0, 0.25 + k * 0.13, 0.4 - k * 0.022 - (k > 5 ? 0.06 : 0)], r: [-0.12, 0, k % 2 ? 0.6 : -0.6], s: [0.02, 0.07, 0.015], mat: 'glow', noShadow: true });
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2;
-    A(box3(), C.glow, { bone: BB3.pelvis, p: [Math.sin(a) * 0.455, 0.22, Math.cos(a) * 0.43], r: [0, a, k % 2 ? 0.5 : -0.5], s: [0.018, 0.06, 0.015], mat: 'glow', noShadow: true });
-  }
-  // Knochenbrustplatte: Rippen, Brustbein, Seelenstein
-  A(roundBox(0.06, 0.34, 0.04, 0.015), C.bone, { bone: BB3.chest, p: [0, 1.6, 0.27], r: [-0.12, 0, 0], shine: 0.3 });
-  for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) A(torus3(0.17 - k * 0.01, 0.018, Math.PI * 0.55, 4, 10), C.bone, { bone: BB3.chest, p: [sx * 0.02, 1.74 - k * 0.075, 0.2], r: [Math.PI / 2 - 0.15, 0, sx > 0 ? -0.15 : Math.PI + 0.15], s: [1.2, 0.9, 1], shine: 0.3, noShadow: true });
-  bsGem3(A, C.glow, [0, 1.64, 0.31], [0.045, 0.07, 0.03], null, BB3.chest);
-  // Gürtel mit Schädel
-  A(torus3(0.25, 0.03, Math.PI * 2, 4, 20), C.iron, { bone: BB3.pelvis, p: [0, 1.12, 0.02], r: [Math.PI / 2, 0, 0], s: [1, 0.82, 1.2], shine: 0.9 });
-  A(ball(10), C.bone, { bone: BB3.pelvis, p: [0, 1.12, 0.23], s: [0.065, 0.06, 0.05], shine: 0.3 });
-  if (V.stole) for (const sx of [-1, 1]) {
-    bsSheetAdd3(b, A, bsSheet3(id + 'stola' + sx, 2, 8, (u, v) => [sx * (0.1 + u * 0.09 - v * 0.03), 1.86 - v * 1.6, 0.25 + 0.17 * Math.sin(Math.min(1, v * 1.4) * Math.PI * 0.55) - v * 0.02],
-      (u, v) => [[BB3.chest, Math.max(0, 1 - v * 2.2)], [BB3.pelvis, Math.min(1, v * 2.2)]], (u, v, s2) => (u < 0.15 || u > 0.85 || Math.abs(v - 0.9) < 0.04 ? C.gold : C.stole), 0.008), false);
-  }
+  // seit 16.79: Gewand aus gefalteten Stoffbahnen (js/bosse3d-gewand.js), vorn offen über einem echten Brustkorb, darin die
+  // Seele; Knochenhände mit Gliedern, Umhang, Kapuze oder Kragen. V.headgear 'ice' (Eiskrone, Eisbart), 'mitre' (Mitra),
+  // 'hood' (tiefe Kapuze), 'void' (Kapuze ohne Schädel, nur Leere und Augen), sonst Dornenkrone; V.noCollar, V.stole
+  // (Stola), V.chains, V.pipes (Orgelpfeifen aus Knochen), V.staff 'ice', 'crozier', 'lantern', 'bell', sonst Seelenkäfig
+  const A = adder(b, null), fern = GEO3_LOD < 1;
+  const J = BS_LICH_J3, P = BS_LICH_P3, C = V, hb = BB3.head, jb = BB3.jaw, rand = C.trim || C.gold || C.ironTop, tal = darker(C.robe, 0.5);
+  const { rig } = bsBipRig3(J), kapuze = V.headgear === 'hood' || V.headgear === 'void', geist = mixColor(C.robe, C.capeEdge || C.glow, 0.55), unter = C.unter || mixColor(C.robe, C.robeTop, 0.7);
+  bkoHaut3(b, { C, hautStd: 0.4, hautKraft: 0.3 });
+  const rows = [[0.95, 0, 0.27, 0.21, 0.23], [1.1, 0.01, 0.25, 0.195, 0.21], [1.3, 0.03, 0.25, 0.19, 0.19], [1.5, 0.05, 0.31, 0.205, 0.2], [1.7, 0.07, 0.385, 0.2, 0.21], [1.82, 0.08, 0.37, 0.165, 0.19], [1.9, 0.085, 0.24, 0.125, 0.15], [1.97, 0.09, 0.11, 0.095, 0.1]];
+  // --- Brustkorb mit der Seele, Hals aus Wirbeln ---
+  bgwBrustkorb3(A, id, [0, 1.605, 0.06], 1.03, C, BB3.chest);
+  if (V.headgear !== 'void') for (let k = 0; k < (fern ? 2 : 4); k++) { const q = fern ? k * 1.5 : k; A(ball(8), C.bone, { bone: BB3.neck, p: [0, 1.89 + q * 0.035, 0.05 + q * 0.012], s: [0.044, 0.021, 0.042], top: C.boneTop, noShadow: true }); }
+  // --- Gewand: Oberteil, Unterrock, vorn offener Mantel ---
+  const H = bkoHalb3(J), G4 = [[BB3.spine, 0], [BB3.chest, 0], [H[0], 0], [H[1], 0]], auf = V.stole ? 0.2 : 0.62;
+  bgwStoff3(A, id + ':oben', (u, v) => {
+    const sp = auf * Math.pow(1 - v, 1.3) + 0.05, a = sp + u * (BGW_TAU - 2 * sp), ca = Math.cos(a), y = 1.985 - 0.76 * v - 0.03 * Math.max(0, ca) * (1 - v), t = 0.5 + 0.5 * ca, f = bkoStuetz3(rows, y, 3), h = bkoStuetz3(rows, y, 4);
+    return [Math.sin(a) * bkoStuetz3(rows, y, 2), y, bkoStuetz3(rows, y, 1) + ca * (h + (f - h) * hautStufe3(0.25, 0.75, t))];
+  }, {
+    nu: 36, nv: 13, hin: [0, 1.5, 0], col: C.robe, kamm: C.robeTop, tal, innen: '#0c0a10', borte: { col: rand, r: 0.015, seiten: 1, unten: 0, oben: 1 },
+    falte: (u, v) => 0.7 * Math.sin(BGW_TAU * 9 * u + 1.3 * Math.sin(BGW_TAU * 2 * u) + v * 2) + 0.3 * Math.sin(BGW_TAU * 17 * u - v * 3), tief: (u, v) => 0.012 * hautStufe3(0.1, 0.5, v),
+    gew: (u, v, p) => { const t = hautStufe3(1.32, 1.6, p[1]), h = 0.7 * hautStufe3(0.5, 1, Math.abs(p[0]) / J.shX) * hautStufe3(1.62, 1.78, p[1]); G4[0][1] = 1 - t; G4[1][1] = t - h; G4[2][1] = p[0] > 0 ? h : 0; G4[3][1] = p[0] > 0 ? 0 : h; return G4; }
+  });
+  const T = [[-0.25, 0, 0.58, 0.49, 0.6], [0.0, 0, 0.5, 0.425, 0.5], [0.3, 0, 0.415, 0.352, 0.405], [0.6, 0, 0.34, 0.283, 0.318], [0.9, 0, 0.283, 0.23, 0.25], [1.12, 0.01, 0.255, 0.2, 0.215], [1.3, 0.03, 0.25, 0.19, 0.19]];
+  if (!fern) bgwRock3(A, id + ':fetzen', T, { y1: 0.6, y0: -0.2, k: 0.9, n: 7, sat: 2.7, tief: 0.05, fetzen: 0.5, zungen: 1, nu: 56, nv: 8, col: mixColor(C.robe, geist, 0.55), kamm: geist, tal: C.robe, ende: lighter(geist, 0.22), endeV: 0.35, endeK: 0.9, schatten: 0 });
+  bgwRock3(A, id + ':rock', T, { y1: 1.24, y0: 0.0, n: 9, tief: (u, v) => 0.05 * (0.12 + 0.88 * v * v), schleppe: 0.1, fetzen: 0.24, col: unter, kamm: lighter(unter, 0.2), tal: darker(unter, 0.5), ende: geist, endeV: 0.55, endeK: 0.75, innen: darker(C.robe, 0.55) });
+  bgwRock3(A, id + ':mantel', T, { y1: 1.255, y0: 0.07, k: 1.04, plus: 0.032, n: 7, sat: 1.4, tief: 0.045, spalt: (v) => 0.2 + 0.5 * v * v, schleppe: 0.14, nu: 48, nv: 11, col: C.robe, kamm: C.robeTop, tal, innen: darker(C.robe, 0.35), fetzen: 0.26, borte: { col: rand, r: 0.014, seiten: 1, unten: 0 } });
+  // --- Gürtel mit Schädel, Stola oder zerrissene Bahn, Ketten ---
+  bgwGurt3(A, id, rows, 1.225, { h: 0.095, k: 1.04, plus: 0.045, tiefer: 0.05, col: C.iron, kamm: C.ironTop, borte: { col: C.ironTop, r: 0.009, oben: 1 } });
+  bkoHoehlen3(bsLocal3(b, [0, 1.165, 0.285], 0, 0, 0, 0.07), bkoKopf3(A, 'schaedel', [0, 1.165, 0.285], 0.07, bkoKnochenC3(C), { klein: 1, nr: () => BB3.spine }), C.glow, 0, BB3.spine);
+  const vorn = (y, k = 1.05, pl = 0.05) => bkoStuetz3(y > 1.24 ? rows : T, y, 1) + bkoStuetz3(y > 1.24 ? rows : T, y, 3) * k + pl;
+  const bein = (v, t = 0.3 * v) => [[BB3.pelvis, 1 - 2 * t], [BB3.thL, t], [BB3.thR, t]];
+  if (V.stole) for (const sx of [-1, 1]) bgwStoff3(A, id + ':stola' + sx, (u, v) => {
+    const y = 1.93 - 1.45 * v, x = sx * (0.125 - 0.04 * hautStufe3(0, 0.3, v) + 0.03 * v) + (u - 0.5) * 0.105;
+    return [x, y, vorn(y, 1.03, 0.03 + 0.012 * v + 0.05 * hautStufe3(1.5, 1.72, y)) - 0.5 * x * x - 0.05 * (1 - hautStufe3(0, 0.12, v))];
+  }, { nu: 5, nv: 24, hin: [0, 1.2, 0], falte: (u, v) => Math.sin(v * 8 + sx) * 0.5, tief: 0.01, col: C.stole, kamm: lighter(C.stole, 0.25), tal: darker(C.stole, 0.4), innen: darker(C.stole, 0.5), borte: { col: C.gold, r: 0.009, seiten: 1 }, schatten: 0, ton: (u, v, f, c) => { if (Math.abs(v - 0.9) < 0.035 || Math.abs(v - 0.78) < 0.02) c.set(C.gold); }, gew: (u, v) => { const t = hautStufe3(0.3, 0.5, v), q = 0.35 * hautStufe3(0.5, 1, v); return [[BB3.chest, 1 - t], [BB3.pelvis, t - q], [sx > 0 ? BB3.thL : BB3.thR, q]]; } });
+  else bgwStoff3(A, id + ':bahn', (u, v) => { const x = (u - 0.5) * (0.13 + 0.05 * v), y = 1.14 - 0.78 * v; return [x, y, vorn(y, 1.03, 0.045 + 0.02 * v) - 0.4 * x * x]; }, { nu: 9, nv: 10, hin: [0, 0.7, 0], falte: (u, v) => Math.sin(v * 7 + 1) * 0.5 + 0.5 * Math.sin(u * 12), tief: 0.012, fetzen: 0.3, col: C.capeEdge || C.robeTop, kamm: lighter(C.capeEdge || C.robeTop, 0.15), tal: C.robe, innen: tal, borte: { col: rand, r: 0.009, seiten: 1, unten: 0 }, schatten: 0, gew: (u, v) => bein(v) });
   if (V.chains) {
-    bsChainLinks3(A, [0.22, 1.82, 0.18], [-0.2, 1.2, 0.26], 9, 0.03, C.iron, BB3.chest);
-    bsChainLinks3(A, [-0.18, 1.12, 0.2], [-0.32, 0.5, 0.3], 7, 0.03, C.iron, BB3.pelvis);
+    const kette = (p, q, n, bone, d) => { const L = []; for (let i = 0; i <= n; i++) { const t = i / n, m = bsLerp3(p, q, t); L.push([m[0], m[1] - d * Math.sin(t * Math.PI), m[2] + 0.02 * Math.sin(t * Math.PI)]); } for (let i = 0; i < n; i++) bsChainLinks3(A, L[i], L[i + 1], 2, 0.023, C.ironTop, bone); };
+    kette([0.26, 1.62, 0.235], [-0.24, 1.3, 0.24], fern ? 2 : 5, BB3.chest, 0.05);
+    kette([-0.2, 1.18, 0.24], [0.21, 1.18, 0.24], fern ? 2 : 5, BB3.spine, 0.22);
+    kette([-0.24, 1.18, 0.2], [-0.33, 0.62, 0.27], fern ? 1 : 5, BB3.pelvis, 0);
   }
-  // --- Schädel ---
-  // seit 14.82 (bosse3d-modelle3.js): V.headgear 'ice' (Eiskrone, Eisbart), 'mitre' (Mitra), 'hood' (tiefe Kapuze),
-  // 'void' (Kapuze ohne Schädel, nur Leere und Augen); V.noCollar, V.stole (Stola), V.chains, V.staff 'ice', 'crozier',
-  // 'lantern'
-  const hb = BB3.head, jb = BB3.jaw;
+  // --- Kopf ---
+  const L0 = [0, 2.125, 0.125], LS = 0.158;
   if (V.headgear === 'void') {
-    A(ball(14), '#06040a', { bone: hb, p: [0, 2.13, 0.13], s: [0.12, 0.13, 0.1], noShadow: true });
-    for (const sx of [-1, 1]) A(ball(8), C.glow, { bone: hb, p: [sx * 0.045, 2.14, 0.22], s: [0.03, 0.016, 0.01], r: [0, 0, sx * 0.25], mat: 'glow' });
-  } else {
-  // seit 16.78 ein echter Schädel (bkoKopf3): Augenhöhlen, Nasenloch, Jochbogen, Zähne, eigener Unterkiefer
-  const LS = 0.158, L0 = [0, 2.125, 0.125];
-  bkoHoehlen3(bsLocal3(b, L0, 0, 0, 0, LS), bkoKopf3(A, 'schaedel', L0, LS, bkoKnochenC3(C), { glanz: 0.3 }), C.glow, 0);
-  }
+    A(ball(12), '#040308', { bone: hb, p: [0, 2.13, 0.1], s: [0.135, 0.165, 0.115], noShadow: true, haut: 0, mat: 'face' });
+    for (const sx of [-1, 1]) A(ball(8), C.glow, { eye: 1, bone: hb, p: [sx * 0.05, 2.145, 0.208], s: [0.034, 0.015, 0.012], r: [0, 0, sx * 0.28], mat: 'glow', noShadow: true });
+  } else bkoHoehlen3(bsLocal3(b, L0, 0, 0, 0, LS), bkoKopf3(A, 'schaedel', L0, LS, bkoKnochenC3(C), { glanz: 0.3 }), C.glow, 0);
+  const reif = (y, r) => bkoZug3(A, id + ':reif', Array.from({ length: 13 }, (_, k) => { const a = (k / 12) * BGW_TAU; return [Math.sin(a) * r, y - 0.022 * Math.cos(a), 0.11 + Math.cos(a) * r * 1.04]; }), (v) => 0.017 * (1 + 0.16 * Math.sin(v * 75)), 36, 6, { col: (v, a) => mixColor(C.iron, C.ironTop, 0.5 + 0.5 * Math.sin(a * 2 + v * 40)), gew: () => [[hb, 1]], haut: 0, shine: 0.85, noShadow: true });
   if (V.headgear === 'ice') {
-    // Eiskrone: hohe Zacken, Eisbart aus Zapfen
-    A(torus3(0.135, 0.02, Math.PI * 2, 4, 18), C.iron, { bone: hb, p: [0, 2.24, 0.12], r: [Math.PI / 2 - 0.15, 0, 0], shine: 0.9 });
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * Math.PI * 2;
-      const len = 0.14 + 0.22 * Math.max(0, Math.cos(a)) + (k === 0 ? 0.08 : 0);
-      A(bsOcta3(), k % 2 ? C.gem : C.gemTop, { bone: hb, p: [Math.sin(a) * 0.13, 2.26 + len * 0.45, 0.12 + Math.cos(a) * 0.13], r: [Math.cos(a) * 0.2, 0, -Math.sin(a) * 0.2], s: [0.026, len * 0.5, 0.026], shine: 1 });
-    }
-    for (let k = 0; k < 7; k++) {
-      const x = (k - 3) * 0.035;
-      A(bsOcta3(), k % 2 ? C.gem : C.gemTop, { bone: jb, p: [x, 1.9 - (3 - Math.abs(k - 3)) * 0.025, 0.24 - Math.abs(k - 3) * 0.02], s: [0.02, 0.09 + (3 - Math.abs(k - 3)) * 0.02, 0.02], shine: 1, noShadow: true });
-    }
+    // Eiskrone mit hohen Zacken, Bart aus Eiszapfen
+    reif(2.235, 0.142);
+    for (let k = 0; k < 11; k++) { const a = (k / 11) * BGW_TAU, f = Math.max(0, Math.cos(a)); bqoKristall3(A, [Math.sin(a) * 0.138, 2.235 - 0.02 * Math.cos(a), 0.11 + Math.cos(a) * 0.144], new THREE.Vector3(Math.sin(a) * 0.24, 1, Math.cos(a) * 0.24).normalize().toArray(), 0.14 + (k % 2 ? 0.04 : 0.2) * (0.35 + 0.65 * f), 0.026, C, hb, k); }
+    for (let k = 0; k < 9; k++) { const x = (k - 4) * 0.027, m = Math.abs(k - 4); bqoKristall3(A, [x, 1.985 + m * 0.007, 0.222 - m * 0.014], new THREE.Vector3(x * 1.2, -1, 0.1).normalize().toArray(), 0.23 - m * 0.034 + (k % 2) * 0.03, 0.02, C, jb, k); }
   } else if (V.headgear === 'mitre') {
-    // Mitra: zwei hohe Hälften mit Goldborte und Stein
-    for (const sz of [1, -1]) A(bsBlade3('mitra', [[-0.13, 0], [0.13, 0], [0.11, 0.2], [0, 0.36], [-0.11, 0.2]], 0.03, 0.01), C.mitre, { bone: hb, p: [0, 2.22, 0.12 + sz * 0.035], r: [0, Math.PI / 2, 0], top: C.mitreTop, shine: 0.4 });
-    A(torus3(0.135, 0.02, Math.PI * 2, 4, 18), C.gold, { bone: hb, p: [0, 2.23, 0.12], r: [Math.PI / 2 - 0.1, 0, 0], shine: 1 });
-    A(roundBox(0.025, 0.3, 0.09, 0.01), C.gold, { bone: hb, p: [0, 2.38, 0.12], shine: 1 });
-    bsGem3(A, C.glow, [0, 2.36, 0.17], [0.025, 0.035, 0.015], null, hb);
-  } else if (V.headgear === 'hood' || V.headgear === 'void') {
-    A(cap3(1, Math.PI * 0.62, 0, Math.PI * 2, 18, 8), C.robe, { bone: hb, p: [0, 2.16, 0.08], r: [-0.4, 0, 0], s: [0.17, 0.19, 0.18], top: C.robeTop, topK: 0.5, shade: 0.3 });
-    A(tubeProfile3([[0, 1.98, -0.1], [0, 2.22, -0.08], [0, 2.32, 0.06]], [0.13, 0.14, 0.11], 8, 10), C.robe, { bone: hb, top: C.robeTop, shade: 0.3 });
-  } else {
-  // Dornenkrone mit Seelensteinen
-  A(torus3(0.135, 0.02, Math.PI * 2, 4, 18), C.iron, { bone: hb, p: [0, 2.24, 0.12], r: [Math.PI / 2 - 0.15, 0, 0], shine: 0.9 });
-  for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * Math.PI * 2;
-    const front = Math.cos(a);
-    bsSpike3(A, 0.12 + 0.12 * Math.max(0, front), 0.022, C.iron, [Math.sin(a) * 0.13, 2.25, 0.12 + Math.cos(a) * 0.13], [Math.sin(a) * 0.2, 1, Math.cos(a) * 0.2], { bone: hb, shine: 0.9 });
-    if (k % 3 === 0) bsGem3(A, C.glow, [Math.sin(a) * 0.14, 2.26, 0.12 + Math.cos(a) * 0.14], [0.015, 0.025, 0.015], null, hb);
-  }
-  }
-  // Stachelkragen hinter dem Kopf
-  for (let k = 0; k < (V.noCollar ? 0 : 9); k++) {
-    const a = (k / 8 - 0.5) * 2.6;
-    bsSpike3(A, 0.32 - Math.abs(k - 4) * 0.03, 0.04, C.iron, [Math.sin(a) * 0.2, 1.92, 0.02 - Math.cos(a) * 0.12], [Math.sin(a) * 0.6, 1, -0.45], { bone: BB3.chest, shine: 0.9, top: C.ironTop });
-  }
-  // --- Schultern: Panzer mit Schädel, weite Ärmel, Knochenarme, Krallenhände ---
-  for (const sx of [-1, 1]) {
-    const [ub, fb, hbn] = bsArmB3(sx);
-    const Q = P[sx];
-    const D = [Q.S[0] + sx * 0.04, Q.S[1] + 0.05, Q.S[2]];
-    A(cap3(1, 1.3, 0, Math.PI * 2, 16, 6), C.iron, { bone: ub, p: D, r: [0, 0, sx * 0.55], s: [0.19, 0.14, 0.2], top: C.ironTop, shine: 0.9 });
-    A(ball(10), C.bone, { bone: ub, p: [D[0] + sx * 0.12, D[1] + 0.02, D[2] + 0.1], s: [0.065, 0.06, 0.07], shine: 0.3 });
-    for (const ex of [-1, 1]) A(ball(6), C.glow, { bone: ub, p: [D[0] + sx * 0.12 + ex * 0.025, D[1] + 0.03, D[2] + 0.16], s: [0.012, 0.012, 0.008], mat: 'glow' });
-    for (let k = 0; k < 2; k++) bsSpike3(A, 0.18 - k * 0.05, 0.03, C.iron, [D[0] + sx * 0.06, D[1] + 0.1, D[2] - 0.08 + k * 0.1], [sx * 0.5, 1, -0.3], { bone: ub, shine: 0.9 });
-    // Ärmel: oben eng, unten weit (folgt Ober- und Unterarm)
-    const sl = bsSkin3(id + ':aermel' + sx + GEO3_LOD, tubeProfile3([Q.S, bsLerp3(Q.S, Q.E, 0.5), Q.E, bsLerp3(Q.E, Q.W, 0.45)], [0.12, 0.13, 0.17, 0.23], 12, 12), bsChain3([[ub, Q.S], [fb, Q.E], [fb, Q.W]]));
-    A(sl, C.robe, { top: C.robeTop, shade: 0.3, shadowExact: true });
-    A(bsSkin3(id + ':arm' + sx + GEO3_LOD, tubeProfile3([Q.E, bsLerp3(Q.E, Q.W, 0.5), Q.W], [0.035, 0.03, 0.032], 8, 6), bsChain3([[fb, Q.E], [hbn, Q.W], [hbn, Q.Hd]])), C.bone, { shine: 0.3 });
-    A(ball(8), C.bone, { bone: fb, p: Q.W, s: 0.04, shine: 0.3 });
-    bsHand3(A, sx, P, 0.06, C.bone, { top: C.boneTop, claw: C.iron });
-  }
-  // --- Stab mit Seelenkäfig (rechte Hand) ---
-  const G = BS_LICH_G3, hbR = BB3.haR;
-  if (V.staff) {
-    const O = [G[0], G[1], G[2] + 1.22];
-    A(tube3([[G[0], G[1], G[2] - 0.95], [G[0] + 0.02, G[1], G[2] - 0.3], [G[0] - 0.02, G[1], G[2] + 0.4], [G[0], G[1], G[2] + 1.0]], 0.035, 0.03, 18, 6), V.staff === 'crozier' ? C.gold : C.wood, { bone: hbR, top: lighter(V.staff === 'crozier' ? C.gold : C.wood, 0.2), shine: V.staff === 'crozier' ? 1 : 0 });
-    if (V.staff === 'ice') {
-      A(bsOcta3(), C.gem, { bone: hbR, p: O, s: [0.09, 0.09, 0.24], top: C.gemTop, topK: 0.5, shine: 1 });
-      A(bsOcta3(), C.glow, { bone: hbR, p: O, s: [0.05, 0.05, 0.15], mat: 'glow', noShadow: true });
-      for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; bsSpike3(A, 0.18, 0.025, C.gem, [O[0] + Math.cos(a) * 0.06, O[1] + Math.sin(a) * 0.06, O[2] - 0.14], [Math.cos(a), Math.sin(a), 0.6], { bone: hbR, shine: 1, top: C.gemTop }); }
-    } else if (V.staff === 'crozier') {
-      // Krummstab: goldener Bogen mit Leuchtstein
-      A(tube3([[G[0], G[1], G[2] + 1.0], [G[0], G[1] + 0.02, G[2] + 1.25], [G[0], G[1] + 0.2, G[2] + 1.38], [G[0], G[1] + 0.32, G[2] + 1.22], [G[0], G[1] + 0.24, G[2] + 1.08]], 0.03, 0.02, 18, 6), C.gold, { bone: hbR, shine: 1 });
-      bsGem3(A, C.glow, [G[0], G[1] + 0.2, G[2] + 1.22], [0.05, 0.05, 0.05], null, hbR);
-    } else {
-      // Seelenlaterne an einer Kette
-      A(tube3([[G[0], G[1], G[2] + 1.0], [G[0], G[1] + 0.18, G[2] + 1.15], [G[0], G[1] + 0.2, G[2] + 1.3]], 0.025, 0.02, 10, 5), C.wood, { bone: hbR });
-      bsChainLinks3(A, [G[0], G[1] + 0.18, G[2] + 1.3], [G[0], G[1] - 0.05, G[2] + 1.32], 4, 0.02, C.iron, hbR);
-      const L = [G[0], G[1] - 0.16, G[2] + 1.32];
-      A(cyl3(0.07, 0.08, 0.16, 8), C.iron, { bone: hbR, p: L, shine: 0.9 });
-      A(ball(10), C.glow, { bone: hbR, p: L, s: [0.06, 0.07, 0.06], mat: 'glow', noShadow: true });
-      A(cap3(1, 1.2, 0, Math.PI * 2, 8, 4), C.iron, { bone: hbR, p: [L[0], L[1] + 0.08, L[2]], s: [0.09, 0.06, 0.09], shine: 0.9 });
+    // Mitra: zwei gewölbte, spitz zulaufende Hälften mit Goldborten
+    for (const h of [0, 1]) bgwStoff3(A, id + ':mitra' + h, (u, v) => { const e = 2 * u - 1, a = e * 1.5 + (h ? Math.PI : 0), hoch = 0.09 + 0.31 * (1 - Math.pow(Math.abs(e), 1.5)), R = 0.145 * (1 + 0.1 * Math.sin(v * Math.PI)); return [Math.sin(a) * R * (1 - 0.12 * v), 2.2 + v * hoch, 0.115 + Math.cos(a) * R * (1.04 - 0.72 * v * v)]; }, { nu: 18, nv: 7, tief: 0, hin: [0, 2.3, 0.115], col: C.mitre, kamm: C.mitreTop, innen: darker(C.mitre, 0.4), borte: { col: C.gold, r: 0.011, seiten: 1, oben: 1 }, gew: () => [[hb, 1]], haut: 0.2, glanz: 0.3, ton: (u, v, f, c) => { if (Math.abs(u - 0.5) < 0.075 || (v < 0.26 && v > 0.02)) c.set(C.gold); } });
+    bgwBrosche3(A, [0, 2.33, 0.262], [0, 0.35, 1], 0.026, { trim: C.gold, gem: C.glow, gemTop: '#ffffff' }, hb);
+    for (const sx of [-1, 1]) bgwBrosche3(A, [sx * 0.07, 2.235, 0.247], [sx * 0.5, 0.1, 1], 0.014, { trim: C.gold, gem: C.glow, gemTop: '#ffffff' }, hb);
+  } else if (kapuze) bgwKapuze3(A, id, [0, 2.105, 0.095], 0.15, J, { col: C.hood || C.robe, kamm: C.hoodTop || C.robeTop, tal, rand, fetzen: 1, vor: V.headgear === 'void' ? 0.42 : 0.3, ende: geist, gugelL: 0.26 });
+  else {
+    // Dornenkrone mit Seelensteinen
+    reif(2.235, 0.142);
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * BGW_TAU, f = Math.max(0, Math.cos(a)), l = 0.13 + 0.15 * f + (k % 2 ? 0 : 0.03), x = Math.sin(a), z = Math.cos(a);
+      bkoZug3(A, id + ':dorn' + k, [[x * 0.138, 2.225 - 0.02 * z, 0.11 + z * 0.144], [x * 0.172, 2.235 + l * 0.45, 0.11 + z * 0.178], [x * 0.16, 2.235 + l, 0.1 + z * 0.16]], (v) => 0.021 * Math.pow(1 - v, 0.8) + 0.001, 8, 6, { col: (v) => mixColor(C.iron, C.ironTop, v), gew: () => [[hb, 1]], haut: 0, shine: 0.85, noShadow: true });
+      if (k % 3 === 0) bgwBrosche3(A, [x * 0.158, 2.235 - 0.02 * z, 0.11 + z * 0.165], [x, 0.1, z], 0.017, { trim: C.ironTop, gem: C.glow, gemTop: '#ffffff' }, hb);
     }
+  }
+  // --- Kragen aus Leder und Dornen hinter dem Kopf ---
+  if (!V.noCollar) {
+    bgwKragen3(A, id, J, { w: 2.05, h: kapuze ? 0.3 : 0.4, weit: 0.2, zacken: 1, col: C.cape, kamm: C.capeEdge, tal: darker(C.cape, 0.4), innen: C.robe, rand: C.iron });
+    for (let k = 0; k < 7; k++) { const a = Math.PI + (k - 3) * 0.44, x = Math.sin(a), z = Math.cos(a), h = 0.45 - Math.abs(k - 3) * 0.055; bkoZug3(A, id + ':kragendorn' + k, [[x * 0.12, 1.9, 0.07 + z * 0.11], [x * 0.21, 1.92 + h * 0.5, 0.07 + z * 0.19], [x * 0.33, 1.92 + h, 0.05 + z * 0.3]], (v) => 0.024 * Math.pow(1 - v, 0.75) + 0.001, 9, 6, { col: (v) => mixColor(C.iron, C.ironTop, v * v), gew: () => [[BB3.chest, 1]], haut: 0, shine: 0.8, noShadow: true }); }
+  } else if (!kapuze) bgwGugel3(A, id, [0, 2.13, 0.09], 0.16, J, { col: C.cape, kamm: C.capeEdge, tal: darker(C.cape, 0.4), rand, gugelL: 0.24 });
+  // --- Schultern, Ärmel, Knochenarme ---
+  for (const sx of [-1, 1]) {
+    const [ub] = bsArmB3(sx), S = P[sx].S;
+    if (!V.noCollar) {
+      bkoSchulter3(A, sx, S, P[sx].E, 0.165, C, { col: C.iron, top: C.ironTop, kante: C.ironTop });
+      const q = [S[0] + sx * 0.085, S[1] + 0.13, S[2] + 0.1];
+      bkoHoehlen3(bsLocal3(b, q, 0, 0, 0, 0.074), bkoKopf3(A, 'schaedel', q, 0.074, bkoKnochenC3(C), { klein: 1, nr: () => ub }), C.glow, 0, ub);
+      for (let k = 0; k < 2; k++) bkoZug3(A, id + ':schulterdorn' + sx + k, [[S[0] + sx * (0.03 + 0.09 * k), S[1] + 0.13 - 0.03 * k, S[2] - 0.04], [S[0] + sx * (0.08 + 0.13 * k), S[1] + 0.25 - 0.05 * k, S[2] - 0.08], [S[0] + sx * (0.09 + 0.2 * k), S[1] + 0.34 - 0.06 * k, S[2] - 0.17]], (v) => 0.028 * Math.pow(1 - v, 0.8) + 0.001, 8, 6, { col: (v) => mixColor(C.iron, C.ironTop, v), gew: () => [[ub, 1]], haut: 0, shine: 0.8, noShadow: true });
+    }
+    bgwAermel3(A, id, sx, P, J, { r: [0.12, 0.108, 0.18], kuppe: V.noCollar ? 0.6 : 0.8, puff: 0.012, weit: 1.9, bis: 0.8, col: C.sleeve || C.robe, kamm: C.robeTop, tal, ende: geist, endeV: 0.62, endeK: 0.6, innen: darker(C.robe, 0.45), fetzen: 0.2, sat: sx });
+    bgwKnochenarm3(A, id, sx, P, C, sx < 0);
+  }
+  // --- Stab in der rechten Hand ---
+  const G = BS_LICH_G3, hbR = BB3.haR, O = [G[0], G[1], G[2] + 1.22], um = () => [[hbR, 1]], holz = V.staff === 'crozier' ? [C.gold, lighter(C.gold, 0.35), 0.9] : [C.wood, lighter(C.wood, 0.3), 0.15];
+  const gold = (v, a) => mixColor(holz[0], holz[1], 0.5 + 0.5 * Math.sin(a * 2 + v * 34));
+  bkoZug3(A, id + ':stab', [[G[0], G[1], G[2] - 0.98], [G[0] + 0.018, G[1], G[2] - 0.35], [G[0] - 0.016, G[1], G[2] + 0.4], [G[0], G[1], G[2] + 1.0]], (v) => 0.033 * (1 - 0.5 * Math.max(0, 0.1 - v) / 0.1) * (1 + 0.1 * Math.sin(v * 47)), 40, 7, { col: gold, gew: um, haut: V.staff === 'crozier' ? 0 : 0.5, shine: holz[2] });
+  for (const z of [-0.2, 0.2, 0.93]) A(cyl3(1, 1, 1, fern ? 6 : 12), C.iron, { bone: hbR, p: [G[0], G[1], G[2] + z], r: [Math.PI / 2, 0, 0], s: [0.043, 0.035, 0.043], shine: 0.9, top: C.ironTop, noShadow: true, haut: 0 });
+  if (V.staff === 'ice') {
+    bqoKristall3(A, [O[0], O[1], O[2] - 0.24], [0, 0, 1], 0.5, 0.082, C, hbR, 0);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * BGW_TAU; bqoKristall3(A, [O[0] + Math.cos(a) * 0.04, O[1] + Math.sin(a) * 0.04, O[2] - 0.22], new THREE.Vector3(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 1).normalize().toArray(), 0.22 - 0.04 * (k % 2), 0.032, C, hbR, k + 1); }
+  } else if (V.staff === 'crozier') {
+    // Krummstab: goldene Schnecke mit Blättern, darin der Seelenstein
+    bkoZug3(A, id + ':krumm', [[G[0], G[1], G[2] + 0.98], [G[0], G[1] - 0.01, G[2] + 1.17], [G[0], G[1] + 0.07, G[2] + 1.36], [G[0], G[1] + 0.22, G[2] + 1.42], [G[0], G[1] + 0.34, G[2] + 1.32], [G[0], G[1] + 0.34, G[2] + 1.17], [G[0], G[1] + 0.24, G[2] + 1.1], [G[0], G[1] + 0.16, G[2] + 1.17], [G[0], G[1] + 0.18, G[2] + 1.26]], (v) => 0.032 * (1 - 0.62 * v), 34, 7, { col: gold, gew: um, haut: 0, shine: 0.9 });
+    for (let k = 0; k < 5; k++) { const w = -0.5 + k * 0.62, m = [G[0], G[1] + 0.2, G[2] + 1.27], n = [0, Math.sin(w + 0.4), Math.cos(w + 0.4)]; bsSpike3(A, 0.09, 0.02, C.gold, [m[0], m[1] + n[1] * 0.16, m[2] + n[2] * 0.15], [0, n[1] + 0.5 * n[2], n[2] - 0.5 * n[1]], { bone: hbR, shine: 1, top: lighter(C.gold, 0.3) }); }
+    bgwBrosche3(A, [G[0], G[1] + 0.235, G[2] + 1.255], [1, 0, 0], 0.045, { trim: C.gold, gem: C.glow, gemTop: '#ffffff' }, hbR);
+    A(ball(8), C.glow, { bone: hbR, p: [G[0], G[1] + 0.235, G[2] + 1.255], s: 0.042, mat: 'glow', noShadow: true });
+  } else if (V.staff === 'lantern') {
+    // Seelenlaterne: hängt an einer Kette vom gebogenen Stabende
+    bkoZug3(A, id + ':haken', [[G[0], G[1], G[2] + 0.98], [G[0], G[1] + 0.05, G[2] + 1.2], [G[0], G[1] + 0.2, G[2] + 1.36], [G[0], G[1] + 0.32, G[2] + 1.36], [G[0], G[1] + 0.34, G[2] + 1.26]], (v) => 0.03 * (1 - 0.7 * v), 16, 6, { col: gold, gew: um, haut: 0.5 });
+    bsChainLinks3(A, [G[0], G[1] + 0.3, G[2] + 1.33], [G[0], G[1] + 0.08, G[2] + 1.33], 4, 0.018, C.ironTop, hbR);
+    const L = [G[0], G[1] - 0.07, G[2] + 1.33];
+    A(ball(12), C.glow, { bone: hbR, p: L, s: [0.062, 0.078, 0.062], mat: 'glow', noShadow: true });
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * BGW_TAU, x = Math.cos(a), z = Math.sin(a); A(tube3([[L[0] + x * 0.05, L[1] - 0.11, L[2] + z * 0.05], [L[0] + x * 0.092, L[1] - 0.02, L[2] + z * 0.092], [L[0] + x * 0.045, L[1] + 0.1, L[2] + z * 0.045]], 0.009, 0.009, 7, 4), C.iron, { bone: hbR, shine: 0.8, noShadow: true, haut: 0 }); }
+    for (const [y, r, h] of [[-0.115, 0.07, 0.03], [0.1, 0.075, 0.035]]) A(cyl3(1, 1, 1, fern ? 7 : 14), C.iron, { bone: hbR, p: [L[0], L[1] + y, L[2]], s: [r, h, r], shine: 0.9, top: C.ironTop, haut: 0 });
+    A(lathe3('bgw:laternendach', [[1, 0], [0.62, 0.35], [0.22, 0.75], [0, 1]], fern ? 7 : 14), C.iron, { bone: hbR, p: [L[0], L[1] + 0.115, L[2]], s: [0.085, 0.09, 0.085], shine: 0.9, top: C.ironTop, haut: 0 });
+  } else if (V.staff === 'bell') {
+    // Glockenstab (Kantor): Bügel aus zwei Rippen, darin eine Glocke mit leuchtendem Klöppel
+    for (const s of [-1, 1]) bkoZug3(A, id + ':buegel' + s, [[G[0], G[1], G[2] + 0.98], [G[0], G[1] + s * 0.17, G[2] + 1.07], [G[0], G[1] + s * 0.21, G[2] + 1.24], [G[0], G[1] + s * 0.1, G[2] + 1.4], [G[0], G[1] + (s > 0 ? 0.02 : 0.04), G[2] + 1.43]], (v) => 0.028 * (1 - 0.55 * v), 18, 7, { col: (v) => mixColor(C.bone, C.boneTop, v), gew: um, haut: 0.4, shine: 0.25 });
+    A(lathe3('bgw:glocke', [[0.92, 0.02], [1, 0], [0.98, 0.06], [0.76, 0.24], [0.62, 0.55], [0.54, 0.8], [0.36, 0.95], [0, 1]], fern ? 9 : 20), C.metal, { bone: hbR, p: [O[0], O[1] - 0.12, O[2]], s: [0.125, 0.2, 0.125], top: C.metalTop, shine: 1, haut: 0 });
+    A(ball(8), C.glow, { bone: hbR, p: [O[0], O[1] - 0.12, O[2]], s: [0.045, 0.06, 0.045], mat: 'glow', noShadow: true });
   } else {
-  A(tube3([[G[0], G[1], G[2] - 0.95], [G[0] + 0.02, G[1], G[2] - 0.3], [G[0] - 0.02, G[1], G[2] + 0.4], [G[0], G[1], G[2] + 1.0]], 0.035, 0.03, 18, 6), C.wood, { bone: hbR, top: lighter(C.wood, 0.2) });
-  A(ball(10), C.bone, { bone: hbR, p: [G[0], G[1], G[2] + 0.98], s: [0.08, 0.075, 0.07], shine: 0.3 });
-  const O = [G[0], G[1], G[2] + 1.22];
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    A(tube3([[G[0] + Math.cos(a) * 0.05, G[1] + Math.sin(a) * 0.05, G[2] + 1.02], [O[0] + Math.cos(a) * 0.17, O[1] + Math.sin(a) * 0.17, O[2] - 0.05], [O[0] + Math.cos(a) * 0.12, O[1] + Math.sin(a) * 0.12, O[2] + 0.18], [O[0] + Math.cos(a) * 0.02, O[1] + Math.sin(a) * 0.02, O[2] + 0.28]], 0.018, 0.006, 12, 4), C.iron, { bone: hbR, shine: 0.9 });
+    // Seelenkäfig: Schädel, darüber fünf gebogene Dornen um das Seelenfeuer
+    bkoHoehlen3(bsLocal3(b, [G[0], G[1] + 0.02, G[2] + 0.98], 0, 0, 0, 0.082), bkoKopf3(A, 'schaedel', [G[0], G[1] + 0.02, G[2] + 0.98], 0.082, bkoKnochenC3(C), { klein: 1, nr: () => hbR }), C.glow, 0, hbR);
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * BGW_TAU + 0.3, x = Math.cos(a), y = Math.sin(a); bkoZug3(A, id + ':kaefig' + k, [[G[0] + x * 0.045, G[1] + y * 0.045, G[2] + 1.03], [O[0] + x * 0.165, O[1] + y * 0.165, O[2] - 0.04], [O[0] + x * 0.135, O[1] + y * 0.135, O[2] + 0.17], [O[0] + x * 0.03, O[1] + y * 0.03, O[2] + 0.32]], (v) => 0.022 * Math.pow(1 - v, 0.6) + 0.001, 14, 6, { col: (v) => mixColor(C.iron, C.ironTop, v), gew: um, haut: 0, shine: 0.85, noShadow: k % 2 === 1 }); }
+    A(ball(12), C.glow, { bone: hbR, p: O, s: 0.1, mat: 'glow', noShadow: true });
   }
-  A(ball(12), C.glow, { bone: hbR, p: O, s: 0.1, mat: 'glow', noShadow: true });
+  // --- Umhang; Orgelpfeifen aus Knochen (Kantor) ---
+  if (C.cape) bgwUmhang3(A, id, { T, kleidSchleppe: 0.14, sX: J.shX * (kapuze || V.noCollar ? 0.94 : 1), y1: kapuze || V.noCollar ? 1.8 : 1.93, zS: -0.1, weit: 0.62, col: C.cape, kamm: lighter(C.cape, 0.16), tal: darker(C.cape, 0.5), innen: darker(C.capeEdge, 0.35), ende: C.capeEdge, endeV: 0.45, endeK: 0.75, fetzen: 0.32, y0: 0.0 });
+  if (V.pipes) {
+    for (let k = 0; k < 7; k++) {
+      const x = (k - 3) * 0.092, h = 0.5 + 0.42 * Math.cos((k - 3) * 0.5), z = -0.275 + 0.012 * (k - 3) ** 2, y = 1.42 + 0.03 * Math.abs(k - 3);
+      bkoZug3(A, id + ':pfeife' + k, [[x * 0.8, y, z + 0.02], [x * 0.95, y + h * 0.5, z - 0.05], [x * 1.12, y + h, z - 0.13]], (v) => 0.04 * (0.62 + 0.38 * Math.exp(-((v / 0.1) ** 2)) + 0.2 * Math.exp(-(((v - 0.5) / 0.05) ** 2)) + 0.45 * Math.exp(-(((1 - v) / 0.1) ** 2))), 16, 8, { col: (v) => mixColor(C.bone, C.boneTop, 0.3 + 0.6 * v), gew: () => [[BB3.chest, 1]], haut: 0.45, shine: 0.2 });
+      A(ball(8), C.glow, { bone: BB3.chest, p: [x * 1.12, y + h, z - 0.13], s: [0.036, 0.016, 0.036], r: [-0.2, 0, 0], mat: 'glow', noShadow: true });
+    }
+    for (const y of [1.5, 1.78]) A(tube3([[-0.31, y, -0.16], [-0.16, y, -0.305], [0, y, -0.335], [0.16, y, -0.305], [0.31, y, -0.16]], 0.018, 0.018, 12, 5), C.metal, { bone: BB3.chest, shine: 0.8, noShadow: true, haut: 0 });
   }
-  // --- Umhang: zerrissen, am Umhang-Knochen ---
-  bsSheetAdd3(b, A, bsSheet3(id + 'umhang', 8, 10, (u, v) => {
-    const a = (u - 0.5) * 2.3;
-    const R = 0.3 + v * 0.25;
-    const cut = v > 0.75 ? 0.12 * Math.abs(Math.sin(u * 19)) : 0;
-    return [Math.sin(a) * R, 1.9 - Math.min(v, 1 - cut) * 1.75, 0.02 - Math.cos(a) * R * 0.75 - 0.08];
-  }, (u, v) => [[BB3.chest, Math.max(0, 1 - v * 3)], [BB3.c1, Math.min(1, v * 3) * (1 - v)], [BB3.c2, Math.min(1, v * 3) * v]], (u, v, s) => (s > 0 ? mixColor(C.cape, C.capeEdge, v * v) : darker(C.cape, 0.3)), 0.01), true);
   return bsRes3(id, rig, J, 2.5, V.worldH);
 }
 const BS_MORRAK3 = {
@@ -1425,150 +1070,8 @@ BOSS3.morrak = {
 };
 
 // ============================================================================================================
-// Ursus, der Waldtyrann (Karte 4) und Brakkur, der Kohlenfürst (Karte 12): Riesenbär
-// Massiger Bär mit hohem Schulterbuckel, breitem Schädel, kurzer Schnauze, kleinen runden Ohren, mächtigen Pranken mit
-// langen Krallen. Ursus: Moos und Farn auf dem Rücken, junge Bäume und Leuchtpilze wachsen aus ihm, Rindenplatten auf
-// den Schultern, Steine im Fell. Brakkur: verkohlt schwarz mit glühenden Rissen, Kohlekristalle auf dem Rücken,
-// Glut im Maul, Rauch steigt von ihm auf.
+// Ursus, der Waldtyrann (Karte 4) und Brakkur, der Kohlenfürst (Karte 12): Riesenbären, Körper in js/bosse3d-tiere.js
 // ============================================================================================================
-const BS_BEAR_J3 = {
-  body: [0, 1.25, -0.55], chest: [0, 1.35, 0.35], neck: [0, 1.36, 0.82], head: [0, 1.36, 1.08], jaw: [0, 1.28, 1.14],
-  tail: [[0, 1.32, -1.2], [0, 1.25, -1.32], [0, 1.16, -1.42]],
-  fl: [[0.4, 1.2, 0.45], [0.42, 0.66, 0.38], [0.42, 0.2, 0.46], [0.42, 0.03, 0.68]],
-  bl: [[0.42, 1.15, -0.68], [0.44, 0.72, -0.46], [0.44, 0.3, -0.78], [0.44, 0.03, -0.56]],
-  ear: [0.17, 1.6, 1.0]
-};
-const BS_BEAR_PTS3 = { mouth: [BQ3.jaw, [0, 1.28, 1.5]], emit: [BQ3.head, [0, 1.32, 1.52]], core: [BQ3.chest, [0, 1.3, 0.7]], weapon: [BQ3.pwFL, [0.42, 0.12, 0.66]], back: [BQ3.chest, [0, 1.95, 0.1]], sky: [BQ3.head, [0, 1.7, 1.2]] };
-function bsBear3(b, id, V) {
-  const A = adder(b, null);
-  const J = BS_BEAR_J3, C = V;
-  const rig = bsQuadRig3(J);
-  const fur = { top: C.furTop, topK: 0.55, shade: 0.32, shadowExact: true };
-  const rows = [[-1.25, 1.26, 0.25, 0.22, 0.22], [-1.0, 1.28, 0.44, 0.35, 0.4], [-0.62, 1.28, 0.49, 0.4, 0.45], [-0.2, 1.31, 0.5, 0.44, 0.47], [0.18, 1.4, 0.53, 0.55, 0.47], [0.52, 1.4, 0.5, 0.5, 0.46], [0.78, 1.38, 0.38, 0.38, 0.36], [0.96, 1.36, 0.26, 0.25, 0.25]];
-  const bodyW = bsChain3([[BQ3.body, [0, 1.28, -1.3]], [BQ3.body, J.body], [BQ3.chest, [0, 1.35, 0.1]], [BQ3.neck, J.neck], [BQ3.head, J.head]]);
-  A(bsSkin3(id + ':rumpf' + GEO3_LOD, loft3(rows, 20, 4), bodyW), C.fur, fur);
-  const neckW = bsChain3([[BQ3.chest, [0, 1.35, 0.55]], [BQ3.neck, J.neck], [BQ3.head, J.head], [BQ3.head, [0, 1.38, 1.3]]]);
-  A(bsSkin3(id + ':hals' + GEO3_LOD, tubeProfile3([[0, 1.36, 0.6], [0, 1.36, 0.86], [0, 1.38, 1.06]], [0.4, 0.33, 0.27], 10, 14), neckW), C.fur, fur);
-  // Beine: dick, Pranken mit langen Krallen
-  for (const [L, front] of [[J.fl, true], [J.bl, false]]) {
-    for (const sx of [1, -1]) {
-      const [ub, lb, pb] = bsLegQ3(front, sx);
-      const Q = L.map((q) => [sx * q[0], q[1], q[2]]);
-      const r = front ? [0.28, 0.24, 0.2, 0.19, 0.17] : [0.32, 0.27, 0.2, 0.18, 0.16];
-      A(bsSkin3(id + ':bein' + front + sx + GEO3_LOD, tubeProfile3([Q[0], bsLerp3(Q[0], Q[1], 0.5), Q[1], bsLerp3(Q[1], Q[2], 0.5), Q[2]], r, 16, 12), bsChain3([[ub, Q[0]], [lb, Q[1]], [pb, Q[2]], [pb, Q[3]]])), C.fur, fur);
-      A(ball(14), C.fur, { bone: ub, p: [Q[0][0], Q[0][1] - 0.12, Q[0][2] + (front ? 0.04 : 0.04)], s: front ? [0.26, 0.34, 0.3] : [0.28, 0.36, 0.34], top: C.furTop, topK: 0.6, shade: 0.3 });
-      const T = Q[3];
-      A(ball(12), C.fur, { bone: pb, p: [T[0], 0.1, (Q[2][2] + T[2]) / 2], s: [0.17, 0.11, 0.21], top: C.furTop, topK: 0.5, shade: 0.3 });
-      for (let k = 0; k < 5; k++) {
-        const a = (k - 2) * 0.28;
-        const p0 = [T[0] + Math.sin(a) * 0.13, 0.07, T[2] + Math.cos(a) * 0.05];
-        A(ball(8), darker(C.fur, 0.2), { bone: pb, p: p0, s: [0.045, 0.04, 0.05], noShadow: true });
-        A(tube3([[p0[0], 0.08, p0[2] + 0.03], [p0[0] + Math.sin(a) * 0.03, 0.08, p0[2] + 0.12], [p0[0] + Math.sin(a) * 0.05, 0.02, p0[2] + 0.18]], 0.022, 0.004, 8, 5), C.claw, { bone: pb, shine: 0.6, noShadow: true });
-      }
-    }
-  }
-  // Stummelschwanz
-  A(ball(10), C.fur, { bone: BQ3.t1, p: [0, 1.3, -1.28], s: [0.12, 0.1, 0.12], top: C.furTop });
-  // --- Kopf: breiter Schädel, kurze Schnauze, kleine runde Ohren ---
-  // seit 14.82: V.head (bosse3d-modelle3.js) baut einen eigenen Kopf (Mammut Sturmhorn)
-  const hb = BQ3.head, jb = BQ3.jaw;
-  if (V.head) V.head(A, hb, jb, J, C);
-  else {
-  A(ball(16), C.fur, { bone: hb, p: [0, 1.42, 1.1], s: [0.27, 0.23, 0.25], top: C.furTop, topK: 0.55, shade: 0.25 });
-  A(loft3([[1.2, 1.36, 0.17, 0.12, 0.1], [1.34, 1.33, 0.13, 0.1, 0.075], [1.46, 1.32, 0.095, 0.08, 0.055], [1.52, 1.315, 0.06, 0.05, 0.035]], 12, 3), C.muzzle, { bone: hb, top: lighter(C.muzzle, 0.15), topK: 0.5, shade: 0.2 });
-  A(ball(10), '#100c0a', { bone: hb, p: [0, 1.36, 1.51], s: [0.06, 0.04, 0.04], shine: 0.8 });
-  A(loft3([[1.18, 1.24, 0.14, 0.04, 0.06], [1.34, 1.24, 0.11, 0.035, 0.05], [1.46, 1.245, 0.07, 0.03, 0.035]], 10, 2), C.muzzle, { bone: jb, shade: 0.3 });
-  A(loft3([[1.2, 1.265, 0.11, 0.02, 0.02], [1.44, 1.265, 0.06, 0.015, 0.015]], 8, 2), C.mouth, { bone: jb, mat: C.mouthGlow ? 'glow' : 'lit', noShadow: true });
-  for (const sx of [-1, 1]) {
-    for (let k = 0; k < 4; k++) {
-      const z = 1.3 + k * 0.05;
-      bsSpike3(A, k === 3 ? 0.08 : 0.035, 0.014, C.tooth, [sx * (0.11 - k * 0.015), 1.285, z], [0, -1, 0.1], { bone: hb, seg: 4 });
-      bsSpike3(A, k === 2 ? 0.07 : 0.03, 0.013, C.tooth, [sx * (0.1 - k * 0.015), 1.27, z - 0.02], [0, 1, 0.1], { bone: jb, seg: 4 });
-    }
-    A(ball(8), '#0c0a08', { bone: hb, p: [sx * 0.12, 1.47, 1.28], s: [0.04, 0.03, 0.03], noShadow: true });
-    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.12, 1.47, 1.29], s: [0.028, 0.02, 0.02], mat: 'glow' });
-    A(roundBox(0.1, 0.04, 0.1, 0.02), darker(C.fur, 0.15), { bone: hb, p: [sx * 0.12, 1.51, 1.26], r: [0.2, sx * 0.2, sx * 0.25] });
-    const eb = sx > 0 ? BQ3.earL : BQ3.earR;
-    A(ball(10), C.fur, { bone: eb, p: [sx * J.ear[0], J.ear[1], J.ear[2]], s: [0.08, 0.08, 0.04], top: C.furTop });
-    A(ball(8), C.earIn, { bone: eb, p: [sx * J.ear[0], J.ear[1] - 0.005, J.ear[2] + 0.025], s: [0.05, 0.05, 0.015], noShadow: true });
-    bsTufts3(A, [0, 1, 2].map((k) => [[sx * 0.24, 1.38 - k * 0.06, 1.05 - k * 0.03], [sx * 0.9, -0.3, -0.4], 0.18, 0.06, hb]), C.furD, C.furTop);
-  }
-  }
-  // Fellbüschel am Buckel und an der Brust
-  const tufts = [];
-  for (let i = 0; i < 18; i++) {
-    const z = 0.6 - (i % 9) * 0.2;
-    const sx = i < 9 ? 1 : -1;
-    const s = (() => { for (const r of rows) if (r[0] >= z) return r; return rows[rows.length - 1]; })();
-    tufts.push([[sx * s[2] * 0.75, s[1] + s[3] * 0.7, z], [sx * 0.6, 0.6, -0.6], 0.22, 0.08, z > 0 ? BQ3.chest : BQ3.body]);
-  }
-  for (let i = 0; i < 6; i++) tufts.push([[(i - 2.5) * 0.12, 1.0 - Math.abs(i - 2.5) * 0.02, 0.86], [(i - 2.5) * 0.2, -1, 0.3], 0.24, 0.08, BQ3.chest]);
-  bsTufts3(A, tufts, C.furD, C.furTop);
-
-  if (C.moss) {
-    // Ursus: Moosdecke, junge Bäume, Leuchtpilze, Rindenplatten, Steine
-    for (let i = 0; i < 16; i++) {
-      const z = 0.55 - i * 0.1;
-      const r = rows.find((q) => q[0] >= z) || rows[rows.length - 1];
-      const x = Math.sin(i * 2.7) * 0.18;
-      A(ball(10), i % 3 ? C.moss : C.moss2, { bone: z > 0 ? BQ3.chest : BQ3.body, p: [x, r[1] + r[3] * 0.93, z], s: [0.2, 0.06, 0.16], top: lighter(C.moss, 0.2), topK: 0.6, noShadow: true });
-    }
-    for (const [x, z, h, bn] of [[0.08, 0.25, 0.75, BQ3.chest], [-0.12, -0.15, 0.6, BQ3.body], [0.15, -0.5, 0.5, BQ3.body]]) {
-      const r = rows.find((q) => q[0] >= z) || rows[rows.length - 1];
-      const y0 = r[1] + r[3] * 0.9;
-      A(tube3([[x, y0, z], [x + 0.03, y0 + h * 0.5, z - 0.02], [x - 0.02, y0 + h, z + 0.02]], 0.05, 0.02, 10, 6), C.wood, { bone: bn, top: lighter(C.wood, 0.2), shade: 0.2 });
-      for (let k = 0; k < 4; k++) A(ball(10), k % 2 ? C.leaf : C.leaf2, { bone: bn, p: [x + Math.sin(k * 1.7) * 0.12, y0 + h * (0.7 + k * 0.12), z + Math.cos(k * 1.7) * 0.12], s: [0.17 - k * 0.025, 0.13 - k * 0.02, 0.17 - k * 0.025], top: lighter(C.leaf, 0.2), topK: 0.6 });
-    }
-    for (let i = 0; i < 7; i++) {
-      const z = 0.4 - i * 0.22;
-      const r = rows.find((q) => q[0] >= z) || rows[rows.length - 1];
-      const sx = i % 2 ? 1 : -1;
-      const p = [sx * r[2] * 0.55, r[1] + r[3] * 0.82, z];
-      const bn = z > 0 ? BQ3.chest : BQ3.body;
-      A(cyl3(0.012, 0.016, 0.07, 6), '#e8e0c8', { bone: bn, p: [p[0], p[1] + 0.03, p[2]], noShadow: true });
-      A(cap3(1, 1.4, 0, Math.PI * 2, 10, 4), C.glow, { bone: bn, p: [p[0], p[1] + 0.06, p[2]], s: [0.05, 0.04, 0.05], mat: 'glow', noShadow: true });
-    }
-    for (const sx of [-1, 1]) {
-      for (let k = 0; k < 3; k++) A(roundBox(0.24, 0.05, 0.2, 0.02), C.bark, { bone: BQ3.chest, p: [sx * (0.35 + k * 0.04), 1.62 - k * 0.12, 0.42 - k * 0.04], r: [0, 0, sx * (0.6 + k * 0.25)], top: lighter(C.bark, 0.2), topK: 0.6, shade: 0.3 });
-      A(geo3('bs:fels', () => smoothGeo(new THREE.DodecahedronGeometry(1, 1))), C.stone, { bone: BQ3.body, p: [sx * 0.3, 1.6, -0.75], s: [0.12, 0.09, 0.11], r: [0.3, sx, 0], top: lighter(C.stone, 0.25) });
-    }
-  } else if (V.extra) V.extra(A, b, id, J, C, rows);
-  else {
-    // Brakkur: Glutrisse, Kohlekristalle auf dem Rücken
-    for (let i = 0; i < 22; i++) {
-      const z = 0.75 - (i % 11) * 0.18;
-      const sx = i < 11 ? 1 : -1;
-      const r = rows.find((q) => q[0] >= z) || rows[rows.length - 1];
-      const a = 0.4 + 0.5 * Math.sin(i * 1.9);
-      A(box3(), C.glow, { bone: z > 0.1 ? BQ3.chest : BQ3.body, p: [sx * Math.cos(a) * r[2] * 1.01, r[1] + Math.sin(a) * r[3] * 1.0, z], r: [0.4 * Math.sin(i), 0, sx * (1.2 + 0.5 * Math.sin(i * 2.3))], s: [0.015, 0.16, 0.015], mat: 'glow', noShadow: true });
-    }
-    for (let i = 0; i < 9; i++) {
-      const z = 0.5 - i * 0.18;
-      const r = rows.find((q) => q[0] >= z) || rows[rows.length - 1];
-      const x = Math.sin(i * 2.3) * 0.15;
-      const bn = z > 0 ? BQ3.chest : BQ3.body;
-      const p = [x, r[1] + r[3] * 0.9, z];
-      A(bsOcta3(), C.coal, { bone: bn, p: [p[0], p[1] + 0.12, p[2]], r: [0.3 * Math.sin(i), i, 0.3 * Math.cos(i)], s: [0.1, 0.24 - (i % 3) * 0.04, 0.1], top: C.coalTop, topK: 0.5, shine: 0.9 });
-      A(bsOcta3(), C.glow, { bone: bn, p: [p[0], p[1] + 0.06, p[2]], s: [0.06, 0.08, 0.06], mat: 'glow', noShadow: true });
-    }
-    for (const sx of [-1, 1]) for (const [front, lb] of [[true, sx > 0 ? BQ3.loFL : BQ3.loFR], [false, sx > 0 ? BQ3.loBL : BQ3.loBR]]) {
-      const L = front ? J.fl : J.bl;
-      A(box3(), C.glow, { bone: lb, p: [sx * (L[1][0] + 0.14), (L[1][1] + L[2][1]) / 2, (L[1][2] + L[2][2]) / 2], r: [0.2, 0, sx * 0.3], s: [0.015, 0.22, 0.015], mat: 'glow', noShadow: true });
-    }
-  }
-  return bsRes3(id, rig, J, 2.05, V.worldH);
-}
-const BS_URSUS3 = {
-  fur: '#4a3220', furTop: '#6e5034', furD: '#3a2618', muzzle: '#6a4a30', mouth: '#3a1414', claw: '#e0d8c0', tooth: '#efe8da', eye: '#c8ff6a', earIn: '#2a1a12',
-  moss: '#4f7a32', moss2: '#6a8a3a', wood: '#4a3420', leaf: '#3e6a2a', leaf2: '#5a8a34', glow: '#c8ff6a', bark: '#3a2a1a', stone: '#6a6a60', worldH: 5.8
-};
-const BS_BRAKKUR3 = {
-  fur: '#221a1a', furTop: '#3a2e2a', furD: '#141010', muzzle: '#2e2422', mouth: '#ff8a3a', mouthGlow: true, claw: '#1a1414', tooth: '#d8c8b0', eye: '#ffb04a', earIn: '#4a1a10',
-  glow: '#ff7a3a', coal: '#1a1616', coalTop: '#4a4040', worldH: 5.8
-};
-MON3_BUILD.ursus = (b) => bsBear3(b, 'ursus', BS_URSUS3);
-MON3_BUILD.brakkur = (b) => bsBear3(b, 'brakkur', BS_BRAKKUR3);
-const BS_BEAR_BOSS3 = { kind: 'quad', melee: ['claw', 'bite', 'maul'], blob: 1.7, dome: 1.45, pts: BS_BEAR_PTS3, deathPts: ['core', 'mouth', 'back'], skyAt: 'sky', gait: 0.8 };
 BOSS3.ursus = Object.assign({}, BS_BEAR_BOSS3, {
   fx: 'wald', emi: [0.04, 0.07, 0.02],
   // Sporen und Blätter rieseln vom Rücken

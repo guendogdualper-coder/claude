@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v529';
+const VERSION = 'seelenstein-v530';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -94,6 +94,9 @@ const FILES = [
   'js/aelvyr.js',
   'js/bosse3d.js',
   'js/bosse3d-koerper.js',
+  'js/bosse3d-tiere.js',
+  'js/bosse3d-gewand.js',
+  'js/bosse3d-naga.js',
   'js/bosse3d-modelle.js',
   'js/bosse3d-modelle2.js',
   'js/bosse3d-modelle3.js',

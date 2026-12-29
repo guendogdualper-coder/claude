@@ -191,8 +191,8 @@ MON3_BUILD.abaddor = (b, v) => bsAbaddor3(b, v === 1 ? 1 : 0);
 // Risse, kleine Hörner, schwarzes Haar mit Glutspitzen, Räucherstab mit Glutschädel.
 // ============================================================================================================
 const BS_SORC_J3 = {
-  hipY: 1.05, hipX: 0.13, kneeY: 0.58, ankleY: 0.12, footL: 0.18, waistY: 1.3, chestY: 1.52, shY: 1.8, shX: 0.3, neckY: 1.9,
-  headY: 1.97, headZ: 0.05, hunch: 0.04, upper: 0.42, fore: 0.38, hand: 0.13, armOut: 0.07, jaw: [-0.04, 0.05],
+  hipY: 1.05, hipX: 0.13, kneeY: 0.58, ankleY: 0.12, footL: 0.18, waistY: 1.3, chestY: 1.52, shY: 1.79, shX: 0.235, neckY: 1.88,
+  headY: 1.97, headZ: 0.05, hunch: 0.03, upper: 0.42, fore: 0.38, hand: 0.13, armOut: 0.07, jaw: [-0.04, 0.05],
   cape: [[0, 1.86, -0.2], [0, 0.9, -0.38]]
 };
 const BS_SORC_P3 = bsBipJ3(BS_SORC_J3);
@@ -203,190 +203,155 @@ const BS_SORC_PTS3 = {
   sky: [BB3.haR, [BS_SORC_G3[0], BS_SORC_G3[1], BS_SORC_G3[2] + 1.05]], hand: [BB3.haL, BS_SORC_P3[1].Hd]
 };
 function bsSorc3(b, id, V) {
-  const A = adder(b, null);
-  const J = BS_SORC_J3, P = BS_SORC_P3, C = V;
+  // seit 16.79: geschlossenes Mieder auf einem Leib aus einem Stück, Kleid mit Unter- und Oberrock, Schärpe, Trompetenärmel,
+  // Umhang und Kapuze mit gerechneten Falten (js/bosse3d-gewand.js), Frauengesicht, langes Haar, geschliffene Kristalle
+  const A = adder(b, null), fern = GEO3_LOD < 1;
+  const J = BS_SORC_J3, P = BS_SORC_P3, C = Object.assign(V.cracks ? { hautArt: 'glutrisse', hautMass: 1.7, hautKraft: 0.3, hautDunkel: 0.28, risse: 0.35, lava: V.glow } : {}, V);
   const { rig } = bsBipRig3(J);
-  // Gewand vom Boden bis zur Brust (Taille eng, Saum weit), darauf der Oberkörper
-  const rows = [[0.03, 0.0, 0.5, 0.42, 0.46], [0.25, 0, 0.43, 0.36, 0.39], [0.55, 0, 0.33, 0.27, 0.29], [0.85, 0, 0.24, 0.2, 0.21], [1.08, 0.01, 0.19, 0.15, 0.16], [1.28, 0.02, 0.15, 0.11, 0.11], [1.45, 0.03, 0.18, 0.15, 0.12], [1.6, 0.04, 0.21, 0.16, 0.12], [1.73, 0.04, 0.24, 0.12, 0.12], [1.84, 0.05, 0.16, 0.09, 0.09], [1.93, 0.05, 0.06, 0.05, 0.05]];
-  bsBipBody3(id, A, J, P, { C, rows, arm: [0.075, 0.07, 0.05, 0.05, 0.04], noLegs: true, torsoCol: C.robe, skinTop: C.robeTop, armCol: C.skin, shade: 0.3 });
-  // Brust und Hals in Hautfarbe (Ausschnitt), Mieder
-  A(ball(12), C.skin, { bone: BB3.chest, p: [0, 1.81, 0.04], s: [0.12, 0.06, 0.07], top: C.skinTop, topK: 0.4, shade: 0.2 });
-  for (const sx of [-1, 1]) A(ball(12), C.robe, { bone: BB3.chest, p: [sx * 0.075, 1.62, 0.12], s: [0.085, 0.08, 0.08], top: C.robeTop, topK: 0.5, shade: 0.25 });
-  A(cyl3(0.06, 0.055, 0.12, 12), C.skin, { bone: BB3.neck, p: [0, 1.92, 0.05], shade: 0.2 });
-  // Saum: Zacken in der Farbe des Themas (Eis, Spiegelglas, Kristall, Asche)
-  const hem = [];
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    hem.push([[Math.sin(a) * 0.47, 0.1, Math.cos(a) * 0.43], [Math.sin(a) * 0.35, -1, Math.cos(a) * 0.35], 0.14 + 0.07 * Math.sin(i * 2.9), 0.06, BB3.pelvis]);
-  }
-  // seit 14.82 V.wispHem: Saum löst sich in lange Nebelschwaden auf (Geister: Ilva, Ysolde)
-  if (V.wispHem) for (const h of hem) { h[2] += 0.2; h[0] = [h[0][0] * 1.05, h[0][1] + 0.06, h[0][2] * 1.05]; }
-  bsTufts3(A, hem, C.hem, C.hemTop);
-  // Borte vorn und am Gürtel
-  for (let k = 0; k < 8; k++) A(box3(), C.glow, { bone: k < 5 ? BB3.pelvis : BB3.spine, p: [0, 0.22 + k * 0.13, 0.42 - k * 0.04 - (k > 4 ? 0.05 : 0)], r: [-0.12, 0, k % 2 ? 0.6 : -0.6], s: [0.018, 0.06, 0.012], mat: 'glow', noShadow: true });
-  A(torus3(0.17, 0.022, Math.PI * 2, 4, 18), C.trim, { bone: BB3.spine, p: [0, 1.28, 0.02], r: [Math.PI / 2, 0, 0], s: [1, 0.8, 1], shine: 0.9 });
-  bsGem3(A, C.glow, [0, 1.28, 0.16], [0.03, 0.04, 0.02], null, BB3.spine);
-  // Schultern: Eiszacken, Kristalle, Spiegelplatten oder Aschefetzen
+  const hb = BB3.head, jb = BB3.jaw, geist = V.wispHem, riss = V.torn ? 0.16 : 0, tal = darker(C.robe, 0.5), glocke = V.hood ? 0 : 1;
+  const rows = [[0.95, 0, 0.19, 0.15, 0.16], [1.08, 0, 0.2, 0.15, 0.16], [1.2, 0.01, 0.17, 0.122, 0.126], [1.29, 0.015, 0.142, 0.103, 0.106], [1.4, 0.02, 0.153, 0.122, 0.11], [1.55, 0.03, 0.186, 0.148, 0.122], [1.68, 0.03, 0.208, 0.132, 0.128], [1.77, 0.03, 0.2, 0.098, 0.112], [1.83, 0.035, 0.125, 0.078, 0.086], [1.87, 0.038, 0.076, 0.066, 0.07], [1.93, 0.045, 0.066, 0.06, 0.062]];
+  bkoHaut3(b, { C, hautStd: 0.35, hautKraft: 0.3 });
+  const K0 = [0, 2.075, 0.06], KS = 0.116, AH = bsLocal3(b, K0, 0, 0, 0, KS);
+  bgwMieder3(A, id, rows, { y1: 1.915, y0: 1.24, H: bkoHalb3(J), sX: J.shX, col: C.robe, kamm: C.robeTop, tal, ton: (u, v, f, c) => c.multiplyScalar(1.08 - 0.18 * hautStufe3(0.55, 0.95, v)), borte: { col: C.trim, r: 0.007, unten: 0, oben: 1 } });
+  bgwHals3(A, id, K0, KS, J, C);
+  const naht = (key, pts, r, col) => bkoZug3(A, id + ':naht' + key, pts, () => r, 14, 5, { col: () => col, gew: (v, p) => { const t = hautStufe3(1.34, 1.6, p.y); return [[BB3.spine, 1 - t], [BB3.chest, t]]; }, haut: 0, shine: 0.9, noShadow: true });
+  // --- Kleid: Unterrock bis zum Boden, darüber der vorn offene Oberrock, Schärpe ---
+  const T = glocke ? [[-0.25, 0, 0.6, 0.5, 0.6], [0.0, 0, 0.5, 0.42, 0.5], [0.16, 0, 0.415, 0.35, 0.41], [0.35, 0, 0.33, 0.28, 0.315], [0.58, 0, 0.268, 0.226, 0.245], [0.84, 0, 0.234, 0.186, 0.2], [1.04, 0, 0.21, 0.16, 0.172], [1.18, 0.01, 0.178, 0.13, 0.135], [1.29, 0.015, 0.148, 0.108, 0.112]]
+    : [[-0.25, 0, 0.55, 0.46, 0.56], [0.0, 0, 0.485, 0.41, 0.485], [0.2, 0, 0.425, 0.362, 0.42], [0.42, 0, 0.355, 0.3, 0.34], [0.65, 0, 0.295, 0.247, 0.274], [0.88, 0, 0.243, 0.196, 0.212], [1.06, 0, 0.21, 0.161, 0.173], [1.2, 0.01, 0.177, 0.129, 0.134], [1.29, 0.015, 0.148, 0.108, 0.112]];
+  if (geist && !fern) bgwRock3(A, id + ':nebel', T, { y1: 0.75, y0: -0.24, k: 0.9, n: 7, sat: 2.2, tief: 0.05, fetzen: 0.45, zungen: 1, nu: 64, nv: 10, col: C.hem, kamm: C.hemTop, tal: mixColor(C.hem, C.robe, 0.5), schatten: 0 });
+  bgwRock3(A, id + ':kleid', T, { y1: 1.28, y0: 0.03, n: 9, tief: (u, v) => 0.05 * (0.1 + 0.9 * v * v), schleppe: 0.12, col: C.robe, kamm: C.robeTop, tal, ende: C.hem, endeV: geist ? 0.5 : 0.72, endeK: geist ? 0.9 : 0.5, fetzen: geist ? 0.3 : riss, zungen: geist, innen: darker(C.robe, 0.55), borte: geist || V.torn ? null : { col: C.trim, r: 0.013 }, glut: V.cracks ? (u, v) => 0.75 * hautStufe3(0.35, 0.9, v) * hautStufe3(0.46, 0.62, gdrRausch3(Math.sin(u * BGW_TAU) * 1.6 + 4, v * 3, Math.cos(u * BGW_TAU) * 1.6)) : null });
+  bgwRock3(A, id + ':oberrock', T, { y1: 1.275, y0: 0.14, k: 1.04, plus: 0.03, n: 7, sat: 1.4, tief: 0.042, spalt: (v) => 0.26 + 0.5 * v * v, schleppe: V.mantle ? 0.16 : 0.26, nu: 48, nv: 11, col: C.sleeve, kamm: C.robe, tal: darker(C.sleeve, 0.5), ende: geist ? C.hem : null, endeK: 0.6, innen: C.capeIn || darker(C.sleeve, 0.3), fetzen: geist ? 0.32 : riss * 1.4, zungen: geist, borte: V.torn ? null : { col: C.trim, r: 0.013, seiten: 1, unten: geist ? 0 : 1 } });
+  bgwStoff3(A, id + ':schaerpe', (u, v) => { const x = (u - 0.5) * (0.105 + 0.05 * v), y = 1.25 - 0.8 * v - 0.05 * v * (1 - Math.abs(2 * u - 1)); return [x, y, bkoStuetz3(T, y, 1) + bkoStuetz3(T, y, 3) * 1.03 + 0.03 + 0.03 * v - 0.12 * x * x]; }, {
+    nu: 6, nv: 10, falte: (u, v) => Math.sin(v * 9 + 1) * 0.4 * v, tief: 0.012, hin: [0, 0.8, 0], col: mixColor(C.trim, C.robe, 0.35), kamm: C.trim, tal: C.robe, innen: darker(C.robe, 0.3), borte: { col: C.trim, r: 0.008, seiten: 1 }, schatten: 0,
+    gew: (u, v) => { const t = 0.3 * v; return [[BB3.pelvis, 1 - 2 * t], [BB3.thL, t], [BB3.thR, t]]; }
+  });
+  bgwGurt3(A, id, rows, 1.272, { h: 0.07, k: 1.06, plus: 0.026, col: C.trim, kamm: lighter(C.trim, 0.3), borte: { col: darker(C.trim, 0.25), r: 0.007, oben: 1 } });
+  bgwBrosche3(A, [0, 1.24, 0.015 + bkoStuetz3(rows, 1.24, 3) * 1.1 + 0.036], [0, 0, 1], 0.036, C, BB3.spine);
+  // --- Mieder: Borten vom Kragen zur Taille ---
+  for (const sx of [-1, 1]) naht('v' + sx, [[1.885, 0.5], [1.8, 0.62], [1.68, 0.56], [1.5, 0.36], [1.32, 0.16]].map(([y, a]) => bsTorsoAt3(rows, y, sx * a, 1.03)), 0.008, C.trim);
+  if (!V.hood) bgwBrosche3(A, bsTorsoAt3(rows, 1.83, 0, 1.08), [0, 0.35, 1], 0.026, C, BB3.chest);
+  // --- Ärmel, Hände ---
   for (const sx of [-1, 1]) {
-    const [ub] = bsArmB3(sx);
-    const S = P[sx].S;
-    if (V.shoulder === 'shard') {
-      for (const [dx, dy, dz, len, r, ang] of [[0.03, 0.08, 0, 0.36, 0.05, 0.45], [0.09, 0.04, -0.08, 0.26, 0.04, 0.85], [-0.03, 0.06, -0.1, 0.3, 0.045, 0.2]]) {
-        const p = [S[0] + sx * dx, S[1] + dy, S[2] + dz];
-        A(bsOcta3(), C.gem, { bone: ub, p: [p[0] + sx * Math.sin(ang) * len * 0.4, p[1] + Math.cos(ang) * len * 0.4, p[2]], r: [0, 0, -sx * ang], s: [r, len * 0.5, r], top: C.gemTop, topK: 0.5, shine: 1 });
-        A(bsOcta3(), C.glow, { bone: ub, p: [p[0] + sx * Math.sin(ang) * len * 0.4, p[1] + Math.cos(ang) * len * 0.4, p[2]], r: [0, 0, -sx * ang], s: [r * 0.5, len * 0.4, r * 0.5], mat: 'glow', noShadow: true });
-      }
-    } else if (V.shoulder === 'plate') {
-      A(cap3(1, 1.2, 0, Math.PI * 2, 14, 5), C.trim, { bone: ub, p: [S[0] + sx * 0.03, S[1] + 0.04, S[2]], r: [0, 0, sx * 0.5], s: [0.14, 0.09, 0.14], shine: 1 });
-      for (let k = 0; k < 3; k++) A(bsOcta3(), k % 2 ? C.gem : C.gemTop, { bone: ub, p: [S[0] + sx * (0.08 + k * 0.03), S[1] + 0.12 + k * 0.04, S[2] - 0.04 + k * 0.03], r: [0, 0, -sx * (0.4 + k * 0.2)], s: [0.035, 0.11, 0.02], shine: 1 });
-    } else {
-      bsTufts3(A, [0, 1, 2, 3].map((k) => [[S[0] + sx * 0.04, S[1] + 0.03, S[2] - 0.08 + k * 0.05], [sx * 0.8, -0.4, (k - 1.5) * 0.3], 0.16, 0.05, ub]), C.robe, C.robeTop);
+    bgwAermel3(A, id, sx, P, J, { r: [0.088, 0.076, 0.13], puff: 0.022, weit: geist ? 2.1 : 1.7, col: C.sleeve, kamm: C.robeTop, tal: darker(C.sleeve, 0.5), ende: geist ? C.hem : null, endeV: 0.6, innen: C.capeIn || darker(C.sleeve, 0.35), fetzen: geist ? 0.16 : riss * 0.7, zungen: geist, sat: sx, borte: V.torn ? null : { col: C.trim, r: 0.01 } });
+    bgwUnterarm3(A, id, sx, P, C, 0.044, 0.032);
+    bsHand3(A, sx, P, 0.05, C.skin, { neu: 1, C, top: C.skinTop, claw: V.claw || null, clawL: 0.04 });
+  }
+  // --- Schultern: Kristalle, Platten oder (unter der Kapuze) die Gugel ---
+  for (const sx of [-1, 1]) {
+    const [ub] = bsArmB3(sx), S = P[sx].S;
+    if (V.shoulder === 'shard') for (const [dx, dy, dz, l, r, w, wz, i] of [[0.03, 0.06, 0.0, 0.34, 0.045, 0.42, 0.05, 0], [0.09, 0.02, -0.03, 0.25, 0.036, 0.9, -0.1, 1], [-0.03, 0.07, -0.05, 0.27, 0.036, 0.12, -0.35, 2], [0.06, 0.03, 0.07, 0.17, 0.028, 0.75, 0.5, 3], [0.03, 0.03, -0.1, 0.19, 0.03, 0.55, -0.7, 1]])
+      bqoKristall3(A, [S[0] + sx * dx, S[1] + dy, S[2] + dz], new THREE.Vector3(sx * Math.sin(w), Math.cos(w), wz).normalize().toArray(), l, r, C, ub, i);
+    else if (V.shoulder === 'plate') {
+      bkoSchulter3(A, sx, S, P[sx].E, 0.108, C, { col: C.trim, top: lighter(C.trim, 0.35), kante: C.gemTop });
+      for (let k = 0; k < 3; k++) bqoKristall3(A, [S[0] + sx * (0.05 + k * 0.025), S[1] + 0.115 - k * 0.02, S[2] - 0.055 + k * 0.05], new THREE.Vector3(sx * (0.5 + k * 0.12), 1, (k - 1) * 0.35).normalize().toArray(), 0.15 - k * 0.025, 0.024, C, ub, k);
     }
-    // Ärmel: weit ab dem Ellbogen
-    const [, fb, hbn] = bsArmB3(sx);
-    const Q = P[sx];
-    A(bsSkin3(id + ':aermel' + sx + GEO3_LOD, tubeProfile3([Q.S, bsLerp3(Q.S, Q.E, 0.5), Q.E, bsLerp3(Q.E, Q.W, 0.5)], [0.085, 0.085, 0.11, 0.17], 12, 12), bsChain3([[bsArmB3(sx)[0], Q.S], [fb, Q.E], [fb, Q.W]])), C.sleeve, { top: C.robeTop, shade: 0.3, shadowExact: true });
-    A(torus3(0.16, 0.014, Math.PI * 2, 4, 14), C.trim, { bone: fb, p: bsLerp3(Q.E, Q.W, 0.52), r: [Math.PI / 2, 0, 0], shine: 1, noShadow: true });
-    bsHand3(A, sx, P, 0.05, C.skin, { top: C.skinTop, claw: V.claw || null });
-    void hbn;
   }
-  // --- Kopf: Gesicht, Augen, Haar ---
-  const hb = BB3.head, jb = BB3.jaw;
-  const H0 = [0, 2.06, 0.07];
-  A(ball(16), C.skin, { bone: hb, p: H0, s: [0.095, 0.115, 0.1], top: C.skinTop, topK: 0.4, shade: 0.2 });
-  A(roundBox(0.09, 0.045, 0.08, 0.03), C.skin, { bone: jb, p: [0, 1.98, 0.1], r: [0.2, 0, 0], shade: 0.2 });
-  A(ball(6), darker(C.skin, 0.35), { bone: jb, p: [0, 1.995, 0.165], s: [0.025, 0.007, 0.008], noShadow: true });
-  for (const sx of [-1, 1]) {
-    A(ball(8), '#0a0a10', { bone: hb, p: [sx * 0.04, 2.07, 0.155], s: [0.026, 0.015, 0.015], r: [0, 0, sx * 0.15], noShadow: true });
-    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.04, 2.07, 0.163], s: [0.02, 0.009, 0.01], r: [0, 0, sx * 0.15], mat: 'glow' });
-    A(roundBox(0.05, 0.012, 0.02, 0.005), darker(C.hair, 0.1), { bone: hb, p: [sx * 0.042, 2.1, 0.155], r: [0, 0, -sx * 0.25], noShadow: true });
-  }
-  // seit 14.82: V.hag (Hexe Morgrah: Hakennase, Warzen, Kinn), V.mirrorFace (Ysolde: Spiegelscheibe statt Gesicht)
-  if (V.hag) {
-    A(tube3([[0, 2.08, 0.15], [0, 2.03, 0.22], [0, 1.98, 0.24]], 0.025, 0.006, 10, 6), C.skin, { bone: hb, top: C.skinTop });
-    A(ball(8), C.skin, { bone: jb, p: [0, 1.95, 0.16], s: [0.035, 0.03, 0.03] });
-    for (const [x, y, z] of [[0.05, 2.04, 0.16], [-0.04, 2.0, 0.17], [0.012, 2.0, 0.23]]) A(ball(6), darker(C.skin, 0.2), { bone: hb, p: [x, y, z], s: 0.008, noShadow: true });
-  }
+  // --- Kopf ---
   if (V.mirrorFace) {
-    A(cyl3(0.085, 0.085, 0.015, 18), C.mirror, { bone: hb, p: [0, 2.06, 0.16], r: [Math.PI / 2, 0, 0], shine: 1 });
-    A(torus3(0.085, 0.01, Math.PI * 2, 3, 18), C.trim, { bone: hb, p: [0, 2.06, 0.168], shine: 1, noShadow: true });
-    A(ball(8), C.glow, { bone: hb, p: [0, 2.06, 0.172], s: [0.05, 0.006, 0.004], mat: 'glow', noShadow: true });
-  }
-  if (V.hood) {
-    // Kapuze (Vaelith): weit, vorn offen, mit Kristallrand; drittes Auge
-    A(cap3(1, Math.PI * 0.62, 0, Math.PI * 2, 18, 8), C.robe, { bone: hb, p: [0, 2.08, 0.02], r: [-0.35, 0, 0], s: [0.15, 0.17, 0.16], top: C.robeTop, topK: 0.5, shade: 0.3 });
-    A(tubeProfile3([[0, 1.92, -0.14], [0, 2.16, -0.13], [0, 2.26, 0.0]], [0.12, 0.13, 0.1], 8, 10), C.robe, { bone: hb, top: C.robeTop, shade: 0.3 });
-    for (let k = 0; k < 7; k++) {
-      const a = -1.2 + k * 0.4;
-      A(bsOcta3(), k % 2 ? C.gem : C.gemTop, { bone: hb, p: [Math.sin(a) * 0.15, 2.08 + Math.cos(a) * 0.15, 0.13], r: [0, 0, -a], s: [0.018, 0.04, 0.012], shine: 1, noShadow: true });
-    }
-    bsGem3(A, C.glow, [0, 2.13, 0.165], [0.016, 0.024, 0.01], null, hb);
+    // Ysolde: eine Spiegelscheibe, wo das Gesicht sein müsste
+    A(ball(12), darker(C.mirror, 0.75), { bone: hb, p: [K0[0], K0[1], K0[2] - 0.01], s: [KS * 0.95, KS * 1.15, KS * 0.8], noShadow: true, haut: 0 });
+    A(ball(16), C.mirror, { bone: hb, p: [K0[0], K0[1] + 0.005, K0[2] + KS * 0.62], s: [KS * 0.74, KS * 0.98, KS * 0.24], top: '#ffffff', topK: 0.55, shine: 1, haut: 0, noShadow: true });
+    A(torus3(1, 0.07, BGW_TAU, 5, 26), C.trim, { bone: hb, p: [K0[0], K0[1] + 0.005, K0[2] + KS * 0.66], s: [KS * 0.76, KS * 1.0, KS * 0.8], shine: 1, haut: 0, noShadow: true });
+    for (const sx of [-1, 1]) A(ball(8), C.glow, { eye: 1, bone: hb, p: [K0[0] + sx * KS * 0.3, K0[1] + KS * 0.12, K0[2] + KS * 0.83], s: [KS * 0.13, KS * 0.035, KS * 0.03], r: [0, 0, sx * 0.2], mat: 'glow', noShadow: true });
   } else {
-    // langes Haar (Strähnen über den Rücken)
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 9 - 0.5) * 2.6;
-      const len = 0.55 + 0.1 * Math.sin(k * 1.7);
-      A(tube3([[Math.sin(a) * 0.08, 2.17, 0.05 - Math.cos(a) * 0.06], [Math.sin(a) * 0.13, 2.08, -0.07 - Math.cos(a) * 0.04], [Math.sin(a) * 0.14, 1.85, -0.12], [Math.sin(a) * 0.12, 2.0 - len - 0.2, -0.16]], 0.03, 0.01, 12, 5), V.hairGlow && k % 3 === 0 ? C.hairGlow : C.hair, { bone: hb, shade: 0.2, noShadow: k % 2 === 1, mat: V.hairGlow && k % 3 === 0 ? 'glow' : 'lit' });
-    }
-    A(cap3(1, Math.PI * 0.5, 0, Math.PI * 2, 14, 5), C.hair, { bone: hb, p: [0, 2.08, 0.05], r: [-0.25, 0, 0], s: [0.105, 0.11, 0.11], shade: 0.2 });
+    // V.hag (Hexe Morgrah): lange Hakennase, eingefallene Wangen, spitzes Kinn, Warzen
+    const ort = bkoKopf3(A, 'frau', K0, KS, C, {
+      haar: C.hair, haut: V.hag ? 0.75 : 0.26, muskel: V.hag ? 1 : 0.3, glanz: 0.14, lippe: V.hag ? darker(C.skin, 0.35) : mixColor(C.skin, V.cracks ? '#4a0a08' : '#8a2438', 0.5),
+      regler: V.hag ? [[0, -0.14, 1.02, 0.2, 0.26, 0.3, 1.15, 1.5, 2.1, 0, -0.16, 0.22], [0.46, -0.32, 0.6, 0.24, 0.24, 0.3, 0.86, 1, 0.9, -0.05, 0, -0.08], [0, -0.82, 0.78, 0.24, 0.2, 0.3, 0.9, 1.2, 1.2, 0, -0.1, 0.2], [0.35, 0.3, 0.78, 0.4, 0.14, 0.24, 1, 1, 1.1, 0, -0.04, 0.08]] : null
+    });
+    bkoAugen3(AH, ort, C.eye, { s: 0.108, wut: V.hag || V.cracks ? 0.3 : 0.16, p: BKO_AUGEN.frau, dunkel: V.cracks ? '#0a0404' : '#141020' });
+    if (!fern) for (const sx of [-1, 1]) AH(geo3('bgw:braue' + sx + (V.hag ? 'h' : ''), () => tubeProfile3([ort(sx * 0.14, V.hag ? 0.24 : 0.25, 0.97), ort(sx * 0.34, 0.335, 0.87), ort(sx * 0.56, 0.27, 0.66)].map((p) => [p[0], p[1], p[2] + 0.02]), V.hag ? [0.045, 0.05, 0.02] : [0.026, 0.032, 0.008], 6, 4)), mixColor(darker(C.hair, 0.3), C.skin, 0.25), { bone: hb, noShadow: true, haut: 0 });
+    if (V.hag) for (const [x, y, z, r] of [[0.42, -0.3, 0.75, 0.055], [-0.2, -0.7, 0.92, 0.05], [0.09, -0.2, 1.3, 0.04]]) AH(ball(6), darker(C.skin, 0.2), { bone: y < -0.4 ? jb : hb, p: ort(x, y, z, y < -0.4 ? 1 : 0), s: r, noShadow: true });
+    if (!V.hood) bgwHaar3(A, id, K0, KS, C, V.crown === 'crystal' ? { lang: 0.5, tief1: 0.16, weit: 0.17 } : { lang: 0.78 });
+    bgwLocken3(A, id, K0, KS, rows, C, { innen: V.hood, lang: V.hag ? 0.3 : 0.5, vor: V.hood ? 0.055 : 0.03 });
+    if (V.cracks || V.crown === 'aurora') bgwBrosche3(A, [K0[0], K0[1] + 0.052, K0[2] + KS * 0.97], [0, 0.35, 1], 0.012, C, hb);
   }
+  // --- Kapuze oder Stehkragen ---
+  if (V.hood) {
+    bgwKapuze3(A, id, K0, KS, J, { col: C.robe, kamm: C.robeTop, tal, rand: C.trim, fetzen: V.torn, ende: V.torn ? C.hem : null, vor: V.hag ? 0.3 : 0.16 });
+    if (V.gem && !V.hag && !V.mirrorFace) for (let k = 0; k < 7; k++) { const a = -1.05 + k * 0.35; bqoKristall3(A, [K0[0] + Math.sin(a) * KS * 1.12, K0[1] + (Math.cos(a) * 1.18 + 0.05) * KS, K0[2] + 0.72 * KS], new THREE.Vector3(Math.sin(a), Math.cos(a), 0.15).normalize().toArray(), KS * (0.42 + 0.3 * Math.cos(a)), KS * 0.1, C, hb, k); }
+  } else bgwKragen3(A, id, J, { col: C.sleeve, kamm: C.robeTop, tal: darker(C.sleeve, 0.5), innen: C.capeIn || C.robe, rand: C.trim, h: 0.1, weit: 0.035 });
+  // --- Kronen ---
+  const reif = (y, r, z, col) => A(torus3(1, 0.1, BGW_TAU, 5, 24), col, { bone: hb, p: [0, y, z], r: [Math.PI / 2 - 0.16, 0, 0], s: [r, r * 1.06, r], shine: 1, haut: 0, noShadow: true });
+  const zacke = (a, l, r, i, y, R, z, ausw) => bqoKristall3(A, [Math.sin(a) * R, y - Math.cos(a) * R * 0.16, z + Math.cos(a) * R * 1.06], new THREE.Vector3(Math.sin(a) * ausw, 1, Math.cos(a) * ausw).normalize().toArray(), l, r, C, hb, i);
   if (V.crown === 'ice') {
-    // hohe Krone aus Eiszacken, in der Mitte am höchsten
-    A(torus3(0.1, 0.014, Math.PI * 2, 4, 18), C.trim, { bone: hb, p: [0, 2.16, 0.06], r: [Math.PI / 2 - 0.2, 0, 0], shine: 1 });
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * Math.PI * 2;
-      const front = Math.cos(a);
-      const len = 0.1 + 0.2 * Math.max(0, front) + (k === 0 ? 0.08 : 0);
-      A(bsOcta3(), k % 2 ? C.gem : C.gemTop, { bone: hb, p: [Math.sin(a) * 0.1, 2.18 + len * 0.45, 0.06 + Math.cos(a) * 0.1], r: [Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25], s: [0.02, len * 0.5, 0.02], shine: 1 });
-    }
-    bsGem3(A, C.glow, [0, 2.2, 0.17], [0.018, 0.03, 0.012], null, hb);
+    // hohe Krone aus Eiszacken, vorn am höchsten
+    reif(2.158, 0.116, 0.045, C.trim);
+    for (let k = 0; k < 13; k++) { const a = (k / 13) * BGW_TAU, f = Math.max(0, Math.cos(a)); zacke(a, 0.1 + (k % 2 ? 0.04 : 0.2) * (0.35 + 0.65 * f) + (k ? 0 : 0.08), 0.019 + 0.008 * f, k, 2.16, 0.114, 0.045, 0.22); }
+    bgwBrosche3(A, [0, 2.15, 0.175], [0, 0.2, 1], 0.02, C, hb);
   } else if (V.crown === 'crystal') {
-    // Krone aus Kristallsplittern, Schleier
-    for (let k = 0; k < 7; k++) {
-      const a = ((k - 3) / 3) * 1.2;
-      A(bsOcta3(), k % 2 ? C.gem : C.gemTop, { bone: hb, p: [Math.sin(a) * 0.11, 2.22 + (0.12 - Math.abs(k - 3) * 0.03), 0.05 + Math.cos(a) * 0.06], r: [0, 0, -a * 0.6], s: [0.022, 0.08 - Math.abs(k - 3) * 0.012, 0.015], shine: 1 });
-    }
-    bsSheetAdd3(b, A, bsSheet3(id + 'schleier', 6, 6, (u, v) => {
-      const a = (u - 0.5) * 2.6;
-      return [Math.sin(a) * (0.12 + v * 0.06), 2.17 - v * 0.42, Math.cos(a) * (0.1 + v * 0.06) - 0.04];
-    }, () => [[BB3.head, 1]], (u, v, s) => mixColor(C.veil, C.robe, v * 0.6)), false);
+    // Reif mit Splittern über der Stirn, dahinter ein Schleier bis auf den Rücken
+    reif(2.152, 0.117, 0.045, C.trim);
+    for (let k = 0; k < 9; k++) { const a = ((k - 4) / 4) * 1.5, m = Math.abs(k - 4); zacke(a, m % 2 ? 0.1 - m * 0.008 : 0.23 - m * 0.035, m % 2 ? 0.013 : 0.018, k, 2.155, 0.116, 0.045, 0.55); }
+    bgwBrosche3(A, [0, 2.145, 0.176], [0, 0.2, 1], 0.017, C, hb);
+    bgwStoff3(A, id + ':schleier', (u, v) => { const a = (u - 0.5) * 2.5, R = 0.152 + 0.15 * v + 0.035 * Math.sin(v * 3); return [Math.sin(a) * R, 2.2 - 1.0 * v - 0.02 * Math.cos(a), 0.025 - Math.cos(a) * R * (0.95 + 0.3 * v)]; }, {
+      nu: 22, nv: 9, falte: bgwFalten3(4, 1.1), tief: (u, v) => 0.004 + 0.03 * v, hin: [0, 1.7, 0.1], col: C.veil, kamm: '#ffffff', tal: mixColor(C.veil, C.robe, 0.6), innen: mixColor(C.veil, C.robe, 0.4), ende: C.robe, endeK: 0.4, fetzen: geist ? 0.3 : 0, borte: geist ? null : { col: C.trim, r: 0.006, seiten: 1 }, haut: 0.2, schatten: 0,
+      gew: (u, v) => { const t = hautStufe3(0.12, 0.6, v); return [[hb, 1 - t], [BB3.chest, t * (1 - 0.4 * v)], [BB3.c1, t * 0.4 * v]]; }
+    });
   } else if (V.crown === 'aurora') {
     // Bögen aus Nordlicht über dem Kopf (drei Farben), Reif mit Steinen
-    A(torus3(0.1, 0.014, Math.PI * 2, 4, 18), C.trim, { bone: hb, p: [0, 2.16, 0.06], r: [Math.PI / 2 - 0.2, 0, 0], shine: 1 });
-    C.aurora.forEach((col, k) => A(torus3(0.17 + k * 0.06, 0.012, Math.PI * 0.9, 3, 18), col, { bone: hb, p: [0, 2.12 + k * 0.02, 0.0 - k * 0.03], r: [0.25, 0, Math.PI * 0.05], mat: 'glow', noShadow: true }));
-    for (let k = 0; k < 3; k++) bsGem3(A, C.aurora[k], [(k - 1) * 0.07, 2.19, 0.13 - Math.abs(k - 1) * 0.03], [0.014, 0.022, 0.01], null, hb);
+    reif(2.155, 0.116, 0.045, C.trim);
+    C.aurora.forEach((col, k) => A(geo3('bgw:bogen' + k + (fern ? 'f' : ''), () => tubeProfile3(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI, R = 0.19 + k * 0.055; return [Math.cos(a) * R, Math.sin(a) * R * 1.15, -0.05 * Math.sin(a) + 0.02 * Math.sin(i * 1.7 + k)]; }), [0.002, 0.012, 0.016, 0.018, 0.019, 0.018, 0.016, 0.012, 0.002], 24, 5)), col, { bone: hb, p: [0, 2.13 + k * 0.01, 0.0 - k * 0.03], r: [-0.25, 0, 0], mat: 'glow', noShadow: true }));
+    for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.5; zacke(a, 0.13 - Math.abs(k - 2) * 0.03, 0.017, k, 2.158, 0.116, 0.045, 0.2); }
   } else if (V.crown === 'horns') {
-    for (const sx of [-1, 1]) A(tube3([[sx * 0.06, 2.15, 0.08], [sx * 0.1, 2.24, 0.02], [sx * 0.12, 2.28, -0.08]], 0.025, 0.004, 10, 6), C.horn, { bone: hb, top: C.hornTip, topK: 0.6, shine: 0.6 });
+    // geschwungene Hörner mit Wachstumsringen, dazwischen ein Dornenreif
+    for (const sx of [-1, 1]) bkoZug3(A, id + ':horn' + sx, [[sx * 0.065, 2.155, 0.09], [sx * 0.13, 2.26, 0.05], [sx * 0.21, 2.33, -0.05], [sx * 0.23, 2.43, -0.13], [sx * 0.17, 2.53, -0.12]], (v) => 0.034 * Math.pow(1 - v * 0.97, 0.8) * (1 + 0.1 * Math.sin(v * 44) * (1 - v)), 22, 8, { col: (v) => mixColor(C.horn, C.hornTip, Math.pow(v, 1.3)), gew: () => [[hb, 1]], haut: 0.12, shine: 0.45 });
+    reif(2.15, 0.117, 0.045, C.trim);
+    for (let k = 0; k < 7; k++) { const a = (k - 3) * 0.36; bsSpike3(A, 0.085 - Math.abs(k - 3) * 0.014, 0.012, C.trim, [Math.sin(a) * 0.117, 2.155 - Math.cos(a) * 0.018, 0.045 + Math.cos(a) * 0.123], [Math.sin(a) * 0.25, 1, Math.cos(a) * 0.25], { bone: hb, shine: 1 }); }
+    bgwBrosche3(A, [0, 2.142, 0.178], [0, 0.2, 1], 0.018, C, hb);
   }
   if (V.halo) {
-    // Spiegelscheiben im Halbkreis hinter Kopf und Schultern
+    // Fächer aus Spiegelscherben hinter Kopf und Schultern
     for (let k = 0; k < 7; k++) {
-      const a = (k / 6 - 0.5) * 2.4;
-      const p = [Math.sin(a) * 0.42, 2.05 + Math.cos(a) * 0.32, -0.22];
-      A(cyl3(0.07, 0.07, 0.012, 10), C.mirror, { bone: BB3.chest, p, r: [Math.PI / 2, 0, 0], shine: 1, noShadow: true });
-      A(torus3(0.07, 0.008, Math.PI * 2, 3, 12), C.trim, { bone: BB3.chest, p, r: [0, 0, 0], shine: 1, noShadow: true });
-      bsGem3(A, C.glow, [p[0], p[1], p[2] + 0.01], [0.02, 0.02, 0.008], null, BB3.chest);
+      const a = (k / 6 - 0.5) * 2.7, h = 0.2 - 0.05 * Math.abs(k - 3) / 3 * 1.4, m = [0, 1.98, -0.16], r0 = 0.27, p = [Math.sin(a) * (r0 + h), m[1] + Math.cos(a) * (r0 + h), m[2] - 0.05];
+      bgwSpiegel3(A, p, [0, 0, -a], h * 0.42, h, C, BB3.chest);
+      A(tube3([[Math.sin(a) * 0.09, 1.78 + Math.cos(a) * 0.03, -0.12], [Math.sin(a) * 0.2, 1.9 + Math.cos(a) * 0.1, -0.2], [Math.sin(a) * r0, m[1] + Math.cos(a) * r0, p[2]]], 0.008, 0.005, 8, 4), C.trim, { bone: BB3.chest, shine: 1, noShadow: true, haut: 0, mat: 'face' });
     }
   }
   if (V.backShards) {
     // Kristalle wachsen aus dem Rücken
-    for (const [x, y, z, len, ang] of [[0.1, 1.85, -0.16, 0.45, -0.3], [-0.12, 1.8, -0.15, 0.38, 0.35], [0.0, 1.7, -0.18, 0.5, 0.0], [0.18, 1.65, -0.12, 0.3, -0.7], [-0.18, 1.62, -0.12, 0.28, 0.7]]) {
-      A(bsOcta3(), C.gem, { bone: BB3.chest, p: [x, y + len * 0.35, z - 0.08], r: [-0.5, 0, ang], s: [0.05, len * 0.5, 0.05], top: C.gemTop, topK: 0.5, shine: 1 });
-      A(bsOcta3(), C.glow, { bone: BB3.chest, p: [x, y + len * 0.35, z - 0.08], r: [-0.5, 0, ang], s: [0.025, len * 0.4, 0.025], mat: 'glow', noShadow: true });
-    }
+    for (const [x, y, l, r, w, i] of [[0.07, 1.8, 0.5, 0.055, -0.28, 0], [-0.08, 1.76, 0.42, 0.05, 0.34, 1], [0.0, 1.66, 0.58, 0.06, 0.02, 2], [0.14, 1.64, 0.33, 0.04, -0.72, 3], [-0.14, 1.6, 0.3, 0.04, 0.75, 0], [0.04, 1.54, 0.26, 0.035, -0.15, 1], [-0.05, 1.88, 0.24, 0.032, 0.2, 2]])
+      bqoKristall3(A, [x, y, -0.09], new THREE.Vector3(-Math.sin(w), Math.cos(w), -0.75).normalize().toArray(), l, r, C, BB3.chest, i);
   }
-  if (V.cracks) {
-    // glühende Risse in der Haut und den Lumpen (Lilith)
-    for (const [x, y, z, r, l, bn] of [[0.07, 1.7, 0.14, 0.5, 0.08, BB3.chest], [-0.06, 1.55, 0.15, -0.6, 0.09, BB3.chest], [0.12, 0.6, 0.27, 0.3, 0.2, BB3.pelvis], [-0.15, 0.4, 0.33, -0.4, 0.22, BB3.pelvis], [0.2, 0.9, 0.12, 0.8, 0.16, BB3.pelvis]]) A(box3(), C.glow, { bone: bn, p: [x, y, z], r: [0, 0, r], s: [0.014, l, 0.014], mat: 'glow', noShadow: true });
-  }
-  // --- Umhang (doppelseitig, am Umhang-Knochen) ---
-  if (V.mantle) bsSheetAdd3(b, A, bsSheet3(id + 'umhang', 8, 10, (u, v) => {
-    const a = (u - 0.5) * 2.2;
-    const R = 0.24 + v * 0.3;
-    const cut = V.torn && v > 0.7 ? 0.14 * Math.abs(Math.sin(u * 21)) : 0;
-    return [Math.sin(a) * R, 1.85 - Math.min(v, 1 - cut) * 1.78, 0.0 - Math.cos(a) * R * 0.8 - 0.1];
-  }, (u, v) => [[BB3.chest, Math.max(0, 1 - v * 3)], [BB3.c1, Math.min(1, v * 3) * (1 - v)], [BB3.c2, Math.min(1, v * 3) * v]], (u, v, s) => (s > 0 ? mixColor(C.cape, C.capeEdge, v * v) : mixColor(C.capeIn || darker(C.cape, 0.25), C.capeEdge, v * v * 0.5)), 0.01), true);
+  // --- Umhang ---
+  if (V.mantle) bgwUmhang3(A, id, { T, kleidSchleppe: 0.16, sX: J.shX + 0.02, col: C.cape, kamm: lighter(C.cape, 0.2), tal: darker(C.cape, 0.45), innen: C.capeIn || darker(C.cape, 0.25), ende: C.capeEdge, endeV: geist || V.torn ? 0.45 : 0.7, endeK: geist ? 0.85 : 0.6, fetzen: geist ? 0.36 : V.torn ? 0.28 : 0, zungen: geist, y0: geist ? -0.06 : 0.06, borte: geist || V.torn ? null : { col: C.trim, r: 0.013, seiten: 1 } });
   // --- Waffe in der rechten Hand ---
   const G = BS_SORC_G3, hbR = BB3.haR;
   if (V.weapon === 'orb') {
-    // Kristallkugel zwischen den Händen (rechte Hand trägt sie, die linke greift im Grundstand darunter)
+    // Kristallkugel über der Hand, in einer Fassung aus Krallen
     const O = [G[0] + 0.12, G[1] + 0.02, G[2] + 0.12];
-    A(ball(14), C.gem, { bone: hbR, p: O, s: 0.11, shine: 1, top: C.gemTop, topK: 0.5 });
-    A(ball(10), C.glow, { bone: hbR, p: O, s: 0.07, mat: 'glow', noShadow: true });
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2;
-      bsSpike3(A, 0.08, 0.016, C.trim, [O[0] + Math.cos(a) * 0.06, O[1] - 0.09, O[2] + Math.sin(a) * 0.06], [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4], { bone: hbR, shine: 1 });
-    }
+    A(ball(16), C.gem, { bone: hbR, p: O, s: 0.112, shine: 1, top: C.gemTop, topK: 0.6, haut: 0 });
+    A(ball(10), C.glow, { bone: hbR, p: [O[0], O[1] + 0.012, O[2] + 0.02], s: 0.1, mat: 'glow', noShadow: true });
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * BGW_TAU, x = Math.cos(a), z = Math.sin(a); A(tube3([[O[0] + x * 0.03, O[1] - 0.135, O[2] + z * 0.03], [O[0] + x * 0.09, O[1] - 0.09, O[2] + z * 0.09], [O[0] + x * 0.122, O[1] - 0.01, O[2] + z * 0.122], [O[0] + x * 0.1, O[1] + 0.06, O[2] + z * 0.1]], 0.013, 0.003, 9, 5), C.trim, { bone: hbR, shine: 1, haut: 0, noShadow: true }); }
   } else {
-    // Stab / Zepter: Schaft, Kopf je Herrin
-    A(tube3([[G[0], G[1], G[2] - 0.85], [G[0] + 0.01, G[1], G[2] - 0.2], [G[0] - 0.01, G[1], G[2] + 0.5], [G[0], G[1], G[2] + 0.9]], 0.026, 0.022, 16, 6), C.staff, { bone: hbR, top: C.staffTop, shine: 0.6 });
-    const T = [G[0], G[1], G[2] + 1.05];
+    // Stab: gedrehter Schaft mit Zwingen, Kopf je Herrin
+    bkoZug3(A, id + ':stab', [[G[0], G[1], G[2] - 0.92], [G[0] + 0.012, G[1], G[2] - 0.35], [G[0] - 0.01, G[1], G[2] + 0.35], [G[0], G[1], G[2] + 0.92]], (v) => 0.024 * (1 - 0.35 * Math.max(0, 0.12 - v) / 0.12) * (1 + 0.1 * Math.sin(v * 60)), 40, 7, { col: (v, a) => mixColor(C.staff, C.staffTop, 0.35 + 0.35 * Math.sin(a * 2 + v * 40)), gew: () => [[hbR, 1]], haut: 0.2, shine: 0.5 });
+    for (const z of [-0.88, -0.14, 0.14, 0.86]) A(cyl3(1, 1, 1, fern ? 6 : 12), C.trim, { bone: hbR, p: [G[0], G[1], G[2] + z], r: [Math.PI / 2, 0, 0], s: [0.032, 0.03, 0.032], shine: 1, noShadow: true, haut: 0 });
+    const T1 = [G[0], G[1], G[2] + 1.05];
     if (V.weapon === 'mirror') {
-      A(torus3(0.16, 0.022, Math.PI * 2, 4, 20), C.trim, { bone: hbR, p: T, r: [0, Math.PI / 2, 0], shine: 1 });
-      A(cyl3(0.15, 0.15, 0.015, 18), C.mirror, { bone: hbR, p: T, r: [0, 0, Math.PI / 2], shine: 1 });
-      bsGem3(A, C.glow, T, [0.03, 0.05, 0.05], null, hbR);
-      for (const sy of [-1, 1]) A(bsOcta3(), C.gem, { bone: hbR, p: [T[0], T[1] + sy * 0.2, T[2]], s: [0.02, 0.06, 0.02], shine: 1 });
+      // Spiegel in verziertem Rahmen
+      A(torus3(1, 0.13, BGW_TAU, 6, 28), C.trim, { bone: hbR, p: T1, r: [0, Math.PI / 2, 0], s: [0.16, 0.16, 0.16], shine: 1, haut: 0 });
+      A(ball(18), C.mirror, { bone: hbR, p: T1, s: [0.02, 0.152, 0.152], top: '#ffffff', topK: 0.6, shine: 1, haut: 0 });
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * BGW_TAU + 0.39, n = [0, Math.sin(a), Math.cos(a)]; if (n[2] > -0.9) bqoKristall3(A, [T1[0], T1[1] + n[1] * 0.17, T1[2] + n[2] * 0.17], n, 0.1 + 0.05 * Math.max(0, n[2]), 0.02, C, hbR, k); }
     } else if (V.weapon === 'crook') {
-      // knorriger Hakenstab, daran ein Glimmkürbis an Schnur
-      A(tube3([[T[0], T[1], T[2] - 0.2], [T[0] + 0.03, T[1] + 0.1, T[2]], [T[0], T[1] + 0.22, T[2] - 0.05], [T[0] - 0.02, T[1] + 0.16, T[2] - 0.14]], 0.024, 0.012, 12, 6), C.staff, { bone: hbR, top: C.staffTop });
-      A(tube3([[T[0] - 0.02, T[1] + 0.16, T[2] - 0.14], [T[0] - 0.02, T[1] + 0.02, T[2] - 0.14]], 0.004, 0.004, 4, 3), C.staffTop, { bone: hbR, noShadow: true });
-      A(ball(10), C.gem, { bone: hbR, p: [T[0] - 0.02, T[1] - 0.04, T[2] - 0.14], s: [0.06, 0.07, 0.06], top: C.gemTop, shine: 0.5 });
-      A(ball(8), C.glow, { bone: hbR, p: [T[0] - 0.02, T[1] - 0.04, T[2] - 0.08], s: [0.03, 0.035, 0.02], mat: 'glow', noShadow: true });
+      // knorriger Hakenstab, daran ein Glimmkürbis an einer Schnur
+      bkoZug3(A, id + ':haken', [[G[0], G[1], T1[2] - 0.16], [T1[0] + 0.02, T1[1] + 0.05, T1[2] + 0.02], [T1[0], T1[1] + 0.17, T1[2] + 0.06], [T1[0] - 0.01, T1[1] + 0.27, T1[2] - 0.03], [T1[0] - 0.02, T1[1] + 0.24, T1[2] - 0.14], [T1[0] - 0.02, T1[1] + 0.17, T1[2] - 0.13]], (v) => 0.03 * (1 - 0.7 * v) * (1 + 0.16 * Math.sin(v * 31)), 22, 7, { col: (v) => mixColor(C.staff, C.staffTop, 0.3 + 0.4 * Math.sin(v * 25) ** 2), gew: () => [[hbR, 1]], haut: 0.6 });
+      A(tube3([[T1[0] - 0.02, T1[1] + 0.2, T1[2] - 0.15], [T1[0] - 0.02, T1[1] + 0.03, T1[2] - 0.15]], 0.004, 0.004, 4, 3), C.staffTop, { bone: hbR, noShadow: true });
+      A(ball(12), C.gem, { bone: hbR, p: [T1[0] - 0.02, T1[1] - 0.04, T1[2] - 0.15], s: [0.066, 0.075, 0.066], top: C.gemTop, shine: 0.5 });
+      for (const ex of [-1, 1]) A(ball(6), C.glow, { bone: hbR, p: [T1[0] - 0.02 + ex * 0.026, T1[1] - 0.03, T1[2] - 0.092], s: [0.014, 0.018, 0.012], r: [0, 0, ex * 0.4], mat: 'glow', noShadow: true });
+      A(ball(6), C.glow, { bone: hbR, p: [T1[0] - 0.02, T1[1] - 0.075, T1[2] - 0.095], s: [0.032, 0.008, 0.012], mat: 'glow', noShadow: true });
     } else if (V.weapon === 'censer') {
-      // Räucherstab: Glutschädel an einer Kette
-      A(ball(10), C.bone, { bone: hbR, p: [T[0], T[1] - 0.12, T[2] - 0.05], s: [0.07, 0.065, 0.075], shine: 0.3 });
-      for (const ex of [-1, 1]) A(ball(6), C.glow, { bone: hbR, p: [T[0] + ex * 0.025, T[1] - 0.115, T[2] + 0.015], s: [0.016, 0.018, 0.01], mat: 'glow' });
-      A(ball(8), C.glow, { bone: hbR, p: [T[0], T[1] - 0.2, T[2] - 0.05], s: [0.04, 0.05, 0.04], mat: 'glow', noShadow: true });
-      bsChainLinks3(A, [T[0], T[1] - 0.02, T[2] - 0.12], [T[0], T[1] - 0.08, T[2] - 0.06], 2, 0.014, C.staff, hbR);
-      for (const sx of [-1, 1]) A(tube3([[T[0], T[1], T[2] - 0.15], [T[0] + sx * 0.08, T[1], T[2] - 0.02], [T[0] + sx * 0.05, T[1], T[2] + 0.1]], 0.016, 0.004, 8, 5), C.staff, { bone: hbR });
+      // Räucherstab: Glutschädel zwischen zwei Dornen, darunter eine Kette
+      for (const sx of [-1, 1]) bkoZug3(A, id + ':dorn' + sx, [[T1[0], T1[1], T1[2] - 0.17], [T1[0] + sx * 0.11, T1[1], T1[2] - 0.07], [T1[0] + sx * 0.1, T1[1], T1[2] + 0.09], [T1[0] + sx * 0.03, T1[1], T1[2] + 0.2]], (v) => 0.02 * (1 - 0.9 * v), 14, 6, { col: (v) => mixColor(C.staff, C.staffTop, v), gew: () => [[hbR, 1]], haut: 0.2, shine: 0.5 });
+      bkoHoehlen3(bsLocal3(b, [T1[0], T1[1] - 0.02, T1[2] - 0.02], -0.2, 0, 0, 0.062), bkoKopf3(A, 'schaedel', [T1[0], T1[1] - 0.02, T1[2] - 0.02], 0.062, bkoKnochenC3(C), { klein: 1, nr: () => hbR }), C.glow, 0, hbR);
+      bsChainLinks3(A, [T1[0], T1[1] - 0.03, T1[2] - 0.14], [T1[0], T1[1] - 0.2, T1[2] - 0.1], 5, 0.016, C.staffTop, hbR);
+      A(ball(8), C.glow, { bone: hbR, p: [T1[0], T1[1] - 0.24, T1[2] - 0.1], s: [0.04, 0.05, 0.04], mat: 'glow', noShadow: true });
+      A(torus3(1, 0.16, BGW_TAU, 4, 12), C.staffTop, { bone: hbR, p: [T1[0], T1[1] - 0.24, T1[2] - 0.1], r: [Math.PI / 2, 0, 0], s: 0.043, shine: 0.8, noShadow: true, haut: 0 });
     } else {
-      // Eiszepter: großer Eiskristall, von Zacken gefasst
-      A(bsOcta3(), C.gem, { bone: hbR, p: T, s: [0.07, 0.07, 0.17], top: C.gemTop, topK: 0.5, shine: 1 });
-      A(bsOcta3(), C.glow, { bone: hbR, p: T, s: [0.04, 0.04, 0.11], mat: 'glow', noShadow: true });
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2;
-        bsSpike3(A, 0.14, 0.02, C.gem, [T[0] + Math.cos(a) * 0.05, T[1] + Math.sin(a) * 0.05, T[2] - 0.1], [Math.cos(a), Math.sin(a), 0.6], { bone: hbR, shine: 1, top: C.gemTop });
-      }
+      // Zepter: großer Kristall, von Zacken gefasst
+      bqoKristall3(A, [T1[0], T1[1], T1[2] - 0.14], [0, 0, 1], 0.36, 0.062, C, hbR, 0);
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * BGW_TAU; bqoKristall3(A, [T1[0] + Math.cos(a) * 0.03, T1[1] + Math.sin(a) * 0.03, T1[2] - 0.13], new THREE.Vector3(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 1).normalize().toArray(), 0.15, 0.022, C, hbR, k + 1); }
+      A(torus3(1, 0.3, BGW_TAU, 5, 16), C.trim, { bone: hbR, p: [T1[0], T1[1], T1[2] - 0.15], s: [0.045, 0.045, 0.045], shine: 1, noShadow: true, haut: 0 });
     }
   }
   return bsRes3(id, rig, J, 2.35, V.worldH);
@@ -756,7 +721,7 @@ const BS_VETHRA3 = Object.assign({}, BS_VRITRA3, {
 });
 MON3_BUILD.vethra = (b) => bsNaga3(b, 'vethra', BS_VETHRA3);
 BOSS3.vethra = Object.assign({}, BS_NAGA_BOSS3, {
-  fx: 'moor', emi: [0.03, 0.07, 0.02],
+  zwei: 1, fx: 'moor', emi: [0.03, 0.07, 0.02],
   // Faulgas steigt aus den Brutbeulen, Schleim tropft von den Klingen
   ambient(h, a, e, t, th) {
     if (!a.bones) return;
@@ -898,20 +863,17 @@ BOSS3.pyrrhos = Object.assign({}, BS_GIANT_BOSS3, { fx: 'feuer', emit: 'weapon',
 BOSS3.gorvoth = Object.assign({}, BS_GIANT_BOSS3, { fx: 'glut', emit: 'weapon', lineStyle: 'smash', melee: ['chop', 'punch', 'stomp'], emi: [0.06, 0.03, 0.01], ambient: bsGiantEmbers3('gorvoth', null) });
 BOSS3.molgrath = Object.assign({}, BS_GIANT_BOSS3, { fx: 'glut', emit: 'mouth', melee: ['slam2', 'punch', 'stomp'], emi: [0.1, 0.04, 0.01], ambient: bsGiantEmbers3('molgrath', '#2a2220') });
 
-const BS_ZERBEROS3 = Object.assign({}, BS_FENRIS3, {
-  heads3: true, shackles: false, glow2: true, fur: '#2a1010', furTop: '#4e1c16', furD: '#140808', ruff: '#1e0a08', belly: '#3a1a14', claw: '#e8dcc0',
-  eye: '#ffb04a', earIn: '#5a1a10', glow: '#ff5a1a', worldH: 5.2
-});
-MON3_BUILD.zerberos = (b) => bsWolf3(b, 'zerberos', BS_ZERBEROS3);
 BOSS3.zerberos = Object.assign({}, BS_WOLF_DEF3, {
-  fx: 'feuer', howl: false, emi: [0.1, 0.03, 0.01],
+  fx: 'feuer', howl: false, emi: [0.1, 0.03, 0.01], pts: BQO_ZERBEROS_PTS3, nach: bqoDreikopf3,
   // Glut aus den drei Mäulern, Funken aus der Mähne
   ambient(h, a, e, t, th) {
     if (!a.bones) return;
-    bsPtA3(a, BOSS3.zerberos, 'mouth', _b3P);
-    for (let i = 0; i < 3; i++) {
-      const v = (t * 1.2 + i / 3) % 1;
-      for (const ox of [0, -1, 1]) bsSprite3(h, _b3P.x + ox * 0.9 * Math.cos(a.heading) + Math.sin(i) * 0.1, _b3P.y - (ox ? 0.3 : 0) - v * 1.0, _b3P.z - ox * 0.9 * Math.sin(a.heading), 0.2, 'disc', i % 2 ? th.mid : th.core, 0.8 * (1 - v));
+    for (const m of ['mouth', 'mouthL', 'mouthR']) {
+      bsPtA3(a, BOSS3.zerberos, m, _b3P);
+      for (let i = 0; i < 3; i++) {
+        const v = (t * 1.2 + i / 3 + m.length * 0.13) % 1;
+        bsSprite3(h, _b3P.x + Math.sin(i) * 0.1, _b3P.y - v * 1.0, _b3P.z, 0.2, 'disc', i % 2 ? th.mid : th.core, 0.8 * (1 - v));
+      }
     }
     bsPtA3(a, BOSS3.zerberos, 'back', _b3P);
     for (let i = 0; i < 3; i++) {
@@ -929,7 +891,7 @@ BOSS3.zerberos = Object.assign({}, BS_WOLF_DEF3, {
 // schwebt mit langsamem Flügelschlag; um sie zieht eine Gewitterwolke, Blitze springen zum Speer.
 // ============================================================================================================
 const BS_HARPY_J3 = {
-  hipY: 1.08, hipX: 0.13, kneeY: 0.66, ankleY: 0.22, footL: 0.16, waistY: 1.32, chestY: 1.54, shY: 1.8, shX: 0.3, neckY: 1.9,
+  hipY: 1.08, hipX: 0.13, kneeY: 0.66, ankleY: 0.22, footL: 0.16, waistY: 1.32, chestY: 1.54, shY: 1.79, shX: 0.252, neckY: 1.9,
   headY: 1.97, headZ: 0.05, hunch: 0.05, upper: 0.42, fore: 0.38, hand: 0.13, armOut: 0.07, jaw: [-0.04, 0.05],
   tail: [[0, 1.05, -0.18], [0, 0.9, -0.4], [0, 0.72, -0.6]], wing: [0.14, 1.76, -0.18], cape: [[0, 1.85, -0.2], [0, 1.0, -0.3]]
 };
@@ -940,139 +902,161 @@ const BS_HARPY_PTS3 = {
   emit: [BB3.haR, [BS_HARPY_G3[0], BS_HARPY_G3[1], BS_HARPY_G3[2] + 1.35]], weapon: [BB3.haR, [BS_HARPY_G3[0], BS_HARPY_G3[1], BS_HARPY_G3[2] + 1.35]],
   sky: [BB3.haR, [BS_HARPY_G3[0], BS_HARPY_G3[1], BS_HARPY_G3[2] + 1.35]]
 };
-// Federflügel: Arm (w1), Hand (w2) mit Schwungfedern, Fläche mit gefiedertem Hinterrand (doppelseitig)
-function bsFeatherWing3(b, A, id, sx, J, C, k) {
-  const [b1, b2] = bsWingB3(sx);
-  const W1 = [sx * J.wing[0], J.wing[1], J.wing[2]];
-  const W2 = [sx * (J.wing[0] + 0.85), J.wing[1] + 0.5, J.wing[2] - 0.15];
-  const T0 = [W2[0] + sx * 1.35 * k, W2[1] + 0.25 * k, W2[2] - 0.45 * k];
-  const T1 = [W2[0] + sx * 0.75 * k, W2[1] - 0.75 * k, W2[2] - 0.75 * k];
-  const T2 = [sx * 0.3, 1.05, -0.5];
-  A(tubeProfile3([W1, bsLerp3(W1, W2, 0.5), W2], [0.07, 0.06, 0.05], 10, 8), C.wingBone, { bone: b1, top: C.wingTop, topK: 0.5 });
-  A(tubeProfile3([W2, bsLerp3(W2, T0, 0.5), bsLerp3(W2, T0, 0.8)], [0.05, 0.035, 0.02], 10, 6), C.wingBone, { bone: b2, top: C.wingTop, topK: 0.5, noShadow: true });
-  const jag = (u) => 1 - 0.13 * Math.abs(Math.sin(u * Math.PI * 8));
-  const col = (u, v, s) => (s > 0 ? mixColor(C.feather, C.featherTip, v * v) : mixColor(C.featherB, C.featherTip, v * v * 0.8));
-  bsSheetAdd3(b, A, bsSheet3(id + 'fo' + sx, 9, 6, (u, v) => bsLerp3(W2, bsLerp3(T0, T1, u), v * jag(u)), () => [[b2, 1]], col, 0.012), true);
-  bsSheetAdd3(b, A, bsSheet3(id + 'fi' + sx, 9, 6, (u, v) => bsLerp3(bsLerp3(W1, W2, u), bsLerp3(T2, T1, u), v * jag(u + 0.3)),
-    (u, v) => [[BB3.chest, (1 - u) * v * 0.9], [b1, (1 - u) * (1 - v * 0.9) + u * (1 - u) * 2], [b2, u * u]], col, 0.012), true);
-  // Schwungfedern über dem Hinterrand (flache Spitzen)
-  for (let i = 0; i < 7; i++) {
-    const u = i / 6;
-    const E = bsLerp3(T0, T1, u);
-    const d = [E[0] - W2[0], E[1] - W2[1], E[2] - W2[2]];
-    pointAt3(A, horn3(0.42 * k, 0.06, 4), i % 2 ? C.featherTip : C.feather, bsLerp3(W2, E, 0.72), d, { bone: b2, s: [1, 1, 0.22], top: C.featherTip, topK: 0.6, noShadow: true });
-  }
-  for (let i = 0; i < 5; i++) {
-    const u = 0.15 + i * 0.18;
-    const top = bsLerp3(W1, W2, u), bot = bsLerp3(T2, T1, u);
-    pointAt3(A, horn3(0.34 * k, 0.05, 4), i % 2 ? C.feather : C.featherTip, bsLerp3(top, bot, 0.62), [bot[0] - top[0], bot[1] - top[1], bot[2] - top[2]], { bone: u < 0.5 ? b1 : b2, s: [1, 1, 0.22], noShadow: true });
-  }
-  // Deckfedern am Arm
-  for (let i = 0; i < 6; i++) pointAt3(A, horn3(0.16, 0.05, 4), C.featherTip, bsLerp3(W1, W2, 0.1 + i * 0.16), [sx * 0.2, -0.4, -1], { bone: i < 3 ? b1 : b2, s: [1, 1, 0.3], noShadow: true });
-}
 function bsHarpy3(b, id, V) {
-  const A = adder(b, null);
-  const J = BS_HARPY_J3, P = BS_HARPY_P3, C = V;
-  const { rig } = bsBipRig3(J);
-  const rows = [[0.95, 0, 0.17, 0.14, 0.15], [1.08, 0, 0.2, 0.15, 0.16], [1.25, 0.02, 0.15, 0.12, 0.11], [1.42, 0.03, 0.18, 0.14, 0.12], [1.56, 0.04, 0.22, 0.16, 0.12], [1.7, 0.05, 0.25, 0.13, 0.12], [1.82, 0.05, 0.18, 0.1, 0.1], [1.92, 0.05, 0.065, 0.055, 0.055], [1.98, 0.05, 0.05, 0.045, 0.045]];
-  bsBipBody3(id, A, J, P, { C, rows, arm: [0.07, 0.065, 0.05, 0.05, 0.04], leg: [0.12, 0.09, 0.05, 0.045, 0.04], legCol: C.leg, shade: 0.25 });
-  // Brustharnisch, Gürtel, Federschurz
-  for (const sx of [-1, 1]) A(cap3(1, 1.25, 0, Math.PI * 2, 12, 5), C.silver, { bone: BB3.chest, p: [sx * 0.08, 1.64, 0.1], r: [Math.PI / 2 - 0.2, 0, 0], s: [0.09, 0.08, 0.085], top: C.silverTop, shine: 1 });
-  A(roundBox(0.03, 0.2, 0.03, 0.01), C.silver, { bone: BB3.chest, p: [0, 1.58, 0.18], shine: 1 });
-  bsGem3(A, C.glow, [0, 1.66, 0.2], [0.022, 0.032, 0.014], null, BB3.chest);
-  A(torus3(0.17, 0.02, Math.PI * 2, 4, 18), C.silver, { bone: BB3.pelvis, p: [0, 1.1, 0.01], r: [Math.PI / 2, 0, 0], s: [1.05, 0.85, 1], shine: 1 });
-  const skirt = [];
-  for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * Math.PI * 2;
-    skirt.push([[Math.sin(a) * 0.17, 1.08, Math.cos(a) * 0.15], [Math.sin(a) * 0.45, -1, Math.cos(a) * 0.4], 0.3 + 0.08 * Math.sin(i * 2.3), 0.05, BB3.pelvis]);
-  }
-  bsTufts3(A, skirt, C.feather, C.featherTip);
-  // Federn an den Oberschenkeln, Vogelläufe mit Schuppen und Krallen
+  // seit 16.79: Flügel aus einzeln gelegten Schwung- und Deckfedern (js/bosse3d-gewand.js, bgwFluegel3), Federkleid vom
+  // Hals bis zu den Hüften mit Halskrause, Federschurz und Federhosen, Vogelläufe mit Schildchen und gebogenen Krallen,
+  // Frauengesicht mit Federhaar, Fächerschwanz. V.crown 'mask' (Schnabelmaske, Kyra), 'crest' (Federkamm), sonst
+  // Sturmkrone; V.weapon 'fan' (Federfächer), 'claws' (leuchtende Krallen), sonst Sturmspeer
+  const A = adder(b, null), fern = GEO3_LOD < 1, J = BS_HARPY_J3, P = BS_HARPY_P3, C = V, H = bkoHalb3(J), hb = BB3.head;
+  const { rig } = bsBipRig3(J), brust = C.brust || mixColor(C.featherB, C.feather, 0.35);
+  bkoHaut3(b, { C, hautArt: 'feder', hautMass: 2.4, hautKraft: 0.7, hautStd: 0 });
+  const rows = [[0.92, -0.01, 0.15, 0.13, 0.15], [1.04, -0.01, 0.196, 0.148, 0.168], [1.16, 0, 0.186, 0.135, 0.142], [1.29, 0.015, 0.142, 0.106, 0.104], [1.4, 0.025, 0.154, 0.122, 0.11], [1.54, 0.035, 0.188, 0.148, 0.124], [1.66, 0.036, 0.21, 0.134, 0.13], [1.76, 0.036, 0.208, 0.1, 0.116], [1.83, 0.04, 0.13, 0.078, 0.088], [1.88, 0.043, 0.076, 0.066, 0.07], [1.94, 0.048, 0.064, 0.058, 0.06]];
+  const K0 = [0, 2.078, 0.064], KS = 0.114, AH = bsLocal3(b, K0, 0, 0, 0, KS), rnd = (i, q = 0) => bkoZufall3(i * 3 + q * 17 + 5);
+  const G5 = [[BB3.pelvis, 0], [BB3.spine, 0], [BB3.chest, 0], [H[0], 0], [H[1], 0]];
+  const leib = (p) => { const t = hautStufe3(1.34, 1.6, p[1]), q = 1 - hautStufe3(1.06, 1.24, p[1]), h = 0.6 * hautStufe3(0.5, 1, Math.abs(p[0]) / J.shX) * hautStufe3(1.6, 1.74, p[1]); G5[0][1] = q; G5[1][1] = (1 - t) * (1 - q); G5[2][1] = t - h; G5[3][1] = p[0] > 0 ? h : 0; G5[4][1] = p[0] > 0 ? 0 : h; return G5; };
+  // --- Leib: weicher Flaum, darüber Reihen kleiner Federn ---
+  bgwMieder3(A, id, rows, { y1: 1.9, y0: 0.96, H, sX: J.shX, nv: 18, col: brust, kamm: brust, tal: darker(brust, 0.25), haut: 1, tief: 0, glanz: 0.1, gew: (u, v, p) => leib(p), ton: (u, v, f, c) => c.lerp(new THREE.Color(C.feather), 0.75 * hautStufe3(0.25, 0.75, Math.abs(2 * u - 1) < 0.5 ? 1 - 2 * Math.abs(2 * u - 1) : 0)) });
+  const auf = (y, a, k) => { const p = bsTorsoAt3(rows, y, a, k), h = 0.02, q = bsTorsoAt3(rows, y - h, a, k), t = bgwNorm3([q[0] - p[0], q[1] - p[1], q[2] - p[2]]), s = bsTorsoAt3(rows, y, a + 0.05, k), w = [s[0] - p[0], s[1] - p[1], s[2] - p[2]]; return { p, d: t, n: bgwNorm3([t[1] * w[2] - t[2] * w[1], t[2] * w[0] - t[0] * w[2], t[0] * w[1] - t[1] * w[0]]) }; };
+  const raus = (q) => { const m = q.n[0] * q.p[0] + q.n[2] * (q.p[2] - 0.02); return m < 0 ? [-q.n[0], -q.n[1], -q.n[2]] : q.n; };
+  if (!fern) bgwGefieder3(A, id + ':flaum', (E) => {
+    for (let r = 0; r < 10; r++) {
+      const y = 1.79 - r * 0.082, m = r < 2 ? 18 : 20;
+      for (let i = 0; i < m; i++) {
+        const a = ((i + (r % 2) / 2) / m) * BGW_TAU, q = auf(y, a, 1.005), n = raus(q), z = rnd(i, r), h = Math.max(0, Math.cos(a));
+        const F = { feather: mixColor(C.feather, brust, 0.2 + 0.8 * h), featherTip: mixColor(C.feather, C.featherTip, 0.35 + 0.3 * (1 - h)), featherB: C.featherB };
+        bgwFeder3(E, q.p, [q.d[0] + n[0] * 0.14, q.d[1] + n[1] * 0.14, q.d[2] + n[2] * 0.14], n, 0.135 + 0.02 * z, 0.036, { m: 2, zwei: 0, krumm: 0.1, spitz: 0.1, farbe: bgwFederFarbe3(F, 0.95 + 0.12 * z, 0.75, 0.3), gew: () => leib(q.p) });
+      }
+    }
+  }, { mat: 'face' });
+  // --- Halskrause, Schulterfedern, Federschurz ---
+  const lage = (E, m, von, bis, ort, o) => { for (let i = 0; i < m; i++) { const u = m > 1 ? i / (m - (o.zu ? 0 : 1)) : 0.5, q = ort(von + (bis - von) * u, i), z = rnd(i, o.nr || 1); bgwFeder3(E, q.p, q.d, q.n, q.l * (0.93 + 0.14 * z), q.w, { m: o.m || 3, zwei: o.zwei, krumm: q.k == null ? 0.12 : q.k, seit: q.s || 0, spitz: o.spitz == null ? 0.3 : o.spitz, farbe: bgwFederFarbe3(o.C || C, 0.93 + 0.14 * z, o.ende == null ? 0.85 : o.ende, o.ab == null ? 0.4 : o.ab), gew: q.g }); } };
+  bgwGefieder3(A, id + ':krause', (E) => {
+    const nz = fern ? 9 : 19;
+    for (const [r, l, y] of fern ? [[1, 0.24, 1.86]] : [[0, 0.26, 1.83], [1, 0.2, 1.865], [2, 0.13, 1.9]]) lage(E, nz, r / nz * Math.PI, BGW_TAU + r / nz * Math.PI, (a) => {
+      const q = auf(y, a, 1.02), n = raus(q), s = Math.abs(Math.sin(a)), aus = 0.95 + 0.25 * s;
+      return { p: q.p, d: [Math.sin(a) * aus, -0.62 - 0.2 * Math.max(0, Math.cos(a)), Math.cos(a) * aus], n: [n[0] * 0.4, 1, n[2] * 0.4], l: l * (1 + 0.18 * s), w: (fern ? 0.085 : 0.05) - 0.008 * r, k: 0.3, g: (t) => leib([q.p[0] * (1 + t), Math.max(1.62, q.p[1] - 0.1 * t), q.p[2]]) };
+    }, { zu: 1, nr: 2 + r, C: r === 1 ? { feather: C.featherB, featherTip: C.featherTip } : C });
+  });
+  const beinG = (x, t) => { const r = hautStufe3(-0.1, 0.1, x); return [[BB3.pelvis, 1 - 0.55 * t], [BB3.thL, 0.55 * t * r], [BB3.thR, 0.55 * t * (1 - r)]]; };
+  bgwGefieder3(A, id + ':schurz', (E) => {
+    for (const [r, l, y] of fern ? [[0, 0.42, 1.12]] : [[0, 0.46, 1.06], [1, 0.34, 1.12], [2, 0.21, 1.17]]) { const nz = fern ? 9 : 16; lage(E, nz, r / nz * Math.PI, BGW_TAU + r / nz * Math.PI, (a) => { const q = auf(y, a, 1.03), n = raus(q), h = Math.max(0, -Math.cos(a)); return { p: q.p, d: [Math.sin(a) * 0.4, -1, Math.cos(a) * 0.34], n, l: l * (1 + 0.25 * h), w: fern ? 0.1 : 0.058, k: 0.1, g: (t) => beinG(q.p[0], t * (l / 0.46)) }; }, { zu: 1, nr: 6 + r, spitz: 0.45 }); }
+  });
+  // --- Schmuck: Brustkragen aus Silber, Gürtel ---
+  bgwStoff3(A, id + ':brustkragen', (u, v) => { const a = (u - 0.5) * 2.5, y = 1.85 - 0.2 * v * (0.55 + 0.45 * Math.cos(a * 1.1)), p = bsTorsoAt3(rows, y, a, 1); return [p[0] * 1.05, y, p[2] + 0.03 * Math.cos(a)]; }, { nu: 18, nv: 4, hin: [0, 1.75, -0.1], tief: 0, haut: 0, glanz: 1, col: C.silver, kamm: C.silver, tal: C.silver, ton: (u, v, f, c) => c.lerp(new THREE.Color(C.silverTop), 0.6 * Math.pow(Math.sin(v * Math.PI), 2) * (0.4 + 0.6 * Math.abs(Math.sin(u * 28)))), borte: { col: C.silverTop, r: 0.008, seiten: 1, oben: 1, shine: 1 }, schatten: 0, gew: (u, v, p) => leib(p) });
+  const steine = { trim: C.silver, gem: C.glow, gemTop: '#ffffff' };
+  bgwBrosche3(A, [0, 1.675, 0.215], [0, 0.1, 1], 0.03, steine, BB3.chest);
+  if (!fern) for (const sx of [-1, 1]) bgwBrosche3(A, [sx * 0.1, 1.715, 0.17], [sx * 0.5, 0.2, 1], 0.017, steine, BB3.chest);
+  bgwGurt3(A, id, rows, 1.19, { h: 0.06, k: 1.04, plus: 0.018, tiefer: 0.035, bone: BB3.pelvis, col: C.silver, kamm: C.silverTop, glanz: 1, borte: { col: C.silverTop, r: 0.007, oben: 1, shine: 1 } });
+  bgwBrosche3(A, [0, 1.155, 0.17], [0, 0, 1], 0.034, steine, BB3.pelvis);
   for (const sx of [-1, 1]) {
-    const [tb, sb, fb2] = bsLegB3(sx);
-    const Q = P[sx];
-    bsTufts3(A, [0, 1, 2, 3, 4, 5].map((k) => [[Q.H[0] + Math.sin(k * 1.1) * 0.06, J.hipY - 0.1 - k * 0.05, Math.cos(k * 1.1) * 0.06], [sx * 0.3, -1, -0.2], 0.2, 0.05, tb]), C.feather, C.featherTip);
-    for (let k = 0; k < 4; k++) A(torus3(0.05, 0.01, Math.PI * 2, 3, 10), C.legD, { bone: sb, p: bsLerp3(Q.K, Q.A, 0.3 + k * 0.17), r: [Math.PI / 2, 0, 0], noShadow: true });
-    const Ak = Q.A;
-    for (let k = 0; k < 3; k++) {
-      const a = (k - 1) * 0.45;
-      const p0 = [Ak[0] + Math.sin(a) * 0.05, 0.05, Ak[2] + 0.04];
-      const p1 = [Ak[0] + Math.sin(a) * 0.17, 0.04, Ak[2] + Math.cos(a) * 0.17];
-      A(tube3([[Ak[0], Ak[1] - 0.05, Ak[2]], p0, p1], 0.03, 0.02, 8, 5), C.leg, { bone: fb2 });
-      bsSpike3(A, 0.09, 0.016, C.claw, p1, [Math.sin(a) * 0.4, -0.6, 1], { bone: fb2, seg: 5, shine: 0.6 });
+    const [ub, fb] = bsArmB3(sx), [tb, sb, fu] = bsLegB3(sx), Q = P[sx], hs = H[sx > 0 ? 0 : 1];
+    // --- Arm: Schulter unter Federn, Oberarm, Armschiene mit Federbart, Hand ---
+    bkoZug3(A, id + ':oberarm' + sx, [[Q.S[0] - sx * 0.07, Q.S[1] + 0.012, Q.S[2]], [Q.S[0] - sx * 0.005, Q.S[1] - 0.004, Q.S[2]], bsLerp3(Q.S, Q.E, 0.3), bsLerp3(Q.S, Q.E, 0.7), Q.E], [0.052, 0.064, 0.06, 0.047, 0.044], 12, 9, { col: (v, a) => mixColor(C.feather, mixColor(C.skin, C.skinTop, 0.35 + 0.35 * Math.sin(a)), hautStufe3(0.3, 0.42, v)), gew: (v) => { const s = 0.75 * (1 - hautStufe3(0.05, 0.34, v)), e = 0.5 * hautStufe3(0.85, 1, v); return [[hs, s], [ub, 1 - s - e], [fb, e]]; }, haut: 0, noShadow: false });
+    bgwUnterarm3(A, id, sx, P, C, 0.045, 0.031);
+    bkoStulpe3(A, fb, bsLerp3(Q.E, Q.W, 0.34), bsLerp3(Q.E, Q.W, 0.92), 0.05, 0.04, { col: C.silver, top: C.silverTop, kante: C.silverTop, shine: 1, haut: 0 });
+    bsHand3(A, sx, P, 0.05, C.skin, { neu: 1, C, top: C.skinTop, claw: C.claw, clawL: V.weapon === 'claws' ? 0.05 : 0.035 });
+    bgwGefieder3(A, id + ':arm' + sx, (E) => {
+      const D = bgwNorm3([Q.W[0] - Q.E[0], Q.W[1] - Q.E[1], Q.W[2] - Q.E[2]]), O = bgwNorm3([Q.E[0] - Q.S[0], Q.E[1] - Q.S[1], Q.E[2] - Q.S[2]]);
+      // Schulter: drei Lagen, die über den Oberarm fallen
+      for (const [r, l, z] of fern ? [[0, 0.24, 0]] : [[0, 0.23, 0.2], [1, 0.2, 0.08], [2, 0.17, -0.02], [3, 0.15, -0.1]]) lage(E, fern ? 5 : 9, -2.5, 2.5, (a) => { const c = bsLerp3(Q.S, Q.E, z * 0.6), n = [sx * Math.cos(a) * 0.95, 0.3, Math.sin(a)]; return { p: [c[0] + sx * (Math.cos(a) * (0.05 - 0.008 * r) - 0.012 * r), c[1] + 0.05 + 0.004 * r, c[2] + Math.sin(a) * (0.056 - 0.01 * r)], d: [O[0] + n[0] * 0.42, O[1], O[2] + n[2] * 0.42], n, l, w: fern ? 0.08 : 0.044, k: 0.2, g: (t) => { const s = 0.6 * (1 - hautStufe3(0.2, 1, t)); return [[hs, s], [ub, 1 - s]]; } }; }, { nr: 11 + r + sx, zwei: 0 });
+      // Federbart am Unterarm
+      if (!fern) lage(E, 7, 0.12, 0.82, (t, i) => { const c = bsLerp3(Q.E, Q.W, t); return { p: [c[0] + sx * 0.012, c[1], c[2] - 0.042], d: [D[0] * -0.35 + sx * 0.25, D[1] * -0.35 - 0.15, -1], n: [sx, 0.2, 0.1], l: 0.2 - 0.02 * Math.abs(i - 2), w: 0.034, k: 0.12, g: () => [[fb, 1]] }; }, { nr: 21 + sx, spitz: 0.6 });
+    });
+    // --- Bein: Federhose, geschildeter Lauf, Zehen mit Ballen und gebogenen Krallen ---
+    const KN = Q.K, AN = Q.A, hosen = (v) => 0.098 * (1 - 0.18 * v) * (1 - 0.62 * hautStufe3(0.62, 1, v));
+    bkoZug3(A, id + ':schenkel' + sx, [[Q.H[0] * 0.85, Q.H[1] + 0.03, Q.H[2] - 0.01], bsLerp3(Q.H, KN, 0.4), bsLerp3(Q.H, KN, 0.8), bsLerp3(KN, AN, 0.1)], hosen, 10, 9, { col: (v) => mixColor(C.feather, brust, 0.3 * (1 - v)), gew: (v) => { const p = 0.4 * (1 - hautStufe3(0, 0.3, v)), k = 0.5 * hautStufe3(0.8, 1, v); return [[BB3.pelvis, p], [tb, 1 - p - k], [sb, k]]; }, haut: 1, noShadow: false });
+    bgwGefieder3(A, id + ':hose' + sx, (E) => { for (const r of fern ? [1] : [0, 1, 2, 3]) lage(E, fern ? 6 : 9, r * 0.35, BGW_TAU + r * 0.35, (a) => { const t = fern ? 0.35 : 0.14 + r * 0.22, c = bsLerp3(Q.H, KN, t), R = hosen(t * 0.85) * 0.96; return { p: [c[0] + Math.sin(a) * R, c[1], c[2] + Math.cos(a) * R], d: [Math.sin(a) * 0.2, -1, Math.cos(a) * 0.2 - 0.06], n: [Math.sin(a), 0.2, Math.cos(a)], l: fern ? 0.34 : 0.2 - 0.012 * r, w: fern ? 0.075 : 0.042, k: 0.12, g: (s) => { const k = r === 3 ? 0.6 * s : 0; return [[tb, 1 - k], [sb, k]]; } }; }, { zu: 1, nr: 31 + r + sx, zwei: 0 }); });
+    const ring = (v, n) => Math.pow(Math.abs(Math.sin(v * n * Math.PI)), 0.5), lauf = (n) => (v, a) => mixColor(C.legD, C.leg, (Math.cos(a) > -0.2 ? 0.25 + 0.75 * ring(v, n) : 0.7) * (0.8 + 0.2 * Math.cos(a)));
+    bkoZug3(A, id + ':lauf' + sx, [bsLerp3(KN, AN, -0.02), bsLerp3(KN, AN, 0.5), [AN[0], AN[1], AN[2] - 0.004], [AN[0], 0.075, AN[2] + 0.004]], (v) => 0.033 * (1 - 0.2 * Math.sin(v * Math.PI)) * (0.94 + 0.08 * ring(v, 11)) + 0.008 * hautStufe3(0.8, 1, v), 24, 8, { col: lauf(11), gew: (v) => { const t = hautStufe3(0.68, 0.86, v); return [[sb, 1 - t], [fu, t]]; }, haut: 0, shine: 0.3, noShadow: false });
+    for (const [w, l, z] of [[-0.55, 0.15, 0], [0, 0.18, 1], [0.55, 0.15, 2], [Math.PI, 0.1, 3]]) {
+      const s = Math.sin(w * sx), c = Math.cos(w), at = [AN[0], 0.07, AN[2]], e = [at[0] + s * l, 0.038, at[2] + c * l];
+      bkoZug3(A, id + ':zehe' + sx + z, [at, [at[0] + s * l * 0.45, 0.075, at[2] + c * l * 0.45], e], (v) => 0.0265 * (1 - 0.32 * v) * (0.9 + 0.16 * Math.abs(Math.cos(v * 3 * Math.PI))), 10, 7, { col: lauf(5), gew: () => [[fu, 1]], haut: 0, shine: 0.3 });
+      bkoZug3(A, id + ':kralle' + sx + z, [[e[0] - s * 0.01, 0.045, e[2] - c * 0.01], [e[0] + s * 0.05, 0.055, e[2] + c * 0.05], [e[0] + s * 0.085, 0.02, e[2] + c * 0.085], [e[0] + s * 0.09, -0.02, e[2] + c * 0.09]], (v) => 0.018 * Math.pow(1 - v, 0.7) + 0.001, 7, 6, { col: (v) => mixColor(C.claw, lighter(C.claw, 0.35), v), gew: () => [[fu, 1]], haut: 0, shine: 0.9 });
     }
-    bsSpike3(A, 0.08, 0.016, C.claw, [Ak[0], 0.05, Ak[2] - 0.08], [0, -0.5, -1], { bone: fb2, seg: 5, shine: 0.6 });
-    // Armreif, Hand mit Krallen
-    const fb = bsArmB3(sx)[1];
-    A(cyl3(0.06, 0.055, 0.12, 10), C.silver, { bone: fb, p: bsLerp3(P[sx].E, P[sx].W, 0.7), shine: 1 });
-    bsHand3(A, sx, P, 0.05, C.skin, { top: C.skinTop, claw: C.claw });
   }
-  // --- Kopf: Gesicht, Augen, Federhaar, Sturmkrone ---
-  const hb = BB3.head, jb = BB3.jaw;
-  A(ball(16), C.skin, { bone: hb, p: [0, 2.06, 0.07], s: [0.09, 0.11, 0.095], top: C.skinTop, topK: 0.4, shade: 0.2 });
-  A(roundBox(0.085, 0.045, 0.08, 0.03), C.skin, { bone: jb, p: [0, 1.98, 0.1], r: [0.2, 0, 0], shade: 0.2 });
-  for (const sx of [-1, 1]) {
-    A(ball(8), '#0a0a10', { bone: hb, p: [sx * 0.038, 2.07, 0.15], s: [0.026, 0.014, 0.014], r: [0, 0, sx * 0.25], noShadow: true });
-    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.038, 2.07, 0.158], s: [0.02, 0.008, 0.01], r: [0, 0, sx * 0.25], mat: 'glow' });
-  }
-  for (let k = 0; k < 13; k++) {
-    const a = (k / 12 - 0.5) * 3.0;
-    pointAt3(A, horn3(0.36 + 0.1 * Math.sin(k * 1.9), 0.045, 4), k % 3 ? C.hair : C.featherTip, [Math.sin(a) * 0.08, 2.15 - Math.abs(a) * 0.03, 0.04 - Math.cos(a) * 0.06], [Math.sin(a) * 0.7, 0.5 - Math.abs(a) * 0.2, -1], { bone: hb, s: [1, 1, 0.35], noShadow: k % 2 === 1 });
-  }
-  // seit 14.82 (bosse3d-modelle3.js): V.crown 'mask' (Schnabelmaske aus Silber mit Federkamm, Kyra), 'crest' (hoher
-  // Federkamm mit Kopfschmuck, Ssyla); V.weapon 'fan' (Federfächer), 'claws' (leuchtende Krallen, ohne Speer)
-  if (V.crown === 'mask' || V.crown === 'crest') {
-    if (V.crown === 'mask') {
-      A(cap3(1, 1.2, 0, Math.PI * 2, 14, 6), C.silver, { bone: hb, p: [0, 2.1, 0.11], r: [Math.PI / 2 - 0.3, 0, 0], s: [0.1, 0.08, 0.075], top: C.silverTop, shine: 1 });
-      A(tube3([[0, 2.08, 0.17], [0, 2.04, 0.25], [0, 1.97, 0.27]], 0.032, 0.005, 10, 6), C.silver, { bone: hb, top: C.silverTop, shine: 1 });
-      for (const sx of [-1, 1]) A(ball(8), C.glow, { bone: hb, p: [sx * 0.04, 2.08, 0.18], s: [0.018, 0.012, 0.01], mat: 'glow', noShadow: true });
+  // --- Flügel, Fächerschwanz ---
+  for (const sx of [1, -1]) bgwFluegel3(A, id, sx, J, C, V.wingK || 1.25);
+  bgwGefieder3(A, id + ':schwanz', (E) => {
+    const g = (t) => { const x = hautStufe3(0.12, 0.45, t), y = hautStufe3(0.45, 0.85, t); return [[BB3.t1, 1 - x], [BB3.t2, x * (1 - y)], [BB3.t3, x * y]]; }, m = fern ? 5 : 9;
+    lage(E, m, -0.72, 0.72, (a, i) => ({ p: [Math.sin(a) * 0.05, 1.05 - 0.004 * Math.abs(i - 4), -0.13], d: [Math.sin(a) * 0.9, -0.62, -Math.cos(a)], n: [-Math.sin(a) * 0.35, 0.85, -0.55], l: 0.86 - 0.2 * Math.abs(a), w: fern ? 0.11 : 0.07, k: -0.06, s: 0, g }), { m: fern ? 3 : 6, nr: 41, spitz: 0.2, ab: 0.35 });
+    if (!fern) for (const s of [1, -1]) lage(E, 7, -0.6, 0.6, (a) => ({ p: [Math.sin(a) * 0.055, 1.07 - (s < 0 ? 0.05 : 0), -0.14], d: [Math.sin(a) * 0.9, -0.62, -Math.cos(a)], n: [-Math.sin(a) * 0.3 * s, 0.85 * s, -0.55 * s], l: 0.36, w: 0.055, k: 0.05, g }), { nr: 43 + s, zwei: 0, C: { feather: C.featherB, featherTip: C.featherTip } });
+  });
+  // --- Kopf: Gesicht, Augen, Federbrauen, Federhaar ---
+  bgwHals3(A, id, K0, KS, J, C);
+  const ort = bkoKopf3(A, 'frau', K0, KS, C, { haar: C.hair, haut: 0, muskel: 0.3, glanz: 0.14, lippe: mixColor(C.skin, '#7a2a44', 0.45) });
+  bkoAugen3(AH, ort, C.eye, { s: 0.108, wut: 0.26, p: BKO_AUGEN.frau, dunkel: '#141020' });
+  const kopfP = (ph, a, k = 1.05) => { const n = [Math.sin(a) * Math.sin(ph), Math.cos(ph), -Math.cos(a) * Math.sin(ph)]; return { p: [K0[0] + n[0] * k * KS, K0[1] + n[1] * 1.12 * k * KS, K0[2] - 0.06 * KS + n[2] * k * KS], n }; };
+  const kamm = V.crown === 'crest' || V.crown === 'mask', Ch = { feather: C.hair, featherTip: C.featherTip, featherB: darker(C.hair, 0.2) };
+  bgwGefieder3(A, id + ':haar', (E) => {
+    const hg = (h) => (t) => { const x = 0.55 * hautStufe3(0.35, 1, t) * h; return [[hb, 1 - x], [BB3.chest, x]]; };
+    if (!fern) for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) { const p = ort(sx * (0.5 + 0.12 * k), 0.3 + 0.06 * k, 0.74 - 0.16 * k); bgwFeder3(E, [K0[0] + p[0] * KS, K0[1] + p[1] * KS, K0[2] + p[2] * KS], [sx * 0.75, 0.5 + 0.12 * k, -0.62], [sx * 0.55, 0.55, 0.6], 0.15 + 0.03 * k, 0.017, { m: 3, krumm: 0.12, spitz: 0.8, farbe: bgwFederFarbe3(Ch, 1, 0.8, 0.3), gew: () => [[hb, 1]] }); }
+    for (const [ph, w, m, l, dy, sch] of fern ? [[0.6, 2.2, 5, 0.34, 0.1, 0.5], [1.3, 1.6, 6, 0.46, -0.75, 1]] : [[1.62, 1.25, 7, 0.5, -1.25, 1], [1.28, 1.55, 9, 0.5, -0.85, 1], [0.95, 1.95, 10, 0.42, -0.35, 0.7], [0.62, 2.35, 9, 0.33, 0.1, 0.4], [0.34, 2.5, 6, 0.26, 0.45, 0.2]])
+      lage(E, m, -w, w, (a, i) => { const q = kopfP(ph, a), hin = 1 - 0.35 * Math.abs(a) / 2.5; return { p: q.p, d: [q.n[0] * 0.62 + 0.12 * (rnd(i, 9) - 0.5), dy + 0.25 * (rnd(i, 7) - 0.5), -hin], n: q.n, l: l * (1 - 0.12 * Math.abs(a) / 2.5), w: fern ? 0.07 : 0.038, k: 0.1, g: hg(sch) }; }, { nr: 50 + m, spitz: 0.65, C: Ch, ende: 0.7, ab: 0.45 });
+    // Federkamm: aufgerichtet, von der Stirn bis zum Nacken
+    if (kamm) lage(E, fern ? 4 : 8, 0, 1, (u) => { const q = kopfP(-0.35 + u * 1.55, 0, 1.03), h = Math.sin((0.18 + 0.82 * u) * Math.PI); return { p: [0, q.p[1], q.p[2]], d: [0.05 * Math.sin(u * 21), 0.95 - 0.75 * u, 0.12 - 1.15 * u], n: [1, 0, 0], l: 0.2 + (V.crown === 'crest' ? 0.27 : 0.15) * h, w: fern ? 0.07 : 0.042, k: 0.02 * Math.sin(u * 30), g: () => [[hb, 1]] }; }, { nr: 71, m: 4, spitz: 0.25, C: { feather: C.feather, featherTip: C.kamm || C.featherTip, featherB: C.feather }, ende: 1, ab: 0.35 });
+  });
+  const reif = () => bkoZug3(A, id + ':reif', Array.from({ length: 13 }, (_, k) => { const a = (k / 12) * BGW_TAU; return [Math.sin(a) * KS * 0.99, K0[1] + KS * (0.56 - 0.1 * Math.cos(a)), K0[2] - 0.02 * KS + Math.cos(a) * KS * 1.03]; }), () => 0.0125, 30, 5, { col: (v, a) => mixColor(C.silver, C.silverTop, 0.5 + 0.5 * Math.sin(a * 2)), gew: () => [[hb, 1]], haut: 0, shine: 1, noShadow: true });
+  if (V.crown === 'mask') {
+    // Schnabelmaske aus Silber: liegt auf Stirn und Nase, läuft an den Schläfen in Schwingen aus; Augen leuchten durch
+    bgwStoff3(A, id + ':maske', (u, v) => {
+      const e = 2 * u - 1, a = e * 1.42, z = Math.exp(-((a / 0.27) ** 2)), s = hautStufe3(0.2, 1, v), f = Math.pow(Math.abs(e), 2.2), y = 0.5 + 0.5 * f + 0.12 * z - (0.62 + 0.42 * f) * v - 0.42 * z * s;
+      return [Math.sin(a) * KS * (1.04 + 0.16 * f * (1 - v)) * (1 - 0.1 * z * s), K0[1] + y * KS, K0[2] + Math.cos(a) * KS * 1.03 + KS * (z * (0.1 + 0.8 * s * s) - 0.12 * f)];
+    }, { nu: 30, nv: 9, hin: [0, 2.08, 0], tief: 0, haut: 0, glanz: 1, col: C.silver, kamm: C.silver, tal: C.silver, mat: 'face', ton: (u, v, f, c) => { const e = Math.abs(2 * u - 1); c.lerp(new THREE.Color(darker(C.silver, 0.45)), 0.55 * Math.pow(0.5 + 0.5 * Math.sin(e * 34 + v * 7), 3) * hautStufe3(0.35, 0.6, e)); c.lerp(new THREE.Color(C.silverTop), 0.75 * Math.exp(-((e / 0.13) ** 2)) + 0.3 * (1 - v)); }, borte: { col: C.silverTop, r: 0.0045, seiten: 1, oben: 1, shine: 1 }, schatten: 0, gew: () => [[hb, 1]] });
+    for (const sx of [-1, 1]) {
+      A(ball(8), '#0a0c16', { bone: hb, p: [sx * 0.046, K0[1] + 0.014, K0[2] + KS * 1.0], s: [0.036, 0.02, 0.014], r: [0, sx * 0.45, sx * 0.32], mat: 'face', noShadow: true, haut: 0 });
+      A(ball(8), C.glow, { eye: 1, bone: hb, p: [sx * 0.047, K0[1] + 0.014, K0[2] + KS * 1.09], s: [0.025, 0.0095, 0.008], r: [0, sx * 0.45, sx * 0.32], mat: 'glow', noShadow: true });
     }
-    for (let k = 0; k < 7; k++) {
-      const u = (k - 3) / 3;
-      pointAt3(A, horn3(0.3 + 0.16 * (1 - Math.abs(u)), 0.05, 4), k % 2 ? C.featherTip : C.feather, [u * 0.03, 2.16, 0.08 - Math.abs(u) * 0.02 - k * 0.012], [u * 0.25, 1, -0.6 - 0.2 * Math.abs(u)], { bone: hb, s: [1, 1, 0.25], noShadow: k % 2 === 1 });
-      if (V.crown === 'crest' && k % 2 === 0) bsGem3(A, C.glow, [u * 0.07, 2.17, 0.12 - Math.abs(u) * 0.04], [0.012, 0.02, 0.01], null, hb);
-    }
+  } else if (V.crown === 'crest') {
+    reif();
+    bgwBrosche3(A, [0, K0[1] + KS * 0.5, K0[2] + KS * 1.04], [0, 0.15, 1], 0.022, steine, hb);
+    if (!fern) for (const sx of [-1, 1]) bgwBrosche3(A, [sx * KS * 0.62, K0[1] + KS * 0.52, K0[2] + KS * 0.83], [sx * 0.7, 0.15, 0.8], 0.013, steine, hb);
   } else {
-  A(torus3(0.1, 0.015, Math.PI * 2, 4, 18), C.silver, { bone: hb, p: [0, 2.16, 0.06], r: [Math.PI / 2 - 0.2, 0, 0], shine: 1 });
-  for (let k = 0; k < 5; k++) {
-    const a = ((k - 2) / 2) * 0.9;
-    const p = [Math.sin(a) * 0.1, 2.18, 0.06 + Math.cos(a) * 0.1];
-    A(bsBlade3('blitzkrone', [[0, 0], [0.06, 0.03], [0.035, 0.045], [0.12, 0.1], [0.05, 0.05], [0.07, 0.02]], 0.015, 0.005), C.silver, { bone: hb, p, r: [-Math.PI / 2, a, 0], shine: 1, s: [1, 1 + (k === 2 ? 0.6 : 0), 1] });
-    if (k % 2 === 0) bsGem3(A, C.glow, [p[0], p[1] + 0.02, p[2] + 0.01], [0.014, 0.02, 0.01], null, hb);
-  }
-  }
-  // --- Flügel ---
-  for (const sx of [1, -1]) bsFeatherWing3(b, A, id, sx, J, C, V.wingK || 1.25);
-  // Schwanzfedern
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 6 - 0.5) * 1.3;
-    pointAt3(A, horn3(0.55, 0.07, 4), k % 2 ? C.feather : C.featherTip, [Math.sin(a) * 0.05, 1.02, -0.15], [Math.sin(a) * 0.6, -0.5, -1], { bone: k % 2 ? BB3.t1 : BB3.t2, s: [1, 1, 0.22], noShadow: true });
-  }
-  // --- Sturmspeer: langer Schaft, gezackte Blitzklinge, Silberbeschlag ---
-  const G = BS_HARPY_G3, hbR = BB3.haR;
-  if (V.weapon === 'fan') {
-    // Federfächer: Griff, sieben große Federn im Halbkreis
-    A(cyl3(0.022, 0.022, 0.24, 8), C.wood, { bone: hbR, p: [G[0], G[1], G[2] + 0.02], r: [Math.PI / 2, 0, 0] });
+    // Sturmkrone: Silberreif mit gezackten Blitzen, dazwischen Steine
+    reif();
     for (let k = 0; k < 7; k++) {
-      const a = (k / 6 - 0.5) * 2.0;
-      pointAt3(A, horn3(0.55, 0.08, 4), k % 2 ? C.feather : C.featherTip, [G[0], G[1], G[2] + 0.12], [0, Math.sin(a), Math.cos(a)], { bone: hbR, s: [0.25, 1, 1], top: C.featherTip, topK: 0.6, noShadow: true });
+      const a = ((k - 3) / 3) * 1.35, h = 0.27 - 0.04 * Math.abs(k - 3), x = Math.sin(a), z = Math.cos(a), p = (o, y) => [x * KS * (1 + o), K0[1] + KS * (0.58 - 0.1 * z) + y, K0[2] - 0.02 * KS + z * KS * (1.03 + o)];
+      bkoZug3(A, id + ':blitz' + k, [p(0, 0), p(0.24, h * 0.36), p(0.1, h * 0.5), p(0.36, h * 0.82), p(0.34, h)], (v) => 0.02 * Math.pow(1 - v, 0.75) + 0.001, 14, 6, { col: (v, a) => mixColor(darker(C.silver, 0.25), C.silverTop, 0.5 + 0.5 * Math.sin(a + 0.6)), gew: () => [[hb, 1]], haut: 0, shine: 1, noShadow: true, mat: 'face' });
+      if (k % 2) bgwBrosche3(A, p(0.04, 0.004), [x, 0.1, z], 0.015, steine, hb);
     }
-    bsGem3(A, C.glow, [G[0], G[1], G[2] + 0.14], [0.02, 0.03, 0.02], null, hbR);
-    return bsRes3(id, rig, J, 2.35, V.worldH);
   }
-  if (V.weapon === 'claws') {
-    for (const hbx of [BB3.haL, BB3.haR]) {
-      const sx = hbx === BB3.haL ? 1 : -1;
-      const c = bsLerp3(P[sx].W, P[sx].Hd, 0.8);
-      for (let k = 0; k < 3; k++) bsSpike3(A, 0.16, 0.014, C.glow, [c[0] + sx * 0.02, c[1] - 0.04, c[2] + (k - 1) * 0.03], [sx * 0.2, -1, 0.5], { bone: hbx, mat: 'glow', seg: 4 });
-    }
-    return bsRes3(id, rig, J, 2.35, V.worldH);
+  // --- Waffe ---
+  const G = BS_HARPY_G3, hbR = BB3.haR, um = () => [[hbR, 1]];
+  if (V.weapon === 'fan') {
+    // Federfächer: Griff, neun große Federn im Halbkreis, Quaste
+    bkoZug3(A, id + ':griff', [[G[0], G[1], G[2] - 0.13], [G[0], G[1], G[2]], [G[0], G[1], G[2] + 0.13]], (v) => 0.02 + 0.006 * Math.cos(v * BGW_TAU), 8, 7, { col: (v) => mixColor(C.wood, lighter(C.wood, 0.3), v), gew: um, haut: 0 });
+    bgwGefieder3(A, id + ':faecher', (E) => { for (const [m, l, w, C2] of fern ? [[5, 0.62, 0.1, C]] : [[9, 0.66, 0.066, C], [7, 0.36, 0.055, { feather: C.featherB, featherTip: C.featherTip }]]) lage(E, m, -1.15, 1.15, (a, i) => ({ p: [G[0] + 0.004 * (i % 2) + (m === 7 ? 0.012 : 0), G[1] + Math.sin(a) * 0.03, G[2] + 0.12 + Math.cos(a) * 0.02], d: [0, Math.sin(a), Math.cos(a)], n: [1, 0, 0], l, w, k: 0.04, g: um }), { nr: 80 + m, m: 4, spitz: 0.15, C: C2, ende: 1, ab: 0.4 }); });
+    bgwBrosche3(A, [G[0] + 0.025, G[1], G[2] + 0.13], [1, 0, 0], 0.034, steine, hbR);
+    bgwBrosche3(A, [G[0] - 0.02, G[1], G[2] + 0.13], [-1, 0, 0], 0.034, steine, hbR);
+  } else if (V.weapon === 'claws') {
+    // leuchtende Sturmkrallen an beiden Händen
+    for (const sx of [-1, 1]) { const h = bsArmB3(sx)[2], c = bsLerp3(P[sx].W, P[sx].Hd, 0.75); for (let k = 0; k < 3; k++) { const z = c[2] + (k - 1) * 0.034; bkoZug3(A, id + ':sturmkralle' + sx + k, [[c[0] + sx * 0.03, c[1] - 0.02, z], [c[0] + sx * 0.055, c[1] - 0.1, z + 0.02], [c[0] + sx * 0.03, c[1] - 0.2, z + 0.07]], (v) => 0.013 * Math.pow(1 - v, 0.8) + 0.0008, 7, 5, { col: (v) => mixColor(C.glow, '#ffffff', 1 - v), gew: () => [[h, 1]], haut: 0, mat: 'glow', noShadow: true }); } }
+  } else {
+    // Sturmspeer: umwickelter Schaft, Silberringe, gezackte Blitzklinge, Federbusch
+    bkoZug3(A, id + ':schaft', [[G[0], G[1], G[2] - 0.78], [G[0], G[1], G[2] + 0.2], [G[0], G[1], G[2] + 1.24]], (v) => 0.026 * (1 - 0.35 * Math.max(0, 0.08 - v) / 0.08) * (1 + 0.05 * Math.sin(v * 90)), 26, 7, { col: (v, a) => mixColor(C.wood, lighter(C.wood, 0.35), 0.5 + 0.5 * Math.sin(a + v * 60)), gew: um, haut: 0, noShadow: false });
+    for (const z of [-0.12, 0.12, 1.17, 1.22]) A(cyl3(1, 1, 1, fern ? 6 : 12), C.silver, { bone: hbR, p: [G[0], G[1], G[2] + z], r: [Math.PI / 2, 0, 0], s: [0.037, 0.03, 0.037], shine: 1, top: C.silverTop, noShadow: true, haut: 0 });
+    A(bsBlade3('sturmspeer', [[0, 0.05], [0.12, 0.08], [0.08, 0.02], [0.24, 0.06], [0.42, 0], [0.24, -0.06], [0.08, -0.02], [0.12, -0.08], [0, -0.05]], 0.025, 0.008), C.silver, { bone: hbR, p: [G[0], G[1], G[2] + 1.22], top: C.silverTop, shine: 1, haut: 0 });
+    A(box3(), C.glow, { bone: hbR, p: [G[0], G[1], G[2] + 1.42], s: [0.03, 0.018, 0.3], mat: 'glow', noShadow: true });
+    bgwGefieder3(A, id + ':busch', (E) => lage(E, fern ? 4 : 9, 0, BGW_TAU, (a) => ({ p: [G[0] + Math.sin(a) * 0.026, G[1] + Math.cos(a) * 0.026, G[2] + 1.15], d: [Math.sin(a) * 0.55, Math.cos(a) * 0.55 - 0.25, -1], n: [Math.sin(a), Math.cos(a), 0.4], l: 0.24, w: fern ? 0.05 : 0.03, k: 0.1, g: um }), { zu: 1, nr: 91, spitz: 0.6 }));
   }
-  A(cyl3(0.025, 0.028, 2.0, 8), C.wood, { bone: hbR, p: [G[0], G[1], G[2] + 0.25], r: [Math.PI / 2, 0, 0] });
-  for (const z of [-0.1, 0.1, 1.2]) A(cyl3(0.035, 0.035, 0.04, 8), C.silver, { bone: hbR, p: [G[0], G[1], G[2] + z], r: [Math.PI / 2, 0, 0], shine: 1 });
-  A(bsBlade3('sturmspeer', [[0, 0.05], [0.12, 0.08], [0.08, 0.02], [0.24, 0.06], [0.42, 0], [0.24, -0.06], [0.08, -0.02], [0.12, -0.08], [0, -0.05]], 0.025, 0.008), C.silver, { bone: hbR, p: [G[0], G[1], G[2] + 1.22], top: C.silverTop, shine: 1 });
-  A(box3(), C.glow, { bone: hbR, p: [G[0], G[1], G[2] + 1.42], s: [0.03, 0.018, 0.3], mat: 'glow', noShadow: true });
   return bsRes3(id, rig, J, 2.35, V.worldH);
+}
+// Schweben: Die Beine hängen locker angewinkelt und pendeln, im Flug ziehen sie nach; beugt sie sich zum Angriff vor,
+// schnellen die Krallen nach vorn (Haken def.nach, nach der Zweibeiner-Bewegung)
+function bsHarpyBeine3(a, e, dt, corpse) {
+  const B = a.bones, S = a.bs, t = game.time, h = Math.min(0.05, dt || 0);
+  if (!S || !S.P) return;
+  const Z = a.hp3 || (a.hp3 = { k: 0, g: 0, v: 0 }), P = S.P, zieh = (x, y, r) => x + (y - x) * (1 - Math.exp(-r * h));
+  Z.k = zieh(Z.k, corpse ? 0 : 1, corpse ? 5 : 3);
+  Z.g = zieh(Z.g, S.gw || 0, 4);
+  Z.v = zieh(Z.v, Math.max(0, Math.min(1, (P.lean - 0.2) * 2.6)), 12);
+  if (Z.k < 0.001) return;
+  for (const sx of BS_SIDES3) {
+    const [th, sh, ft] = bsLegB3(sx), i = sx > 0 ? 0 : 1, w = bwWehen(t * 1.1 + i * 2.3, 13 + i), k = Z.k;
+    B[th].rotation.x += k * (-0.42 + 0.2 * i + 0.09 * w + 0.5 * Z.g - (1.15 - 0.25 * i) * Z.v);
+    B[th].rotation.z += k * sx * 0.05;
+    B[sh].rotation.x += k * (0.72 - 0.16 * i + 0.1 * bwWehen(t * 1.1 + i * 2.3 - 0.5, 13 + i) - 0.1 * Z.g - 0.25 * Z.v);
+    B[ft].rotation.x += k * (0.55 + 0.1 * bwWehen(t * 1.1 + i * 2.3 - 0.9, 13 + i) - 1.05 * Z.v);
+  }
 }
 const BS_TEMPESTRA3 = {
   skin: '#d8ccdc', skinTop: '#f0e8f4', eye: '#cfe8ff', hair: '#e8eef8', feather: '#e8eef8', featherTip: '#6a7a9a', featherB: '#9aa6c0', wingBone: '#4a5a8a', wingTop: '#8a9ac8',
@@ -1081,7 +1065,7 @@ const BS_TEMPESTRA3 = {
 MON3_BUILD.tempestra = (b) => bsHarpy3(b, 'tempestra', BS_TEMPESTRA3);
 BOSS3.tempestra = {
   kind: 'biped', wings: true, tail: true, fx: 'himmel', emit: 'weapon', melee: ['thrust', 'claw', 'sweep'], float: 0.55, blob: 1.1, dome: 1.4,
-  pts: BS_HARPY_PTS3, deathPts: ['core', 'mouth', 'back', 'weapon'], skyAt: 'sky', gait: 0.7, emi: [0.05, 0.06, 0.1],
+  pts: BS_HARPY_PTS3, nach: bsHarpyBeine3, deathPts: ['core', 'mouth', 'back', 'weapon'], skyAt: 'sky', gait: 0.7, emi: [0.05, 0.06, 0.1],
   base: { aRx: -0.35, aRe: -0.9, aRz: 0.15, aLz: 0.3, aLe: -0.6, wing: 0.85, flapAmp: 0.28, flapHz: 1.1 },
   // sie schwebt: Flügel bleiben offen und schlagen langsam, auch beim Laufen
   anim(T, c, e, stage) {

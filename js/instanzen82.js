@@ -246,11 +246,11 @@ if (typeof BOSS3 !== 'undefined' && typeof bsWardReg3 === 'function') {
   // Maelis, Herrin der Gezeiten: Naga in Türkis und Perlmutt, Krone aus Muschelblättern, Dreizack, Gischt umkreist sie
   MON3_BUILD.maelis = (b) => bsNaga3(b, 'maelis', Object.assign({}, BS_VRITRA3, {
     skin: '#4aa8a4', skinTop: '#8ad8d0', scale: '#0e4a5a', scaleTop: '#1e6e7e', scaleD: '#06242c', mark: '#f0e8e0', crest: '#082e38', hood: '#0e4a5a', hoodEdge: '#f0fffc',
-    hair: '#f4fffc', gold: '#f4ece4', goldD: '#d8b8a8', gem2: '#5fe8d8', glow: '#8ff0e8', eye: '#ffffff', blade: '#e8f4f0', bladeTop: '#ffffff', headdress: true, trident: true, worldH: 7.2
+    hair: '#f4fffc', gold: '#f4ece4', goldD: '#d8b8a8', gem2: '#5fe8d8', glow: '#8ff0e8', eye: '#ffffff', blade: '#e8f4f0', bladeTop: '#ffffff', headdress: true, trident: true, flosse: true, worldH: 7.2
   }));
   BOSS3.maelis = Object.assign({}, BS_NAGA_BOSS3, {
     fx: 'gezeiten', melee: ['strike', 'slash', 'whip'], emi: [0.03, 0.08, 0.08],
-    pts: Object.assign({}, BS_NAGA_PTS3, { weapon: [BN3.haR, bsAdd3(bsLerp3(BS_NAGA_R3.P[-1].W, BS_NAGA_R3.P[-1].Hd, 0.55), [0, 0, 1.4])] }),
+    pts: bsNagaPts3(0, 1.45),
     ambient: bsAmb3('maelis', [{ k: 'orbit', n: 6, R: 1.9, tex: 'spark' }, { k: 'rise', at: 'weapon', n: 4, sp: 0.8, r: 0.2, h: 1.0, s: 0.15, col: '#e8fffc' },
       { k: 'drip', at: 'back', n: 4, sp: 0.55, r: 1.0, h: 2.4, s: 0.14, col: '#8ff0e8' }, { k: 'ground', n: 4, sp: 0.25, r: 2.0, col: '#2e7a7a', op: 0.26, s: 1.3 }])
   });
@@ -316,13 +316,9 @@ if (typeof BOSS3 !== 'undefined' && typeof bsWardReg3 === 'function') {
   });
 
   // Sonnentempel ---------------------------------------------------------------------------------------------------
-  // Goldmähne Sarik: Löwe mit goldenem Fell und glühender Mähne
-  MON3_BUILD.sarik = (b) => bsWolf3(b, 'sarik', {
-    fur: '#d8a84a', furTop: '#f4d088', furD: '#a87a2a', ruff: '#b8682a', belly: '#f4e2b0', claw: '#3a2a1a', tooth: '#fff8e8', eye: '#fff0a0', earIn: '#8a5a2a',
-    muzzle: '#f0d8a0', glow: '#ffd36a', headKind: 'cat', tail: 'cat', worldH: 4.6
-  });
-  BOSS3.sarik = Object.assign({}, BS_GUARD_WOLF3, {
-    fx: 'sonne', howl: false, melee: ['claw', 'bite', 'maul'], gait: 1.1, emi: [0.12, 0.09, 0.03],
+  // Goldmähne Sarik: Löwe, Körper in js/bosse3d-tiere.js
+  BOSS3.sarik = Object.assign({}, BS_GUARD_CAT3, {
+    fx: 'sonne', gait: 1.1, emi: [0.12, 0.09, 0.03],
     ambient: bsAmb3('sarik', [{ k: 'rise', at: 'back', n: 5, sp: 0.6, r: 0.7, h: 1.4, s: 0.14 }, { k: 'pulse', at: 'mouth', s: 0.5, op: 0.25, col: '#fff0b0' }])
   });
   // Hohepriesterin Liora: weiß-goldenes Gewand, Kristallkrone in Gold, Zepter

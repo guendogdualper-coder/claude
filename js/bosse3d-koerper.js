@@ -760,7 +760,8 @@ function bkoKopf3(A, art, at, hs, C, o = {}) {
   }
   const G = bkoGanz3(q, pos, nor, f, o.nr || ((k) => k));
   if (at[0]) G.translate(at[0], 0, 0);
-  A(G, null, { ao: 0, shadowExact: !(GEO3_LOD < 1) && 0 });
+  // Frauengesichter ohne Umriss: dessen dunkle Hülle stach an Nase und Mund durch die feinen Züge
+  A(G, null, { ao: 0, mat: o.mat || (BKO_KOPFNETZ[art] === 'frau' ? 'face' : undefined), shadowExact: !(GEO3_LOD < 1) && 0 });
   (A.b.lists.shadow = A.b.lists.shadow || []).push({ geo: ball(8), color: '#000000', m: new THREE.Matrix4().compose(new THREE.Vector3(at[0], at[1], at[2]), new THREE.Quaternion(), new THREE.Vector3(hs * 0.9, hs * 1.05, hs)), bone: o.nr ? o.nr(5) : 5, shade: 0, parent: null, top: null, topK: 0.5, shine: 0, ao: 0 });
   return ort;
 }
@@ -768,11 +769,11 @@ function bkoKopf3(A, art, at, hs, C, o = {}) {
 const bkoSteinC3 = (C) => Object.assign({}, C, { skin: C.stone, skinTop: C.stoneTop, skinD: darker(C.stone, 0.45), skinF: darker(C.stone, 0.16), skinB: null });
 const bkoKnochenC3 = (C) => Object.assign({}, C, { skin: C.bone, skinTop: C.boneTop, skinD: mixColor(darker(C.bone, 0.6), '#3a2c18', 0.4), skinF: mixColor(darker(C.bone, 0.18), '#7a6238', 0.3), skinB: null, furchenGlut: 0 });
 // Augenlicht tief in den Höhlen eines Schädels
-function bkoHoehlen3(AH, ort, col, lid) {
+function bkoHoehlen3(AH, ort, col, lid, bone = BB3.head) {
   for (const sx of [-1, 1]) {
     const q = ort(sx * 0.34, 0.03, 0.6);
-    AH(ball(8), '#060504', { bone: BB3.head, p: [q[0], q[1], q[2] - 0.12], s: [0.22, 0.19, 0.12], noShadow: true });
-    AH(ball(8), col, Object.assign({ bone: BB3.head, p: q, s: [0.12, 0.105, 0.07], mat: 'glow' }, lid ? { eye: 1 } : {}));
+    AH(ball(8), '#060504', { bone, p: [q[0], q[1], q[2] - 0.12], s: [0.22, 0.19, 0.12], noShadow: true });
+    AH(ball(8), col, Object.assign({ bone, p: q, s: [0.12, 0.105, 0.07], mat: 'glow' }, lid ? { eye: 1 } : {}));
   }
 }
 // Hauer am Unterkiefer (AH = Kopfrahmen, ort aus bkoKopf3)
@@ -826,28 +827,34 @@ const bkoFels3 = (i = 0) => geo3('bko:fels' + (((i % 3) + 3) % 3) + (GEO3_LOD < 
 });
 
 // --- Haare und Bärte: jede Strähne ist eine weiche Kurve, die erst in Wuchsrichtung und dann nach unten fällt --------
-// list: [{p Wurzel, d Richtung, l Länge, b halbe Breite, bone, spitze [Knochen, Anteil], ton 0…1, w Welle}] im Modellmaß.
+// list: [{p Wurzel, d Richtung, l Länge, b halbe Breite, bone, spitze [Knochen, Anteil], ton 0…1, w Welle}] im Modellmaß, dazu
+// wahlweise n (Flächennormale statt mitte), gew (Knochengewichte statt bone), farbe [r, g, b] und aus(P) je Strähne (Tierfell,
+// bosse3d-tiere.js). o.spitz: flache, spitz zulaufende Locken, o.wurzel: Helligkeit an der Wurzel (0.6), o.weich: so stark
+// wird die Locke beleuchtet wie die Haut darunter (0…1, weiches Fell).
 // o: col, hell, schwer (0…1), mitte (Punkt, von dem die Strähnen nach außen zeigen), aus(p) schiebt Punkte aus Kopf und Leib
 function bkoStraehnen3(A, list, o) {
-  const fern = GEO3_LOD < 1, nr = fern ? 3 : 6, ns = fern ? 4 : 5, pos = [], cl = [], si = [], sw = [], ha = [], idx = [], sh = [];
-  const c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.hell || lighter(o.col, 0.25)), c = new THREE.Color();
+  const fern = GEO3_LOD < 1, nr = fern ? 3 : o.spitz ? 4 : 6, ns = o.spitz ? 3 : fern ? 4 : 5, pos = [], cl = [], si = [], sw = [], ha = [], idx = [], sh = [], hn = [], we = o.weich || 0;
+  const c0 = new THREE.Color(o.col), hell = new THREE.Color(o.hell || lighter(o.col, 0.25)), c1 = hell.clone(), c = new THREE.Color();
   const d = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), t = new THREE.Vector3(), s = o.schwer == null ? 0.4 : o.schwer;
   list.forEach((e, nrS) => {
-    if (fern && nrS % 2) return;
-    const P = e.p.slice(), st = e.l / nr, br = e.b * (fern ? 1.5 : 1), base = pos.length / 3;
+    if (fern && nrS % 2 && !o.spitz) return;
+    const P = e.p.slice(), st = e.l / nr, br = e.b * (fern ? 1.5 : 1), base = pos.length / 3, wz = o.wurzel == null ? 0.6 : o.wurzel;
+    if (e.farbe) { c0.setRGB(e.farbe[0], e.farbe[1], e.farbe[2]); c1.copy(c0).lerp(hell, 0.6); }
     d.set(e.d[0], e.d[1], e.d[2]).normalize();
     for (let j = 0; j <= nr; j++) {
       const v = j / nr, spitze = j === nr;
-      n.set(P[0] - o.mitte[0], (P[1] - o.mitte[1]) * 0.4, P[2] - o.mitte[2]);
+      if (e.n) n.set(e.n[0], e.n[1], e.n[2]);
+      else n.set(P[0] - o.mitte[0], (P[1] - o.mitte[1]) * 0.4, P[2] - o.mitte[2]);
       n.addScaledVector(d, -n.dot(d)).normalize();
       q.crossVectors(d, n);
-      const w = br * (0.72 + 0.7 * v) * (1 - Math.pow(v, 2.4)), k = (0.6 + 0.4 * Math.min(1, v * 2.4)) * (0.95 + 0.1 * (nrS % 3));
-      const G = e.spitze ? [[e.bone, 1 - e.spitze[1] * v], [e.spitze[0], e.spitze[1] * v]] : [[e.bone, 1]];
+      const w = o.spitz ? br * Math.min(1.1, 0.45 + 2.4 * v) * Math.pow(1 - v, 0.8) * 1.2 : br * (0.72 + 0.7 * v) * (1 - Math.pow(v, 2.4)), k = (wz + (1 - wz) * Math.min(1, v * 2.4)) * (0.95 + 0.1 * (nrS % 3));
+      const G = e.gew || (e.spitze ? [[e.bone, 1 - e.spitze[1] * v], [e.spitze[0], e.spitze[1] * v]] : [[e.bone, 1]]);
       for (let i = 0; i < (spitze ? 1 : ns); i++) {
-        const a = (i / ns) * Math.PI * 2 + Math.PI / 2, x = spitze ? 0 : Math.cos(a) * w, y = spitze ? 0 : Math.sin(a) * w * 0.5;
+        const a = (i / ns) * Math.PI * 2 + Math.PI / 2, x = spitze ? 0 : Math.cos(a) * w, y = spitze ? 0 : Math.sin(a) * w * (o.spitz ? 0.36 : 0.5);
         pos.push(P[0] + q.x * x + n.x * y, P[1] + q.y * x + n.y * y, P[2] + q.z * x + n.z * y);
         aelPushW3(si, sw, G);
-        c.copy(c0).lerp(c1, Math.min(1, 0.55 * (e.ton || 0) + 0.45 * v * v + (spitze ? 0 : 0.18 * Math.max(0, Math.sin(a))))).multiplyScalar(k * (spitze ? 1 : 0.8 + 0.2 * Math.max(0, Math.sin(a))));
+        if (we) hn.push(e.n ? e.n[0] : n.x, e.n ? e.n[1] : n.y, e.n ? e.n[2] : n.z);
+        c.copy(c0).lerp(c1, Math.min(1, (o.spitz ? 0.36 : 0.55) * (e.ton || 0) + 0.45 * v * v + (spitze ? 0 : 0.18 * Math.max(0, Math.sin(a))))).multiplyScalar(k * (spitze ? 1 : 0.8 + 0.2 * Math.max(0, Math.sin(a))));
         cl.push(c.r, c.g, c.b);
         ha.push(Math.round(255 * (o.haut || 0)), 0, 0, 255);
         sh.push(Math.round(255 * (o.glanz || 0)));
@@ -859,7 +866,8 @@ function bkoStraehnen3(A, list, o) {
       d.addScaledVector(q, (e.w || 0) * Math.sin(v * 5.2 + nrS * 1.7));
       d.normalize();
       P[0] += (t.x + d.x) * 0.5 * st; P[1] += (t.y + d.y) * 0.5 * st; P[2] += (t.z + d.z) * 0.5 * st;
-      if (o.aus) o.aus(P);
+      if (e.aus) e.aus(P);
+      else if (o.aus) o.aus(P);
     }
     for (let j = 0; j < nr; j++) for (let i = 0; i < ns; i++) {
       const a = base + j * ns + i, b = base + j * ns + ((i + 1) % ns);
@@ -876,6 +884,13 @@ function bkoStraehnen3(A, list, o) {
   G.setAttribute('shine', new THREE.BufferAttribute(new Uint8Array(sh), 1, true));
   G.setIndex(idx);
   G.computeVertexNormals();
+  if (we) {
+    const N = G.attributes.normal.array;
+    for (let i = 0; i < N.length; i += 3) {
+      const x = N[i] * (1 - we) + hn[i] * we, y = N[i + 1] * (1 - we) + hn[i + 1] * we, z = N[i + 2] * (1 - we) + hn[i + 2] * we, l = Math.hypot(x, y, z) || 1;
+      N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l;
+    }
+  }
   A(G, null, { ao: 0, noShadow: true, mat: o.mat });
 }
 const bkoZufall3 = (k) => { const s = Math.sin(k * 91.7 + 13.1) * 43758.5453; return s - Math.floor(s); };

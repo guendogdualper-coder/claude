@@ -1088,6 +1088,11 @@ bsWardReg3('kantor', {
   // Töne als Lichtfunken aus den Pfeifen, Seelenfeuer an der Glocke
   ambient: bsAmb3('kantor', [{ k: 'rise', at: 'back', n: 4, sp: 0.6, r: 0.25, h: 1.4, s: 0.16 }, { k: 'flame', at: 'weapon', n: 3, sp: 1.3, r: 0.2, s: 0.4 }])
 });
+// seit 16.79 trägt er dasselbe Gewand wie die Lichs (bsLich3)
+MON3_BUILD.kantor = (b) => bsLich3(b, 'kantor', {
+  robe: '#3a3448', robeTop: '#5a5070', sleeve: '#332c42', trim: '#c8a8ff', bone: '#e0d8c0', boneTop: '#f4f0e0', iron: '#4a4238', ironTop: '#a89c80', glow: '#c8a8ff',
+  hood: '#2a2438', hoodTop: '#4a4060', wood: '#d8d0b8', metal: '#8a8270', metalTop: '#d8d0b8', headgear: 'hood', noCollar: true, pipes: true, staff: 'bell', worldH: 5.0
+});
 // Der Knochenkoloss (Knochenkathedrale): Riese aus tausend Gebeinen – Rippen, Wirbel, eingewachsene Schädel mit
 // glühenden Augen, Knochen ragen aus Schultern und Rücken, Schädel-Schulterstücke, Knochenkeule
 bsWardReg3('knochenkoloss', {
@@ -1187,224 +1192,37 @@ bsWardReg3('gharon', {
 });
 
 // ============================================================================================================
-// Vierbeiner-Wächter auf dem Wolf-Bauplan (bsWolf3) mit eigenem Kopf (bsBeastHead3: Katze, Bock), Hufen, Schwanz und
-// eigenem Zubehör (V.extra):
-// - Skadi, die Raureifjägerin (Gletschergruft): weiße Eiswölfin, Eiskristalle wachsen entlang des Rückens
-// - Fenrik, der Moorwolf (Moorkrypta): fauliger Wolf, freiliegende Rippen, Moos und Schlamm auf dem Rücken
-// - Raik, der Sturmbock (Donnerschmiede): Bock mit Widderhörnern, über die Blitze laufen, Ziegenbart, Hufe
-// - Glutpranke Sahir (Glutkessel): schwarze Glutkatze mit glühenden Streifen, Säbelzähne
-// - Nachtkralle (Thron der Leere): Schattenkatze, violette Streifen, Leerensplitter entlang des Rückgrats
+// Vierbeinige Wächter der Instanzen: Skadi (Gletschergruft), Fenrik (Moorkrypta), Raik (Donnerschmiede), Sahir
+// (Glutkessel), Nachtkralle (Thron der Leere), Bjarki und Sturmhorn (Feste des Nordlichts). Körper in js/bosse3d-tiere.js
 // ============================================================================================================
-function bsBeastHead3(A, hb, jb, J, C, V) {
-  const E = J.ear;
-  if (V.headKind === 'cat') {
-    A(ball(16), C.fur, { bone: hb, p: [0, 1.7, 1.16], s: [0.22, 0.2, 0.21], top: C.furTop, topK: 0.55, shade: 0.25 });
-    A(loft3([[1.22, 1.645, 0.14, 0.1, 0.08], [1.34, 1.625, 0.11, 0.085, 0.06], [1.43, 1.615, 0.07, 0.06, 0.045]], 12, 3), C.fur, { bone: hb, top: C.furTop, topK: 0.5, shade: 0.2 });
-    A(ball(10), C.muzzle || C.belly, { bone: hb, p: [0, 1.6, 1.37], s: [0.1, 0.055, 0.075], noShadow: true });
-    A(ball(8), C.nose || '#1a1014', { bone: hb, p: [0, 1.66, 1.445], s: [0.035, 0.024, 0.02] });
-    A(loft3([[1.22, 1.55, 0.11, 0.035, 0.05], [1.4, 1.555, 0.07, 0.025, 0.03]], 10, 2), C.furD, { bone: jb, shade: 0.3 });
-    A(loft3([[1.24, 1.565, 0.09, 0.015, 0.015], [1.38, 1.565, 0.06, 0.012, 0.012]], 8, 2), '#3a1418', { bone: jb, noShadow: true });
-    for (const sx of [-1, 1]) {
-      // Säbelzähne, Schnurrhaare, große Augen mit Schlitzpupille, Brauen
-      A(tube3([[sx * 0.05, 1.59, 1.37], [sx * 0.056, 1.5, 1.39], [sx * 0.044, 1.41, 1.36]], 0.02, 0.004, 10, 6), C.tooth, { bone: hb, shine: 0.7 });
-      for (let k = 0; k < 3; k++) A(tube3([[sx * 0.07, 1.61 - k * 0.012, 1.4], [sx * 0.2, 1.615 - k * 0.02, 1.4 - k * 0.02], [sx * 0.32, 1.6 - k * 0.045, 1.35 - k * 0.05]], 0.005, 0.002, 6, 3), C.whisker || '#e8e0d0', { bone: hb, noShadow: true });
-      A(ball(10), '#0a0808', { bone: hb, p: [sx * 0.095, 1.735, 1.31], s: [0.055, 0.04, 0.035], noShadow: true });
-      A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.098, 1.735, 1.325], s: [0.045, 0.032, 0.025], r: [0, sx * 0.4, sx * 0.2], mat: 'glow' });
-      A(box3(), '#0a0808', { bone: hb, p: [sx * 0.1, 1.735, 1.345], r: [0, sx * 0.4, 0], s: [0.008, 0.05, 0.008], noShadow: true });
-      A(roundBox(0.1, 0.03, 0.12, 0.012), C.furD, { bone: hb, p: [sx * 0.1, 1.775, 1.29], r: [0.2, sx * 0.3, sx * 0.4], shade: 0.2 });
-      const eb = sx > 0 ? BQ3.earL : BQ3.earR;
-      const Pe = [sx * (E[0] + 0.02), E[1] - 0.01, E[2] + 0.08];
-      pointAt3(A, horn3(0.18, 0.085, 6), C.fur, Pe, [sx * 0.35, 1, -0.1], { bone: eb, top: C.furTop, topK: 0.6, s: [1, 1, 0.45] });
-      pointAt3(A, horn3(0.13, 0.05, 5), C.earIn, [Pe[0], Pe[1] + 0.01, Pe[2] + 0.02], [sx * 0.35, 1, -0.1], { bone: eb, s: [1, 1, 0.3], noShadow: true });
-      bsSpike3(A, 0.1, 0.012, C.furD, [Pe[0] + sx * 0.06, Pe[1] + 0.16, Pe[2] - 0.01], [sx * 0.2, 1, 0], { bone: eb, seg: 4 });
-      bsTufts3(A, [0, 1, 2].map((k) => [[sx * 0.19, 1.64 - k * 0.05, 1.14 - k * 0.04], [sx * 0.8, -0.3, -0.5], 0.14, 0.05, hb]), C.ruff, C.furTop);
-    }
-    return;
-  }
-  // Bock: schmaler, langer Schädel, Ziegenbart, Schlappohren, Augen mit Querpupille, große Widderhörner
-  A(ball(16), C.fur, { bone: hb, p: [0, 1.73, 1.1], s: [0.18, 0.18, 0.2], top: C.furTop, topK: 0.55, shade: 0.25 });
-  A(loft3([[1.2, 1.67, 0.12, 0.1, 0.08], [1.4, 1.61, 0.09, 0.08, 0.06], [1.57, 1.56, 0.065, 0.06, 0.045], [1.65, 1.54, 0.04, 0.04, 0.03]], 12, 3), C.fur, { bone: hb, top: C.furTop, topK: 0.5, shade: 0.2 });
-  A(ball(8), C.nose || '#1a1416', { bone: hb, p: [0, 1.56, 1.655], s: [0.045, 0.03, 0.02] });
-  A(loft3([[1.22, 1.53, 0.09, 0.03, 0.04], [1.56, 1.5, 0.05, 0.025, 0.03]], 10, 2), C.furD, { bone: jb, shade: 0.3 });
-  bsTufts3(A, [0, 1, 2].map((k) => [[(k - 1) * 0.03, 1.48, 1.38 + k * 0.02], [(k - 1) * 0.2, -1, 0.15], 0.3 - Math.abs(k - 1) * 0.06, 0.05, jb]), C.beard || C.furD, C.fur);
-  for (const sx of [-1, 1]) {
-    A(ball(10), '#0a0808', { bone: hb, p: [sx * 0.135, 1.765, 1.19], s: [0.045, 0.04, 0.04], noShadow: true });
-    A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.148, 1.765, 1.2], s: [0.035, 0.03, 0.03], mat: 'glow' });
-    A(box3(), '#0a0808', { bone: hb, p: [sx * 0.168, 1.765, 1.205], r: [0, sx * 0.9, 0], s: [0.04, 0.008, 0.008], noShadow: true });
-    const eb = sx > 0 ? BQ3.earL : BQ3.earR;
-    pointAt3(A, horn3(0.2, 0.05, 5), C.fur, [sx * 0.16, 1.79, 1.04], [sx, -0.25, -0.2], { bone: eb, top: C.furTop, s: [1, 1, 0.35] });
-    const hp = [[sx * 0.07, 1.86, 1.1], [sx * 0.2, 1.99, 0.95], [sx * 0.35, 1.94, 0.76], [sx * 0.42, 1.74, 0.78], [sx * 0.38, 1.6, 0.96], [sx * 0.31, 1.62, 1.12]];
-    A(tube3(hp, 0.075, 0.018, 26, 9), C.horn, { bone: hb, top: C.hornTip, topK: 0.6, shine: 0.6 });
-    for (let k = 1; k < 5; k++) A(torus3(0.068 - k * 0.009, 0.01, Math.PI * 2, 3, 10), C.hornTip, { bone: hb, p: hp[k], r: [Math.PI / 2, sx * 0.6 * k, 0], noShadow: true });
-    if (C.glow) A(tube3([hp[0], hp[1], hp[2]].map((q) => [q[0] * 1.06, q[1] + 0.06, q[2]]), 0.012, 0.006, 10, 4), C.glow, { bone: hb, mat: 'glow', noShadow: true });
-  }
-}
-const BS_GUARD_WOLF3 = Object.assign({}, BS_WOLF_DEF3, { blob: 1.3, dome: 1.4, pts: Object.assign({}, BS_WOLF_PTS3, { tail: [BQ3.t3, [0, 0.74, -2.36]] }) });
-// Rückenpunkte für Zubehör entlang des Wolf-Rückens: [x, y, z, Knochen]
-const BS_WOLF_BACK3 = [[0, 1.66, 0.62, BQ3.chest], [0, 1.58, 0.32, BQ3.chest], [0, 1.5, 0.0, BQ3.body], [0, 1.47, -0.35, BQ3.body], [0, 1.47, -0.7, BQ3.body], [0, 1.44, -0.98, BQ3.body]];
-MON3_BUILD.skadi = (b) => bsWolf3(b, 'skadi', {
-  fur: '#dce8f2', furTop: '#ffffff', furD: '#a8bed0', ruff: '#c8d8e6', belly: '#f4f8fc', claw: '#2a3440', tooth: '#f4f8ff', eye: '#3af0ff', earIn: '#8aa8c0',
-  gem: '#9fd8f4', gemTop: '#eaf8ff', glow: '#bff0ff', mane: 'small', worldH: 4.6,
-  extra(A, b, id, J, C) {
-    // Eiskristalle entlang des Rückens und an den Schultern
-    BS_WOLF_BACK3.forEach(([x, y, z, bn], i) => {
-      for (const sx of i % 2 ? [-1, 1] : [0]) {
-        const len = 0.42 - i * 0.04;
-        A(bsOcta3(), C.gem, { bone: bn, p: [x + sx * 0.08, y + len * 0.3, z], r: [-0.5, 0, sx * 0.4], s: [0.05, len * 0.5, 0.05], top: C.gemTop, topK: 0.5, shine: 1 });
-        A(bsOcta3(), C.glow, { bone: bn, p: [x + sx * 0.08, y + len * 0.3, z], r: [-0.5, 0, sx * 0.4], s: [0.025, len * 0.4, 0.025], mat: 'glow', noShadow: true });
-      }
-    });
-    for (const sx of [-1, 1]) A(bsOcta3(), C.gem, { bone: sx > 0 ? BQ3.upFL : BQ3.upFR, p: [sx * 0.42, 1.3, 0.5], r: [0, 0, -sx * 0.7], s: [0.04, 0.16, 0.04], top: C.gemTop, shine: 1 });
-  }
-});
 BOSS3.skadi = Object.assign({}, BS_GUARD_WOLF3, {
   fx: 'eis', emi: [0.04, 0.08, 0.12],
   ambient: bsAmb3('skadi', [{ k: 'smoke', at: 'mouth', n: 2, sp: 0.5, r: 0.08, h: 0.5, s: 0.25, col: '#e8f6ff', op: 0.3 }, { k: 'snow', at: 'back', n: 3, sp: 0.5, r: 0.8, h: 2 }])
-});
-MON3_BUILD.fenrik = (b) => bsWolf3(b, 'fenrik', {
-  fur: '#2e3a22', furTop: '#4a5a34', furD: '#1e2616', ruff: '#26301c', belly: '#3e4a2a', claw: '#c8c0a0', tooth: '#d8d0a8', eye: '#e8ff4a', earIn: '#3a2a1e',
-  bone: '#d8d0b8', moss: '#4a6a24', glow: '#c8ff4a', mane: 'small', worldH: 4.6,
-  extra(A, b, id, J, C) {
-    // freiliegende Rippen an beiden Flanken, Wirbel am Rücken, Moos und Schlamm, Pusteln
-    for (const sx of [-1, 1]) {
-      for (let k = 0; k < 4; k++) A(torus3(0.2, 0.018, Math.PI * 0.6, 3, 10), C.bone, { bone: BQ3.body, p: [sx * 0.2, 1.24, -0.12 - k * 0.12], r: [0, sx * Math.PI / 2, sx > 0 ? 0.25 : Math.PI - 0.25], noShadow: true });
-      A(box3(), '#141a0e', { bone: BQ3.body, p: [sx * 0.27, 1.22, -0.3], s: [0.02, 0.18, 0.42], noShadow: true });
-    }
-    BS_WOLF_BACK3.forEach(([x, y, z, bn], i) => {
-      A(roundBox(0.07, 0.05, 0.08, 0.02), C.bone, { bone: bn, p: [x, y + 0.02, z], shine: 0.3, noShadow: true });
-      if (i % 2) A(ball(10), C.moss, { bone: bn, p: [x + 0.1, y - 0.02, z - 0.1], s: [0.16, 0.05, 0.14], top: lighter(C.moss, 0.2), noShadow: true });
-      if (i % 3 === 0) A(ball(6), C.glow, { bone: bn, p: [x - 0.14, y - 0.06, z + 0.05], s: 0.04, mat: 'glow', noShadow: true });
-    });
-  }
 });
 BOSS3.fenrik = Object.assign({}, BS_GUARD_WOLF3, {
   fx: 'moor', emi: [0.04, 0.07, 0.01],
   ambient: bsAmb3('fenrik', [{ k: 'drip', at: 'mouth', n: 3, sp: 0.8, r: 0.06, s: 0.12, col: '#a8d04a' }, { k: 'smoke', at: 'back', n: 4, sp: 0.3, r: 0.8, col: '#2a3a1a', op: 0.32 }])
 });
-MON3_BUILD.raik = (b) => bsWolf3(b, 'raik', {
-  fur: '#5a6070', furTop: '#8a92a4', furD: '#3a3e4a', ruff: '#4a505e', belly: '#7a8090', claw: '#2a2a30', tooth: '#e8e4d8', eye: '#9fd0ff', earIn: '#4a3a3a',
-  horn: '#3a3632', hornTip: '#c8b890', hoof: '#1e1c1c', beard: '#2e3038', glow: '#9fd0ff', headKind: 'goat', hooves: true, tail: 'stub', mane: 'small', worldH: 4.4
-});
-BOSS3.raik = Object.assign({}, BS_GUARD_WOLF3, {
-  fx: 'sturm', melee: ['maul', 'bite', 'claw'], howl: false, emi: [0.04, 0.07, 0.12],
+BOSS3.raik = Object.assign({}, BS_GUARD_BOCK3, {
+  fx: 'sturm', emi: [0.04, 0.07, 0.12],
   // Blitze springen zwischen den Hörnern, Funken an den Hufen
-  ambient: bsAmb3('raik', [{ k: 'bolt', at: 'sky', to: 'mouth', sp: 2.4, w: 0.02 }, { k: 'rise', at: 'weapon', n: 3, sp: 0.9, r: 0.3, h: 0.6, s: 0.12 }])
+  ambient: bsAmb3('raik', [{ k: 'bolt', at: 'hornL', to: 'hornR', sp: 2.4, w: 0.02 }, { k: 'rise', at: 'weapon', n: 3, sp: 0.9, r: 0.3, h: 0.6, s: 0.12 }])
 });
-MON3_BUILD.sahir = (b) => bsWolf3(b, 'sahir', {
-  fur: '#1e100a', furTop: '#3a2214', furD: '#120804', ruff: '#2a160c', belly: '#4a2a18', claw: '#e8dcc0', tooth: '#f4ead4', eye: '#ffd34d', earIn: '#5a2a10',
-  muzzle: '#3a2014', glow: '#ffb04a', headKind: 'cat', tail: 'cat', mane: 0, worldH: 4.4,
-  extra(A, b, id, J, C) {
-    // glühende Streifen über Flanken, Rücken, Beine und Schwanz
-    for (const sx of [-1, 1]) {
-      for (let k = 0; k < 7; k++) {
-        const z = 0.6 - k * 0.24;
-        A(box3(), C.glow, { bone: z > 0.15 ? BQ3.chest : BQ3.body, p: [sx * (0.3 - Math.abs(k - 3) * 0.008), 1.32, z], r: [0.15 * sx, 0, sx * (0.9 + 0.2 * Math.sin(k * 2.1))], s: [0.018, 0.26, 0.035], mat: 'glow', noShadow: true });
-      }
-      for (const [front, L] of [[true, J.fl], [false, J.bl]]) {
-        const [ub, lb] = bsLegQ3(front, sx);
-        A(box3(), C.glow, { bone: ub, p: [sx * (L[0][0] + 0.12), (L[0][1] + L[1][1]) / 2, (L[0][2] + L[1][2]) / 2], r: [0, 0, sx * 0.4], s: [0.016, 0.16, 0.03], mat: 'glow', noShadow: true });
-        A(box3(), C.glow, { bone: lb, p: [sx * (L[1][0] + 0.07), (L[1][1] + L[2][1]) / 2, (L[1][2] + L[2][2]) / 2], r: [0, 0, sx * 0.5], s: [0.014, 0.12, 0.025], mat: 'glow', noShadow: true });
-      }
-    }
-    for (let k = 0; k < 4; k++) A(torus3(0.07, 0.012, Math.PI * 2, 3, 10), C.glow, { bone: k < 2 ? BQ3.t2 : BQ3.t3, p: [0, 1.15 - k * 0.12, -1.6 - k * 0.2], r: [0.5, 0, 0], mat: 'glow', noShadow: true });
-  }
-});
-BOSS3.sahir = Object.assign({}, BS_GUARD_WOLF3, {
-  fx: 'feuer', howl: false, melee: ['claw', 'bite', 'maul'], gait: 1.15, emi: [0.12, 0.05, 0.01],
+BOSS3.sahir = Object.assign({}, BS_GUARD_CAT3, {
+  fx: 'feuer', gait: 1.15, emi: [0.12, 0.05, 0.01],
   ambient: bsAmb3('sahir', [{ k: 'rise', at: 'back', n: 5, sp: 0.7, r: 0.6, h: 1.2, tex: 'flame', s: 0.35 }, { k: 'rise', at: 'tail', n: 2, sp: 0.9, r: 0.1, h: 0.6, s: 0.14 }])
 });
-MON3_BUILD.nachtkralle = (b) => bsWolf3(b, 'nachtkralle', {
-  fur: '#120e1e', furTop: '#2a2240', furD: '#0a0812', ruff: '#1a1428', belly: '#241c38', claw: '#c8b8e8', tooth: '#e8e0f4', eye: '#e08aff', earIn: '#3a1a4a',
-  muzzle: '#1e1830', whisker: '#c8a8ff', glow: '#c86aff', gem: '#3a1a6a', gemTop: '#c86aff', headKind: 'cat', tail: 'cat', mane: 0, worldH: 4.6,
-  extra(A, b, id, J, C) {
-    // violette Streifen und Leerensplitter entlang des Rückgrats, Schwanzspitze als Klinge
-    for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) {
-      const z = 0.5 - k * 0.3;
-      A(box3(), C.glow, { bone: z > 0.15 ? BQ3.chest : BQ3.body, p: [sx * 0.3, 1.3, z], r: [0, 0, sx * (1.1 + 0.3 * Math.sin(k))], s: [0.014, 0.22, 0.03], mat: 'glow', noShadow: true });
-    }
-    BS_WOLF_BACK3.forEach(([x, y, z, bn], i) => {
-      if (i === 0) return;
-      A(bsOcta3(), C.gem, { bone: bn, p: [x, y + 0.12, z], r: [-0.6, 0, 0], s: [0.04, 0.2 - i * 0.015, 0.04], top: C.gemTop, topK: 0.5, shine: 1 });
-    });
-    A(bsBlade3('nachtklinge', [[0, 0], [0.12, 0.06], [0.32, 0], [0.12, -0.06]], 0.02, 0.006), C.gemTop, { bone: BQ3.t3, p: [0, 0.74, -2.38], r: [0.3, Math.PI, 0], mat: 'glow', noShadow: true });
-  }
-});
-BOSS3.nachtkralle = Object.assign({}, BS_GUARD_WOLF3, {
-  fx: 'leere', howl: false, melee: ['claw', 'bite', 'maul'], gait: 1.15, emi: [0.06, 0.02, 0.1],
+BOSS3.nachtkralle = Object.assign({}, BS_GUARD_CAT3, {
+  fx: 'leere', gait: 1.15, emi: [0.06, 0.02, 0.1],
   ambient: bsAmb3('nachtkralle', [{ k: 'smoke', at: 'back', n: 4, sp: 0.4, r: 0.7, col: '#140a24', op: 0.35 }, { k: 'rise', at: 'tail', n: 2, sp: 0.7, r: 0.1, h: 0.8, s: 0.14 }])
-});
-
-// ============================================================================================================
-// Vierbeiner-Wächter auf dem Bär-Bauplan (bsBear3):
-// - Bjarki Eispranke (Feste des Nordlichts): Eisbär mit Panzer aus Gletschereis auf Schultern und Rücken, Eiskrallen
-// - Sturmhorn, der Urmammut (Feste des Nordlichts): Mammut – hoher Schädel, Rüssel, lange geschwungene Stoßzähne,
-//   zottiges Fell bis fast zum Boden, Höcker, Reif im Fell
-// ============================================================================================================
-const BS_BEAR_G3 = Object.assign({}, BS_BEAR_BOSS3, { blob: 1.5, dome: 1.4 });
-MON3_BUILD.bjarki = (b) => bsBear3(b, 'bjarki', {
-  fur: '#e4eef4', furTop: '#ffffff', furD: '#b8ccd8', muzzle: '#d0dde6', mouth: '#2a3440', claw: '#bff0ff', tooth: '#f4f8ff', eye: '#3affc8', earIn: '#8aa0b0',
-  ice: '#9fd8f4', iceTop: '#eaf8ff', glow: '#9fffe8', worldH: 4.8,
-  extra(A, b, id, J, C, rows) {
-    // Eispanzer: Kristallbüschel auf den Schultern, Eisplatten über dem Rücken
-    for (const sx of [-1, 1]) {
-      for (const [dx, dy, dz, len, ang] of [[0.32, 1.72, 0.42, 0.42, 0.4], [0.42, 1.6, 0.3, 0.32, 0.8], [0.25, 1.75, 0.15, 0.36, 0.25]]) {
-        A(bsOcta3(), C.ice, { bone: BQ3.chest, p: [sx * dx, dy, dz], r: [0, 0, -sx * ang], s: [0.07, len * 0.5, 0.07], top: C.iceTop, topK: 0.5, shine: 1 });
-        A(bsOcta3(), C.glow, { bone: BQ3.chest, p: [sx * dx, dy, dz], r: [0, 0, -sx * ang], s: [0.035, len * 0.42, 0.035], mat: 'glow', noShadow: true });
-      }
-    }
-    for (let k = 0; k < 5; k++) {
-      const z = 0.3 - k * 0.3;
-      const r = rows.find((q) => q[0] >= z) || rows[rows.length - 1];
-      A(roundBox(0.5 - Math.abs(k - 2) * 0.05, 0.06, 0.26, 0.03), k % 2 ? C.ice : C.iceTop, { bone: z > 0 ? BQ3.chest : BQ3.body, p: [0, r[1] + r[3] * 0.92, z], r: [0.08, 0, 0], shine: 1 });
-    }
-  }
 });
 BOSS3.bjarki = Object.assign({}, BS_BEAR_G3, {
   fx: 'nordlicht', emi: [0.03, 0.08, 0.08],
   ambient: bsAmb3('bjarki', [{ k: 'smoke', at: 'mouth', n: 2, sp: 0.5, r: 0.08, h: 0.5, s: 0.3, col: '#e8f6ff', op: 0.3 }, { k: 'snow', at: 'back', n: 3, sp: 0.45, r: 0.9, h: 2.2 }])
 });
-MON3_BUILD.sturmhorn = (b) => bsBear3(b, 'sturmhorn', {
-  fur: '#6a5444', furTop: '#9a8268', furD: '#4a3a2e', muzzle: '#5a4638', mouth: '#2a1a14', claw: '#2a221c', tooth: '#efe6d0', eye: '#9fe8ff', earIn: '#3a2a22',
-  tusk: '#f0e8d4', tuskTop: '#ffffff', frost: '#e8f6ff', worldH: 5.8,
-  head(A, hb, jb, J, C) {
-    // hoher Schädel, Rüssel, Stoßzähne, kleine Ohren
-    A(ball(16), C.fur, { bone: hb, p: [0, 1.56, 1.08], s: [0.3, 0.34, 0.28], top: C.furTop, topK: 0.55, shade: 0.25 });
-    A(ball(14), C.muzzle, { bone: hb, p: [0, 1.38, 1.28], s: [0.2, 0.2, 0.16], shade: 0.25 });
-    A(tube3([[0, 1.36, 1.36], [0, 1.18, 1.46], [0, 0.88, 1.5], [0, 0.56, 1.46], [0, 0.34, 1.54], [0, 0.28, 1.68]], 0.12, 0.05, 22, 10), C.muzzle, { bone: hb, top: lighter(C.muzzle, 0.15), topK: 0.5, shade: 0.2 });
-    for (let k = 0; k < 6; k++) A(torus3(0.11 - k * 0.011, 0.012, Math.PI * 2, 3, 12), darker(C.muzzle, 0.25), { bone: hb, p: [0, 1.22 - k * 0.15, 1.46 + (k > 3 ? 0.02 : 0)], r: [Math.PI / 2 + 0.2, 0, 0], noShadow: true });
-    A(roundBox(0.18, 0.06, 0.14, 0.03), C.mouth, { bone: jb, p: [0, 1.22, 1.24], shade: 0.3 });
-    for (const sx of [-1, 1]) {
-      A(tube3([[sx * 0.15, 1.3, 1.28], [sx * 0.26, 1.02, 1.48], [sx * 0.38, 0.76, 1.74], [sx * 0.34, 0.74, 2.02], [sx * 0.2, 0.9, 2.14]], 0.07, 0.02, 24, 9), C.tusk, { bone: hb, top: C.tuskTop, topK: 0.5, shine: 0.6 });
-      A(torus3(0.075, 0.016, Math.PI * 2, 3, 12), C.frost, { bone: hb, p: [sx * 0.2, 1.17, 1.36], r: [0.6, 0, sx * 0.4], noShadow: true });
-      A(ball(8), '#0c0a08', { bone: hb, p: [sx * 0.2, 1.52, 1.28], s: [0.035, 0.03, 0.03], noShadow: true });
-      A(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.205, 1.52, 1.29], s: [0.026, 0.02, 0.02], mat: 'glow' });
-      const eb = sx > 0 ? BQ3.earL : BQ3.earR;
-      A(ball(10), C.fur, { bone: eb, p: [sx * 0.27, 1.5, 0.98], s: [0.04, 0.16, 0.12], r: [0, 0, sx * 0.3], top: C.furTop });
-    }
-    bsTufts3(A, Array.from({ length: 9 }, (_, k) => { const a = (k / 8 - 0.5) * 2.4; return [[Math.sin(a) * 0.22, 1.8 + Math.cos(a) * 0.06, 1.0], [Math.sin(a) * 0.5, 0.6, -0.6], 0.24, 0.07, hb]; }), C.furD, C.furTop);
-  },
-  extra(A, b, id, J, C, rows) {
-    // Zottelfell bis fast zum Boden, Höcker, Reif im Fell
-    const skirt = [];
-    for (let i = 0; i < 26; i++) {
-      const z = 0.75 - (i % 13) * 0.16;
-      const sx = i < 13 ? 1 : -1;
-      const r = rows.find((q) => q[0] >= z) || rows[rows.length - 1];
-      skirt.push([[sx * r[2] * 0.95, r[1] - r[4] * 0.2, z], [sx * 0.25, -1, -0.1], 0.5 + 0.08 * Math.sin(i * 1.7), 0.09, z > 0.1 ? BQ3.chest : BQ3.body]);
-    }
-    for (let i = 0; i < 7; i++) skirt.push([[(i - 3) * 0.1, 1.05, 0.88], [(i - 3) * 0.1, -1, 0.2], 0.5, 0.09, BQ3.chest]);
-    bsTufts3(A, skirt, C.furD, C.fur);
-    for (let i = 0; i < 6; i++) {
-      const z = 0.45 - i * 0.18;
-      const r = rows.find((q) => q[0] >= z) || rows[rows.length - 1];
-      bsTufts3(A, [[[Math.sin(i * 2) * 0.1, r[1] + r[3] * 0.95, z], [0, 1, -0.5], 0.28, 0.09, z > 0 ? BQ3.chest : BQ3.body]], C.fur, C.furTop);
-      A(ball(8), C.frost, { bone: z > 0 ? BQ3.chest : BQ3.body, p: [Math.sin(i * 2.7) * 0.3, r[1] + r[3] * 0.8, z], s: [0.08, 0.025, 0.06], noShadow: true });
-    }
-  }
-});
 BOSS3.sturmhorn = Object.assign({}, BS_BEAR_G3, {
   fx: 'eis', melee: ['maul', 'bite', 'claw'], gait: 0.7, emi: [0.04, 0.08, 0.12], blob: 1.8, dome: 1.5,
-  pts: Object.assign({}, BS_BEAR_PTS3, { mouth: [BQ3.head, [0, 0.3, 1.66]], emit: [BQ3.head, [0, 0.3, 1.66]], sky: [BQ3.head, [0, 1.9, 1.1]] }),
+  pts: BQO_MAMMUT3.pts, nach: bqoRuessel3,
   ambient: bsAmb3('sturmhorn', [{ k: 'smoke', at: 'mouth', n: 2, sp: 0.45, r: 0.08, h: 0.5, s: 0.35, col: '#e8f6ff', op: 0.3 }, { k: 'ground', n: 3, sp: 0.25, r: 1.8, col: '#e8f6ff', op: 0.2 }, { k: 'snow', at: 'back', n: 3, sp: 0.45, r: 1.2 }])
 });
 
@@ -1431,7 +1249,7 @@ BOSS3.eiskoenig = Object.assign({}, BS_LICH_BOSS3, {
 MON3_BUILD.mortheim = (b) => bsLich3(b, 'mortheim', {
   robe: '#3a2048', robeTop: '#6a4a82', bone: '#e0d8c0', boneTop: '#f4f0e0', iron: '#5a4a30', ironTop: '#c8a050', glow: '#c89aff', wood: '#2a1a14',
   cape: '#24142e', capeEdge: '#8a5ab8', skin: '#3a2048', skinTop: '#6a4a82', mitre: '#e8e0d0', mitreTop: '#ffffff', gold: '#c8a03a', stole: '#6a1a2a',
-  headgear: 'mitre', staff: 'crozier', noCollar: true, stole: true, worldH: 5.4
+  headgear: 'mitre', staff: 'crozier', noCollar: true, worldH: 5.4
 });
 BOSS3.mortheim = Object.assign({}, BS_LICH_BOSS3, {
   fx: 'tod', emi: [0.05, 0.03, 0.1],
@@ -1536,7 +1354,7 @@ BOSS3.morvaine = Object.assign({}, BS_KNIGHT_BOSS3, {
 // --- Harpyie (bsHarpy3): Blitzharpyie Kyra (Donnerschmiede), Windkreischerin Ssyla (Sturmhorst) ---
 const BS_HARPY_BOSS3 = {
   kind: 'biped', wings: true, tail: true, emit: 'weapon', melee: ['claw', 'sweep', 'claw'], float: 0.55, blob: 1.0, dome: 1.35,
-  pts: BS_HARPY_PTS3, deathPts: ['core', 'mouth', 'back'], skyAt: 'sky', gait: 0.7,
+  pts: BS_HARPY_PTS3, nach: bsHarpyBeine3, deathPts: ['core', 'mouth', 'back'], skyAt: 'sky', gait: 0.7,
   base: { aRx: -0.35, aRe: -0.9, aRz: 0.15, aLz: 0.3, aLe: -0.6, wing: 0.85, flapAmp: 0.28, flapHz: 1.1 },
   anim: BOSS3.tempestra.anim
 };
@@ -1633,7 +1451,7 @@ MON3_BUILD.nagakoenigin = (b) => bsNaga3(b, 'nagakoenigin', Object.assign({}, BS
 }));
 BOSS3.nagakoenigin = Object.assign({}, BS_NAGA_BOSS3, {
   fx: 'gift', melee: ['strike', 'slash', 'whip'], emi: [0.03, 0.07, 0.08],
-  pts: Object.assign({}, BS_NAGA_PTS3, { weapon: [BN3.haR, bsAdd3(bsLerp3(BS_NAGA_R3.P[-1].W, BS_NAGA_R3.P[-1].Hd, 0.55), [0, 0, 1.4])] }),
+  pts: bsNagaPts3(0, 1.45),
   ambient: bsAmb3('nagakoenigin', [{ k: 'rise', at: 'weapon', n: 3, sp: 0.8, r: 0.15, h: 0.7, s: 0.14 }, { k: 'ground', n: 3, sp: 0.25, r: 1.3, col: '#1a4a3a', op: 0.25 }])
 });
 

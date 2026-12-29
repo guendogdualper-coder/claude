@@ -129,6 +129,15 @@ Rechenzeit der Bewegung je Boss und Bild am PC: 0,03–0,09 ms.
 Seit 16.78 weht der Umhang im Lauf nach hinten (vorher war das Vorzeichen verdreht), hängt beim Vorbeugen senkrecht
 und legt sich beim gefallenen Boss über Rücken und Beine. Die Körper dazu: `docs/boss-koerper.md`.
 
+### Nachschwingen und liegende Waffen (seit 16.79)
+
+- `BOSS3[id].nach(a, e, dt, corpse)`: Haken ganz am Ende der Bossbewegung. Die Harpyien lassen damit die Beine locker
+  hängen (`bsHarpyBeine3`): Sie pendeln, ziehen im Flug nach hinten und setzen beim Landen auf.
+- `bsWaffeLiegt3`: Fällt ein Boss mit langer Waffe (Schaft reicht mehr als 0,42 aus der Hand), dreht sich der Unterarm
+  ein und das Handgelenk gleicht den Rest aus, bis der Schaft waagerecht liegt. Der Boss kippt dabei zur anderen Seite.
+  Gilt für Zweibeiner und Nagas, `def.zwei` nimmt auch die linke Waffe mit (Vritra, Vethra).
+- Nagas haben wie die Zweibeiner halbe Schulterknochen (23, 24), damit gehobene Arme nicht einknicken.
+
 ### Der Boss passt ins Bild (seit 16.78)
 
 Am Handy im Querformat ragte ein Boss nördlich der Figur weit über den oberen Rand: Im Kampf sah man Beine und Bauch.

@@ -310,6 +310,8 @@ function bsNagaRig3(J) {
   }
   bone([0.12, J.neckY, h - 0.05], 11);
   bone([-0.12, J.neckY, h - 0.05], 11);
+  // halbe Schultern (23, 24): drehen halb so weit wie der Oberarm (bsHalb3)
+  for (const sx of [1, -1]) rig.push({ pos: P[sx].S, parent: 11, halb: sx > 0 ? BN3.upL : BN3.upR });
   return { rig, P };
 }
 
@@ -646,6 +648,35 @@ const BS_BIP_HIEB3 = {
     B: { aLx: -0.5, aRx: -0.5, aLz: 0.08, aRz: 0.08, aLe: -0.08, aRe: -0.08, lean: 0.75, crouch: 0.6, vor: 0.18, fL: 0.2, jaw: 0.95, headUp: -0.1 }
   }
 };
+// Lange Waffe in der rechten Hand? (Waffenpunkt des Bosses mehr als eine halbe Armlänge vor der Hand)
+const _wlD = new THREE.Vector3(), _wlH = new THREE.Vector3(), _wlP = new THREE.Quaternion(), _wlQ = new THREE.Quaternion();
+const bsHandR3 = (def) => (def.kind === 'naga' ? BN3.haR : BB3.haR);
+function bsWaffeLang3(a, def) {
+  const w = def.pts && def.pts.weapon, r = a.model.rig, h = bsHandR3(def);
+  return !!(w && r && w[0] === h && r[h] && w[1][2] - r[h].pos[2] > 0.42);
+}
+// Seite, zu der er beim Sturz den Arm wirft und das Gesicht dreht: mit langer Waffe immer deren Seite
+const bsSturzSeite3 = (a, e, def) => (bsWaffeLang3(a, def) || e.flip ? -1 : 1);
+// Tod: Vornüber gefallen stand die Waffe senkrecht aus der Hand. Der Unterarm dreht sich ein (Handrücken nach oben), den
+// Rest gleicht das Handgelenk aus, bis der Schaft waagerecht liegt. hd = Hand mit der Waffe (sonst die rechte)
+const _wlK = [];
+function bsWaffeLiegt3(a, B, def, k, hd = bsHandR3(def)) {
+  if (!bsWaffeLang3(a, def)) return;
+  const R = a.model.rig, H = B[hd];
+  _wlK.length = 0;
+  for (let i = R[hd].parent; i >= 0; i = R[i].parent) _wlK.push(i);
+  B[_wlK[0]].rotation.y += (R[hd].pos[0] > 0 ? 1.4 : -1.4) * k;
+  _wlP.identity();
+  for (let i = _wlK.length - 1; i >= 0; i--) _wlP.multiply(B[_wlK[i]].quaternion);
+  _wlD.set(0, 0, 1).applyQuaternion(H.quaternion).applyQuaternion(_wlP);
+  _wlH.set(_wlD.x, -0.03, _wlD.z);
+  if (_wlH.lengthSq() < 0.05) return;
+  _wlQ.setFromUnitVectors(_wlD.normalize(), _wlH.normalize());
+  // in die Lage des Unterarms umrechnen: P⁻¹ · Q · P
+  _wlQ.multiply(_wlP).premultiply(_wlP.invert());
+  _bdQ.copy(_bdQI).slerp(_wlQ, k);
+  H.quaternion.premultiply(_bdQ);
+}
 function bsBipAnim3(a, e, dt, corpse) {
   const def = BOSS3[a.model.boss3];
   const DEF = def.bipDef || (def.bipDef = Object.assign({}, BS_BIP_DEF3, def.base || {}));
@@ -666,8 +697,9 @@ function bsBipAnim3(a, e, dt, corpse) {
     else {
       // liegend: der Arm auf der Seite, zu der der Kopf sich dreht, ist zur Seite geschleudert, der andere liegt locker
       // neben dem Leib (vorher beide Arme waagerecht ausgestreckt wie ein T)
-      const fl = e.flip ? -1 : 1;
-      const A1 = { x: -0.6, z: 1.0, e: -0.6 }, A2 = { x: 0.05, z: 0.42, e: -0.25 };
+      // seit 16.79: eine lange Waffe (Stab, Speer, Schwert) liegt mit ausgestrecktem Arm flach daneben (bsWaffeLiegt3)
+      const wl = bsWaffeLang3(a, def), fl = bsSturzSeite3(a, e, def);
+      const A1 = wl ? { x: -0.34, z: 1.12, e: -0.3 } : { x: -0.6, z: 1.0, e: -0.6 }, A2 = { x: 0.05, z: 0.42, e: -0.25 };
       const L = fl > 0 ? A1 : A2, R = fl > 0 ? A2 : A1;
       Object.assign(T, { kneel: 0.4, knee2: 0.4, crouch: 0, lean: 0.1, headUp: 0.3, jaw: 0.3, aLx: L.x, aRx: R.x, aLz: L.z, aRz: R.z, aLe: L.e, aRe: R.e, glow: -1, wing: 0.85, flapAmp: 0, look: 0, droop: 1 });
     }
@@ -786,7 +818,7 @@ function bsBipAnim3(a, e, dt, corpse) {
   hd.rotation.z = 0.65 * P.kopfZ + kurve * 0.4 + 0.02 * bwWehen(zt * 0.7, 25) + bz(51, 2) * 0.012;
   // Tod: liegend den Kopf zur Seite gedreht (das Gesicht nicht im Boden)
   if (P.droop > 0.001) {
-    const side = e.flip ? -1 : 1;
+    const side = bsSturzSeite3(a, e, def);
     nk.rotation.y += side * 0.3 * P.droop;
     hd.rotation.y += side * 0.85 * P.droop;
   }
@@ -921,6 +953,7 @@ function bsBipAnim3(a, e, dt, corpse) {
     B[BB3.c2].rotation.z = 0.35 * bwKlemm(S.um[2].x, -0.5, 0.5);
   }
   if (def.anim) def.anim(P, c, e, 'post', B);
+  if (fallK > 0) bsWaffeLiegt3(a, B, def, Math.min(1, fallK));
   if (c.sl && c.sl.treffer && heavy > 0.2 && (S.kind === 'stomp' || S.kind === 'slam2' || S.kind === 'chop')) bwStaub3(px + Math.sin(a.heading) * 0.3 * S.H, pz + Math.cos(a.heading) * 0.3 * S.H, 0.09 * S.H, 5, 1.2);
   bsWucht3(c, px, pz);
   // --- Lage in der Welt ---
@@ -1604,8 +1637,9 @@ function bsNagaAnim3(a, e, dt, corpse) {
     else {
       // seit 16.77 liegt sie ganz am Boden (vorher stützte sie sich im Tod auf die Hände): ein Arm nach vorn geworfen, der
       // andere am Leib, der Kopf zur Seite
-      const v = e.flip ? 1 : 0;
-      Object.assign(T, { rise: 0, fall: 1, lean: 0, headUp: 0.1, jaw: 0.35, hood: 0, aLx: v ? -2.5 : 0.1, aRx: v ? 0.1 : -2.5, aLz: v ? 0.5 : 0.45, aRz: v ? 0.45 : 0.5, aLe: -0.35, aRe: -0.35, glow: -1, look: 0 });
+      // (eine lange Waffe liegt mit ausgestrecktem Arm neben ihr, bsWaffeLiegt3)
+      const v = e.flip ? 1 : 0, wl = bsWaffeLang3(a, def);
+      Object.assign(T, { rise: 0, fall: 1, lean: 0, headUp: 0.1, jaw: 0.35, hood: 0, aLx: v ? -2.5 : 0.1, aRx: wl ? -0.34 : v ? 0.1 : -2.5, aLz: v ? 0.5 : 0.45, aRz: wl ? 1.12 : v ? 0.45 : 0.5, aLe: -0.35, aRe: -0.35, glow: -1, look: 0 });
     }
   } else if (c.cast) {
     const u = now - c.cast.t0;
@@ -1702,6 +1736,7 @@ function bsNagaAnim3(a, e, dt, corpse) {
     B[hb].rotation.z = -sx * 0.15 * P.hood;
   }
   if (def.anim) def.anim(P, c, e, 'post', B);
+  if (fl > 0) for (const hd of def.zwei ? [BN3.haR, BN3.haL] : [BN3.haR]) bsWaffeLiegt3(a, B, def, Math.min(1, fl), hd);
   bsWucht3(c, px, pz);
   let hover = 0;
   if (c.cast && c.cast.kind === 'leap') {
@@ -1770,6 +1805,8 @@ function bossAnim3(a, e, dt, corpse = false) {
   if (a.model.gd) return gdrAnim3(a, e, dt, corpse, def);
   const S = def.kind === 'quad' ? bsQuadAnim3(a, e, dt, corpse) : def.kind === 'naga' ? bsNagaAnim3(a, e, dt, corpse) : bsBipAnim3(a, e, dt, corpse);
   bsHalb3(a);
+  // Eigene Glieder einzelner Bosse: Seitenköpfe des Zerberos, Rüssel des Sturmhorns (bosse3d-tiere.js)
+  if (def.nach) def.nach(a, e, e.frozen > game.time ? 0 : dt, corpse);
   if (a.model.eyeB) bsBlink3(a, e, corpse);
   return S;
 }

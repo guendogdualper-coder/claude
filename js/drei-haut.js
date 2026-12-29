@@ -42,6 +42,41 @@ function hautNah3(Z, u, v) {
   _hz[0] = d1; _hz[1] = d2; _hz[2] = du; _hz[3] = dv; _hz[4] = r;
   return _hz;
 }
+// Haare des Fells an der Stelle u, v des Kachelbilds → _hf [Höhe, Helligkeit]
+const _hf = new Float32Array(2);
+const HAUT_HAAR3 = [[9, 3, 0.55, 0.2], [22, 5, 0.75, 0.26], [46, 8, 0.6, 0.2]]; // [Reihen, Haare je Reihe, Höhe, Helligkeit]
+let HAUT_HAAR_Z3 = null; // Zufallszahlen je Haar: [Größe][Reihe * 9 + Haar], Platz 8 = Versatz der Reihe
+function hautHaare3(u, v) {
+  const TAU = Math.PI * 2;
+  if (!HAUT_HAAR_Z3) {
+    let s = 4211;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    HAUT_HAAR_Z3 = HAUT_HAAR3.map((L) => Float32Array.from({ length: L[0] * 9 }, rnd));
+  }
+  const w1 = 0.02 * Math.sin(TAU * (u * 2 + v)), w2 = 0.02 * Math.cos(TAU * (u * 2 + v)), w3 = 0.009 * Math.sin(TAU * (u * 5 - v * 2));
+  let h = 0, b = 1;
+  for (let l = 0; l < 3; l++) {
+    const L = HAUT_HAAR3[l], nv = L[0], nu = L[1], Z = HAUT_HAAR_Z3[l];
+    // leicht gewellt, je Größe anders (die Welle passt an den Rändern der Kachel zusammen)
+    let y = v + (l === 0 ? w1 : l === 1 ? w2 : -w1) + w3;
+    y = (y - Math.floor(y)) * nv;
+    const yr = Math.floor(y), yf = y - yr;
+    let best = 0, hell = 0;
+    for (let d = -1; d <= 1; d++) {
+      const r = (yr + d + nv) % nv, x = u * nu + Z[r * 9 + 8], c = Math.floor(x), f = 1 - (x - c); // f: 0 Wurzel, 1 Spitze
+      const q = Z[r * 9 + (c % nu)], a = yf - d - 0.5 - (q - 0.5) * 0.7 * f;
+      const w = (0.95 - 0.35 * q) * Math.sqrt(1 - f) * Math.min(1, 0.45 + f * 3);
+      const p = 1 - (a < 0 ? -a : a) / (w > 0.02 ? w : 0.02);
+      if (p <= 0) continue;
+      const hh = Math.sqrt(p) * (0.35 + 0.65 * f);
+      if (hh > best) { best = hh; hell = (q - 0.5) * 1.3 + 0.5 * (f - 0.4) + 0.5 * Math.min(1, p * 2) - 0.35; }
+    }
+    h += best * L[2] / (1 + l);
+    b *= 1 + L[3] * (best > 0 ? hell : -0.9);
+  }
+  _hf[0] = h;
+  _hf[1] = Math.max(0.35, Math.min(1.13, 0.94 * b));
+}
 const hautStufe3 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Kachelbild: R, G Neigung der Fläche, B Hell/Dunkel (Fugen dunkel), A feine Adern
@@ -63,7 +98,7 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
   let s = 7919 + art.length * 131;
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const H = new Float32Array(N * N), B = new Float32Array(N * N), A = new Float32Array(N * N);
-  const Z = art === 'fell' ? hautZellen3(7, 26, 0.85, rnd) : art === 'feder' ? hautZellen3(5, 9, 0.25, rnd) : art === 'fels' ? hautZellen3(4, 4, 0.95, rnd)
+  const Z = art === 'feder' ? hautZellen3(5, 9, 0.25, rnd) : art === 'fels' ? hautZellen3(4, 4, 0.95, rnd)
     : art === 'leder' ? hautZellen3(14, 14, 0.8, rnd) : art === 'haut' || art === 'glutrisse' ? hautZellen3(24, 24, 1, rnd) : hautZellen3(7, 8, 0.42, rnd);
   const Y = hautZellen3(3, 3, 0.8, rnd), Y2 = hautZellen3(7, 7, 0.8, rnd);
   const TAU = Math.PI * 2;
@@ -76,9 +111,15 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
       const u = x / N, v = y / N, i = y * N + x;
       // leicht verzogenes Raster, damit nichts wie mit dem Lineal gezogen wirkt
       const uu = u + 0.012 * Math.sin(TAU * (v * 2 + u)) , vv = v + 0.012 * Math.sin(TAU * (u * 2 - v));
-      const q = hautNah3(Z, ((uu % 1) + 1) % 1, ((vv % 1) + 1) % 1);
+      const q = art === 'fell' ? _hz : hautNah3(Z, ((uu % 1) + 1) % 1, ((vv % 1) + 1) % 1);
       const e = q[1] - q[0], q4 = q[4];
-      if (art === 'fell' || art === 'feder') {
+      if (art === 'fell') {
+        // Fell (seit 16.79): Haare in drei Größen übereinander – breite Locken, Strähnen, feine Haare. Jedes Haar wächst
+        // unter dem Nachbarn davor hervor (+u) und läuft nach hinten spitz aus
+        hautHaare3(u, v);
+        H[i] = _hf[0];
+        B[i] = _hf[1];
+      } else if (art === 'feder') {
         const rund = Math.max(0, 1 - q[3] * q[3] * 2.4);
         H[i] = hautStufe3(0, 0.3, e) * (0.45 + 0.55 * rund) - 0.5 * q[2];
         B[i] = (0.72 + 0.28 * hautStufe3(0.02, 0.3, e)) * (0.88 + 0.2 * q[4]) * (1 + 0.16 * q[2]);
@@ -125,7 +166,7 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
   if (slice < 1e6) yield;
   if (HAUT_TEX3.has(art)) return;
   const D = new Uint8Array(N * N * 4);
-  const kr = art === 'fels' ? 9 : art === 'fell' ? 11 : 12;
+  const kr = art === 'fels' ? 9 : art === 'fell' ? 6 : 12;
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const i = y * N + x;
