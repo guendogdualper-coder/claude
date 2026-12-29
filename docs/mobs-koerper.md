@@ -65,6 +65,18 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
   - Tod: Das Gewand fällt leer in sich zusammen, das Seelenlicht steigt auf (`geiEnde3`). Flammen fallen zusammen (`C.lischt`), das Irrlicht
     flackert auf und schrumpft zu einem Funken (`C.verglimmt`). `def.glutRest` legt fest, wie dunkel Leuchtendes beim Toten wird.
   - Lichthöfe bestehen aus weichen Scheiben (`geiHof3`) oder ineinanderliegenden Hüllen (`geiHuellen3`), nie aus einer einzelnen Kugel.
+- **Harpyien (seit 16.86)**: `js/mobs3d-harpyien.js` (Vorsilbe `har`), 5 Arten; der Lichtfalke ist mit `vogel: 1` ein echter Falke:
+  - Skelett (`harSkelett3`, 45 Knochen): Die Arme sind die Flügel (Oberarm, Unterarm, Hand). An jedem Arm sitzen sieben „Fächerstrahlen“
+    (`HAR.feder`). Jede Schwungfeder hängt an den zwei nächsten Strahlen; ihre Winkel stehen ausgebreitet in `HAR_FA`, gefaltet in `HAR_FZ`.
+  - Federn: `bgwFeder3` einzeln gelegt. Farbe, Querbinden und Spitzen macht `harFarbe3`, die Rumpffläche liefert `harOrt3` (Punkt, Normale,
+    Richtung nach unten). Decklagen auf der Unterseite sind sparsamer.
+  - Köpfe (`HAR_KOPF3`): Haube, Eule mit Gesichtsscheibe, Kamm, Schweif, Falke. Der Schopf hängt am eigenen Knochen und stellt sich auf
+    (`haube`). Schmuck je Art in `HAR_SCHMUCK3`.
+  - Bewegung `harAnim3`: `S.flug` geht zwischen Boden (0) und Luft (1). Der Flügelschlag läuft über `S.wp`: Beim Aufschlag beugen sich Arm
+    und Hand, die Federn hängen nach. Kanäle in `HAR_DEF3`: `f…` falten, `h…` heben, `v…` nach hinten, `amp` Schlagweite, `b1–b3` Beinwinkel
+    gegen die Senkrechte, `kr` Krallen. Der Kopf ruckt wie bei einem Vogel (`harBlick3`).
+  - Schläge `HAR_HIEB3`: Böe, Schrei, aus der Nähe Krallentritt (`def.nah`). Ruhegesten `HAR_GESTEN3`: putzen, strecken, schütteln,
+    flattern, rufen. Tod: Sie stürzt und bleibt mit ausgebreiteten Flügeln liegen (`harFall3`).
 - **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
   hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
@@ -107,4 +119,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.83: Spinnen (7) mit Spinnenkönigin, Glimra und Kragg, Kraken (Rankenkrake, Ulgor), dazu ihre Rissmonster.
 - 16.84: Skorpione (4), Krabbenkrieger mit seinem Rissmonster, Weltboss Morvath (damit auch das Haustier Mini-Morvath).
 - 16.85: Geister (18) mit vier Rissmonstern, Weltboss Aurun (damit auch das Haustier Mini-Aurun).
-- Offen: Harpyien, kleine Drachen, Greif. In der 2D-Ansicht wird der Krabbenkrieger noch als Skorpion gezeichnet.
+- 16.86: Harpyien (5) mit dem Lichtfalken.
+- Offen: kleine Drachen, Greif. In der 2D-Ansicht wird der Krabbenkrieger noch als Skorpion gezeichnet.
