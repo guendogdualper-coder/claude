@@ -108,6 +108,23 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
   erste Greif 190 bis 340 ms am Stück gekostet, jetzt höchstens 28 ms je Schritt.
 - **Leichte Federn (seit 16.88)**: `bgwFeder3(…, { leicht: 1 })` legt sechs Ecken und vier Dreiecke je Seite. Damit trägt die ferne Fassung
   zwei- bis dreimal so viele Federn bei weniger Dreiecken. Das zählt am Handy, dort stehen gewöhnliche Monster meist in der fernen Fassung.
+- **Tiere (seit 16.89)**: `js/mobs3d-tiere.js` (Skelett, Fell, Bewegung, 26 Hundeartige) und `js/mobs3d-wildtiere.js` (Katzen, Bären, Keiler,
+  Hirsche, Steinböcke, Mammuts), Vorsilbe `tie`. Die Netze sind die alten aus Blender (`js/drei-wolf.js` usw.), es kommt kein Download dazu.
+  - Skelett: 36 Knochen (`TIE`), beim Mammut 42. Becken, Lende und Brust bewegen sich einzeln, das Schulterblatt gleitet über dem
+    Brustkorb, jedes Bein hat vier Glieder, die Rute fünf, der Rüssel sechs. `tieGeruest3` liest die Gelenke aus `TIE_NETZ3`.
+  - Haut: `tieHaengen3` verteilt die Gewichte neu. Kniekehle, Wade und Ferse gehören zum Lauf, sonst zieht jeder Schritt Zipfel aus der
+    Keule. Was unten am Lauf sitzt (Zehen, Hufe), hängt nie am Rumpf.
+  - Bauarten: `TIE_FORM3` und `TIE_FORMEN` (18 Stück, vom Fuchs bis zum Mammut) mit den Reglern von `bqoMass3` und den Maßen für den Gang.
+  - Fell: `tieBueschel3` streut Büschel in Lagen über die Haut (Rücken, Mähne, Backen, Brust, Hosen, Bauchkante, Rute), einmal je Bauart.
+    `tieFell3` färbt sie nach der Haut darunter. Fern gibt es weniger, aber breitere Büschel mit wenig Helligkeitsunterschied, sonst
+    wirkt das Fell am Handy wie Splitter. Haare haften nur an Haut desselben Körperteils, `eng` hält sie über der Haut.
+  - Die Farben hängen an der Nummer der Lage: Eine Bauart liefert immer alle Lagen, auch wenn eine leer ist.
+  - Bewegung: `tieAnim3` rechnet jeden Fuß in der Welt aus. `TIE_GANG3` kennt Schritt, Trab und Galopp, der Rücken beugt sich im
+    Galopp, der Kopf bleibt ruhig, Rute und Ohren schwingen nach. Angriffe stehen in `TIE_HIEB3`, Ruhegesten in `TIE_G3`, der Rüssel in
+    `tieRuessel3`.
+  - Hirsch und Steinbock haben ihren kurzen Schwanz als eigenes Teil (`tieWedel3`). Aus der Haut geformt zog er beim Heben das ganze
+    Hinterteil zu einem Kegel.
+  - Die alten Körper bleiben für die Tribüne.
 - **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
   hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
@@ -153,4 +170,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.86: Harpyien (5) mit dem Lichtfalken.
 - 16.87: kleine Drachen (7) mit zwei Rissmonstern, räumliche Geschosse für alle Fernkämpfer und Boss-Salven.
 - 16.88: Greife (Sturmgreif, Boss Kaelos), feinere Federn in der Ferne für Harpyien und ihre Bosse.
-- Offen: Tiere und Menschen, 2D-Ansicht (dort wird der Krabbenkrieger noch als Skorpion gezeichnet).
+- 16.89: alle Tiere (52 Arten) mit ihren Rissmonstern.
+- Offen: Menschen, 2D-Ansicht (dort wird der Krabbenkrieger noch als Skorpion gezeichnet).
