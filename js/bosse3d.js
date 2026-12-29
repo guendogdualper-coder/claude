@@ -295,31 +295,54 @@ function bsNagaRig3(J) {
 }
 
 // --- Animation: gemeinsamer Rahmen --------------------------------------------------------------------------
-const _b3V = new THREE.Vector3();
-const _b3V2 = new THREE.Vector3();
 const bsSmooth3 = (x) => {
   const t = Math.max(0, Math.min(1, x));
   return t * t * (3 - 2 * t);
 };
-function bsEase3(P, T, R, dt) {
-  for (const k in T) P[k] += (T[k] - P[k]) * (1 - Math.exp(-dt * (R[k] || 6)));
-}
-// Angriffsposen: wind 0…1 (Ausholen), hit 0…1…0 (Schlag)
-const bsHit3 = (atk) => {
-  const p = atk > 0 ? 1 - atk : 0;
-  return atk > 0 ? (p < 0.3 ? easeOut(p / 0.3) : 1 - (p - 0.3) / 0.7) : 0;
+// --- Bewegung mit Masse (seit 16.77, Werkzeuge in drei-bewegung.js) ---------------------------------------------
+// Posenwerte laufen über Federn: Ein Glied läuft an, kommt in Fahrt, schießt etwas über das Ziel hinaus und fängt sich.
+// Vorher sprang jede Pose ruckartig los und kroch dann ins Ziel. Die Raten je Sekunde (BS_BIP_RATE3 …) sind geblieben,
+// daraus wird je Wert eine Feder (Kreisfrequenz 2 × Rate). Je Bauart drei Größenklassen (Riesen träger), dazu je eine
+// schnelle Fassung für den Augenblick, in dem der Schlag oder Zauber losbricht.
+const BS_ZETA3 = {
+  jaw: 0.85, hover: 0.95, glow: 1, look: 1, sink: 1, kneel: 0.9, knee2: 0.9, fall: 1, lie: 1, droop: 1, roll: 1, wing: 0.74, flapAmp: 1, flapHz: 1,
+  tuck: 0.9, mantle: 0.9, splay: 0.85, coil: 0.85, gew: 0.95, stance: 0.9, stompL: 0.78
 };
+function bsFedern3(R, k, z0) {
+  const o = {};
+  for (const n in R) o[n] = [R[n] * 2 * k, Math.max(z0, BS_ZETA3[n] || 0)];
+  return bwTafel(o);
+}
+const bsTafel3 = (R) => [1.15, 1, 0.84].map((k) => [bsFedern3(R, k, 0.64), bsFedern3(R, k * 1.75, 0.74)]);
+function bsFolge3(S, T, tafel, c) {
+  bwKanaele(S.P, S.V, T, tafel[S.gk][c.flink ? 1 : 0], bwFeder(12, 0.8), c.dt);
+}
 // Endbosse, die gerade ein Bild bekommen haben (für Dauereffekte wie Glut, Nebel, Seelenfeuer)
 const BS_LIVE3 = new Map();
+const BS_OHNE3 = { windup: 0, attackAnim: 0 };
+// Zustand je Figur: P Posenwerte, V ihre Geschwindigkeiten, T Ziele; saat und at (Atem) machen jede Figur eigen; gk
+// Größenklasse, H Höhe in der Welt, tr Tempo (kleine flink, Riesen träge); lY, lX Blick; lehn Vor- und Zurücklehnen beim
+// Anlaufen und Bremsen; hvW, sw, um: was beim Drehen zurückbleibt (Arme, Schwanz, Umhang)
+function bsNeu3(a, def, DEF) {
+  const H = (a.model.height || 2) * (a.bsScale || a.model.scale || 1);
+  return {
+    P: Object.assign({}, DEF), T: Object.assign({}, DEF), V: {}, walk: 0, flap: 0, lookY: 0, lookX: 0, atkN: 0, kind: def.melee[0], engaged: false, idleT: 0,
+    cyc: 0, spd: 0, gw: 0, gv: 0, gRun: 0, gDuty: 0.6, gE: 0, gLift: 0, gDr: 0, gFr: 0, fly: 0,
+    H, gk: H < 3 ? 0 : H < 5.4 ? 1 : 2, tr: bwKlemm(Math.pow(4 / Math.max(0.5, H), 0.4), 0.75, 1.4),
+    saat: Math.random() * 60, at: Math.random() * 6, atR: 1.5, atem: 0, lY: bwWert(), lX: bwWert(), blickAb: 0, blickY: 0, blickX: 0, blitz: 0, zuckAb: 0, va: 0,
+    spdV: 0, bes: 0, lehn: bwWert(), hvW: bwWert(), sw: [bwWert(), bwWert(), bwWert()], um: [bwWert(), bwWert(), bwWert()], auf: [], geste: null, gestAb: 0, wucht: null
+  };
+}
 // Vorbereitung je Bild (alle Bauarten): Blickrichtung, Ziel, laufender Angriff, Brüllen, Nahkampf
 function bsPrelude3(a, e, dt, corpse, def, DEF) {
   resetBones(a);
-  if (!a.bs) a.bs = { P: Object.assign({}, DEF), T: Object.assign({}, DEF), walk: 0, flap: 0, lookY: 0, lookX: 0, atkN: 0, inAtk: false, kind: def.melee[0], engaged: false, idleT: 0, cyc: 0, spd: 0, gw: 0, gRun: 0, gDuty: 0.6, gE: 0, gLift: 0, fly: 0 };
+  if (!a.bs) a.bs = bsNeu3(a, def, DEF);
   const S = a.bs;
   Object.assign(S.T, DEF);
   const now = game.time;
   const frozen = e.frozen > now;
-  const c = { S, now, t: frozen ? e.frozenT ?? now : now, frozen, dt: frozen ? 0 : Math.min(0.1, dt), corpse };
+  const c = { S, now, t: frozen ? e.frozenT ?? now : now, frozen, dt: frozen ? 0 : Math.min(0.1, dt), corpse, beben: 0, ansatz: 0, flink: false, sl: null };
+  c.zt = c.t + S.saat;
   c.moving = !corpse && e.moving && !frozen;
   c.fy = corpse ? e.y : feetY(e);
   if (!corpse) {
@@ -330,44 +353,139 @@ function bsPrelude3(a, e, dt, corpse, def, DEF) {
     }
   }
   c.foe = !corpse && e.target && !e.target.dead ? e.target : null;
-  c.cast = !corpse && e.bsCast && now < e.bsCast.t0 + e.bsCast.d + 1.4 ? e.bsCast : null;
+  // Aelvyr merkt sich Angriff und Brüllen unter eigenen Namen (aelvyr.js)
+  const fc = def.felder ? def.felder.cast : 'bsCast', fr = def.felder ? def.felder.roar : 'bsRoar';
+  c.cast = !corpse && e[fc] && now < e[fc].t0 + e[fc].d + 1.4 + (e[fc].lang || 0) ? e[fc] : null;
   if (c.cast && c.cast.dir != null) a.want = c.cast.dir;
   else if (c.foe && (e.attackAnim > 0 || e.windup > 0 || !c.moving)) a.want = Math.atan2(c.foe.x - e.x, c.foe.y - e.y);
   if (a.want == null) a.want = e.facing < 0 ? -Math.PI / 2 + 0.55 : Math.PI / 2 - 0.55;
-  if (!frozen && !corpse) turnToward(a, a.want, Math.min(1, c.dt * (c.cast ? 6 : 3.5)));
+  // Drehen mit Masse (anlaufen, auslaufen), große Bosse träger
+  if (!corpse) bwDreh3(a, S, frozen ? 0 : c.dt, c.cast ? 7 : 4.6, c.cast ? 4.4 : 3 / Math.max(1, Math.pow(a.model.scale || 1, 0.35)));
+  else S.hv = 0;
   c.wind = 0;
   c.hit = 0;
   c.roar = 99;
   if (!corpse) {
-    if (c.foe && !S.engaged && now - (e.bsRoar || -99) > 3) {
+    if (c.foe && !S.engaged && now - (e[fr] || -99) > 3) {
       S.engaged = true;
-      e.bsRoar = now;
-      bsRoarFx3(e);
+      e[fr] = now;
+      (def.felder ? def.felder.roarFx : bsRoarFx3)(e);
     }
     if (!c.foe && e.hp >= e.maxHp) S.engaged = false;
-    c.roar = now - (e.bsRoar || -99);
-    const winding = e.windup > 0 && !c.cast;
-    const striking = e.attackAnim > 0 && !c.cast;
-    if ((winding || striking) && !S.inAtk) {
-      S.inAtk = true;
+    c.roar = now - (e[fr] || -99);
+    // Nahkampf (bwSchlag3): ausholen, zuschlagen – der Treffer fällt genau auf den Schaden –, ausklingen
+    const L = c.sl = bwSchlag3(S, c.cast ? BS_OHNE3 : e, now, c.dt, 0.62);
+    if (L.neu) {
       S.atkN++;
       S.kind = def.melee[S.atkN % def.melee.length];
+      S.va = Math.random() * 2 - 1;
     }
-    if (!winding && !striking) S.inAtk = false;
-    c.wind = winding ? easeOut(Math.max(0, 1 - e.windup / (e.windupMax || 0.55))) : 0;
-    c.hit = striking ? bsHit3(e.attackAnim / 0.25) : 0;
+    c.wind = L.hol;
+    c.hit = L.hieb;
+    const n = c.cast ? now - c.cast.t0 - c.cast.d : 9;
+    c.flink = (L.hieb > 0 && (L.w === 1 || now - L.t1 < 0.14)) || (n > -BW_VORLAUF && n < 0.16);
     // Kristall-Schild (Kuppel steht) und Taumeln danach (nur der Host kennt die Zeit)
     c.shield = typeof raidShielded === 'function' && raidShielded(e);
     c.stagger = e.raid && e.raid.stagger > now;
+    if (!a.model.gd) bsZuck3(a, e, c, S);
     BS_LIVE3.set(a, { e, at: now });
   }
+  // Atem: eigener Takt je Figur, im Kampf und beim Laufen schneller; ein etwas zügiger als aus
+  const zl = (c.moving ? 2.5 : c.cast || c.hit > 0 ? 2.9 : c.foe ? 2.1 : 1.45) * S.tr;
+  S.atR += (zl - S.atR) * (1 - Math.exp(-c.dt * 0.8));
+  S.at += c.dt * S.atR;
+  c.atem = corpse ? S.atem *= Math.exp(-c.dt * 3) : (S.atem = Math.sin(S.at + 0.45 * Math.sin(S.at)));
   return c;
 }
-// Lage in der Welt, Schatten, Leuchten, Aufblitzen (alle Bauarten)
-function bsPlace3(a, e, c, def, hover, glowK) {
+// Ein Treffer geht durch den Körper: Stoß in die Geschwindigkeiten der Posenwerte, die Federn fangen ihn auf. Riesen spüren
+// weniger, mitten im Schlag oder Zauber lässt er sich kaum stören
+const BS_ZUCK3 = [1.15, 0.85, 0.5];
+function bsZuck3(a, e, c, S) {
+  const bz = e.hitFlash || 0;
+  if (bz > S.blitz + 0.05 && c.now > S.zuckAb && !c.frozen) {
+    S.zuckAb = c.now + 0.55 + Math.random() * 0.5;
+    const d = c.foe ? bwWinkel(Math.atan2(c.foe.x - e.x, c.foe.y - e.y) - a.heading) : 0;
+    const st = BS_ZUCK3[S.gk] * (c.cast || c.sl.an ? 0.35 : 1) * (0.7 + Math.random() * 0.6), V = S.V;
+    const s = Math.random() < 0.5 ? -1 : 1, k = Math.cos(d);
+    const stoss = { lean: -2.8 * k, side: 1.8 * Math.sin(d) + 0.7 * s, twist: 2.4 * s, headUp: 3.4 * k, crouch: 1.6, neckUp: 4.2 * k, neckFwd: -3.4 * k, kopfG: 2.2 * s, aLz: 1.6, aRz: 1.6, rise: -1.4, rear: 0.8 * k, wing: 1.2 };
+    for (const n in stoss) V[n] = (V[n] || 0) + stoss[n] * st;
+  }
+  S.blitz = bz;
+}
+// Zauber: erst ein kurzes Einsinken (Luft holen), dann wächst die Spannung – der Körper bebt – bis zum Ausbruch
+function bsKraft3(c, u) {
+  const n = u - c.cast.d, k = bwKlemm(u / Math.max(0.2, c.cast.d), 0, 1);
+  c.beben = n < 0 ? 0.2 + 0.8 * k * k : Math.max(0, 1 - n / 0.3) * 0.7;
+  c.ansatz = u < 0.34 ? Math.sin((Math.PI * u) / 0.34) : 0;
+}
+// Schlagposen mischen: A ausgeholt, B im Treffer, C zu Ende geschwungen. Der Rumpf geht voran, der Oberarm folgt, zuletzt
+// kommen Unterarm, Kopf und Kiefer – so läuft die Kraft wie bei einem lebenden Körper von unten nach außen
+const BS_FRUEH3 = { twist: 1, lean: 1, crouch: 1, vor: 1, gew: 1, side: 1, fL: 1, fR: 1, stance: 1, rear: 1, rise: 1, curl: 1, coil: 1 };
+const BS_SPAET3 = { aLe: 1, aRe: 1, jaw: 1, headUp: 1, kopfG: 1, neckFwd: 1, tail: 1 };
+function bsHieb3(T, H, c, S) {
+  const L = c.sl;
+  if (!H || !L || (L.hol <= 0 && L.hieb <= 0)) return;
+  const w = L.hol, h = L.hieb;
+  const w1 = Math.pow(w, 0.75), w3 = Math.pow(w, 1.5), h1 = Math.pow(h, 0.6), h3 = Math.pow(h, 1.6);
+  const { A, B, C } = H;
+  for (const k in A) T[k] += (A[k] - T[k]) * (BS_FRUEH3[k] ? w1 : BS_SPAET3[k] ? w3 : w);
+  const q = C && L.w !== 1 ? bwStufe(0.02, 0.3, L.nach) : 0;
+  for (const k in B) {
+    const z = q > 0 && C[k] != null ? B[k] + (C[k] - B[k]) * q : B[k];
+    T[k] += (z - T[k]) * (BS_FRUEH3[k] ? h1 : BS_SPAET3[k] ? h3 : h);
+  }
+}
+// Trägheit: S.lehn (vor beim Anlaufen, zurück beim Bremsen), S.hvW und S.sw (was beim Drehen zurückbleibt, jedes Glied des
+// Schwanzes später und weicher)
+function bsTraeg3(S, c) {
+  const dt = c.dt;
+  if (dt <= 0) return;
+  const b = bwKlemm((S.spd - S.spdV) / dt / (0.45 * S.H), -7, 7);
+  S.spdV = S.spd;
+  S.bes += (b - S.bes) * (1 - Math.exp(-dt * 10));
+  bwZieh(S.lehn, bwKlemm(S.bes * 0.05, -0.2, 0.2), bwFeder(7 * S.tr, 0.6).takt(dt));
+  const hv = bwKlemm(S.hv || 0, -3.2, 3.2);
+  bwZieh(S.hvW, hv, bwFeder(9 * S.tr, 0.5).takt(dt));
+  for (let i = 0; i < 3; i++) bwZieh(S.sw[i], i ? S.sw[i - 1].x * 1.05 : hv, bwFeder((8.5 - i * 1.6) * S.tr, 0.44).takt(dt));
+}
+// Sichtbarer Ort: folgt der Figur mit Masse, sie läuft weich an und bremst weich. Sprünge und Anstürme ohne Rückstand
+function bsOrt3(a, e, c) {
+  const S = c.S, ex = e.x * U3, ez = c.fy * U3;
+  let o = S.ort;
+  if (!o) o = S.ort = { x: bwWert(ex), z: bwWert(ez), wer: e };
+  const weit = Math.abs(o.x.x - ex) + Math.abs(o.z.x - ez);
+  if (weit > 2.4 || (o.wer !== e && (!c.corpse || weit > 1))) { o.x.x = ex; o.z.x = ez; o.x.v = o.z.v = 0; }
+  o.wer = e;
+  if (c.dt > 0) {
+    const F = bwFeder(e.dash || (c.cast && (c.cast.kind === 'leap' || c.cast.kind === 'charge')) ? 55 : 19, 1).takt(c.dt);
+    bwZieh(o.x, ex, F);
+    bwZieh(o.z, ez, F);
+  }
+  return o;
+}
+// Einschlag eines schweren Angriffs: Staub stiebt unter der Figur hoch
+const BS_WUCHT3 = { slam: 1, leap: 1, doom: 1, nova: 1 };
+function bsWucht3(c, px, pz) {
+  const S = c.S;
+  if (c.cast && S.wucht !== c.cast && c.now >= c.cast.t0 + c.cast.d + (c.cast.kind === 'leap' ? 0.28 : 0)) {
+    S.wucht = c.cast;
+    if (BS_WUCHT3[BS_KMAP3[c.cast.kind] || c.cast.kind] && c.now < c.cast.t0 + c.cast.d + 0.6) bwStaub3(px, pz, 0.16 * S.H, 7, 1.7);
+  }
+}
+// Lage in der Welt, Schatten, Leuchten, Aufblitzen (alle Bauarten); px, pz, h: nachgeführter Ort und Richtung
+// Steht das Ziel dicht vor einem Vierbeiner oder einer Spinne, rückt der Leib nach hinten, bis die Schnauze gerade vor dem
+// Ziel steht (weit = Maß vom Leib bis zur Schnauze, in Welteinheiten). Sonst stand die Figur unter Kopf und Brust und war
+// nicht zu sehen. Nur das Bild rückt, der Kampfkreis bleibt am Ort (seit 16.77, wie beim Großdrachen)
+function bsRueck3(a, e, c, weit) {
+  const wd = c.foe ? hyp(c.foe.x - e.x, c.foe.y - c.fy) * U3 : 99;
+  a.rueck = a.rueck || 0;
+  if (!c.corpse) a.rueck += ((a.bsScale || c.shield ? 0 : bwKlemm(weit + 0.3 - wd, 0, 0.75 * weit)) - a.rueck) * (1 - Math.exp(-c.dt * 2.6));
+  return a.rueck;
+}
+function bsPlace3(a, e, c, def, hover, glowK, px = e.x * U3, pz = c.fy * U3, h = a.heading) {
   a.lift = hover;
-  a.group.position.set(e.x * U3, hover, c.fy * U3);
-  a.group.rotation.set(0, a.heading, 0);
+  a.group.position.set(px, hover, pz);
+  a.group.rotation.set(0, h, 0);
   const sc = a.model.scale;
   if (a.blob) {
     a.blob.position.y = 0.02 - hover / sc;
@@ -388,27 +506,38 @@ function bsPlace3(a, e, c, def, hover, glowK) {
   }
   a.group.updateMatrixWorld(true);
 }
-// Blick zum Ziel (Gier, Neigung), weich nachgeführt
+// Blick zum Ziel (Gier, Neigung) über Federn. Ohne Ziel springt er zu einem Punkt, ruht dort und wandert weiter – vorher
+// pendelte der Kopf gleichmäßig hin und her
 function bsLook3(a, e, c, k) {
   const S = c.S;
   let ly = 0, lx = 0;
   if (c.foe && k > 0.05) {
-    let d = Math.atan2(c.foe.x - e.x, c.foe.y - e.y) - a.heading;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    ly = Math.max(-1.1, Math.min(1.1, d)) * k;
+    ly = bwKlemm(bwWinkel(Math.atan2(c.foe.x - e.x, c.foe.y - e.y) - a.heading), -1.1, 1.1) * k;
     lx = Math.max(0, 0.45 - hyp(c.foe.x - e.x, c.foe.y - e.y) * U3 * 0.07) * k;
-  } else if (!c.corpse) ly = Math.sin(c.t * 0.37) * 0.35 * k;
-  S.lookY += (ly - S.lookY) * Math.min(1, c.dt * 3);
-  S.lookX += (lx - S.lookX) * Math.min(1, c.dt * 3);
+  } else if (!c.corpse) {
+    if (c.now > S.blickAb || S.blickAb > c.now + 9) {
+      S.blickAb = c.now + 1.3 + Math.random() * 3.6;
+      S.blickY = Math.random() < 0.35 ? 0 : (Math.random() - 0.5) * 1.7;
+      S.blickX = (Math.random() - 0.4) * 0.3;
+    }
+    ly = S.blickY * k * (c.moving ? 0.45 : 1);
+    lx = S.blickX * k;
+  }
+  if (c.dt <= 0) return;
+  const F = bwFeder(c.foe ? 9 : 7, 0.82).takt(c.dt);
+  S.lookY = bwZieh(S.lY, ly, F);
+  S.lookX = bwZieh(S.lX, lx, F);
 }
 
 // --- Zweibeiner: Animation ----------------------------------------------------------------------------------
 // Posenwerte: crouch (Knie beugen), lean (Oberkörper vor +/zurück −), twist (Drehen, + nach links), side (seitlich
 // neigen), aLx/aLz/aLe, aRx/aRz/aRe (Arm vor/hoch −, abspreizen +, Ellbogen beugen −), headUp, jaw, wing (0 angelegt …
 // 1 ausgebreitet), flapAmp, flapHz, hover, glow, look, sink, kneel, fall (Tod: vornüber), stance (breiter Stand),
-// stompL (linkes Bein heben), tail (Schwanz schlagen)
-const BS_BIP_DEF3 = { crouch: 0, lean: 0.05, twist: 0, side: 0, aLx: -0.15, aLz: 0.12, aLe: -0.35, aRx: -0.25, aRz: 0.12, aRe: -0.55, headUp: 0, jaw: 0.04, wing: 0.15, flapAmp: 0, flapHz: 0.6, hover: 0, glow: 0, look: 1, sink: 0, kneel: 0, fall: 0, stance: 0, stompL: 0, tail: 0, back: 0, mantle: 0, knee2: 0, droop: 0 };
-const BS_BIP_RATE3 = { crouch: 7, lean: 6, twist: 7, side: 6, aLx: 9, aLz: 8, aLe: 9, aRx: 9, aRz: 8, aRe: 9, headUp: 6, jaw: 10, wing: 4, flapAmp: 3, flapHz: 3, hover: 3, glow: 3, look: 4, sink: 2, kneel: 4, fall: 2.2, stance: 6, stompL: 8, tail: 6, back: 5, mantle: 3, knee2: 4, droop: 3 };
+// stompL (linkes Bein heben), tail (Schwanz schlagen), gew (Gewicht aufs linke + / rechte − Bein), vor (Becken nach vorn),
+// fL/fR (Fuß nach vorn setzen; beides Anteil der Beinlänge), kopfG/kopfZ (Kopf drehen, neigen)
+const BS_BIP_DEF3 = { crouch: 0, lean: 0.05, twist: 0, side: 0, aLx: -0.15, aLz: 0.12, aLe: -0.35, aRx: -0.25, aRz: 0.12, aRe: -0.55, headUp: 0, jaw: 0.04, wing: 0.15, flapAmp: 0, flapHz: 0.6, hover: 0, glow: 0, look: 1, sink: 0, kneel: 0, fall: 0, stance: 0, stompL: 0, tail: 0, back: 0, mantle: 0, knee2: 0, droop: 0, gew: 0, vor: 0, fL: 0, fR: 0, kopfG: 0, kopfZ: 0 };
+const BS_BIP_RATE3 = { crouch: 7, lean: 6, twist: 7, side: 6, aLx: 9, aLz: 8, aLe: 9, aRx: 9, aRz: 8, aRe: 9, headUp: 6, jaw: 10, wing: 4, flapAmp: 3, flapHz: 3, hover: 3, glow: 3, look: 4, sink: 2, kneel: 4, fall: 2.2, stance: 6, stompL: 8, tail: 6, back: 5, mantle: 3, knee2: 4, droop: 3, gew: 1.6, vor: 7.5, fL: 7, fR: 7, kopfG: 6, kopfZ: 5 };
+const BS_BIP_F3 = bsTafel3(BS_BIP_RATE3);
 // Sturz der Zweibeiner (Tod, seit 15.96): Beginn (s nach dem Tod), Dauer (wächst mit der Größe), Endwinkel, Nachfedern
 const BS_BIPFALL3 = { at: 1.45, dur: 0.5, end: 1.3, bounce: 0.26 };
 // Anteil des Sturzes 0…1 (mit wachsendem Tempo, am Ende kurz nachfedernd)
@@ -434,11 +563,75 @@ function bsLegIK3(th, sh, ft, L1, L2, dz, dy) {
   sh.rotation.x = Math.PI - kn;
   ft.rotation.x = -(th.rotation.x + sh.rotation.x);
 }
+// Ruhe ohne Gegner: Gewicht von einem Bein aufs andere, ab und zu eine kleine Geste, nie im selben Takt.
+// Gesten [Dauer, (T, k 0…1…0, u 0…1, s ±1)]: strecken, Schultern rollen, Waffe heben und ansehen, umdrehen und spähen,
+// Nacken lockern
+const BS_GESTEN3 = [
+  [2.4, (T, k) => { T.headUp += 0.4 * k; T.lean -= 0.14 * k; T.aLz += 0.38 * k; T.aRz += 0.38 * k; T.aLe -= 0.35 * k; T.aRe -= 0.3 * k; T.wing += 0.6 * k; T.flapAmp += 0.1 * k; T.jaw += 0.25 * k; }],
+  [2.0, (T, k, u) => { const r = Math.sin(u * Math.PI * 4) * k; T.aLz += 0.12 * k; T.aRz += 0.12 * k; T.aLx += 0.2 * r; T.aRx -= 0.2 * r; T.side += 0.05 * r; T.headUp += 0.12 * k; }],
+  [2.8, (T, k) => { T.aRx -= 0.7 * k; T.aRe -= 0.55 * k; T.aRz += 0.12 * k; T.kopfG -= 0.35 * k; T.headUp -= 0.3 * k; T.twist -= 0.12 * k; }],
+  [2.6, (T, k, u, s) => { T.twist += 0.34 * s * k; T.kopfG += 0.5 * s * k; T.lean += 0.06 * k; T.gew += 0.5 * s * k; }],
+  [1.8, (T, k, u, s) => { T.kopfZ += 0.3 * s * Math.sin(u * Math.PI * 2) * k; T.headUp -= 0.15 * k; }]
+];
+function bsRuhe3(T, c, S) {
+  const t = c.zt, w1 = bwWehen(t * 0.42, 3), w2 = bwWehen(t * 0.6, 7);
+  T.gew += bwKlemm(1.3 * w1, -1, 1);
+  T.side += 0.05 * w2;
+  T.aLx += 0.06 * bwWehen(t * 0.7, 11);
+  T.aRx += 0.06 * bwWehen(t * 0.65, 17);
+  T.aLe -= 0.08 * (1 + w2);
+  if (S.geste == null) {
+    if (!S.gestAb) S.gestAb = c.now + 1.5 + Math.random() * 5;
+    if (c.now > S.gestAb) S.geste = { g: BS_GESTEN3[Math.floor(Math.random() * BS_GESTEN3.length)], t0: c.now, s: Math.random() < 0.5 ? -1 : 1 };
+  }
+  if (S.geste) {
+    const u = (c.now - S.geste.t0) / S.geste.g[0];
+    if (u >= 1 || u < 0) { S.geste = null; S.gestAb = c.now + 2.5 + Math.random() * 6; }
+    else S.geste.g[1](T, bwStufe(0, 0.28, u) * (1 - bwStufe(0.68, 1, u)), u, S.geste.s);
+  }
+}
+// Nahkampf der Zweibeiner: chop (Hieb von oben), sweep (Rundumschlag), punch (Faust der Nebenhand), claw (Klauenhieb
+// links), stomp (Stampfen), thrust (Stoß mit Dreizack oder Speer), slam2 (beidhändig). twist + dreht nach links (linke
+// Schulter zurück), vor/fL/fR Becken und Füße nach vorn (Beinlängen): Er tritt in den Schlag hinein
+const BS_BIP_HIEB3 = {
+  chop: {
+    A: { aRx: -2.7, aRe: -1.0, aRz: 0.12, aLx: -0.65, aLz: 0.45, aLe: -0.75, twist: -0.38, lean: -0.22, crouch: 0.16, vor: -0.1, gew: -0.6, jaw: 0.45, headUp: 0.15 },
+    B: { aRx: -0.5, aRe: -0.1, aRz: -0.1, aLx: 0.4, aLz: 0.5, aLe: -0.5, twist: 0.42, lean: 0.55, crouch: 0.42, vor: 0.2, fL: 0.34, fR: -0.12, jaw: 0.85, headUp: -0.05 },
+    C: { aRx: -0.22, twist: 0.62, lean: 0.68, crouch: 0.5 }
+  },
+  sweep: {
+    A: { twist: -0.95, aRx: -1.0, aRz: 1.2, aRe: -0.45, aLx: -0.65, aLz: 0.4, aLe: -0.9, lean: 0.04, crouch: 0.3, gew: -0.8, vor: -0.08, stance: 0.8, jaw: 0.3 },
+    B: { twist: 0.1, aRx: -1.4, aRz: 0.4, aRe: -0.12, aLx: 0.2, aLz: 0.65, aLe: -0.5, lean: 0.2, crouch: 0.4, gew: 0.2, vor: 0.1, stance: 0.8, jaw: 0.8 },
+    C: { twist: 0.98, aRx: -1.25, aRz: -0.3, aRe: -0.4, aLx: 0.5, aLz: 0.7, lean: 0.24, gew: 0.8, vor: 0.14 }
+  },
+  punch: {
+    A: { aLx: 0.55, aLe: -1.9, aLz: 0.3, aRx: -0.9, aRe: -1.3, twist: 0.6, lean: -0.1, crouch: 0.22, gew: 0.5, vor: -0.1, jaw: 0.2 },
+    B: { aLx: -1.5, aLe: -0.08, aLz: 0.05, aRx: -0.2, aRe: -1.4, twist: -0.5, lean: 0.3, crouch: 0.32, vor: 0.2, fL: 0.32, fR: -0.1, jaw: 0.8 },
+    C: { aLx: -1.35, twist: -0.72, lean: 0.36 }
+  },
+  claw: {
+    A: { aLx: -2.0, aLz: 1.0, aLe: -0.9, aRx: -0.2, aRe: -0.9, twist: 0.52, lean: -0.12, crouch: 0.15, gew: 0.5, vor: -0.08, jaw: 0.7 },
+    B: { aLx: -1.25, aLz: 0.2, aLe: -0.3, twist: -0.12, lean: 0.34, crouch: 0.3, vor: 0.16, fL: 0.28, jaw: 0.95 },
+    C: { aLx: -0.45, aLz: -0.4, aLe: -0.4, twist: -0.68, lean: 0.42 }
+  },
+  stomp: {
+    A: { stompL: 1, lean: -0.14, gew: -1, aLz: 0.75, aRz: 0.6, aLx: -0.35, aRx: -0.4, side: -0.1, jaw: 0.4 },
+    B: { stompL: 0, lean: 0.36, crouch: 0.5, gew: 0.35, aLz: 0.5, aRz: 0.5, aLx: 0.2, aRx: 0.1, vor: 0.06, jaw: 0.9 }
+  },
+  thrust: {
+    A: { aRx: 0.5, aRe: -1.75, aRz: 0.3, aLx: -0.7, aLz: 0.45, aLe: -0.4, twist: -0.7, lean: -0.12, crouch: 0.26, vor: -0.16, gew: -0.5, stance: 0.8, jaw: 0.2 },
+    B: { aRx: -1.5, aRe: -0.05, aRz: 0.08, aLx: 0.6, aLz: 0.55, aLe: -0.4, twist: 0.6, lean: 0.4, crouch: 0.42, vor: 0.28, fL: 0.42, fR: -0.12, stance: 0.8, jaw: 0.85 }
+  },
+  slam2: {
+    A: { aLx: -2.75, aRx: -2.75, aLz: -0.12, aRz: -0.12, aLe: -0.8, aRe: -0.8, lean: -0.3, headUp: 0.35, crouch: 0.1, vor: -0.08, jaw: 0.6 },
+    B: { aLx: -0.5, aRx: -0.5, aLz: 0.08, aRz: 0.08, aLe: -0.08, aRe: -0.08, lean: 0.75, crouch: 0.6, vor: 0.18, fL: 0.2, jaw: 0.95, headUp: -0.1 }
+  }
+};
 function bsBipAnim3(a, e, dt, corpse) {
   const def = BOSS3[a.model.boss3];
   const DEF = def.bipDef || (def.bipDef = Object.assign({}, BS_BIP_DEF3, def.base || {}));
   const c = bsPrelude3(a, e, dt, corpse, def, DEF);
-  const { S, now } = c;
+  const { S, now, zt, atem } = c;
   const B = a.bones;
   const P = S.P, T = S.T;
   const J = a.model.J;
@@ -450,59 +643,93 @@ function bsBipAnim3(a, e, dt, corpse) {
     // in die Luft und blieben über dem Boden, wenn der Leib versank.
     const u = now - e.start;
     if (u < 0.6) Object.assign(T, { lean: -0.35, headUp: 1, jaw: 1, aLz: 1.1, aRz: 1.1, aLx: -0.4, aRx: -0.4, aLe: -0.9, aRe: -0.9, crouch: 0.15, glow: 0.8, wing: 1, flapAmp: 0.2, flapHz: 2 });
-    else if (u < BS_BIPFALL3.at) Object.assign(T, { kneel: 1, knee2: 1, crouch: 0.3, lean: 0.45, headUp: -0.4, jaw: 0.5, aLx: 0.15, aRx: 0.1, aLz: 0.3, aRz: 0.3, aLe: -0.2, aRe: -0.25, glow: 0.2, wing: 0.5, look: 0 });
+    else if (u < BS_BIPFALL3.at) Object.assign(T, { kneel: 1, knee2: 1, crouch: 0.3, lean: 0.45, headUp: -0.4, jaw: 0.5, aLx: 0.15, aRx: 0.1, aLz: 0.3, aRz: 0.3, aLe: -0.2, aRe: -0.25, glow: 0.2, wing: 0.5, flapAmp: 0.05, look: 0 });
     else {
       // liegend: der Arm auf der Seite, zu der der Kopf sich dreht, ist zur Seite geschleudert, der andere liegt locker
       // neben dem Leib (vorher beide Arme waagerecht ausgestreckt wie ein T)
       const fl = e.flip ? -1 : 1;
       const A1 = { x: -0.6, z: 1.0, e: -0.6 }, A2 = { x: 0.05, z: 0.42, e: -0.25 };
       const L = fl > 0 ? A1 : A2, R = fl > 0 ? A2 : A1;
-      Object.assign(T, { kneel: 0.4, knee2: 0.4, crouch: 0, lean: 0.1, headUp: 0.3, jaw: 0.3, aLx: L.x, aRx: R.x, aLz: L.z, aRz: R.z, aLe: L.e, aRe: R.e, glow: -1, wing: 0.85, look: 0, droop: 1 });
+      Object.assign(T, { kneel: 0.4, knee2: 0.4, crouch: 0, lean: 0.1, headUp: 0.3, jaw: 0.3, aLx: L.x, aRx: R.x, aLz: L.z, aRz: R.z, aLe: L.e, aRe: R.e, glow: -1, wing: 0.85, flapAmp: 0, look: 0, droop: 1 });
     }
-  } else if (c.cast) bsBipCast3(e, c.cast, now - c.cast.t0, T, def);
-  else if (c.stagger) Object.assign(T, { crouch: 0.45, lean: 0.45, headUp: -0.5, jaw: 0.4, aLx: 0.15, aRx: 0.1, aLz: 0.3, aRz: 0.3, aLe: -0.1, aRe: -0.15, side: 0.2 * Math.sin(now * 2.2), look: 0.2 });
+  } else if (c.cast) {
+    const u = now - c.cast.t0;
+    bsKraft3(c, u);
+    bsBipCast3(e, c.cast, u, T, def);
+    T.crouch += 0.24 * c.ansatz;
+    T.lean += 0.16 * c.ansatz;
+    T.headUp -= 0.25 * c.ansatz;
+  } else if (c.stagger) Object.assign(T, { crouch: 0.45, lean: 0.45, headUp: -0.5, jaw: 0.4, aLx: 0.15, aRx: 0.1, aLz: 0.3, aRz: 0.3, aLe: -0.1, aRe: -0.15, side: 0.2 * Math.sin(now * 2.2), gew: 0.8 * Math.sin(now * 2.2 + 0.7), kopfZ: 0.15 * Math.sin(now * 1.8), look: 0.2 });
   // seit 14.81: Flieger hüllen sich beim Schild in die Flügel (mantle) – vorher ragten die Flügelspitzen aus der Kuppel
   else if (c.shield) Object.assign(T, { kneel: 0.55, crouch: 0.4, lean: -0.1, aLx: -2.5, aRx: -2.5, aLz: -0.25, aRz: -0.25, aLe: -0.5, aRe: -0.5, headUp: 0.5, jaw: 0.3, glow: 0.8, wing: 1, mantle: 1, look: 0.3 });
-  else if (c.roar < 1.9) {
-    const k = c.roar / 1.9;
-    Object.assign(T, { lean: -0.3, headUp: 1, jaw: k < 0.85 ? 1 : 0.2, aLz: 1.15, aRz: 1.15, aLx: -0.5, aRx: -0.5, aLe: -1.3, aRe: -1.3, crouch: 0.2, stance: 1, glow: 0.6, wing: 1, flapAmp: 0.15, flapHz: 2.4, look: 0.2 });
+  else if (c.roar < 1.95) {
+    // Brüllen: erst Luft holen (einkrümmen, Arme heran), dann Brust raus, Kopf hoch, Arme weit; bebend, langsam ausklingend
+    const r = c.roar;
+    if (r < 0.36) Object.assign(T, { lean: 0.26, crouch: 0.36, headUp: -0.4, jaw: 0.08, aLx: -0.55, aRx: -0.55, aLz: 0.12, aRz: 0.12, aLe: -1.6, aRe: -1.6, wing: 0.35, glow: 0.3, stance: 0.8, vor: -0.05, look: 0.4 });
+    else {
+      const k = 1 - bwStufe(1.45, 1.95, r), m = (x, b) => b + (x - b) * k;
+      Object.assign(T, { lean: m(-0.32, 0.1), headUp: k + 0.1 * Math.sin(r * 8) * k, kopfG: 0.12 * Math.sin(r * 5.5) * k, jaw: r < 1.55 ? 1 : 0.2, aLz: m(1.15, DEF.aLz), aRz: m(1.15, DEF.aRz), aLx: m(-0.5, DEF.aLx), aRx: m(-0.5, DEF.aRx), aLe: m(-1.3, DEF.aLe), aRe: m(-1.3, DEF.aRe), crouch: 0.2, stance: 1, glow: 0.7 * k, wing: m(1, 0.4), flapAmp: 0.15 * k, flapHz: 2.4, look: 0.2 });
+      c.beben = 0.9 * k * bwStufe(0.36, 0.55, r);
+    }
   } else if (c.moving) Object.assign(T, { lean: (e.dash ? 0.45 : 0.15) + (def.base && def.base.lean || 0), wing: 0.1 });
-  else if (c.foe) Object.assign(T, { crouch: 0.22, stance: 0.6, lean: 0.12 + (def.base && def.base.lean || 0), wing: 0.45, aLz: (DEF.aLz || 0) + 0.15, aRz: (DEF.aRz || 0) + 0.15 });
-  else {
-    S.idleT += c.dt;
-    const ph = S.idleT % 12;
-    if (ph > 9 && ph < 11) Object.assign(T, { headUp: 0.35, lean: -0.1, aLz: 0.5, aRz: 0.5, wing: 0.8, flapAmp: 0.1, flapHz: 1 });
-  }
+  else if (c.foe) {
+    // Kampfstellung: federnde Knie, Gewicht wandert, Waffe und Nebenhand bleiben in Bewegung
+    const w1 = bwWehen(zt * 1.5, 1), w2 = bwWehen(zt * 1.15, 4), w3 = bwWehen(zt * 0.95, 9);
+    Object.assign(T, { crouch: 0.24 + 0.08 * w1, stance: 0.6, lean: 0.12 + 0.05 * w2 + (def.base && def.base.lean || 0), wing: 0.45 + 0.08 * w3, gew: 0.65 * w3, twist: 0.1 * w2, side: 0.03 * w1 });
+    T.aLz += 0.12 + 0.05 * w1;
+    T.aRz += 0.12 + 0.05 * w2;
+    T.aLx += -0.1 + 0.1 * w2;
+    T.aRx += 0.1 * w1;
+    T.aLe += -0.12 + 0.1 * w3;
+    T.aRe += 0.1 * w2;
+  } else bsRuhe3(T, c, S);
   if (def.anim) def.anim(T, c, e, 'pre');
   // Nahkampf (gewöhnlicher Angriff)
-  const w = c.wind, hit = c.hit;
-  if (w > 0 || hit > 0) bsBipMelee3(T, S.kind, w, hit, def);
-  bsEase3(P, T, BS_BIP_RATE3, c.dt);
+  if (c.wind > 0 || c.hit > 0) {
+    bsHieb3(T, BS_BIP_HIEB3[S.kind], c, S);
+    const k = Math.max(c.wind, c.hit) * S.va;
+    T.aRz += 0.14 * k;
+    T.twist += 0.08 * k;
+    T.side += 0.05 * k;
+  }
+  bsFolge3(S, T, BS_BIP_F3, c);
   bsLook3(a, e, c, P.look);
 
   // --- Phasen ---
   S.flap += c.dt * Math.PI * 2 * P.flapHz;
-  const breath = Math.sin(c.t * 1.6);
   const L1 = J.hipY - 0.04 - J.kneeY, L2 = J.kneeY - J.ankleY;
   const legLen = L1 + L2;
+  const ort = bsOrt3(a, e, c), px = ort.x.x, pz = ort.z.x;
   // seit 15.96: Gangphase aus dem Weg (bsGait3): je Doppelschritt genau eine Schrittlänge, die Füße stehen fest. Schwere
   // (Riesen, def.gait < 1) gehen tiefer in den Knien, schwanken stärker, setzen die Füße schwer auf, schwingen die Arme
   // träger; Schwebende (def.float, Gewänder) gleiten mit kurzen Schritten
-  bsGait3(a, e, c, S, legLen, def.float ? BS_GAIT_F3 : BS_GAIT_B3);
-  const gw = S.gw, kr = S.gRun, cyc = S.cyc * Math.PI * 2;
+  const vr = bsGait3(a, e, c, S, legLen, def.float ? BS_GAIT_F3 : BS_GAIT_B3, px, pz);
+  bsTraeg3(S, c);
+  // gw: Schritte überhaupt (auch die kleinen beim Drehen auf der Stelle), gg: davon Gehen (Arme und Schultern schwingen mit)
+  const gw = S.gw, kr = S.gRun, cyc = S.cyc * Math.PI * 2, gg = gw * (0.25 + 0.75 * S.gv);
   const heavy = Math.max(0, Math.min(1, (1 - (def.gait || 1)) / 0.3)) * (def.float ? 0 : 1);
+  const steh = 1 - gw, lehn = S.lehn.x, hvW = S.hvW.x;
+  const beb = c.beben, bz = (f, s) => beb * Math.sin(c.t * f + s);
+  // in Kurven neigt er sich nach innen
+  const kurve = bwKlemm((S.hv || 0) * vr * 0.022, -0.15, 0.15);
 
   // --- Becken: ducken, knien, Gang ---
   const pel = B[BB3.pelvis];
   const drop = legLen * (0.32 * P.crouch + 0.33 * P.kneel) + 0.25 * P.sink;
   // im Gang: Knie leicht gebeugt, Becken oben in der Mitte jedes Schritts (zweimal je Doppelschritt), beim Aufsetzen
   // eines Fußes kurz tiefer; im Lauf kräftiger, mit Schwebephase
-  const gDrop = gw * legLen * (0.035 + 0.03 * heavy + 0.05 * kr);
-  const gBob = gw * legLen * ((0.018 + 0.016 * heavy) * (1 - kr) * Math.cos(2 * (cyc - Math.PI * 2 * 0.31)) + 0.04 * kr * Math.cos(2 * (cyc - Math.PI * 2 * 0.25)));
-  const pY = -drop + 0.012 * breath - gDrop + gBob;
+  const PM = Math.PI * 2 * 0.31;
+  const gDrop = gg * legLen * (0.035 + 0.03 * heavy + 0.05 * kr);
+  const gBob = gg * legLen * ((0.018 + 0.016 * heavy) * (1 - kr) * Math.cos(2 * (cyc - PM)) + 0.04 * kr * Math.cos(2 * (cyc - Math.PI * 2 * 0.25)));
+  const pY = -drop + 0.012 * atem - gDrop + gBob;
+  // Gewicht: im Stand (gew) und bei jedem Schritt über das Standbein; vor: in den Schlag hinein
+  const gewX = legLen * (0.085 * P.gew * steh + gg * (0.032 + 0.03 * heavy) * (1 - 0.5 * kr) * Math.cos(cyc - PM)), vorZ = legLen * P.vor;
   pel.position.y += pY;
-  pel.rotation.y = P.twist * 0.25 + gw * (0.07 + 0.04 * heavy) * Math.sin(cyc);
-  pel.rotation.z = gw * (0.03 + 0.035 * heavy) * Math.sin(cyc);
+  pel.position.x += gewX;
+  pel.position.z += vorZ;
+  // seit 16.77 dreht das Becken mit dem vorderen Bein nach vorn (vorher um einen Viertelschritt versetzt), die Schultern dagegen
+  pel.rotation.y = P.twist * 0.25 - gg * (0.08 + 0.04 * heavy) * Math.cos(cyc - 0.1);
+  pel.rotation.z = gg * (0.03 + 0.035 * heavy) * Math.cos(cyc - PM) + 0.05 * P.gew * steh;
   // Tod: vornüber auf die Brust (seit 15.96 Drehung um einen Punkt vor den Knien am Boden statt um die Füße)
   const root = B[BB3.root];
   const fallK = bsBipFall3(c, e, a);
@@ -516,25 +743,28 @@ function bsBipAnim3(a, e, dt, corpse) {
   }
   // --- Oberkörper ---
   const sp = B[BB3.spine], ch = B[BB3.chest];
-  sp.rotation.x = P.lean * 0.45 + 0.02 * breath;
+  sp.rotation.x = P.lean * 0.45 + 0.022 * atem + 0.55 * lehn + bz(43, 0) * 0.012;
   sp.rotation.y = P.twist * 0.35;
-  sp.rotation.z = P.side * 0.5;
-  ch.rotation.x = P.lean * 0.45 - 0.2 * P.back;
-  ch.rotation.y = P.twist * 0.4;
+  sp.rotation.z = P.side * 0.5 - 0.06 * P.gew * steh - kurve * 0.6;
+  ch.rotation.x = P.lean * 0.45 - 0.2 * P.back + 0.35 * lehn - 0.02 * atem;
+  ch.rotation.y = P.twist * 0.4 + bwKlemm((S.hv || 0) * 0.05, -0.12, 0.12);
+  ch.rotation.z = P.side * 0.3 - kurve * 0.4 + bz(37, 1.3) * 0.01;
   // im Gang dreht die Brust gegen das Becken, Schwere wiegen die Schultern zur Seite
-  if (gw > 0.001) {
-    sp.rotation.y -= gw * (0.06 + 0.03 * heavy) * Math.sin(cyc);
-    ch.rotation.y -= gw * (0.05 + 0.03 * heavy) * Math.sin(cyc - 0.25);
-    sp.rotation.z -= gw * (0.02 + 0.04 * heavy) * Math.sin(cyc - 0.3);
-    sp.rotation.x += gw * (0.04 * kr + 0.03 * heavy);
+  if (gg > 0.001) {
+    sp.rotation.y += gg * (0.07 + 0.03 * heavy) * Math.cos(cyc - 0.2);
+    ch.rotation.y += gg * (0.07 + 0.03 * heavy) * Math.cos(cyc - 0.4);
+    sp.rotation.z -= gg * (0.03 + 0.045 * heavy) * Math.cos(cyc - PM - 0.15);
+    sp.rotation.x += gg * (0.04 * kr + 0.03 * heavy + (0.012 + 0.02 * heavy) * Math.cos(2 * (cyc - PM) + 2.2));
   }
-  ch.scale.set(1 + 0.025 * breath, 1 + 0.02 * breath, 1 + 0.03 * breath);
+  ch.scale.set(1 + 0.025 * atem, 1 + 0.02 * atem, 1 + 0.032 * atem);
   // --- Hals und Kopf ---
   const nk = B[BB3.neck], hd = B[BB3.head];
-  nk.rotation.x = -P.headUp * 0.35 - P.lean * 0.35 + S.lookX * 0.4;
-  nk.rotation.y = S.lookY * 0.4;
-  hd.rotation.x = -P.headUp * 0.5 - P.lean * 0.45 + S.lookX * 0.5 + (def.headTilt || 0);
-  hd.rotation.y = S.lookY * 0.55 + Math.sin(c.t * 0.8) * 0.03;
+  nk.rotation.x = -P.headUp * 0.35 - P.lean * 0.35 + S.lookX * 0.4 - 0.4 * lehn;
+  nk.rotation.y = S.lookY * 0.4 + 0.4 * P.kopfG;
+  nk.rotation.z = 0.35 * P.kopfZ + kurve * 0.4;
+  hd.rotation.x = -P.headUp * 0.5 - P.lean * 0.45 + S.lookX * 0.5 + (def.headTilt || 0) - 0.3 * lehn;
+  hd.rotation.y = S.lookY * 0.55 + 0.6 * P.kopfG + bwWehen(zt * 0.8, 21) * 0.035;
+  hd.rotation.z = 0.65 * P.kopfZ + kurve * 0.4 + 0.02 * bwWehen(zt * 0.7, 25) + bz(51, 2) * 0.012;
   // Tod: liegend den Kopf zur Seite gedreht (das Gesicht nicht im Boden)
   if (P.droop > 0.001) {
     const side = e.flip ? -1 : 1;
@@ -542,43 +772,57 @@ function bsBipAnim3(a, e, dt, corpse) {
     hd.rotation.y += side * 0.85 * P.droop;
   }
   // Kopf hält im Gang die Richtung (gegen Becken und Brust), nickt beim Aufsetzen leicht
-  if (gw > 0.001) {
-    hd.rotation.y += gw * 0.06 * Math.sin(cyc - 0.2);
-    hd.rotation.x += gw * (0.02 + 0.03 * heavy) * Math.cos(2 * (cyc - Math.PI * 2 * 0.31) + 0.6);
+  if (gg > 0.001) {
+    hd.rotation.y -= gg * 0.06 * Math.cos(cyc - 0.35);
+    hd.rotation.x += gg * (0.02 + 0.03 * heavy) * Math.cos(2 * (cyc - PM) + 0.6);
   }
-  B[BB3.jaw].rotation.x = (def.jawOpen || 0.55) * P.jaw + 0.02 * (1 + breath);
+  B[BB3.jaw].rotation.x = (def.jawOpen || 0.55) * P.jaw + 0.02 * (1 + atem) + bz(47, 0.5) * 0.02 * P.jaw;
   // --- Arme ---
   // im Gang gegen die Beine schwingend, etwas später als die Beine (Nachschwingen), der Unterarm beugt sich beim
-  // Vorschwingen; Schwere schwingen weiter und träger, im Lauf angewinkelt
+  // Vorschwingen; Schwere schwingen weiter und träger, im Lauf angewinkelt. Beim Drehen und Anlaufen bleiben sie zurück
+  const hvB = Math.min(2.6, Math.abs(hvW));
   for (const sx of [1, -1]) {
     const [ub, fb] = bsArmB3(sx);
     const U = B[ub], F = B[fb];
     const ax = sx > 0 ? P.aLx : P.aRx, az = sx > 0 ? P.aLz : P.aRz, ae = sx > 0 ? P.aLe : P.aRe;
-    const sw = gw * (0.3 + 0.12 * heavy) * (1 - 0.4 * kr) * Math.cos(cyc + (sx > 0 ? 0 : Math.PI) - 0.35 - 0.25 * heavy);
-    U.rotation.set(ax + sw + 0.03 * breath, 0, sx * (az + gw * 0.04 * heavy));
-    F.rotation.x = ae - gw * (0.22 * Math.max(0, -sw / 0.35) + 0.5 * kr);
+    const sw = gg * (0.3 + 0.12 * heavy) * (1 - 0.4 * kr) * Math.cos(cyc + (sx > 0 ? 0 : Math.PI) - 0.35 - 0.25 * heavy);
+    U.rotation.set(ax + sw + 0.03 * atem - sx * 0.09 * hvW + 0.9 * lehn + bz(45, sx) * 0.03, 0, sx * (az + gg * 0.04 * heavy + 0.035 * hvB + 0.012 * atem));
+    F.rotation.x = ae - gg * (0.22 * Math.max(0, -sw / 0.35) + 0.5 * kr) - 0.05 * hvB + bz(49, sx * 2) * 0.03;
   }
   // --- Beine (IK, Füße bleiben am Boden) ---
   // seit 15.96 im Gang: der stehende Fuß gleitet gleichmäßig nach hinten (steht fest in der Welt), rollt am Ende über
-  // die Zehen ab (Ferse hebt sich), schwingt im Bogen nach vorn und setzt mit leicht angehobenen Zehen auf
+  // die Zehen ab (Ferse hebt sich), schwingt im Bogen nach vorn und setzt mit leicht angehobenen Zehen auf. Seit 16.77
+  // dreht der stehende Fuß auch in der Kurve nicht mit (jeder Fuß bekommt seinen eigenen Weg, S.gDr)
   const ftL = J.footL || 0.2, ftH = Math.max(0.02, J.ankleY - 0.03);
+  const sc = a.bsScale || a.model.scale || 1;
   for (const sx of [1, -1]) {
     const [tb, sb, fb] = bsLegB3(sx);
+    const si = sx > 0 ? 0 : 1;
     let dz = 0, dy = -legLen + drop - 0.25 * P.sink, pitch = 0;
     if (gw > 0.001) {
       let s = S.cyc + (sx > 0 ? 0 : 0.5);
       s -= Math.floor(s);
-      const E = S.gE * legLen, duty = S.gDuty;
+      const E = S.gE * legLen - sx * J.hipX * S.gDr, duty = S.gDuty;
+      const roll = 0.25 + 0.75 * S.gv;
       let gz, gy = 0;
       if (s < duty) {
         const q = s / duty;
         gz = E * (0.5 - q);
-        pitch = 0.5 * bsSmooth3((q - 0.6) / 0.4) - 0.12 * (1 - bsSmooth3(q / 0.15));
+        pitch = roll * (0.5 * bsSmooth3((q - 0.6) / 0.4) - 0.12 * (1 - bsSmooth3(q / 0.15)));
       } else {
         const q = (s - duty) / (1 - duty);
         gz = -0.5 * E * Math.cos(Math.PI * q);
         gy = S.gLift * legLen * Math.sin(Math.PI * Math.min(1, q * 1.1));
-        pitch = 0.5 * (1 - bsSmooth3(q * 2.2)) - 0.12 * bsSmooth3((q - 0.55) / 0.45);
+        pitch = roll * (0.5 * (1 - bsSmooth3(q * 2.2)) - 0.12 * bsSmooth3((q - 0.55) / 0.45));
+      }
+      // schwere Füße: Staub beim Aufsetzen
+      if (heavy > 0.35 && !corpse) {
+        const auf = s < 0.12;
+        if (auf && !S.auf[si] && gw > 0.6 && S.gv > 0.6 && !P.hover) {
+          const h = a.heading, hx = sx * J.hipX * sc, hz = gz * sc;
+          bwStaub3(px + hx * Math.cos(h) + hz * Math.sin(h), pz + hz * Math.cos(h) - hx * Math.sin(h), 0.055 * S.H, 2, 0.8);
+        }
+        S.auf[si] = auf;
       }
       // Ferse heben: das Fußgelenk dreht um die Zehen (geht hoch und etwas vor)
       const hp = Math.max(0, pitch);
@@ -588,8 +832,12 @@ function bsBipAnim3(a, e, dt, corpse) {
       dy += gy * gw;
       pitch *= gw;
     }
+    // in den Schlag hineintreten: der Fuß hebt sich, solange er wandert; das Becken geht voran, die Füße bleiben stehen
+    const fk = sx > 0 ? P.fL : P.fR, fv = (sx > 0 ? S.V.fL : S.V.fR) || 0;
+    dz += fk * legLen * steh - vorZ;
+    dy += Math.min(0.13, Math.abs(fv) * 0.05) * legLen * steh;
     // Becken hebt und senkt sich im Gang: die Füße bleiben am Boden
-    dy += gDrop - gBob - 0.012 * breath;
+    dy += gDrop - gBob - 0.012 * atem;
     // breiter Stand: Füße etwas nach außen; Knien: linkes Knie zum Boden, rechter Fuß vor (knee2, seit 15.96: auch das
     // rechte Knie am Boden)
     if (P.kneel > 0.01) {
@@ -613,9 +861,9 @@ function bsBipAnim3(a, e, dt, corpse) {
     // System des Beckens, sonst schwenken die stehenden Füße mit (bei schweren Riesen gut ein Zehntel des Wegs)
     let ab = 0;
     const yaw = pel.rotation.y, roll = pel.rotation.z;
-    if (fTh <= 0 && (yaw !== 0 || roll !== 0)) {
+    if (fTh <= 0) {
       const hx = sx * J.hipX, sy = Math.sin(yaw);
-      ab = -(dz * sy) / legLen - roll;
+      ab = -(dz * sy + gewX) / legLen - roll;
       dz = dz * Math.cos(yaw) + hx * sy;
       dy -= hx * Math.sin(roll);
     }
@@ -624,37 +872,46 @@ function bsBipAnim3(a, e, dt, corpse) {
     B[tb].rotation.z = sx * (0.06 * P.stance + 0.02 + 0.03 * heavy * gw) + ab;
     B[tb].rotation.y = -sx * 0.08 * P.stance;
   }
-  // --- Schwanz ---
+  // --- Schwanz: pendelt ruhig, schwingt beim Drehen nach, jedes Glied später ---
   if (def.tail) {
     for (let i = 0; i < 3; i++) {
       const tb = B[BB3.t1 + i];
       // seit 15.96: im Gang pendelt der Schwanz im Takt der Schritte (Glieder versetzt); im Tod (der Leib liegt auf der
       // Brust) zeigt er zu den Füßen, sinkt zum Boden und legt sich zur Seite
-      tb.rotation.y = Math.sin(c.t * 1.4 - i * 0.9) * (0.18 + i * 0.1) * (1 - gw) * (1 - fallK) + gw * (0.1 + 0.07 * i) * Math.sin(cyc - 0.8 * (i + 1)) + P.tail * (0.4 + i * 0.2);
-      tb.rotation.x = -0.1 * i - (i === 0 ? 0.95 : 0.22) * fallK;
+      tb.rotation.y = (0.75 * Math.sin(zt * 1.25 - i * 0.9) + 0.45 * bwWehen(zt * 0.9 - i * 0.4, 31)) * (0.16 + i * 0.09) * (1 - gg) * (1 - fallK) + gg * (0.1 + 0.07 * i) * Math.sin(cyc - 0.8 * (i + 1)) + P.tail * (0.4 + i * 0.2) - S.sw[i].x * (0.15 + 0.04 * i) * (1 - fallK);
+      tb.rotation.x = -0.1 * i - (i === 0 ? 0.95 : 0.22) * fallK - 0.5 * lehn + 0.03 * Math.sin(zt * 0.9 - i);
       tb.rotation.z = (e.flip ? -1 : 1) * (i === 0 ? 0.6 : 0.3) * fallK;
     }
   }
   // --- Flügel: anlegen, ausbreiten, schlagen (seit 15.96 bsBipWings3) ---
   if (def.wings) bsBipWings3(a, B, S, P, c, fallK);
-  // --- Umhang: schwingt nach, weht beim Laufen ---
+  // --- Umhang: hebt sich mit dem Tempo, schwingt beim Bremsen und Drehen nach, weht nie gleichmäßig ---
   if (def.cape) {
-    const sw = Math.sin(c.t * 1.3) * 0.04;
-    B[BB3.c1].rotation.x = -(c.moving ? 0.25 + (e.dash ? 0.3 : 0) : 0.02) - 0.4 * P.lean * 0.5 + sw + 0.3 * P.kneel;
-    B[BB3.c2].rotation.x = -(c.moving ? 0.25 : 0.03) + sw * 1.5;
-    B[BB3.c1].rotation.z = Math.sin(c.t * 0.9) * 0.03;
+    const dtu = c.dt, wind = 0.045 * bwWehen(zt * 1.7, 41) + 0.02 * Math.sin(zt * 2.6) * Math.min(1, vr * 0.4);
+    const auf = 0.02 + 0.13 * Math.min(4.2, vr);
+    if (dtu > 0) {
+      bwZieh(S.um[0], -auf - 0.22 * P.lean - 0.9 * lehn + 0.3 * P.kneel + wind, bwFeder(7 * S.tr, 0.42).takt(dtu));
+      bwZieh(S.um[1], -0.9 * auf - 0.7 * lehn + 1.5 * wind, bwFeder(5.2 * S.tr, 0.38).takt(dtu));
+      bwZieh(S.um[2], -0.13 * (S.hv || 0) - 0.5 * P.twist, bwFeder(6 * S.tr, 0.4).takt(dtu));
+    }
+    B[BB3.c1].rotation.x = Math.min(0.12, S.um[0].x);
+    B[BB3.c2].rotation.x = Math.min(0.2, S.um[1].x);
+    B[BB3.c1].rotation.z = 0.4 * bwKlemm(S.um[2].x, -0.5, 0.5) + 0.03 * bwWehen(zt * 0.9, 45);
+    B[BB3.c2].rotation.z = 0.35 * bwKlemm(S.um[2].x, -0.5, 0.5);
   }
   if (def.anim) def.anim(P, c, e, 'post', B);
+  if (c.sl && c.sl.treffer && heavy > 0.2 && (S.kind === 'stomp' || S.kind === 'slam2' || S.kind === 'chop')) bwStaub3(px + Math.sin(a.heading) * 0.3 * S.H, pz + Math.cos(a.heading) * 0.3 * S.H, 0.09 * S.H, 5, 1.2);
+  bsWucht3(c, px, pz);
   // --- Lage in der Welt ---
   // Schwebende sinken im Tod zu Boden (seit 15.96; vorher schwebte die Leiche weiter über dem Boden)
-  const flt = def.float ? (def.float + Math.sin(c.t * 1.3) * 0.08) * (corpse ? 1 - bsSmooth3((now - e.start - 0.5) / 0.6) : 1) : 0;
+  const flt = def.float ? (def.float + bwWehen(zt * 1.3, 51) * 0.13) * (corpse ? 1 - bsSmooth3((now - e.start - 0.5) / 0.6) : 1) : 0;
   let hover = P.hover + flt;
   if (c.cast && c.cast.kind === 'leap') {
     const k = (now - c.cast.t0 - c.cast.d) / 0.3;
     if (k > 0 && k < 1) hover += Math.sin(Math.PI * k) * 2.4;
   }
-  if (def.wings && P.flapAmp > 0.3) hover += Math.sin(S.flap + 0.6) * 0.1 * P.flapAmp * Math.min(1, P.hover);
-  bsPlace3(a, e, c, def, hover, P.glow);
+  if (def.wings && P.flapAmp > 0.3) hover += Math.sin(S.flap + 0.6) * 0.1 * P.flapAmp * Math.min(1, P.hover + 0.6 * (def.float || 0));
+  bsPlace3(a, e, c, def, Math.max(0, hover), P.glow, px, pz);
   return S;
 }
 // Flügel der Zweibeiner (seit 15.96). Fledermausflügel (J.bat) wie beim Drachen: anlegen als Drehung aus der Ruhe
@@ -672,7 +929,8 @@ function bsBipWings3(a, B, S, P, c, lie) {
   const fold = Math.max(0, Math.min(1, 1 - open));
   const over = Math.max(0, open - 1);
   const mt = P.mantle;
-  const breath = Math.sin(c.t * 1.6);
+  // beim Drehen und Anlaufen bleiben die Flügel ein wenig zurück
+  const breath = c.atem, zieh = -0.05 * S.hvW.x, lehn = S.lehn.x;
   const bob = (S.gw || 0) * 0.03, cyc = (S.cyc || 0) * Math.PI * 2;
   for (const sx of BS_SIDES3) {
     const si = sx > 0 ? 0 : 1;
@@ -685,7 +943,7 @@ function bsBipWings3(a, B, S, P, c, lie) {
     const pf = ph - Math.floor(ph);
     const up = pf > 0.42 ? amp * Math.sin((Math.PI * (pf - 0.42)) / 0.58) : 0;
     if (!bat) {
-      B[w1].rotation.set(0.15 * (1 - open), sx * ((1 - open) * 1.15 - 0.65 * mt - 0.35 * lie), sx * (0.25 * (1 - open) + fA - 0.15 * open - 0.95 * mt - 0.25 * lie));
+      B[w1].rotation.set(0.15 * (1 - open) + 0.4 * lehn, zieh + sx * ((1 - open) * 1.15 - 0.65 * mt - 0.35 * lie), sx * (0.25 * (1 - open) + fA - 0.15 * open - 0.95 * mt - 0.25 * lie));
       B[w2].rotation.set(0, sx * ((1 - open) * 1.6 - 0.4 * mt - 0.3 * lie), sx * (fH - 0.2 * (1 - open) - 0.55 * mt));
       continue;
     }
@@ -696,7 +954,7 @@ function bsBipWings3(a, B, S, P, c, lie) {
     _bdQ.copy(_bdQI).slerp(D.qA[si], Math.max(0, Math.min(1, fArm)));
     _bdQ2.setFromAxisAngle(_bdZ, sx * (fA + 0.25 * over - 0.15 * Math.max(0, open) + 0.02 * breath * (1 - fold) - 0.95 * mt - 0.2 * lie));
     B[w1].quaternion.copy(_bdQ2).multiply(_bdQ);
-    _bdQ2.setFromAxisAngle(_bdY, sx * (0.1 * fA - 0.05 * over - 0.65 * mt - 0.3 * lie));
+    _bdQ2.setFromAxisAngle(_bdY, zieh + sx * (0.1 * fA - 0.05 * over - 0.65 * mt - 0.3 * lie + 0.5 * lehn));
     B[w1].quaternion.premultiply(_bdQ2);
     // Hand: knickt im Schlag nach (Welle), im Aufschlag halb eingeklappt
     _bdQ.copy(_bdQI).slerp(D.qH[si], Math.max(0, Math.min(1, fHand)));
@@ -712,38 +970,17 @@ function bsBipWings3(a, B, S, P, c, lie) {
     }
   }
 }
-// Nahkampf: chop (Hieb von oben), sweep (Rundumschlag), punch (Faust der Nebenhand), stomp (Tritt/Stampfen),
-// claw (Klauenhieb links), slam2 (beidhändig)
-function bsBipMelee3(T, kind, w, hit, def) {
-  const add = (k, v) => { T[k] = (T[k] || 0) + v; };
-  if (kind === 'chop') {
-    add('aRx', -2.5 * w + 2.4 * hit); add('aRe', 0.2 * w - 0.25 * hit); add('aRz', -0.1 * w);
-    add('lean', -0.2 * w + 0.55 * hit); add('crouch', 0.1 * w + 0.35 * hit); add('twist', 0.15 * w - 0.25 * hit); add('jaw', 0.5 * w);
-  } else if (kind === 'sweep') {
-    add('twist', -0.9 * w + 1.6 * hit); add('aRz', 1.0 * w - 0.4 * hit); add('aRx', -0.9 * w - 0.6 * hit); add('aRe', 0.3 * w);
-    add('lean', 0.1 * w + 0.15 * hit); add('crouch', 0.25 * w + 0.15 * hit); add('aLz', 0.4 * w);
-  } else if (kind === 'punch') {
-    add('aLx', 0.5 * w - 1.9 * hit); add('aLe', -1.2 * w + 1.1 * hit); add('twist', -0.5 * w + 0.6 * hit); add('lean', -0.1 * w + 0.3 * hit); add('jaw', 0.6 * hit);
-  } else if (kind === 'claw') {
-    add('aLx', -2.2 * w + 1.8 * hit); add('aLz', 0.7 * w - 0.6 * hit); add('aLe', -0.5 * w + 0.3 * hit); add('twist', 0.4 * w - 0.6 * hit); add('lean', -0.1 * w + 0.35 * hit); add('jaw', 0.7 * w);
-  } else if (kind === 'stomp') {
-    add('stompL', 1 * w - 1 * hit); add('lean', -0.15 * w + 0.3 * hit); add('aLz', 0.5 * w); add('aRz', 0.5 * w); add('crouch', 0.4 * hit); add('jaw', 0.6 * hit);
-  } else if (kind === 'thrust') {
-    // seit 14.81: Stoß mit Dreizack oder Speer (rechts), Nebenhand weit nach hinten
-    add('aRx', 0.35 * w - 1.85 * hit); add('aRe', -1.4 * w + 1.35 * hit); add('aRz', 0.25 * w - 0.15 * hit); add('aLz', 0.5 * w); add('aLx', 0.3 * w);
-    add('twist', -0.6 * w + 0.8 * hit); add('lean', -0.15 * w + 0.45 * hit); add('crouch', 0.2 * w + 0.2 * hit); add('stance', 0.8 * w); add('jaw', 0.7 * hit);
-  } else if (kind === 'slam2') {
-    add('aLx', -2.6 * w + 2.4 * hit); add('aRx', -2.6 * w + 2.4 * hit); add('aLz', -0.3 * w); add('aRz', -0.3 * w);
-    add('lean', -0.25 * w + 0.7 * hit); add('crouch', 0.5 * hit); add('jaw', 0.6 * w);
-  }
-}
 // seit 14.81: Angriffe der Instanz- und Höllenthron-Bosse auf die Grundposen abgebildet (Kegel wie Atem, Dornen und
 // Kreuz wie der Stampfer, Hagel/Lachen wie die Meteore, Ringe wie die Nova, Ult wie die Vernichtung); Sog, Kettenblitz
 // und Geschossring haben eigene Posen
+// Zeit nach dem Einschlag für die Posen. Läuft der Angriff weiter (cast.lang, schwenkender Atem), bleibt die Pose so lange stehen
+// (bsAb3: der Schlag bricht einen Hauch vor dem Einschlag los, damit er genau dann ankommt)
+const bsAb3 = (cast, u) => bsNach3(cast, u) + Math.min(BW_VORLAUF - 0.02, cast.d * 0.25);
+const bsNach3 = (cast, u) => { const n = u - cast.d; return cast.lang && n > 0.12 ? Math.max(0.12, n - cast.lang) : n; };
 const BS_KMAP3 = { fan: 'line', spikes: 'slam', cross: 'slam', rain: 'meteor', pools: 'meteor', ringout: 'nova', core: 'nova', ult: 'doom', quarter: 'doom', qring: 'nova', qcore: 'nova' };
 // Endboss-Angriffe: u = Sekunden seit der Ankündigung, d = Dauer bis zum Einschlag
 function bsBipCast3(e, c, u, T, def) {
-  const d = c.d, after = u - d, k = Math.min(1, u / d);
+  const d = c.d, after = bsAb3(c, u), k = Math.min(1, u / d);
   if (def.cast && def.cast(e, c, u, T) === true) return;
   const fly = !!def.wings;
   const emitArm = def.emit === 'handL' ? 'L' : 'R';
@@ -816,26 +1053,33 @@ function bsBipCast3(e, c, u, T, def) {
 // 1 Rennen), gDuty (Anteil am Boden), gE (Schritt im Modell, Anteil der Beinlänge), gLift (Fußhöhe im Schwung).
 // leg: Beinlänge im Modell; o: { walk: [Schritt Gehen min, max, je vr], run: [...], duty: [Gehen, Rennen], runAt,
 // maxHz, emax (größter Schritt, Anteil der Beinlänge) }
-function bsGait3(a, e, c, S, leg, o) {
+// px, pz: sichtbarer Ort (bsOrt3). Seit 16.77 dazu: S.gv (Anteil des Gehens an den Schritten), S.gDr (Drehung je Standphase) –
+// auf der Stelle drehend setzt er kleine Schritte, statt mit stehenden Beinen herumzuschwenken –, und beim Anhalten läuft der
+// angefangene Schritt aus, statt dass die Füße zur Grundstellung gleiten
+function bsGait3(a, e, c, S, leg, o, px, pz) {
   const wsc = a.bsScale || a.model.scale || 1;
-  const L = leg * wsc;
+  const L = leg * wsc, dt = c.dt;
   let v = 0, d = 0;
-  if (!c.corpse && a.gx != null && c.dt > 0) {
-    d = hyp(e.x - a.gx, e.y - a.gy) * U3;
-    if (d < L * 2.5) v = d / c.dt;
+  if (!c.corpse && S.gx != null && dt > 0) {
+    d = hyp(px - S.gx, pz - S.gz);
+    if (d < L * 2.5) v = d / dt;
     else d = 0;
   }
   if (!c.corpse) {
-    a.gx = e.x;
-    a.gy = e.y;
+    S.gx = px;
+    S.gz = pz;
   }
-  if (c.dt > 0) S.spd += (v - S.spd) * (1 - Math.exp(-c.dt * 9));
-  const go = c.moving && S.spd > 0.08 * L;
-  S.gw += ((go ? 1 : 0) - S.gw) * (1 - Math.exp(-c.dt * (go ? 7 : 4.5)));
+  if (dt > 0) S.spd += (v - S.spd) * (1 - Math.exp(-dt * 9));
+  const go = !c.corpse && !c.frozen && S.spd > (c.moving ? 0.08 : 0.25) * L;
+  // Drehen auf der Stelle: etwa ein Doppelschritt je o.dreh Bogenmaß
+  const hv = c.corpse ? 0 : S.hv || 0, dr = Math.abs(hv), dreht = !go && dr > 0.3;
+  const zg = go ? 1 : dreht ? Math.min(1, 0.45 + 0.5 * dr) : 0;
+  S.gw += (zg - S.gw) * (1 - Math.exp(-dt * (go ? 7 : dreht ? 8 : 4.2)));
+  S.gv += ((go ? 1 : 0) - S.gv) * (1 - Math.exp(-dt * (go ? 9 : 5)));
   const vr = S.spd / L;
   // Rennen ab dem Tempo runAt (Beinlängen je Sekunde), weich überblendet; Anstürme (dash) gleich als Rennen
   const run = Math.max(e.dash ? 1 : 0, bsSmooth3((vr - o.runAt) / 1.4));
-  S.gRun += (run - S.gRun) * (1 - Math.exp(-c.dt * 6));
+  S.gRun += (run - S.gRun) * (1 - Math.exp(-dt * 6));
   const k = S.gRun;
   const W = o.walk, R = o.run;
   let stride = Math.max(W[0], Math.min(W[1], W[2] + W[3] * vr)) * (1 - k) + Math.max(R[0], Math.min(R[1], R[2] + R[3] * vr)) * k;
@@ -844,22 +1088,36 @@ function bsGait3(a, e, c, S, leg, o) {
   if (duty * stride > o.emax) stride = o.emax / duty;
   // Phase genau um den Weg dieses Bilds (nicht Tempo × Zeit: Bild- und Spielzeit laufen nicht immer gleich), höchstens
   // maxHz Zyklen je Sekunde
-  if (go || S.gw > 0.01) S.cyc += Math.min(d / (stride * L), o.maxHz * c.dt);
+  if (dt > 0) {
+    const fd = Math.min(o.maxHz * 0.7, dr / (o.dreh || 0.9));
+    let n;
+    if (go) {
+      n = Math.max(Math.min(d / (stride * L), o.maxHz * dt), fd * dt * (1 - S.gv));
+      S.gFr += (n / dt - S.gFr) * (1 - Math.exp(-dt * 10));
+    } else {
+      S.gFr *= Math.exp(-dt * 3.6);
+      n = S.gw > 0.02 ? (S.gFr + fd * Math.min(1, dr)) * dt : 0;
+    }
+    S.cyc += n;
+    const f = go ? S.gFr : S.gFr + fd;
+    const zd = f > 0.25 ? bwKlemm((hv * duty) / f, -0.6, 0.6) : 0;
+    S.gDr += (zd - S.gDr) * (1 - Math.exp(-dt * 12));
+  }
   S.gDuty = duty;
-  S.gE = duty * stride;
-  S.gLift = o.lift[0] + (o.lift[1] - o.lift[0]) * k;
+  S.gE = duty * stride * S.gv;
+  S.gLift = (o.lift[0] + (o.lift[1] - o.lift[0]) * k) * (0.6 + 0.4 * S.gv);
   S.walk = S.cyc * Math.PI * 2;
   return vr;
 }
 // Zweibeiner: Doppelschritt 0,9–1,3 Beinlängen im Gehen, im Lauf bis 2,4 (Schwebephase); Schwebende kurz und ruhig
 const BS_GAIT_B3 = { walk: [0.95, 1.3, 0.85, 0.22], run: [1.5, 2.4, 1.1, 0.2], duty: [0.62, 0.38], runAt: 2.8, maxHz: 2.6, emax: 0.8, lift: [0.1, 0.22] };
 const BS_GAIT_F3 = { walk: [0.7, 0.9, 0.7, 0.1], run: [1.0, 1.4, 0.9, 0.1], duty: [0.6, 0.45], runAt: 3.5, maxHz: 2.2, emax: 0.55, lift: [0.05, 0.1] };
-const BS_GAIT_Q3 = { walk: [0.9, 1.45, 0.75, 0.32], run: [1.6, 2.8, 1.2, 0.25], duty: [0.64, 0.38], runAt: 2.4, maxHz: 3.6, emax: 0.82, lift: [0.11, 0.2] };
+const BS_GAIT_Q3 = { walk: [0.9, 1.45, 0.75, 0.32], run: [1.6, 2.8, 1.2, 0.25], duty: [0.64, 0.38], runAt: 2.4, maxHz: 3.6, emax: 0.82, lift: [0.11, 0.2], dreh: 0.8 };
 // Spinnen: Wechselgang zu je vier Beinen per IK (bsSpiderIK3, bosse3d-modelle3.js); Maße im Modell (Beinlänge 1)
-const BS_GAIT_SPI3 = { walk: [1.4, 1.9, 1.2, 0.15], run: [1.9, 2.5, 1.6, 0.15], duty: [0.56, 0.46], runAt: 3.2, maxHz: 3.4, emax: 1.0, lift: [0.22, 0.32] };
+const BS_GAIT_SPI3 = { walk: [1.4, 1.9, 1.2, 0.15], run: [1.9, 2.5, 1.6, 0.15], duty: [0.56, 0.46], runAt: 3.2, maxHz: 3.4, emax: 1.0, lift: [0.22, 0.32], dreh: 0.55 };
 
 // Beine der Vierbeiner per IK (seit 15.96): Maße einmal je Modell (Gelenke in der Ebene y–z: Schulter/Hüfte,
-// Ellbogen/Knie, Hand-/Sprunggelenk, Zehen; Längen, Ruhewinkel vom Lot aus, + nach vorn; Beugerichtung)
+// Ellbogen/Knie, Hand-/Sprunggelenk, Zehen; Längen, Ruhewinkel vom Lot aus, + nach vorn; Beugerichtung; x Abstand zur Mitte)
 function bsQuadLegs3(m) {
   if (m.legs3) return m.legs3;
   const J = m.J;
@@ -873,45 +1131,65 @@ function bsQuadLegs3(m) {
     const [p0, p1, p2] = Lg;
     const p3 = Lg[3] || [p2[0], 0.03, p2[2] + 0.2];
     const pu = ang(p0, p1), pd = ang(p0, p2);
-    return { front, sx, off, offR, bones: bsLegQ3(front, sx), y0: p0[1] - par[1], z0: p0[2] - par[2], Lu: len(p0, p1), Ll: len(p1, p2), Lp: len(p2, p3), pu, pl: ang(p1, p2), pp: ang(p2, p3), bend: pu < pd ? -1 : 1, ty: p3[1], tz: p3[2] };
+    return { front, sx, off, offR, bones: bsLegQ3(front, sx), y0: p0[1] - par[1], z0: p0[2] - par[2], Lu: len(p0, p1), Ll: len(p1, p2), Lp: len(p2, p3), pu, pl: ang(p1, p2), pp: ang(p2, p3), bend: pu < pd ? -1 : 1, ty: p3[1], tz: p3[2], tx: sx * Math.abs(p3[0]), H: Math.max(0.2, p0[1] - p3[1]) };
   });
   return m.legs3;
 }
 // Je Bein: Zehen im Stand fest am Boden (gleiten im Modell genau so schnell nach hinten, wie der Leib vorankommt),
 // am Ende rollt die Pfote über die Zehen ab; im Schwung hebt sie sich im Bogen, krümmt sich und setzt flach auf.
 // Ziel ins System von Leib bzw. Brust (Versatz und Neigung dieses Bilds), dann Oberarm/-schenkel und Unterarm/
-// -schenkel per Kosinussatz, die Pfote auf ihren Winkel. Mit S.gw über die Pose gelegt (Stehen ↔ Gehen weich).
-function bsQuadIK3(a, S, gw, lie = 0) {
+// -schenkel per Kosinussatz, die Pfote auf ihren Winkel. Seit 16.77 stehen die Pfoten auch ohne Gang fest (vorher nur im
+// Gang): Atmet, duckt, dreht oder stemmt sich der Leib, beugen sich die Beine darunter, statt dass die Pfoten mitrutschen.
+// gw: Stärke des Gangs; fest: je Bein, wie fest die Pfote am Boden steht (0: die Pose hält sie in der Luft); lie: Tod
+function bsQuadIK3(a, S, gw, fest, lie = 0) {
   const m = a.model, B = a.bones, J = m.J, R = a.rest;
   const LG = bsQuadLegs3(m);
   const body = B[BQ3.body], chest = B[BQ3.chest];
-  const bdy = body.position.y - R[BQ3.body].y, bdz = body.position.z - R[BQ3.body].z;
+  const bdx = body.position.x - R[BQ3.body].x, bdy = body.position.y - R[BQ3.body].y, bdz = body.position.z - R[BQ3.body].z;
   const cdy = chest.position.y - R[BQ3.chest].y, cdz = chest.position.z - R[BQ3.chest].z;
   const tb = body.rotation.x, tc = chest.rotation.x;
   const cb = Math.cos(tb), sb = Math.sin(tb), cc = Math.cos(tc), sc = Math.sin(tc);
   const hl = J.fl[0][1];
-  const E = S.gE * hl, lift = S.gLift * hl, duty = S.gDuty, kr = S.gRun;
+  const E = S.gE * hl * gw, lift = S.gLift * hl * gw, duty = S.gDuty, kr = S.gRun, gDr = S.gDr * gw, rl = 0.25 + 0.75 * S.gv;
   for (let i = 0; i < 4; i++) {
     const g = LG[i];
+    const w = Math.max(fest[i], bwStufe(0, 0.35, lie));
+    if (w <= 0.001) continue;
     let s = S.cyc + g.off + (g.offR - g.off) * kr;
     s -= Math.floor(s);
-    const roll = g.front ? 0.75 : 0.55;
-    let zt, yt, pa;
-    if (lie > 0.001) {
-      // Tod (seit 15.96): liegend – Vorderpfoten flach vor der Brust, Hinterläufe angewinkelt, Mittelfuß am Boden
-      zt = g.tz + (g.front ? 0.5 : 0.12) * hl;
-      yt = g.ty;
-      pa = Math.PI / 2 - 0.08;
-    } else if (s < duty) {
+    const roll = (g.front ? 0.75 : 0.55) * gw * rl;
+    // Weg je Standphase: geradeaus E, in der Drehung je Pfote ihr Bogen (seitlich gx)
+    const Ez = E - g.tx * gDr, Ex = g.tz * gDr;
+    let zt, yt, pa, gx = 0;
+    if (s < duty) {
       const q = s / duty;
-      zt = g.tz + E * (0.5 - q);
+      zt = g.tz + Ez * (0.5 - q);
+      gx = Ex * (0.5 - q);
       yt = g.ty;
       pa = g.pp - roll * bsSmooth3((q - 0.62) / 0.38);
     } else {
-      const q = (s - duty) / (1 - duty);
-      zt = g.tz + E * (0.5 * Math.cos(Math.PI * q) * -1);
+      const q = (s - duty) / (1 - duty), cq = -0.5 * Math.cos(Math.PI * q);
+      zt = g.tz + Ez * cq;
+      gx = Ex * cq;
       yt = g.ty + lift * Math.sin(Math.PI * Math.min(1, q * 1.12));
-      pa = g.pp - roll * (1 - bsSmooth3(q * 1.7)) - (g.front ? 0.85 : 0.45) * Math.sin(Math.PI * q);
+      pa = g.pp - roll * (1 - bsSmooth3(q * 1.7)) - (g.front ? 0.85 : 0.45) * gw * rl * Math.sin(Math.PI * q);
+    }
+    if (lie > 0.001) {
+      // Tod (seit 15.96): liegend – Vorderpfoten flach vor der Brust, Hinterläufe angewinkelt, Mittelfuß am Boden. Seit
+      // 16.77 gleiten die Pfoten vom Stand dorthin (vorher fuhren sie beim Einknicken in den Boden)
+      const k = bsSmooth3(lie);
+      zt += (g.tz + (g.front ? 0.5 : 0.12) * hl - zt) * k;
+      yt += (g.ty - yt) * k;
+      pa += (Math.PI / 2 - 0.08 - pa) * k;
+      gx *= 1 - k;
+    }
+    // Leib und Brust drehen und verschieben sich über den stehenden Pfoten
+    let seit = 0;
+    if (lie < 0.999) {
+      const psi = body.rotation.y + (g.front ? chest.rotation.y : 0), sp = Math.sin(psi), cp = Math.cos(psi);
+      const x0 = g.tx + gx - bdx, z0 = zt;
+      seit = (x0 * cp - z0 * sp - g.tx) * (1 - lie);
+      zt += (x0 * sp + z0 * cp - zt) * (1 - lie);
     }
     // Hand-/Sprunggelenk aus Zehen und Pfote, dann ins System des Elternknochens
     let y = yt + g.Lp * Math.cos(pa) - (J.body[1] + bdy), z = zt - g.Lp * Math.sin(pa) - (J.body[2] + bdz);
@@ -939,88 +1217,134 @@ function bsQuadIK3(a, S, gw, lie = 0) {
     const pl = Math.atan2(tz - Lu * Math.sin(pu), -Lu * Math.cos(pu) - ty);
     const au = g.pu - pu, al = g.pl - au - pl, ap = g.pp - au - al - (pa + th);
     const [ub, lb, pb] = g.bones;
-    const w = lie > 0.001 ? lie : gw;
     B[ub].rotation.x += (au - B[ub].rotation.x) * w;
     B[lb].rotation.x += (al - B[lb].rotation.x) * w;
     B[pb].rotation.x += (ap - B[pb].rotation.x) * w;
+    B[ub].rotation.z += (bwKlemm(seit / g.H, -0.55, 0.55) - body.rotation.z) * w * (1 - lie);
   }
 }
 
 // --- Vierbeiner: Animation ----------------------------------------------------------------------------------
 // Posenwerte wie bei Aelvyr (ohne Flügel): rear (Aufbäumen), crouch, neckUp, neckFwd, jaw, twist, curl (Schwanz),
-// legsUp (Vorderbeine heben), clawUp (Tatze links hoch), sink, splay, droop, glow, hover, look, ears (anlegen)
-const BS_QUAD_DEF3 = { rear: 0, hover: 0, neckUp: 0, neckFwd: 0, jaw: 0.05, crouch: 0, glow: 0, twist: 0, curl: 0, legsUp: 0, clawUp: 0, look: 1, sink: 0, splay: 0, droop: 0, ears: 0, roll: 0, wing: 0.1, flapAmp: 0, flapHz: 0.6, tuck: 0, lie: 0 };
-const BS_QUAD_RATE3 = { hover: 3.2, rear: 6, neckUp: 5, neckFwd: 9, jaw: 10, crouch: 7, glow: 3, twist: 6, curl: 6, legsUp: 7, clawUp: 9, sink: 2, splay: 3, droop: 3, ears: 6, roll: 2.5, wing: 4, flapAmp: 3, flapHz: 3, tuck: 4, lie: 2.6 };
+// legsUp (Vorderbeine heben), clawUp (Tatze links hoch), clawS (Tatze zur Seite, + nach außen), sink, splay, droop, glow,
+// hover, look, ears (anlegen), vor (Leib nach vorn über die stehenden Pfoten, Anteil der Beinhöhe), gew (Gewicht zur Seite),
+// kopfG (Kopf drehen), kopfZ (Kopf neigen)
+const BS_QUAD_DEF3 = { rear: 0, hover: 0, neckUp: 0, neckFwd: 0, jaw: 0.05, crouch: 0, glow: 0, twist: 0, curl: 0, legsUp: 0, clawUp: 0, clawS: 0, look: 1, sink: 0, splay: 0, droop: 0, ears: 0, roll: 0, wing: 0.1, flapAmp: 0, flapHz: 0.6, tuck: 0, lie: 0, vor: 0, gew: 0, kopfG: 0, kopfZ: 0 };
+const BS_QUAD_RATE3 = { hover: 3.2, rear: 6, neckUp: 5, neckFwd: 9, jaw: 10, crouch: 7, glow: 3, twist: 6, curl: 6, legsUp: 7, clawUp: 9, clawS: 10, sink: 2, splay: 3, droop: 3, ears: 6, roll: 2.5, wing: 4, flapAmp: 3, flapHz: 3, tuck: 4, lie: 2.6, look: 6, vor: 7.5, gew: 1.6, kopfG: 7, kopfZ: 5 };
+const BS_QUAD_F3 = bsTafel3(BS_QUAD_RATE3);
+// Nahkampf: bite (Biss: ducken, vorschnellen, zuschnappen, Kopf reißen), claw (Prankenhieb von außen nach innen), maul
+// (aufbäumen und mit beiden Pranken niederfallen), tail (Hinterleib herum, Schwanz peitscht nach)
+const BS_QUAD_HIEB3 = {
+  bite: {
+    A: { neckUp: 0.42, neckFwd: -0.5, jaw: 0.95, crouch: 0.32, vor: -0.16, ears: 1 },
+    B: { neckUp: -0.12, neckFwd: 1.0, jaw: 0.12, crouch: 0.12, vor: 0.34, ears: 1 },
+    C: { neckFwd: 0.55, neckUp: 0.05, vor: 0.16, kopfZ: 0.4 }
+  },
+  claw: {
+    A: { rear: 0.34, clawUp: 1, clawS: 0.6, jaw: 0.5, twist: 0.26, neckUp: 0.35, vor: -0.1, gew: -0.6, ears: 0.8 },
+    B: { rear: 0.1, clawUp: 0.5, clawS: -0.1, jaw: 0.9, twist: -0.12, neckUp: 0, neckFwd: 0.4, vor: 0.2, crouch: 0.15, gew: 0.2 },
+    C: { rear: 0, clawUp: 0.12, clawS: -0.75, twist: -0.3, neckFwd: 0.3, crouch: 0.25 }
+  },
+  maul: {
+    A: { rear: 0.85, legsUp: 1, neckUp: 0.6, jaw: 0.9, vor: -0.12, ears: 0.6 },
+    B: { rear: -0.04, legsUp: 0, neckUp: -0.3, neckFwd: 0.5, jaw: 0.6, crouch: 0.5, vor: 0.24, ears: 1 },
+    C: { jaw: 0.15, neckFwd: 0.35, crouch: 0.4 }
+  },
+  tail: {
+    A: { twist: 0.4, curl: 0.8, neckUp: 0.15, crouch: 0.2, gew: 0.5 },
+    B: { twist: -0.1, curl: -0.7, jaw: 0.5, crouch: 0.25 },
+    C: { twist: -0.42, curl: -1.3, jaw: 0.4 }
+  }
+};
+// Ruhe ohne Gegner: Gewicht verlagern, umsehen, schnuppern, sich schütteln, wittern (nie im selben Takt)
+const BS_QUAD_GESTEN3 = [
+  [2.4, (T, k) => { T.neckUp += 0.65 * k; T.jaw += 0.28 * k; T.look *= 1 - k; T.wing += 0.1 * k; }],
+  [3.0, (T, k, u) => { T.neckUp -= 0.75 * k; T.neckFwd += 0.35 * k; T.kopfG += 0.22 * Math.sin(u * 14) * k; T.look *= 1 - k; }],
+  [1.5, (T, k, u) => { T.kopfZ += 0.45 * Math.sin(u * 26) * k; T.gew += 0.6 * Math.sin(u * 26 - 1) * k; T.ears += 0.5 * k; }],
+  [2.6, (T, k, u, s) => { T.kopfG += 0.7 * s * k; T.neckUp += 0.25 * k; T.twist += 0.08 * s * k; T.curl -= 0.35 * s * k; }],
+  [2.2, (T, k) => { T.crouch += 0.55 * k; T.vor -= 0.16 * k; T.neckUp -= 0.1 * k; T.jaw += 0.55 * k; T.curl += 0.2 * k; }]
+];
+function bsQuadRuhe3(T, c, S) {
+  const t = c.zt;
+  T.gew += bwKlemm(1.2 * bwWehen(t * 0.4, 3), -1, 1);
+  T.neckUp += 0.08 * bwWehen(t * 0.55, 7);
+  T.curl += 0.12 * bwWehen(t * 0.5, 11);
+  if (S.geste == null) {
+    if (!S.gestAb) S.gestAb = c.now + 1.5 + Math.random() * 5;
+    if (c.now > S.gestAb) S.geste = { g: BS_QUAD_GESTEN3[Math.floor(Math.random() * BS_QUAD_GESTEN3.length)], t0: c.now, s: Math.random() < 0.5 ? -1 : 1 };
+  }
+  if (S.geste) {
+    const u = (c.now - S.geste.t0) / S.geste.g[0];
+    if (u >= 1 || u < 0) { S.geste = null; S.gestAb = c.now + 2.5 + Math.random() * 6; }
+    else S.geste.g[1](T, bwStufe(0, 0.25, u) * (1 - bwStufe(0.7, 1, u)), u, S.geste.s);
+  }
+}
+const _bsFest3 = [1, 1, 1, 1];
 function bsQuadAnim3(a, e, dt, corpse) {
   const def = BOSS3[a.model.boss3];
   const c = bsPrelude3(a, e, dt, corpse, def, BS_QUAD_DEF3);
-  const { S, now } = c;
+  const { S, now, zt, atem } = c;
   const B = a.bones;
   const P = S.P, T = S.T;
   const J = a.model.J;
   if (corpse) {
     const u = now - e.start;
     // seit 15.96 (nicht die Spinnen: die fallen weiter auf den Rücken): aufbäumen, die Beine knicken ein (vorn zuerst),
-    // der Leib sinkt auf den Bauch, Hals und Kopf legen sich auf den Boden, der Schwanz liegt, Drachen breiten die Flügel
-    // halb über den Boden. Vorher rollte der Leib um seine Mitte zur Seite: die untere Hälfte fuhr in den Boden, die
-    // Beine der oberen Seite und ein Flügel standen steif in die Luft.
+    // der Leib sinkt auf den Bauch, Hals und Kopf legen sich auf den Boden, der Schwanz liegt. Vorher rollte der Leib um
+    // seine Mitte zur Seite: die untere Hälfte fuhr in den Boden, die Beine der oberen Seite standen steif in die Luft.
     if (def.spider) {
       if (u < 0.7) Object.assign(T, { rear: 0.45, neckUp: 1.1, jaw: 1, glow: 0.8, ears: 1 });
       else Object.assign(T, { rear: -0.05, crouch: 1, neckUp: -0.9, jaw: 0.45, sink: u > 3.4 ? 1 : 0.4, splay: 1, droop: 1, glow: -1, look: 0, roll: 1 });
     } else if (u < 0.6) Object.assign(T, { rear: 0.45, neckUp: 1.1, jaw: 1, glow: 0.8, ears: 1 });
     else if (u < 1.2) Object.assign(T, { rear: -0.15, crouch: 0.5, neckUp: -0.35, jaw: 0.7, glow: 0.3, ears: 1, look: 0, lie: 0.3, droop: 0.2 });
     else Object.assign(T, { neckUp: -0.5, jaw: 0.3, glow: -1, look: 0, lie: 1, droop: 0.75, ears: 0.6, curl: 0.45 });
-  } else if (c.cast) bsQuadCast3(e, c.cast, now - c.cast.t0, T, def);
-  else if (c.stagger) Object.assign(T, { crouch: 0.6, neckUp: -0.7, jaw: 0.4, splay: 0.3, droop: 0.4, look: 0.2, ears: 1 });
+  } else if (c.cast) {
+    const u = now - c.cast.t0;
+    bsKraft3(c, u);
+    bsQuadCast3(e, c.cast, u, T, def);
+    T.crouch += 0.3 * c.ansatz;
+    T.neckUp -= 0.3 * c.ansatz;
+  } else if (c.stagger) Object.assign(T, { crouch: 0.6, neckUp: -0.7, jaw: 0.4, splay: 0.3, droop: 0.4, look: 0.2, ears: 1, gew: 0.9 * Math.sin(now * 2.2), kopfZ: 0.25 * Math.sin(now * 1.7) });
   else if (c.shield) Object.assign(T, { rear: 0.2, neckUp: 1.0, jaw: 0.6, glow: 0.9, crouch: 0.3, look: 0.2 });
-  else if (c.roar < 1.9) {
-    const k = c.roar / 1.9;
-    Object.assign(T, def.howl ? { rear: 0.2, neckUp: 1.4, jaw: k < 0.85 ? 1 : 0.2, glow: 0.6, look: 0, crouch: 0.15 } : { rear: 0.55, legsUp: 0.4, neckUp: 0.9, jaw: k < 0.85 ? 1 : 0.2, glow: 0.6, look: 0.2 });
-  } else if (c.moving) Object.assign(T, { neckUp: -0.15, jaw: 0.12, ears: 0.5 });
-  else if (c.foe) Object.assign(T, { crouch: 0.3, neckUp: -0.2, neckFwd: 0.2, jaw: 0.3, ears: 1 });
-  else {
-    S.idleT += c.dt;
-    const ph = S.idleT % 12;
-    if (ph > 8.5 && ph < 10.5) Object.assign(T, { neckUp: 0.6, jaw: 0.35, look: 0, wing: def.drake ? 0.7 : 0.1 });
-  }
-  // Drachen (seit 14.81): Flügel je Lage – beim Brüllen und Tod weit offen, im Kampf halb, beim Laufen angelegt
-  if (def.drake && !c.cast) {
-    if (corpse) Object.assign(T, now - e.start < 0.6 ? { wing: 1.05, flapAmp: 0.3, flapHz: 2 } : { wing: 0.55, flapAmp: 0 });
-    else if (c.roar < 1.9) Object.assign(T, { wing: 1.05, flapAmp: 0.25, flapHz: 2.2 });
-    else if (c.shield) Object.assign(T, { wing: 1, flapAmp: 0.1, flapHz: 1 });
-    else if (c.foe && !c.moving) T.wing = 0.4;
-    else if (c.moving && e.dash) T.wing = 0.3;
-  }
-  // Mini-Ignar (Haustier, seit 15.96): folgt der Figur fliegend – Flügel schlagen, Beine angelegt, Hals vor; bleibt er
-  // stehen, landet er und legt die Flügel an. Vorher glitt der kleine Drache mit kaum bewegten Beinen neben der Figur
-  // her (das Tempo der Figur ist für sein Maß ein Sprint).
-  if (def.drake && e.pet3) {
-    const L = J.fl[0][1] * (a.bsScale || a.model.scale);
-    const want = c.moving && S.spd > 2.5 * L ? 1 : 0;
-    S.fly += (want - S.fly) * (1 - Math.exp(-c.dt * (want ? 5 : 2.2)));
-    if (S.fly > 0.01) {
-      const f = S.fly;
-      Object.assign(T, { hover: f * 0.42 * a.model.height * a.model.scale, wing: T.wing + (1 - T.wing) * f, flapAmp: 0.85 * f, flapHz: 2.6, tuck: f, rear: -0.1 * f, neckUp: T.neckUp + 0.25 * f, neckFwd: 0.25 * f });
+  else if (c.roar < 1.95) {
+    // Brüllen: Luft holen (ducken, Hals zurück), dann Hals hoch und Maul auf, bebend, langsam ausklingend
+    const r = c.roar;
+    if (r < 0.36) Object.assign(T, { crouch: 0.45, neckUp: 0.1, neckFwd: -0.5, jaw: 0.1, glow: 0.3, ears: 0.8, look: 0.4, vor: -0.1 });
+    else {
+      const k = 1 - bwStufe(1.45, 1.95, r);
+      Object.assign(T, def.howl ? { rear: 0.2 * k, neckUp: 1.4 * k, jaw: r < 1.55 ? 1 : 0.2, glow: 0.6 * k, look: 0, crouch: 0.15 } : { rear: 0.55 * k, legsUp: 0.4 * k, neckUp: 0.9 * k, jaw: r < 1.55 ? 1 : 0.2, glow: 0.6 * k, look: 0.2 });
+      T.kopfG = 0.14 * Math.sin(r * 6) * k;
+      T.neckUp += 0.12 * Math.sin(r * 8.5) * k;
+      c.beben = 0.9 * k * bwStufe(0.36, 0.55, r);
     }
+  } else if (c.moving) Object.assign(T, { neckUp: -0.15, jaw: 0.12, ears: 0.5 });
+  else if (c.foe) {
+    // lauern: geduckt, Kopf tief und in Bewegung, Gewicht wandert
+    const w1 = bwWehen(zt * 1.4, 1), w2 = bwWehen(zt * 1.05, 4), w3 = bwWehen(zt * 0.85, 9);
+    Object.assign(T, { crouch: 0.32 + 0.1 * w1, neckUp: -0.2 + 0.14 * w2, neckFwd: 0.2 + 0.16 * w3, jaw: 0.28 + 0.14 * Math.max(0, w2), ears: 1, gew: 0.8 * w3, vor: 0.05 * w1, curl: 0.35 * w3, kopfZ: 0.08 * w2 });
+  } else bsQuadRuhe3(T, c, S);
+  if (c.wind > 0 || c.hit > 0) {
+    bsHieb3(T, BS_QUAD_HIEB3[S.kind], c, S);
+    const k = Math.max(c.wind, c.hit) * S.va;
+    T.twist += 0.06 * k;
+    T.kopfZ += 0.12 * k;
   }
-  const w = c.wind, hit = c.hit;
-  if (w > 0 || hit > 0) {
-    const add = (k, v) => { T[k] += v; };
-    if (S.kind === 'bite') { add('neckUp', 0.3 * w - 0.4 * hit); add('neckFwd', -0.3 * w + 0.9 * hit); add('jaw', 0.7 * w + (hit > 0.6 ? 0 : 0.4 * hit)); add('crouch', 0.3 * w); }
-    else if (S.kind === 'claw') { add('rear', 0.35 * w - 0.1 * hit); add('clawUp', 1 * w - 1.3 * hit); add('jaw', 0.4 * w); add('twist', 0.25 * w - 0.35 * hit); }
-    else if (S.kind === 'maul') { add('rear', 0.7 * w - 0.6 * hit); add('legsUp', 0.9 * w - 0.9 * hit); add('neckUp', 0.5 * w - 0.4 * hit); add('jaw', 0.8 * w); add('crouch', 0.5 * hit); }
-    else { add('twist', 0.5 * w - 0.9 * hit); add('curl', 0.6 * w - 1.2 * hit); add('neckUp', 0.1 * w); add('jaw', 0.5 * hit); }
-  }
-  bsEase3(P, T, BS_QUAD_RATE3, c.dt);
+  bsFolge3(S, T, BS_QUAD_F3, c);
   bsLook3(a, e, c, P.look);
   // seit 15.96: Gangphase aus dem Weg (bsGait3), Beine per IK (bsQuadIK3); Spinnen behalten ihren Wechselgang
   const hl = J.fl[0][1];
-  bsGait3(a, e, c, S, def.spider ? 1 : hl, def.spider ? BS_GAIT_SPI3 : BS_GAIT_Q3);
-  const gw = S.gw * (1 - P.tuck), kr = S.gRun, cyc = S.cyc * Math.PI * 2;
-  const breath = Math.sin(c.t * 1.5);
+  const rueck = bsRueck3(a, e, c, (J.head[2] + 0.4 * (def.spider ? 1 : hl)) * a.model.scale);
+  const ort = bsOrt3(a, e, c), px = ort.x.x - Math.sin(a.heading) * rueck, pz = ort.z.x - Math.cos(a.heading) * rueck;
+  const vr = bsGait3(a, e, c, S, def.spider ? 1 : hl, def.spider ? BS_GAIT_SPI3 : BS_GAIT_Q3, px, pz);
+  bsTraeg3(S, c);
+  const gw = S.gw * (1 - P.tuck), kr = S.gRun, cyc = S.cyc * Math.PI * 2, gg = gw * (0.2 + 0.8 * S.gv), steh = 1 - gw;
+  const lehn = S.lehn.x, hvW = S.hvW.x, hv = S.hv || 0;
+  const bz = (f, s) => c.beben * Math.sin(c.t * f + s);
+  const kurve = bwKlemm(hv * vr * 0.02, -0.14, 0.14);
   const body = B[BQ3.body];
-  body.position.y += 0.03 * breath - 0.2 * P.crouch + 0.18 * P.rear - 0.3 * P.sink;
-  body.rotation.x = -0.75 * P.rear;
+  body.position.y += 0.025 * atem - 0.2 * P.crouch + 0.18 * P.rear - 0.3 * P.sink;
+  body.position.z += hl * P.vor;
+  body.rotation.x = -0.75 * P.rear + 0.4 * lehn;
   body.rotation.y = P.twist;
   body.rotation.z = 0.15 * P.splay + 1.2 * bsSmooth3(P.roll);
   body.position.x += 0.35 * bsSmooth3(P.roll);
@@ -1033,49 +1357,61 @@ function bsQuadAnim3(a, e, dt, corpse) {
   }
   if (def.spider) {
     // zweimal je Zyklus (jede Vierergruppe trägt einmal) etwas höher
-    body.position.y += gw * (0.025 + 0.02 * kr) * Math.cos(cyc * 2);
-  } else if (gw > 0.001) {
-    // im Schritt etwas tiefer, sanftes Auf und Ab, Wiegen von Seite zu Seite; im Galopp schaukelt der Leib und steigt
-    // in der Schwebe
-    body.position.y += gw * hl * (-0.045 - 0.025 * kr + 0.012 * (1 - kr) * Math.cos(cyc * 2) + 0.05 * kr * Math.sin(cyc - 0.6));
-    body.rotation.x += gw * kr * 0.07 * Math.sin(cyc + 0.9);
-    body.rotation.z += gw * 0.028 * (1 - 0.5 * kr) * Math.sin(cyc);
+    body.position.y += gg * (0.025 + 0.02 * kr) * Math.cos(cyc * 2);
+    body.position.x += 0.05 * P.gew * steh;
+  } else {
+    // Stand: das Gewicht wandert von Seite zu Seite. Im Schritt etwas tiefer, sanftes Auf und Ab, Wiegen von Seite zu
+    // Seite; im Galopp schaukelt der Leib, der Rücken streckt und krümmt sich
+    body.position.x += hl * (0.06 * P.gew * steh + gg * 0.03 * (1 - kr) * Math.sin(cyc));
+    body.position.y += gg * hl * (-0.045 - 0.025 * kr + 0.012 * (1 - kr) * Math.cos(cyc * 2) + 0.05 * kr * Math.sin(cyc - 0.6));
+    body.rotation.x += gg * kr * 0.07 * Math.sin(cyc + 0.9);
+    body.rotation.z += gg * 0.028 * (1 - 0.5 * kr) * Math.sin(cyc) - kurve + 0.035 * P.gew * steh;
   }
-  B[BQ3.chest].scale.set(1 + 0.03 * breath, 1 + 0.025 * breath, 1);
-  B[BQ3.chest].rotation.x = -0.12 * P.rear;
+  const chest = B[BQ3.chest];
+  chest.scale.set(1 + 0.03 * atem, 1 + 0.026 * atem, 1);
+  chest.rotation.x = -0.12 * P.rear - gg * kr * 0.08 * Math.sin(cyc + 1.5) + bz(41, 0) * 0.01;
+  // der Rücken biegt sich in die Kurve: die Brust geht voran, die Hinterhand kommt nach
+  chest.rotation.y = bwKlemm(hv * 0.09, -0.2, 0.2) + gg * 0.03 * (1 - kr) * Math.sin(cyc + 0.6);
   const up = P.neckUp, fwd = P.neckFwd;
   const nk = B[BQ3.neck], hd = B[BQ3.head];
-  nk.rotation.x = -0.4 * up + 0.3 * fwd + 0.03 * breath + 0.3 * S.lookX + 0.25 * P.rear;
-  nk.rotation.y = 0.45 * S.lookY + 0.4 * P.droop;
-  hd.rotation.x = -0.35 * up - 0.15 * fwd + 0.25 * S.lookX + 0.2 * P.rear;
-  hd.rotation.y = 0.45 * S.lookY + Math.sin(c.t * 0.9) * 0.04;
-  hd.rotation.z = 0.3 * P.droop;
-  B[BQ3.jaw].rotation.x = (def.jawOpen || 0.6) * P.jaw + 0.02 * (1 + breath);
+  nk.rotation.x = -0.4 * up + 0.3 * fwd + 0.025 * atem + 0.3 * S.lookX + 0.25 * P.rear - 0.5 * lehn;
+  nk.rotation.y = 0.45 * S.lookY + 0.4 * P.droop + 0.5 * P.kopfG;
+  nk.rotation.z = 0.3 * P.kopfZ + kurve * 0.5;
+  hd.rotation.x = -0.35 * up - 0.15 * fwd + 0.25 * S.lookX + 0.2 * P.rear - 0.3 * lehn + bz(47, 1) * 0.02;
+  hd.rotation.y = 0.45 * S.lookY + 0.5 * P.kopfG + bwWehen(zt * 0.8, 21) * 0.04;
+  hd.rotation.z = 0.3 * P.droop + 0.7 * P.kopfZ + kurve * 0.5 + bz(53, 2) * 0.015;
+  B[BQ3.jaw].rotation.x = (def.jawOpen || 0.6) * P.jaw + 0.02 * (1 + atem) + bz(45, 0.5) * 0.025 * P.jaw;
+  // Ohren: jedes zuckt für sich
   for (const [eb, sx] of [[BQ3.earL, 1], [BQ3.earR, -1]]) {
-    B[eb].rotation.x = -0.7 * P.ears + Math.sin(c.t * 2.1 + sx) * 0.05;
-    B[eb].rotation.z = sx * 0.3 * P.ears;
+    const zuck = Math.pow(Math.max(0, Math.sin(zt * 0.83 + sx * 1.9)), 24) * Math.sin(zt * 23);
+    B[eb].rotation.x = -0.7 * P.ears + bwWehen(zt * 1.6, sx * 5) * 0.08 + 0.3 * zuck;
+    B[eb].rotation.z = sx * 0.3 * P.ears + 0.15 * zuck;
   }
   // Tod: Hals sinkt nach vorn unten, der Kopf legt sich flach auf den Boden
   if (lie > 0.001) {
-    nk.rotation.x += lie * (def.drake ? 1.05 : 0.5);
-    hd.rotation.x -= lie * (def.drake ? 0.3 : 0.12);
+    nk.rotation.x += lie * 0.5;
+    hd.rotation.x -= lie * 0.12;
   }
   // Gang: Kopf hält still (nickt gegen das Wiegen des Leibs), nickt leicht im Schritt
-  if (gw > 0.001 && !def.spider) {
-    nk.rotation.x -= gw * kr * 0.05 * Math.sin(cyc + 0.9);
-    hd.rotation.x += gw * (0.025 + 0.04 * kr) * Math.sin(cyc * 2 + 0.5);
+  if (gg > 0.001 && !def.spider) {
+    nk.rotation.x -= gg * kr * 0.05 * Math.sin(cyc + 0.9);
+    hd.rotation.x += gg * (0.025 + 0.04 * kr) * Math.sin(cyc * 2 + 0.5);
   }
-  if (def.drake) bsDrakeBones3(a, B, S, P, c, nk, hd);
   // Schwanz: im Stand ruhig, im Gang pendelt er im Takt der Schritte (jedes Glied später, zur Spitze weiter) und hebt
-  // sich etwas vom Boden; im Galopp gestreckt
-  const amp = 0.1 * (1 - gw);
+  // sich etwas vom Boden; im Galopp gestreckt. Beim Drehen bleibt er zurück und schwingt nach (S.sw)
+  const amp = 0.13 * (1 - gg);
   for (let i = 0; i < 3; i++) {
     const tb = B[BQ3.t1 + i];
-    tb.rotation.y = Math.sin(c.t * 1.4 - i * 0.9) * amp * (0.7 + i * 0.3) + gw * (0.07 + 0.05 * i) * (1 - 0.45 * kr) * Math.sin(cyc - 0.9 * (i + 1)) + P.curl * (0.35 + i * 0.15);
-    tb.rotation.x = (def.tailUp || 0) * (i === 0 ? 1 : 0) - gw * (0.1 + 0.08 * kr) * (i === 0 ? 1 : 0) + gw * 0.035 * Math.sin(cyc * 2 - 1.2 - i * 0.8) + 0.15 * P.droop * i - 0.12 * P.tuck * (i === 0 ? 1 : -0.5) - lie * (i === 0 ? 0.22 + 0.15 * P.droop : 0.15 * P.droop * i - 0.04);
+    tb.rotation.y = (0.7 * Math.sin(zt * 1.2 - i * 0.9) + 0.5 * bwWehen(zt * 0.9 - i * 0.4, 31)) * amp * (0.7 + i * 0.3) + gg * (0.07 + 0.05 * i) * (1 - 0.45 * kr) * Math.sin(cyc - 0.9 * (i + 1)) + P.curl * (0.35 + i * 0.15) - S.sw[i].x * (0.13 + 0.04 * i) * (1 - lie);
+    tb.rotation.x = (def.tailUp || 0) * (i === 0 ? 1 : 0) - gg * (0.1 + 0.08 * kr) * (i === 0 ? 1 : 0) + gg * 0.035 * Math.sin(cyc * 2 - 1.2 - i * 0.8) + 0.15 * P.droop * i - 0.12 * P.tuck * (i === 0 ? 1 : -0.5) - lie * (i === 0 ? 0.22 + 0.15 * P.droop : 0.15 * P.droop * i - 0.04) - 0.4 * lehn;
   }
-  // Beine: Pose (Aufbäumen – Hinterbeine bleiben senkrecht –, Ducken, Tod, im Flug angelegt), darüber der Gang per IK
+  // Beine: Pose (Aufbäumen, Ducken, Tod, im Flug angelegt), darüber stehen die Pfoten per IK am Boden, solange die Pose
+  // sie nicht hebt (Vorderbeine beim Aufbäumen, die linke Pranke beim Hieb)
   const legs = [[true, 1], [true, -1], [false, 1], [false, -1]];
+  const vorn = def.spider ? 0 : (1 - Math.min(1, P.legsUp * 1.3 + Math.max(0, P.rear) * 1.5)) * (1 - P.tuck), hint = def.spider ? 0 : 1 - P.tuck;
+  _bsFest3[0] = Math.max(0, vorn * (1 - Math.min(1, P.clawUp * 1.6 + Math.abs(P.clawS))));
+  _bsFest3[1] = Math.max(0, vorn);
+  _bsFest3[2] = _bsFest3[3] = Math.max(0, hint);
   for (const [front, sx] of legs) {
     const [ub, lb, pb] = bsLegQ3(front, sx);
     const U = B[ub], L = B[lb], Pw = B[pb];
@@ -1090,27 +1426,27 @@ function bsQuadAnim3(a, e, dt, corpse) {
     }
     U.rotation.z = sx * 0.5 * P.splay;
   }
-  if ((gw > 0.001 || lie > 0.001) && !def.spider) bsQuadIK3(a, S, gw, lie);
-  if (P.clawUp > 0.01) {
-    B[BQ3.upFL].rotation.x += -1.5 * P.clawUp;
-    B[BQ3.upFL].rotation.z += 0.35 * P.clawUp;
-    B[BQ3.loFL].rotation.x += 0.9 * P.clawUp;
+  if (!def.spider) bsQuadIK3(a, S, gw, _bsFest3, lie);
+  if (P.clawUp > 0.01 || Math.abs(P.clawS) > 0.01) {
+    B[BQ3.upFL].rotation.x += -1.25 * P.clawUp;
+    B[BQ3.upFL].rotation.z += 0.25 * P.clawUp + 0.7 * P.clawS;
+    B[BQ3.loFL].rotation.x -= 0.35 * P.clawUp;
+    B[BQ3.pwFL].rotation.x += 0.45 * P.clawUp;
   }
   if (def.anim) def.anim(P, c, e, 'post', B, a);
+  if (c.sl && c.sl.treffer && S.kind === 'maul') bwStaub3(px + Math.sin(a.heading) * 0.35 * S.H, pz + Math.cos(a.heading) * 0.35 * S.H, 0.11 * S.H, 5, 1.3);
+  bsWucht3(c, px, pz);
   let hover = P.hover;
   if (c.cast && c.cast.kind === 'leap') {
     const k = (now - c.cast.t0 - c.cast.d) / 0.3;
     if (k > 0 && k < 1) hover += Math.sin(Math.PI * k) * 2.6;
   }
-  // Drachen heben und senken sich im Flug mit dem Flügelschlag (Anteil der Größe, auch beim kleinen Haustier)
-  if (def.drake && P.flapAmp > 0.3 && P.hover > 0.2) hover += Math.sin(S.flap + 0.6) * 0.014 * a.model.height * a.model.scale * P.flapAmp;
-  bsPlace3(a, e, c, def, hover, P.glow);
+  bsPlace3(a, e, c, def, Math.max(0, hover), P.glow, px, pz);
   return S;
 }
 function bsQuadCast3(e, c, u, T, def) {
-  const d = c.d, after = u - d, k = Math.min(1, u / d);
+  const d = c.d, after = bsAb3(c, u), k = Math.min(1, u / d);
   if (def.cast && def.cast(e, c, u, T) === true) return;
-  if (def.drake) bsDrakeCast3(c, u, after, k, T);
   switch (BS_KMAP3[c.kind] || c.kind) {
     case 'pull':
       if (after < 0) Object.assign(T, { rear: 0.35, neckUp: 0.9, neckFwd: -0.3, jaw: 1, glow: k, crouch: 0.2, look: 0.3 });
@@ -1160,32 +1496,6 @@ function bsQuadCast3(e, c, u, T, def) {
 }
 
 // --- Drache (seit 14.81): Vierbeiner mit langem Hals aus drei Gliedern und echten Flügeln -------------------------
-// Knochen wie beim Vierbeiner (BQ3), dazu zwei weitere Halsglieder (der Kopf hängt am dritten) und je Flügel Arm und
-// Hand (Handgelenk mit Daumenkralle), innen weich zum Rumpf gewichtet. Seit 15.96 dazu vier Fingerknochen je Flügel
-// (Drehpunkt am Handgelenk, die Haut zwischen zwei Fingern ist auf beide gewichtet): Vorher saßen alle Finger starr an
-// der Hand, angelegt blieb der Fächer offen und stand wie ein steifes Brett nach hinten über den Schwanz hinaus, die
-// Haut hing bis unter den Bauch. Jetzt schließt sich der Fächer beim Anlegen.
-const BD3 = Object.assign({}, BQ3, { neck2: 23, neck3: 24, wL1: 25, wL2: 26, wR1: 27, wR2: 28, fL: [29, 30, 31, 32], fR: [33, 34, 35, 36] });
-const bsWingD3 = (sx) => (sx > 0 ? [BD3.wL1, BD3.wL2] : [BD3.wR1, BD3.wR2]);
-const bsFingD3 = (sx) => (sx > 0 ? BD3.fL : BD3.fR);
-// Finger des linken Flügels vom Handgelenk aus (mal Flügelgröße k) und der Ansatz der inneren Haut am Rumpf
-const BS_DRAKE_F3 = [[1.5, 0.55, -0.35], [1.75, -0.32, -0.8], [1.25, -0.95, -1.2], [0.5, -1.2, -1.4]];
-const BS_DRAKE_BT3 = [0.36, 1.25, -0.85];
-// angelegt: Richtung des Arms, Außenseite der inneren Haut, Richtung des Fingerbündels, Außenseite des Fächers,
-// wie weit sich der Fächer schließt
-const BS_DRAKE_FOLD3 = { arm: [0.16, 0.25, -0.95], armN: [1, 0.3, 0], bun: [0.06, -0.3, -0.95], bunN: [1, 0.3, 0.05], close: 0.94 };
-// J wie beim Vierbeiner, dazu neck2, neck3 (Halsglieder), wing [Ansatz links], wing2 [Handgelenk links]
-function bsDrakeRig3(J) {
-  const rig = bsQuadRig3(J);
-  rig.push({ pos: J.neck2, parent: BD3.neck }, { pos: J.neck3, parent: BD3.neck2 });
-  rig[BD3.head].parent = BD3.neck3;
-  for (const sx of [1, -1]) {
-    rig.push({ pos: [sx * J.wing[0], J.wing[1], J.wing[2]], parent: BD3.chest });
-    rig.push({ pos: [sx * J.wing2[0], J.wing2[1], J.wing2[2]], parent: rig.length - 1 });
-  }
-  for (const sx of [1, -1]) for (let i = 0; i < 4; i++) rig.push({ pos: [sx * J.wing2[0], J.wing2[1], J.wing2[2]], parent: bsWingD3(sx)[1] });
-  return rig;
-}
 // Angelegte Flügel (seit 15.96, einmal je Modell als Drehungen gerechnet): der Arm steht schräg nach oben hinten (das
 // Handgelenk mit der Daumenkralle ragt über den Rücken), die Finger liegen geschlossen schräg nach hinten unten an der
 // Flanke, Außenseite der Haut nach außen. Linker Flügel; der rechte gespiegelt (Quaternion x, −y, −z, w).
@@ -1216,13 +1526,6 @@ function bsFoldQ3(a0, nIn, F, FO) {
   const mir = (q) => new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
   return { qA: [qA, mir(qA)], qH: [qH, mir(qH)], qF: [qF, qF.map(mir)] };
 }
-function bsDrakeFold3(m) {
-  if (m.fold3) return m.fold3;
-  const J = m.J, Bt = BS_DRAKE_BT3;
-  const a0 = [J.wing2[0] - J.wing[0], J.wing2[1] - J.wing[1], J.wing2[2] - J.wing[2]];
-  m.fold3 = bsFoldQ3(a0, bsCross3(a0, [Bt[0] - J.wing[0], Bt[1] - J.wing[1], Bt[2] - J.wing[2]]), BS_DRAKE_F3, BS_DRAKE_FOLD3);
-  return m.fold3;
-}
 // Fledermausflügel der Zweibeiner angelegt (seit 15.96): der Arm steht steil nach oben (das Handgelenk mit der Kralle
 // ragt über die Schulter), die geschlossenen Finger hängen hinter dem Rücken nach unten, Außenseite der Haut nach außen
 const BS_BAT_FOLD3 = { arm: [0.15, 0.94, -0.3], armN: [1, 0.05, -0.3], bun: [0.12, -0.98, -0.12], bunN: [1, 0, -0.15], close: 0.92 };
@@ -1241,177 +1544,154 @@ function bsFlapA3(ph) {
 }
 const _bdQ = new THREE.Quaternion(), _bdQ2 = new THREE.Quaternion(), _bdQI = new THREE.Quaternion();
 const _bdX = new THREE.Vector3(1, 0, 0), _bdY = new THREE.Vector3(0, 1, 0), _bdZ = new THREE.Vector3(0, 0, 1);
-// Hals und Flügel je Bild (nach dem Vierbeiner-Teil): Neigung über drei Glieder verteilt (seit 15.96 mit Nachschwingen:
-// jedes Glied folgt dem vorigen etwas später), Flügel anlegen, ausbreiten und schlagen
-function bsDrakeBones3(a, B, S, P, c, nk, hd) {
-  const n2 = B[BD3.neck2], n3 = B[BD3.neck3];
-  const rx = nk.rotation.x, ry = nk.rotation.y;
-  const sway = Math.sin(c.t * 0.75) * 0.05 * (1 - Math.min(1, Math.abs(P.neckUp)));
-  // Gang: der lange Hals pendelt im Schritt seitlich (Glieder versetzt), der Kopf hält die Richtung
-  const gw = S.gw || 0, cyc = (S.cyc || 0) * Math.PI * 2;
-  const gy = gw * 0.05 * (1 - 0.6 * (S.gRun || 0));
-  nk.rotation.x = rx * 0.45 + sway;
-  nk.rotation.y = ry * 0.4 + gy * Math.sin(cyc);
-  n2.rotation.x = rx * 0.35 - sway * 1.4;
-  n2.rotation.y = ry * 0.35 + gy * Math.sin(cyc - 0.7);
-  n3.rotation.x = rx * 0.3 + sway;
-  n3.rotation.y = ry * 0.3 - gy * 1.6 * Math.sin(cyc - 0.4);
-  S.flap += c.dt * Math.PI * 2 * P.flapHz;
-  const D = bsDrakeFold3(a.model);
-  const open = Math.max(-0.1, Math.min(1.1, P.wing));
-  const fold = Math.max(0, Math.min(1, 1 - open));
-  const over = Math.max(0, open - 1);
-  // Tod (seit 15.96): halb geöffnete Flügel sinken zu beiden Seiten auf den Boden
-  const lie = P.lie || 0;
-  const breath = Math.sin(c.t * 1.5);
-  for (const sx of BS_SIDES3) {
-    const si = sx > 0 ? 0 : 1;
-    const [w1, w2] = bsWingD3(sx);
-    const fb = bsFingD3(sx);
-    // Schlag: rechter Flügel ein wenig später und schwächer (nie ganz gleich), Hand und Finger folgen nach
-    const ph = S.flap / (Math.PI * 2) - (sx < 0 ? 0.035 : 0);
-    const amp = P.flapAmp * (sx < 0 ? 0.94 : 1);
-    const fA = bsFlapA3(ph) * amp;
-    const fH = (bsFlapA3(ph - 0.09) * amp - fA) * 0.9;
-    const pf = ph - Math.floor(ph);
-    const up = pf > 0.42 ? amp * Math.sin((Math.PI * (pf - 0.42)) / 0.58) : 0;
-    // angelegt: im Stand atmen die Flügel mit, im Gang wippen sie im Schritt nach (Spitzen später)
-    const bob = gw * (1 - (S.gRun || 0) * 0.5) * 0.035;
-    const fArm = fold * (1 - 0.015 * breath) - bob * Math.sin(cyc * 2 + 0.6);
-    const fHand = Math.min(1, fold + 0.28 * up);
-    const fFing = Math.min(1, fold + 0.35 * up) - bob * 1.4 * Math.sin(cyc * 2 + 0.1);
-    // Arm: anlegen (Schwenk aus der Ruhe), dann Schlag um die Längsachse des Leibs (z), dazu vor/zurück (y)
-    _bdQ.copy(_bdQI).slerp(D.qA[si], Math.max(0, Math.min(1, fArm)));
-    _bdQ2.setFromAxisAngle(_bdZ, sx * (fA + 0.25 * over - 0.06 * open + 0.02 * breath * (1 - fold) - 0.62 * lie));
-    B[w1].quaternion.copy(_bdQ2).multiply(_bdQ);
-    _bdQ2.setFromAxisAngle(_bdY, sx * (0.12 * fA - 0.05 * over));
-    B[w1].quaternion.premultiply(_bdQ2);
-    // Hand: knickt im Schlag nach (Welle), im Aufschlag halb eingeklappt
-    _bdQ.copy(_bdQI).slerp(D.qH[si], Math.max(0, Math.min(1, fHand)));
-    _bdQ2.setFromAxisAngle(_bdZ, sx * (fH - 0.35 * lie));
-    B[w2].quaternion.copy(_bdQ2).multiply(_bdQ);
-    // Finger: Fächer schließen (angelegt fast ganz), beim Schlag kleiner Versatz je Finger
-    for (let i = 0; i < 4; i++) {
-      _bdQ.copy(_bdQI).slerp(D.qF[si][i], Math.max(0, Math.min(1, fFing * (1 - 0.06 * i * up))));
-      B[fb[i]].quaternion.copy(_bdQ);
-    }
-  }
-}
-// Flügel und Flughöhe je Angriff (vor der Pose des Vierbeiners)
-function bsDrakeCast3(c, u, after, k, T) {
-  switch (BS_KMAP3[c.kind] || c.kind) {
-    case 'line': Object.assign(T, after < 0 ? { wing: 0.85, flapAmp: 0.15, flapHz: 1 } : { wing: 1, flapAmp: 0.1, flapHz: 1 }); break;
-    case 'meteor': if (after < 0.4) Object.assign(T, { wing: 1.05, flapAmp: 0.75, flapHz: 1.4, hover: 1.8 * Math.min(1, u / 0.6) }); break;
-    case 'nova':
-      if (after < 0) Object.assign(T, { wing: 1, flapAmp: 0.85, flapHz: 1.5, hover: 2.4 * Math.min(1, u / 0.8) });
-      else if (after < 0.6) Object.assign(T, { wing: 1.1, flapAmp: 0.2, flapHz: 2, hover: 0 });
-      break;
-    case 'slam':
-      if (after < 0) Object.assign(T, { wing: 1, flapAmp: 0.6, flapHz: 1.6, hover: 1.6 * Math.min(1, u / 0.6) });
-      else if (after < 0.7) Object.assign(T, { wing: 1.05, hover: 0 });
-      break;
-    case 'doom':
-      if (after < 0) Object.assign(T, { wing: 1.05, flapAmp: 0.95, flapHz: 1.05, hover: 4.4 * bsSmooth3(u / 1.4) });
-      else if (after < 1.1) Object.assign(T, { wing: 1.1, flapAmp: 0.15, hover: 0 });
-      break;
-    case 'leap': Object.assign(T, { wing: 1, flapAmp: after > 0 && after < 0.3 ? 0.9 : 0.2, flapHz: 2 }); break;
-    case 'charge': T.wing = 0.35; break;
-    case 'pull': Object.assign(T, after < 0 ? { wing: 1.05, flapAmp: 0.7, flapHz: 1.8 } : { wing: 0.6 }); break;
-    case 'buster': Object.assign(T, { wing: 0.8 }); break;
-    default: T.wing = 1; break;
-  }
-}
 
 // --- Naga: Animation ----------------------------------------------------------------------------------------
 // Posenwerte: rise (aufrichten), lean (vorbeugen aus dem Leib), twist, coil (Ringe enger), aLx … aRe wie beim
-// Zweibeiner, headUp, jaw, hood (Haube spreizen), glow, look, sink, fall, tail (Schwanzschlag)
-const BS_NAGA_DEF3 = { rise: 0, lean: 0.05, twist: 0, side: 0, coil: 0, aLx: -0.3, aLz: 0.2, aLe: -0.6, aRx: -0.3, aRz: 0.2, aRe: -0.6, headUp: 0, jaw: 0.05, hood: 0.3, glow: 0, look: 1, sink: 0, fall: 0, tail: 0 };
-const BS_NAGA_RATE3 = { rise: 4, lean: 6, twist: 7, side: 6, coil: 4, aLx: 9, aLz: 8, aLe: 9, aRx: 9, aRz: 8, aRe: 9, headUp: 6, jaw: 10, hood: 5, glow: 3, look: 4, sink: 2, fall: 2.2, tail: 6 };
+// Zweibeiner, headUp, jaw, hood (Haube spreizen), glow, look, sink, fall, tail (Schwanzschlag), kopfG, kopfZ (Kopf drehen,
+// neigen)
+const BS_NAGA_DEF3 = { rise: 0, lean: 0.05, twist: 0, side: 0, coil: 0, aLx: -0.3, aLz: 0.2, aLe: -0.6, aRx: -0.3, aRz: 0.2, aRe: -0.6, headUp: 0, jaw: 0.05, hood: 0.3, glow: 0, look: 1, sink: 0, fall: 0, tail: 0, kopfG: 0, kopfZ: 0 };
+const BS_NAGA_RATE3 = { rise: 4, lean: 6, twist: 7, side: 6, coil: 4, aLx: 9, aLz: 8, aLe: 9, aRx: 9, aRz: 8, aRe: 9, headUp: 6, jaw: 10, hood: 5, glow: 3, look: 4, sink: 2, fall: 2.2, tail: 6, kopfG: 7, kopfZ: 5 };
+const BS_NAGA_F3 = bsTafel3(BS_NAGA_RATE3);
+// Nahkampf: strike (vorschnellen und zubeißen wie eine Kobra), slash (Hieb quer), whip (Schwanz peitscht herum)
+const BS_NAGA_HIEB3 = {
+  strike: {
+    A: { rise: 0.5, lean: -0.5, headUp: 0.4, jaw: 0.95, hood: 1.3, aLx: 0.25, aRx: 0.25, aLz: 0.5, aRz: 0.5, aLe: -1.3, aRe: -1.3 },
+    B: { rise: -0.1, lean: 0.95, headUp: -0.15, jaw: 0.2, hood: 0.8, aLx: -1.3, aRx: -1.3, aLz: 0.2, aRz: 0.2, aLe: -0.15, aRe: -0.15 },
+    C: { lean: 0.7, kopfZ: 0.35 }
+  },
+  slash: {
+    A: { twist: -0.9, aRz: 1.0, aRx: -1.6, aRe: -0.9, aLx: -0.5, aLz: 0.5, lean: -0.08, rise: 0.25, jaw: 0.4, hood: 0.9 },
+    B: { twist: 0.15, aRz: 0.25, aRx: -1.5, aRe: -0.15, aLx: 0.2, lean: 0.32, jaw: 0.85, hood: 1 },
+    C: { twist: 1.0, aRz: -0.35, aRx: -0.9, aLx: 0.4, lean: 0.4 }
+  },
+  whip: {
+    A: { twist: 0.65, tail: 1.1, lean: -0.1, aLz: 0.6, aRz: 0.6, rise: 0.2, hood: 0.8 },
+    B: { twist: -0.25, tail: -1.1, lean: 0.15, aLz: 0.8, aRz: 0.8, jaw: 0.7 },
+    C: { twist: -0.65, tail: -1.7, lean: 0.2 }
+  }
+};
 function bsNagaAnim3(a, e, dt, corpse) {
   const def = BOSS3[a.model.boss3];
   const DEF = def.bipDef || (def.bipDef = Object.assign({}, BS_NAGA_DEF3, def.base || {}));
   const c = bsPrelude3(a, e, dt, corpse, def, DEF);
-  const { S, now } = c;
+  const { S, now, zt, atem } = c;
   const B = a.bones;
   const P = S.P, T = S.T;
   if (corpse) {
     const u = now - e.start;
     if (u < 0.8) Object.assign(T, { rise: 0.6, lean: -0.4, headUp: 1, jaw: 1, hood: 1, aLz: 1.2, aRz: 1.2, aLx: -0.6, aRx: -0.6, glow: 0.8, tail: 1 });
-    else Object.assign(T, { rise: -0.4, fall: 1, lean: 0.3, headUp: -0.3, jaw: 0.4, hood: 0, aLx: -1.2, aRx: -1.0, aLz: 0.6, aRz: 0.5, glow: -1, look: 0, sink: u > 3.4 ? 1 : 0 });
-  } else if (c.cast) bsNagaCast3(e, c.cast, now - c.cast.t0, T, def);
-  else if (c.stagger) Object.assign(T, { rise: -0.3, lean: 0.45, headUp: -0.5, jaw: 0.4, hood: 0, aLx: 0.1, aRx: 0.1, side: 0.25 * Math.sin(now * 2.2), look: 0.2 });
+    else {
+      // seit 16.77 liegt sie ganz am Boden (vorher stützte sie sich im Tod auf die Hände): ein Arm nach vorn geworfen, der
+      // andere am Leib, der Kopf zur Seite
+      const v = e.flip ? 1 : 0;
+      Object.assign(T, { rise: 0, fall: 1, lean: 0, headUp: 0.1, jaw: 0.35, hood: 0, aLx: v ? -2.5 : 0.1, aRx: v ? 0.1 : -2.5, aLz: v ? 0.5 : 0.45, aRz: v ? 0.45 : 0.5, aLe: -0.35, aRe: -0.35, glow: -1, look: 0 });
+    }
+  } else if (c.cast) {
+    const u = now - c.cast.t0;
+    bsKraft3(c, u);
+    bsNagaCast3(e, c.cast, u, T, def);
+    T.rise -= 0.3 * c.ansatz;
+    T.lean += 0.18 * c.ansatz;
+  } else if (c.stagger) Object.assign(T, { rise: -0.3, lean: 0.45, headUp: -0.5, jaw: 0.4, hood: 0, aLx: 0.1, aRx: 0.1, side: 0.25 * Math.sin(now * 2.2), kopfZ: 0.2 * Math.sin(now * 1.8), look: 0.2 });
   else if (c.shield) Object.assign(T, { rise: 0.3, coil: 1, aLx: -2.6, aRx: -2.6, aLz: -0.2, aRz: -0.2, aLe: -0.4, aRe: -0.4, headUp: 0.5, jaw: 0.3, hood: 1, glow: 0.9 });
-  else if (c.roar < 1.9) {
-    const k = c.roar / 1.9;
-    Object.assign(T, { rise: 0.55, lean: -0.3, headUp: 1, jaw: k < 0.85 ? 1 : 0.2, hood: 1.2, aLz: 1.2, aRz: 1.2, aLx: -0.6, aRx: -0.6, aLe: -1.0, aRe: -1.0, glow: 0.6, tail: 0.8, look: 0.2 });
+  else if (c.roar < 1.95) {
+    // Fauchen: einziehen, dann hoch aufrichten, Haube weit, bebend, langsam ausklingend
+    const r = c.roar;
+    if (r < 0.36) Object.assign(T, { rise: -0.25, lean: 0.35, headUp: -0.3, jaw: 0.1, hood: 0.3, aLx: -0.5, aRx: -0.5, aLe: -1.6, aRe: -1.6, coil: 0.6, glow: 0.3, look: 0.4 });
+    else {
+      const k = 1 - bwStufe(1.45, 1.95, r);
+      Object.assign(T, { rise: 0.6 * k, lean: -0.32 * k, headUp: k, jaw: r < 1.55 ? 1 : 0.2, hood: 0.3 + 0.95 * k, aLz: 0.2 + k, aRz: 0.2 + k, aLx: -0.6, aRx: -0.6, aLe: -1.0, aRe: -1.0, glow: 0.7 * k, tail: 0.8 * Math.sin(r * 7) * k, side: 0.12 * Math.sin(r * 5) * k, look: 0.2 });
+      c.beben = 0.9 * k * bwStufe(0.36, 0.55, r);
+    }
   } else if (c.moving) Object.assign(T, { lean: e.dash ? 0.5 : 0.25, rise: -0.1, hood: 0.1 });
-  else if (c.foe) Object.assign(T, { rise: 0.2, lean: 0.15, hood: 0.9, aLz: 0.45, aRz: 0.45, aLx: -0.6, aRx: -0.6 });
   else {
-    S.idleT += c.dt;
-    const ph = S.idleT % 11;
-    if (ph > 8 && ph < 10) Object.assign(T, { rise: 0.35, hood: 1, headUp: 0.3 });
+    // sie steht nie still: der Oberkörper wiegt sich wie bei einer Kobra, im Kampf höher und schneller
+    const w1 = bwWehen(zt * (c.foe ? 1.5 : 0.8), 1), w2 = bwWehen(zt * (c.foe ? 1.2 : 0.65), 4), w3 = bwWehen(zt * 0.9, 9);
+    if (c.foe) Object.assign(T, { rise: 0.22 + 0.12 * w1, lean: 0.12 + 0.1 * w2, hood: 0.9 + 0.15 * w3, aLz: 0.45, aRz: 0.45, aLx: -0.6, aRx: -0.6, side: 0.16 * w3, twist: 0.12 * w2 });
+    else Object.assign(T, { rise: 0.05 + 0.1 * w1, side: 0.14 * w2, twist: 0.1 * w3 });
+    T.aLx += 0.1 * w2;
+    T.aRx += 0.1 * w1;
+    T.aLe += 0.12 * w3;
+    T.aRe += 0.12 * w2;
+    if (!c.foe) {
+      S.idleT += c.dt;
+      const ph = S.idleT % 11, k = bwStufe(7.6, 8.4, ph) * (1 - bwStufe(9.6, 10.6, ph));
+      if (k > 0) { T.rise += 0.35 * k; T.hood += 0.7 * k; T.headUp += 0.3 * k; T.jaw += 0.3 * k; }
+    }
   }
-  const w = c.wind, hit = c.hit;
-  if (w > 0 || hit > 0) {
-    const add = (k, v) => { T[k] += v; };
-    if (S.kind === 'strike') { add('rise', 0.4 * w - 0.4 * hit); add('lean', -0.4 * w + 0.9 * hit); add('jaw', 0.8 * w); add('hood', 0.8 * w); add('aLx', 0.4 * w - 1.2 * hit); add('aRx', 0.4 * w - 1.2 * hit); add('aLe', -0.6 * w + 0.5 * hit); add('aRe', -0.6 * w + 0.5 * hit); }
-    else if (S.kind === 'slash') { add('twist', -0.8 * w + 1.4 * hit); add('aRz', 0.9 * w - 0.3 * hit); add('aRx', -1.2 * w - 0.4 * hit); add('aLx', -1.6 * w + 1.2 * hit); add('lean', 0.1 * w + 0.25 * hit); }
-    else { add('twist', 0.6 * w - 1.1 * hit); add('tail', 1 * w - 1.8 * hit); add('lean', -0.1 * w + 0.2 * hit); add('aLz', 0.5 * w); add('aRz', 0.5 * w); }
+  if (c.wind > 0 || c.hit > 0) {
+    bsHieb3(T, BS_NAGA_HIEB3[S.kind], c, S);
+    T.side += 0.08 * Math.max(c.wind, c.hit) * S.va;
   }
-  bsEase3(P, T, BS_NAGA_RATE3, c.dt);
+  bsFolge3(S, T, BS_NAGA_F3, c);
   bsLook3(a, e, c, P.look);
-  const gait = c.moving ? (e.dash ? 2.2 : 1.1) : 0;
-  S.walk += c.dt * Math.PI * 2 * gait;
-  const breath = Math.sin(c.t * 1.5);
-  // Schlangenleib: Welle über die Glieder (beim Gleiten stärker), Ringe enger, Schwanzschlag
-  const wv = c.moving ? 0.32 : 0.08;
-  const f = c.moving ? S.walk : c.t * 0.9;
+  const ort = bsOrt3(a, e, c), px = ort.x.x, pz = ort.z.x;
+  const vr = bsGait3(a, e, c, S, 1, BS_GAIT_F3, px, pz);
+  bsTraeg3(S, c);
+  // Schlangenleib: die Welle läuft immer weiter zur Schwanzspitze, im Gleiten so schnell, wie er vorankommt (vorher sprang
+  // sie beim Loslaufen und Anhalten in eine andere Phase), beim Drehen schiebt sich der Schwanz nach
+  const geh = Math.min(1, vr / 1.3), hv = S.hv || 0, hvW = S.hvW.x, lehn = S.lehn.x;
+  S.fly += c.dt * (0.9 + Math.min(9, 2.6 * vr) + 1.4 * Math.min(1.5, Math.abs(hv)));
+  const f = S.fly, wv = 0.085 + 0.24 * geh + 0.05 * Math.min(1.5, Math.abs(hv));
+  const bz = (w, s) => c.beben * Math.sin(c.t * w + s);
+  const fl = P.fall > 0 ? P.fall * P.fall * (3 - 2 * Math.min(1, P.fall)) : 0;
   for (let i = 0; i < 8; i++) {
     const nb = B[BN3.n0 + i];
     // n7 trägt den Oberkörper: aufrichten / vorbeugen; davor die Glieder am Boden
     if (i === 7) {
-      nb.rotation.x = 0.35 * P.lean - 0.15 * P.rise + 0.9 * bsSmooth3(P.fall);
+      nb.rotation.x = 0.35 * P.lean - 0.15 * P.rise + 1.68 * fl + 0.5 * lehn;
       nb.rotation.y = P.twist * 0.25;
-      nb.rotation.z = P.side * 0.3;
-      nb.position.y += 0.2 * P.rise - 0.25 * P.sink + 0.02 * breath;
+      nb.rotation.z = P.side * 0.3 - 0.05 * geh * Math.sin(f + 5.6);
+      nb.position.y += 0.2 * P.rise - 0.25 * P.sink + 0.02 * atem;
       continue;
     }
     const k = (7 - i) / 7;
-    nb.rotation.y = Math.sin(f * 1.0 + i * 0.8) * wv * (0.5 + k * 0.6) + P.tail * 0.22 * k + P.coil * 0.08;
+    nb.rotation.y = Math.sin(f + i * 0.8) * wv * (0.5 + k * 0.6) + P.tail * 0.22 * k + P.coil * 0.08 - 0.045 * S.sw[Math.min(2, Math.floor((6 - i) / 2.4))].x;
     nb.rotation.x = i === 6 ? -0.08 * P.rise : 0;
   }
   const sp = B[BN3.spine], ch = B[BN3.chest];
-  sp.rotation.x = P.lean * 0.4 + 0.02 * breath;
+  sp.rotation.x = P.lean * 0.4 + 0.022 * atem + 0.5 * lehn + bz(43, 0) * 0.012 - 0.22 * fl;
   sp.rotation.y = P.twist * 0.35;
-  ch.rotation.x = P.lean * 0.35;
-  ch.rotation.y = P.twist * 0.4;
-  ch.scale.set(1 + 0.025 * breath, 1 + 0.02 * breath, 1 + 0.03 * breath);
+  sp.rotation.z = P.side * 0.5 + 0.07 * geh * Math.sin(f + 5.0);
+  ch.rotation.x = P.lean * 0.35 - 0.02 * atem;
+  ch.rotation.y = P.twist * 0.4 + bwKlemm(hv * 0.06, -0.14, 0.14);
+  ch.rotation.z = P.side * 0.3 + 0.05 * geh * Math.sin(f + 4.4);
+  ch.scale.set(1 + 0.025 * atem, 1 + 0.02 * atem, 1 + 0.032 * atem);
+  // Kopf hält still, während der Leib darunter wiegt
   const nk = B[BN3.neck], hd = B[BN3.head];
-  nk.rotation.x = -P.headUp * 0.35 - P.lean * 0.4 + S.lookX * 0.4;
-  nk.rotation.y = S.lookY * 0.4;
-  hd.rotation.x = -P.headUp * 0.5 - P.lean * 0.4 + S.lookX * 0.5;
-  hd.rotation.y = S.lookY * 0.55 + Math.sin(c.t * 0.7) * 0.04;
-  B[BN3.jaw].rotation.x = (def.jawOpen || 0.45) * P.jaw + 0.02 * (1 + breath);
+  nk.rotation.x = -P.headUp * 0.35 - P.lean * 0.4 + S.lookX * 0.4 - 0.4 * lehn;
+  nk.rotation.y = S.lookY * 0.4 + 0.4 * P.kopfG;
+  nk.rotation.z = 0.3 * P.kopfZ - 0.45 * (sp.rotation.z + ch.rotation.z);
+  hd.rotation.x = -P.headUp * 0.5 - P.lean * 0.4 + S.lookX * 0.5 + bz(49, 1) * 0.015;
+  hd.rotation.y = S.lookY * 0.55 + 0.6 * P.kopfG + bwWehen(zt * 0.8, 21) * 0.045;
+  hd.rotation.z = 0.7 * P.kopfZ - 0.45 * (sp.rotation.z + ch.rotation.z);
+  if (fl > 0) {
+    nk.rotation.y += (e.flip ? -0.5 : 0.5) * fl;
+    hd.rotation.y += (e.flip ? -0.8 : 0.8) * fl;
+  }
+  B[BN3.jaw].rotation.x = (def.jawOpen || 0.45) * P.jaw + 0.02 * (1 + atem) + bz(45, 0.5) * 0.02 * P.jaw;
+  const hvB = Math.min(2.6, Math.abs(hvW));
   for (const sx of [1, -1]) {
     const [ub, fb] = bsArmN3(sx);
     const ax = sx > 0 ? P.aLx : P.aRx, az = sx > 0 ? P.aLz : P.aRz, ae = sx > 0 ? P.aLe : P.aRe;
-    B[ub].rotation.set(ax + 0.03 * breath + (c.moving ? Math.sin(S.walk + (sx > 0 ? 0 : Math.PI)) * 0.2 : 0), 0, sx * az);
-    B[fb].rotation.x = ae;
+    B[ub].rotation.set(ax + 0.03 * atem + geh * Math.sin(f + (sx > 0 ? 0 : Math.PI)) * 0.16 - sx * 0.09 * hvW + 0.9 * lehn + bz(45, sx) * 0.03, 0, sx * (az + 0.035 * hvB));
+    B[fb].rotation.x = ae - 0.05 * hvB + geh * 0.08 * Math.sin(f - 0.6 + (sx > 0 ? 0 : Math.PI));
     const hb = sx > 0 ? BN3.hoodL : BN3.hoodR;
-    B[hb].rotation.y = sx * (0.9 * P.hood - 0.3);
+    B[hb].rotation.y = sx * (0.9 * P.hood - 0.3 + 0.03 * atem);
     B[hb].rotation.z = -sx * 0.15 * P.hood;
   }
   if (def.anim) def.anim(P, c, e, 'post', B);
+  bsWucht3(c, px, pz);
   let hover = 0;
   if (c.cast && c.cast.kind === 'leap') {
     const k = (now - c.cast.t0 - c.cast.d) / 0.3;
     if (k > 0 && k < 1) hover += Math.sin(Math.PI * k) * 2.0;
   }
-  bsPlace3(a, e, c, def, hover, P.glow);
+  bsPlace3(a, e, c, def, hover, P.glow, px, pz);
   return S;
 }
 function bsNagaCast3(e, c, u, T, def) {
-  const d = c.d, after = u - d, k = Math.min(1, u / d);
+  const d = c.d, after = bsAb3(c, u), k = Math.min(1, u / d);
   if (def.cast && def.cast(e, c, u, T) === true) return;
   switch (BS_KMAP3[c.kind] || c.kind) {
     case 'pull':
@@ -1465,7 +1745,9 @@ function bsNagaCast3(e, c, u, T, def) {
 function bossAnim3(a, e, dt, corpse = false) {
   const def = BOSS3[a.model.boss3];
   if (!def) return null;
-  const S = def.kind === 'quad' || def.kind === 'drake' ? bsQuadAnim3(a, e, dt, corpse) : def.kind === 'naga' ? bsNagaAnim3(a, e, dt, corpse) : bsBipAnim3(a, e, dt, corpse);
+  // Großdrachen (seit 16.77): eigener Gang, eigene Lider (drei-grossdrache-gang.js)
+  if (a.model.gd) return gdrAnim3(a, e, dt, corpse, def);
+  const S = def.kind === 'quad' ? bsQuadAnim3(a, e, dt, corpse) : def.kind === 'naga' ? bsNagaAnim3(a, e, dt, corpse) : bsBipAnim3(a, e, dt, corpse);
   if (a.model.eyeB) bsBlink3(a, e, corpse);
   return S;
 }
@@ -1578,6 +1860,9 @@ function bsPtA3(a, def, name, out) {
 }
 function bsPt3(e, name, out) {
   const a = e && e.__k3 && actors3.get(e.__k3);
+  // Aelvyr steht nicht in BOSS3 (aelvyr.js), hat aber seit 16.77 dieselben Punkte wie die übrigen Großdrachen – sein Strahl
+  // kam bisher aus der Luft über seinem Kampfkreis statt aus dem Maul
+  if (a && a.model.gd) return bsPtA3(a, GDR_PTDEF3, name, out);
   const def = e && BOSS3[e.typeId];
   if (!a || !a.model.boss3 || !def) return out.set(e.x * U3, 3, feetY(e) * U3);
   return bsPtA3(a, def, name, out);
@@ -1705,7 +1990,23 @@ function bsFxCharge3(h, f, u, k, th) {
   }
 }
 // Strahl/Atem: Kegel aus Hüllen vom Ursprung entlang der Linie, darin strömende Teilchen und Brocken; Sturm: Blitze
+// Schwenkender Atem: Der Strahl wandert mit gleichmäßigem Tempo von Ausschnitt zu Ausschnitt (f.zug, bossangriffe.js),
+// der Boss dreht sich mit
+function bsFegt3(f, u) {
+  const L = f.zug;
+  let i = 0;
+  while (i < L.length - 1 && bskZt(L[i + 1]) <= u) i++;
+  const a = L[i], b = L[Math.min(L.length - 1, i + 1)], ta = bskZt(a), tb = bskZt(b);
+  const w = tb > ta ? Math.min(1, (u - ta) / (tb - ta)) : 0;
+  const g = a[4] + (b[4] - a[4]) * w;
+  const q = bskW(a[1], a[2], Math.cos(g) * a[3], Math.sin(g) * a[3]);
+  f.tx = q.x;
+  f.ty = q.y;
+  const c = f.m.typeId === 'aelvyr' ? f.m.aelCast : f.m.bsCast;
+  if (c) c.dir = Math.atan2(q.x - f.m.x, q.y - feetY(f.m));
+}
 function bsFxBeam3(h, f, u, k, th) {
+  if (f.zug) bsFegt3(f, u);
   bsPt3(f.m, f.at || 'emit', _b3P);
   _b3P2.set(f.tx * U3, 0.4, f.ty * U3);
   _b3D.subVectors(_b3P2, _b3P);
@@ -2260,6 +2561,11 @@ function bossCorpse(m, e) {
 // seine Dicke, unter einer zweiten, ruhigeren Staubwolke. Vorher sank er schon ab 3,2 s um die halbe Höhe in den
 // Boden (auch noch während des Umfallens), offene Flügel blieben dabei über dem Boden stehen.
 const BS_TOD3 = { dur: 6.2, sinkAt: 4.5, sinkDur: 1.5, depth: 0.3 };
+// Am Ende versinkt die Leiche; ein Großdrache liegt höher (Rücken, Hörner) und muss tiefer hinunter, bis nichts mehr übersteht
+function bsSinkt3(a, u) {
+  const sink = bsSmooth3((u - BS_TOD3.sinkAt) / BS_TOD3.sinkDur);
+  if (sink > 0) a.group.position.y -= sink * a.model.height * a.model.scale * (a.model.gd ? 0.5 : BS_TOD3.depth);
+}
 function bossCorpse3(a, e) {
   if (e.heading3 != null) a.heading = e.heading3;
   if (!e.bsDur3) {
@@ -2280,9 +2586,8 @@ function bossCorpse3(a, e) {
     e.bsDust2 = true;
     bsAddFx3({ kind: 'death', a, def, th: BS_FXT3[def.fx] || BS_FXT3.erde, dur: BS_TOD3.sinkDur + 0.3, soft: true });
   }
-  const sink = bsSmooth3((u - BS_TOD3.sinkAt) / BS_TOD3.sinkDur);
-  if (sink > 0) a.group.position.y -= sink * a.model.height * a.model.scale * BS_TOD3.depth;
-  if (a.mats.glow && u > 1.6) a.mats.glow.color.setScalar(Math.max(0.05, 0.9 - (u - 1.6) * 0.9));
+  bsSinkt3(a, u);
+  if (a.mats.glow && u > 1.6) a.mats.glow.color.setScalar(Math.max(a.model.gd ? 0.3 : 0.05, 0.9 - (u - 1.6) * (a.model.gd ? 0.5 : 0.9)));
   if (a.mats.lit) a.mats.lit.emissive.setRGB(0, 0, 0);
   return S;
 }

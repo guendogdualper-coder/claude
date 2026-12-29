@@ -381,11 +381,7 @@ if (typeof BOSS3 !== 'undefined' && typeof bsWardReg3 === 'function') {
     ambient: bsAmb3('aeris', [{ k: 'orbit', n: 5, R: 1.5, tex: 'spark' }, { k: 'ground', n: 3, sp: 0.4, r: 1.3, col: '#e8f2ff', op: 0.2 }])
   });
   // Kaelos, der Greifenfürst: Greif mit braunem Fell, weißem Gefieder an Kopf und Schwingen, goldenem Schnabelhorn
-  MON3_BUILD.kaelos = (b) => bsDrake3(b, 'kaelos', {
-    hide: '#a07848', hideTop: '#d8b888', scaleD: '#6a4a28', belly: '#f4ecd8', bellyTop: '#ffffff', armor: '#e8e0d0', armorTop: '#ffffff',
-    horn: '#e8c040', hornTip: '#fff0a0', claw: '#3a2a1a', tooth: '#fff8e8', eye: '#ffd36a', lava: '#bfe4ff', lavaHi: '#ffffff',
-    wingBone: '#8a6a40', wingTop: '#f4ecd8', mem: '#e8dcc4', memB: '#d8ccb0', memEdge: '#ffffff', horns: 'nubs', spineN: 14, lite: true, wingK: 1.15, worldH: 4.6
-  });
+  MON3_BUILD.kaelos = (b) => grossdrache3(b, 'kaelos', GDR_KAELOS3);
   BOSS3.kaelos = Object.assign({}, BS_DRAKE_G3, {
     fx: 'wind', emi: [0.06, 0.07, 0.1],
     ambient: bsAmb3('kaelos', [{ k: 'orbit', n: 4, R: 1.8, tex: 'spark' }, { k: 'ground', n: 3, sp: 0.35, r: 1.4, col: '#e8f2ff', op: 0.2 }])
@@ -421,11 +417,7 @@ if (typeof BOSS3 !== 'undefined' && typeof bsWardReg3 === 'function') {
   });
   // Vindrakor, der Sturmdrache: hellblaue Schuppen, weißer Bauch, Widderhörner, Kristallzacken auf Rücken und Schwanz;
   // über ihm ballen sich Wolken, Blitze schlagen in seine Hörner
-  MON3_BUILD.vindrakor = (b) => bsDrake3(b, 'vindrakor', {
-    hide: '#4e6c9e', hideTop: '#9ab8e4', scaleD: '#22385a', belly: '#e0ecfa', bellyTop: '#ffffff', armor: '#8aa8d4', armorTop: '#e8f2ff',
-    horn: '#e8eef8', hornTip: '#ffffff', claw: '#e8eef8', tooth: '#ffffff', eye: '#ffffff', lava: '#bfe4ff', lavaHi: '#ffffff',
-    wingBone: '#3a5a8a', wingTop: '#a8c4ec', mem: '#7a9ac8', memB: '#6a88b8', memEdge: '#ffffff', horns: 'ram', spines: 'crystal', tailEnd: 'crystal', wingK: 1.2, worldH: 7.6
-  });
+  MON3_BUILD.vindrakor = (b) => grossdrache3(b, 'vindrakor', GDR_VINDRAKOR3);
   BOSS3.vindrakor = Object.assign({}, BS_DRAKE_BOSS3, {
     fx: 'wind', emi: [0.06, 0.08, 0.13],
     ambient(h, a, e, t, th) {

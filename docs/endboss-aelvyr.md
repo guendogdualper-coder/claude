@@ -3,6 +3,11 @@
 **Wunsch:** „Der Endboss sieht gar nicht aus wie so ein Endboss. Muss auf jeden Fall nochmal epischer irgendwie 3D
 animieren.“ (Stufe-80-Endboss auf Karte 10 Kristallabgrund, Halle `raid_aelvyr`)
 
+> **Seit 16.77** hat Aelvyr den gemeinsamen Körper der Großdrachen (`js/drei-grossdrache.js`, aus Blender) und deren
+> Bewegung (`js/drei-grossdrache-gang.js`), siehe `docs/grossdrache.md`. Eigene Farben, Hörner, Kristalle, Effekte
+> (Abgrund-Atem, Nova, Kristallsplitter) und der Ablauf des Todes sind geblieben. Was unten über Modell und Animation
+> steht, beschreibt den Stand davor.
+
 ## Ursache
 
 - Aelvyr hatte kein eigenes Modell: `raid.art: 'kristallwyrm'` → das 2D-Bild des Kristallwyrms wurde in 3D zum

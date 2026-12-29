@@ -266,24 +266,30 @@ function bsSpiLegs3(m) {
   });
   return m.spiLegs3;
 }
-// Im Stand gleitet das Fußgelenk im Leib genau so schnell nach hinten, wie der Leib vorankommt (die Spitze steht fest
-// in der Welt), im Schwung hebt es sich im Bogen nach vorn. w: Anteil über der Pose (Gehen)
-function bsSpiderIK3(a, B, S, w) {
-  const G = bsSpiLegs3(a.model);
-  const by = B[BQ3.body].position.y - a.rest[BQ3.body].y;
-  const E = S.gE, lift = S.gLift, duty = S.gDuty;
-  for (const g of G) {
+// Die Füße stehen am Boden, auch wenn sich der Leib darüber neigt, dreht oder duckt (seit 16.77 auch ohne Gang): Im Gang
+// gleitet das Fußgelenk im Leib genau so schnell nach hinten, wie der Leib vorankommt, im Schwung hebt es sich im Bogen
+// nach vorn. fest: je Bein, wie fest es steht (0: die Pose hält es in der Luft); gw: Stärke des Gangs
+const _spV = new THREE.Vector3(), _spB = new THREE.Quaternion(), _spFest = [1, 1, 1, 1, 1, 1, 1, 1];
+function bsSpiderIK3(a, B, S, fest, gw) {
+  const G = bsSpiLegs3(a.model), body = B[BQ3.body], R = a.rest[BQ3.body];
+  _spB.copy(body.quaternion).conjugate();
+  const E = S.gE * gw, lift = S.gLift * gw, duty = S.gDuty, gDr = S.gDr * gw;
+  for (let n = 0; n < G.length; n++) {
+    const g = G[n], w = fest[n];
+    if (w <= 0.001) continue;
     let s = S.cyc + g.off;
     s -= Math.floor(s);
-    let dz, dy = 0;
-    if (s < duty) dz = E * (0.5 - s / duty);
+    let q, dy = 0;
+    if (s < duty) q = 0.5 - s / duty;
     else {
-      const q = (s - duty) / (1 - duty);
-      dz = -0.5 * E * Math.cos(Math.PI * q);
-      dy = lift * Math.sin(Math.PI * q);
+      const u = (s - duty) / (1 - duty);
+      q = -0.5 * Math.cos(Math.PI * u);
+      dy = lift * Math.sin(Math.PI * u);
     }
-    const hx = g.Ak[0] - g.H[0], hz = g.Ak[2] + dz - g.H[2];
-    let r = Math.hypot(hx, hz), hy = g.Ak[1] + dy - by - g.H[1];
+    const ca = Math.cos(gDr * q), sa = Math.sin(gDr * q);
+    _spV.set(g.Ak[0] * ca + g.Ak[2] * sa - body.position.x, g.Ak[1] + dy - body.position.y, g.Ak[2] * ca - g.Ak[0] * sa + E * q - body.position.z).applyQuaternion(_spB);
+    const hx = _spV.x + R.x - g.H[0], hz = _spV.z + R.z - g.H[2];
+    let r = Math.hypot(hx, hz), hy = _spV.y + R.y - g.H[1];
     let D = Math.hypot(r, hy);
     const Dm = (g.La + g.Lb) * 0.995;
     if (D > Dm) {
@@ -294,52 +300,61 @@ function bsSpiderIK3(a, B, S, w) {
     const au = Math.atan2(hy, r) + Math.acos(Math.max(-1, Math.min(1, (g.La * g.La + D * D - g.Lb * g.Lb) / (2 * g.La * D))));
     const am = Math.atan2(hy - g.La * Math.sin(au), r - g.La * Math.cos(au));
     const du = au - g.au0, dm = am - g.am0 - du, psi = Math.atan2(hx, hz) - g.psi0;
-    // Oberglied: in der Ebene heben, dann um die Hochachse drehen; Mittelglied knickt; Endglied behält die Richtung
+    // Oberglied: in der Ebene heben, dann um die Hochachse drehen; Mittelglied knickt; Endglied bleibt senkrecht
     _spQ2.setFromAxisAngle(_b3Y, psi).multiply(_spQ.setFromAxisAngle(g.n0, du));
     B[g.ub].quaternion.slerp(_spQ2, w);
     B[g.lb].quaternion.slerp(_spQ.setFromAxisAngle(g.n0, dm), w);
-    _spQ2.setFromAxisAngle(g.n0, -du - dm).multiply(_spQ.setFromAxisAngle(_b3Y, -psi));
+    _spQ2.setFromAxisAngle(g.n0, -du - dm).multiply(_spQ.setFromAxisAngle(_b3Y, -psi)).multiply(_spB);
     B[g.pb].quaternion.slerp(_spQ2, w);
   }
 }
 // Beinbewegung der Spinne (nach dem Vierbeiner-Teil, BOSS3[id].anim): Wechselgang zu je vier Beinen (seit 15.96 per IK,
 // bsSpiderIK3; vorher schwangen die Beine nur um die Hochachse der Hüfte, und die Füße rutschten fast so weit, wie die
-// Spinne lief), in der Ruhe tasten einzelne Beine, Aufbäumen und Vorderbeine heben, Prankenhieb mit dem linken
-// Vorderbein, Ducken (Füße bleiben etwa am Boden), Tod: auf den Rücken gedreht, Beine eingerollt
+// Spinne lief), in der Ruhe tasten die Vorderbeine einzeln, Aufbäumen und Vorderbeine heben, Hieb mit dem linken
+// Vorderbein, Ducken (Füße bleiben am Boden), Tod: auf den Rücken gedreht, Beine eingerollt
 function bsSpiderPost3(P, c, e, stage, B, a) {
   if (stage !== 'post') return;
-  const S = c.S;
+  const S = c.S, t = c.zt;
   const die = Math.max(0, Math.min(1, P.droop));
   const roll = bsSmooth3(P.roll);
-  const body = B[BQ3.body];
-  body.rotation.z = Math.PI * 0.94 * roll;
+  const body = B[BQ3.body], chest = B[BQ3.chest];
+  // Vorder- und Hinterteil der Beine hängen an Brust und Leib: beide starr verbunden
+  chest.rotation.set(0, 0, 0);
+  chest.scale.set(1, 1, 1);
+  body.rotation.z = Math.PI * 0.94 * roll + 0.07 * P.gew * (1 - S.gw) * (1 - roll);
   body.position.x -= 0.35 * roll;
   body.position.y += 0.12 * roll;
   const rear = P.rear, crouch = P.crouch;
-  for (const [ub, lb, pb, sx, i] of BS_SPI_LEGS3) {
-    // in der Ruhe tasten die Beine ein wenig (im Gang legt bsSpiderIK3 die Schritte darüber)
-    let lift = 0;
-    const swing = c.corpse ? 0 : Math.sin(c.t * 0.9 + i * 1.7 + sx) * 0.05;
+  const G = S.gw || 0;
+  for (let n = 0; n < BS_SPI_LEGS3.length; n++) {
+    const [ub, lb, pb, sx, i] = BS_SPI_LEGS3[n];
+    // Vorderbeine tasten in der Ruhe abwechselnd in die Luft
+    const tast = i === 0 && !c.corpse ? bwStufe(0.35, 0.95, bwWehen(t * 1.1, 3 + sx * 9)) * (1 - G) * (1 - P.legsUp) : 0;
     const fr = i === 0 ? 1 : i === 1 ? 0.45 : 0;
-    lift += fr * (1.2 * P.legsUp + 0.3 * rear) + 0.16 * crouch + (i === 3 ? 0.45 : i === 2 ? 0.22 : 0) * rear;
-    if (i === 0 && sx > 0) lift += 1.1 * P.clawUp;
-    if (i === 0 && !c.corpse) lift += 0.08 * Math.max(0, Math.sin(c.t * 1.3 + sx * 1.9)) * (1 - P.legsUp);
-    B[ub].rotation.set(0, -sx * swing + (i === 0 ? -sx * 0.25 * P.legsUp : 0), sx * (lift + 0.35 * die));
-    B[lb].rotation.set(0, 0, -sx * (0.22 * crouch + 1.25 * die) + sx * 0.5 * fr * P.legsUp);
+    let lift = fr * (1.2 * P.legsUp + 0.3 * rear) + 0.16 * crouch + (i === 3 ? 0.45 : i === 2 ? 0.22 : 0) * rear + 0.42 * tast;
+    let seit = i === 0 ? -sx * (0.25 * P.legsUp + 0.18 * tast * Math.sin(t * 5 + sx)) : 0;
+    if (i === 0 && sx > 0) {
+      lift += 1.1 * P.clawUp;
+      seit += 0.7 * P.clawS;
+    }
+    B[ub].rotation.set(0, seit, sx * (lift + 0.35 * die));
+    B[lb].rotation.set(0, 0, -sx * (0.22 * crouch + 1.25 * die) + sx * 0.5 * fr * P.legsUp - sx * 0.2 * tast);
     B[pb].rotation.set(0, 0, -sx * (0.18 * crouch + 0.95 * die));
+    let f = c.corpse ? 0 : 1 - die;
+    if (i === 0) f *= (1 - Math.min(1, 1.4 * P.legsUp + 1.5 * Math.max(0, rear))) * (1 - tast) * (sx > 0 ? 1 - Math.min(1, 1.6 * P.clawUp + Math.abs(P.clawS)) : 1);
+    else if (i === 1) f *= 1 - Math.min(1, 0.8 * P.legsUp + 0.5 * Math.max(0, rear));
+    _spFest[n] = Math.max(0, f);
   }
-  // Gehen: Beine per IK über der Pose (nicht beim Aufbäumen, Vorderbeine heben, Hieb oder Tod)
-  const gw = (S.gw || 0) * (1 - Math.min(1, P.legsUp + P.clawUp + die + rear));
-  if (gw > 0.001 && a) bsSpiderIK3(a, B, S, gw);
-  // Hinterleib: atmet, bleibt beim Aufbäumen unten, hebt sich beim Spinnen (Salve, Meteore)
+  if (a) bsSpiderIK3(a, B, S, _spFest, G);
+  // Hinterleib: atmet, bleibt beim Aufbäumen unten, hebt sich beim Spinnen (Salve, Meteore), schwingt beim Drehen nach
   const t1 = B[BQ3.t1], t2 = B[BQ3.t2], t3 = B[BQ3.t3];
   t1.rotation.y *= 0.35;
   t2.rotation.y *= 0.3;
   t3.rotation.y *= 0.3;
-  t1.rotation.x = 0.03 * Math.sin(c.t * 1.4) + 0.62 * rear - 0.25 * P.glow * (1 - rear);
+  t1.rotation.x = 0.035 * c.atem + 0.62 * rear - 0.25 * P.glow * (1 - rear) - 0.5 * S.lehn.x;
   t2.rotation.x = 0;
   t3.rotation.x = 0.1 * P.glow;
-  const br = 1 + 0.025 * Math.sin(c.t * 1.6);
+  const br = 1 + 0.03 * c.atem;
   t2.scale.set(br, br, 1);
   // Kopf sitzt fest am Vorderleib: nur wenig mitdrehen
   const nk = B[BQ3.neck], hd = B[BQ3.head];
@@ -350,7 +365,7 @@ function bsSpiderPost3(P, c, e, stage, B, a) {
   hd.rotation.z *= 0.3;
   // Taster tasten
   for (const [eb, sx] of [[BQ3.earL, 1], [BQ3.earR, -1]]) {
-    B[eb].rotation.set(-0.25 * Math.max(0, Math.sin(c.t * 3.1 + sx * 1.4)) - 0.5 * P.jaw, sx * 0.1 * Math.sin(c.t * 2.3), 0);
+    B[eb].rotation.set(-0.28 * Math.max(0, bwWehen(t * 3.4, sx * 3)) - 0.5 * P.jaw, sx * 0.12 * bwWehen(t * 2.6, sx * 7), 0);
   }
 }
 const BS_SPI_BOSS3 = {
@@ -1569,39 +1584,23 @@ BOSS3.ilyra = Object.assign({}, BS_DEMON_BOSS3, {
 // --- Drache (bsDrake3): Urdrache Vharak (Drachenhort), Brutmutter Ishra, Rußdrache Vorr (Aschenzitadelle),
 // Brakkar Glasschwinge (Spiegelgruft) ---
 const BS_DRAKE_G3 = Object.assign({}, BS_DRAKE_BOSS3, { blob: 1.5, dome: 1.5 });
-MON3_BUILD.urdrache = (b) => bsDrake3(b, 'urdrache', {
-  hide: '#2e1a30', hideTop: '#5a3a5a', scaleD: '#160a18', belly: '#6a3a3a', bellyTop: '#9a5a4a', armor: '#1a0e1c', armorTop: '#4a3050',
-  horn: '#e0d4c0', hornTip: '#6a4a3a', claw: '#e0d4c0', tooth: '#f4ecdc', eye: '#ff9a4a', lava: '#ff6a3a', lavaHi: '#ffc06a',
-  wingBone: '#2a1424', wingTop: '#5a3048', mem: '#3a1828', memB: '#4e2034', memEdge: '#8a3a2a', vein: '#ff6a3a', horns: 'ram', wingK: 1.05, worldH: 5.6
-});
+MON3_BUILD.urdrache = (b) => grossdrache3(b, 'urdrache', GDR_URDRACHE3);
 BOSS3.urdrache = Object.assign({}, BS_DRAKE_BOSS3, {
   fx: 'feuer', emi: [0.08, 0.03, 0.02],
   ambient: bsAmb3('urdrache', [{ k: 'drip', at: 'mouth', n: 3, sp: 1.1, r: 0.1, s: 0.22, col: '#ff9a4a' }, { k: 'rise', at: 'back', n: 4, sp: 0.6, r: 0.8, h: 2.0 }])
 });
-MON3_BUILD.ishra = (b) => bsDrake3(b, 'ishra', {
-  hide: '#8a3a1a', hideTop: '#c86a32', scaleD: '#4a1a0a', belly: '#d8a060', bellyTop: '#f0c888', armor: '#5a2410', armorTop: '#a8582a',
-  horn: '#3a2014', hornTip: '#c8884a', claw: '#e8d8c0', tooth: '#f4ecdc', eye: '#ffe36a', lava: '#ffb04a', lavaHi: '#ffe08a', egg: '#e8d0a8', eggTop: '#fff0d8',
-  wingBone: '#6a2a10', wingTop: '#a8481e', mem: '#8a3a1a', memB: '#a8481e', memEdge: '#ffb04a', horns: 'nubs', eggs: true, spineN: 14, lite: true, wingK: 0.8, worldH: 4.4
-});
+MON3_BUILD.ishra = (b) => grossdrache3(b, 'ishra', GDR_ISHRA3);
 BOSS3.ishra = Object.assign({}, BS_DRAKE_G3, {
   fx: 'feuer', emi: [0.1, 0.05, 0.01],
   ambient: bsAmb3('ishra', [{ k: 'pulse', at: 'back', s: 1.2, op: 0.25, col: '#ffb04a' }, { k: 'rise', at: 'back', n: 3, sp: 0.5, r: 0.5, h: 1.2, s: 0.15 }])
 });
-MON3_BUILD.vorr = (b) => bsDrake3(b, 'vorr', {
-  hide: '#1e1a18', hideTop: '#3e3632', scaleD: '#0e0c0c', belly: '#4a2a1a', bellyTop: '#7a4428', armor: '#141210', armorTop: '#3a3430',
-  horn: '#2a2420', hornTip: '#7a6a5a', claw: '#c8bca8', tooth: '#e0d8c4', eye: '#ff6a3a', lava: '#ff6a3a', lavaHi: '#ffb06a',
-  wingBone: '#1a1614', wingTop: '#3a3230', mem: '#1e1a18', memB: '#2a2422', memEdge: '#4a2a1e', horns: 'ram', spineN: 14, lite: true, torn: true, wingK: 0.95, worldH: 4.8
-});
+MON3_BUILD.vorr = (b) => grossdrache3(b, 'vorr', GDR_VORR3);
 BOSS3.vorr = Object.assign({}, BS_DRAKE_G3, {
   fx: 'glut', emi: [0.06, 0.03, 0.02],
   // schwarzer Rauch quillt aus Maul und Rücken
   ambient: bsAmb3('vorr', [{ k: 'smoke', at: 'mouth', n: 3, sp: 0.5, r: 0.1, h: 1.2, s: 0.4, col: '#1a1614', op: 0.45 }, { k: 'smoke', at: 'back', n: 4, sp: 0.3, r: 0.8, col: '#1e1a18', op: 0.4 }])
 });
-MON3_BUILD.brakkar = (b) => bsDrake3(b, 'brakkar', {
-  hide: '#8a9ae8', hideTop: '#c8d4ff', scaleD: '#5a6ab8', belly: '#e8eeff', bellyTop: '#ffffff', armor: '#a8c0ff', armorTop: '#f0f6ff',
-  horn: '#b8ccff', hornTip: '#ffffff', claw: '#e8f0ff', tooth: '#ffffff', eye: '#e8f6ff', lava: '#e0f0ff', lavaHi: '#ffffff',
-  wingBone: '#7a8ad8', wingTop: '#c8d4ff', mem: '#a8b8f0', memB: '#90a0e0', memEdge: '#e8f0ff', horns: 'crystal', spines: 'crystal', tailEnd: 'crystal', spineN: 14, lite: true, wingK: 1.0, worldH: 4.6
-});
+MON3_BUILD.brakkar = (b) => grossdrache3(b, 'brakkar', GDR_BRAKKAR3);
 BOSS3.brakkar = Object.assign({}, BS_DRAKE_G3, {
   fx: 'kristall', emi: [0.06, 0.07, 0.12],
   ambient: bsAmb3('brakkar', [{ k: 'orbit', n: 4, R: 1.8, tex: 'shard' }, { k: 'rise', at: 'tail', n: 2, sp: 0.6, r: 0.3, h: 1.0, s: 0.14 }])

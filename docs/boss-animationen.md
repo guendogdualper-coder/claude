@@ -81,6 +81,51 @@ schwingende hebt sich im Bogen; im schnellen Tempo Sprunggalopp. Rumpf wiegt, Sc
   Gedreht wird um den Punkt am Boden, über den der Körper kippt – nichts fährt mehr durch den Boden. Die Leiche
   behält die Blickrichtung des lebenden Monsters.
 
+## Neue Bewegung aller Bosse (seit 16.77)
+
+Wunsch des Besitzers: Monster sollen nicht „statisch“ und nicht „gebottet“ wirken, Bewegungen und Attacken sollen
+natürlicher, sanfter und geschmeidiger sein – gerade bei den Bossen. Mechanik, Zeiten und Trefferflächen sind gleich.
+
+### Was vorher steif wirkte
+- Schläge waren kurze Stöße: die Haltung wechselte für 75 ms (Aushol- und Trefferhaltung wurden kaum erreicht).
+- Drehen mit fester Geschwindigkeit ohne Schwung, Anlaufen und Anhalten in einem Bild auf vollem Tempo.
+- Im Stand ein Sinus für alles: Atem, Kopf, Arme und Schwanz liefen im selben Takt.
+- Alle Gelenke wechselten gleichzeitig. Bei echten Tieren führt der Rumpf, Arme, Waffe und Schwanz kommen später.
+
+### Werkzeuge (`js/drei-bewegung.js`, für alle Monster gedacht)
+- `BwFeder`/`bwFeder(w, z)`: gedämpfte Feder, je Bild genau ausgerechnet (`takt(dt)`), also bei jeder Bildrate gleich
+  und nie instabil. `bwZieh` zieht einen Wert {x, v} zum Ziel, `bwKanaele` eine ganze Pose.
+- `bwDreh3`: Drehen mit Anlauf und Auslauf, höchstens so schnell, wie die Größe es glaubhaft macht.
+- `bwWehen`: ruhiges, nie wiederkehrendes Wandern statt eines Sinus.
+- `bwSchlag3`: Schlaguhr. Aus `windup` und `attackAnim` macht sie Ausholen, Schlag (beginnt 0,13 s vor dem Treffer,
+  `BW_VORLAUF`), Treffer und Nachschwung. Der Treffer im Bild fällt auf den Treffer im Spiel.
+- `bwBein3`, `bwFuesse3`: Bein aus festem Fußpunkt; `bwStaub3`: kleine Staubwolken bei schweren Tritten.
+
+### Rahmen für die Bosse (`js/bosse3d.js`)
+- `bsTafel3`: je Haltungswert eine Feder; Federn werden mit der Größe träger (klein, mittel, groß) und beim Schlag
+  schneller. Kleine Bosse sind flink, Riesen schwer.
+- `bsPrelude3` liefert je Bild Blick, Atem, Schlaguhr (`c.sl`), Trefferreaktion (`bsZuck3`), Beben; `bsOrt3` zieht den
+  Leib weich hinter dem echten Ort her; `bsTraeg3` lässt Umhang, Schwanz und Flügel nachschwingen; `bsWucht3` setzt den
+  Staub beim Aufprall.
+- `bsHieb3`: jeder Schlag hat drei Haltungen: A ausgeholt, B Treffer, C durchgeschwungen (`BS_BIP_HIEB3`,
+  `BS_QUAD_HIEB3`, `BS_NAGA_HIEB3`).
+- Ohne Gegner stehen Bosse nicht mehr starr: Gewicht verlagern, umsehen, scharren, sich schütteln (`BS_GESTEN3`,
+  `BS_QUAD_GESTEN3`, je Bauart, zufällige Pausen).
+- `bsGait3` macht jetzt auch beim Drehen auf der Stelle Schritte.
+- `bsRueck3`: steht der Gegner dicht vor einem Vierbeiner oder einer Spinne, rückt der Leib nur im Bild zurück, bis die
+  Schnauze vor der Figur steht. Vorher war die Figur unter Kopf und Brust verschwunden.
+- Vierbeiner stehen immer mit den Pfoten am Boden (`bsQuadIK3`, `_bsFest3`), auch beim Ducken, Drehen und Sterben.
+- Bosse werden vor der eigenen Figur durchscheinend (`addFadeFigur`, `js/drei-kern.js`).
+
+### Behobene Fehler
+- **Alle fünf Naga-Bosse hatten keinen Oberkörper:** Schlangenleib und Rumpf nutzten denselben Namen im
+  Zwischenspeicher (`id + ':leib'`), der Rumpf bekam die Form des Leibs. Der Leib heißt jetzt `id + ':schlange'`.
+- Die toten Nagas standen aufrecht in der Luft, tote Harpyien schlugen weiter mit den Flügeln, beim Tod der Vierbeiner
+  fuhren die Vorderpfoten in den Boden, `punch` holte in die falsche Richtung aus.
+- Sehr große Bosse verschwanden am Bildrand, solange noch ein Teil zu sehen war (`monRand3`, `js/drei-figuren.js`).
+
+Rechenzeit der Bewegung je Boss und Bild am PC: 0,03–0,09 ms.
+
 ## Prüfen
 
 Vergleichstafeln (vorher/nachher, gleiche Bildnummern) entstehen mit dem Prüfstand im Notizordner der Sitzung

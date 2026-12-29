@@ -154,6 +154,31 @@ function addFade(mat, minHeight) {
   return mat;
 }
 
+// Bosse (seit 16.77): steht einer zwischen Kamera und eigener Figur – der Drache springt über sie, sein Hals reicht über
+// sie hinweg –, schimmert die Figur durch ihn hindurch. Anders als bei Bäumen fällt nur gut die Hälfte der Bildpunkte
+// weg, damit auch der Boss erkennbar bleibt. art = Teil des Programmschlüssels (je Grundmaterial eines).
+function addFadeFigur(mat, art) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uFade = FADE_UNIFORM;
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform vec4 uFade;\nvoid main() {
+	if (uFade.z > 0.0 && gl_FragCoord.z < uFade.w) {
+		vec2 fd = gl_FragCoord.xy - uFade.xy;
+		float fr = dot(fd, fd) / (uFade.z * uFade.z);
+		if (fr < 1.0) {
+			vec2 bq = mod(floor(gl_FragCoord.xy), 4.0);
+			vec2 bh = floor(bq * 0.5);
+			vec2 bl = bq - 2.0 * bh;
+			float by = fract(dot(bh, vec2(0.5, bh.y * 0.75))) * 0.25 + fract(dot(bl, vec2(0.5, bl.y * 0.75)));
+			if (by < 0.62 - 0.62 * smoothstep(0.5, 1.0, sqrt(fr))) discard;
+		}
+	}`);
+  };
+  mat.customProgramCacheKey = () => art + 'fadeF' + (mat.skinning ? 's' : '');
+  return mat;
+}
+
 function toonMat(o = {}) {
   return new THREE.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: toonRamp() }, o));
 }
@@ -751,6 +776,8 @@ function* mergeRawSteps(list, skinned, slice) {
   const idx = new Uint32Array(ni);
   const si = skinned ? new Uint8Array(nv * 4) : null;
   const sw = skinned ? new Float32Array(nv * 4) : null;
+  // seit 16.77: Merkmal „haut“ (Schuppen, Glut, Flughaut – drei-haut.js) nur, wenn ein Teil es mitbringt
+  const haut = list.some((it) => it.geo && it.geo.attributes.haut) ? new Uint8Array(nv * 4) : null;
   let vo = 0;
   let io = 0;
   let anyShine = false;
@@ -809,6 +836,7 @@ function* mergeRawSteps(list, skinned, slice) {
     // eigene Knochen-Gewichte der Form (weich biegende Schläuche)
     const SI = g.attributes.skinIndex;
     const SW = g.attributes.skinWeight;
+    if (haut && g.attributes.haut) haut.set(g.attributes.haut.array, vo * 4);
     let minY = 0;
     let span = 1;
     if (it.shade) {
@@ -816,7 +844,9 @@ function* mergeRawSteps(list, skinned, slice) {
       minY = g.boundingBox.min.y;
       span = Math.max(1e-4, g.boundingBox.max.y - minY);
     }
-    if (it.shine) anyShine = true;
+    // Glanz je Ecke aus der Form selbst (seit 16.77, Krallen und Zähne im Drachenleib)
+    const SH = it.shine ? null : g.attributes.shine;
+    if (it.shine || SH) anyShine = true;
     for (let i = 0; i < P.count; i++) {
       _v1.set(P.getX(i), P.getY(i), P.getZ(i));
       const ly = _v1.y;
@@ -848,7 +878,7 @@ function* mergeRawSteps(list, skinned, slice) {
       col[o] = r * k;
       col[o + 1] = gg * k;
       col[o + 2] = bb * k;
-      shine[vo + i] = it.shine;
+      shine[vo + i] = SH ? SH.array[i] / 255 : it.shine;
       if (skinned) {
         if (SI) {
           for (let c = 0; c < 4; c++) {
@@ -875,7 +905,7 @@ function* mergeRawSteps(list, skinned, slice) {
     io += n;
     vo += P.count;
   }
-  return { n: nv, pos, nor, col, shine, idx, si, sw, anyShine };
+  return { n: nv, pos, nor, col, shine, idx, si, sw, anyShine, haut };
 }
 
 // Zu einer Geometrie im Sparformat: Normalen und Farben als Bytes, Knochen als Bytes.
@@ -906,6 +936,7 @@ function mergeFinish(r, skinned, keepArrays) {
     for (let i = 0; i < nv; i++) sh[i] = Math.round(Math.min(1, r.shine[i]) * 255);
     out.setAttribute('shine', new THREE.BufferAttribute(sh, 1, true));
   }
+  if (r.haut) out.setAttribute('haut', new THREE.BufferAttribute(r.haut, 4, true));
   if (skinned) {
     const sw = new Uint8Array(nv * 4);
     for (let i = 0; i < nv * 4; i++) sw[i] = Math.round(r.sw[i] * 255);

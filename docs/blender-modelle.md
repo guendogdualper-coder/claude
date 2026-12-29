@@ -248,3 +248,12 @@ trotzdem rund 850 Dreiecke leichter.
    `noShadow: true` hinzufügen.
 5. Im Spiel alt und neu nebeneinander vergleichen: Stand, Laufen, Angriff, nah und Spielkamera. Dann die Smoke-Tests
    laufen lassen.
+
+## Großdrache (seit 16.77)
+
+`tools/blender/grossdrache.py` baut den gemeinsamen Körper der zehn Großdrachen (siehe `docs/grossdrache.md`). Neu daran:
+- Nur die linke Hälfte steht in der Datei, das Spiel spiegelt sie. Das spart die Hälfte des Downloads.
+- `nach-js.py` kann Normalen mitschreiben (`nor`) und die Maße feiner teilen (`q`). `heile_normalen` rechnet Normalen
+  der Länge 0 neu – im Spiel ergaben sie schwarze Dreiecke am Flügelgelenk.
+- Aufruf: `BLENDER_AUS=<ordner> FEIN=0.0085 python tools/blender/grossdrache.py`, danach
+  `BLENDER_AUS=<ordner> BLENDER_ERGAENZEN=1 python tools/blender/nach-js.py` (ergänzt nur die neuen Netze).

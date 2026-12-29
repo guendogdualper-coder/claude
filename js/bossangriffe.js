@@ -150,9 +150,11 @@ function bskSound(m, K, x, y, vol) {
 }
 
 // --- Pose des Bosses (bosse3d.js bzw. aelvyr.js) -------------------------------------------------------------------
-function bskPose(m, kind, d, tx, ty) {
+// lang: so viele Sekunden läuft der Angriff nach dem ersten Einschlag weiter (schwenkender Atem) – die Pose hält so lange
+function bskPose(m, kind, d, tx, ty, lang) {
   const dir = tx != null ? Math.atan2(tx - m.x, ty - feetY(m)) : (m.target && !m.target.dead ? Math.atan2(m.target.x - m.x, m.target.y - m.y) : null);
   const c = { kind, t0: game.time, d, dir };
+  if (lang) c.lang = lang;
   if (m.typeId === 'aelvyr') m.aelCast = c;
   else m.bsCast = c;
   m.attackAnim = 0.25;
@@ -1264,16 +1266,23 @@ BSK_T.schwenk = {
   show(m, S, K, th) {
     const z0 = S.z[0];
     const p0 = bskW(z0[1], z0[2], Math.cos(z0[4]) * 200, Math.sin(z0[4]) * 200);
-    bskPose(m, 'line', S.d + 0.2, p0.x, p0.y);
+    bskPose(m, 'line', S.d, p0.x, p0.y, bskLast(S));
     if (V3.on && typeof bsAddFx3 === 'function') bsAddFx3({ kind: 'charge', m, th, at: 'emit', dur: S.d });
   },
   land(m, S, K, th, zs) {
     const z = zs[0];
     const tip = bskW(z[1], z[2], Math.cos(z[4]) * z[3], Math.sin(z[4]) * z[3]);
+    // in 3D seit 16.77 ein einziger Strahl, der von Ausschnitt zu Ausschnitt wandert, und der Kopf wandert mit (bsFegt3);
+    // vorher stand je Ausschnitt ein eigener Strahl in der Luft
+    if (V3.on && typeof bsAddFx3 === 'function') {
+      if (z === S.z[0]) bsAddFx3({ kind: 'beam', m, th, at: 'emit', tx: tip.x, ty: tip.y, wide: 1.5, dur: bskLast(S) + 0.5, zug: S.z });
+      shakeScreen(3);
+      if (z === S.z[0]) bskSound(m, K, z[1], z[2]);
+      return;
+    }
     if (m.bsCast) m.bsCast.dir = Math.atan2(tip.x - m.x, tip.y - feetY(m));
     if (m.aelCast) m.aelCast.dir = Math.atan2(tip.x - m.x, tip.y - feetY(m));
-    if (V3.on && typeof bsAddFx3 === 'function') bsAddFx3({ kind: 'beam', m, th, at: 'emit', tx: tip.x, ty: tip.y, wide: 1.5, dur: 0.55 });
-    else addEffect({ type: 'bskcone', z, th, x: z[1], y: z[2], dur: 0.5 });
+    addEffect({ type: 'bskcone', z, th, x: z[1], y: z[2], dur: 0.5 });
     shakeScreen(3);
     if (z === S.z[0]) bskSound(m, K, z[1], z[2]);
   },

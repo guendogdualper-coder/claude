@@ -32,6 +32,8 @@ function figLitMat() {
 // seit 16.04 mit Tiefenversatz (outlineMat bias): keine zackigen Linien über eng anliegenden Lagen (Befund B5)
 const FIG_OUTLINE_BIAS3 = 0.02;
 const figOutline = () => mat3('figOutline', () => outlineMat(0.022, true, FIG_OUTLINE_BIAS3));
+// Bosse: dieselbe Linie, aber durchsichtig, wo sie die eigene Figur verdeckt (addFadeFigur, drei-kern.js)
+const figOutlineB = () => mat3('figOutlineB', () => addFadeFigur(outlineMat(0.022, true, FIG_OUTLINE_BIAS3), 'outline'));
 const figGlow = () => mat3('figGlow', () => new THREE.MeshBasicMaterial({ vertexColors: true, skinning: true }));
 // unsichtbar im Bild, wirft aber Schatten (die Schattenkarte zeichnet mit eigenem Tiefenmaterial)
 // seit 14.51 beidseitig im Schattendurchgang: einseitige Teile mit echter Form (shadowExact, Drachenflügel) warfen sonst
@@ -6589,7 +6591,7 @@ function modelDa3(key, info, geos) {
     // nächste Bild dieser Figur an den geleerten Daten scheitern
     for (const a of portrait3.actors.values()) used.add(a.model.key);
     for (const [k, old] of MODELS3) {
-      if (used.has(k) || k === key || k === 'warm' || k === 'warm:magier') continue;
+      if (used.has(k) || k === key || k.startsWith('warm')) continue;
       MODELS3.delete(k);
       dropPool(k);
       old.gone3 = true;
@@ -6610,6 +6612,8 @@ function* modelSteps3(key, baue, slice) {
   const info = baue(b);
   if (!info) return;
   yield;
+  // Kachelbild der Haut (drei-haut.js), falls es noch keine Figur mit dieser Art gab
+  if (info.hautArt) yield* hautSchritte3(info.hautArt, slice);
   const litN = key.startsWith('m:') ? mergeFace3(b) : -1;
   const geos = yield* b.steps(slice);
   if (MODELS3.has(key)) for (const k in geos) geos[k].dispose();
@@ -6653,6 +6657,8 @@ function makeActor(model) {
   group.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
   const a = { group, bones, model, skeleton, mats: {}, meshes: {} };
+  // Bosse werden durchsichtig, wo sie die eigene Figur verdecken (seit 16.77)
+  const durch = !!(model.boss3 || model.durch);
   const add = (key, geo, mat) => {
     const m = new THREE.SkinnedMesh(geo, mat);
     m.bind(skeleton);
@@ -6661,13 +6667,15 @@ function makeActor(model) {
     return m;
   };
   if (model.geos.lit) {
-    a.mats.lit = figLitMat();
+    // seit 16.77 kann ein Modell seine eigene Haut mitbringen (Schuppen des Großdrachen, drei-haut.js)
+    a.mats.lit = model.litMat ? model.litMat() : figLitMat();
+    if (durch) addFadeFigur(a.mats.lit, model.litMat ? 'haut3' : 'lit');
     const lit = add('lit', model.geos.lit, a.mats.lit);
     // Schatten wirft das grobe Schattenmodell (unsichtbar), nicht das volle Modell. Wer so ein Modell hat,
     // empfängt keine Schatten: sonst fielen die groben Kugeln als dunkle Flecken auf die eigene Figur.
     lit.castShadow = !model.geos.shadow;
     lit.receiveShadow = !model.geos.shadow;
-    add('outline', model.geos.outline || model.geos.lit, figOutline());
+    add('outline', model.geos.outline || model.geos.lit, durch ? figOutlineB() : figOutline());
   }
   if (model.geos.shadow) {
     const sh = add('shadow', model.geos.shadow, figShadowProxy());
@@ -6678,6 +6686,7 @@ function makeActor(model) {
   if (model.geos.face) add('face', model.geos.face, a.mats.lit || (a.mats.lit = figLitMat()));
   if (model.geos.glow) {
     a.mats.glow = figGlow().clone();
+    if (durch) addFadeFigur(a.mats.glow, 'glow');
     add('glow', model.geos.glow, a.mats.glow);
   }
   if (model.geos.aura) add('aura', model.geos.aura, figAura());
@@ -6910,6 +6919,24 @@ function warmPrograms() {
     if (a.meshes.wglow) a.meshes.wglow.visible = true;
     V3.actors.add(a.group);
     V3.warm.push(a);
+  }
+  // seit 16.77: Haut mit Schuppen (drei-haut.js) – eigenes Programm, dazu das Kachelbild gleich mit berechnen
+  if (typeof hautMat3 === 'function') {
+    const hm = model3('warm:haut', (b) => {
+      for (const mat of ['lit', 'face']) b.add(sphere3(0.1, 6, 4), '#ffffff', { mat });
+      return { rig: rigOf([[[0, 0, 0], -1]]), height: 0.2, family: 'human', litMat: () => hautMat3(), durch: true };
+    });
+    // dazu die Bosse mit gewöhnlicher Farbe (durchsichtig über der eigenen Figur: Fläche, Linie, Leuchten)
+    const bm = model3('warm:boss', (b) => {
+      for (const mat of ['lit', 'face', 'glow']) b.add(sphere3(0.1, 6, 4), '#ffffff', { mat });
+      return { rig: rigOf([[[0, 0, 0], -1]]), height: 0.2, family: 'human', durch: true };
+    });
+    for (const [m, key] of [[hm, 'warm:haut'], [bm, 'warm:boss']]) {
+      const a = makeActor(m);
+      a.modelKey = key;
+      V3.actors.add(a.group);
+      V3.warm.push(a);
+    }
   }
   // Magier (seit 8.6) mit Weg 0 und Zepter: Skelett mit Drehknochen (Kristall, Funke) und Kristallschein mit übersetzen
   if (CLASSES.magier) try {
@@ -7254,6 +7281,16 @@ function v3PrewarmMap(ms, tried) {
   return true;
 }
 
+// seit 16.77: große Bosse ragen weit über ihre Füße hinaus (Ignar misst vom Maul bis zur Schwanzspitze gut 20 Kacheln).
+// Die Sichtprüfung kannte nur einen festen Rand von 3 Kacheln – sie verschwanden, sobald ihre Füße knapp außerhalb des
+// Bilds standen. Jetzt wächst der Rand mit der Größe der Figur
+function monRand3(m) {
+  if (m.__rand3 !== undefined && m.__randK === m.typeId) return m.__rand3;
+  const md = MODELS3.get(monModelKey3(m));
+  if (!md) return m.type && (m.type.raid || m.typeId === 'aelvyr') ? 8 * TILE : 0;
+  m.__randK = m.typeId;
+  return (m.__rand3 = Math.max(0, Math.round((md.height || 1.6) * (md.scale || 1) * (md.gd ? 1.5 : 0.8) * TILE - 96)));
+}
 function v3SyncActors(dt) {
   for (const a of actors3.values()) a.seen = false;
   // hinter dem Ladebild ohne Grenze je Bild: beim Aufdecken stehen alle Figuren da
@@ -7275,7 +7312,7 @@ function v3SyncActors(dt) {
   for (const rp of net.players.values()) if (!rp.dead && !remoteHidden(rp) && near(rp)) safe(syncPlayer3, rp);
   for (const c of game.clones) if (near(c)) safe(syncPlayer3, c);
   // seit 14.26 nur die Monster der Gebiete in der Nähe (v3Monsters, drei-kern.js) statt aller der Welt
-  for (const m of v3Monsters()) if (!m.dead && near(m)) syncMonster3(m, dt);
+  for (const m of v3Monsters()) if (!m.dead && v3InView(m.x, m.y, m.isStone ? 0 : monRand3(m))) syncMonster3(m, dt);
   for (const al of game.allies) if (near(al)) safe(syncAlly3, al);
   // Diener der Mitspieler (seit 8.5, Netzliste al)
   for (const rp of net.players.values()) if (rp.allies && !remoteHidden(rp)) for (const al of rp.allies) if (near(al)) safe(syncAlly3, al);
@@ -7283,7 +7320,7 @@ function v3SyncActors(dt) {
   if (w) for (const n of npcsNear()) if (near(n)) syncNpc3(n, dt);
   // Zuerst verschwundene Figuren in den Pool, dann übernehmen die Gefallenen genau diese Figuren
   for (const [k, a] of actors3) if (!a.seen && !a.corpse) dropActor(k, a);
-  for (const e of game.effects) if (e.type === 'corpse' && near(e)) syncCorpse3(e);
+  for (const e of game.effects) if (e.type === 'corpse' && v3InView(e.x, e.y, e.rand3 || 0)) syncCorpse3(e);
   for (const [k, a] of actors3) if (!a.seen) dropActor(k, a);
   // Zielring
   if (!targetRing3) {

@@ -524,7 +524,7 @@ function bsNaga3(b, id, V) {
   chain.push([BN3.n7, Cl[7]], [BN3.pelvis, Cl[8]], [BN3.spine, [0, J.waistY, 0.02]]);
   const tailW = bsChain3(chain);
   const tpts = Cl.concat([[0, 1.3, 0.01]]);
-  A(bsSkin3(id + ':leib' + GEO3_LOD, tubeProfile3(tpts, [0.03, 0.08, 0.13, 0.17, 0.2, 0.22, 0.24, 0.23, 0.21, 0.19], 60, 14), tailW), C.scale, { top: C.scaleTop, topK: 0.55, shade: 0.35, shadowExact: true });
+  A(bsSkin3(id + ':schlange' + GEO3_LOD, tubeProfile3(tpts, [0.03, 0.08, 0.13, 0.17, 0.2, 0.22, 0.24, 0.23, 0.21, 0.19], 60, 14), tailW), C.scale, { top: C.scaleTop, topK: 0.55, shade: 0.35, shadowExact: true });
   // Bauchschuppen (helle Platten unten) und Rückenzeichnung (Rauten), Kamm aus Stacheln
   const curve = new THREE.CatmullRomCurve3(tpts.map((q) => new THREE.Vector3(...q)));
   const pt = new THREE.Vector3(), tg = new THREE.Vector3();
