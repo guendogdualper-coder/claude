@@ -12,11 +12,17 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - **Köpfe (`GMO_KOPF3`)**: aus den Kopfnetzen der Bosse mit eigenen Reglern (`GMO_REGLER3`), Hörnern, Hauern, Haar.
 - **Zubehör**: Keule, Gurt, Kette (`gmoKette3`), Fell und Moos als spitze Strähnen ohne Umriss (`gmoLocken3`), Felsgürtel der
   Golems (`gmoHueftplatten3`), Kristalle, Rippen, Goldschmuck.
+- **Weitere Dateien (seit 16.81)**: `js/mobs3d-horden.js` (Orks, Dämonen, Gargoyles, Glutwicht: Waffen, Fell aus vielen schmalen
+  Zacken `gmoPelz3`, Flammen `gmoFlammen3`, Hörner, Flügel) und `js/mobs3d-skelette.js` (Knochengerüst `gmoKnochen3`, Kleidung und
+  Panzer über den Rippen). Beide tragen nur Gestalten, Köpfe und Pläne in die Tabellen von `js/mobs3d.js` ein.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
   `bossAnim3` und `animateCreature` ein gewöhnliches Monster mit neuem Körper.
 - **`gmoAnim3`**: setzt den Schwung zurück, wenn eine Figur aus dem Vorrat ein neues Monster bekommt, hält die Pose im
   Klingenbogen, wirft hoch. Auch Verbündete, beschworene Geister und Mini-Haustiere laufen darüber.
 - **`gmoCorpse3`**: aufbäumen, umfallen, kurz liegen, im Boden versinken.
+- **Auflage der Gefallenen (seit 16.81, `bsAuflage3` in `js/bosse3d.js`)**: `gmoAuflage3` gibt jeder Gestalt ihren Umfang mit. Beim Fallen
+  senkt sich der Leib, bis er aufliegt, Kopf, Arme und Beine legen sich auf den Boden (`bsAuflegen3`), Waffen und Schilde liegen flach
+  (`bsWaffeLiegt3`, `bsSchildLiegt3`). Vorher schwebten die Leiber, und die Hände steckten im Boden.
 
 ## Unterschiede zu den Bossen
 
@@ -38,4 +44,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 ## Stand
 
 - 16.80: Oger, Yetis, Ghule, Trolle, Minotauren, Riesen und alle Golems (27 Arten, dazu sechs Rissmonster).
-- Offen: Orks, Dämonen und Gargoyles, Skelette, Harpyien, Nagas, Schlangen, Spinnen, Skorpione, Geister, kleine Drachen.
+- 16.81: Orks (8), Dämonen, Gargoyles und Glutwicht (10), Skelette (7), dazu ihre Rissmonster.
+- Offen: Harpyien, Nagas, Schlangen, Spinnen, Skorpione, Geister, kleine Drachen.

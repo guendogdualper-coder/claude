@@ -574,11 +574,12 @@ function bkoPanzer3(A, key, rows, bone, o) {
       pos.push(x, y, z);
       aelPushW3(si, sw, bone(y));
       const f = Math.min(1, wulst * 14) - 0.55 * Math.exp(-(((Math.abs(a) - 0.12) / 0.07) ** 2)) - 0.5 * Math.exp(-(((y - (yb - 0.24 * (y1 - y0))) / 0.035) ** 2)) * (Math.abs(a) < 0.95 ? 1 : 0);
-      c.copy(c0).lerp(f > 0 ? ch : cd, Math.min(1, Math.abs(f)) * 0.6).multiplyScalar(0.78 + 0.22 * (1 - v));
+      if (o.tuch) { const fa = Math.sin(a * 11 + 2.2 * Math.sin(v * 3 + a * 2)); c.copy(c0).lerp(fa > 0 ? ch : cd, 0.55 * Math.abs(fa) * (0.35 + 0.65 * v)); } // seit 16.81: Stoff mit Falten statt Metall
+      else c.copy(c0).lerp(f > 0 ? ch : cd, Math.min(1, Math.abs(f)) * 0.6).multiplyScalar(0.78 + 0.22 * (1 - v));
       if (cr) c.lerp(cr, 0.75 * hautStufe3(0.52, 0.7, gdrRausch3(x * 5 + 2, y * 5, z * 5)));
       cl.push(c.r, c.g, c.b);
-      ha.push(0, 0, 0, 255);
-      sh.push(230);
+      ha.push(o.tuch ? 110 : 0, 0, 0, 255);
+      sh.push(o.tuch ? 25 : 230);
     }
     const V = (i, j) => i * (nv + 1) + j;
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) idx.push(V(i, j), V(i, j + 1), V(i + 1, j + 1), V(i, j), V(i + 1, j + 1), V(i + 1, j));
@@ -601,7 +602,7 @@ function bkoPanzer3(A, key, rows, bone, o) {
   for (const j of [0, nv]) {
     const pts = [];
     for (let i = 0; i <= nu; i += fern ? 1 : 2) { const q = i * (nv + 1) + j; pts.push([p.getX(q), p.getY(q), p.getZ(q)]); }
-    A(geo3('bko:panzerkante:' + key + nu + ',' + j, () => tubeProfile3(pts, pts.map(() => o.kanteR || 0.016), nu, 5)), o.kante, { bone: bone(pts[pts.length >> 1][1])[0][0], shine: 1, noShadow: true });
+    A(geo3('bko:panzerkante:' + key + nu + ',' + j, () => tubeProfile3(pts, pts.map(() => o.kanteR || 0.016), nu, 5)), o.kante, { bone: bone(pts[pts.length >> 1][1])[0][0], shine: 1, noShadow: true, inner: 0 });
   }
 }
 // Fellsträhnen: flache, gebogene Büschel, die am Leib herabhängen. list: [[Punkt, Richtung, nach außen, Länge, Breite, Knochen]…]
@@ -782,7 +783,7 @@ function bkoKopf3(A, art, at, hs, C, o = {}) {
   if (at[0]) G.translate(at[0], 0, 0);
   // Frauengesichter ohne Umriss: dessen dunkle Hülle stach an Nase und Mund durch die feinen Züge
   A(G, null, { ao: 0, mat: o.mat || (BKO_KOPFNETZ[art] === 'frau' ? 'face' : undefined), shadowExact: !(GEO3_LOD < 1) && 0 });
-  (A.b.lists.shadow = A.b.lists.shadow || []).push({ geo: ball(8), color: '#000000', m: new THREE.Matrix4().compose(new THREE.Vector3(at[0], at[1], at[2]), new THREE.Quaternion(), new THREE.Vector3(hs * 0.9, hs * 1.05, hs)), bone: o.nr ? o.nr(5) : 5, shade: 0, parent: null, top: null, topK: 0.5, shine: 0, ao: 0 });
+  (A.b.lists.shadow = A.b.lists.shadow || []).push({ geo: ball(8), color: '#000000', m: new THREE.Matrix4().compose(new THREE.Vector3(at[0], at[1], at[2]), new THREE.Quaternion(), new THREE.Vector3(hs * 0.9, hs * 1.05, hs)), bone: o.nr ? o.nr(5) : 5, shade: 0, parent: A.P || null, top: null, topK: 0.5, shine: 0, ao: 0 });
   return ort;
 }
 // Farben für Köpfe aus Fels bzw. Knochen
@@ -1052,7 +1053,7 @@ function bkoRuecken3(J, rows, leg, k = 1.12) {
 function bkoStiefel3(A, sx, K, Ak, r, col, o = {}) {
   const [, sb, fb] = bsLegB3(sx), fern = GEO3_LOD < 1, ns = fern ? 8 : 14, h = o.hoch || r * 4.6, eng = o.schaft || 1;
   // Mittellinie: Schaft hinab, über die Ferse nach vorn; [y, z, Breite, Tiefe quer zur Linie, Winkel der Scheibe]
-  const R = [[h, -0.1, 1.42, 1.42, 0], [h * 0.72, -0.12, 1.3, 1.34, 0], [h * 0.45, -0.1, 1.1, 1.14, 0], [r * 1.55, -0.05, 1.05, 1.18, 0.25], [r * 1.0, 0.35, 1.16, 1.2, 0.85], [r * 0.82, 1.1, 1.26, 0.86, 1.35], [r * 0.66, 1.95, 1.2, 0.66, 1.5], [r * 0.5, 2.55, 0.8, 0.46, 1.57], [r * 0.42, 2.82, 0.2, 0.16, 1.57]];
+  const R = [[h, -0.1, 1.42, 1.42, 0], [h * 0.72, -0.12, 1.3, 1.34, 0], [h * 0.45, -0.1, 1.1, 1.14, 0], [r * 1.55, -0.05, 1.05, 1.18, 0.25], [r * 1.0, 0.35, 1.16, 1.2, 0.85], [r * 0.82, 1.1, 1.26, 0.86, 1.35], [r * 0.66, 1.95, 1.2, 0.66, 1.5], [r * 0.5, 2.55, 0.8, 0.46, 1.57], [r * 0.42, 2.82, 0.2, 0.16, 1.57], [r * 0.42, 2.85, 0.01, 0.01, 1.57]];
   const pos = [], cl = [], si = [], sw = [], idx = [], c = new THREE.Color(), c0 = new THREE.Color(col), c1 = new THREE.Color(lighter(col, 0.16)), cd = new THREE.Color(darker(col, 0.5)), cs = new THREE.Color(o.sohle || darker(col, 0.6));
   R.forEach(([y, z, b, t, w], j) => {
     for (let i = 0; i < ns; i++) {
@@ -1081,7 +1082,7 @@ function bkoStiefel3(A, sx, K, Ak, r, col, o = {}) {
   G.computeVertexNormals();
   A(G, null, { ao: 0, haut: o.eisen ? 0 : 0.35, shine: o.eisen ? 0.8 : 0.15 });
   // Stulpe und Riemen mit Schnalle
-  bkoStulpe3(A, sb, [Ak[0], h * 1.06, Ak[2] - 0.1 * r], [Ak[0], h * 0.8, Ak[2] - 0.12 * r], r * 1.54, r * 1.44, { col: lighter(col, 0.08), top: lighter(col, 0.2), haut: 0.35 });
+  if (o.stulpe !== 0) bkoStulpe3(A, sb, [Ak[0], h * 1.06, Ak[2] - 0.1 * r], [Ak[0], h * 0.8, Ak[2] - 0.12 * r], r * 1.54, r * 1.44, { col: lighter(col, 0.08), top: lighter(col, 0.2), haut: 0.35 });
   if (!fern) {
     pointAt3(A, geo3('bko:riemen', () => { const t2 = new THREE.TorusGeometry(1.03, 0.055, 5, 20); t2.rotateX(Math.PI / 2); return t2; }), darker(col, 0.4), [Ak[0], r * 1.75, Ak[2] + r * 0.05], [0, 1, -0.45], { bone: fb, s: [r * 1.13, r * 2, r * 1.28], noShadow: true });
     A(roundBox(0.3, 0.34, 0.12, 0.05), o.kante || '#a87a3a', { bone: fb, p: [Ak[0] + sx * r * 1.12, r * 1.75, Ak[2] + r * 0.1], r: [0, Math.PI / 2, 0], s: r, shine: 1, noShadow: true });
@@ -1107,7 +1108,7 @@ function bkoZug3(A, key, pts, rr, seg, rad, o) {
         c.set(o.col(v, a));
         cl.push(c.r, c.g, c.b);
         aelPushW3(si, sw, G);
-        ha.push(Math.round(255 * h), 0, 0, 255);
+        ha.push(Math.round(255 * h), Math.round(255 * (o.glut || 0)), 0, 255);
       }
     }
     for (let j = 0; j < seg; j++) for (let i = 0; i < rad; i++) {

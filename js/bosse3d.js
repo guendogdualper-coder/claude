@@ -161,7 +161,7 @@ function bsBipRig3(J) {
   bone(T[1], 19);
   bone(T[2], 20);
   const Wg = J.wing || [J.shX * 0.45, J.shY - 0.05, -0.25];
-  const W2 = BS_BAT_W2;
+  const W2 = BS_BAT_W2.map((c) => c * (J.wingK || 1));
   for (const sx of [1, -1]) {
     bone([sx * Wg[0], Wg[1], Wg[2]], 3);
     bone([sx * (Wg[0] + W2[0]), Wg[1] + W2[1], Wg[2] + W2[2]], rig.length - 1);
@@ -669,6 +669,12 @@ const BS_BIP_HIEB3 = {
     B: { aLx: -1.5, aRx: -1.5, aLz: 0.18, aRz: 0.18, aLe: -0.12, aRe: -0.12, lean: 0.26, crouch: 0.24, vor: 0.14, fL: 0.26, jaw: 0.7 },
     C: { aLx: -1.25, aRx: -1.25, aLz: 0.42, aRz: 0.42, lean: 0.16 }
   },
+  // stab: den Stab rechts hochreißen, die freie Hand sammelt, dann beides nach vorn (seit 16.81, Schamanen)
+  stab: {
+    A: { aRx: -2.15, aRe: -0.55, aRz: 0.32, aLx: -0.9, aLz: 0.3, aLe: -1.5, twist: -0.3, lean: -0.2, headUp: 0.35, crouch: 0.16, vor: -0.1, gew: -0.5, jaw: 0.4 },
+    B: { aRx: -1.1, aRe: -0.42, aRz: 0.1, aLx: -1.5, aLz: 0.12, aLe: -0.12, twist: 0.34, lean: 0.26, headUp: 0.05, crouch: 0.3, vor: 0.16, fL: 0.3, fR: -0.08, jaw: 0.8 },
+    C: { aRx: -0.75, aRe: -0.7, aLx: -1.3, aLz: 0.35, twist: 0.42, lean: 0.18 }
+  },
   // shoot: Bogen oder Armbrust: links zielen, rechts spannen, loslassen
   shoot: {
     A: { aLx: -1.5, aLe: -0.08, aLz: 0.12, aRx: -1.35, aRe: -1.95, aRz: 0.5, twist: -0.5, lean: -0.06, crouch: 0.12, gew: -0.3, stance: 0.7 },
@@ -687,12 +693,23 @@ const bsSturzSeite3 = (a, e, def) => (bsWaffeLang3(a, def) || e.flip ? -1 : 1);
 // Tod: Vornüber gefallen stand die Waffe senkrecht aus der Hand. Der Unterarm dreht sich ein (Handrücken nach oben), den
 // Rest gleicht das Handgelenk aus, bis der Schaft waagerecht liegt. hd = Hand mit der Waffe (sonst die rechte)
 const _wlK = [];
+// Ein Schild am linken Unterarm (Vorderseite nach außen) liegt im Tod obenauf, statt halb im Boden zu stecken
+function bsSchildLiegt3(a, B, k) {
+  const R = a.model.rig;
+  _wlP.copy(B[BB3.foL].quaternion);
+  for (let i = R[BB3.foL].parent; i >= 0; i = R[i].parent) _wlP.premultiply(B[i].quaternion);
+  _wlD.set(1, 0, 0).applyQuaternion(_wlP);
+  _wlH.set(0, 1, 0).applyQuaternion(_wlP).cross(_wlD);
+  const w = Math.atan2(_wlH.y, _wlD.y) * k;
+  B[BB3.foL].quaternion.multiply(_wlQ.setFromAxisAngle(_wlD.set(0, 1, 0), w));
+}
 function bsWaffeLiegt3(a, B, def, k, hd = bsHandR3(def)) {
   if (!bsWaffeLang3(a, def)) return;
   const R = a.model.rig, H = B[hd];
   _wlK.length = 0;
   for (let i = R[hd].parent; i >= 0; i = R[i].parent) _wlK.push(i);
-  B[_wlK[0]].rotation.y += (R[hd].pos[0] > 0 ? 1.4 : -1.4) * k;
+  // um die eigene Längsachse (der Arm liegt schon am Boden, bsAuflegen3)
+  B[_wlK[0]].quaternion.multiply(_wlQ.setFromAxisAngle(_wlH.set(0, 1, 0), (R[hd].pos[0] > 0 ? 1.4 : -1.4) * k));
   _wlP.identity();
   for (let i = _wlK.length - 1; i >= 0; i--) _wlP.multiply(B[_wlK[i]].quaternion);
   _wlD.set(0, 0, 1).applyQuaternion(H.quaternion).applyQuaternion(_wlP);
@@ -703,6 +720,51 @@ function bsWaffeLiegt3(a, B, def, k, hd = bsHandR3(def)) {
   _wlQ.multiply(_wlP).premultiply(_wlP.invert());
   _bdQ.copy(_bdQI).slerp(_wlQ, k);
   H.quaternion.premultiply(_bdQ);
+}
+// Gefallene liegen auf (seit 16.81): Der Leib senkt sich, bis Brust, Bauch oder Becken den Boden berühren, dann legen sich
+// Kopf und Hände dazu. Vorher schwebten hagere und gebeugte Gestalten eine Handbreit darüber, lange Arme steckten im Boden.
+// model.auflage = { p: [[Knochen, Punkt vorn am Leib], …], hand: Dicke der Hand, kopf: Halbmesser des Kopfs }; gerechnet wird
+// in der Lage am Ende des Sturzes (th Winkel der Wurzel um den Punkt fpy, fpz)
+const _auM = Array.from({ length: 13 }, () => new THREE.Matrix4()), _auV = new THREE.Vector3(), _auW = new THREE.Vector3();
+function bsAuMat3(a, B, i) {
+  const p = a.model.rig[i].parent;
+  B[i].updateMatrix();
+  if (p <= 0) _auM[i].copy(B[i].matrix);
+  else _auM[i].multiplyMatrices(_auM[p], B[i].matrix);
+}
+// Höhe des Punkts p am Knochen j über dem Boden (ohne das Absenken des Leibs); _auV steht danach im System der Wurzel
+function bsAuHoehe3(a, j, p, th, fpy, fpz) {
+  const r = a.model.rig[j].pos;
+  _auV.set(p[0] - r[0], p[1] - r[1], p[2] - r[2]).applyMatrix4(_auM[j]);
+  return fpy + (_auV.y - fpy) * Math.cos(th) - (_auV.z - fpz) * Math.sin(th);
+}
+function bsAuflage3(a, B, th, fpy, fpz) {
+  let t = 1e9;
+  for (let i = 1; i < 4; i++) bsAuMat3(a, B, i);
+  for (const [i, p] of a.model.auflage.p) t = Math.min(t, bsAuHoehe3(a, i, p, th, fpy, fpz));
+  return -t;
+}
+// Glied i auf dem kürzesten Weg heben oder senken, bis der Punkt p am Knochen j in der Höhe soll liegt (höchstens um grenze)
+const _auQ = new THREE.Quaternion(), _auP = new THREE.Quaternion();
+function bsAuflegen3(a, B, i, j, p, soll, grenze, th, fpy, fpz, tief, k) {
+  const c = Math.cos(th), s = Math.sin(th), e = (x) => Math.asin(Math.max(-0.96, Math.min(0.96, x)));
+  for (let q = i; q <= j; q++) bsAuMat3(a, B, q);
+  const y = bsAuHoehe3(a, j, p, th, fpy, fpz) + tief;
+  _auV.sub(_auW.setFromMatrixPosition(_auM[i]));
+  const l = _auV.length(), h = _auV.y * c - _auV.z * s, d = Math.max(-grenze, Math.min(grenze, e((h + soll - y) / l) - e(h / l)));
+  // Drehachse quer zum Glied und zur Senkrechten, im System des Elternknochens
+  _auV.cross(_auW.set(0, c, -s));
+  if (_auV.lengthSq() < 1e-6) return;
+  _auV.normalize().applyQuaternion(_auQ.setFromRotationMatrix(_auM[a.model.rig[i].parent]).invert());
+  B[i].quaternion.premultiply(_auP.setFromAxisAngle(_auV, d * k));
+  bsAuMat3(a, B, i);
+}
+// Arm eines Gefallenen: Ellbogen und Hand am Boden; liegt die Schulter hoch (dicker Bauch), hängt der Arm gestreckt schräg hinab
+function bsArmAuf3(a, B, sx, J, th, fpy, fpz, tief, k) {
+  const [ub, fb, hb] = bsArmB3(sx), R = a.model.rig, L = a.model.auflage, y = bsAuHoehe3(a, 3, R[ub].pos, th, fpy, fpz) + tief, l = J.upper + J.fore;
+  const q = bwStufe(0.36, 0.56, y / l), e = L.arm + (L.hand + (y - L.hand) * (J.fore / l) - L.arm) * q;
+  bsAuflegen3(a, B, ub, fb, R[fb].pos, e, 1.6, th, fpy, fpz, tief, k);
+  bsAuflegen3(a, B, fb, hb, L.handP[sx > 0 ? 0 : 1], L.hand, 1.6, th, fpy, fpz, tief, k);
 }
 function bsBipAnim3(a, e, dt, corpse) {
   const def = a.model.def3 || BOSS3[a.model.boss3];
@@ -855,6 +917,12 @@ function bsBipAnim3(a, e, dt, corpse) {
     hd.rotation.x += gg * (0.02 + 0.03 * heavy) * Math.cos(2 * (cyc - PM) + 0.6);
   }
   B[BB3.jaw].rotation.x = (def.jawOpen || 0.55) * P.jaw + 0.02 * (1 + atem) + bz(47, 0.5) * 0.02 * P.jaw;
+  const auf = fallK > 0 && a.model.auflage, aufK = auf ? bwStufe(0.15, 1, fallK) : 0, aufTh = BS_BIPFALL3.end * (def.belly ? 0.88 : 1);
+  const tief = auf ? bsAuflage3(a, B, aufTh, fpy, fpz) : 0;
+  if (auf) {
+    root.position.y += tief * aufK;
+    bsAuflegen3(a, B, BB3.neck, BB3.head, auf.kopfP, auf.kopf, 0.45, aufTh, fpy, fpz, tief, aufK);
+  }
   // --- Arme ---
   // im Gang gegen die Beine schwingend, etwas später als die Beine (Nachschwingen), der Unterarm beugt sich beim
   // Vorschwingen; Schwere schwingen weiter und träger, im Lauf angewinkelt. Beim Drehen und Anlaufen bleiben sie zurück
@@ -866,6 +934,7 @@ function bsBipAnim3(a, e, dt, corpse) {
     const sw = gg * (0.3 + 0.12 * heavy) * (1 - 0.4 * kr) * Math.cos(cyc + (sx > 0 ? 0 : Math.PI) - 0.35 - 0.25 * heavy);
     U.rotation.set(ax + sw + 0.03 * atem - sx * 0.09 * hvW + 0.9 * lehn + bz(45, sx) * 0.03, 0, sx * (az + gg * 0.04 * heavy + 0.035 * hvB + 0.012 * atem));
     F.rotation.x = ae - gg * (0.22 * Math.max(0, -sw / 0.35) + 0.5 * kr) - 0.05 * hvB + bz(49, sx * 2) * 0.03;
+    if (auf) bsArmAuf3(a, B, sx, J, aufTh, fpy, fpz, tief, aufK);
   }
   // --- Beine (IK, Füße bleiben am Boden) ---
   // seit 15.96 im Gang: der stehende Fuß gleitet gleichmäßig nach hinten (steht fest in der Welt), rollt am Ende über
@@ -929,7 +998,7 @@ function bsBipAnim3(a, e, dt, corpse) {
     if (fTh > 0) {
       const c0 = Math.cos(fTh), s0 = Math.sin(fTh);
       const hy0 = J.hipY - 0.04 + pY - fpy, hz0 = -fpz;
-      const hy = fpy + hy0 * c0 - hz0 * s0, hz = fpz + hy0 * s0 + hz0 * c0;
+      const hy = fpy + hy0 * c0 - hz0 * s0 + tief * aufK, hz = fpz + hy0 * s0 + hz0 * c0;
       const wy = J.ankleY + 0.06 * legLen - hy, wz = -0.32 * legLen - hz;
       const k = Math.min(1, fallK * 1.6);
       dy += (wy * c0 + wz * s0 - dy) * k;
@@ -968,7 +1037,7 @@ function bsBipAnim3(a, e, dt, corpse) {
   // legt sich dann über Rücken und Beine
   if (def.cape) {
     const dtu = c.dt, wind = 0.045 * bwWehen(zt * 1.7, 41) + 0.02 * Math.sin(zt * 2.6) * Math.min(1, vr * 0.4);
-    const auf = 0.03 + 0.06 * gg + 0.11 * Math.min(4.2, vr), neig = 0.9 * P.lean + 0.9 * lehn - 0.2 * P.back, st = 1 - fallK, flug = Math.sin(Math.PI * Math.min(1, Math.max(0, fallK)));
+    const auf = (0.03 + 0.06 * gg + 0.11 * Math.min(4.2, vr)) * (def.mob ? 0.62 : 1), neig = 0.9 * P.lean + 0.9 * lehn - 0.2 * P.back, st = 1 - fallK, flug = Math.sin(Math.PI * Math.min(1, Math.max(0, fallK)));
     if (dtu > 0) {
       bwZieh(S.um[0], (auf - 0.35 * neig + 0.3 * P.kneel + wind) * st - 0.15 * fallK + 0.5 * flug, bwFeder((7 - 1.5 * fallK) * S.tr, 0.42 + 0.2 * fallK).takt(dtu));
       bwZieh(S.um[1], (0.8 * auf - 0.6 * neig + 1.5 * wind) * st - 0.12 * fallK + 0.7 * flug, bwFeder((5.2 - fallK) * S.tr, 0.38 + 0.2 * fallK).takt(dtu));
@@ -981,6 +1050,8 @@ function bsBipAnim3(a, e, dt, corpse) {
   }
   if (def.anim) def.anim(P, c, e, 'post', B);
   if (fallK > 0) bsWaffeLiegt3(a, B, def, Math.min(1, fallK));
+  if (fallK > 0 && def.zweiWaffen) bsWaffeLiegt3(a, B, def, Math.min(1, fallK), BB3.haL);
+  if (fallK > 0 && def.schild) bsSchildLiegt3(a, B, Math.min(1, fallK));
   if (c.sl && c.sl.treffer && heavy > 0.2 && (S.kind === 'stomp' || S.kind === 'slam2' || S.kind === 'chop')) bwStaub3(px + Math.sin(a.heading) * 0.3 * S.H, pz + Math.cos(a.heading) * 0.3 * S.H, 0.09 * S.H, 5, 1.2);
   bsWucht3(c, px, pz);
   // --- Lage in der Welt ---
@@ -1612,8 +1683,8 @@ function bsFoldQ3(a0, nIn, F, FO) {
 const BS_BAT_FOLD3 = { arm: [0.15, 0.94, -0.3], armN: [1, 0.05, -0.3], bun: [0.12, -0.98, -0.12], bunN: [1, 0, -0.15], close: 0.92 };
 function bsBatFold3(m) {
   if (m.fold3) return m.fold3;
-  const Wg = m.J.wing, a0 = BS_BAT_W2;
-  m.fold3 = bsFoldQ3(a0, bsCross3(a0, [0.18 - Wg[0], 1.18 - Wg[1], -0.02]), BS_BAT_F3, BS_BAT_FOLD3);
+  const Wg = m.J.wing, a0 = BS_BAT_W2, fl = m.J.flanke || [0.18, 1.18];
+  m.fold3 = bsFoldQ3(a0, bsCross3(a0, [fl[0] - Wg[0], fl[1] - Wg[1], -0.02]), BS_BAT_F3, BS_BAT_FOLD3);
   return m.fold3;
 }
 // Flügelschlag (seit 15.96): kräftiger, schneller Abschlag (42 % des Zyklus), langsamer Aufschlag; Winkel des Arms

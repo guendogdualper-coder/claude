@@ -334,14 +334,14 @@ function bgwBrustkorb3(A, key, m, k, C, bone) {
   bkoZug3(A, key + ':brustbein', [pt(0, 0.225, 0.1), pt(0, 0.1, 0.143), pt(0, -0.05, 0.152), pt(0, -0.15, 0.13)], (v) => k * (0.034 - 0.014 * v + 0.006 * Math.sin(v * 22)), 10, 6, Object.assign({ col: (v) => mixColor(C.bone, C.boneTop, 0.6 - 0.4 * v), platt: 0.55 }, o));
 }
 // Knochenarm: Elle und Speiche, Handwurzel, Mittelhand und Finger mit Gliedern; griff: Faust um den Stab, der längs z läuft
-function bgwKnochenarm3(A, key, sx, P, C, griff) {
+function bgwKnochenarm3(A, key, sx, P, C, griff, dk = 1) {
   const Q = P[sx], [, fb, h] = bsArmB3(sx), fern = GEO3_LOD < 1, G = bsLerp3(Q.W, Q.Hd, 0.5), um = () => [[h, 1]], kc = (v, a) => mixColor(C.bone, C.boneTop, 0.5 + 0.5 * Math.cos(a)), o = { haut: 0.35, shine: 0.2, noShadow: true };
   const d = [Q.Hd[0] - Q.W[0], Q.Hd[1] - Q.W[1], Q.Hd[2] - Q.W[2]], l = Math.hypot(...d);
   for (let c = 0; c < 3; c++) d[c] /= l;
-  for (const q of [-1, 1]) bkoZug3(A, key + ':elle' + sx + q, [[Q.E[0], Q.E[1], Q.E[2] + q * 0.014], [Q.E[0] + (Q.W[0] - Q.E[0]) * 0.5 + 0.012 * q, Q.E[1] + (Q.W[1] - Q.E[1]) * 0.5, Q.E[2] + (Q.W[2] - Q.E[2]) * 0.5 + q * 0.024], [Q.W[0], Q.W[1], Q.W[2] + q * 0.017]], (v) => 0.0155 * (1 + 0.55 * Math.exp(-((v / 0.12) ** 2)) + 0.45 * Math.exp(-(((1 - v) / 0.1) ** 2))), 9, 6, Object.assign({ col: kc, gew: (v) => { const t = 0.6 * hautStufe3(0.7, 1, v); return [[fb, 1 - t], [h, t]]; } }, o));
-  A(ball(8), C.bone, { bone: h, p: bsLerp3(Q.W, Q.Hd, 0.06), s: [0.03, 0.026, 0.038], top: C.boneTop, noShadow: true });
+  for (const q of [-1, 1]) bkoZug3(A, key + ':elle' + sx + q, [[Q.E[0], Q.E[1], Q.E[2] + q * 0.014], [Q.E[0] + (Q.W[0] - Q.E[0]) * 0.5 + 0.012 * q, Q.E[1] + (Q.W[1] - Q.E[1]) * 0.5, Q.E[2] + (Q.W[2] - Q.E[2]) * 0.5 + q * 0.024], [Q.W[0], Q.W[1], Q.W[2] + q * 0.017]], (v) => dk * 0.0155 * (1 + 0.55 * Math.exp(-((v / 0.12) ** 2)) + 0.45 * Math.exp(-(((1 - v) / 0.1) ** 2))), 9, 6, Object.assign({ col: kc, gew: (v) => { const t = 0.6 * hautStufe3(0.7, 1, v); return [[fb, 1 - t], [h, t]]; } }, o));
+  A(ball(8), C.bone, { bone: h, p: bsLerp3(Q.W, Q.Hd, 0.06), s: [0.03 * dk, 0.026 * dk, 0.038 * dk], top: C.boneTop, noShadow: true });
   // Gelenke als Verdickungen, das letzte Glied läuft als Kralle spitz zu
-  const glied = (r, n) => (v) => (v > 0.985 ? 0.001 : r * (0.72 + 0.55 * Math.pow(Math.abs(Math.cos(v * n * Math.PI)), 5)) * (1 - 0.3 * v) * (v > 0.8 ? Math.pow((1 - v) / 0.2, 0.7) : 1));
+  const glied = (r, n) => (v) => (v > 0.985 ? 0.001 : dk * r * (0.72 + 0.55 * Math.pow(Math.abs(Math.cos(v * n * Math.PI)), 5)) * (1 - 0.3 * v) * (v > 0.8 ? Math.pow((1 - v) / 0.2, 0.7) : 1));
   const col = (v, a) => (v > 0.84 ? mixColor(kc(v, a), C.iron, hautStufe3(0.84, 0.94, v)) : kc(v, a));
   for (let k = 0; k < (fern ? 3 : 4); k++) {
     const q = fern ? k * 1.5 : k, z = (q - 1.5) * 0.029, L = 1 - 0.1 * Math.abs(q - 1.3);

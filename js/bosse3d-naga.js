@@ -413,7 +413,6 @@ function bnaMoor3(A, R0, id, C, o) {
   bkoZug3(ST, 'bna:' + id + ':stab', [[0.015, -0.78, 0.02], [-0.012, -0.4, 0.008], [0, 0, 0], [-0.016, 0.42, -0.01], [0.02, 0.78, 0], [0, 0.93, 0]], (v) => 0.025 * (1 + 0.12 * Math.sin(v * 47)) * (0.75 + 0.35 * v) * (v < 0.02 ? 0.3 : 1), 30, 7, { col: rinde, gew: uh, haut: 0, noShadow: false });
   for (const s of [-1, 1]) bkoZug3(ST, 'bna:' + id + ':gabel' + s, [[0, 0.9, 0], [s * 0.085, 0.95, 0.012], [s * 0.125, 1.06, 0.01], [s * 0.08, 1.2, 0], [s * 0.02, 1.26, 0.01]], (v) => 0.019 * (1 - 0.7 * v) + 0.002, 14, 6, { col: rinde, gew: uh, haut: 0, noShadow: true });
   const Z = { skin: C.bone, skinTop: lighter(C.bone, 0.3), skinD: darker(C.bone, 0.4) }, oS = bkoKopf3(ST, 'schaedel', [0, 1.05, 0.005], 0.066, Z, { klein: 1, nr: () => hr, haut: 0 });
-  A.b.lists.shadow.pop(); // Kopfschatten von bkoKopf3 steht ohne Elternmatrix falsch, der Stab wirft genug
   const SH = bsLocal3(A.b, [G[0], G[1] - 0.005, G[2] + 1.05], Math.PI / 2, 0, 0, 0.066);
   bkoHoehlen3(SH, oS, C.glow, 0, hr);
   ST(ball(8), C.glow, { bone: hr, p: [0, 0.972, 0.01], s: [0.03, 0.036, 0.03], mat: 'glow', noShadow: true });

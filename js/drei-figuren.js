@@ -336,6 +336,7 @@ function wingGeo() {
 function adder(b, P) {
   const f = (geo, color, o = {}) => b.add(geo, color, P ? Object.assign({ parent: P }, o) : o);
   f.b = b;
+  f.P = P || null;
   return f;
 }
 

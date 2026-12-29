@@ -228,6 +228,66 @@ function gmoKristall3(A, p, d, l, r, C, bone, i) {
   const n = Math.hypot(d[0], d[1], d[2]) || 1;
   bqoKristall3(A, p, [d[0] / n, d[1] / n, d[2] / n], l, r, C, bone, i);
 }
+// Punkt genau auf der Haut (seit 16.81): in der Höhe y vom Innern des Leibs in Richtung w (0 vorn, π hinten) bis zur Haut,
+// dazu ab Abstand. Ohne Treffer oder am Arm gilt die glatte Form der rows
+function gmoHaut3(Q, y, w, ab = 0.012) {
+  const g = Q.leib, p = g.attributes.position.array, ix = g.index.array, zc = bkoStuetz3(Q.rows, y, 1), dx = Math.sin(w), dz = Math.cos(w), r = bsTorsoAt3(Q.rows, y, w, 1), glatt = Math.hypot(r[0], r[2] - zc);
+  let best = 1e9;
+  for (let k = 0; k < ix.length; k += 3) {
+    const a = ix[k] * 3, b = ix[k + 1] * 3, c = ix[k + 2] * 3, ya = p[a + 1] > y, yb = p[b + 1] > y, yc = p[c + 1] > y;
+    if (ya === yb && yb === yc) continue;
+    // Schnitt des Dreiecks mit der Höhe y: eine Strecke; wo trifft der Strahl sie?
+    const e = ya === yb ? c : ya === yc ? b : a, f = e === a ? b : a, h = e === c ? b : c, s = (y - p[e + 1]) / (p[f + 1] - p[e + 1]), t = (y - p[e + 1]) / (p[h + 1] - p[e + 1]);
+    const x0 = p[e] + (p[f] - p[e]) * s, z0 = p[e + 2] + (p[f + 2] - p[e + 2]) * s - zc, x1 = p[e] + (p[h] - p[e]) * t, z1 = p[e + 2] + (p[h + 2] - p[e + 2]) * t - zc;
+    const q0 = x0 * dz - z0 * dx, q1 = x1 * dz - z1 * dx;
+    if (q0 * q1 > 0 || q0 === q1) continue;
+    const m = q0 / (q0 - q1), l = (x0 + (x1 - x0) * m) * dx + (z0 + (z1 - z0) * m) * dz;
+    if (l > 0.02 && l < best) best = l;
+  }
+  if (best > glatt * 1.3) best = glatt * 1.05;
+  return [dx * (best + ab), y, zc + dz * (best + ab)];
+}
+// Erster Treffer eines Strahls (Anfang o, Richtung d) auf dem Leib, null ohne Treffer
+function gmoStrahl3(Q, o, d) {
+  const g = Q.leib, p = g.attributes.position.array, ix = g.index.array;
+  let best = 1e9;
+  for (let k = 0; k < ix.length; k += 3) {
+    const a = ix[k] * 3, b = ix[k + 1] * 3, c = ix[k + 2] * 3;
+    const e1x = p[b] - p[a], e1y = p[b + 1] - p[a + 1], e1z = p[b + 2] - p[a + 2], e2x = p[c] - p[a], e2y = p[c + 1] - p[a + 1], e2z = p[c + 2] - p[a + 2];
+    const hx = d[1] * e2z - d[2] * e2y, hy = d[2] * e2x - d[0] * e2z, hz = d[0] * e2y - d[1] * e2x, q = e1x * hx + e1y * hy + e1z * hz;
+    if (q > -1e-12 && q < 1e-12) continue;
+    const sx = o[0] - p[a], sy = o[1] - p[a + 1], sz = o[2] - p[a + 2], u = (sx * hx + sy * hy + sz * hz) / q;
+    if (u < 0 || u > 1) continue;
+    const wx = sy * e1z - sz * e1y, wy = sz * e1x - sx * e1z, wz = sx * e1y - sy * e1x, v = (d[0] * wx + d[1] * wy + d[2] * wz) / q;
+    if (v < 0 || u + v > 1) continue;
+    const t = (e2x * wx + e2y * wy + e2z * wz) / q;
+    if (t > 0.01 && t < best) best = t;
+  }
+  return best > 1e8 ? null : [o[0] + d[0] * best, o[1] + d[1] * best, o[2] + d[2] * best];
+}
+// Schlinge um den Hals (Kette, Schnur): über den Trapezmuskel, hinten im Nacken, vorn bis zur Höhe tief; weit halbe Breite
+function gmoSchlinge3(Q, weit, tief, n, ab = 0.012) {
+  const { J, rows } = Q, z0 = bkoStuetz3(rows, J.shY + 0.08, 1), P = [], T = gmoStrahl3(Q, [weit, 2.6, z0], [0, -1, 0]) || [weit, J.neckY, z0];
+  for (let k = 0; k <= n; k++) {
+    const w = Math.PI + (k / n) * Math.PI * 2, c = Math.cos(w), x = weit * Math.sin(w), y = T[1] - (c > 0 ? (T[1] - tief) * Math.pow(c, 1.25) : 0.05 * c * c), h = Math.abs(c) < 0.12 ? null : gmoStrahl3(Q, [x, y, bkoStuetz3(rows, y, 1)], [0, 0, c > 0 ? 1 : -1]);
+    P.push(h ? [h[0], h[1] + ab * 0.5, h[2] + (c > 0 ? ab : -ab)] : [x, T[1] + ab, z0 + c * 0.1]);
+  }
+  return P;
+}
+// Reif um den Leib in der Höhe y(w): liegt auf der Haut und spannt sich gerade über Mulden
+function gmoReif3(Q, hoehe, n, ab, sp = 3) {
+  const P = [];
+  for (let k = 0; k < n; k++) { const w = Math.PI + (k / n) * Math.PI * 2; P.push(gmoHaut3(Q, hoehe(w), w, ab)); }
+  for (let i = 0; i < sp; i++) {
+    const O = P.map((p) => p.slice());
+    for (let k = 0; k < n; k++) {
+      const a = O[(k + n - 1) % n], b = O[(k + 1) % n], zc = bkoStuetz3(Q.rows, O[k][1], 1), r = Math.hypot(O[k][0], O[k][2] - zc), x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2 - zc, q = Math.hypot(x, z);
+      if (q > r) { P[k][0] *= q / r; P[k][2] = zc + (O[k][2] - zc) * (q / r); }
+    }
+  }
+  P.push(P[0].slice());
+  return P;
+}
 // Gurt schräg über Brust und Rücken
 function gmoGurt3(A, key, J, rows, sx, col, o = {}) {
   const fern = GEO3_LOD < 1, n = fern ? 26 : 18, pts = [];
@@ -251,30 +311,34 @@ function gmoHuene3(b, id, C) {
   if (C.risse) HA.risse = C.risse;
   if (C.muskel != null) HA.muskel = C.muskel;
   if (F.bauch) HA.bauch = F.bauch;
-  bsBipBody3(id, A, J, P, Object.assign({
+  let leib = null;
+  bsBipBody3(id, Object.assign((g, c, o) => { leib = leib || g; A(g, c, o); }, { b }), J, P, Object.assign({
     neu: 1, kuppe: 0.8, rock: fell || stein || !C.schurz ? 0 : [J.hipY + 0.05, J.hipY - 0.26 * B], hand: F.hand, fuss: C.hufe ? 0 : F.leg[4] * 9.4, C, rows, arm: F.arm, leg: F.leg,
     torsoCol: C.torso, skinTop: C.skinTop, armCol: C.armCol || C.skin, legCol: C.legCol || C.skin, shade: 0.3
   }, HA));
   const KS = F.hs * (C.kopfK || 1), K0 = F.head, AH = bsLocal3(b, K0, 0, 0, 0, KS);
-  const Q = { b, A, AH, id, C, K0, KS, F, J, P, rows, fern, B, HA, ort: null, an: (y, a, k = 1) => bsTorsoAt3(rows, y, a, k), kn: (y) => (y > J.chestY - 0.1 ? BB3.chest : y > J.waistY - 0.1 ? BB3.spine : BB3.pelvis) };
+  const Q = { b, A, AH, id, C, K0, KS, F, J, P, rows, fern, B, HA, leib, ort: null, an: (y, a, k = 1) => bsTorsoAt3(rows, y, a, k), kn: (y) => (y > J.chestY - 0.1 ? BB3.chest : y > J.waistY - 0.1 ? BB3.spine : BB3.pelvis) };
   Q.ort = GMO_KOPF3[C.kopf](Q);
   // Gürtel und Schurz (Fell oder Leder), dazu Stoffbahnen vorn und hinten
   if (C.belt) {
-    const y = J.hipY + 0.05, v = Q.an(y, 0), G = [];
-    for (let k = 0; k <= 16; k++) G.push(Q.an(y, Math.PI + (k / 16) * Math.PI * 2, 1.035));
+    const y = J.hipY + 0.05, v = gmoHaut3(Q, y, 0, 0.02 * B), G = gmoReif3(Q, () => y, 20, 0.014 * B, 4);
     bkoZug3(A, id + ':guertel', G, () => 0.05 * B, 24, 6, { platt: 0.5, col: (u, a) => mixColor(C.belt, lighter(C.belt, 0.22), 0.5 + 0.5 * Math.sin(a + 0.6)), gew: () => [[BB3.pelvis, 1]], haut: 0.2, shine: 0.25, noShadow: true });
-    if (C.schnalle) A(cyl3(0.075, 0.075, 0.04, 10), C.schnalle, { bone: BB3.pelvis, p: [0, y, v[2] + 0.05], r: [Math.PI / 2, 0, 0], shine: 1, noShadow: true });
+    if (C.schnalle) {
+      A(cyl3(0.058, 0.066, 0.035, 10), darker(C.schnalle, 0.35), { bone: BB3.pelvis, p: [0, y, v[2] + 0.05], r: [Math.PI / 2, 0, 0], shine: 0.8, noShadow: true, haut: 0 });
+      A(torus3(0.066, 0.017, Math.PI * 2, 4, fern ? 8 : 14), C.schnalle, { bone: BB3.pelvis, p: [0, y, v[2] + 0.062], shine: 1, noShadow: true, haut: 0 });
+    }
     if (C.schurz) bkoSchurz3(A, id, J, rows, F.leg, { y, lang: (C.schurzL || 0.32) * B, col: C.schurz, kamm: C.schurzTop || lighter(C.schurz, 0.16), saum: 0.5, falten: 9, nu: 30, nv: 4, haut: C.schurzFell ? 1 : 0.3, sat: J.hipX * 9 });
     if (C.bahn) for (const hinten of [0, 1]) bkoBahn3(A, id + ':bahn', J, rows, F.leg, { y, hinten, lang: (C.bahnL || 0.46) * B, breit: 0.44, nu: 10, nv: 6, col: C.bahn, rand: C.bahnRand || darker(C.bahn, 0.35), sat: 2 + hinten });
   }
   // Hände und Füße
   for (const sx of [-1, 1]) {
-    bsHand3(A, sx, P, F.hand * (C.handK || 1), C.handCol || C.skin, { neu: 1, art: C.faust ? 'faust' : C.keule || C.waffe ? (sx < 0 ? 'faust' : 'hand') : 'hand', C: C.handCol ? Object.assign({}, C, HA, { skin: C.handCol, skinTop: lighter(C.handCol, 0.15), skinD: null, skinF: null }) : Object.assign({}, C, HA), top: C.skinTop, claw: fern ? null : C.krallen || null, clawL: C.krallenL });
+    bsHand3(A, sx, P, F.hand * (C.handK || 1), C.handCol || C.skin, { neu: 1, art: C.faust ? 'faust' : C.keule || C.waffe ? (sx < 0 || C.waffeL ? 'faust' : 'hand') : 'hand', C: C.handCol ? Object.assign({}, C, HA, { skin: C.handCol, skinTop: lighter(C.handCol, 0.15), skinD: null, skinF: null }) : Object.assign({}, C, HA), top: C.skinTop, claw: fern ? null : C.krallen || null, clawL: C.krallenL });
     if (C.stulpe && (C.stulpe !== 'links' || sx > 0)) {
       const [, fb] = bsArmB3(sx), S = P[sx];
       bkoStulpe3(A, fb, bsLerp3(S.E, S.W, 0.36), bsLerp3(S.E, S.W, 0.92), F.arm[3] * 1.0, F.arm[4] * 1.14, { col: C.band, top: C.bandTop || lighter(C.band, 0.25), shine: C.bandGlanz || 0.3, haut: 0.3, kante: C.bandKante });
     }
     if (C.hufe) bkoHuf3(A, sx, P[sx].A, F.leg[4] * 1.1, C);
+    else if (C.stiefel) bkoStiefel3(A, sx, P[sx].K, P[sx].A, F.leg[4] * 0.98, C.stiefel, { hoch: J.kneeY * 0.62, stulpe: C.stulpen ? 0 : 1 });
     else bkoFuss3(A, sx, P, J, C.fussCol ? { skin: C.fussCol, skinTop: C.skinTop } : C, { s: F.leg[4] * 9.4, breit: C.fussB || 1.25, claw: fern ? null : C.krallen || null });
   }
   // die Faust ist um einen Griff geschlossen: ohne Waffe die Öffnung füllen
@@ -290,10 +354,18 @@ function gmoHuene3(b, id, C) {
   }
   return { rig, J, height: F.H };
 }
+// Punkte, auf denen ein Gefallener liegt (bsAuflage3): Vorderseite des Leibs, Hände, Kopf
+function gmoAuflage3(F) {
+  const { J, P } = F;
+  return F.auflage || (F.auflage = {
+    p: F.rows.filter((r) => r[0] > J.hipY - 0.12 && r[0] < J.neckY).map((r) => [r[0] > J.chestY - 0.1 ? BB3.chest : r[0] > J.waistY - 0.1 ? BB3.spine : BB3.pelvis, [0, r[0], r[1] + r[3] * 0.97]]),
+    arm: F.arm[2] * 0.9, hand: F.hand * 0.55, handP: [1, -1].map((sx) => bsLerp3(P[sx].W, P[sx].Hd, 0.6)), kopf: F.hs * 0.95, kopfP: F.head
+  });
+}
 // Aufruf aus buildMonster3: Modell mit Bewegung, Haut und Größe
 function gmoBaue3(b, id, G) {
   const t = MONSTER_TYPES[id] || {}, res = (G.bau || gmoHuene3)(b, G.id, G);
-  Object.assign(res, { family: 'gmo', def3: G.def, mob3: G.id, noFlair: true, durch: true });
+  Object.assign(res, { family: 'gmo', def3: G.def, mob3: G.id, noFlair: true, durch: true, auflage: gmoAuflage3(GMO_F3[G.gestalt]) });
   if (b.haut3) { const h = b.haut3; res.hautArt = h.art; res.litMat = () => hautMat3(h); }
   bsEyeBones3(b, res);
   res.style = attackStyle(id);
@@ -413,7 +485,7 @@ const GMO_DEF3 = {
 function gmoReg3(id, bew, C, D) {
   const F = GMO_F3[C.gestalt], P = F.P, G = bsLerp3(P[-1].W, P[-1].Hd, 0.5);
   C.id = id;
-  C.def = Object.assign({ kind: 'biped', mob: 1, tod: GMO_TOD3 }, GMO_DEF3[bew], { belly: !!F.bauch, pts: C.keule || C.waffe ? { weapon: [BB3.haR, [G[0], G[1], G[2] + (C.waffe ? 0.9 : 1.1 * (C.keuleK || 1))]] } : {} }, D);
+  C.def = Object.assign({ kind: 'biped', mob: 1, tod: GMO_TOD3 }, GMO_DEF3[bew], { belly: !!F.bauch, cape: !!(C.umhang || C.rueckenfell), zweiWaffen: !!C.waffeL, schild: !!C.schild, pts: C.keule || C.waffe ? { weapon: [BB3.haR, [G[0], G[1], G[2] + (C.waffe ? 0.9 : 1.1 * (C.keuleK || 1))]] } : {} }, D);
   GMO3[id] = C;
 }
 
@@ -519,11 +591,12 @@ gmoReg3('turm_schlaechter', 'kralle', Object.assign({}, GMO_GHUL3, {
 
 // Trolle: langgliedrig, lange Nase, Haarkamm, Knochenkette
 function gmoKnochenkette3(Q) {
-  const { A, C, J, rows, fern, id } = Q, K = (w) => { const p = bsTorsoAt3(rows, J.shY - 0.02 - 0.2 * Math.max(0, Math.cos(w)), w, 1.05); return p; }, pts = [];
-  for (let k = 0; k <= 12; k++) pts.push(K((k / 12) * Math.PI * 2));
-  bkoZug3(A, id + ':schnur', pts, () => 0.012, fern ? 10 : 22, 4, { col: () => C.leder || '#3a281a', gew: () => [[BB3.chest, 1]], haut: 0, noShadow: true });
+  const { A, C, J, fern, id } = Q, n = 32, pts = gmoSchlinge3(Q, 0.42 * J.shX, J.chestY + 0.36 * (J.neckY - J.chestY), n);
+  // Punkt der Schlinge beim Winkel w (0 vorn)
+  const K = (w) => { const q = (w / (Math.PI * 2) + 0.5) * n, i = Math.floor(q); return bsLerp3(pts[i], pts[i + 1], q - i); };
+  bkoZug3(A, id + ':schnur', pts, () => 0.012, fern ? 20 : 44, 4, { col: () => C.leder || '#3a281a', gew: () => [[BB3.chest, 1]], haut: 0, noShadow: true });
   for (let k = 0; k < (fern ? 3 : 7); k++) {
-    const w = (k - (fern ? 1 : 3)) * (fern ? 0.36 : 0.2), p = K(w);
+    const w = (k - (fern ? 1 : 3)) * (fern ? 0.44 : 0.27), p = K(w);
     bsSpike3(A, 0.13 + 0.03 * Math.cos(w * 5), 0.03, C.knochen || '#d8cca8', p, [Math.sin(w) * 0.3, -1, 0.25], { bone: BB3.chest, seg: 5, shine: 0.3, noShadow: true });
   }
 }

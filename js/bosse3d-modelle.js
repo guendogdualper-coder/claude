@@ -397,20 +397,20 @@ function bsDemonPts3(J) {
 function bsWing3(b, A, id, sx, J, C, o = {}) {
   const [b1, b2] = bsWingB3(sx), fb = J.bat ? bsFingB3(sx) : [b2, b2, b2, b2], k = o.k || 1, dk = 0.55 + 0.45 * k, key = id + ':fl' + sx + ',' + k;
   const W1 = [sx * J.wing[0], J.wing[1], J.wing[2]];
-  const W2 = [sx * (J.wing[0] + BS_BAT_W2[0]), J.wing[1] + BS_BAT_W2[1], J.wing[2] + BS_BAT_W2[2]];
+  const wk = J.wingK || 1, W2 = [sx * (J.wing[0] + BS_BAT_W2[0] * wk), J.wing[1] + BS_BAT_W2[1] * wk, J.wing[2] + BS_BAT_W2[2] * wk];
   const F = BS_BAT_F3.map((d) => [W2[0] + sx * d[0] * k, W2[1] + d[1] * k, W2[2] + d[2] * k]);
   const kurve = (a, q, c, t) => bsLerp3(bsLerp3(a, q, t), bsLerp3(q, c, t), t);
   // Finger wölben sich nach außen, der Arm hängt am Ellbogen durch
   const Q = F.map((T, i) => bsAdd3(bsLerp3(W2, T, 0.5), [[-0.07, 0.11, -0.03], [0.02, 0.14, -0.05], [0.09, 0.1, -0.06], [0.13, 0.03, -0.06]][i].map((c, j) => c * k * (j ? 1 : sx))));
-  const El = bsAdd3(bsLerp3(W1, W2, 0.47), [sx * 0.04, -0.11, -0.05]), Qa = [0, 1, 2].map((i) => 2 * El[i] - 0.5 * (W1[i] + W2[i]));
+  const El = bsAdd3(bsLerp3(W1, W2, 0.47), [sx * 0.04, -0.11, -0.05], wk), Qa = [0, 1, 2].map((i) => 2 * El[i] - 0.5 * (W1[i] + W2[i]));
   const arm = (t) => kurve(W1, Qa, W2, t), finger = (i, t) => kurve(W2, Q[i], F[i], t);
   // --- Arm, Daumen, Finger ---
-  bkoZug3(A, key + 'arm', [bsAdd3(W1, [-sx * 0.08, -0.1, 0.05]), W1, arm(0.2), arm(0.4), arm(0.55), arm(0.75), W2], [0.07, 0.12, 0.108, 0.07, 0.072, 0.066, 0.052].map((r) => r * dk), 16, 9, {
+  bkoZug3(A, key + 'arm', [bsAdd3(W1, [-sx * 0.08, -0.1, 0.05], wk), W1, arm(0.2), arm(0.4), arm(0.55), arm(0.75), W2], [0.07, 0.12, 0.108, 0.07, 0.072, 0.066, 0.052].map((r) => r * dk), 16, 9, {
     col: (v) => mixColor(C.skin, C.wingBone, hautStufe3(0.12, 0.6, v)), haut: 0.7, shadowExact: true,
     gew: (v) => (v < 0.3 ? [[BB3.chest, 1 - hautStufe3(0, 0.3, v)], [b1, hautStufe3(0, 0.3, v)]] : [[b1, 1 - 0.6 * hautStufe3(0.86, 1, v)], [b2, 0.6 * hautStufe3(0.86, 1, v)]])
   });
   bsSpike3(A, 0.13 * dk, 0.028 * dk, C.claw, bsAdd3(El, [0, -0.03, -0.04]), [0, -0.5, -1], { bone: b1, shine: 0.6 });
-  bkoZug3(A, key + 'daumen', [W2, bsAdd3(W2, [sx * 0.03, 0.1, 0.05]), bsAdd3(W2, [sx * 0.02, 0.2, 0.12]), bsAdd3(W2, [-sx * 0.02, 0.25, 0.23]), bsAdd3(W2, [-sx * 0.04, 0.21, 0.32])], (v) => dk * (v < 0.45 ? 0.05 - 0.02 * v : 0.043 * Math.pow(Math.max(0, (1 - v) / 0.55), 0.8)), 12, 7, { col: (v) => (v < 0.45 ? C.wingBone : mixColor(C.claw, lighter(C.claw, 0.35), (v - 0.45) * 1.6)), gew: () => [[b2, 1]], haut: 0.2, shine: 0.35 });
+  bkoZug3(A, key + 'daumen', [W2, bsAdd3(W2, [sx * 0.03, 0.1, 0.05], wk), bsAdd3(W2, [sx * 0.02, 0.2, 0.12], wk), bsAdd3(W2, [-sx * 0.02, 0.25, 0.23], wk), bsAdd3(W2, [-sx * 0.04, 0.21, 0.32], wk)], (v) => dk * (v < 0.45 ? 0.05 - 0.02 * v : 0.043 * Math.pow(Math.max(0, (1 - v) / 0.55), 0.8)), 12, 7, { col: (v) => (v < 0.45 ? C.wingBone : mixColor(C.claw, lighter(C.claw, 0.35), (v - 0.45) * 1.6)), gew: () => [[b2, 1]], haut: 0.2, shine: 0.35, noShadow: true });
   F.forEach((T, i) => {
     bkoZug3(A, key + 'finger' + i, [0, 0.2, 0.4, 0.6, 0.8, 1].map((h) => finger(i, h)), (v) => dk * (0.044 - 0.033 * v + 0.013 * Math.exp(-(((v - 0.36) / 0.05) ** 2)) + 0.009 * Math.exp(-(((v - 0.7) / 0.045) ** 2))), 16, 6, {
       col: (v) => mixColor(C.wingBone, C.wingTop, 0.15 + 0.6 * v), haut: 0.3, noShadow: true, gew: (v) => [[b2, 1 - hautStufe3(0, 0.14, v)], [fb[i], hautStufe3(0, 0.14, v)]]
@@ -435,7 +435,7 @@ function bsWing3(b, A, id, sx, J, C, o = {}) {
     }, (u) => [[fb[i], 1 - u], [fb[i + 1], u]], farbe(i, 1), 0.007, merk(i)), i === 1);
   }
   // Innenhaut: von der Flanke über den Arm zum letzten Finger
-  const Fl = [sx * 0.19, 1.17, J.wing[2] + 0.02], flanke = (v) => { const p = bsLerp3(W1, Fl, v); p[0] += sx * 0.05 * Math.sin(Math.PI * v); return p; };
+  const Fl = J.flanke ? [sx * J.flanke[0], J.flanke[1], J.wing[2] + 0.02] : [sx * 0.19, 1.17, J.wing[2] + 0.02], flanke = (v) => { const p = bsLerp3(W1, Fl, v); p[0] += sx * 0.05 * Math.sin(Math.PI * v); return p; };
   bsSheetAdd3(b, A, bsSheet3(key + 'innen', 12, 8, (u, v) => {
     const r = v * (1 - (saum(u, 4) + 0.04 * Math.sin(Math.PI * u)) * v), a = arm(u), g = bsLerp3(W1, W2, u), p = bsLerp3(flanke(r), finger(3, r), u), w = Math.sin(Math.PI * u);
     for (let c = 0; c < 3; c++) p[c] += (a[c] - g[c]) * (1 - r);
@@ -444,9 +444,9 @@ function bsWing3(b, A, id, sx, J, C, o = {}) {
   }, (u, v) => [[BB3.chest, (1 - u) * v * 0.9], [b1, (1 - u) * (1 - v * 0.9) + u * (1 - u) * 2], [fb[3], u * u]], farbe(4, -1), 0.007, merk(4)), true);
   // Vorderhaut vor dem Ellbogen
   bsSheetAdd3(b, A, bsSheet3(key + 'vorn', 8, 3, (u, v) => {
-    const a = arm(u), e = bsLerp3(bsAdd3(W1, [sx * 0.02, 0.13, 0.06]), W2, u);
-    e[1] += 0.1 * Math.sin(Math.PI * u);
-    e[2] += 0.05 * Math.sin(Math.PI * u);
+    const a = arm(u), e = bsLerp3(bsAdd3(W1, [sx * 0.02, 0.13, 0.06], wk), W2, u);
+    e[1] += 0.1 * wk * Math.sin(Math.PI * u);
+    e[2] += 0.05 * wk * Math.sin(Math.PI * u);
     return bsLerp3(a, e, v);
   }, (u) => [[BB3.chest, 0.4 * (1 - u) * (1 - u)], [b1, 1]], farbe(6, 1), 0.006, merk(6)), false);
 }
