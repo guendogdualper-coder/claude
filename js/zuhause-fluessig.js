@@ -70,8 +70,7 @@ function zvPlan() {
   if (!drei) return;
   for (const id of zvArten(n)) {
     // Plünderer nehmen jeden Kopf ihrer Art (monVariant3)
-    const kit = HEADKIT3[id];
-    const V = kit && kit.length > 1 ? kit.length : 0;
+    const V = monArten3(id) > 1 ? monArten3(id) : 0;
     for (let v = V ? 0 : -1; v < V; v++) {
       const m = MODELS3.get(monKey3(id, v));
       if (!m || !m.lods || m.lods.length < LOD3.length) ZV.q.push(() => model3Steps(id, v, 3));

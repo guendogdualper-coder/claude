@@ -237,9 +237,9 @@ function gdrTeil3(q, liste, f) {
 
 // Zerschlissene Flügel (V.torn): Der Saum der Flughaut springt zwischen den Fingern unregelmäßig zurück, die Fingerspitzen
 // stehen heraus. Nur die Ecken wandern (zum Handgelenk oder Ellbogen hin), Netz und Gewichte bleiben
-function gdrRisse3(q) {
+function gdrRisse3(q, F) {
   // Ellbogen und Handgelenk des Flügels (Modell)
-  const pos = q.pos.slice(), Ex = 0.98, Ey = 2.0, Ez = -0.1, Wx = 1.66, Wy = 2.2, Wz = 0.6;
+  const pos = q.pos.slice(), [Ex, Ey, Ez] = F.E, [Wx, Wy, Wz] = F.W;
   for (let i = 0; i < q.n; i++) {
     if (q.mask[i * 5] !== 6) continue;
     const v2 = q.mask[i * 5 + 2] / 255, v3 = q.mask[i * 5 + 3] / 255;
@@ -247,7 +247,7 @@ function gdrRisse3(q) {
     const a = gdrRausch3(x * 4.6 + s, 3.7, z * 4.6), b = gdrRausch3(x * 1.7 + 5, 1.3 * s, z * 1.7);
     const t = Math.min(0.55, hautStufe3(0.42, 0.8, a) * 0.5 + hautStufe3(0.5, 0.85, b) * 0.25) * Math.min(1, v3 * 1.6) * v2;
     if (t <= 0) continue;
-    const w = Math.max(0, Math.min(1, (x - 0.7) / 0.9));
+    const w = Math.max(0, Math.min(1, (x - 0.714 * Ex) / (1.32 * (Wx - Ex))));
     pos[i * 3] += (Ex + (Wx - Ex) * w - x) * t * s;
     pos[i * 3 + 1] += (Ey + (Wy - Ey) * w - y) * t;
     pos[i * 3 + 2] += (Ez + (Wz - Ez) * w - z) * t;
@@ -260,6 +260,150 @@ const GDR_KOPF_GR = 1.1;
 function gdrKopfM3() {
   const g = gdrPunkte3();
   return new THREE.Matrix4().compose(new THREE.Vector3(...g.kopf), new THREE.Quaternion().setFromEuler(new THREE.Euler(g.neigung, 0, 0)), new THREE.Vector3(GDR_KOPF_GR, GDR_KOPF_GR, GDR_KOPF_GR));
+}
+
+// --- Wuchs (seit 16.87): derselbe Leib in anderen Maßen ----------------------------------------------------------
+// Aus dem Großdrachen werden Schlüpflinge, Jungdrachen und schlanke Wyrme, ohne ein weiteres Netz zu laden: Jedes Glied
+// bekommt eine Länge und eine Dicke, die Ecken folgen ihren Knochen mit denselben Gewichten wie in der Bewegung. So
+// bleiben alle Übergänge weich. Plan M (1 = Großdrache): rumpf [Länge, Breite, Höhe], brust/becken ebenso (sonst wie
+// rumpf), hals [Länge, Dicke am Leib, Dicke am Kopf, Länge am Kopf], kopf [Dicke, Länge], rute [Länge, Dicke am Leib, Dicke am Ende],
+// vorn [Länge, Dicke], hinten [Dicke] (die Länge ergibt sich: alle Füße stehen auf dem Boden), fuss, fluegel [Arm,
+// Dicke, Finger], schulter/huefte (weiter auseinander)
+const GDR_WUCHS3 = new Map();
+function gdrWuchs3(M) {
+  const id = M ? M.id : '';
+  let W = GDR_WUCHS3.get(id);
+  if (W) return W;
+  const g0 = gdrPunkte3(), rig0 = gdrSkelett3();
+  if (!M) {
+    W = { id, g: g0, rig: () => gdrSkelett3(), KM: gdrKopfM3(), netz: gdrNetz3, spitze: new THREE.Vector3(...g0.rutenende), lang: 1, kopf: 1, hoehe: 2.95, pt: (b, p) => p };
+    GDR_WUCHS3.set(id, W);
+    return W;
+  }
+  const n = 58, pos = rig0.map((r) => r.pos), S = new Float32Array(n * 9), I = new Float32Array(n * 9);
+  const eins = [1, 1, 1], ru = M.rumpf || eins, br = M.brust || ru, be = M.becken || ru, F = g0.fl;
+  // gerade Achsen: Breite (x), Höhe (y), Länge (z)
+  const gerade = (i, [l, b, h]) => { S.set([b, 0, 0, 0, h, 0, 0, 0, l], i * 9); I.set([1 / b, 0, 0, 0, 1 / h, 0, 0, 0, 1 / l], i * 9); };
+  // entlang d um l gestreckt, quer dazu um k verdickt
+  const quer = (i, d, l, k) => {
+    const q = Math.hypot(d[0], d[1], d[2]) || 1;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      const dd = (d[r] * d[c]) / (q * q), e = r === c ? 1 : 0;
+      S[i * 9 + r * 3 + c] = k * e + (l - k) * dd;
+      I[i * 9 + r * 3 + c] = e / k + (1 / l - 1 / k) * dd;
+    }
+  };
+  const zu = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]], m2 = (a, b, t) => a + (b - a) * t;
+  gerade(0, eins);
+  gerade(GDR.body, be);
+  gerade(GDR.lende, ru);
+  gerade(GDR.chest, br);
+  gerade(GDR.rippen, br);
+  const [hl, hd, hk = hd, hm = hl] = M.hals || [1, 1], [kd, kl] = M.kopf || [1, 1], [rl, rd, re = rd] = M.rute || [1, 1];
+  const [vl, vd] = M.vorn || [1, 1], [hiD] = M.hinten || [1], fu = M.fuss || 1, [fa, fd, ff] = M.fluegel || [1, 1, 1];
+  GDR.hals.forEach((i, k) => quer(i, zu(pos[i], k < 4 ? pos[GDR.hals[k + 1]] : pos[GDR.head]), m2(hl, hm, k / 4), m2(hd, hk, k / 4)));
+  const kv = [0, -Math.sin(g0.neigung), Math.cos(g0.neigung)];
+  for (const i of [GDR.head, GDR.jaw, GDR.lidL, GDR.lidR]) quer(i, kv, kl, kd);
+  GDR.t.forEach((i, k) => quer(i, zu(pos[i], k < 5 ? pos[GDR.t[k + 1]] : g0.rutenende), rl, m2(rd, re, k / 5)));
+  for (let s = 0; s < 2; s++) {
+    const sp = (p) => (s ? [-p[0], p[1], p[2]] : p);
+    quer(GDR.arm[s], zu(pos[GDR.arm[s]], pos[GDR.unter[s]]), fa, fd);
+    quer(GDR.unter[s], zu(pos[GDR.unter[s]], pos[GDR.hand[s]]), fa, fd);
+    quer(GDR.hand[s], zu(sp(F.W), sp(F.F1[0])), ff, m2(fd, ff, 0.7));
+    for (let i = 0; i < 4; i++) {
+      quer(GDR.f[s][i], zu(sp(F.W), sp(F['F' + (i + 1)][0])), ff, m2(fd, ff, 0.7));
+      quer(GDR.g[s][i], zu(sp(F['F' + (i + 1)][0]), sp(F['F' + (i + 1)][1])), ff, m2(fd, ff, 0.7));
+    }
+  }
+  const BEIN = [[GDR.upFL, GDR.loFL, GDR.pwFL, GDR.toFL], [GDR.upFR, GDR.loFR, GDR.pwFR, GDR.toFR], [GDR.upBL, GDR.loBL, GDR.pwBL, GDR.toBL], [GDR.upBR, GDR.loBR, GDR.pwBR, GDR.toBR]];
+  const bein = (von, l, d) => { for (let b = von; b < von + 2; b++) for (let k = 0; k < 4; k++) { const i = BEIN[b][k]; if (k === 3) gerade(i, [fu, fu, fu]); else quer(i, zu(pos[i], pos[BEIN[b][k + 1]]), l, k === 2 ? fu : d); } };
+  bein(0, vl, vd);
+  // Gelenke der Reihe nach vom Becken aus
+  let neu;
+  const ort = (i) => {
+    if (neu[i]) return neu[i];
+    const e = rig0[i].parent;
+    if (e < 0) return (neu[i] = [0, 0, 0]);
+    if (i === GDR.body) return (neu[i] = pos[i].slice());
+    const p = ort(e), d = zu(pos[e], pos[i]), o = e * 9, r = [0, 1, 2].map((c) => p[c] + S[o + c * 3] * d[0] + S[o + c * 3 + 1] * d[1] + S[o + c * 3 + 2] * d[2]);
+    // Schultern und Hüften breiter gestellt
+    const w = i === GDR.upFL || i === GDR.upFR ? M.schulter : i === GDR.upBL || i === GDR.upBR ? M.huefte : null;
+    if (w) r[0] *= w;
+    return (neu[i] = r);
+  };
+  const stelle = () => { neu = new Array(n); for (let i = 0; i < n; i++) ort(i); };
+  // Sohle über dem Boden: hinten so lang, dass beide Paare gleich hoch stehen
+  const sohle = (i) => neu[i][1] - pos[i][1] * fu;
+  let a = 0.4, b = 2;
+  for (let k = 0; k < 22; k++) {
+    const l = (a + b) / 2;
+    bein(2, l, hiD);
+    stelle();
+    if (sohle(GDR.toBL) > sohle(GDR.toFL)) a = l; else b = l;
+  }
+  const runter = sohle(GDR.toFL);
+  for (let i = 1; i < n; i++) neu[i][1] -= runter;
+  const punkt = (i, p) => { const o = i * 9, d = zu(pos[i], p); return [0, 1, 2].map((c) => neu[i][c] + S[o + c * 3] * d[0] + S[o + c * 3 + 1] * d[1] + S[o + c * 3 + 2] * d[2]); };
+  // Ecken und Normalen eines Netzes nachziehen
+  const netze = {};
+  const zieh = (q, i, v) => {
+    const P = q.pos, N = q.nor;
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2];
+    v.fill(0);
+    let sum = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = q.sw[i * 4 + k];
+      if (w <= 0) continue;
+      const j = q.si[i * 4 + k], o = j * 9, p = pos[j], t = neu[j], dx = x - p[0], dy = y - p[1], dz = z - p[2];
+      sum += w;
+      for (let c = 0; c < 3; c++) {
+        v[c] += w * (t[c] + S[o + c * 3] * dx + S[o + c * 3 + 1] * dy + S[o + c * 3 + 2] * dz);
+        v[c + 3] += w * (I[o + c * 3] * nx + I[o + c * 3 + 1] * ny + I[o + c * 3 + 2] * nz);
+      }
+    }
+    if (sum > 0) { v[0] /= sum; v[1] /= sum; v[2] /= sum; }
+    const l = Math.hypot(v[3], v[4], v[5]) || 1;
+    v[3] /= l; v[4] /= l; v[5] /= l;
+  };
+  const netz = (name) => {
+    if (netze[name]) return netze[name];
+    const q = gdrNetz3(name), P = new Float32Array(q.n * 3), N = new Float32Array(q.n * 3), v = new Float64Array(6);
+    for (let i = 0; i < q.n; i++) {
+      zieh(q, i, v);
+      for (let c = 0; c < 3; c++) { P[i * 3 + c] = v[c]; N[i * 3 + c] = v[c + 3]; }
+    }
+    return (netze[name] = Object.assign({}, q, { pos: P, nor: N }));
+  };
+  // Aufhängepunkte aus der Blender-Datei
+  const KO = GDR.head, g = { neigung: g0.neigung, fl: { S: neu[GDR.arm[0]], E: neu[GDR.unter[0]], W: neu[GDR.hand[0]], daumen: punkt(GDR.hand[0], F.daumen) } };
+  for (let i = 0; i < 4; i++) g.fl['F' + (i + 1)] = [neu[GDR.g[0][i]], punkt(GDR.g[0][i], F['F' + (i + 1)][1])];
+  GDR.hals.forEach((i, k) => { g['hals' + (k + 1)] = neu[i]; });
+  GDR.t.forEach((i, k) => { g['rute' + (k + 1)] = neu[i]; });
+  Object.assign(g, {
+    kopf: neu[KO], kiefer: neu[GDR.jaw], auge: neu[GDR.lidL], maul: punkt(KO, g0.maul), nuester: punkt(KO, g0.nuester), horn: g0.horn.map((p) => punkt(KO, p)), rutenende: punkt(GDR.t[5], g0.rutenende),
+    schulter: neu[GDR.upFL], ellbogen: neu[GDR.loFL], handgelenk: neu[GDR.pwFL], ballenV: neu[GDR.toFL], zeheV: punkt(GDR.toFL, g0.zeheV),
+    huefte: neu[GDR.upBL], knie: neu[GDR.loBL], sprunggelenk: neu[GDR.pwBL], ballenH: neu[GDR.toBL], zeheH: punkt(GDR.toBL, g0.zeheH)
+  });
+  // Rückenlinie: jeder Punkt folgt der nächsten Ecke des Netzes
+  const qf = gdrNetz3('grossdrache_fern'), v6 = new Float64Array(6);
+  g.ruecken = g0.ruecken.map(([x, y, z, r]) => {
+    let best = 0, bd = 1e9;
+    for (let i = 0; i < qf.n; i++) {
+      const dx = qf.pos[i * 3] - x, dy = qf.pos[i * 3 + 1] - y, dz = qf.pos[i * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+      if (d < bd) { bd = d; best = i; }
+    }
+    const t = { pos: [x, y, z], nor: [0, 1, 0], sw: qf.sw.subarray(best * 4, best * 4 + 4), si: qf.si.subarray(best * 4, best * 4 + 4) };
+    zieh(t, 0, v6);
+    return [v6[0], v6[1], v6[2], r * m2(1, ru[2], 0.5)];
+  });
+  const o4 = KO * 9, KM = new THREE.Matrix4().set(S[o4], S[o4 + 1], S[o4 + 2], 0, S[o4 + 3], S[o4 + 4], S[o4 + 5], 0, S[o4 + 6], S[o4 + 7], S[o4 + 8], 0, 0, 0, 0, 1);
+  KM.premultiply(new THREE.Matrix4().makeTranslation(neu[KO][0], neu[KO][1], neu[KO][2])).multiply(new THREE.Matrix4().makeTranslation(-pos[KO][0], -pos[KO][1], -pos[KO][2])).multiply(gdrKopfM3());
+  W = {
+    id, g, KM, netz, falten: M.falten, fuss: fu, rig: () => rig0.map((r, i) => ({ pos: neu[i].slice(), parent: r.parent })), spitze: new THREE.Vector3(...g.rutenende), pt: punkt,
+    lang: (neu[GDR.upFL][1] - neu[GDR.toFL][1]) / (pos[GDR.upFL][1] - pos[GDR.toFL][1]), kopf: kd, hoehe: punkt(KO, [0, 2.95, 2.05])[1]
+  };
+  GDR_WUCHS3.set(id, W);
+  return W;
 }
 
 // Hörner je Boss: Bahnen in Kopf-Koordinaten (x > 0, wird gespiegelt): [Punkte, Dicken]
@@ -340,37 +484,38 @@ function gdrKristall3(A, C, p, d, len, r, bone, dreh = 0) {
 function grossdrache3(b, id, V) {
   const fern = GEO3_LOD < 1;
   const A = adder(b, null);
-  const g = gdrPunkte3();
-  const q = gdrNetz3(fern ? 'grossdrache_fern' : 'grossdrache');
+  const W = gdrWuchs3(V.wuchs), g = W.g;
+  const q = W.netz(fern ? 'grossdrache_fern' : 'grossdrache');
   const f = gdrFarben3(q, V);
   A(gdrTeil3(q, q.leib, f), null, { ao: 0, noShadow: true });
-  if (V.fluegel !== false) A(gdrTeil3(V.torn ? gdrRisse3(q) : q, q.haut, f), null, { ao: 0, mat: 'face' });
+  if (V.fluegel !== false) A(gdrTeil3(V.torn ? gdrRisse3(q, g.fl) : q, q.haut, f), null, { ao: 0, mat: 'face' });
   if (!fern) {
-    const s = gdrNetz3('grossdrache_schatten');
+    const s = W.netz('grossdrache_schatten');
     A(gdrForm3(s, Array.from(s.idx), null), '#000000', { mat: 'shadow', ao: 0 });
   } else (b.lists.shadow = b.lists.shadow || []);
-  const rig = gdrSkelett3();
-  const KM = gdrKopfM3();
+  const rig = W.rig();
+  const KM = W.KM;
   const K = adder(b, KM);
   const HB = GDR.head;
   // --- Augen: gewölbter Augapfel mit heller Iris, dunklem Rand und Schlitzpupille, tief unter dem Brauenwulst; darüber
   // ein echtes Lid in Hautfarbe (Knochen lidL/lidR), das sich zum Blinzeln schließt ---
   const inv = KM.clone().invert();
   const au = new THREE.Vector3(...g.auge).applyMatrix4(inv);
+  const ak = V.augeK || 1;
   for (const sx of [1, -1]) {
-    const p = [sx * (au.x - 0.017), au.y, au.z], r = [0, -sx * GDR_AUGE_R, 0];
-    K(gdrAuge3(V, fern), null, { eye: 1, bone: HB, p, s: [0.044 * sx, 0.046, 0.052], r, mat: 'glow', noShadow: true });
+    const p = [sx * (au.x - 0.017 + 0.012 * (1 - ak)), au.y, au.z], r = [0, -sx * GDR_AUGE_R, 0];
+    K(gdrAuge3(V, fern), null, { eye: 1, bone: HB, p, s: [0.044 * sx * ak, 0.046 * ak, 0.052 * ak], r, mat: 'glow', noShadow: true });
     if (!fern) {
-      K(ball(10), V.eyeD || '#120608', { eye: 1, bone: HB, p, s: [0.0455, 0.032, 0.0085], r, mat: 'glow', noShadow: true });
+      K(ball(10), V.eyeD || '#120608', { eye: 1, bone: HB, p, s: [0.0455 * ak, 0.032 * ak, 0.0085 * ak * (V.pupille || 1)], r, mat: 'glow', noShadow: true });
       // feuchter Lichtpunkt
-      K(ball(6), '#ffffff', { bone: HB, p: [p[0] + sx * 0.04, p[1] + 0.018, p[2] + 0.026], s: 0.0065, mat: 'glow', noShadow: true });
+      K(ball(6), '#ffffff', { bone: HB, p: [p[0] + sx * 0.04 * ak, p[1] + 0.018 * ak, p[2] + 0.026 * ak], s: 0.0065 * ak, mat: 'glow', noShadow: true });
     }
-    K(gdrLid3(fern), V.hide, { bone: sx > 0 ? GDR.lidL : GDR.lidR, p, s: [0.049, 0.051, 0.058], r, top: V.hideTop, topK: 0.4, noShadow: true, ao: 0 });
+    K(gdrLid3(fern), V.hide, { bone: sx > 0 ? GDR.lidL : GDR.lidR, p, s: [0.049 * ak, 0.051 * ak, 0.058 * ak], r, top: V.hideTop, topK: 0.4, noShadow: true, ao: 0 });
   }
   // --- Rachen glüht tief hinten (nur Bosse mit Glut, Kristall oder Eis im Leib) ---
   if (V.lava) K(ball(8), V.lava, { bone: HB, p: [0, -0.06, 0.12], s: [0.075, 0.035, 0.1], mat: 'glow', noShadow: true });
   // --- Hörner ---
-  const H = GDR_HORN3[V.horns || 'krone'];
+  const H = Array.isArray(V.horns) ? V.horns : GDR_HORN3[V.horns || 'krone'];
   const hl = V.hornK || 1;
   const spitzen = [];
   for (const sx of [1, -1]) {
@@ -432,8 +577,9 @@ function grossdrache3(b, id, V) {
     body: rig[1].pos, chest: rig[2].pos, neck: g.hals1, head: g.kopf, jaw: g.kiefer, tail: [g.rute1, g.rute3, g.rute5],
     fl: [g.schulter, g.ellbogen, g.handgelenk, g.ballenV], bl: [g.huefte, g.knie, g.sprunggelenk, g.ballenH], ear: g.auge, wing: g.fl.S, wing2: g.fl.W, gd: true
   };
-  const res = bsRes3(id, rig, J, 2.95, V.worldH || 2.95);
+  const res = bsRes3(id, rig, J, W.hoehe, V.worldH || W.hoehe);
   res.gd = true;
+  res.gdrW = W;
   res.gdrV = V;
   res.hautArt = V.hautArt || 'schuppen';
   res.litMat = () => hautMat3({ art: V.hautArt, mass: V.hautMass, kraft: V.hautKraft, dunkel: V.hautDunkel, glanz: V.hautGlanz, glut: V.glutF || V.lava, durch: V.durch });

@@ -17,6 +17,11 @@ Flügelrändern, Glut und Größe.
   Zahn, Maul, Flughaut), `grossdrache3(b, id, V)` (baut den Drachen aus der Beschreibung `V`). Aufhängepunkte für
   Effekte: `GDR_PTS3`.
 - Zerschlissene Flügel (`V.torn`): Vulkhar und Vorr.
+- **Andere Maße (seit 16.87)**: `gdrWuchs3(M)` rechnet Netz und Skelett auf einen Plan `M` um (Länge, Breite, Dicke von Rumpf, Hals, Kopf,
+  Schwanz, Beinen und Flügeln; 1 = Großdrache). Die Beinlänge wird so gesucht, dass alle Sohlen auf dem Boden stehen. Daraus entstehen die
+  kleinen Drachen (`docs/mobs-koerper.md`) ohne zusätzlichen Download. Jeder Plan braucht eine eigene `id`, weil er danach gemerkt wird.
+- **Kehle (seit 16.87)**: `kehle()` lässt das Gewicht des Kopfs über vier Halsplatten weich auslaufen. Vorher hingen drei davon ganz am
+  Kopf und standen beim gestreckten Hals als Kasten heraus.
 
 ## Haut (`js/drei-haut.js`)
 Feine Struktur ohne Bilddateien: `hautTex3(art)` rechnet einmal ein kleines Kachelbild (Schuppen, Fell, Feder, Fels,
@@ -30,6 +35,13 @@ Flughaut. Das Rechnen läuft in kleinen Häppchen, damit kein Bild ausfällt.
   Tritte mit Beben und Staub.
 - Flügel: Schulter, Ellbogen, Handgelenk und vier Finger; die Haut spannt und faltet sich, im Aufschlag halb
   eingeklappt.
+- **Angelegte Flügel (seit 16.87)**: Der Oberarm zeigt nach hinten oben, der Unterarm nach vorn, Hand und Finger liegen flach an der
+  Flanke. Die Richtungen stehen in `gdrMass3` und sind je Wuchs über `falten` ersetzbar. Die Haut zwischen Arm und viertem Finger hängt
+  fast ganz am Finger und an der Flanke (`fluegel()` im Blender-Skript). Vorher stand sie wie ein Brett ab.
+- **Gefallene (seit 16.87)**: `gdrLage3` misst einmal je Wuchs, wie tief und wie schräg der Leib aufliegt und wie dick Hals und Schwanz sind.
+  Der Hals sinkt im Bogen auf den Boden (`gdrHalsbogen3`, `GDR_LIEGH3`), und der Kopf kommt auf der Wange zu liegen. Je zwei Beine
+  liegen gestreckt und angewinkelt (`GDR_LIEGB3`), die Flügel fallen halb offen auf den Boden (`gdrDecke3`).
+- Ruhegesten mit Pfote: `D.pfote = {i, k, p, h, z, a}` führt eine Pfote zu einem Punkt am Körper; `a` dreht das Knie nach außen.
 - Kopf zielt auf den Gegner; steht der dicht vor dem Drachen, rückt der Leib zurück (`a.rueck`).
 - Lider blinzeln, das Maul atmet Glut.
 

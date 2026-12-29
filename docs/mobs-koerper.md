@@ -77,6 +77,22 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
     gegen die Senkrechte, `kr` Krallen. Der Kopf ruckt wie bei einem Vogel (`harBlick3`).
   - Schläge `HAR_HIEB3`: Böe, Schrei, aus der Nähe Krallentritt (`def.nah`). Ruhegesten `HAR_GESTEN3`: putzen, strecken, schütteln,
     flattern, rufen. Tod: Sie stürzt und bleibt mit ausgebreiteten Flügeln liegen (`harFall3`).
+- **Kleine Drachen (seit 16.87)**: `js/mobs3d-drachen.js` (Vorsilbe `dra`), 7 Arten auf dem Körper der Großdrachen (`docs/grossdrache.md`):
+  - Kein neues Netz: `gdrWuchs3` rechnet den Großdrachen im Spiel auf andere Maße um. `DRA_WUCHS3` kennt drei Gestalten: Schlüpfling
+    (`brut`: großer Kopf, Stummelflügel), Jungdrache (`jung`) und Wyrm (`wyrm`: schlank, langer Hals).
+  - Schlüpflinge tragen je nach Tier eine Eierschale auf dem Kopf (`arten: 3`, `monArten3`). Der Sonnenwyrm hat einen Kragen mit vier
+    eigenen Knochen (58–61), den er beim Feuerspeien aufstellt (`draKragen3`).
+  - Angriffe: Feuerspeien aus der Ferne, Biss oder Pranke aus der Nähe (`def.nah`), Schlüpflinge springen (`draHieb3`). Unterwegs mal
+    ein Tiefflug (`def.flug`) oder Hopser (`def.hops`).
+  - Ruhegesten `DRA_GESTEN3`: kratzen, Pranke putzen, niesen mit Rauchwölkchen, flattern, strecken.
+- **Geschosse der Monster (seit 16.87)**: `js/mobs3d-geschosse.js` (Vorsilbe `msc`). Pfeile, Feuer, Seelenlicht, Gift, Kristall, Blitz,
+  Windsicheln und Felsbrocken sind echte Körper statt flacher Leuchtpunkte. Die Regeln (Tempo, Treffer) sind unverändert.
+  - Jede Form ist ein kleines Netz, alle teilen sich ein Grafikprogramm (`MSC_VS3`, `MSC_FS3`); `mscWarm3` übersetzt es im Voraus.
+  - `mscPlan3` wählt die Form: Eintrag in `MSC_ART3`, sonst das Reich des Bosses (`MSC_BOSS3`), sonst Seelenlicht in der Farbe des Monsters.
+  - Ein Geschoss startet an der Hand oder im Maul (`mscMund3`) und senkt sich auf Brusthöhe. Bei Drachen folgt es zuerst dem Maul.
+    Greift ein Fernkämpfer aus der Nähe an, fliegt nichts (`K.stumm`).
+  - Flammen zerplatzen als lodernder Ball (`uP` läuft von 0 bis 1). Höchstens 16 Geschosse zugleich, bei niedriger Grafik 8.
+  - Die 2D-Ansicht zeichnet weiter Leuchtpunkte (`drawProjectile`).
 - **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
   hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
@@ -120,4 +136,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.84: Skorpione (4), Krabbenkrieger mit seinem Rissmonster, Weltboss Morvath (damit auch das Haustier Mini-Morvath).
 - 16.85: Geister (18) mit vier Rissmonstern, Weltboss Aurun (damit auch das Haustier Mini-Aurun).
 - 16.86: Harpyien (5) mit dem Lichtfalken.
-- Offen: kleine Drachen, Greif. In der 2D-Ansicht wird der Krabbenkrieger noch als Skorpion gezeichnet.
+- 16.87: kleine Drachen (7) mit zwei Rissmonstern, räumliche Geschosse für alle Fernkämpfer und Boss-Salven.
+- Offen: Greif. In der 2D-Ansicht wird der Krabbenkrieger noch als Skorpion gezeichnet.

@@ -363,11 +363,12 @@ function gmoAuflage3(F) {
   });
 }
 // Aufruf aus buildMonster3: Modell mit Bewegung, Haut und Größe
-function gmoBaue3(b, id, G) {
-  const t = MONSTER_TYPES[id] || {}, res = (G.bau || gmoHuene3)(b, G.id, G);
+function gmoBaue3(b, id, G, v) {
+  const t = MONSTER_TYPES[id] || {}, res = (G.bau || gmoHuene3)(b, G.id, G, v);
   Object.assign(res, { family: 'gmo', def3: G.def, mob3: G.id, noFlair: true, durch: true, auflage: G.gestalt ? gmoAuflage3(GMO_F3[G.gestalt]) : null });
   if (b.haut3) { const h = b.haut3; res.hautArt = h.art; res.litMat = () => hautMat3(h); }
-  bsEyeBones3(b, res);
+  // (Drachen haben eigene Lider und Augenknochen)
+  if (!res.gd) bsEyeBones3(b, res);
   res.style = attackStyle(id);
   res.scale = (G.h / res.height) * (t.lookScale || 1);
   return res;

@@ -2024,7 +2024,7 @@ function bsPt3(e, name, out) {
   const a = e && e.__k3 && actors3.get(e.__k3);
   // Aelvyr steht nicht in BOSS3 (aelvyr.js), hat aber seit 16.77 dieselben Punkte wie die übrigen Großdrachen – sein Strahl
   // kam bisher aus der Luft über seinem Kampfkreis statt aus dem Maul
-  if (a && a.model.gd) return bsPtA3(a, GDR_PTDEF3, name, out);
+  if (a && a.model.gd) return bsPtA3(a, a.model.gdPts ? { pts: a.model.gdPts } : GDR_PTDEF3, name, out);
   const def = e && BOSS3[e.typeId];
   if (!a || !a.model.boss3 || !def) return out.set(e.x * U3, 3, feetY(e) * U3);
   return bsPtA3(a, def, name, out);

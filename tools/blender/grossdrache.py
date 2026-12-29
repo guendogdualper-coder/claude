@@ -788,10 +788,11 @@ def fluegel(F, grob=False):
             aw_ = {'w2': 1.0} if b < 0.42 else {'w1': 1.0} if b > 0.58 else {'w2': (0.58 - b) / 0.16, 'w1': (b - 0.42) / 0.16}
             if b > 0.94:
                 aw_ = {'w1': 0.4, 'chest': 0.6}
-            rw_ = misch([(fw(4, 1.0), (1 - b) ** 1.3), (aw_, 0.35 * np.sin(np.pi * b)), (kw_, b ** 1.3)])
-            e4 = [1 / (a + 0.02) ** 1.6, 1 / (1 - a + 0.02) ** 1.6, 1 / (b + 0.02) ** 1.6, 1 / (1 - b + 0.02) ** 1.6]
-            sm = sum(e4)
-            WT.append(misch([(aw_, e4[0] / sm), (rw_, e4[1] / sm), (fw(4, a), e4[2] / sm), (kw_, e4[3] / sm)]))
+            # (seit 16.87) nur die ersten Reihen folgen dem Arm, dahinter spannt sich die Haut zwischen Finger 4 und Flanke:
+            # so legt sie sich beim Falten an den Leib, statt sich mit dem Oberarm zu einer Platte aufzustellen
+            rand_ = j == 0 or j == NB - 1
+            arm_ = (0.5 if rand_ else 1.0) if i == 0 else 0.0 if rand_ else (1 - a) ** 8
+            WT.append(misch([(aw_, arm_), (fw(4, a), (1 - arm_) * (1 - b)), (kw_, (1 - arm_) * b)]))
     blatt(PT, WT, A2, B2, sstep(0.9, 1.0, A2))
     # vordere Haut: Schulter – Handgelenk vor dem Arm
     NA, NB = (3, 5) if grob else (5, 9)
@@ -980,6 +981,29 @@ def leibzonen(P, N, W, namen, FG):
     return zone, v
 
 
+def kehle(P, W, namen):
+    """Kehle: das Kopfgewicht läuft über mehrere Platten weich in den Hals aus. Sonst bricht es an einer einzigen ab, und
+    beim gestreckten Hals (Biss, Feuerspeien, gefallen) steht dort eine Kante heraus."""
+    kette = [g[n][1:] for n in ('hals1', 'hals2', 'hals3', 'hals4', 'hals5', 'kopf')]
+    J = np.array([(float(a), float(b)) for a, b in kette])
+    D = np.vstack([np.diff(J, axis=0), [[0.05, 1.0]]])
+    D /= np.linalg.norm(D, axis=1)[:, None]
+    # Anteil je Glied: weiche Ebenen durch die Gelenke (Winkelhalbierende)
+    c = np.ones((len(P), 7))
+    c[:, 6] = 0
+    for j in range(1, 6):
+        n = e_(D[j - 1] + D[j])
+        c[:, j] = np.minimum(c[:, j - 1], sstep(-0.2, 0.2, (P[:, 1:] - J[j]) @ n))
+    E = c[:, :6] - c[:, 1:]
+    # nur vorn an der Kehle, vom Kinnansatz abwärts
+    r = (2.26 - P[:, 1]) * 0.835 + (2.26 - P[:, 2]) * 0.55
+    k = sstep(0, 0.42, r) * sstep(0.95, 0.7, r) * sstep(0, 0.14, (P[:, 1:] - J[3]) @ np.array([-D[3][1], D[3][0]]))
+    W = W * (1 - k)[:, None]
+    for j, n in enumerate(('neck', 'neck2', 'neck3', 'neck4', 'neck5', 'head')):
+        W[:, namen.index(n)] += E[:, j] * k
+    return W
+
+
 def weich(P, N, W, namen):
     """Kopf starr, Rippenknochen abzweigen; gibt Gewichte als Liste von Wörterbüchern zurück."""
     Q = (P - g['kopf']) @ KR / KOPF_GR
@@ -988,6 +1012,7 @@ def weich(P, N, W, namen):
     i = namen.index('head')
     W = W * (1 - k)[:, None]
     W[:, i] += k
+    W = kehle(P, W, namen)
     rip = sstep(-0.4, 0.05, P[:, 2]) * sstep(0.85, 0.5, P[:, 2]) * sstep(1.5, 1.3, P[:, 1]) * 0.75
     out = []
     for q in range(len(P)):

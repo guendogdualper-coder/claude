@@ -31,17 +31,30 @@ const GDR_BEINE = [
 const GDR_NAH3 = [[1, 2], [0, 3], [0, 3], [1, 2]];
 const GDR_GANG3 = [[0.25, 0.75, 0, 0.5], [0.46, 0.96, 0, 0.5]];
 
-// Ruhemaße: Gelenke, Beine, Flügelfaltung (einmal gerechnet)
-const GDR_MASS = {};
-function gdrMass3() {
-  const R = GDR_MASS;
-  if (R.sk) return R;
-  const g = gdrPunkte3(), V = (p, s = 1) => new THREE.Vector3(p[0] * s, p[1], p[2]);
-  R.sk = gdrSkelett3().map((b) => V(b.pos));
+// Ruhemaße: Gelenke, Beine, Flügelfaltung (einmal gerechnet, je Wuchs W aus gdrWuchs3)
+function gdrMass3(W) {
+  if (!W) W = gdrWuchs3(null);
+  if (W.mass) return W.mass;
+  const R = W.mass = {};
+  const g = W.g, V = (p, s = 1) => new THREE.Vector3(p[0] * s, p[1], p[2]);
+  R.sk = W.rig().map((b) => V(b.pos));
+  R.spitze = W.spitze;
+  // Beinlänge, Schnauze, Kopf und Bauch im Verhältnis zum Großdrachen
+  const g0 = gdrPunkte3();
+  R.lg = W.lang;
+  R.nv = g.maul[2] / g0.maul[2];
+  R.ky = g.kopf[1] - 0.23;
+  R.kz = g.kopf[2] - 0.4;
+  R.dick = W.kopf;
+  R.fuss = W.fuss || 1;
+  R.liegt = 0.62 + (gdrBauch3(W) - gdrBauch3(gdrWuchs3(null)));
   R.bein = GDR_BEINE.map((b) => bwBeinMass(...(b.v ? ['schulter', 'ellbogen', 'handgelenk', 'ballenV'] : ['huefte', 'knie', 'sprunggelenk', 'ballenH']).map((n) => V(g[n], b.s))));
   R.heim = R.bein.map((m) => [m.F.x, m.F.z]);
   R.ballen = [g.ballenV[1], g.ballenV[1], g.ballenH[1], g.ballenH[1]];
-  // Angelegter Flügel: Oberarm nach hinten oben, Unterarm wieder vor, Finger als schmaler Fächer an der Flanke entlang
+  const zv = g.zeheV[2] - g.ballenV[2] + 0.1 * (W.fuss || 1), zh = g.zeheH[2] - g.ballenH[2] + 0.1 * (W.fuss || 1);
+  R.zeh = [zv, zv, zh, zh];
+  // Angelegter Flügel: Oberarm nach hinten oben, Unterarm wieder vor, die Finger nach hinten. Finger 1 bis 3 liegen als
+  // schmaler Fächer an der Flanke, Finger 4 bildet den First (nq: wohin die Haut dort zeigt), innen fällt sie auf den Rücken
   const F = g.fl, d = (a, b) => V(b).sub(V(a));
   const q = (u0, u1, n1, n0 = [0, 1, 0]) => {
     const U0 = u0.clone().normalize(), U1 = new THREE.Vector3(...u1).normalize(), N0 = new THREE.Vector3(...n0), N1 = new THREE.Vector3(...n1);
@@ -50,15 +63,153 @@ function gdrMass3() {
     return bwRahmen(U1, N1, new THREE.Quaternion()).multiply(bwRahmen(U0, N0, new THREE.Quaternion()).conjugate());
   };
   const f = [], h = [];
-  const m1 = [[0.12, -0.2, -0.97], [0.09, -0.3, -0.95], [0.05, -0.4, -0.91], [0.0, -0.5, -0.86]], m2 = [[-0.1, -0.3, -0.95], [-0.11, -0.36, -0.93], [-0.12, -0.42, -0.9], [-0.12, -0.46, -0.88]];
+  // (W.falten: eigene Richtungen, damit die Schwingen schmaler Leiber enger anliegen)
+  const Q = W.falten || {};
+  const m1 = Q.m1 || [[0.02, -0.38, -0.92], [-0.01, -0.21, -0.98], [-0.05, -0.06, -1], [-0.09, 0.06, -0.99]], m2 = Q.m2 || [[-0.12, -0.2, -0.97], [-0.14, -0.16, -0.97], [-0.16, -0.13, -0.97], [-0.17, -0.1, -0.97]], nq = Q.nq || [[0.95, 0.3, 0], [0.9, 0.44, 0], [0.65, 0.76, 0], [-0.1, 0.99, 0]];
   for (let i = 0; i < 4; i++) {
     const [a, b] = F['F' + (i + 1)];
-    f.push(q(d(F.W, a), m1[i], [0.95, 0.3, 0]));
-    h.push(q(d(a, b), m2[i], [0.95, 0.3, 0]));
+    f.push(q(d(F.W, a), m1[i], nq[i]));
+    h.push(q(d(a, b), m2[i], nq[i]));
   }
-  const li = [q(d(F.S, F.E), [0.3, 0.5, -0.81], [0.6, 0.75, 0.3]), q(d(F.E, F.W), [0.16, 0.1, 0.98], [0.75, 0.65, 0]), q(d(F.W, F.F2[0]), [0.08, -0.34, -0.94], [0.95, 0.3, 0]), ...f, ...h];
+  const li = [q(d(F.S, F.E), Q.arm || [0.27, 0.47, -0.84], Q.armN || [0.6, 0.75, 0.3]), q(d(F.E, F.W), Q.unter || [0.14, 0.02, 0.99], Q.unterN || [0.75, 0.65, 0]), q(d(F.W, F.F2[0]), Q.hand || [0, -0.1, -0.99], [0.95, 0.3, 0]), ...f, ...h];
   R.falt = [li, li.map((k) => new THREE.Quaternion(k.x, -k.y, -k.z, k.w))];
   return R;
+}
+
+// --- Liegen (gefallen) --------------------------------------------------------------------------------------------
+// Einmal je Wuchs aus dem fernen Netz gemessen: wie tief und wie schräg der Leib aufliegt (y, x), wie dick Hals (hals),
+// Kinn und Rute unter ihrer Knochenlinie sind; dazu die Ruhelage der Schwinge (fl), um sie auf den Boden zu legen
+const GDR_LIEGR3 = 0.17;
+// Hals und Kopf im Liegen: Seitenschwung und Drehung um die eigene Achse je Glied, zuletzt der Kopf (er rollt auf die Wange)
+const GDR_LIEGH3 = { g: [0.1, 0.28, 0.5, 0.72, 0.9, 1.05], r: [0.06, 0.18, 0.33, 0.48, 0.64, 0.8] };
+function gdrLage3(a) {
+  const W = a.model.gdrW || gdrWuchs3(null), R = gdrMass3(W);
+  if (R.lage) return R.lage;
+  const q = W.netz('grossdrache_fern'), sk = R.sk, K = R.lage = { y: 0, x: 0, hals: [], rute: [], kinn: 0.3 };
+  const rolle = { [GDR.body]: 0.6, [GDR.lende]: 0.8, [GDR.chest]: 1, [GDR.rippen]: 1 }, P = [];
+  const linie = (liste, ende, ziel) => liste.forEach((b, i) => {
+    const p = sk[b], z = i < liste.length - 1 ? sk[liste[i + 1]] : ende, dy = z.y - p.y, dz = z.z - p.z, l = Math.hypot(dy, dz), v = dz > 0 ? 1 : -1;
+    ziel.push({ b, p, ny: (-v * dz) / l, nz: (v * dy) / l, r: 0.06 });
+  });
+  linie(GDR.hals, sk[GDR.head], K.hals);
+  linie(GDR.t, R.spitze, K.rute);
+  const an = {};
+  for (const o of K.hals.concat(K.rute)) an[o.b] = o;
+  const kp = sk[GDR.head], kj = sk[GDR.jaw], cj = Math.cos(0.19), sj = Math.sin(0.19), cr = Math.cos(GDR_LIEGH3.r[5]), sr = Math.sin(GDR_LIEGH3.r[5]);
+  let kinn = 0, z0 = 9, z1 = -9;
+  for (let i = 0; i < q.n; i++) {
+    const b = q.si[i * 4], x = q.pos[i * 3], y = q.pos[i * 3 + 1], z = q.pos[i * 3 + 2], o = an[b];
+    if (o) o.r = Math.max(o.r, (y - o.p.y) * o.ny + (z - o.p.z) * o.nz);
+    else if (b === GDR.head) kinn = Math.min(kinn, (y - kp.y) * cr - Math.abs(x) * sr);
+    else if (b === GDR.jaw) kinn = Math.min(kinn, (kj.y - kp.y + (y - kj.y) * cj - (z - kj.z) * sj) * cr - Math.abs(x) * sr);
+    else if (rolle[b] && q.mask[i * 5] !== 6 && q.mask[i * 5] !== 7) {
+      const w = GDR_LIEGR3 * rolle[b];
+      P.push([x * Math.sin(w) + (y - sk[1].y) * Math.cos(w), z - sk[1].z]);
+      z0 = Math.min(z0, z - sk[1].z);
+      z1 = Math.max(z1, z - sk[1].z);
+    }
+  }
+  K.kinn = -kinn - 0.02;
+  K.hals = K.hals.map((o) => o.r);
+  K.rute = K.rute.map((o) => o.r);
+  // Neigung, bei der Brust und Becken gleich tief liegen
+  const zm = (z0 + z1) / 2, tief = (x) => {
+    const c = Math.cos(x), w = Math.sin(x);
+    let v = 9, h = 9;
+    for (const [y, z] of P) if (z > zm) v = Math.min(v, y * c - z * w); else h = Math.min(h, y * c - z * w);
+    return [v, h];
+  };
+  let lo = -0.35, hi = 0.35;
+  for (let i = 0; i < 18; i++) { const x = (lo + hi) / 2, [v, h] = tief(x); if (v > h) lo = x; else hi = x; }
+  K.x = (lo + hi) / 2;
+  K.y = sk[1].y + Math.min(...tief(K.x)) + 0.02;
+  // Lage je Glied in der Figur, einmal nach links und einmal nach rechts
+  const bogen = gdrHalsbogen3(R, K);
+  K.halsQ = [1, -1].map((s) => GDR_LIEGH3.g.map((g, i) => {
+    const u = i < 5 ? sk[i < 4 ? GDR.hals[i + 1] : GDR.head].clone().sub(sk[GDR.hals[i]]).normalize() : new THREE.Vector3(0, 0, 1);
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(i < 5 ? bogen[i] : 0.03, s * g, 0, 'YXZ')).multiply(_gdZ.setFromAxisAngle(u, s * GDR_LIEGH3.r[i]));
+  }));
+  // Schwinge: Richtungen in Ruhe, Haut nach oben
+  const F = W.g.fl, V = (p) => new THREE.Vector3(p[0], p[1], p[2]), d = (p, z) => V(z).sub(V(p));
+  const u = [d(F.S, F.E), d(F.E, F.W), d(F.W, F.F2[0])], n0 = d(F.W, F.F1[1]).cross(d(F.W, F.F4[1])).normalize();
+  if (n0.y < 0) n0.negate();
+  for (let i = 1; i < 5; i++) u.push(d(F.W, F['F' + i][0]));
+  for (let i = 1; i < 5; i++) u.push(d(F['F' + i][0], F['F' + i][1]));
+  K.fl = { S: V(F.S).sub(sk[2]), l1: u[0].length(), l2: u[1].length(), lang: u.map((k) => k.length()), ruh: u.map((k) => { const n = n0.clone().addScaledVector(k, -n0.dot(k) / k.lengthSq()).normalize(); return bwRahmen(k, n, new THREE.Quaternion()).conjugate(); }) };
+  return K;
+}
+// Neigung der fünf Halsglieder im Liegen: ein weicher Bogen vom Leib hinab auf die Kehle und wieder hinauf zum Kinn,
+// möglichst ohne Knick (sonst spreizen sich dort die Platten)
+function gdrHalsbogen3(R, K) {
+  const G = GDR.hals.map((b, i) => {
+    const p = R.sk[b], z = i < 4 ? R.sk[GDR.hals[i + 1]] : R.sk[GDR.head];
+    return { l: Math.hypot(z.y - p.y, z.z - p.z), ph: Math.atan2(z.y - p.y, z.z - p.z), min: i < 4 ? Math.max(K.hals[i], K.hals[i + 1]) : K.kinn };
+  });
+  const y0 = R.sk[1].y - K.y + (R.sk[3].y - R.sk[1].y) * Math.cos(K.x) - (R.sk[3].z - R.sk[1].z) * Math.sin(K.x);
+  const wert = (w) => {
+    let y = y0, x = K.x, s = 0;
+    for (let i = 0; i < 5; i++) {
+      const g = G[i];
+      y += g.l * Math.sin(g.ph - w[i]);
+      const u = y - g.min, k = w[i] - x;
+      s += k * k + (i === 4 ? 60 * u * u : u < 0 ? 60 * u * u : 0.8 * u * u);
+      x = w[i];
+    }
+    return s + 1.6 * (0.02 - x) * (0.02 - x);
+  };
+  const w = [0.4, 0.8, 0.9, 0.8, 0.5];
+  let best = wert(w);
+  for (let st = 0.2; st > 0.004; st *= 0.72) for (let n = 0; n < 12; n++) for (let i = 0; i < 5; i++) for (const d of [st, -st]) {
+    w[i] += d;
+    const v = wert(w);
+    if (v < best) best = v; else w[i] -= d;
+  }
+  return w;
+}
+// Die Schwinge fällt halb offen auf den Boden: Oberarm und Unterarm zur Seite, Hand und Finger flach (q: Lage der elf
+// Knochen im Brustraum, wird überblendet; gerechnet wird links, rechts gespiegelt)
+const GDR_DECKE3 = { az: [-0.32, -0.78, -1.16, -1.48, -0.84, -1.08, -1.36, -1.66], up: new THREE.Vector3(0, 1, 0), u: new THREE.Vector3(), n: new THREE.Vector3(), p: new THREE.Vector3(), e: new THREE.Vector3(), h: new THREE.Vector3(), pol: new THREE.Vector3(), q: new THREE.Quaternion(), c: new THREE.Quaternion(), m: new THREE.Vector3() };
+function gdrDecke3(K, s, q, k, vor) {
+  const D = GDR_DECKE3, F = K.fl, { u, n, p, e, h, pol } = D, sx = s ? -1 : 1, hand = 0.1;
+  p.copy(F.S);
+  p.x *= sx;
+  p.applyQuaternion(D.c).add(D.m);
+  p.x *= sx;
+  // Hand außen am Boden, der Ellbogen dahinter und darüber
+  const rr = (F.l1 + F.l2) * 0.86, fall = Math.max(0, p.y - hand), weit = Math.sqrt(Math.max(0.2, rr * rr - fall * fall));
+  h.set(Math.cos(vor) * weit, -fall, Math.sin(vor) * weit);
+  const d = h.length();
+  h.multiplyScalar(1 / d);
+  const a = (F.l1 * F.l1 - F.l2 * F.l2 + d * d) / (2 * d);
+  pol.set(0, 0.45, -0.9);
+  pol.addScaledVector(h, -pol.dot(h)).normalize();
+  e.copy(h).multiplyScalar(a).addScaledVector(pol, Math.sqrt(Math.max(0, F.l1 * F.l1 - a * a)));
+  for (let i = 0; i < 11; i++) {
+    if (i === 0) u.copy(e);
+    else if (i === 1) u.copy(h).multiplyScalar(d).sub(e);
+    else {
+      const w = (i === 2 ? D.az[1] : D.az[i - 3]) + vor * 0.5, st = ((i < 7 ? 0.055 - hand : -0.035) / F.lang[i]);
+      u.set(Math.cos(w), st, Math.sin(w));
+    }
+    n.copy(D.up).addScaledVector(u, -u.y / u.lengthSq()).normalize();
+    bwRahmen(u, n, D.q).multiply(F.ruh[i]);
+    if (s) D.q.set(D.q.x, -D.q.y, -D.q.z, D.q.w);
+    q[i].slerp(D.q.premultiply(_gdI.copy(D.c).conjugate()), k);
+  }
+}
+// Beine des Gefallenen: [außen, Höhe, vor, Fuß, Zehen, Gier, Knie nach außen] – je eins lang gestreckt, eins angewinkelt
+const GDR_LIEGB3 = { vl: [0.34, 0.06, 0.86, 0.05, 0.05, 0.12, -0.6], vk: [0.52, 0.09, -0.42, 2.0, 2.7, -0.2, -0.9], hl: [0.42, 0.1, -1.25, 2.05, 2.75, -0.15, 0.9], hk: [0.62, 0.07, 0.28, 0, 0, 0.55, 1.1] };
+
+// tiefste Stelle des Bauchs (Bauchplatten zwischen den Beinpaaren): so weit sinkt er beim Liegen
+function gdrBauch3(W) {
+  if (W.bauch != null) return W.bauch;
+  const q = W.netz('grossdrache_fern');
+  let y = 9;
+  for (let i = 0; i < q.n; i++) {
+    const b = q.si[i * 4];
+    if (q.mask[i * 5] === 1 && (b === GDR.chest || b === GDR.lende || b === GDR.body || b === GDR.rippen)) y = Math.min(y, q.pos[i * 3 + 1]);
+  }
+  return (W.bauch = y > 8 ? 0.72 : y);
 }
 
 // Zustand einer Figur; beginnt neu, wenn die Figur ein anderes Tier wird oder springt (Teleport, Wiederkehr ins Bild)
@@ -83,11 +234,12 @@ function gdrZustand3(a, e, c, px, pz) {
 
 // Kleine Einlagen in der Ruhe: [Name, Dauer]
 const GDR_EINLAGEN = [['umsehen', 4.2], ['schnuppern', 3.4], ['strecken', 3.8], ['schuetteln', 1.7], ['umsehen', 3.6], ['schwanz', 2.6]];
-function gdrRuhe3(G, T, now, D) {
+// (def.einlagen: eigene Liste, dritter Wert = eigene Bewegung f(u, h, T, D, E, now))
+function gdrRuhe3(G, T, now, D, liste = GDR_EINLAGEN) {
   if (!G.ein && now > G.einAb) {
-    let k = Math.floor(Math.random() * GDR_EINLAGEN.length);
-    if (GDR_EINLAGEN[k][0] === G.letzte) k = (k + 1) % GDR_EINLAGEN.length;
-    G.ein = { n: GDR_EINLAGEN[k][0], d: GDR_EINLAGEN[k][1], t0: now, s: Math.random() < 0.5 ? 1 : -1 };
+    let k = Math.floor(Math.random() * liste.length);
+    if (liste[k][0] === G.letzte) k = (k + 1) % liste.length;
+    G.ein = { n: liste[k][0], d: liste[k][1], f: liste[k][2], t0: now, s: Math.random() < 0.5 ? 1 : -1 };
     G.letzte = G.ein.n;
   }
   if (!G.ein) return;
@@ -98,7 +250,8 @@ function gdrRuhe3(G, T, now, D) {
     return;
   }
   const h = bwStufe(0, 0.18, u) * (1 - bwStufe(0.8, 1, u));
-  if (E.n === 'umsehen') {
+  if (E.f) E.f(u, h, T, D, E, now);
+  else if (E.n === 'umsehen') {
     D.blick = (u < 0.5 ? 1 : -1) * E.s * 1.05 * h;
     Object.assign(T, { neckUp: 0.4 * h, twist: D.blick * 0.12 });
   } else if (E.n === 'schnuppern') {
@@ -257,7 +410,7 @@ const _gdWq = Array.from({ length: 11 }, () => new THREE.Quaternion());
 function gdrAnim3(a, e, dt, corpse, def) {
   const c = bsPrelude3(a, e, dt, corpse, def, GDR_DEF3);
   const { S, now, t } = c;
-  const P = S.P, T = S.T, B = a.bones, R = gdrMass3();
+  const P = S.P, T = S.T, B = a.bones, R = gdrMass3(a.model.gdrW), lg = R.lg;
   const mk = a.bsScale || 0, sc = mk || a.model.scale;
   dt = c.dt;
   const ex = e.x * U3, ez = c.fy * U3, foe = c.foe;
@@ -266,8 +419,8 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const wd = foe ? hyp(foe.x - e.x, foe.y - c.fy) * U3 : 99;
   a.rueck = a.rueck == null ? 0 : a.rueck;
   // so weit, dass die Schnauze gerade vor dem Gegner steht (sonst verdeckt der Kopf die Figur); im Kristallschild mittig
-  if (!corpse) a.rueck += ((mk || c.shield ? 0 : bwKlemm(2.2 * sc + 0.4 - wd, 0, 1.45 * sc)) - a.rueck) * (1 - Math.exp(-dt * 2.6));
-  const px = ex - Math.sin(a.heading) * a.rueck, pz = ez - Math.cos(a.heading) * a.rueck;
+  if (!corpse) a.rueck += ((mk || c.shield ? 0 : bwKlemm(2.2 * R.nv * sc + 0.4 - wd, 0, 1.45 * R.nv * sc)) - a.rueck) * (1 - Math.exp(-dt * 2.6));
+  const px = ex - Math.sin(a.heading) * a.rueck, pz = ez - Math.cos(a.heading) * a.rueck, KL = corpse ? gdrLage3(a) : null;
   const G = gdrZustand3(a, e, c, px, pz);
   const V = S.V || (S.V = G.V);
   // Zusatzwerte neben den Posen
@@ -285,7 +438,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const kast = c.cast;
   let zug = null;
   if (corpse) {
-    const u = now - e.start;
+    const u = (now - e.start) * (def.todK || 1);
     if (u < 0.65) Object.assign(T, { rear: 0.5, legsUp: 0.35, neckUp: 1.05, neckFwd: -0.3, kopfX: -0.3, jaw: 1, wing: 0.95, wingH: 0.45, flapAmp: 0.25, flapHz: 2, glow: 0.8, look: 0 });
     else if (u < 1.15) Object.assign(T, { rear: -0.2, crouch: 0.7, neckUp: -0.3, neckFwd: 0.2, jaw: 0.7, wing: 0.9, wingH: 0.1, lie: 0.45, splay: 0.4, droop: 0.3, glow: 0.2, look: 0, roll: 0.05 });
     else {
@@ -324,7 +477,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
       // Kampf: lauernd, Flügel halb gelüftet, atmet schwer
       const w = bwWehen(now * 0.8, G.saat);
       Object.assign(T, { crouch: 0.26 - 0.14 * lauf, neckUp: -0.12 + 0.12 * w, neckFwd: 0.05 + 0.1 * bwWehen(now * 0.9, G.saat + 5), jaw: 0.18 + 0.12 * Math.max(0, bwWehen(now * 0.6, G.saat + 9)), wing: bwMisch(0.2 + 0.06 * w, 0.12, lauf), wingH: 0.1 * (1 - lauf), glow: 0.15, curl: 0.16 * bwWehen(now * 1.5, G.saat + 2) * (1 - lauf), tailUp: 0.08 });
-    } else if (lauf < 0.3 && !e.pet3) gdrRuhe3(G, T, now, D);
+    } else if (lauf < 0.3 && !e.pet3) gdrRuhe3(G, T, now, D, def.einlagen);
     if (lauf > 0.3) {
       G.ein = null;
       G.einAb = Math.max(G.einAb, now + 1.5);
@@ -338,8 +491,11 @@ function gdrAnim3(a, e, dt, corpse, def) {
     const f = c.moving && tempo > 0.9 ? 1 : 0;
     G.petF = G.petF == null ? 0 : G.petF + (f - G.petF) * Math.min(1, dt * (f ? 5 : 2.2));
     if (G.petF > 0.02) Object.assign(T, { hover: G.petF * 0.42 * a.model.height * (a.model.scale || 1), wing: Math.max(T.wing, G.petF), flapAmp: 0.85 * G.petF, flapHz: 2.6, neckUp: 0.1, neckFwd: 0.35 * G.petF, tailUp: 0.15 });
-    else if (!c.moving) gdrRuhe3(G, T, now, D);
+    else if (!c.moving) gdrRuhe3(G, T, now, D, def.einlagen);
   }
+
+  // Eigenheiten der kleinen Drachen (mobs3d-drachen.js): Tiefflug, Hopser, Sprung
+  if (def.ziel3 && !corpse) def.ziel3(T, D, G, c, { vm, tempo, wd, now, sc, e, a });
 
   // --- Nahkampf ---
   const Z = _gdT;
@@ -351,7 +507,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
       G.ein = null;
       G.einAb = now + 3;
     }
-    gdrNahkampf3(G, L, S.kind, Z, D);
+    if (!(def.hieb3 && def.hieb3(G, L, S.kind, Z, D, T, now, a, e))) gdrNahkampf3(G, L, S.kind, Z, D);
     if (L.treffer) {
       G.y.v -= S.kind === 'maul' ? 2.4 : S.kind === 'claw' ? 0.8 : 0.4;
       gdrTritt3(a, G, S.kind, sc);
@@ -364,7 +520,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
     for (const k in GDR_DEF3) { G.Q[k] = 0; G.QV[k] = 0; V[k] = 0; }
     G.fl.forEach((o) => { o.x = T.wing; });
   }
-  bwKanaele(P, V, T, GDR_F3, GDR_F0, dt);
+  bwKanaele(P, V, T, def.tafel || GDR_F3, GDR_F0, dt);
   bwKanaele(G.Q, G.QV, Z, _gdK, GDR_FS, dt);
   const Q = G.Q, W = (k) => P[k] + Q[k];
 
@@ -373,7 +529,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const dreh = W('dreh'), h = a.heading + dreh, sh = Math.sin(h), ch = Math.cos(h);
 
   // --- Schweben ---
-  let hover = Math.max(0, P.hover);
+  let hover = Math.max(0, P.hover) + (D.hoch || 0);
   if (kast && kast.kind === 'leap') {
     // Sprung: Abdruck kurz vorher, runder Bogen, tiefes Einfedern bei der Landung
     const nach = now - kast.t0 - kast.d, k = (nach + 0.06) / 0.39;
@@ -395,7 +551,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const F0 = G.fuss;
   const lauf = bwStufe(1.6, 3.4, vm), duty = 0.66 - 0.24 * lauf;
   const geht = !corpse && vm > (G.ging ? 0.1 : 0.2) && luft < 0.4;
-  const weg = 0.6 + 0.36 * Math.min(1, vm / 2.4) + 0.3 * lauf;
+  const weg = (0.6 + 0.36 * Math.min(1, vm / 2.4) + 0.3 * lauf) * lg;
   const T0 = bwKlemm(weg / (duty * Math.max(0.05, vm)), 0.4, 1.9);
   G.T = G.T && geht && G.ging ? G.T + (T0 - G.T) * Math.min(1, dt * 5) : T0;
   for (let i = 0; i < 4; i++) _gdOff[i] = bwMisch(GDR_GANG3[0][i], GDR_GANG3[1][i], lauf);
@@ -407,12 +563,13 @@ function gdrAnim3(a, e, dt, corpse, def) {
       if (i < 2) f = Math.max(f, hebV);
       if (i < 2 && i === klS) f = Math.max(f, bwKlemm(D.prankeH * 2.2, 0, 1), D.prankeS > 0.02 && L.nach < 0.55 ? 1 : 0, bwKlemm(Math.abs(kl) * 2, 0, 1));
       if (corpse) f = Math.max(f, bwStufe(0.25, 0.8, P.lie));
+      if (D.pfote && D.pfote.i === i) f = Math.max(f, bwKlemm(D.pfote.k * 1.6, 0, 1));
       F0[i].frei += (f - F0[i].frei) * (1 - Math.exp(-dt * (f > F0[i].frei ? 26 : 13)));
       if (F0[i].frei < 0.015 && f <= 0) F0[i].frei = 0;
     }
   }
   const F = bwFuesse3(G, {
-    x: G.x.x, z: G.z.x, h, vx: G.x.v, vz: G.z.v, hv, sc, heim: R.heim, off: _gdOff, T: G.T, duty, geht, hub: (0.2 + 0.1 * lauf) * sc, nah: GDR_NAH3, dur: 0.36 + 0.05 * Math.min(3, sc), schwelle: 0.15, eilig: Math.abs(hv) > 1.1 || Math.abs(Q.dreh) > 0.12 || !!(L && L.an)
+    x: G.x.x, z: G.z.x, h, vx: G.x.v, vz: G.z.v, hv, sc, heim: R.heim, off: _gdOff, T: G.T, duty, geht, hub: (0.2 + 0.1 * lauf) * sc * lg * R.fuss, nah: GDR_NAH3, dur: 0.36 + 0.05 * Math.min(3, sc), schwelle: 0.15, eilig: Math.abs(hv) > 1.1 || Math.abs(Q.dreh) > 0.12 || !!(L && L.an)
   }, dt, now);
   // Fußpunkte im Figurraum
   const fx = _gdFx, fz = _gdFz;
@@ -446,7 +603,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   if (!corpse) G.atem += (dt * atemR) / Math.pow(Math.max(0.4, sc), 0.35);
   const ap = G.atem - Math.floor(G.atem);
   const atem = corpse ? 0 : ap < 0.4 ? bwStufe(0, 0.4, ap) : 1 - bwStufe(0.4, 1, ap);
-  const hoehe = bwZieh(G.y, -absenk - 0.3 * W('crouch') - 0.62 * W('lie') + 0.012 * atem * am, GDR_FB.takt(dt));
+  const hoehe = bwZieh(G.y, -absenk - 0.3 * lg * W('crouch') - (KL ? KL.y : R.liegt) * W('lie') + 0.012 * atem * am, GDR_FB.takt(dt));
 
   const rear = W('rear'), twist = W('twist'), roll = W('roll'), beb = D.beben * 0.012 * Math.sin(now * 63);
   const sch = D.schuettel, sp = now * 41;
@@ -463,11 +620,11 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const hebe = G.lw * amp * 0.06 * Math.sin((fu - 0.34) * Math.PI * 2);
 
   // --- Rumpf ---
-  const bb = B[GDR.body], bl = B[GDR.lende], bc = B[GDR.chest];
+  const bb = B[GDR.body], bl = B[GDR.lende], bc = B[GDR.chest], liegX = KL ? KL.x * P.lie : 0;
   bb.position.x += shi + kipp * 1.4;
   bb.position.y += hoehe - 0.12 * Math.max(0, rear) * am + hebe;
   bb.position.z += W('vor') - 0.1 * Math.max(0, rear) * am;
-  bb.quaternion.setFromEuler(_gdE.set(-0.6 * rear - flugX + 0.05 * W('crouch') - 0.25 * (G.y.v * 0.05), beckG, G.rb + roll * 0.6 - 0.03 * hv * Math.min(1, vm) - kipp + sch * 0.05 * Math.sin(sp - 2.2), 'YXZ'));
+  bb.quaternion.setFromEuler(_gdE.set(-0.6 * rear - flugX + liegX + 0.05 * W('crouch') - 0.25 * (G.y.v * 0.05), beckG, G.rb + roll * 0.6 - 0.03 * hv * Math.min(1, vm) - kipp + sch * 0.05 * Math.sin(sp - 2.2), 'YXZ'));
   bl.quaternion.setFromEuler(_gdE.set(-0.16 * rear + 0.04 * W('crouch') + beb, (brustG - beckG) * 0.5 + (sv - shi) * 0.5, (G.rv - G.rb) * 0.5 + roll * 0.2, 'YXZ'));
   bc.quaternion.setFromEuler(_gdE.set(-0.14 * rear + 0.05 * W('crouch') - 0.02 * atem - beb, (brustG - beckG) * 0.5 + (sv - shi) * 0.5, (G.rv - G.rb) * 0.5 + roll * 0.2 + sch * 0.07 * Math.sin(sp - 1.2), 'YXZ'));
   // Brustkorb weitet sich beim Einatmen (eigener Knochen, sonst zöge er Hals und Beine mit)
@@ -480,6 +637,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   _gdL.copy(_gdP).multiply(bl.quaternion);
   _gdM2.copy(bc.position).applyQuaternion(_gdL).add(_gdM1);
   _gdC.copy(_gdL).multiply(bc.quaternion);
+  if (KL) { GDR_DECKE3.c.copy(_gdC); GDR_DECKE3.m.copy(_gdM2); }
 
   // --- Beine ---
   const splay = W('splay'), liegt = W('lie'), hoch = W('legsUp');
@@ -513,14 +671,15 @@ function gdrAnim3(a, e, dt, corpse, def) {
       const k = f.frei;
       let lx, ly, lz, lh = 0.7, lg = 0;
       if (corpse && liegt > 0.05 && luft < 0.2) {
-        // die Beine rutschen weg: auf der Seite, zu der er sackt, lang nach vorn, auf der anderen angewinkelt daneben
-        const lang = b.s * (G.pranke > 0 ? 1 : -1) < 0;
-        lx = b.s * (b.v ? (lang ? 0.86 : 1.02) : lang ? 1.02 : 0.8); ly = b.v ? 0.05 : 0.07; lz = b.v ? (lang ? 1.5 : 0.98) : lang ? -0.2 : -0.62;
-        lh = b.v ? 0.02 : -0.05; lg = b.s * (b.v ? (lang ? 0.12 : 0.4) : 0.55);
+        // die Beine rutschen weg: je Paar eins lang gestreckt (vorn nach vorn, hinten nach hinten), das andere angewinkelt
+        const lang = b.s * (G.pranke > 0 ? 1 : -1) < 0, Q = b.v ? (lang ? GDR_LIEGB3.vl : GDR_LIEGB3.vk) : lang ? GDR_LIEGB3.hl : GDR_LIEGB3.hk;
+        lx = b.s * (Math.abs(m.H.x) + Q[0] * R.lg); ly = Q[1]; lz = m.H.z + Q[2] * R.lg;
+        lh = Q[3]; zeh = Q[4]; lg = b.s * Q[5];
+        aussen = bwMisch(aussen, b.s * Q[6], k);
         x = bwMisch(x, lx, k); y = bwMisch(y, ly, k); z = bwMisch(z, lz, k);
       } else {
         const pend = 0.05 * Math.sin(now * 2.6 + i * 1.9) + 0.04 * Math.sin((fu + i * 0.13) * Math.PI * 2) * amp;
-        if (b.v) _gdV.set(b.s * 0.05, -0.6 + 0.2 * hoch, 0.1 + 0.42 * hoch + pend); else _gdV.set(b.s * 0.1, -0.74, -0.36 + pend);
+        if (b.v) _gdV.set(b.s * 0.05, -0.6 + 0.2 * hoch, 0.1 + 0.42 * hoch + pend).multiplyScalar(R.lg); else _gdV.set(b.s * 0.1, -0.74, -0.36 + pend).multiplyScalar(R.lg);
         lh = b.v ? 0.75 + 0.35 * hoch : 1.15;
         zeh = 0.45;
         if (b.v && i === klS && (D.prankeH > 0.01 || D.prankeS > 0.01)) {
@@ -529,6 +688,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
           const q1 = 1 - hh;
           _gdW.set(b.s * (0.42 * q1 * q1 + 2 * q1 * hh * 0.2 - 0.5 * hh * hh), 0.3 * q1 * q1 + 2 * q1 * hh * 0.12 - 0.5 * hh * hh, 0.42 * q1 * q1 + 2 * q1 * hh * 1.0 + 1.0 * hh * hh);
           if (nn > 0) _gdW.y -= 0.35 * bwStufe(0, 0.5, nn);
+          _gdW.multiplyScalar(R.lg);
           const mm = Math.max(bwStufe(0, 0.7, w), hh > 0 ? 1 : 0);
           _gdV.lerp(_gdW, mm);
           lh = bwMisch(lh, bwMisch(-0.55, 0.65, hh), mm);
@@ -536,9 +696,17 @@ function gdrAnim3(a, e, dt, corpse, def) {
           fz2 = b.s * mm * (0.35 * q1 - 0.35 * hh);
           zeh = bwMisch(-0.35, 0.5, hh);
         } else if (b.v && i === klS && Math.abs(kl) > 0.02) {
-          _gdW.set(b.s * 0.3, 0.12 * kl, 0.62);
+          _gdW.set(b.s * 0.3, 0.12 * kl, 0.62).multiplyScalar(R.lg);
           _gdV.lerp(_gdW, bwKlemm(kl, 0, 1));
           lh = bwMisch(lh, -0.3, bwKlemm(kl, 0, 1));
+        }
+        if (D.pfote && D.pfote.i === i) {
+          // eine Pfote mit eigenem Ziel (kratzen, putzen, tasten), vom Schulter- oder Hüftgelenk aus
+          const q = D.pfote;
+          _gdV.lerp(_gdW.set(b.s * q.p[0], q.p[1], q.p[2]).multiplyScalar(R.lg), q.k);
+          lh = bwMisch(lh, q.h, q.k);
+          zeh = bwMisch(zeh, q.z, q.k);
+          aussen += b.s * (q.a || 0) * q.k;
         }
         _gdV.applyQuaternion(qE).add(_gdH);
         if (luft < 0.3 && _gdV.y < R.ballen[i]) _gdV.y = R.ballen[i];
@@ -551,7 +719,9 @@ function gdrAnim3(a, e, dt, corpse, def) {
     _gdF.set(x, y, z);
     _gdA.setFromEuler(_gdE.set(heb, gier, fz2, 'YXZ'));
     // Zehen bleiben flach, solange der Fuß steht
-    _gdB.setFromEuler(_gdE.set(f.frei > 0.3 || f.sw ? heb * 0.65 + zeh : zeh, gier, 0, 'YXZ'));
+    // (und hängen beim Heben nur so weit herab, dass die Krallen nicht in den Boden tauchen)
+    if (!KL || f.frei < 0.3) zeh = Math.min(f.frei > 0.3 || f.sw ? heb * 0.65 + zeh : zeh, Math.asin(bwKlemm((y + hover / sc - 0.03) / R.zeh[i], 0, 1)) + 0.02);
+    _gdB.setFromEuler(_gdE.set(zeh, gier, 0, 'YXZ'));
     bwBein3(m, U, B[b.l], B[b.f], B[b.z], _gdH, qE, _gdF, _gdA, _gdB, aussen);
   }
 
@@ -563,8 +733,8 @@ function gdrAnim3(a, e, dt, corpse, def) {
     zg = bwKlemm(bwWinkel(Math.atan2(foe.x - e.x, foe.y - e.y) - h), -1.3, 1.3) * look;
     // Abstand vom Leib: weit weg nur leicht nach unten, dicht davor zieht er den Hals zum S zurück und schaut herab
     const wl = wd + a.rueck;
-    zp = bwKlemm(Math.atan2((2.2 + hover / sc) * sc - 0.9, Math.max(0.6, wl - 1.7 * sc)) - 0.2, 0, 0.95) * look * 0.62;
-    nahK = bwKlemm((2.75 * sc - wl) / (1.6 * sc), 0, 1) * look * am;
+    zp = bwKlemm(Math.atan2((R.ky + hover / sc) * sc - 0.9, Math.max(0.6, wl - R.kz * sc)) - 0.2, 0, 0.95) * look * 0.62;
+    nahK = bwKlemm((2.75 * R.nv * sc - wl) / (1.6 * R.nv * sc), 0, 1) * look * am;
   } else if (!corpse) {
     const z = G.bz;
     if (now > z.bis) {
@@ -612,19 +782,23 @@ function gdrAnim3(a, e, dt, corpse, def) {
     sumX += x;
     sumY += y;
   }
-  if (corpse && P.lie > 0.2) gdrBoden3(B, R, bb.position.y, brX);
+  // tot: Hals und Kopf sinken auf den Boden, der Kopf kommt auf der Wange zu liegen
+  const kLieg = corpse ? bwStufe(0.2, 0.85, P.lie) : 0, HL = kLieg ? KL.halsQ[G.pranke > 0 ? 0 : 1] : null;
+  if (HL) {
+    _gdI.copy(_gdC);
+    for (let i = 0; i < 5; i++) _gdI.multiply(B[GDR.hals[i]].quaternion.slerp(_gdZ.copy(_gdI).conjugate().multiply(HL[i]), kLieg));
+  }
   const kg = bwZieh(G.kg, bwKlemm(zg - sumY * 0.9 + D.kopfG, -0.75, 0.75), GDR_FK.takt(dt));
   const kp = bwZieh(G.kp, zp + D.kopfX, GDR_FK);
   const KB = B[GDR.head];
-  // tot: der Kopf liegt flach auf dem Kinn, statt mit der Schnauze im Boden zu stecken
-  const kLieg = corpse ? bwStufe(0.2, 0.8, P.lie) : 0;
-  KB.quaternion.setFromEuler(_gdE.set(bwKlemm(bwMisch(W('kopfX') + kp - (corpse ? 0 : sumX * 0.86) - 0.04 * atem + beb * 2.2, 0.06 - (KB.userData.boden || 0), kLieg), -1.35, 1.35), kg + sch * 0.2 * Math.sin(sp), W('kopfZ') - 0.18 * kg + sch * 0.3 * Math.sin(sp + 0.5), 'YXZ'));
+  KB.quaternion.setFromEuler(_gdE.set(bwKlemm(W('kopfX') + kp - (corpse ? 0 : sumX * 0.86) - 0.04 * atem + beb * 2.2, -1.35, 1.35), kg + sch * 0.2 * Math.sin(sp), W('kopfZ') - 0.18 * kg + sch * 0.3 * Math.sin(sp + 0.5), 'YXZ'));
+  if (HL) KB.quaternion.slerp(_gdZ.copy(_gdI).conjugate().multiply(HL[5]), kLieg);
   B[GDR.jaw].rotation.x = 0.6 * bwKlemm(W('jaw') + 0.035 * (1 - atem), 0, 1.12) + (D.beben > 0.2 ? 0.02 * Math.sin(now * 47) : 0);
 
   // --- Schwanz: Kette in Weltrichtungen, jedes Glied zieht das nächste nach ---
   const curl = W('curl'), tu = W('tailUp');
   const FG = D.peitsche > 0.25 ? GDR_SWZ3S : GDR_SWZ3;
-  let vorG = h + beckG, vorP = 0, ty = 1.22 + bb.position.y - R.sk[1].y + hover / sc;
+  let vorG = h + beckG, vorP = 0, ty = bb.position.y + hover / sc;
   let lastP = _gdBeckX(bb.quaternion);
   const wA = geht ? 0.085 + 0.03 * lauf : corpse ? 0 : 0.05;
   const wP = geht ? G.cyc * Math.PI * 2 : now * 1.15 + G.saat;
@@ -638,9 +812,10 @@ function gdrAnim3(a, e, dt, corpse, def) {
     g = vorG + y;
     // Höhe: hängt an der Welt, nicht am Becken; nie durch den Boden
     let p = bwZieh(op, tu * (i < 3 ? 0.5 : 0.18) - 0.06 * G.y.v * (i + 1) * 0.12 - G.lw * 0.1 * (i < 2 ? 1 : 0.3) - (corpse ? P.lie * [0.16, 0.1, 0.04, 0, 0, 0][i] : 0) + vorP * 0.35, GDR_SWZ3P[i].takt(dt));
-    const s0 = R.sk[GDR.t[i]], s1 = i < 5 ? R.sk[GDR.t[i + 1]] : GDR_SPITZE;
-    const dy = s1.y - s0.y, dz = s0.z - s1.z, min = 0.1 + 0.02 * (5 - i);
-    if (i === 0) ty += s0.y - 1.22 + (s0.z + 0.82) * -Math.sin(lastP) * -1;
+    const s0 = R.sk[GDR.t[i]], s1 = i < 5 ? R.sk[GDR.t[i + 1]] : R.spitze;
+    const dy = s1.y - s0.y, dz = s0.z - s1.z, min = KL ? Math.max(KL.rute[i], KL.rute[Math.min(5, i + 1)]) : 0.1 + 0.02 * (5 - i);
+    if (i === 0) ty += s0.y - R.sk[1].y + (s0.z - R.sk[1].z) * Math.sin(lastP);
+    if (kLieg) p = bwMisch(p, bwKlemm(Math.asin(bwKlemm((min - ty) / Math.hypot(dy, dz), -0.8, 0.6)) - Math.atan2(dy, dz), lastP - 0.5, lastP + 0.5), kLieg);
     if (ty + dy * Math.cos(p) + dz * Math.sin(p) < min) p = Math.max(p, Math.asin(bwKlemm((min - ty - dy) / Math.max(0.2, dz), -0.9, 0.9)));
     ty += dy * Math.cos(p) + dz * Math.sin(p);
     B[GDR.t[i]].quaternion.setFromEuler(_gdE.set(p - lastP, y, -0.25 * y, 'YXZ'));
@@ -651,7 +826,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   G.lagen++;
 
   // --- Flügel ---
-  gdrFluegel3(B, R, G, W, dt, amp, fu, atem, sch * Math.sin(sp * 1.1), hv, droop);
+  gdrFluegel3(B, R, G, W, dt, amp, fu, atem, sch * Math.sin(sp * 1.1), hv, droop, KL, KL ? bwStufe(0.35, 0.95, P.lie) : 0);
 
   // --- Augen ---
   gdrAugen3(a, G, e, now, corpse, zg);
@@ -665,24 +840,8 @@ function gdrAnim3(a, e, dt, corpse, def) {
   return S;
 }
 const _gdFx = [0, 0, 0, 0], _gdFz = [0, 0, 0, 0];
-const GDR_SPITZE = new THREE.Vector3(0, 0.52, -4.4);
 // Neigung des Beckens (Drehung um die Querachse) aus der Drehung
 const _gdBeckX = (q) => Math.atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.y * q.y));
-
-// Liegt er, darf der Hals nicht in den Boden: Glied für Glied so weit anheben, dass Kehle und Kinn aufliegen
-function gdrBoden3(B, R, by, brX) {
-  let x = brX, y = by + (R.sk[3].y - R.sk[1].y) * Math.cos(brX) - (R.sk[3].z - R.sk[1].z) * Math.sin(brX);
-  for (let i = 0; i < 5; i++) {
-    const N = B[GDR.hals[i]], s0 = R.sk[GDR.hals[i]], s1 = i < 4 ? R.sk[GDR.hals[i + 1]] : R.sk[GDR.head];
-    const l = _gdBeckX(N.quaternion), dy = s1.y - s0.y, dz = s1.z - s0.z, min = i < 4 ? 0.3 - i * 0.015 : 0.36;
-    let w = x + l, n = 0;
-    while (y + dy * Math.cos(w) - dz * Math.sin(w) < min && n++ < 24) w -= 0.06;
-    if (n) N.quaternion.premultiply(_gdZ.setFromEuler(_gdE.set(w - x - l, 0, 0)));
-    y += dy * Math.cos(w) - dz * Math.sin(w);
-    x = w;
-  }
-  B[GDR.head].userData.boden = x;
-}
 
 const GDR_Z = new THREE.Vector3(0, 0, 1), GDR_Y = new THREE.Vector3(0, 1, 0), GDR_X = new THREE.Vector3(1, 0, 0);
 const GDR_FLF = [bwFeder(17, 0.85), bwFeder(14, 0.8), bwFeder(12, 0.75), bwFeder(10.5, 0.7)];
@@ -696,7 +855,7 @@ function gdrAufschlag(u) {
   u -= Math.floor(u);
   return u < 0.46 ? 0 : Math.sin((Math.PI * (u - 0.46)) / 0.54);
 }
-function gdrFluegel3(B, R, G, W, dt, amp, u, atem, sch, hv, droop) {
+function gdrFluegel3(B, R, G, W, dt, amp, u, atem, sch, hv, droop, KL, liegt) {
   // Öffnung wandert von der Schulter zu den Fingerspitzen
   let o = W('wing');
   const oo = _gdOo;
@@ -726,6 +885,7 @@ function gdrFluegel3(B, R, G, W, dt, amp, u, atem, sch, hv, droop) {
       if (i >= 3 && f > 0) q[i].premultiply(_gdA.setFromAxisAngle(GDR_X, bausch * (0.35 + 0.3 * f) * (i > 6 ? 1.6 : 1) * offen));
       q[i].premultiply(_gdA.setFromAxisAngle(GDR_Z, sx * th));
     }
+    if (liegt) gdrDecke3(KL, s, q, liegt, sx * G.pranke > 0 ? 0.32 : -0.12);
     const arm = B[GDR.arm[s]], unt = B[GDR.unter[s]], hand = B[GDR.hand[s]];
     arm.quaternion.copy(q[0]);
     unt.quaternion.copy(q[0]).conjugate().multiply(q[1]);
@@ -778,7 +938,7 @@ function gdrAugen3(a, G, e, now, corpse, zg) {
 }
 // Maul (Welt) und Blickrichtung, für Atem und Brüllen
 function gdrMaul3(a, out, dir) {
-  const p = GDR_PTS3.mouth, r = a.model.rig[p[0]].pos;
+  const p = (a.model.gdPts || GDR_PTS3).mouth, r = a.model.rig[p[0]].pos;
   out.set(p[1][0] - r[0], p[1][1] - r[1], p[1][2] - r[2]);
   a.bones[p[0]].localToWorld(out);
   if (dir) dir.set(0, -0.24, 0.97).transformDirection(a.bones[GDR.head].matrixWorld);

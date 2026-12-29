@@ -6969,8 +6969,12 @@ function warmPrograms() {
   // Portal-Wirbel, Funken und Schein (seit 8.4): sonst ruckelt es, wenn sich der erste Riss öffnet
   const portal = portalWarm3();
   V3.actors.add(portal);
+  // Geschosse der Monster (seit 16.87, mobs3d-geschosse.js): ein eigenes Programm für alle Formen
+  const schuss = typeof mscWarm3 === 'function' ? mscWarm3() : null;
+  if (schuss) V3.actors.add(schuss);
   V3.gl.compile(V3.scene, V3.camera);
   V3.actors.remove(portal);
+  if (schuss) V3.actors.remove(schuss);
   for (const o of rocks) {
     o.visible = false;
     (FX3.pools[o.userData.kind] || (FX3.pools[o.userData.kind] = [])).push(o);
@@ -6978,6 +6982,7 @@ function warmPrograms() {
   for (const a of V3.warm) V3.actors.remove(a.group);
   V3.actors.remove(ring);
   V3.warm.push(ring);
+  if (schuss) V3.warm.push(schuss);
 }
 
 // Was in der Nähe steht, wird gebaut, bevor es ins Bild kommt. Seit 16.76 in Häppchen von 3 ms (modelSteps3, model3Steps):
@@ -7065,13 +7070,18 @@ function v3Prewarm() {
 // Varianten (seit 8.4): Arten mit mehreren Köpfen im Baukasten nehmen die Variante aus dem Startpunkt
 // (wird im Netz übertragen, alle Spieler sehen dieselbe); nachgerufene Monster ohne Wiederkehr nehmen die
 // Kennung des Hosts (ihr Startpunkt ist beim Mitspieler ein anderer). Bosse und Arten ohne Varianten behalten ein Modell
+// wie viele Fassungen es von einer Art gibt (Köpfe der Menschen oder arten im Plan aus mobs3d.js)
+function monArten3(id) {
+  const g = typeof gmoPlan3 === 'function' ? gmoPlan3(id) : null;
+  return g ? g.arten || 0 : HEADKIT3[id] ? HEADKIT3[id].length : 0;
+}
 function monVariant3(m) {
   if (m.type && m.type.teufel) return m.hp < m.maxHp * 0.5 ? 1 : 0;
-  const kit = HEADKIT3[m.typeId];
-  if (!kit || kit.length < 2) return -1;
+  const n = monArten3(m.typeId);
+  if (n < 2) return -1;
   let h = m.respawn === false || m.homeX == null ? m.id | 0 : Math.imul(Math.round(m.homeX) | 0, 73856093) ^ Math.imul(Math.round(m.homeY) | 0, 19349663);
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
-  return ((h ^ (h >>> 16)) >>> 0) % kit.length;
+  return ((h ^ (h >>> 16)) >>> 0) % n;
 }
 const monKey3 = (typeId, v) => 'm:' + typeId + (v >= 0 ? '#' + v : '');
 // Modellschlüssel eines Monsters, gemerkt, solange es am selben Startpunkt steht (keine neue Zeichenkette je Bild)
@@ -9143,8 +9153,7 @@ function syncCorpse3(e) {
   const key = entityKey(e);
   // dieselbe Variante wie das lebende Monster: die Figur kommt aus dessen Pool (kein Wechsel beim Tod)
   if (e.__mk3 === undefined) {
-    const kit = HEADKIT3[e.typeId];
-    e.__v3 = e.v3 != null ? e.v3 : kit && kit.length > 1 ? 0 : -1;
+    e.__v3 = e.v3 != null ? e.v3 : monArten3(e.typeId) > 1 ? 0 : -1;
     e.__mk3 = monKey3(e.typeId, e.__v3);
   }
   // seit 15.96: Blickrichtung des lebenden Monsters übernehmen. Seine Figur liegt in diesem Bild gerade obenauf im
