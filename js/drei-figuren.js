@@ -6546,10 +6546,11 @@ const MODELS3 = new Map();
 
 // Monster (seit 14.26): Gesicht und Körper in einem Zeichenaufruf. Beide nutzen dasselbe Material; der Umriss zeichnet
 // weiter nur den Körper – über eine zweite Geometrie mit denselben Daten auf der Grafikkarte und kürzerem Bereich.
-// Nur, wenn das Modell ein Schattenmodell hat (dann wirft und empfängt der Körper wie das Gesicht keine Schatten).
-function mergeFace3(b) {
+// Nur, wenn das Modell ein Schattenmodell hat (dann wirft und empfängt der Körper wie das Gesicht keine Schatten). Das
+// ferne Netz (fern) braucht keins: den Schatten wirft das volle Modell.
+function mergeFace3(b, fern) {
   const L = b.lists;
-  if (!L.lit || !L.face || !L.shadow) return -1;
+  if (!L.lit || !L.face || (!L.shadow && !fern)) return -1;
   let n = 0;
   for (const it of L.lit) n += it.tpl ? it.tpl.idx.length : it.geo.index ? it.geo.index.count : it.geo.attributes.position.count;
   L.lit = L.lit.concat(L.face);
@@ -6647,7 +6648,7 @@ function* model3Steps(typeId, v, slice) {
     const info = lodTeile3(b, m, i);
     if (!info) return;
     yield;
-    const litN = m.geos.outline ? mergeFace3(b) : -1;
+    const litN = m.geos.outline ? mergeFace3(b, true) : -1;
     delete b.lists.shadow;
     const geos = yield* b.steps(slice);
     if (m.gone3 || (m.lods && m.lods[i - 1] !== undefined)) return weg(geos);
@@ -7113,7 +7114,7 @@ function modelLod3(m, i) {
     const b = new Bake3(true);
     const info = lodTeile3(b, m, i);
     if (!info) return null;
-    const litN = m.geos.outline ? mergeFace3(b) : -1;
+    const litN = m.geos.outline ? mergeFace3(b, true) : -1;
     // Schatten wirft weiter das grobe Schattenmodell des vollen Modells
     delete b.lists.shadow;
     lods[i - 1] = lodDa3(m, info, finishGeos3(b.build(), litN));
@@ -7136,7 +7137,8 @@ function lodTeile3(b, m, i) {
 // nur, wenn es wirklich dasselbe Modell ist (gleiche Knochen, gleiche Teile)
 function lodDa3(m, info, geos) {
   let ok = info && info.rig && info.rig.length === m.rig.length;
-  for (const k of LOD3_KEYS) if (!m.geos[k] !== !geos[k]) ok = false;
+  // der Umriss darf fehlen (dann zeichnet ihn das ganze ferne Netz, lodPick3)
+  for (const k of LOD3_KEYS) if (k !== 'outline' && !m.geos[k] !== !geos[k]) ok = false;
   if (ok) return { geos };
   for (const k in geos) geos[k].dispose();
   return null;

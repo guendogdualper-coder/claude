@@ -40,7 +40,7 @@ Gemessen wurde, wie weit ein Fuß in der Welt rutscht, während er auf dem Boden
   ins System des Beckens (Gier und Rollen ausgeglichen), sonst schwenken die stehenden Füße mit.
 - Vierbeiner und Drachen: Beine per IK (`bsQuadIK3`), Zehen im Stand fest, Pfote rollt ab, Rumpf wiegt, Schwanz und
   langer Hals pendeln versetzt im Takt.
-- Spinnen-Bosse: acht Beine per IK (`bsSpiderIK3`, `js/bosse3d-modelle3.js`): Hüfte → Knie → Fußgelenk in der
+- Spinnen-Bosse: acht Beine per IK (seit 16.83 `spnStand3`, `js/mobs3d-spinnen.js`): Hüfte → Knie → Fußgelenk in der
   senkrechten Ebene des Beins, Ebene dreht zum Ziel, das Endglied behält seine Richtung; Wechselgang zu je vier Beinen.
 - Aelvyr (`js/aelvyr.js`): Phase aus dem Weg (`AEL_STEP3`).
 - Allgemeine Monster und Brocken (`animateCreature`, `brockenGang3`): Phase aus dem Weg je Bild (`a.wd3`) und der
@@ -71,7 +71,8 @@ schwingende hebt sich im Bogen; im schnellen Tempo Sprunggalopp. Rumpf wiegt, Sc
   Knien, kurzes Nachfedern, `bsBipFall3`). Kopf zur Seite gedreht, ein Arm zur Seite geschleudert, der andere locker
   am Leib, Schwanz zu den Füßen am Boden, Flügel halb offen über den Boden gebreitet. Schwebende sinken zu Boden.
 - Vierbeiner-Bosse und Drachen: aufbäumen, Beine knicken ein, Leib sinkt auf den Bauch, Hals und Kopf legen sich auf
-  den Boden, Drachen breiten die Flügel halb über den Boden. Spinnen-Bosse drehen sich wie bisher auf den Rücken.
+  den Boden, Drachen breiten die Flügel halb über den Boden. Spinnen-Bosse ziehen die Füße ein, sacken ab und kippen auf den Rücken,
+  Ulgor sinkt schlaff in sich zusammen (seit 16.83).
 - Leiche der Bosse (`bossCorpse3`, `BS_TOD3`): liegt still und versinkt erst danach langsam und nur um ihre Dicke,
   unter einer zweiten, ruhigen Staubwolke.
 - Gewöhnliche Monster (`tod3Setup`, `tod3Pose`, `js/drei-figuren.js`) je Körperbau: Zweibeiner kippen nach hinten über

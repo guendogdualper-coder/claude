@@ -25,6 +25,19 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
   - Schläge `MKR_HIEB3`: Biss, kurzer Schnapper, Umschlingen, Speien.
   - Nagas: Oberkörper mit dem Baukasten der Boss-Nagas (`js/bosse3d-naga.js`), dazu Arme mit Zweigelenk-Rechnung (`mnaArm3`). Die Pose sagt
     nur, wo der Griff der Waffe ist und wohin sie zeigt (`wX … wA`), beide Hände greifen von selbst zu.
+- **Spinnen (seit 16.83)**: `js/mobs3d-spinnen.js` (Vorsilbe `spn`), sieben Arten und die Bosse Spinnenkönigin, Glimra, Kragg:
+  - Skelett der Vierbeiner-Bosse mit zwei weiteren Beinpaaren (`bsSpiderRig3`), dazu Kieferklauen und Giftzähne (`SPN_KN3`).
+  - Vorderleib mit Panzerfurchen (`spnPanzer3`), Hinterleib mit gemaltem Muster (`SPN_MUSTER3`), jedes Bein ein Stück mit Knie und Fuß
+    (`spnBein3`). Haare sind schmale, beidseitige Blätter ohne Umriss (`spnHaare3`). Alles, was aufliegt, fragt die Form nach Punkt und
+    Normale (`spnLeib3().auf`), Zeichen folgen ihr als Band (`spnBand3`).
+  - Bewegung `spnPost3` hinter `bsQuadAnim3`: stehende Füße per IK (`spnStand3`, je Bein Anteil `_spFest`, Anheben `_spHeb`, Abstand
+    `_spAus`), tasten, putzen, drohen, springen. Schläge `SPN_HIEB3`.
+  - Tod: Füße rutschen nach innen, der Leib sackt ab, kippt über die Seite auf den Rücken, die Beine krümmen sich (`def.tod`).
+- **Kraken (seit 16.83)**: `js/mobs3d-kraken.js` (Vorsilbe `krk`), Rankenkrake und Ulgor. Bis 16.82 waren sie Spinnen mit langen Beinen.
+  - Mantel, Kopf mit Augenhöckern, quer liegender Pupille und Atemrohr, Haut zwischen den Armen, Saugnäpfe in zwei Reihen.
+  - Der innere Teil der Arme steht wie ein Spinnenbein (`spnStand3`), der äußere hat zwei eigene Knochen (`KRK_SP3`), schlängelt sich,
+    rollt sich beim Ausholen ein und bleibt beim Schlag zurück (`krkPost3`).
+  - Tod: der Mantel wird schlaff und flach, die Arme strecken sich. Kein Umrollen.
 - **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
   hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
@@ -48,7 +61,9 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 
 ## Regeln beim Bauen
 
-- Nah und fern gleich viele Knochen, dieselben Netzarten und gleich viele Augen, sonst gibt es kein fernes Netz.
+- Nah und fern gleich viele Knochen, dieselben Netzarten und gleich viele Augen, sonst gibt es kein fernes Netz. Bis 16.82 fehlte es
+  auch, wenn alle Teile des fernen Körpers `noShadow` trugen (`mergeFace3` verlangte ein Schattenteil): Schlangen, Brakkur, Skadi, Bjarki
+  und Fenrik wurden immer voll gezeichnet.
 - Fell, Zacken und Zähne ohne Umriss (`mat: 'face'`), sonst wirken sie wie Eiszapfen mit schwarzem Rand.
 - Zwischenspeicher-Namen enthalten die `id`, sonst bekommt eine Kopie (Blutoger) die Farben der Vorlage.
 - Schatten: `shadowPart` legt je Teil eine grobe Kugel an den Knochen des Teils. Teile mit eigenen Gewichten (Arme, Stangenwaffen aus
@@ -62,4 +77,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.80: Oger, Yetis, Ghule, Trolle, Minotauren, Riesen und alle Golems (27 Arten, dazu sechs Rissmonster).
 - 16.81: Orks (8), Dämonen, Gargoyles und Glutwicht (10), Skelette (7), dazu ihre Rissmonster.
 - 16.82: Schlangen (10) und Nagas (5), dazu ihr Rissmonster.
-- Offen: Harpyien, Spinnen, Skorpione, Geister, kleine Drachen.
+- 16.83: Spinnen (7) mit Spinnenkönigin, Glimra und Kragg, Kraken (Rankenkrake, Ulgor), dazu ihre Rissmonster.
+- Offen: Harpyien, Skorpione, Geister, kleine Drachen.

@@ -1416,14 +1416,14 @@ const BS_QUAD_GESTEN3 = [
   [2.6, (T, k, u, s) => { T.kopfG += 0.7 * s * k; T.neckUp += 0.25 * k; T.twist += 0.08 * s * k; T.curl -= 0.35 * s * k; }],
   [2.2, (T, k) => { T.crouch += 0.55 * k; T.vor -= 0.16 * k; T.neckUp -= 0.1 * k; T.jaw += 0.55 * k; T.curl += 0.2 * k; }]
 ];
-function bsQuadRuhe3(T, c, S) {
+function bsQuadRuhe3(T, c, S, gesten = BS_QUAD_GESTEN3) {
   const t = c.zt;
   T.gew += bwKlemm(1.2 * bwWehen(t * 0.4, 3), -1, 1);
   T.neckUp += 0.08 * bwWehen(t * 0.55, 7);
   T.curl += 0.12 * bwWehen(t * 0.5, 11);
   if (S.geste == null) {
     if (!S.gestAb) S.gestAb = c.now + 1.5 + Math.random() * 5;
-    if (c.now > S.gestAb) S.geste = { g: BS_QUAD_GESTEN3[Math.floor(Math.random() * BS_QUAD_GESTEN3.length)], t0: c.now, s: Math.random() < 0.5 ? -1 : 1 };
+    if (c.now > S.gestAb) S.geste = { g: gesten[Math.floor(Math.random() * gesten.length)], t0: c.now, s: Math.random() < 0.5 ? -1 : 1 };
   }
   if (S.geste) {
     const u = (c.now - S.geste.t0) / S.geste.g[0];
@@ -1445,8 +1445,9 @@ function bsQuadAnim3(a, e, dt, corpse) {
     // der Leib sinkt auf den Bauch, Hals und Kopf legen sich auf den Boden, der Schwanz liegt. Vorher rollte der Leib um
     // seine Mitte zur Seite: die untere Hälfte fuhr in den Boden, die Beine der oberen Seite standen steif in die Luft.
     if (def.spider) {
-      if (u < 0.7) Object.assign(T, { rear: 0.45, neckUp: 1.1, jaw: 1, glow: 0.8, ears: 1 });
-      else Object.assign(T, { rear: -0.05, crouch: 1, neckUp: -0.9, jaw: 0.45, sink: u > 3.4 ? 1 : 0.4, splay: 1, droop: 1, glow: -1, look: 0, roll: 1 });
+      // seit 16.83: wohin der Leib fällt, rechnet spnPost3 (mobs3d-spinnen.js) aus der Zeit
+      if (u < def.tod.at) Object.assign(T, { rear: 0.4, legsUp: 0.5, neckUp: 1.0, jaw: 1, glow: 0.6, ears: 1 });
+      else Object.assign(T, { jaw: 0.35, glow: -0.6, look: 0, droop: 1 });
     } else if (u < 0.6) Object.assign(T, { rear: 0.45, neckUp: 1.1, jaw: 1, glow: 0.8, ears: 1 });
     else if (u < 1.2) Object.assign(T, { rear: -0.15, crouch: 0.5, neckUp: -0.35, jaw: 0.7, glow: 0.3, ears: 1, look: 0, lie: 0.3, droop: 0.2 });
     else Object.assign(T, { neckUp: -0.5, jaw: 0.3, glow: -1, look: 0, lie: 1, droop: 0.75, ears: 0.6, curl: 0.45 });
@@ -1474,9 +1475,9 @@ function bsQuadAnim3(a, e, dt, corpse) {
     // lauern: geduckt, Kopf tief und in Bewegung, Gewicht wandert
     const w1 = bwWehen(zt * 1.4, 1), w2 = bwWehen(zt * 1.05, 4), w3 = bwWehen(zt * 0.85, 9);
     Object.assign(T, { crouch: 0.32 + 0.1 * w1, neckUp: -0.2 + 0.14 * w2, neckFwd: 0.2 + 0.16 * w3, jaw: 0.28 + 0.14 * Math.max(0, w2), ears: 1, gew: 0.8 * w3, vor: 0.05 * w1, curl: 0.35 * w3, kopfZ: 0.08 * w2 });
-  } else bsQuadRuhe3(T, c, S);
+  } else bsQuadRuhe3(T, c, S, def.gesten);
   if (c.wind > 0 || c.hit > 0) {
-    bsHieb3(T, BS_QUAD_HIEB3[S.kind], c, S);
+    bsHieb3(T, (def.hieb || BS_QUAD_HIEB3)[S.kind], c, S);
     const k = Math.max(c.wind, c.hit) * S.va;
     T.twist += 0.06 * k;
     T.kopfZ += 0.12 * k;

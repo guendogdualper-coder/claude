@@ -61,7 +61,8 @@ Strichrichtung (vorher sah sie wie Schuppen aus).
 - 16.79: Zauberinnen, Liche und Kantor, Harpyien, Nagas, Tier-Bosse, dazu schmalere Dämoninnen mit fallendem Haar.
 - 16.80: derselbe Baukasten trägt jetzt auch gewöhnliche Monster (`docs/mobs-koerper.md`). Neue Optionen: `bauch` (runder
   Bauch), `kuppe` (Schulterkuppe bleibt unter dem Hals), `zu` bei `bkoZug3` (Hörner und Keulen geschlossen).
-- Offen: die vier Spinnen (Spinnenkönigin, Glimra, Kragg, Ulgor). Sie kommen zusammen mit den gewöhnlichen Spinnen dran.
+- 16.83: Spinnenkönigin, Glimra und Kragg (`js/mobs3d-spinnen.js`), Ulgor als Krake (`js/mobs3d-kraken.js`). Damit haben alle Bosse neue
+  Körper, der Weltboss Morvath (Riff-Skorpion) folgt mit den Skorpionen.
 
 ## Behobene Fehler
 

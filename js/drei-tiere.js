@@ -304,7 +304,7 @@ const ATTACK_STYLE = {
   wildschwein: 'gore', dornenkeiler: 'gore', mammut: 'gore', hirsch: 'ram', donnerbock: 'ram',
   braunbaer: 'maul', eisbaer: 'maul', luchs: 'pounce', panther: 'pounce', glutkatze: 'pounce',
   waldspinne: 'fang', hoehlenspinne: 'fang', spinnenkoenigin: 'fang', giftspinne: 'spit',
-  skorpion: 'sting', sandviper: 'snap', klapperschlange: 'snap', riesenpython: 'snap', kobra: 'spit',
+  i_rankenkrake: 'claw', skorpion: 'sting', sandviper: 'snap', klapperschlange: 'snap', riesenpython: 'snap', kobra: 'spit',
   feuerdrache: 'breath', urdrache: 'breath',
   oger: 'slam', yeti: 'slam', trollkrieger: 'slam', steintitan: 'slam', lavagolem: 'slam', eisgolem: 'slam', titanenkoenig: 'slam',
   ghul: 'claw', daemon: 'claw', feuerdaemon: 'claw', gargoyle: 'claw',

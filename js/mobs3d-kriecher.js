@@ -181,7 +181,7 @@ const MKR_KOPF3 = {
 // Netz aus Ringen: pt(v, k) k-ter Punkt im Ring v, col(c, v, k), gew(v, k), ha(v, k); beide Enden geschlossen
 function mkrRinge3(key, n, m, pt, col, gew, ha, glanz) {
   return geo3('mkr:ringe:' + key + ':' + n + ',' + m, () => {
-    const pos = [], cl = [], si = [], sw = [], H = [], sh = [], idx = [], c = new THREE.Color(), add = (p, v, k) => { pos.push(p[0], p[1], p[2]); col(c, v, k); cl.push(Math.min(1, c.r), Math.min(1, c.g), Math.min(1, c.b)); aelPushW3(si, sw, gew(v, k)); H.push(Math.round(255 * ha(v, k)), 0, 0, 255); sh.push(Math.round(255 * glanz)); };
+    const pos = [], cl = [], si = [], sw = [], H = [], sh = [], idx = [], c = new THREE.Color(), add = (p, v, k) => { pos.push(p[0], p[1], p[2]); col(c, v, k); cl.push(Math.min(1, c.r), Math.min(1, c.g), Math.min(1, c.b)); aelPushW3(si, sw, gew(v, k)); const h = ha(v, k), gl = h.length ? h[1] : 0; H.push(Math.round(255 * (h.length ? h[0] : h)), Math.round(255 * gl), 0, 255); sh.push(Math.round(255 * glanz)); };
     for (let j = 0; j <= n; j++) for (let i = 0; i < m; i++) add(pt(j / n, i / m), j / n, i / m);
     for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = j * m + i, b = j * m + ((i + 1) % m); idx.push(a, a + m, b + m, a, b + m, b); }
     for (const v of [0, 1]) {

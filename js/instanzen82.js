@@ -205,15 +205,7 @@ if (typeof BS_FXT3 !== 'undefined') {
 // --- 3D: Wächter und Bosse ----------------------------------------------------------------------------------------
 if (typeof BOSS3 !== 'undefined' && typeof bsWardReg3 === 'function') {
   // Gezeitengrotte -------------------------------------------------------------------------------------------------
-  // Kragg, die Riffspinne: Meeresspinne in Korallenrot mit Perlmuttsplittern auf dem Hinterleib
-  MON3_BUILD.kragg = (b) => bsSpider3(b, 'kragg', {
-    body: '#c8502a', top: '#ff9a6a', dark: '#6a2410', abdCol: '#d8603a', abdTop: '#ffb08a', leg: '#c8502a', legD: '#8a3418', band: '#5fe8d8', hair: '#e8c0a8',
-    eye: '#1a0a06', fang: '#f4e8d8', venom: '#5fe8d8', mark: '#f4e8e0', gem: '#f0e8e0', gemTop: '#ffffff', abd: 0.8, legK: 0.8, shards: true, bandGlow: true, worldH: 2.8
-  });
-  BOSS3.kragg = Object.assign({}, BS_SPI_BOSS3, {
-    fx: 'gezeiten', emi: [0.06, 0.04, 0.03], gait: 1.2,
-    ambient: bsAmb3('kragg', [{ k: 'drip', at: 'mouth', n: 3, sp: 0.8, r: 0.1, s: 0.12, col: '#bff8f0' }, { k: 'rise', at: 'back', n: 4, sp: 0.5, r: 0.6, h: 1.4, s: 0.12, col: '#e8fffc' }])
-  });
+  // Kragg, die Riffspinne: mobs3d-spinnen.js (seit 16.83)
   // Orrun, der Perlmutthüter: Golem aus Perlmutt und Riffstein, Fäuste aus Muschelschalen
   bsWardReg3('orrun', {
     frame: 'giant', head: 'golem', crest: 'gem', cover: 'crystal', plates: true, facet: true, fists: 'rock', weapon: 'none', loin: false,
@@ -276,15 +268,7 @@ if (typeof BOSS3 !== 'undefined' && typeof bsWardReg3 === 'function') {
     fx: 'nebel', emi: [0.06, 0.06, 0.03], base: { aRx: -0.75, aRe: -1.1, aRz: -0.1, aLx: -0.75, aLe: -1.1, aLz: -0.12, lean: 0.05 },
     ambient: bsAmb3('seraine', [{ k: 'pulse', at: 'weapon', s: 1.0, op: 0.35, col: '#ffe8a0' }, { k: 'orbit', n: 4, R: 1.3, tex: 'flame' }, { k: 'ground', n: 3, sp: 0.2, r: 1.0, col: '#4a5a52', op: 0.3 }])
   });
-  // Ulgor, der Rankenkrake: dunkelgrüner Leib, lange Fangarme, Laternenlicht in den Augen
-  MON3_BUILD.ulgor = (b) => bsSpider3(b, 'ulgor', {
-    body: '#2e4a40', top: '#5a8a74', dark: '#14221e', abdCol: '#3a5a4e', abdTop: '#7aa890', leg: '#3a5a4e', legD: '#24382e', band: '#ffd88a', hair: '#4a6a5a',
-    eye: '#ffe8a0', fang: '#d8d0b8', venom: '#a8d8b0', mark: '#a8d8b0', mark2: '#ffd88a', abd: 1.25, legK: 1.15, bandGlow: true, worldH: 3.0
-  });
-  BOSS3.ulgor = Object.assign({}, BS_SPI_BOSS3, {
-    fx: 'nebel', emi: [0.05, 0.06, 0.03],
-    ambient: bsAmb3('ulgor', [{ k: 'drip', at: 'mouth', n: 3, sp: 0.8, r: 0.1, s: 0.12, col: '#a8d8b0' }, { k: 'ground', n: 4, sp: 0.25, r: 1.8, col: '#2a3632', op: 0.32, s: 1.2 }])
-  });
+  // Ulgor, der Rankenkrake: seit 16.83 in mobs3d-kraken.js
   // Steuermann Quell: Kapuze ohne Gesicht, Ketten über dem Gewand, Laternenstab
   MON3_BUILD.quell = (b) => bsLich3(b, 'quell', {
     robe: '#2a3a34', robeTop: '#4a5e56', bone: '#c8d0c4', boneTop: '#e8f0e4', iron: '#3a4440', ironTop: '#7a8a80', glow: '#ffe8a0', wood: '#3a3028',
