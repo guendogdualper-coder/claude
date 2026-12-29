@@ -869,7 +869,7 @@ function bkoStraehnen3(A, list, o) {
       n.addScaledVector(d, -n.dot(d)).normalize();
       q.crossVectors(d, n);
       const w = o.spitz ? br * Math.min(1.1, 0.45 + 2.4 * v) * Math.pow(1 - v, 0.8) * 1.2 : br * (0.72 + 0.7 * v) * (1 - Math.pow(v, 2.4)), k = (wz + (1 - wz) * Math.min(1, v * 2.4)) * (0.95 + 0.1 * (nrS % 3));
-      const G = e.gew || (e.spitze ? [[e.bone, 1 - e.spitze[1] * v], [e.spitze[0], e.spitze[1] * v]] : [[e.bone, 1]]);
+      const G = typeof e.gew === 'function' ? e.gew(v) : e.gew || (e.spitze ? [[e.bone, 1 - e.spitze[1] * v], [e.spitze[0], e.spitze[1] * v]] : [[e.bone, 1]]);
       for (let i = 0; i < (spitze ? 1 : ns); i++) {
         const a = (i / ns) * Math.PI * 2 + Math.PI / 2, x = spitze ? 0 : Math.cos(a) * w, y = spitze ? 0 : Math.sin(a) * w * (o.spitz ? 0.36 : 0.5);
         pos.push(P[0] + q.x * x + n.x * y, P[1] + q.y * x + n.y * y, P[2] + q.z * x + n.z * y);

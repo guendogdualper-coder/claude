@@ -64,6 +64,7 @@ Strichrichtung (vorher sah sie wie Schuppen aus).
 - 16.83: Spinnenkönigin, Glimra und Kragg (`js/mobs3d-spinnen.js`), Ulgor als Krake (`js/mobs3d-kraken.js`). Damit haben alle Bosse neue
   Körper.
 - 16.84: Weltboss Riffkönig Morvath (`js/mobs3d-skorpione.js`), ein Riff-Skorpion mit Korallenkrone und Muschel mit leuchtender Perle.
+- 16.85: Weltboss Aurun (`js/mobs3d-geister.js`), ein Waldgeist mit Hirschmaske, blühendem Geweih und Blättergewand.
 
 ## Behobene Fehler
 

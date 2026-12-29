@@ -859,7 +859,7 @@ function gmoCorpse3(a, e) {
     a.group.updateMatrixWorld(true);
   }
   if (a.blob) a.blob.scale.multiplyScalar(Math.max(0.01, 1 - k));
-  if (a.mats.glow && u > 0.4) a.mats.glow.color.setScalar(Math.max(0.12, 0.95 - (u - 0.4) * 0.9));
+  if (a.mats.glow && u > 0.4) a.mats.glow.color.setScalar(Math.max(def.glutRest || 0.12, 0.95 - (u - 0.4) * 0.9));
   if (a.mats.lit) {
     const f = Math.max(0, 1 - u / 0.16) * 0.4;
     a.mats.lit.emissive.setRGB(f, f * 0.9, f * 0.8);

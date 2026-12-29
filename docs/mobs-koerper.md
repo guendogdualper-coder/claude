@@ -51,6 +51,20 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
   - Breiter Panzer mit gezahntem Rand und Furchen (`krbOben3`), Augen auf Stielen, links die dicke Knackschere, rechts die schlanke.
   - Läuft seitwärts (`krbPost3` dreht den Leib, `_spRicht` gibt den Beinen die Schrittrichtung) und wendet sich zum Angriff nach vorn.
   - Tod: kippt auf den Rücken, schaukelt aus, die Beine zucken nach.
+- **Geister (seit 16.85)**: `js/mobs3d-geister.js` (Vorsilbe `gei`), 18 Arten, vier Rissmonster und der Weltboss Aurun (`wb_hain`):
+  - Skelett (`geiSkelett3`): Rumpf, Kopf und Arme wie bei den Bossen (`BB3` 0–12), dazu sechs Saumbahnen, fünf Glieder Schweif, Ärmel,
+    Finger, zwei Haarglieder, ein Knochen für das Seelenlicht und drei freie Knochen für schwebendes Zubehör (`GEI`).
+  - Gewand (`geiGewand3`) mit drei Schnitten (`GEI_GEWAND3`: Kutte, Kleid, schmal), hängende Ärmel, Kapuze, Gugel, Umhang. Mit `C.dreh`
+    drehen sich die Falten um den Leib, das Netz dreht sich dabei mit (sonst flimmern die Kanten).
+  - Köpfe (`GEI_KOPF3`): leere Kapuze, Schädel, Gesicht, Maske, Schlund, Rundmaul, Spiegel, Flamme, Hirschmaske. Haare (`geiHaar3`) fallen
+    erst über die Schultern und treiben dann nach hinten.
+  - Zubehör je Art: Eis, Nordlicht, Glut, Schilf, Blätter und Federn, Gewitterwolke, Laterne, Hut und Schal, Splitter, Sterne.
+  - Bewegung `geiAnim3`: Die Hände haben Zielpunkte ab der Schulter (`GEI_DEF3`: `lx ly lz`, `rx ry rz`), `geiArm3` beugt die Arme dorthin.
+    So greift jede Haltung sauber, und die Ärmel hängen immer nach unten. Eine Welle läuft durch Schweif und Saum, die Fahrt zieht alles
+    nach hinten. Schläge `GEI_HIEB3`: Stoß, Wurf, Heben, Schrei, dazu der Laternenschwung. Ruhegesten `GEI_GESTEN3`.
+  - Tod: Das Gewand fällt leer in sich zusammen, das Seelenlicht steigt auf (`geiEnde3`). Flammen fallen zusammen (`C.lischt`), das Irrlicht
+    flackert auf und schrumpft zu einem Funken (`C.verglimmt`). `def.glutRest` legt fest, wie dunkel Leuchtendes beim Toten wird.
+  - Lichthöfe bestehen aus weichen Scheiben (`geiHof3`) oder ineinanderliegenden Hüllen (`geiHuellen3`), nie aus einer einzelnen Kugel.
 - **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
   hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
@@ -92,4 +106,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.82: Schlangen (10) und Nagas (5), dazu ihr Rissmonster.
 - 16.83: Spinnen (7) mit Spinnenkönigin, Glimra und Kragg, Kraken (Rankenkrake, Ulgor), dazu ihre Rissmonster.
 - 16.84: Skorpione (4), Krabbenkrieger mit seinem Rissmonster, Weltboss Morvath (damit auch das Haustier Mini-Morvath).
-- Offen: Harpyien, Geister, kleine Drachen. In der 2D-Ansicht wird der Krabbenkrieger noch als Skorpion gezeichnet.
+- 16.85: Geister (18) mit vier Rissmonstern, Weltboss Aurun (damit auch das Haustier Mini-Aurun).
+- Offen: Harpyien, kleine Drachen, Greif. In der 2D-Ansicht wird der Krabbenkrieger noch als Skorpion gezeichnet.
