@@ -1253,6 +1253,7 @@ const ui = {
     // seit Wärme 2 nur Seelensteine und Bosse aus dem Gebietsverzeichnis (gegner.js) statt aller Monster der Welt
     monsterIndex();
     const boss = MON_INDEX.big.find((m) => m.type && m.type.boss && !m.dead && (dist(m, p) < 560 || (hall >= 0 && arenaSlotAt(m.x, m.y) === hall)));
+    this.bossZeig = boss || null; // wer in der Leiste steht (Schild über dem Kopf, drawOverlay3)
     this.set('boss', boss ? boss.id + ':' + Math.ceil(boss.hp) : '', () => {
       $('bossBar').hidden = !boss;
       document.body.classList.toggle('has-boss', !!boss);

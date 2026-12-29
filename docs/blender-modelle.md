@@ -257,3 +257,13 @@ trotzdem rund 850 Dreiecke leichter.
   der Länge 0 neu – im Spiel ergaben sie schwarze Dreiecke am Flügelgelenk.
 - Aufruf: `BLENDER_AUS=<ordner> FEIN=0.0085 python tools/blender/grossdrache.py`, danach
   `BLENDER_AUS=<ordner> BLENDER_ERGAENZEN=1 python tools/blender/nach-js.py` (ergänzt nur die neuen Netze).
+
+## Hüne und Köpfe (seit 16.78)
+
+- `tools/blender/huene.py`: der Leib aller zweibeinigen Bosse (Rumpf, Arm, Hände, Füße), linke Hälfte. Kanäle: `ao`,
+  `falte` (Furchen zwischen den Muskeln), `grat` (Muskelbäuche). Aufruf:
+  `BLENDER_AUS=<ordner> python tools/blender/huene.py`.
+- `tools/blender/koepfe.py`: fünf Köpfe (`riese`, `affe`, `stier`, `frau`, `schaedel`) mit Kiefer als eigenem Knochen und
+  offenem Mundspalt (`SPALT`). `WAS=frau` baut nur einen Kopf, `FEIN` stellt die Dichte ein.
+- Danach wie oben `nach-js.py` mit `BLENDER_ERGAENZEN=1`.
+- Wie das Spiel daraus Bosse macht, steht in `docs/boss-koerper.md`.

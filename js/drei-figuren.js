@@ -334,7 +334,9 @@ function wingGeo() {
 
 // Fügt Teile mit gemeinsamer Elternmatrix (für feste Objekte) hinzu
 function adder(b, P) {
-  return (geo, color, o = {}) => b.add(geo, color, P ? Object.assign({ parent: P }, o) : o);
+  const f = (geo, color, o = {}) => b.add(geo, color, P ? Object.assign({ parent: P }, o) : o);
+  f.b = b;
+  return f;
 }
 
 // Helle Ausrüstungsfarben weich abdunkeln (seit 14.59): Gold, Platin, weiße Roben und Federn lagen über dem Wert, den
@@ -4425,6 +4427,12 @@ function buildMonster3(b, id, v = 0) {
   let res;
   if (own) {
     res = own(b, v);
+    // seit 16.78: Körper aus dem Muskelmodell mit Hautstruktur (bosse3d-koerper.js)
+    if (res && b.haut3 && !res.litMat) {
+      const h = b.haut3;
+      res.hautArt = h.art;
+      res.litMat = () => hautMat3(h);
+    }
     // seit 16.43: Augen der Endbosse an eigenen Knochen (blinzeln, bosse3d.js)
     if (res && res.boss3 && typeof bsEyeBones3 === 'function') bsEyeBones3(b, res);
   } else switch (def.fn) {

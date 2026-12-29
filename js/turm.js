@@ -2961,6 +2961,7 @@ ui.updateBossBar = function () {
     if (m.dead || !m.type || !m.type.boss || turmMonSlot(m) !== hall) continue;
     if (!boss || m === game.target) boss = m;
   }
+  this.bossZeig = boss;
   this.set('boss', boss ? boss.id + ':' + Math.ceil(boss.hp) : '', () => {
     $('bossBar').hidden = !boss;
     document.body.classList.toggle('has-boss', !!boss);

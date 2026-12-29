@@ -43,14 +43,15 @@ const bsAdd3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] *
 // Gewichte, col(i, j, s) → Farbe der Seite s (1 vorn, -1 hinten). Jede Seite hat eigene Dreiecke und Normalen und liegt
 // ein wenig versetzt: von keiner Seite schwarz (wie die Flughaut von Aelvyr). mat 'face' → ohne dicken Umriss.
 const _b3C = new THREE.Color();
-function bsSheet3(key, ni, nj, pt, wt, col, thick = 0.006) {
+// ha(u, v, s) → [Struktur, Glut, Flughaut] (0…1): Merkmal „haut“ aus drei-haut.js
+function bsSheet3(key, ni, nj, pt, wt, col, thick = 0.006, ha = null) {
   ni = lodSeg3(ni, 2);
   nj = lodSeg3(nj, 2);
   return geo3('bs:blatt:' + key + ni + ',' + nj, () => {
     const P = [];
     for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) P.push(pt(i / ni, j / nj));
     const at = (i, j) => P[Math.max(0, Math.min(ni, i)) * (nj + 1) + Math.max(0, Math.min(nj, j))];
-    const pos = [], si = [], sw = [], cl = [], idx = [];
+    const pos = [], si = [], sw = [], cl = [], idx = [], hm = [];
     for (const s of [1, -1]) {
       const base = pos.length / 3;
       for (let i = 0; i <= ni; i++) {
@@ -66,6 +67,7 @@ function bsSheet3(key, ni, nj, pt, wt, col, thick = 0.006) {
           aelPushW3(si, sw, wt(i / ni, j / nj));
           _b3C.set(col(i / ni, j / nj, s));
           cl.push(_b3C.r, _b3C.g, _b3C.b);
+          if (ha) { const h = ha(i / ni, j / nj, s); hm.push(Math.round(h[0] * 255), Math.round(h[1] * 255), Math.round(h[2] * 255), 255); }
         }
       }
       const V = (i, j) => base + i * (nj + 1) + j;
@@ -81,6 +83,7 @@ function bsSheet3(key, ni, nj, pt, wt, col, thick = 0.006) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
     g.setAttribute('skinIndex', new THREE.Float32BufferAttribute(si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    if (ha) g.setAttribute('haut', new THREE.BufferAttribute(new Uint8Array(hm), 4, true));
     g.setIndex(idx);
     g.computeVertexNormals();
     return g;
@@ -168,11 +171,25 @@ function bsBipRig3(J) {
   bone(Cp[1], 26);
   // seit 15.96: Fledermausflügel (J.bat) mit vier Fingerknochen je Seite, damit sich der Fächer beim Anlegen schließt
   if (J.bat) for (const sx of [1, -1]) for (let i = 0; i < 4; i++) bone([sx * (Wg[0] + W2[0]), Wg[1] + W2[1], Wg[2] + W2[2]], bsWingB3(sx)[1]);
+  // seit 16.78: halbe Schulter je Seite, dreht sich halb so weit wie der Oberarm (bkoHalb3, bsHalb3): sonst schnürt sich
+  // die durchgehende Haut an der Schulter ein, wenn der Arm über den Kopf geht
+  for (const sx of [1, -1]) {
+    bone(P[sx].S, 3);
+    rig[rig.length - 1].halb = bsArmB3(sx)[0];
+  }
   return { rig, P };
+}
+// halbe Knochen nachführen (nach der Bewegung)
+function bsHalb3(a) {
+  const m = a.model;
+  if (m.halbB === undefined) m.halbB = m.rig.map((r, i) => (r.halb ? [i, r.halb] : null)).filter(Boolean);
+  for (const [i, j] of m.halbB) if (a.bones[i]) a.bones[i].quaternion.identity().slerp(a.bones[j].quaternion, 0.5);
 }
 // Leib und Glieder eines Zweibeiners (weich gewichtet). o: rows (Leib), arm [r Schulter, Mitte, Ellbogen, Mitte,
 // Handgelenk], leg [r Hüfte, Mitte, Knie, Mitte, Knöchel], top/shade wie bei allen Teilen
 function bsBipBody3(id, A, J, P, o) {
+  // seit 16.78: ein Körper aus einem Stück mit Muskeln (bosse3d-koerper.js)
+  if (o.neu && typeof bkoLeib3 === 'function') return bkoLeib3(A.b, A, J, P, o);
   const C = o.C;
   const BI = o.B || BB3;
   const armB = o.armB || bsArmB3;
@@ -204,6 +221,8 @@ function bsBipBody3(id, A, J, P, o) {
 }
 // Hand mit Fingern (Faust halb geschlossen) oder Klauen
 function bsHand3(A, sx, P, r, col, o = {}) {
+  // seit 16.78: Hände mit Knöcheln, Gliedern und Nägeln; rechts um den Griff der Waffe geschlossen, links offen
+  if (o.neu && typeof bkoHand3 === 'function') return bkoHand3(A, sx, P, r, o.art || (sx < 0 ? 'faust' : 'hand'), o.C || { skin: col, skinTop: o.top }, o);
   const Q = P[sx];
   const hb = (o.armB || bsArmB3)(sx)[2];
   const c = bsLerp3(Q.W, Q.Hd, 0.45);
@@ -885,18 +904,20 @@ function bsBipAnim3(a, e, dt, corpse) {
   }
   // --- Flügel: anlegen, ausbreiten, schlagen (seit 15.96 bsBipWings3) ---
   if (def.wings) bsBipWings3(a, B, S, P, c, fallK);
-  // --- Umhang: hebt sich mit dem Tempo, schwingt beim Bremsen und Drehen nach, weht nie gleichmäßig ---
+  // --- Umhang: weht im Lauf nach hinten, hängt beim Vorbeugen senkrecht, schwingt beim Bremsen und Drehen nach (seit 16.78
+  // stimmt die Richtung: + ist vom Rücken weg; vorher drückte er sich im Gehen in die Beine). Im Sturz fliegt er hoch und
+  // legt sich dann über Rücken und Beine
   if (def.cape) {
     const dtu = c.dt, wind = 0.045 * bwWehen(zt * 1.7, 41) + 0.02 * Math.sin(zt * 2.6) * Math.min(1, vr * 0.4);
-    const auf = 0.02 + 0.13 * Math.min(4.2, vr);
+    const auf = 0.03 + 0.06 * gg + 0.11 * Math.min(4.2, vr), neig = 0.9 * P.lean + 0.9 * lehn - 0.2 * P.back, st = 1 - fallK, flug = Math.sin(Math.PI * Math.min(1, Math.max(0, fallK)));
     if (dtu > 0) {
-      bwZieh(S.um[0], -auf - 0.22 * P.lean - 0.9 * lehn + 0.3 * P.kneel + wind, bwFeder(7 * S.tr, 0.42).takt(dtu));
-      bwZieh(S.um[1], -0.9 * auf - 0.7 * lehn + 1.5 * wind, bwFeder(5.2 * S.tr, 0.38).takt(dtu));
+      bwZieh(S.um[0], (auf - 0.35 * neig + 0.3 * P.kneel + wind) * st - 0.15 * fallK + 0.5 * flug, bwFeder((7 - 1.5 * fallK) * S.tr, 0.42 + 0.2 * fallK).takt(dtu));
+      bwZieh(S.um[1], (0.8 * auf - 0.6 * neig + 1.5 * wind) * st - 0.12 * fallK + 0.7 * flug, bwFeder((5.2 - fallK) * S.tr, 0.38 + 0.2 * fallK).takt(dtu));
       bwZieh(S.um[2], -0.13 * (S.hv || 0) - 0.5 * P.twist, bwFeder(6 * S.tr, 0.4).takt(dtu));
     }
-    B[BB3.c1].rotation.x = Math.min(0.12, S.um[0].x);
-    B[BB3.c2].rotation.x = Math.min(0.2, S.um[1].x);
-    B[BB3.c1].rotation.z = 0.4 * bwKlemm(S.um[2].x, -0.5, 0.5) + 0.03 * bwWehen(zt * 0.9, 45);
+    B[BB3.c1].rotation.x = Math.max(-0.07 - 0.12 * fallK, S.um[0].x);
+    B[BB3.c2].rotation.x = Math.max(-0.55, S.um[1].x);
+    B[BB3.c1].rotation.z = 0.4 * bwKlemm(S.um[2].x, -0.5, 0.5) + 0.03 * bwWehen(zt * 0.9, 45) * st;
     B[BB3.c2].rotation.z = 0.35 * bwKlemm(S.um[2].x, -0.5, 0.5);
   }
   if (def.anim) def.anim(P, c, e, 'post', B);
@@ -1748,6 +1769,7 @@ function bossAnim3(a, e, dt, corpse = false) {
   // Großdrachen (seit 16.77): eigener Gang, eigene Lider (drei-grossdrache-gang.js)
   if (a.model.gd) return gdrAnim3(a, e, dt, corpse, def);
   const S = def.kind === 'quad' ? bsQuadAnim3(a, e, dt, corpse) : def.kind === 'naga' ? bsNagaAnim3(a, e, dt, corpse) : bsBipAnim3(a, e, dt, corpse);
+  bsHalb3(a);
   if (a.model.eyeB) bsBlink3(a, e, corpse);
   return S;
 }
@@ -2587,7 +2609,7 @@ function bossCorpse3(a, e) {
     bsAddFx3({ kind: 'death', a, def, th: BS_FXT3[def.fx] || BS_FXT3.erde, dur: BS_TOD3.sinkDur + 0.3, soft: true });
   }
   bsSinkt3(a, u);
-  if (a.mats.glow && u > 1.6) a.mats.glow.color.setScalar(Math.max(a.model.gd ? 0.3 : 0.05, 0.9 - (u - 1.6) * (a.model.gd ? 0.5 : 0.9)));
+  if (a.mats.glow && u > 1.6) a.mats.glow.color.setScalar(Math.max(0.3, 0.9 - (u - 1.6) * 0.5));
   if (a.mats.lit) a.mats.lit.emissive.setRGB(0, 0, 0);
   return S;
 }

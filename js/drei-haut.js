@@ -46,7 +46,8 @@ const hautStufe3 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b
 
 // Kachelbild: R, G Neigung der Fläche, B Hell/Dunkel (Fugen dunkel), A feine Adern
 // art 'schuppen': dachziegelartig – vorn (+u) flach, hinten steil und dunkel abgesetzt; 'fels': kantige Brocken mit Rissen;
-// 'fell': kurze, gekämmte Strähnen nach hinten; 'feder': schmale, überlappende Lagen; 'leder': kleine Narben und Falten
+// 'fell': kurze, gekämmte Strähnen nach hinten; 'feder': schmale, überlappende Lagen; 'leder': kleine Narben und Falten;
+// 'haut': Poren und feine Falten (Riesen, Orks, Dämonen); 'glutrisse': Haut mit einem Netz aufgeplatzter Risse
 function hautTex3(art = 'schuppen') {
   const t = HAUT_TEX3.get(art);
   if (t) return t;
@@ -63,7 +64,7 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const H = new Float32Array(N * N), B = new Float32Array(N * N), A = new Float32Array(N * N);
   const Z = art === 'fell' ? hautZellen3(7, 26, 0.85, rnd) : art === 'feder' ? hautZellen3(5, 9, 0.25, rnd) : art === 'fels' ? hautZellen3(4, 4, 0.95, rnd)
-    : art === 'leder' ? hautZellen3(14, 14, 0.8, rnd) : hautZellen3(7, 8, 0.42, rnd);
+    : art === 'leder' ? hautZellen3(14, 14, 0.8, rnd) : art === 'haut' || art === 'glutrisse' ? hautZellen3(24, 24, 1, rnd) : hautZellen3(7, 8, 0.42, rnd);
   const Y = hautZellen3(3, 3, 0.8, rnd), Y2 = hautZellen3(7, 7, 0.8, rnd);
   const TAU = Math.PI * 2;
   for (let y = 0; y < N; y++) {
@@ -76,7 +77,7 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
       // leicht verzogenes Raster, damit nichts wie mit dem Lineal gezogen wirkt
       const uu = u + 0.012 * Math.sin(TAU * (v * 2 + u)) , vv = v + 0.012 * Math.sin(TAU * (u * 2 - v));
       const q = hautNah3(Z, ((uu % 1) + 1) % 1, ((vv % 1) + 1) % 1);
-      const e = q[1] - q[0];
+      const e = q[1] - q[0], q4 = q[4];
       if (art === 'fell' || art === 'feder') {
         const rund = Math.max(0, 1 - q[3] * q[3] * 2.4);
         H[i] = hautStufe3(0, 0.3, e) * (0.45 + 0.55 * rund) - 0.5 * q[2];
@@ -89,6 +90,24 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
       } else if (art === 'leder') {
         H[i] = 0.5 * hautStufe3(0, 0.45, e);
         B[i] = (0.8 + 0.2 * hautStufe3(0, 0.35, e)) * (0.94 + 0.12 * q[4]);
+      } else if (art === 'glutrisse') {
+        // Dämonenhaut: Poren, darüber Risse in zwei Größen, die am Rand leicht aufgeworfen sind
+        const ru = u + 0.045 * Math.sin(TAU * (v * 3 + 0.4 * Math.sin(TAU * u * 2))) + 0.018 * Math.sin(TAU * (v * 9 + u * 4)) + 0.008 * Math.sin(TAU * (v * 21 - u * 8));
+        const rv = v + 0.045 * Math.sin(TAU * (u * 3 + 0.3 + 0.4 * Math.sin(TAU * v * 2))) + 0.018 * Math.sin(TAU * (u * 8 - v * 5)) + 0.008 * Math.sin(TAU * (u * 19 + v * 7));
+        const wd = 0.5 + 0.5 * Math.sin(TAU * (u * 2 + v) + 1.7 * Math.sin(TAU * (v * 2 - u)));
+        let r = hautNah3(Y, ru - Math.floor(ru), rv - Math.floor(rv));
+        const g = r[1] - r[0];
+        r = hautNah3(Y2, ru - Math.floor(ru), rv - Math.floor(rv));
+        const g2 = r[1] - r[0];
+        const c = Math.max(1 - hautStufe3(0.005 + 0.02 * wd, 0.03 + 0.075 * wd, g), 0.7 * (1 - hautStufe3(0.0, 0.055 * wd, g2)));
+        H[i] = 0.2 * hautStufe3(0, 0.5, e) - 1.1 * c + 0.35 * hautStufe3(0.05, 0.12, g) * (1 - hautStufe3(0.12, 0.26, g));
+        B[i] = (0.88 + 0.12 * hautStufe3(0, 0.4, e)) * (1 - 0.72 * c) * (0.97 + 0.06 * q4);
+      } else if (art === 'haut') {
+        // nackte Haut (seit 16.78): Poren und feine, quer laufende Falten – nur aus der Nähe zu erkennen
+        const w = Math.sin(TAU * (v * 8 + 0.4 * Math.sin(TAU * (u * 2 + 0.2)) + 0.2 * Math.sin(TAU * (u * 5 + v))));
+        const f = Math.pow(Math.max(0, w), 7) * (0.5 + 0.5 * Math.sin(TAU * (u * 3 + v * 2)));
+        H[i] = 0.2 * hautStufe3(0, 0.5, e) - 0.3 * f;
+        B[i] = (0.88 + 0.12 * hautStufe3(0, 0.4, e)) * (1 - 0.12 * f) * (0.97 + 0.06 * q[4]);
       } else {
         // Schuppe: gewölbt, zur freien Kante hin (−u, zum Schwanz) angehoben, Mittelgrat, dunkle Fuge
         const kiel = Math.max(0, 1 - Math.abs(q[3]) * 3.2);
@@ -134,7 +153,8 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
 
 // Material einer Figur mit Haut: figLitMat (Toon-Licht, Randlicht, Glanz) und darauf das Relief.
 // o: art (Kachelbild), mass (Kacheln je Modelleinheit, 1,5 = Schuppen von knapp 0,1), kraft (Tiefe), dunkel (Fugen),
-// glut (Farbe der Glut, Vorgabe aus), glanz (Schimmer der Schuppen), durch (Farbe des Lichts durch die Flughaut)
+// glut (Farbe der Glut, Vorgabe aus), glanz (Schimmer der Schuppen), durch (Farbe des Lichts durch die Flughaut),
+// hoch (aufrechte Figur: Fell und Schuppen laufen vom Kopf nach unten statt von vorn nach hinten)
 function hautMat3(o = {}) {
   const mat = figLitMat();
   const rand = mat.onBeforeCompile;
@@ -144,6 +164,7 @@ function hautMat3(o = {}) {
     uGlut: { value: new THREE.Color(o.glut || '#000000') },
     uGlutK: { value: o.glutK == null ? 1 : o.glutK },
     uDurch: { value: new THREE.Color(o.durch || '#ffb890') },
+    uHoch: { value: o.hoch ? 1 : 0 },
     uHautT: HAUT_ZEIT3
   };
   mat.userData.haut = U;
@@ -178,6 +199,7 @@ uniform vec4 uHautM;
 uniform vec3 uGlut;
 uniform float uGlutK;
 uniform vec3 uDurch;
+uniform float uHoch;
 uniform float uHautT;
 varying vec4 vHaut;
 varying vec3 vRp;
@@ -192,13 +214,13 @@ void main() {`)
 	hw *= hw;
 	hw /= hw.x + hw.y + hw.z + 1e-5;
 	vec3 hq = vRp * uHautM.x;
-	vec4 hA = texture2D(uHaut, hq.zy);
+	vec4 hA = texture2D(uHaut, mix(hq.zy, hq.yz, uHoch));
 	vec4 hB = texture2D(uHaut, hq.zx + 0.37);
-	vec4 hC = texture2D(uHaut, hq.xy + 0.61);
+	vec4 hC = texture2D(uHaut, mix(hq.xy, hq.yx, uHoch) + 0.61);
 	vec4 hT = hA * hw.x + hB * hw.y + hC * hw.z;
-	vec2 nA = hA.xy * 2.0 - 1.0;
+	vec2 nA = mix(hA.xy, hA.yx, uHoch) * 2.0 - 1.0;
 	vec2 nB = hB.xy * 2.0 - 1.0;
-	vec2 nC = hC.xy * 2.0 - 1.0;
+	vec2 nC = mix(hC.xy, hC.yx, uHoch) * 2.0 - 1.0;
 	vec3 hD = vec3(0.0, nA.y, nA.x) * hw.x + vec3(nB.y, 0.0, nB.x) * hw.y + vec3(nC.x, nC.y, 0.0) * hw.z;
 	normal = normalize(normal + (vHx * hD.x + vHy * hD.y + vHz * hD.z) * (uHautM.y * vHaut.x));
 	float hFuge = 1.0 - hT.z / 0.88;

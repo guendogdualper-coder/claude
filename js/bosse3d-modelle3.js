@@ -404,7 +404,7 @@ BOSS3.glimra = Object.assign({}, BS_SPI_BOSS3, {
 const BS_BRUTE_J3 = Object.assign({}, BS_ORC_J3, { cape: [[0, 1.84, -0.28], [0, 1.0, -0.4]] });
 const BS_WARD_F3 = {
   giant: {
-    J: BS_GIANT_J3, H: 2.32, hand: 0.17, head: [0, 2.17, 0.42], hs: 0.19, bulk: 1.4,
+    J: BS_GIANT_J3, H: 2.32, hand: 0.155, head: [0, 2.17, 0.42], hs: 0.19, bulk: 1.4,
     rows: [[0.86, 0, 0.3, 0.24, 0.24], [1.0, 0.02, 0.38, 0.32, 0.26], [1.2, 0.06, 0.42, 0.38, 0.27], [1.4, 0.12, 0.47, 0.36, 0.29], [1.58, 0.18, 0.56, 0.32, 0.33], [1.76, 0.22, 0.62, 0.26, 0.36], [1.9, 0.26, 0.44, 0.18, 0.3], [1.98, 0.29, 0.19, 0.12, 0.15]],
     arm: [0.24, 0.23, 0.17, 0.2, 0.15], leg: [0.26, 0.24, 0.18, 0.19, 0.16]
   },
@@ -459,8 +459,18 @@ function bsWard3(b, id, V) {
   const fr = V.frame || 'giant';
   const robe = fr === 'robe';
   const bodyCol = robe ? C.robe : C.skin, bodyTop = robe ? C.robeTop : C.skinTop;
-  bsBipBody3(id, A, J, P, { C, rows: F.rows, arm: F.arm, leg: F.leg, noLegs: F.noLegs, torsoCol: C.torso || bodyCol, skinTop: bodyTop, armCol: robe ? C.bone || C.skin : C.armCol || C.skin, legCol: C.legCol || C.skin, shade: 0.3 });
-  const rows = F.rows;
+  // aufgedunsener Bauch (Moorschlund, seit 16.78 aus dem Leib heraus statt als aufgesetzte Kugel)
+  const rows = !V.belly ? F.rows : F.rows.map(([y, cz, w, f, h]) => {
+    const k = Math.exp(-(((y - J.waistY - 0.04) / 0.26) ** 2));
+    return [y, cz + 0.05 * k, w * (1 + 0.42 * k), f * (1 + 0.95 * k), h * (1 + 0.25 * k)];
+  });
+  // Hautstruktur nach Bedeckung: Fell, Fels, Stoff (Jacke und Hose) oder nackte Haut
+  const HA = { fur: { hautArt: 'fell', hautMass: 2.5, hautKraft: 0.5, hautHoch: 1, muskel: 0.75 }, stone: { hautArt: 'fels', hautMass: 1.6, hautKraft: 1.1 }, magma: { hautArt: 'fels', hautMass: 1.6, hautKraft: 1.1 }, crystal: { hautArt: 'fels', hautMass: 1.5, hautKraft: 0.9, glanz: 0.6 }, ice: { hautArt: 'fels', hautMass: 1.5, hautKraft: 0.9, glanz: 0.6 } }[V.cover]
+    || (C.torso ? { hautArt: 'leder', hautMass: 3, hautKraft: 0.4, muskel: 0.2, glatt: 0.9 } : {});
+  if (V.cover === 'fur' || HA.hautArt === 'fels') HA.hautStd = 0.8;
+  // leuchtende Adern: Risse zwischen den Felsplatten (seit 16.78, vorher aufgesetzte Leuchtstäbe)
+  if (HA.hautArt === 'fels' && C.vein) HA.risse = 0.9;
+  bsBipBody3(id, A, J, P, Object.assign({ neu: robe ? 0 : 1, rock: V.cover === 'fur' || HA.hautArt === 'fels' ? 0 : [J.hipY + 0.05, J.hipY - 0.3 * F.bulk], hand: F.hand, fuss: V.boots || V.hooves || !F.leg ? 0 : F.leg[4] * 9.4, C, rows, arm: F.arm, leg: F.leg, noLegs: F.noLegs, torsoCol: C.torso || (robe ? bodyCol : null), skinTop: bodyTop, armCol: robe ? C.bone || C.skin : C.armCol || C.skin, legCol: C.legCol || C.skin, shade: 0.3 }, HA));
   if (robe) {
     // weite Ärmel über den dünnen Armen (oben eng, unten weit)
     for (const sx of [-1, 1]) {
@@ -474,22 +484,21 @@ function bsWard3(b, id, V) {
   const AH = bsLocal3(b, V.headAt || F.head, 0, 0, 0, F.hs * (V.headK || 1));
   const yTop = J.shY - 0.02, yLow = J.hipY - 0.05;
   const boneAtY = (y) => (y > J.chestY - 0.1 ? BB3.chest : y > J.waistY - 0.1 ? BB3.spine : BB3.pelvis);
-  // Muskeln (nicht beim Gewand und nicht bei Felsleibern)
-  if (!robe && !C.torso && !['stone', 'magma', 'crystal', 'ice', 'fur'].includes(V.cover)) {
-    for (const sx of [-1, 1]) A(ball(14), C.skin, Object.assign({ bone: BB3.chest, p: bsAdd3(bsTorsoAt3(rows, J.chestY + 0.12, sx * 0.45, 0.82), [0, 0, 0]), s: [0.2 * F.bulk, 0.12 * F.bulk, 0.1 * F.bulk] }, sk));
-  }
-
   // --- Bedeckung ---
   const cover = V.cover;
   if (cover === 'fur') {
-    const tufts = [];
-    for (let i = 0; i < 6; i++) {
-      const y = yLow + (yTop - yLow) * (i / 5);
-      for (let k = 0; k < 7; k++) {
-        const a = -Math.PI + (k + (i % 2) * 0.5) * (Math.PI * 2 / 7);
-        const p = bsTorsoAt3(rows, y, a, 0.96);
-        tufts.push([p, [Math.sin(a) * 0.35, -1, Math.cos(a) * 0.35], (0.24 + 0.06 * Math.sin(i * 3 + k)) * F.bulk, 0.085 * F.bulk, boneAtY(y)]);
+    const tufts = [], B = F.bulk;
+    // Mähne über Schultern und Rücken, Brustlatz, Flanken
+    for (let i = 0; i < 4; i++) {
+      const y = yTop + 0.02 - i * 0.17, n = 7 - (i > 1 ? 2 : 0);
+      for (let k = 0; k < n; k++) {
+        const a = Math.PI + ((k + (i % 2) * 0.5) / (n - 0.5) - 0.5) * (2.7 - i * 0.35), p = bsTorsoAt3(rows, y, a, 0.93);
+        tufts.push([p, [Math.sin(a) * 0.3, -1, Math.cos(a) * 0.3], [Math.sin(a), 0.2, Math.cos(a)], (0.2 + 0.05 * Math.sin(i * 3 + k * 1.7)) * B, 0.052 * B, boneAtY(y)]);
       }
+    }
+    for (const [dy, dx, l] of [[0.16, 0.12, 0.17], [0.16, -0.12, 0.17], [0.17, 0.32, 0.15], [0.17, -0.32, 0.15], [0.06, 0.03, 0.2], [0.05, 0.2, 0.15], [0.05, -0.2, 0.15], [-0.05, -0.06, 0.16]]) {
+      const p = bsTorsoAt3(rows, J.chestY + dy, dx, 0.96);
+      tufts.push([p, [dx * 0.6, -1, 0.12], [dx, 0.3, 1], l * B, 0.045 * B, BB3.chest]);
     }
     for (const sx of [-1, 1]) {
       const [ub, fb] = bsArmB3(sx);
@@ -497,24 +506,32 @@ function bsWard3(b, id, V) {
       for (let k = 0; k < 4; k++) {
         const p = bsLerp3(Q.S, Q.E, 0.15 + k * 0.25), q = bsLerp3(Q.E, Q.W, 0.1 + k * 0.22);
         const ar = F.arm[1] * 0.9;
-        tufts.push([[p[0] + sx * ar, p[1], p[2] - ar * 0.3], [sx * 0.35, -1, -0.15], 0.2 * F.bulk, 0.07 * F.bulk, ub]);
-        tufts.push([[q[0] + sx * ar * 0.8, q[1], q[2] - ar * 0.4], [sx * 0.3, -1, -0.35], 0.18 * F.bulk, 0.065 * F.bulk, fb]);
+        for (const [n, l] of [[[sx, 0.1, -0.35], 1], [[sx * 0.45, 0.1, -1], 0.85]]) {
+          const h = Math.hypot(n[0], n[2]) * 1.15;
+          tufts.push([[p[0] + (n[0] / h) * ar, p[1], p[2] + (n[2] / h) * ar], [n[0] * 0.22, -1, n[2] * 0.22], n, 0.17 * B * l, 0.045 * B, ub]);
+          tufts.push([[q[0] + (n[0] / h) * ar * 0.86, q[1], q[2] + (n[2] / h) * ar * 0.86], [n[0] * 0.3, -1, n[2] * 0.3], n, 0.18 * B * l, 0.045 * B, fb]);
+        }
       }
       if (!F.noLegs) {
         const [tb, sb] = bsLegB3(sx);
         for (let k = 0; k < 3; k++) {
           const p = bsLerp3(Q.H, Q.K, 0.2 + k * 0.3), q = bsLerp3(Q.K, Q.A, 0.15 + k * 0.3);
           const lr = F.leg[1] * 0.9;
-          tufts.push([[p[0] + sx * lr, p[1], p[2]], [sx * 0.35, -1, 0], 0.22 * F.bulk, 0.075 * F.bulk, tb]);
-          tufts.push([[q[0] + sx * lr * 0.8, q[1], q[2] + lr * 0.3], [sx * 0.25, -1, 0.2], 0.2 * F.bulk, 0.07 * F.bulk, sb]);
+          for (const n of [[sx, 0.1, 0.1], [sx * 0.3, 0.1, -1]]) {
+            const h = Math.hypot(n[0], n[2]) * 1.12;
+            if (k) tufts.push([[p[0] + (n[0] / h) * lr, p[1], p[2] + (n[2] / h) * lr], [n[0] * 0.22, -1, n[2] * 0.22], n, 0.17 * B, 0.046 * B, tb]);
+            tufts.push([[q[0] + (n[0] / h) * lr * 0.8, q[1], q[2] + (n[2] / h) * lr * 0.8], [n[0] * 0.25, -1, n[2] * 0.25], n, 0.16 * B, 0.044 * B, sb]);
+          }
         }
       }
     }
-    bsTufts3(A, tufts, C.fur, C.furTop);
+    bkoFell3(A, tufts, C.fur, C.furTop);
+    // zottiger Fellsaum über Hüfte und Oberschenkeln
+    bkoSchurz3(A, id + ':fell', J, rows, F.leg, { y: J.hipY + 0.1, lang: 0.4 * B, col: C.fur, tal: darker(C.fur, 0.3), kamm: C.furTop, saum: 0.55, falten: 13, tief: 0.11, nu: 56, nv: 6, haut: 1, sat: 1 });
   } else if (cover === 'stone' || cover === 'magma' || cover === 'crystal' || cover === 'ice') {
     // Platten aus Fels (Magma: Basalt mit Glutfugen) bzw. Kristallbüschel, an Brust, Rücken, Armen und Beinen
     const rock = cover === 'stone' || cover === 'magma';
-    const plate = (bn, p, s, r) => A(bsFelsK3(), C.stone, { bone: bn, p, s: s.map((q) => q * 0.88), r, top: C.stoneTop, topK: 0.6, shade: 0.3 });
+    const plate = (bn, p, s, r) => A(bsFelsK3(), C.stone, { bone: bn, p, s: s.map((q) => q * 0.74), r, top: C.stoneTop, topK: 0.6, shade: 0.3 });
     const gem = (bn, p, d, len, rr) => {
       const l = Math.hypot(...d);
       const q = [p[0] + (d[0] / l) * len * 0.4, p[1] + (d[1] / l) * len * 0.4, p[2] + (d[2] / l) * len * 0.4];
@@ -552,26 +569,24 @@ function bsWard3(b, id, V) {
         plate(sb, bsAdd3(bsLerp3(Q.K, Q.A, 0.45), [0, 0, F.leg[3] * 0.7]), [F.leg[3] * 0.9, F.leg[3] * 1.4, F.leg[3] * 0.8], [-0.1, 0.3, 0]);
       }
     }
-    // Fugen: leuchtende Adern zwischen den Platten
-    if (C.vein) {
-      for (const [y, a, rz, l] of [[J.chestY + 0.02, 0.05, 0.3, 0.22], [J.waistY + 0.15, 0.4, -0.6, 0.18], [J.waistY + 0.12, -0.45, 0.7, 0.16], [J.chestY + 0.25, 0.75, 1.1, 0.14], [J.chestY + 0.25, -0.75, -1.1, 0.14], [J.waistY - 0.08, 0, 0.1, 0.14]]) {
-        const p = bsTorsoAt3(rows, y, a, 1.0);
-        A(box3(), C.vein, { bone: boneAtY(y), p, r: [0, a, rz], s: [0.025, l * F.bulk, 0.02], mat: 'glow', noShadow: true });
-      }
-      for (const sx of [-1, 1]) {
-        const [ub, fb] = bsArmB3(sx);
-        A(box3(), C.vein, { bone: ub, p: bsAdd3(bsLerp3(P[sx].S, P[sx].E, 0.6), [0, 0, F.arm[1] * 0.95]), r: [0, 0, sx * 0.5], s: [0.02, 0.18, 0.02], mat: 'glow', noShadow: true });
-        A(box3(), C.vein, { bone: fb, p: bsAdd3(bsLerp3(P[sx].E, P[sx].W, 0.4), [0, 0, F.arm[3] * 0.95]), r: [0, 0, -sx * 0.6], s: [0.02, 0.16, 0.02], mat: 'glow', noShadow: true });
-      }
-    }
   } else if (cover === 'bone') {
     // Knochenleib: Rippenbögen, Wirbel am Rücken, eingewachsene Schädel und Knochen
-    for (let k = 0; k < 5; k++) {
-      const y = J.chestY + 0.2 - k * 0.1;
+    // jede Rippe läuft vom Rückgrat um die Flanke schräg nach unten zum Brustbein
+    for (let k = 0; k < 7; k++) {
+      const yr = yTop - 0.06 - k * 0.088, ende = k < 5 ? 0.1 : 0.55 + (k - 5) * 0.35;
       for (const sx of [-1, 1]) {
-        const p = bsTorsoAt3(rows, y, sx * 0.75, 1.0);
-        A(torus3(1, 0.06, Math.PI * 0.7, 4, 10), C.bone, { bone: boneAtY(y), p: [p[0] * 0.2, y, p[2] - 0.05], r: [Math.PI / 2 - 0.15, 0, sx > 0 ? -0.2 : Math.PI + 0.2], s: [Math.abs(p[0]) * 1.05 + 0.05, (p[2] - rows[0][1]) * 0.9, 0.5], top: C.boneTop, shine: 0.3, noShadow: true });
+        const pts = [], rr = [];
+        for (let i = 0; i <= 6; i++) {
+          const f = i / 6, a = Math.PI - 0.12 - f * (Math.PI - 0.12 - ende), y = yr + 0.05 * Math.sin(Math.PI * Math.min(1, f * 1.5)) - 0.13 * f * f + (k < 5 ? 0.05 * f ** 6 : 0);
+          pts.push(bsTorsoAt3(rows, y, sx * a, 1.05));
+          rr.push((0.03 - 0.008 * f) * F.bulk * (1 - 0.05 * k));
+        }
+        A(geo3(id + ':rippe' + k + sx + GEO3_LOD, () => tubeProfile3(pts, rr, 14, 6)), C.bone, { bone: boneAtY(yr - 0.05), top: C.boneTop, shine: 0.25, noShadow: true });
       }
+    }
+    for (let k = 0; k < 4; k++) {
+      const y = yTop - 0.14 - k * 0.1;
+      A(ball(8), C.bone, { bone: BB3.chest, p: bsTorsoAt3(rows, y, 0, 1.04), s: [0.055 * F.bulk, 0.06, 0.03 * F.bulk], top: C.boneTop, shine: 0.25, noShadow: true });
     }
     for (let k = 0; k < 7; k++) {
       const y = yLow + (yTop - yLow) * (k / 6);
@@ -597,13 +612,11 @@ function bsWard3(b, id, V) {
   }
   if (V.belly) {
     // aufgedunsener Bauch (Moorschlund): Wülste, Pusteln, glimmende Nähte
-    const p = bsTorsoAt3(rows, J.waistY + 0.02, 0, 0.55);
-    A(ball(16), C.belly, { bone: BB3.spine, p, s: [0.48 * F.bulk, 0.42 * F.bulk, 0.4 * F.bulk], top: C.bellyTop, topK: 0.5, shade: 0.3 });
-    for (const [dx, dy, s] of [[0.22, 0.12, 0.06], [-0.28, -0.05, 0.07], [0.1, -0.22, 0.05], [-0.12, 0.2, 0.05], [0.3, -0.18, 0.045]]) {
-      A(ball(8), C.sac, { bone: BB3.spine, p: [p[0] + dx * F.bulk, p[1] + dy * F.bulk, p[2] + 0.36 * F.bulk - Math.abs(dx) * 0.4], s, top: C.sacTop, shine: 0.6, noShadow: true });
-      A(ball(6), C.glow, { bone: BB3.spine, p: [p[0] + dx * F.bulk, p[1] + dy * F.bulk + s * 0.3, p[2] + 0.36 * F.bulk - Math.abs(dx) * 0.4 + s * 0.6], s: s * 0.45, mat: 'glow', noShadow: true });
+    for (const [a, dy, s] of [[0.5, 0.14, 0.075], [-0.62, -0.04, 0.09], [0.2, -0.2, 0.06], [-0.3, 0.22, 0.06], [0.8, -0.12, 0.055], [-0.95, 0.16, 0.05], [1.3, 0.05, 0.06]]) {
+      const p = bsTorsoAt3(rows, J.waistY + dy, a, 0.95), bn = boneAtY(J.waistY + dy);
+      A(ball(8), C.sac, { bone: bn, p, s: [s, s * 0.9, s], top: C.sacTop, shine: 0.6, noShadow: true });
+      A(ball(6), C.glow, { bone: bn, p: bsAdd3(p, [Math.sin(a) * s * 0.75, s * 0.2, Math.cos(a) * s * 0.75]), s: s * 0.4, mat: 'glow', noShadow: true });
     }
-    for (let k = 0; k < 5; k++) A(box3(), C.glow, { bone: BB3.spine, p: [p[0] - 0.05 + k * 0.025, p[1] + 0.22 - k * 0.11, p[2] + 0.4 * F.bulk], r: [0, 0, 0.3], s: [0.12, 0.012, 0.012], mat: 'glow', noShadow: true });
   }
 
   // --- Kopf ---
@@ -614,43 +627,48 @@ function bsWard3(b, id, V) {
       AH(ball(8), col, { eye: 1, bone: hb, p: [sx * x, y, z + 0.02], s: [s, s * 0.6, s * 0.5], mat: 'glow' });
     }
   };
+  // Köpfe seit 16.78 aus einem Stück (bkoKopf3), vorher aus Kugeln und Kästen
+  const K0 = V.headAt || F.head, KS = F.hs * (V.headK || 1);
   if (head === 'troll') {
-    AH(ball(16), C.skin, { bone: hb, p: [0, 0.05, 0], s: [0.95, 0.9, 1.0], top: C.skinTop, topK: 0.5, shade: 0.25 });
-    AH(roundBox(1.7, 0.35, 0.5, 0.15), darker(C.skin, 0.12), { bone: hb, p: [0, 0.38, 0.72], r: [0.3, 0, 0] });
-    AH(tube3([[0, 0.15, 0.85], [0, -0.05, 1.45], [0, -0.32, 1.62], [0, -0.45, 1.5]], 0.28, 0.12, 14, 8), C.skin, { bone: hb, top: C.skinTop, topK: 0.5 });
-    eyes([[0.38, 0.18, 0.88]], 0.14);
+    const ort = bkoKopf3(A, 'troll', K0, KS, C);
+    bkoAugen3(AH, ort, C.eye);
+    bkoZaehne3(AH, ort, C.tusk);
+    bkoHauer3(AH, ort, C.tusk, { l: 0.5, x: 0.3, r: 0.1 });
     for (const sx of [-1, 1]) {
-      pointAt3(AH, horn3(1.2, 0.34, 6), C.skin, [sx * 0.85, 0.1, -0.05], [sx, 0.1, -0.4], { bone: hb, s: [1, 1, 0.4], top: C.skinTop, topK: 0.5 });
-      AH(torus3(0.12, 0.035, Math.PI * 2, 4, 10), C.gold || '#c8962a', { bone: hb, p: [sx * 1.25, -0.08, -0.2], r: [0, Math.PI / 2, 0], shine: 1, noShadow: true });
-      AH(tube3([[sx * 0.42, -0.45, 0.88], [sx * 0.5, -0.1, 1.0], [sx * 0.6, 0.2, 0.92]], 0.13, 0.02, 10, 6), C.tusk, { bone: jb, shine: 0.6 });
+      const e = ort(sx * 0.93, -0.2, -0.12);
+      AH(torus3(0.13, 0.035, Math.PI * 2, 4, 10), C.gold || '#c8962a', { bone: hb, p: [e[0] + sx * 0.03, e[1] - 0.06, e[2]], r: [0, Math.PI / 2, 0], shine: 1, noShadow: true });
     }
-    AH(roundBox(1.35, 0.55, 1.05, 0.25), C.skin, { bone: jb, p: [0, -0.62, 0.42], shade: 0.3 });
-    for (const [x, y, z, s] of [[0.5, 0.55, 0.62, 0.08], [-0.3, -0.1, 0.92, 0.07], [0.15, 0.7, 0.3, 0.06]]) AH(ball(6), darker(C.skin, 0.15), { bone: hb, p: [x, y, z], s, noShadow: true });
+    // Warzen
+    for (const [x, y, z, s] of [[0.5, 0.6, 0.62, 0.07], [-0.46, -0.24, 0.8, 0.06], [0.12, 0.78, 0.55, 0.05]]) { const w = ort(x, y, z); AH(ball(6), darker(C.skin, 0.15), { bone: hb, p: w, s, noShadow: true }); }
     // Haarkamm
     bsTufts3(AH, [0, 1, 2, 3, 4, 5].map((k) => [[0, 0.9 - k * 0.05, 0.35 - k * 0.22], [0, 1, -0.5], 0.7 - k * 0.06, 0.16, hb]), C.hair, C.hairTop || C.hair);
   } else if (head === 'bull') {
-    AH(ball(16), C.skin, { bone: hb, p: [0, 0.18, -0.05], s: [0.9, 0.85, 0.95], top: C.skinTop, topK: 0.5, shade: 0.25 });
-    AH(loft3([[0.35, 0.0, 0.62, 0.55, 0.5], [0.85, -0.18, 0.56, 0.42, 0.38], [1.3, -0.32, 0.5, 0.36, 0.3], [1.55, -0.4, 0.42, 0.3, 0.26]], 14, 3), C.skin, { bone: hb, top: C.skinTop, topK: 0.5, shade: 0.2 });
-    AH(ball(10), C.snout, { bone: hb, p: [0, -0.42, 1.52], s: [0.44, 0.3, 0.22], shine: 0.5 });
-    for (const sx of [-1, 1]) AH(ball(6), '#0a0606', { bone: hb, p: [sx * 0.16, -0.45, 1.7], s: [0.08, 0.06, 0.05], noShadow: true });
-    AH(torus3(0.2, 0.045, Math.PI * 2, 4, 14), C.gold, { bone: hb, p: [0, -0.68, 1.68], r: [0.2, 0, 0], shine: 1 });
-    AH(loft3([[0.5, -0.62, 0.42, 0.12, 0.15], [1.3, -0.68, 0.3, 0.1, 0.12]], 10, 2), C.skin, { bone: jb, shade: 0.3 });
-    eyes([[0.55, 0.25, 0.68]], 0.13);
+    // Stierkopf aus einem Stück (tools/blender/koepfe.py), Nasenring, Hörner auf den Zapfen, Stirnlocken
+    const ort = bkoKopf3(A, 'stier', K0, KS, C, { lippe: C.snout, glanz: 0.12 });
+    bkoAugen3(AH, ort, C.eye, { s: 0.092, p: [0.575, 0.255, 0.6], wut: 0.1 });
+    AH(torus3(0.2, 0.045, Math.PI * 2, 4, 18), C.gold, { bone: hb, p: [0, -0.5, 1.62], r: [0.2, 0, 0], shine: 1 });
     for (const sx of [-1, 1]) {
-      AH(tube3([[sx * 0.55, 0.62, 0.0], [sx * 1.25, 0.82, 0.1], [sx * 1.75, 1.25, 0.45], [sx * 1.72, 1.72, 0.8]], 0.3, 0.04, 18, 9), C.horn, { bone: hb, top: C.hornTip, topK: 0.6, shine: 0.6 });
-      AH(torus3(0.3, 0.06, Math.PI * 2, 4, 12), C.gold, { bone: hb, p: [sx * 1.0, 0.76, 0.06], r: [0, Math.PI / 2, -sx * 0.3], shine: 1, noShadow: true });
-      pointAt3(AH, horn3(0.6, 0.22, 6), C.skin, [sx * 0.82, 0.3, -0.12], [sx, -0.35, -0.3], { bone: hb, s: [1, 1, 0.45], top: C.skinTop });
+      bkoZug3(AH, id + ':horn' + sx, [[sx * 0.62, 0.7, -0.02], [sx * 1.1, 0.78, 0.02], [sx * 1.6, 1.02, 0.28], [sx * 1.78, 1.5, 0.66], [sx * 1.66, 1.92, 0.86]], (v) => 0.25 * (1 - v * 0.96) * (1 + 0.05 * Math.sin(v * 46) * (1 - v)), 22, 10, { col: (v) => mixColor(mixColor(C.horn, C.hornTip, Math.min(1, v * 1.5)), '#1c130c', 0.55 * hautStufe3(0.82, 1, v)), gew: () => [[hb, 1]], haut: 0, shine: 0.4 });
+      AH(torus3(0.24, 0.05, Math.PI * 2, 4, 14), C.gold, { bone: hb, p: [sx * 1.02, 0.765, 0.01], r: [0, Math.PI / 2, -sx * 0.18], shine: 1, noShadow: true });
     }
-    bsTufts3(AH, [0, 1, 2, 3].map((k) => [[(k - 1.5) * 0.18, 0.95, 0.2], [(k - 1.5) * 0.3, 0.6, 1], 0.5, 0.14, hb]), C.hair, C.hairTop || C.hair);
+    const L = [];
+    for (let k = 0; k < 11; k++) {
+      const x = ((k % 4) - 1.5) * 0.2 + 0.05 * Math.sin(k * 2.1), z = 0.36 - Math.floor(k / 4) * 0.24, w = ort(x, 0.86 - 0.2 * x * x, z);
+      L.push({ p: [K0[0] + w[0] * KS, K0[1] + w[1] * KS, K0[2] + w[2] * KS], d: [x * 1.4, 0.35, 1], l: 0.62 * KS, b: 0.12 * KS, bone: hb, ton: bkoZufall3(k), w: 0.5 });
+    }
+    bkoStraehnen3(A, L, { col: C.hair, hell: C.hairTop || lighter(C.hair, 0.25), schwer: 0.55, mitte: K0 });
   } else if (head === 'ape') {
-    AH(ball(16), C.fur, { bone: hb, p: [0, 0.1, -0.05], s: [1.0, 0.95, 0.95], top: C.furTop, topK: 0.5, shade: 0.25 });
-    AH(ball(14), C.face, { bone: hb, p: [0, -0.05, 0.5], s: [0.72, 0.68, 0.5], top: C.faceTop || C.face, topK: 0.4, shade: 0.2 });
-    AH(roundBox(1.35, 0.28, 0.45, 0.14), darker(C.face, 0.15), { bone: hb, p: [0, 0.33, 0.78], r: [0.25, 0, 0] });
-    AH(ball(12), C.face, { bone: hb, p: [0, -0.32, 0.88], s: [0.55, 0.36, 0.38], shade: 0.2 });
-    for (const sx of [-1, 1]) AH(ball(6), '#0a0a10', { bone: hb, p: [sx * 0.13, -0.22, 1.22], s: [0.07, 0.05, 0.04], noShadow: true });
-    eyes([[0.3, 0.14, 0.93]], 0.12);
-    AH(roundBox(1.0, 0.4, 0.8, 0.18), C.face, { bone: jb, p: [0, -0.72, 0.55], shade: 0.3 });
-    for (const sx of [-1, 1]) bsSpike3(AH, 0.32, 0.07, C.tusk, [sx * 0.32, -0.6, 0.92], [sx * 0.15, 1, 0.2], { bone: jb, shine: 0.5 });
+    // Affenkopf aus einem Stück: nacktes Gesicht, ringsum Fell
+    const ort = bkoKopf3(A, 'affe', K0, KS * 1.02, Object.assign({}, C, { skin: C.face, skinTop: C.faceTop || lighter(C.face, 0.2), skinD: darker(C.face, 0.5), skinF: darker(C.face, 0.15), skinB: null }), {
+      haar: C.fur, lippe: darker(C.face, 0.4), haut: 0.25,
+      kappe: (x, y, z) => { const e = Math.hypot(x / 0.74, (y + 0.16) / (y > -0.16 ? 0.6 : 0.78)); return Math.max(hautStufe3(0.9, 1.06, e), hautStufe3(0.36, 0.2, z)) * (x > 0.86 && Math.abs(y - 0.05) < 0.2 ? 0 : 1); }
+    });
+    bkoAugen3(AH, ort, C.eye, { s: 0.105, p: [0.325, 0.07, 0.82] });
+    bkoZaehne3(AH, (x, y, z, k) => ort(x, y - 0.1, z + 0.12, k), C.tusk, { breit: 0.62 });
+    for (const sx of [-1, 1]) {
+      const a = ort(sx * 0.3, -0.72, 0.98), z = ort(sx * 0.33, -0.36, 1.1);
+      AH(tube3([a, [z[0] * 1.04, (a[1] + z[1]) / 2, z[2] + 0.03], z], 0.075, 0.008, 9, 6), C.tusk, { bone: jb, top: lighter(C.tusk, 0.2), shine: 0.5, noShadow: true });
+    }
     // Haarkranz und Wangenbart
     const fr2 = [];
     for (let k = 0; k < 14; k++) {
@@ -658,16 +676,15 @@ function bsWard3(b, id, V) {
       fr2.push([[Math.sin(a) * 0.85, 0.35 + Math.cos(a) * 0.45, Math.cos(a) * 0.3 - 0.1], [Math.sin(a), 0.4, -0.3], 0.55, 0.16, hb]);
     }
     for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) fr2.push([[sx * 0.7, -0.3 - k * 0.25, 0.4 - k * 0.1], [sx * 0.6, -1, 0.1], 0.5, 0.15, jb]);
-    bsTufts3(AH, fr2, C.fur, C.furTop);
+    bkoFell3(AH, fr2.map(([p, d, l, r, bn]) => [p, d, [p[0], 0.4, p[2] - 0.4], l * 0.85, r * 1.05, bn]), C.fur, C.furTop);
     if (V.horns === 'ram') for (const sx of [-1, 1]) {
       AH(tube3([[sx * 0.45, 0.65, -0.15], [sx * 1.0, 0.95, -0.4], [sx * 1.4, 0.55, -0.55], [sx * 1.38, 0.0, -0.25], [sx * 1.15, -0.2, 0.2]], 0.3, 0.06, 22, 9), C.horn, { bone: hb, top: C.hornTip, topK: 0.6, shine: 0.8 });
     }
   } else if (head === 'golem') {
-    AH(bsFelsK3(), C.stone, { bone: hb, p: [0, 0.1, 0.05], s: [1.05, 0.9, 1.0], top: C.stoneTop, topK: 0.6, shade: 0.3 });
-    AH(roundBox(1.6, 0.3, 0.5, 0.12), darker(C.stone, 0.1), { bone: hb, p: [0, 0.35, 0.72], r: [0.2, 0, 0], top: C.stoneTop });
-    for (const sx of [-1, 1]) AH(box3(), C.eye, { eye: 1, bone: hb, p: [sx * 0.36, 0.14, 0.95], r: [0, 0, -sx * 0.25], s: [0.38, 0.1, 0.1], mat: 'glow' });
-    AH(bsFelsK3(), C.stone, { bone: jb, p: [0, -0.62, 0.42], s: [0.85, 0.42, 0.75], top: C.stoneTop, shade: 0.3 });
-    AH(box3(), C.vein || C.eye, { bone: jb, p: [0, -0.42, 1.02], s: [0.8, 0.08, 0.08], mat: 'glow', noShadow: true });
+    // Gesicht aus Fels: Glutaugen tief in den Höhlen, der Mund glüht von innen
+    const ort = bkoKopf3(A, 'golem', K0, KS * 1.04, Object.assign(bkoSteinC3(C), { risse: HA.risse || 0 }));
+    bkoAugen3(AH, ort, C.eye, { s: 0.14, dunkel: darker(C.stone, 0.6), wut: 0.3 });
+    AH(ball(10), C.vein || C.eye, { bone: jb, p: ort(0, -0.52, 0.6), s: [0.42, 0.09, 0.34], mat: 'glow', noShadow: true });
     if (V.crest === 'gem') {
       for (let k = 0; k < 5; k++) {
         const a = (k - 2) * 0.42;
@@ -689,58 +706,52 @@ function bsWard3(b, id, V) {
       for (let k = 0; k < 4; k++) bsSpike3(AH, 0.9 - k * 0.12, 0.28, C.stone, [(k - 1.5) * 0.5, 0.95, -0.1 - Math.abs(k - 1.5) * 0.15], [(k - 1.5) * 0.3, 1, -0.4], { bone: hb, top: C.stoneTop });
     }
   } else if (head === 'skull') {
-    AH(ball(16), C.bone, { bone: hb, p: [0, 0.1, 0], s: [0.95, 1.0, 1.05], top: C.boneTop, topK: 0.5, shade: 0.3, shine: 0.3 });
-    AH(roundBox(1.25, 0.55, 0.7, 0.2), C.bone, { bone: hb, p: [0, -0.5, 0.62], shine: 0.3 });
-    AH(roundBox(0.95, 0.3, 0.8, 0.12), C.bone, { bone: jb, p: [0, -0.98, 0.55], shine: 0.3 });
-    for (let k = 0; k < 6; k++) {
-      AH(roundBox(0.13, 0.22, 0.1, 0.03), C.boneTop, { bone: hb, p: [(k - 2.5) * 0.16, -0.72, 0.98], noShadow: true });
-      AH(roundBox(0.13, 0.2, 0.1, 0.03), C.boneTop, { bone: jb, p: [(k - 2.5) * 0.15, -0.88, 0.88], noShadow: true });
-    }
-    AH(ball(6), '#0a0a0a', { bone: hb, p: [0, -0.32, 0.98], s: [0.16, 0.2, 0.08], noShadow: true });
-    for (const sx of [-1, 1]) {
-      AH(ball(10), '#060606', { bone: hb, p: [sx * 0.36, 0.05, 0.82], s: [0.3, 0.27, 0.2], noShadow: true });
-      AH(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.36, 0.05, 0.92], s: [0.15, 0.14, 0.08], mat: 'glow' });
-    }
+    const ort = bkoKopf3(A, 'schaedel', K0, KS * 1.06, bkoKnochenC3(C), { glanz: 0.3 });
+    bkoHoehlen3(AH, ort, C.eye, 1);
   } else if (head === 'maw') {
     // Schlund: flacher Schädel mit vier Augen, darunter ein riesiges Maul mit Zahnreihen und Zunge
-    AH(ball(16), C.skin, { bone: hb, p: [0, 0.2, -0.05], s: [1.2, 0.7, 1.1], top: C.skinTop, topK: 0.5, shade: 0.25 });
-    eyes([[0.3, 0.6, 0.72], [0.62, 0.45, 0.6]], 0.11);
-    AH(ball(14), C.mouth, { bone: hb, p: [0, -0.25, 0.45], s: [1.0, 0.5, 0.75], mat: 'glow', noShadow: true });
-    AH(ball(16), C.skin, { bone: jb, p: [0, -0.78, 0.45], s: [1.25, 0.5, 1.15], top: C.skinTop, topK: 0.4, shade: 0.3 });
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 8 - 0.5) * 2.6;
-      const x = Math.sin(a) * 1.0, z = 0.45 + Math.cos(a) * 0.8;
-      bsSpike3(AH, 0.32 + 0.12 * Math.cos(a * 2), 0.07, C.tooth, [x, -0.12, z], [0, -1, 0.15], { bone: hb, seg: 4 });
-      bsSpike3(AH, 0.28 + 0.1 * Math.cos(a * 2), 0.065, C.tooth, [x * 1.02, -0.42, z * 1.02], [0, 1, 0.15], { bone: jb, seg: 4 });
+    const ort = bkoKopf3(A, 'schlund', K0, KS, C, { offen: 0.5, lippe: darker(C.mouth || C.skin, 0.35) });
+    bkoAugen3(AH, ort, C.eye, { s: 0.1 });
+    for (const sx of [-1, 1]) {
+      const q = ort(sx * 0.5, 0.5, 0.7);
+      AH(ball(8), '#0b0806', { bone: hb, p: q, s: [0.15, 0.11, 0.08], noShadow: true });
+      AH(ball(8), C.eye, { eye: 1, bone: hb, p: [q[0] * 1.02, q[1] + 0.01, q[2] + 0.06], s: [0.09, 0.06, 0.05], mat: 'glow' });
     }
-    AH(tube3([[0, -0.5, 0.3], [0, -0.45, 0.95], [0.1, -0.75, 1.5], [0.05, -1.15, 1.6]], 0.28, 0.1, 14, 8), C.tongue, { bone: jb, mat: 'glow', noShadow: true });
+    // Rachen glüht, zwei Zahnreihen folgen den Lippen, die Zunge hängt heraus
+    AH(ball(12), C.mouth, { bone: hb, p: [0, -0.62, 0.42], s: [0.62, 0.3, 0.4], mat: 'glow', noShadow: true });
+    for (let k = 0; k < 9; k++) {
+      const x = (k - 4) * 0.082, z = 0.96 - 1.1 * x * x, g = 1 + 0.45 * (k === 2 || k === 6) - 0.25 * (k === 0 || k === 8);
+      bsSpike3(AH, 0.24 * g, 0.075, C.tooth, ort(x, -0.45, z), [0, -1, 0.1], { bone: hb, seg: 5 });
+      bsSpike3(AH, 0.22 * g, 0.07, C.tooth, ort(x * 0.96, -0.56, z - 0.02, 1), [0, 1, 0.3], { bone: jb, seg: 5 });
+    }
+    // Zunge: breit, feucht, mit Mittelfurche, hängt über die Zähne und kringelt sich an der Spitze
+    const zu = [ort(0, -0.6, 0.35, 1), ort(0, -0.52, 0.85, 1), ort(0.02, -0.62, 1.12, 1)], zf = C.zunge || mixColor(C.tongue, '#8a2c4a', 0.72);
+    bkoZug3(AH, id + ':zunge', [[zu[0][0], zu[0][1] + 0.12, zu[0][2]], [zu[1][0], zu[1][1] + 0.14, zu[1][2]], [zu[2][0] + 0.03, zu[2][1] + 0.02, zu[2][2] + 0.18], [0.08, zu[2][1] - 0.36, zu[2][2] + 0.24], [0.16, zu[2][1] - 0.72, zu[2][2] + 0.16], [0.2, zu[2][1] - 0.86, zu[2][2] + 0.34]], (v) => 0.24 * Math.pow(Math.max(0, 1 - v ** 3.2), 0.6) * (0.85 + 0.25 * v), 18, 10, { platt: 0.36, col: (v, a) => mixColor(mixColor(darker(zf, 0.45), zf, hautStufe3(0.1, 0.5, v)), lighter(zf, 0.3), 0.4 * Math.max(0, Math.cos(a)) + (Math.abs(Math.sin(a)) < 0.2 ? -0.0 : 0.1)), gew: () => [[jb, 1]], haut: 0.3, shine: 0.6 });
   } else if (head === 'giant') {
     // schweres Riesengesicht: Brauenwulst, breite Nase, tiefe Augen, Kiefer
-    AH(ball(16), C.skin, { bone: hb, p: [0, 0.05, 0], s: [0.95, 1.0, 1.0], top: C.skinTop, topK: 0.5, shade: 0.25 });
-    AH(roundBox(1.8, 0.42, 0.6, 0.18), darker(C.skin, 0.12), { bone: hb, p: [0, 0.4, 0.78], r: [0.25, 0, 0], shade: 0.2 });
-    AH(ball(10), C.skin, { bone: hb, p: [0, -0.08, 1.08], s: [0.3, 0.38, 0.3], shade: 0.2 });
-    eyes([[0.4, 0.15, 0.9]], 0.15);
-    for (const sx of [-1, 1]) AH(ball(8), C.skin, { bone: hb, p: [sx * 0.95, 0.0, -0.1], s: [0.22, 0.38, 0.28], shade: 0.2 });
-    AH(roundBox(1.25, 0.5, 0.95, 0.22), C.skin, { bone: jb, p: [0, -0.68, 0.48], shade: 0.3 });
+    const ort = bkoKopf3(A, 'riese', K0, KS, C, { haar: C.beard || C.hair });
+    bkoMaehne3(A, ort, K0, KS, { hair: C.beard || C.hair, hairTop: C.beard2 || C.hairTop }, { lang: 2.8, rows, yS: J.shY + 0.1 });
+    bkoBrauen3(A, ort, K0, KS, C.beard || C.hair, C.beard2 || C.hairTop || C.hair, 0.42);
+    bkoAugen3(AH, ort, C.eye);
+    bkoZaehne3(AH, ort, C.tooth || '#d8d0bc');
     bsTufts3(AH, Array.from({ length: 9 }, (_, k) => { const a = (k / 8 - 0.5) * 2.8; return [[Math.sin(a) * 0.85, 0.75 + Math.cos(a) * 0.2, Math.cos(a) * 0.2 - 0.25], [Math.sin(a) * 0.5, 0.3, -1], 1.2, 0.2, hb]; }), C.beard2 || C.hair, C.beard || C.hair);
   } else if (head === 'bandit') {
-    AH(ball(16), C.skin, { bone: hb, p: [0, 0.05, 0.05], s: [0.82, 0.98, 0.9], top: C.skinTop, topK: 0.4, shade: 0.2 });
-    AH(ball(8), C.skin, { bone: hb, p: [0, 0.0, 0.92], s: [0.16, 0.24, 0.2] });
+    const ort = bkoKopf3(A, 'mann', K0, KS, C, { haar: C.hair });
+    bkoAugen3(AH, ort, C.eye, { s: 0.1 });
     for (const sx of [-1, 1]) {
-      AH(ball(8), '#0a0806', { bone: hb, p: [sx * 0.3, 0.18, 0.8], s: [0.17, 0.09, 0.08], noShadow: true });
-      AH(ball(8), C.eye, { eye: 1, bone: hb, p: [sx * 0.3, 0.18, 0.86], s: [0.1, 0.06, 0.05], mat: 'glow' });
-      AH(roundBox(0.38, 0.07, 0.1, 0.03), C.hair, { bone: hb, p: [sx * 0.3, 0.34, 0.82], r: [0, 0, -sx * 0.3], noShadow: true });
+      const br = [0.16, 0.36, 0.56].map((x, k) => { const q = ort(sx * x, 0.27 + (k === 1) * 0.04, [0.98, 0.94, 0.76][k]); return [q[0], q[1], q[2] + 0.02]; });
+      AH(tube3(br, 0.05, 0.03, 8, 5), C.hair, { bone: hb, noShadow: true });
     }
     // Augenklappe, Narbe, Tuchmaske über Mund und Nase
-    AH(cyl3(0.2, 0.2, 0.06, 10), '#14100c', { bone: hb, p: [0.3, 0.18, 0.88], r: [Math.PI / 2, 0, 0] });
-    AH(box3(), '#14100c', { bone: hb, p: [0, 0.32, 0.6], r: [0, 0, -0.5], s: [1.4, 0.05, 0.05], noShadow: true });
-    AH(box3(), darker(C.skin, 0.3), { bone: hb, p: [-0.38, 0.05, 0.84], r: [0, 0, 0.3], s: [0.04, 0.5, 0.04], noShadow: true });
-    AH(ball(14), C.mask, { bone: jb, p: [0, -0.42, 0.45], s: [0.88, 0.5, 0.62], top: C.maskTop, topK: 0.5, shade: 0.2 });
-    AH(cap3(1, Math.PI * 0.55, 0, Math.PI * 2, 16, 6), C.hair, { bone: hb, p: [0, 0.15, 0.0], r: [-0.25, 0, 0], s: [0.86, 0.95, 0.92], shade: 0.2 });
-    // breiter Hut mit Feder
-    AH(cyl3(1.5, 1.5, 0.08, 20), C.hat, { bone: hb, p: [0, 0.78, -0.02], r: [-0.12, 0, 0.08], top: C.hatTop, shine: 0.3 });
-    AH(cyl3(0.72, 0.85, 0.65, 16), C.hat, { bone: hb, p: [0, 1.1, -0.06], r: [-0.12, 0, 0.08], top: C.hatTop, shine: 0.3 });
-    AH(cyl3(0.86, 0.87, 0.14, 16), C.band, { bone: hb, p: [0, 0.88, -0.05], r: [-0.12, 0, 0.08], shine: 0.8 });
+    AH(ball(10), '#14100c', { bone: hb, p: [0.37, 0.09, 0.84], r: [0.1, 0.35, 0], s: [0.24, 0.2, 0.09], shine: 0.3 });
+    AH(tube3([[0.3, 0.16, 0.95], [-0.1, 0.42, 0.98], [-0.52, 0.56, 0.72], [-0.82, 0.62, 0.2]], 0.03, 0.03, 12, 4), '#14100c', { bone: hb, noShadow: true });
+    AH(tube3([[0.52, 0.02, 0.82], [0.8, -0.1, 0.45], [0.9, -0.15, 0.1]], 0.03, 0.03, 8, 4), '#14100c', { bone: hb, noShadow: true });
+    AH(tube3([[-0.36, 0.42, 0.93], [-0.44, 0.1, 0.86], [-0.42, -0.12, 0.86]], 0.02, 0.012, 8, 4), darker(C.skin, 0.35), { bone: hb, noShadow: true });
+    if (V.beardForm) bkoBart3(A, ort, K0, KS, C, { lang: 2, rows, yS: J.shY });
+    else bkoTuch3(A, id, K0, KS, C);
+    // Haar fällt unter dem Hut in den Nacken, breiter Hut mit hochgeschlagener Krempe und Feder
+    bkoMaehne3(A, ort, K0, KS, { hair: C.hair, hairTop: lighter(C.hair, 0.2) }, { lang: 1.7, rows, yS: J.shY + 0.06, schwer: 0.5 });
+    bkoHut3(b, AH, id, C);
     AH(tube3([[0.75, 0.95, -0.15], [1.2, 1.5, -0.6], [1.0, 2.1, -1.2], [0.6, 2.2, -1.6]], 0.16, 0.03, 16, 6), C.feather, { bone: hb, top: C.featherTop, topK: 0.6 });
     bsGem3(AH, C.glow, [0.62, 0.95, 0.55], [0.1, 0.12, 0.06], null, hb);
   }
@@ -754,13 +765,9 @@ function bsWard3(b, id, V) {
     AH(cap3(1, Math.PI * 0.62, 0, Math.PI * 2, 18, 8), C.hood, { bone: hb, p: [0, 0.2, -0.05], r: [-0.4, 0, 0], s: [1.2, 1.3, 1.25], top: C.hoodTop, topK: 0.5, shade: 0.3 });
     AH(tubeProfile3([[0, -0.8, -1.1], [0, 0.6, -1.0], [0, 1.25, 0.0]], [0.9, 0.95, 0.7], 8, 10), C.hood, { bone: hb, top: C.hoodTop, shade: 0.3 });
   }
-  if (V.beardForm === 'stone' || V.beardForm === 'cloud') {
+  if (head !== 'bandit' && (V.beardForm === 'stone' || V.beardForm === 'cloud')) {
     // Bart aus Steinsträhnen (Wolkenbart: grau, mit Funken)
-    for (let k = 0; k < 9; k++) {
-      const x = (k - 4) * 0.22;
-      const len = 2.6 - Math.abs(k - 4) * 0.25;
-      AH(tube3([[x, -0.55, 0.85], [x * 1.3, -1.2, 1.0], [x * 1.1, -0.6 - len, 0.9 + 0.3 * Math.sin(k)]], 0.24, 0.05, 10, 5), k % 2 ? C.beard : C.beard2, { bone: jb, top: C.beard2, topK: 0.5, shade: 0.15 });
-    }
+    bkoBart3(A, (x, y, z) => bkoRegler3(BKO_GESICHT[head === 'golem' ? 'golem' : 'riese'], [Math.abs(x), y, z]).map((v, i) => (i ? v : v * Math.sign(x))), K0, KS, C, { lang: V.beardForm === 'stone' ? 2.6 : 2.9, rows, yS: J.shY + 0.1, schnurr: true, haut: V.beardForm === 'stone' ? 0.6 : 0 });
     if (V.beardForm === 'cloud') for (let k = 0; k < 4; k++) bsGem3(AH, C.vein, [(k - 1.5) * 0.4, -1.6 - (k % 2) * 0.6, 1.15], [0.08, 0.1, 0.06], null, jb);
   }
 
@@ -769,11 +776,7 @@ function bsWard3(b, id, V) {
     const [ub] = bsArmB3(sx);
     const S = P[sx].S;
     if (V.pad === 'iron') {
-      const k = F.bulk / 1.1;
-      const D = [S[0] + sx * 0.06 * k, S[1] + 0.05 * k, S[2]];
-      A(cap3(1, 1.25, 0, Math.PI * 2, 16, 7), C.iron, { bone: ub, p: D, r: [0, 0, sx * 0.5], s: [0.3 * k, 0.24 * k, 0.32 * k], top: C.ironTop, topK: 0.6, shine: 0.85 });
-      A(cap3(1, 0.9, 0, Math.PI * 2, 16, 5), C.ironTop, { bone: ub, p: bsAdd3(D, [sx * 0.14 * k, -0.14 * k, 0]), r: [0, 0, sx * 0.9], s: [0.24 * k, 0.13 * k, 0.26 * k], top: C.ironTop, topK: 0.6, shine: 0.85 });
-      for (let k = 0; k < 3; k++) bsSpike3(A, (0.14 - k * 0.03) * F.bulk, 0.035 * F.bulk, C.ironTop, [S[0] + sx * 0.08, S[1] + 0.14 * F.bulk, S[2] - 0.1 + k * 0.1], [sx * 0.4, 1, 0], { bone: ub, shine: 0.85 });
+      bkoSchulter3(A, sx, S, P[sx].E, F.arm[0] * 1.13, C, { dornen: 1 });
     } else if (V.pad === 'fur') {
       bsTufts3(A, [0, 1, 2, 3, 4].map((k) => [[S[0] + sx * 0.05, S[1] + 0.08, S[2] - 0.2 + k * 0.1], [sx * 0.8, -0.3, (k - 2) * 0.3], 0.26 * F.bulk, 0.09 * F.bulk, ub]), C.fur, C.furTop);
     } else if (V.pad === 'rock') {
@@ -786,8 +789,7 @@ function bsWard3(b, id, V) {
       for (const ex of [-1, 1]) A(ball(6), C.glow, { bone: ub, p: [sk[0] + ex * 0.045, sk[1] + 0.01, sk[2] + 0.12 * F.bulk], s: 0.022, mat: 'glow', noShadow: true });
       for (let k = 0; k < 2; k++) bsSpike3(A, 0.2 * F.bulk, 0.035, C.bone, [S[0] + sx * 0.1, S[1] + 0.2, S[2] - 0.15 + k * 0.1], [sx * 0.4, 1, -0.4], { bone: ub, shine: 0.3 });
     } else if (V.pad === 'cloth') {
-      A(cap3(1, 1.35, 0, Math.PI * 2, 14, 6), C.cloth, { bone: ub, p: [S[0] + sx * 0.03, S[1] + 0.04, S[2]], r: [0, 0, sx * 0.45], s: [0.15, 0.1, 0.16], top: C.clothTop || C.cloth, shade: 0.25 });
-      A(torus3(1, 0.07, Math.PI * 2, 3, 14), C.gold, { bone: ub, p: [S[0] + sx * 0.05, S[1] + 0.0, S[2]], r: [Math.PI / 2, 0, sx * 0.45], s: [0.15, 0.16, 0.15], shine: 1, noShadow: true });
+      bkoSchulter3(A, sx, S, P[sx].E, F.arm[0] * 1.16, C, { col: C.cloth, top: C.clothTop || lighter(C.cloth, 0.2), kante: C.gold, shine: 0.15 });
     }
   }
 
@@ -795,12 +797,26 @@ function bsWard3(b, id, V) {
   if (!robe) {
     const yb = J.hipY + 0.04;
     const pb = bsTorsoAt3(rows, yb, 0, 1.0);
-    A(torus3(1, 0.06, Math.PI * 2, 5, 24), C.belt, { bone: BB3.pelvis, p: [0, yb, rows[0][1]], r: [Math.PI / 2, 0, 0], s: [rows[0][2] * 1.18, (pb[2] - rows[0][1]) * 1.05, 1], shine: 0.6 });
+    const pw = bsTorsoAt3(rows, yb, Math.PI / 2, 1.0), ph = bsTorsoAt3(rows, yb, Math.PI, 1.0), hose = !!C.legCol && C.legCol !== C.skin;
+    A(torus3(1, 0.11, Math.PI * 2, 6, 28), C.belt, { bone: BB3.pelvis, p: [0, yb, (pb[2] + ph[2]) / 2], r: [Math.PI / 2, 0, 0], s: [pw[0] * 1.04, (pb[2] - ph[2]) * 0.52, 0.42 * F.bulk], top: lighter(C.belt, 0.2), shine: 0.3 });
+    // Lendenschurz bzw. Mantelschöße (vorn offen) aus Stoff mit Falten
+    if (V.cover !== 'fur' && HA.hautArt !== 'fels') {
+      if (hose) bkoSchurz3(A, id, J, rows, F.leg, { y: yb + 0.02, lang: (V.loinL || 0.5) * F.bulk * 1.15, offen: 0.32, col: C.torso || C.cloth, rand: C.clothD, saum: 0.12, tief: 0.08, falten: 7, sat: 1.3 });
+      else bkoSchurz3(A, id, J, rows, F.leg, { y: yb, lang: 0.34 * F.bulk, col: C.fellSchurz || darker(C.belt, 0.05), saum: 0.4, falten: 10, sat: J.hipX * 9 });
+    }
     A(cyl3(0.08, 0.08, 0.04, 14), C.gold || C.iron, { bone: BB3.pelvis, p: [pb[0], yb, pb[2] + 0.03], r: [Math.PI / 2, 0, 0], shine: 1 });
-    if (V.loin !== false) for (const sz of [1, -1]) {
-      const pz = bsTorsoAt3(rows, yb, sz > 0 ? 0 : Math.PI, 1.0)[2];
-      const w = rows[0][2] * 1.1;
-      bsSheetAdd3(b, A, bsSheet3(id + 'lenden' + sz, 4, 5, (u, v) => [(u - 0.5) * w * (1 - 0.15 * v), yb - 0.02 - v * (V.loinL || 0.5) * F.bulk, pz + sz * (0.02 + 0.06 * v)], () => [[BB3.pelvis, 1]], (u, v, s) => (v > 0.86 ? C.clothD || darker(C.loinCol || C.cloth, 0.3) : s > 0 ? C.loinCol || C.cloth : darker(C.loinCol || C.cloth, 0.2))), false);
+    if (V.loin !== false && !hose) for (const hinten of [0, 1]) bkoBahn3(A, id + ':lenden', J, rows, F.leg, { y: yb, hinten, lang: (V.loinL || 0.5) * F.bulk * 0.95, breit: 0.46, col: C.loinCol || C.cloth, rand: C.clothD || darker(C.loinCol || C.cloth, 0.35), sat: 2 + hinten });
+  }
+  if (C.hemd) {
+    // Revers und Kragen der offenen Jacke
+    for (const sx of [-1, 1]) {
+      const pts = [], rr = [];
+      for (let i = 0; i <= 8; i++) {
+        const f = i / 8, y = J.neckY + 0.01 - f * (J.neckY - J.waistY + 0.08);
+        pts.push(bsTorsoAt3(rows, y, sx * (0.06 + 0.62 * (1 - f)), 1.05));
+        rr.push((0.034 - 0.02 * f) * F.bulk);
+      }
+      A(geo3(id + ':revers' + sx + GEO3_LOD, () => tubeProfile3(pts, rr, 16, 5)), darker(C.torso, 0.18), { bone: BB3.chest, top: lighter(C.torso, 0.1), topK: 0.4, noShadow: true });
     }
   }
   if (V.straps) {
@@ -815,21 +831,22 @@ function bsWard3(b, id, V) {
   }
   if (V.apron) {
     // Schmiedeschürze aus Leder mit Brandflecken
-    const zf = bsTorsoAt3(rows, J.chestY, 0, 1.0)[2];
-    bsSheetAdd3(b, A, bsSheet3(id + 'schuerze', 5, 8, (u, v) => [(u - 0.5) * 0.6 * F.bulk * (1 - 0.1 * v), J.chestY + 0.1 - v * 1.05, zf + 0.04 + 0.06 * Math.sin(Math.PI * u) - v * 0.1],
-      (u, v) => [[BB3.chest, Math.max(0, 1 - v * 2.5)], [BB3.pelvis, Math.min(1, v * 2.5)]], (u, v, s) => (s > 0 ? (Math.sin(u * 13 + v * 7) > 0.9 ? '#1a120c' : mixColor(C.apron, darker(C.apron, 0.3), v)) : darker(C.apron, 0.4)), 0.012), true);
+    bkoSchuerze3(A, id, J, rows, F.leg, { y: J.hipY + 0.04, oben: J.chestY + 0.12 - J.hipY - 0.04, lang: 1.1, breit: 0.78, col: C.apron });
   }
   if (V.chains) {
     bsChainLinks3(A, bsAdd3(bsTorsoAt3(rows, yTop - 0.05, 0.9, 1.0), [0, 0, 0.02]), bsAdd3(bsTorsoAt3(rows, J.waistY, -0.7, 1.0), [0, 0, 0.03]), 9, 0.045 * F.bulk, C.iron, BB3.chest);
   }
   if (V.cape) {
     const zc = bsTorsoAt3(rows, yTop, Math.PI, 1.0)[2];
-    bsSheetAdd3(b, A, bsSheet3(id + 'umhang', 8, 10, (u, v) => {
+    const rk = bkoRuecken3(J, rows, F.leg);
+    bsSheetAdd3(b, A, bsSheet3(id + 'umhang', 18, 9, bkoUmhang3((u, v) => {
       const a = (u - 0.5) * 2.2;
       const R = 0.3 * F.bulk + v * 0.3;
       const cut = V.torn && v > 0.7 ? 0.14 * Math.abs(Math.sin(u * 21)) : 0;
-      return [Math.sin(a) * R, yTop + 0.02 - Math.min(v, 1 - cut) * (yTop - 0.1), zc + 0.08 - (1 - Math.cos(a)) * 0.12 - v * 0.15];
-    }, (u, v) => [[BB3.chest, Math.max(0, 1 - v * 3)], [BB3.c1, Math.min(1, v * 3) * (1 - v)], [BB3.c2, Math.min(1, v * 3) * v]], (u, v, s) => (s > 0 ? mixColor(C.cape, C.capeEdge || C.cape, v * v) : darker(C.cape, 0.3)), 0.01), true);
+      const x = Math.sin(a) * R, y = yTop + 0.02 - Math.min(v, 1 - cut) * (yTop - 0.1);
+      // der Stoff liegt auf dem Rücken auf, statt in ihm zu stecken
+      return [x, y, Math.min(zc + 0.04 - (1 - Math.cos(a)) * 0.12 - v * 0.15, rk(x, y) - 0.03 - 0.05 * v)];
+    }, 0.05 * F.bulk), (u, v) => [[BB3.chest, Math.max(0, 1 - v * 3)], [BB3.c1, Math.min(1, v * 3) * (1 - v)], [BB3.c2, Math.min(1, v * 3) * v]], bkoUmhangF3((u, v, s) => (s > 0 ? mixColor(C.cape, C.capeEdge || C.cape, Math.max(0, v - 0.72) * 2.6) : darker(C.cape, 0.3))), 0.01), true);
     if (V.capeFur) bsTufts3(A, Array.from({ length: 12 }, (_, i) => { const a = (i / 11 - 0.5) * 2.4; return [[Math.sin(a) * 0.36 * F.bulk, yTop + 0.02, zc + 0.12 - (1 - Math.cos(a)) * 0.1], [Math.sin(a) * 0.5, 0.2, -0.6], 0.22 * F.bulk, 0.07 * F.bulk, BB3.chest]; }), C.fur, C.furTop);
   }
   if (robe) {
@@ -869,11 +886,13 @@ function bsWard3(b, id, V) {
   if (V.core) {
     // offenes Herz in der Brust: Felsring, darin glühender Kern
     const p = bsTorsoAt3(rows, J.chestY + 0.05, 0, 0.92);
-    A(torus3(1, 0.32, Math.PI * 2, 6, 14), C.stone, { bone: BB3.chest, p, r: [-0.15, 0, 0], s: 0.2 * F.bulk, top: C.stoneTop, shade: 0.3 });
-    A(ball(12), C.vein, { bone: BB3.chest, p: [p[0], p[1], p[2] + 0.02], s: 0.17 * F.bulk, mat: 'glow', noShadow: true });
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2;
-      A(box3(), C.vein, { bone: BB3.chest, p: [p[0] + Math.cos(a) * 0.32 * F.bulk, p[1] + Math.sin(a) * 0.3 * F.bulk, p[2] - 0.02], r: [0, 0, a + Math.PI / 2], s: [0.025, 0.2, 0.02], mat: 'glow', noShadow: true });
+    // aufgebrochene Brust: unregelmäßige Felsplatten rund um den glühenden Kern
+    const B = F.bulk;
+    A(ball(14), C.vein, { bone: BB3.chest, p: [p[0], p[1], p[2] - 0.03 * B], s: [0.215 * B, 0.225 * B, 0.1 * B], mat: 'glow', noShadow: true });
+    A(ball(10), lighter(C.vein, 0.45), { bone: BB3.chest, p: [p[0] + 0.02 * B, p[1] + 0.01, p[2] + 0.015 * B], s: [0.11 * B, 0.12 * B, 0.075 * B], mat: 'glow', noShadow: true });
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + 0.2 * Math.sin(k * 2.3), r = (0.24 + 0.035 * Math.sin(k * 3.7)) * B, s = (0.088 + 0.024 * Math.sin(k * 1.9 + 1)) * B, x = Math.cos(a) * r;
+      A(bkoFels3(k), C.stone, { bone: BB3.chest, p: [p[0] + x, p[1] + Math.sin(a) * r, p[2] + 0.02 * B - 1.1 * x * x], r: [k * 1.3, k * 0.7, a], s: [s * 1.15, s * 0.95, s * 0.8], top: C.stoneTop, topK: 0.6, shade: 0.3, haut: 0.8 });
     }
   }
 
@@ -883,13 +902,15 @@ function bsWard3(b, id, V) {
     if (V.fists === 'rock') {
       const hbx = bsArmB3(sx)[2];
       const c = bsLerp3(Q.W, Q.Hd, 0.5);
-      A(bsFelsK3(), C.stone, { bone: hbx, p: c, s: [F.hand * 1.5, F.hand * 1.4, F.hand * 1.5], top: C.stoneTop, shade: 0.3 });
-      if (C.vein) for (let k = 0; k < 3; k++) A(box3(), C.vein, { bone: hbx, p: [c[0] + sx * F.hand * 0.75, c[1] - 0.05 + k * 0.06, c[2] + F.hand * 0.5], r: [0.3 * k, 0, sx * 0.5], s: [0.02, 0.12, 0.02], mat: 'glow', noShadow: true });
-    } else bsHand3(A, sx, P, F.hand, robe ? C.bone || C.skin : C.handCol || C.skin, { top: robe ? C.boneTop : C.skinTop, claw: C.claw || null });
+      // echte Hände aus Fels, auf Handrücken und Knöcheln behauene Brocken (seit 16.78, vorher eine Steinkugel)
+      const hs = F.hand * 1.24;
+      bsHand3(A, sx, P, hs, C.skin, { neu: 1, C: Object.assign({}, C, HA), top: C.skinTop, claw: null });
+      for (const [i, dx, dy, dz, r] of [[0, 0.62, 0.05, 0.1, 0.62], [1, 0.5, 0.3, -0.35, 0.5], [2, 0.42, 0.42, 0.42, 0.46]]) A(bkoFels3(i), C.stone, { bone: hbx, p: [c[0] + sx * hs * dx, c[1] + hs * dy, c[2] + hs * dz], r: [i, i * 2, sx * 0.4], s: [hs * r * 0.62, hs * r, hs * r], top: C.stoneTop, topK: 0.6, shade: 0.3, haut: 0.7 });
+    } else bsHand3(A, sx, P, F.hand, robe ? C.bone || C.skin : C.handCol || C.skin, { neu: robe ? 0 : 1, C: robe || C.handCol ? null : C, top: robe ? C.boneTop : C.skinTop, claw: C.claw || null });
     // Unterarmbänder
     if (C.band) {
       const fb = bsArmB3(sx)[1];
-      A(cyl3(F.arm[3] * 1.12, F.arm[4] * 1.18, 0.2 * F.bulk, 14), C.band, { bone: fb, p: bsLerp3(Q.E, Q.W, 0.68), top: C.bandTop, shine: 0.8 });
+      bkoStulpe3(A, fb, bsLerp3(Q.E, Q.W, 0.36), bsLerp3(Q.E, Q.W, V.fists === 'rock' ? 0.8 : 0.92), F.arm[3] * 0.99, F.arm[4] * 1.12, { col: C.band, top: C.bandTop, shine: 0.5, kante: C.gold || C.bandTop, riemen: [0.3, 0.7], haut: 0.3 });
     }
     if (F.noLegs) continue;
     const [, sb, fb2] = bsLegB3(sx);
@@ -898,16 +919,15 @@ function bsWard3(b, id, V) {
       for (const hx of [-1, 1]) A(ball(10), C.hoof, { bone: fb2, p: [Ak[0] + hx * F.leg[4] * 0.6, 0.08, 0.08], s: [F.leg[4] * 0.7, 0.1, F.leg[4] * 1.4], shine: 0.6 });
       A(ball(10), C.fur || C.skin, { bone: sb, p: [Ak[0], 0.24, 0.0], s: [F.leg[4] * 1.4, 0.1, F.leg[4] * 1.4], top: C.furTop, shade: 0.2 });
     } else if (V.boots) {
-      A(ball(12), C.boots, { bone: fb2, p: [Ak[0], 0.08, 0.08], s: [F.leg[4] * 1.4, 0.09, F.leg[4] * 2.6], top: lighter(C.boots, 0.15), shade: 0.3 });
-      A(cyl3(F.leg[3] * 1.25, F.leg[4] * 1.3, 0.32, 12), C.boots, { bone: sb, p: [Ak[0], 0.28, 0.0], top: lighter(C.boots, 0.15), shade: 0.2 });
+      bkoStiefel3(A, sx, Q.K, Ak, F.leg[4] * 1.12, C.boots, { hoch: 0.42 * F.bulk, kante: C.gold });
     } else {
-      const fs = F.leg[4];
-      A(ball(12), C.footCol || C.skin, { bone: fb2, p: [Ak[0], fs * 0.7, 0.1 * F.bulk], s: [fs * 1.15, fs * 0.75, fs * 1.8], top: C.skinTop, topK: 0.5, shade: 0.3 });
-      for (let k = 0; k < 4; k++) A(ball(8), C.claw || darker(C.skin, 0.1), { bone: fb2, p: [Ak[0] + (k - 1.5) * fs * 0.42, fs * 0.45, 0.1 * F.bulk + fs * 1.65], s: [fs * 0.28, fs * 0.28, fs * 0.32], noShadow: true });
+      bkoFuss3(A, sx, P, J, C.footCol ? { skin: C.footCol, skinTop: C.skinTop } : C, { s: F.leg[4] * 9.4, breit: 1.3, claw: C.claw || null });
     }
   }
 
   // --- Waffe in der rechten Hand ---
+  // ohne die Haut- bzw. Fellstruktur des Körpers (nur Steinwaffen der Felsriesen behalten ihre)
+  if (b.haut3 && b.haut3.art !== 'fels' && b.haut3.art !== 'glutrisse') b.hautStd = 0;
   const G = bsLerp3(P[-1].W, P[-1].Hd, 0.5), hbR = BB3.haR;
   const wk = V.weaponK || 1;
   const W = (dz) => [G[0], G[1], G[2] + dz * wk];
@@ -1007,7 +1027,7 @@ bsWardReg3('titanenkoenig', {
 // Umhang, Schärpe, Säbel und Dolch
 bsWardReg3('banditenfuerst', {
   frame: 'man', head: 'bandit', pad: 'cloth', cape: true, torn: true, boots: true, weapon: 'saber', straps: true, loinL: 0.75, loinCol: '#4a2a1e',
-  skin: '#c89a78', skinTop: '#e0b896', torso: '#4a2a1e', armCol: '#4a2a1e', legCol: '#2e2620', handCol: '#3a2418', boots: '#2a1a12',
+  skin: '#c89a78', skinTop: '#e0b896', torso: '#4a2a1e', hemd: '#c8b496', armCol: '#4a2a1e', legCol: '#2e2620', handCol: '#3a2418', boots: '#2a1a12',
   cloth: '#7a1a14', clothTop: '#a02a20', clothD: '#2a0a08', cape: '#6a1410', capeEdge: '#c8962a', hair: '#1a120c', mask: '#6a1a14', maskTop: '#9a2a20',
   hat: '#2a1e18', hatTop: '#4a3a2e', band: '#8a1a14', feather: '#e8e0d0', featherTop: '#ff6a3a', gold: '#c8962a', metal: '#a8acb8', metalTop: '#e8ecf4',
   grip: '#3a2418', glow: '#ffb04a', eye: '#ffd27a', belt: '#2a1a10', worldH: 3.9

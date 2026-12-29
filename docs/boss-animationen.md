@@ -126,6 +126,18 @@ natürlicher, sanfter und geschmeidiger sein – gerade bei den Bossen. Mechanik
 
 Rechenzeit der Bewegung je Boss und Bild am PC: 0,03–0,09 ms.
 
+Seit 16.78 weht der Umhang im Lauf nach hinten (vorher war das Vorzeichen verdreht), hängt beim Vorbeugen senkrecht
+und legt sich beim gefallenen Boss über Rücken und Beine. Die Körper dazu: `docs/boss-koerper.md`.
+
+### Der Boss passt ins Bild (seit 16.78)
+
+Am Handy im Querformat ragte ein Boss nördlich der Figur weit über den oberen Rand: Im Kampf sah man Beine und Bauch.
+`v3BossBlick` (`js/drei-kern.js`, Werte in `BOSS3_CAM`) rückt die feste Kamera in der Nähe eines lebenden Bosses weich
+zurück (höchstens 24 %) und schaut höher (höchstens 1,5 Kacheln im Bild). Beides nur so weit, dass der Kopf unter der
+Bossleiste Platz hat; steht der Boss südlich oder ist er klein, bleibt die Kamera wie sonst. Schulterblick, Bauen daheim
+und Drachenflug sind ausgenommen. Reicht das Schild über dem Kopf bis an die Bossleiste (`ui.bossZeig`), fällt es weg,
+denn Name und Leben stehen dort schon.
+
 ## Prüfen
 
 Vergleichstafeln (vorher/nachher, gleiche Bildnummern) entstehen mit dem Prüfstand im Notizordner der Sitzung

@@ -642,7 +642,9 @@ class Bake3 {
     (this.lists[key] = this.lists[key] || []).push({
       geo, color, m, bone: o.bone || 0, shade: o.shade || 0, parent: o.parent || null,
       top: o.top ? new THREE.Color(o.top) : null, topK: o.topK == null ? 0.5 : o.topK, shine: o.shine || 0, ao: o.ao == null ? 0.22 : o.ao,
-      eye: o.eye || 0
+      eye: o.eye || 0,
+      // seit 16.78: Stärke der Hautstruktur für Teile ohne eigenes Merkmal „haut“ (Vorgabe des Modells: hautStd, nicht auf Metall)
+      haut: o.haut != null ? o.haut : this.hautStd && key === 'lit' && !(o.shine > 0.5) ? this.hautStd : 0
     });
     // seit 16.32: Innenseite für offene Schalen (Schulterpanzer und Helme aus Kugelschalen, Ärmel und Glieder aus Röhren,
     // offene Drehkörper). Ohne sie sah man in die Schale hinein und durch das Modell: hob ein Boss den Arm, stand unter
@@ -837,6 +839,10 @@ function* mergeRawSteps(list, skinned, slice) {
     const SI = g.attributes.skinIndex;
     const SW = g.attributes.skinWeight;
     if (haut && g.attributes.haut) haut.set(g.attributes.haut.array, vo * 4);
+    else if (haut && it.haut) for (let i = 0, h = Math.round(it.haut * 255); i < P.count; i++) {
+      haut[(vo + i) * 4] = h;
+      haut[(vo + i) * 4 + 3] = 255;
+    }
     let minY = 0;
     let span = 1;
     if (it.shade) {
@@ -1587,6 +1593,40 @@ function v3CamDragonAir() {
   const d = p && p.riding && p.__drOn ? actors3.get(p.__drOn) : null;
   return d && d.dm ? d.dm.air || 0 : 0;
 }
+// Bosse im Bild (seit 16.78): Am Handy im Querformat ragte ein großer Boss nördlich der Figur weit über den oberen
+// Bildrand – im Kampf sah man Beine und Bauch, nie den Kopf. In seiner Nähe rückt die feste Kamera darum weich ein
+// Stück zurück und schaut höher: genau so weit, wie er es braucht (am PC und im Hochformat meist gar nicht).
+// nah/fern: Abstand in Kacheln, ab dem es voll bzw. gar nicht wirkt; hoch: größte Verschiebung nach oben im Bild;
+// weit: größter Aufschlag auf den Abstand; rand: Anteil der oberen Bildhälfte, in den der Kopf passen soll
+const BOSS3_CAM = { nah: 5, fern: 8.5, hoch: 1.5, weit: 0.24, rand: 0.72, maxH: 6.5, tempo: 2.6, k: 0, v: 0 };
+function v3BossBlick(tx, ty, tz, yaw, pitch, dist, dt) {
+  const C = BOSS3_CAM;
+  let want = 0;
+  if (game.player && game.running && typeof MON_INDEX !== 'undefined' && !(typeof ZBK !== 'undefined' && ZBK.cam)) {
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    const tan = C.rand * Math.tan(Math.PI / 12);
+    for (const m of MON_INDEX.big) {
+      if (m.dead || !m.__k3) continue;
+      const dx = m.x * U3 - tx;
+      const dz = m.y * U3 - tz;
+      const d = hyp(dx, dz);
+      if (d > C.fern) continue;
+      const a = actors3.get(m.__k3);
+      if (!a || !(a.model.boss3 || a.model.aelvyr)) continue;
+      const y = Math.min(C.maxH, a.model.height * a.group.scale.x) * 0.95 - ty;
+      const vorn = dx * Math.sin(yaw) + dz * Math.cos(yaw); // + = zwischen Figur und Kamera
+      const k = (y * cp - vorn * sp - tan * (dist - y * sp - vorn * cp)) / (C.hoch + tan * C.weit * dist);
+      const n = Math.min(1, (C.fern - d) / (C.fern - C.nah));
+      want = Math.max(want, Math.min(1, k) * n * n * (3 - 2 * n));
+    }
+    want *= 1 - v3CamDragonAir();
+  }
+  C.v += (C.tempo * C.tempo * (want - C.k) - 2 * C.tempo * C.v) * dt;
+  C.k = Math.max(0, Math.min(1.1, C.k + C.v * dt));
+  if (!want && C.k < 1e-4) C.k = C.v = 0;
+  return C.k;
+}
 // seit 15.31: Auch die feste Kamera (Normal, Weit) lässt sich mit gedrückter rechter Maustaste um die Figur drehen
 // (V3.yawGoal) und neigen (V3.orbitTilt, Abweichung vom Grundwinkel V3.pitch in Bogenmaß). Mittlere Maustaste = zurück
 // auf die gewohnte Sicht von Süden. Beim Wechsel der Kameraart beginnt die Sicht wieder gerade.
@@ -1671,10 +1711,20 @@ function v3PlaceCamera(fx, fy, dt = 0.016) {
   // seit 14.44: vom Schulterblick (bis 3,2) zurück zur festen Kamera auf deren Grenze
   if (V3.zoomMul > ZOOM3.max) V3.zoomMul = ZOOM3.max;
   // seit 14.52: im Flug auf dem Drachen (weich mit dem Abheben) 20 % weiter weg – man sitzt hoch und sieht sonst zu wenig
-  const dist = v3FixDist() * (V3.zoomMul || 1) * (1 + 0.2 * v3CamDragonAir());
-  const tx = fx * U3;
-  const tz = fy * U3;
-  const ty = 0.7 + lift * CAM3_HIGH.normal + CAM3_HIGH.airNormal * v3CamDragonAir();
+  let dist = v3FixDist() * (V3.zoomMul || 1) * (1 + 0.2 * v3CamDragonAir());
+  let tx = fx * U3;
+  let tz = fy * U3;
+  let ty = 0.7 + lift * CAM3_HIGH.normal + CAM3_HIGH.airNormal * v3CamDragonAir();
+  // seit 16.78: ein großer Boss passt ins Bild
+  const bb = v3BossBlick(tx, ty, tz, V3.yaw, V3.pitch + V3.orbitNow, dist, dt);
+  if (bb) {
+    const hoch = BOSS3_CAM.hoch * bb;
+    const sp = Math.sin(V3.pitch + V3.orbitNow) * hoch;
+    tx -= Math.sin(V3.yaw) * sp;
+    tz -= Math.cos(V3.yaw) * sp;
+    ty += Math.cos(V3.pitch + V3.orbitNow) * hoch;
+    dist *= 1 + BOSS3_CAM.weit * bb;
+  }
   if (V3.orbit) {
     const pitch = V3.pitch + V3.orbitNow;
     const cp = Math.cos(pitch);
@@ -4313,6 +4363,8 @@ function drawOverlay3(ctx) {
       if (far2 && e.type && !e.isStone && e !== game.target && !(e.type.boss) && (e.x - game.player.x) ** 2 + (e.y - game.player.y) ** 2 > far2) continue;
       const fy = feetY(e);
       if (!v3AnchorAt(e.x, fy, v3HeadHeight(e), _ovXf)) continue;
+      // seit 16.78: ragt der Boss bis an die Bossleiste, steht sein Name dort schon – kein zweites Schild dahinter
+      if (e === ui.bossZeig && _ovXf.y - 14 * _ovXf.a < 62 * (r.dpr || 1)) continue;
       // Lage des Schildes: Ankerpunkt in Geräte-Pixeln und Maßstab, mit der Sparoptik auf ganze Pixel gerundet
       if (spar) ops.push(1, Math.round(_ovXf.a * 1024) / 1024, Math.round(_ovXf.x), Math.round(_ovXf.y), e.x, fy - figureHeight(e));
       else ops.push(1, _ovXf.a, _ovXf.x, _ovXf.y, e.x, fy - figureHeight(e));

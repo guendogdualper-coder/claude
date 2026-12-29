@@ -1171,54 +1171,47 @@ function gbBoss3(b, id, V) {
     [0.86, 0.0, 0.25, 0.2, 0.2], [0.98, 0.0, 0.31, 0.24, 0.22], [1.14, 0.02, 0.33, 0.26, 0.22], [1.32, 0.04, 0.36, 0.27, 0.23],
     [1.5, 0.06, 0.45, 0.28, 0.25], [1.66, 0.08, 0.52, 0.27, 0.27], [1.8, 0.08, 0.45, 0.21, 0.25], [1.9, 0.1, 0.18, 0.13, 0.14], [1.99, 0.11, 0.13, 0.1, 0.1]
   ];
-  bsBipBody3(id, A, J, P, { C, rows, arm: [0.2, 0.18, 0.14, 0.15, 0.11], leg: [0.21, 0.19, 0.14, 0.14, 0.11], shade: 0.3 });
+  bsBipBody3(id, A, J, P, { neu: 1, hand: 0.13, muskel: 0.7, eng: 0.94, rock: [1.1, 0.7], C, rows, arm: [0.2, 0.18, 0.14, 0.15, 0.11], leg: [0.21, 0.19, 0.14, 0.14, 0.11], shade: 0.3 });
   const brz = { top: C.bronzeTop, topK: 0.5, shine: 0.9 };
   // Brustpanzer mit Goldkante, Bauchschienen, Halsberge
-  A(roundBox(0.66, 0.44, 0.2, 0.07), C.bronze, Object.assign({ bone: BB3.chest, p: [0, 1.64, 0.2] }, brz));
-  A(roundBox(0.6, 0.04, 0.06, 0.02), C.gold, { bone: BB3.chest, p: [0, 1.86, 0.27], shine: 1 });
-  for (let k = 0; k < 3; k++) A(roundBox(0.5 - k * 0.04, 0.1, 0.16, 0.03), k % 2 ? C.bronze : darker(C.bronze, 0.12), Object.assign({ bone: BB3.spine, p: [0, 1.42 - k * 0.1, 0.18 - k * 0.01] }, brz));
+  // seit 16.78 folgt der Panzer dem Leib (vorher Kästen vor der Brust)
+  const LB = (y) => (y > 1.44 ? [[BB3.chest, 1]] : [[BB3.spine, 1]]);
+  for (let k = 2; k >= 0; k--) bkoPanzer3(A, id + ':bauch' + k, rows, LB, { von: 1.1 + k * 0.1, bis: 1.26 + k * 0.1, k: 1.09 + k * 0.015, hals: 0, spitz: 0.04, brust: 0, col: k % 2 ? C.bronze : darker(C.bronze, 0.12) });
+  bkoPanzer3(A, id + ':brust', rows, LB, { von: 1.42, bis: 1.84, k: 1.13, col: C.bronze, kamm: C.bronzeTop, kante: C.gold });
   A(torus3(0.17, 0.05, Math.PI * 2, 5, 16), C.bronze, Object.assign({ bone: BB3.neck, p: [0, 1.9, 0.08], r: [Math.PI / 2, 0, 0] }, brz));
   // Wappenrock vorn (Türkis mit Goldsaum und leuchtendem Stein)
-  bsSheetAdd3(b, A, bsSheet3(id + 'rock', 4, 6, (u, v) => [(u - 0.5) * 0.44 * (1 + 0.25 * v), 1.34 - v * 0.78, 0.3 + 0.05 * v],
-    (u, v) => [[BB3.spine, Math.max(0, 1 - v * 1.6)], [BB3.pelvis, Math.min(1, v * 1.6)]],
-    (u, v, s) => (s > 0 ? (v > 0.88 || u < 0.08 || u > 0.92 ? C.gold : C.teal) : C.tealD), 0.008), false);
-  bsGem3(A, C.glow, [0, 1.62, 0.41], [0.055, 0.075, 0.03], [0, 0, 0], BB3.chest);
+  bkoSchurz3(A, id, J, rows, [0.21, 0.19], { y: 1.06, lang: 0.34, col: darker(C.tealD, 0.1), rand: darker(C.gold, 0.2), saum: 0, falten: 9, tief: 0.08, haut: 0.3 });
+  for (const hinten of [0, 1]) bkoBahn3(A, id + ':rock', J, rows, [0.21, 0.19], { y: 1.06, hinten, lang: 0.56, breit: 0.6, col: C.teal, rand: C.gold, saum: 0, spitz: 0.2, haut: 0.3, sat: 1 + hinten });
+  bsGem3(A, C.glow, bsAdd3(bsTorsoAt3(rows, 1.62, 0, 1.16), [0, 0, 0.02]), [0.055, 0.075, 0.03], [0, 0, 0], BB3.chest);
   // Umhang am Rücken
-  bsSheetAdd3(b, A, bsSheet3(id + 'umhang', 6, 8, (u, v) => {
-    const a = (u - 0.5) * 1.6;
-    const R = 0.44 + v * 0.16;
-    return [Math.sin(a) * R, 1.86 - v * 1.5, 0.02 - Math.cos(a) * R * 0.7 - 0.12];
-  }, (u, v) => [[BB3.chest, Math.max(0, 1 - v * 3)], [BB3.c1, Math.min(1, v * 3) * (1 - v)], [BB3.c2, Math.min(1, v * 3) * v]],
-  (u, v, s) => (s > 0 ? (v > 0.92 ? C.gold : mixColor(C.tealD, '#0c2422', v * 0.6)) : darker(C.tealD, 0.35)), 0.01), true);
+  bsSheetAdd3(b, A, bsSheet3(id + 'umhang', 18, 9, bkoUmhang3((u, v) => {
+    const a = (u - 0.5) * 1.8;
+    const R = 0.44 + v * 0.2;
+    return [Math.sin(a) * R, 1.86 - v * 1.5, 0.02 - Math.cos(a) * R * 0.7 - 0.12 - v * v * 0.12];
+  }, 0.05), (u, v) => [[BB3.chest, Math.max(0, 1 - v * 3)], [BB3.c1, Math.min(1, v * 3) * (1 - v)], [BB3.c2, Math.min(1, v * 3) * v]],
+  bkoUmhangF3((u, v, s) => (s > 0 ? (v > 0.92 ? C.gold : mixColor(C.tealD, '#0c2422', v * 0.6)) : darker(C.tealD, 0.35))), 0.01), true);
   // Gürtel mit Schnalle
   A(torus3(0.36, 0.05, Math.PI * 2, 5, 22), darker(C.bronze, 0.3), { bone: BB3.pelvis, p: [0, 1.06, 0.02], r: [Math.PI / 2, 0, 0], s: [1, 0.78, 1], shine: 0.6 });
-  A(roundBox(0.12, 0.1, 0.04, 0.02), C.gold, { bone: BB3.pelvis, p: [0, 1.06, 0.31], shine: 1 });
+  A(roundBox(0.12, 0.1, 0.04, 0.02), C.gold, { bone: BB3.pelvis, p: [0, 1.06, 0.33], shine: 1 });
   // Schultern, Arm- und Beinschienen, Eisenschuhe, Hände
   for (const sx of [-1, 1]) {
     const [ub, fb] = bsArmB3(sx);
-    const [tb, sb, fb2] = bsLegB3(sx);
+    const sb = bsLegB3(sx)[1];
     const S = P[sx].S;
-    A(cap3(0.24, Math.PI * 0.5), C.bronze, Object.assign({ bone: ub, p: [S[0] + sx * 0.06, S[1] + 0.03, S[2]], s: [1.15, 0.85, 1.08], r: [0, 0, -sx * 0.45] }, brz));
-    A(torus3(0.23, 0.025, Math.PI * 2, 4, 18), C.gold, { bone: ub, p: [S[0] + sx * 0.06, S[1] + 0.03, S[2]], r: [Math.PI / 2, 0, -sx * 0.45], s: [1.15, 1.08, 1], shine: 1 });
-    bsSpike3(A, 0.16, 0.05, C.gold, [S[0] + sx * 0.12, S[1] + 0.2, S[2]], [sx * 0.4, 1, 0], { bone: ub, shine: 1 });
-    A(cyl3(0.17, 0.15, 0.26, 14), C.bronze, Object.assign({ bone: fb, p: bsLerp3(P[sx].E, P[sx].W, 0.58) }, brz));
-    const K = P[sx].K;
-    A(ball(12), C.bronze, Object.assign({ bone: sb, p: [K[0], K[1] + 0.02, K[2] + 0.09], s: [0.13, 0.12, 0.1] }, brz));
-    A(cyl3(0.16, 0.14, 0.3, 14), C.bronze, Object.assign({ bone: sb, p: [K[0], (K[1] + P[sx].A[1]) / 2 - 0.02, 0.01] }, brz));
-    A(roundBox(0.22, 0.13, 0.36, 0.05), darker(C.bronze, 0.2), { bone: fb2, p: [P[sx].A[0], 0.08, 0.1], top: C.bronzeTop, topK: 0.4, shine: 0.7 });
-    A(roundBox(0.28, 0.3, 0.16, 0.05), darker(C.bronze, 0.08), Object.assign({ bone: tb, p: [sx * 0.24, 0.86, 0.16], r: [0.1, 0, 0] }, brz));
-    bsHand3(A, sx, P, 0.15, darker(C.bronze, 0.15), { top: C.bronzeTop });
+    bkoSchulter3(A, sx, S, P[sx].E, 0.27, C, { col: C.bronze, top: C.bronzeTop, kante: C.gold });
+    bsSpike3(A, 0.18, 0.045, C.gold, [S[0] + sx * 0.1, S[1] + 0.27, S[2]], [sx * 0.4, 1, 0], { bone: ub, shine: 1 });
+    const K = P[sx].K, Ak = P[sx].A, E = P[sx].E, W = P[sx].W, eisen = { col: C.bronze, top: C.bronzeTop, kante: C.gold, shine: 0.9, haut: 0, riemCol: darker(C.bronze, 0.45) };
+    bkoStulpe3(A, fb, bsLerp3(E, W, 0.16), bsLerp3(E, W, 0.92), 0.165, 0.14, Object.assign({ riemen: [0.5] }, eisen));
+    bkoStulpe3(A, sb, bsLerp3(K, Ak, 0.1), bsLerp3(K, Ak, 0.96), 0.16, 0.128, Object.assign({ riemen: [0.6] }, eisen));
+    pointAt3(A, lathe3('bko:kachel', [[1.0, -0.1], [1.06, 0.0], [0.98, 0.16], [0.7, 0.44], [0.3, 0.62], [0, 0.68]], GEO3_LOD < 1 ? 8 : 16), C.bronze, [K[0], K[1] + 0.02, K[2] + 0.06], [sx * 0.1, 0.12, 1], Object.assign({ bone: sb, s: [0.14, 0.145, 0.17] }, brz));
+    bkoStiefel3(A, sx, K, Ak, 0.105, darker(C.bronze, 0.2), { hoch: 0.38, schaft: 0.78, eisen: 1, sohle: darker(C.bronze, 0.6) });
+    bsHand3(A, sx, P, 0.13, darker(C.bronze, 0.15), { neu: 1, haut: 0, glanz: 1, top: C.bronzeTop });
   }
   // Topfhelm: Zylinder, Kuppel, Sehschlitz (leuchtet), Wangenplatten, Kamm
   const hb = BB3.head;
   const H0 = [0, 2.1, 0.13];
-  A(cyl3(0.175, 0.19, 0.3, 16), C.bronze, Object.assign({ bone: hb, p: H0 }, brz));
-  A(cap3(0.175, Math.PI / 2), C.bronze, Object.assign({ bone: hb, p: [H0[0], H0[1] + 0.15, H0[2]] }, brz));
-  A(torus3(0.19, 0.022, Math.PI * 2, 4, 18), C.gold, { bone: hb, p: [H0[0], H0[1] - 0.13, H0[2]], r: [Math.PI / 2, 0, 0], shine: 1 });
-  A(box3(), C.glow, { bone: hb, p: [0, 2.13, 0.31], s: [0.21, 0.028, 0.03], mat: 'glow', noShadow: true });
-  A(box3(), '#0c0e10', { bone: hb, p: [0, 2.04, 0.305], s: [0.025, 0.1, 0.03], noShadow: true });
-  for (const sx of [-1, 1]) A(roundBox(0.06, 0.18, 0.2, 0.025), darker(C.bronze, 0.1), Object.assign({ bone: hb, p: [sx * 0.17, 2.02, 0.18] }, brz));
-  A(bsBlade3('gbkamm', [[-0.24, 0], [0.22, 0], [0.2, 0.08], [0.1, 0.17], [-0.06, 0.2], [-0.2, 0.12]], 0.05, 0.012), C.gold, { bone: hb, p: [0, 2.39, 0.12], shine: 1 });
+  bkoHelm3(A, id, H0, 0.19, C, { art: 'topf', col: C.bronze, top: C.bronzeTop, tief: darker(C.bronze, 0.45), kante: C.gold });
+  A(bsBlade3('gbkamm', [[-0.24, 0], [0.22, 0], [0.2, 0.08], [0.1, 0.17], [-0.06, 0.2], [-0.2, 0.12]], 0.05, 0.012), C.gold, { bone: hb, p: [0, 2.27, 0.12], shine: 1 });
   // Hellebarde in der rechten Hand: Stange, Goldringe, Axtblatt, Spitze, Haken
   const hbR = BB3.haR;
   const tilt = Math.atan2(d[2], d[1]);
