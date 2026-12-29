@@ -229,7 +229,8 @@ function spnBein3(A, id, i, sx, J, C, kn, o = {}) {
   const fern = GEO3_LOD < 1, n = fern ? 11 : 25, m = fern ? 5 : 10, dick = (C.dick || 1) * (o.dick || 1), key = id + ':bein' + i + (sx > 0 ? 'l' : 'r'), R = C.beinR || SPN_BEIN3, W = spnBeinweg3(J.beine[i], sx, n, dick, R);
   const gew = (g) => { const a = hautStufe3(4.25, 5.7, g), b = hautStufe3(7.45, 8.6, g); return [[kn[0], 1 - a], [kn[1], a * (1 - b)], [kn[2], b]]; };
   const grund = new THREE.Color(C.bein1), oben = new THREE.Color(C.beinTop), dunkel = new THREE.Color(C.beinD), ring = C.ring ? new THREE.Color(C.ring) : null;
-  const punkt = (Q, S, a, k) => { const c = Math.cos(a) * Q.r * k, s = Math.sin(a) * Q.r * k; return [Q.p[0] + S[0] * c + Q.hoch[0] * s, Q.p[1] + Q.hoch[1] * s, Q.p[2] + S[2] * c + Q.hoch[2] * s]; };
+  const platt = C.beinPlatt || 1; // Krabben: Beine wie Klingen, quer schmaler
+  const punkt = (Q, S, a, k) => { const c = Math.cos(a) * Q.r * k * platt, s = Math.sin(a) * Q.r * k; return [Q.p[0] + S[0] * c + Q.hoch[0] * s, Q.p[1] + Q.hoch[1] * s, Q.p[2] + S[2] * c + Q.hoch[2] * s]; };
   const farbe = (c, g, s) => {
     c.copy(grund).lerp(oben, 0.7 * hautStufe3(-0.1, 1, s)).lerp(dunkel, 0.42 * hautStufe3(0.1, -1, s));
     // Bänder: dunkel an den Gelenken, davor heller
@@ -405,7 +406,7 @@ function spnBeine3(m) {
 // genau so schnell nach hinten, wie der Leib vorankommt, im Schwung hebt es sich im Bogen nach vorn. fest: je Bein, wie
 // fest es steht (0: die Pose hält es in der Luft); heb: zusätzliches Anheben des Fußes; gw: Stärke des Gangs; _spAus:
 // wie weit der Fuß außen steht (1 = Ruhe)
-const _spQ = new THREE.Quaternion(), _spQ2 = new THREE.Quaternion(), _spV = new THREE.Vector3(), _spB = new THREE.Quaternion(), _spFest = new Float32Array(8), _spHeb = new Float32Array(8), _spAus = new Float32Array(8).fill(1);
+const _spQ = new THREE.Quaternion(), _spQ2 = new THREE.Quaternion(), _spV = new THREE.Vector3(), _spB = new THREE.Quaternion(), _spFest = new Float32Array(8), _spHeb = new Float32Array(8), _spAus = new Float32Array(8).fill(1), _spRicht = [0, 1];
 function spnStand3(a, B, S, gw) {
   const G = spnBeine3(a.model), body = B[BQ3.body], R = a.rest[BQ3.body];
   _spB.copy(body.quaternion).conjugate();
@@ -424,7 +425,7 @@ function spnStand3(a, B, S, gw) {
     }
     const ca = Math.cos(gDr * q), sa = Math.sin(gDr * q);
     const aus = _spAus[n], fx = g.H[0] + (g.Ak[0] - g.H[0]) * aus, fz = g.H[2] + (g.Ak[2] - g.H[2]) * aus;
-    _spV.set(fx * ca + fz * sa - body.position.x, g.Ak[1] + dy - body.position.y, fz * ca - fx * sa + E * q - body.position.z).applyQuaternion(_spB);
+    _spV.set(fx * ca + fz * sa + E * q * _spRicht[0] - body.position.x, g.Ak[1] + dy - body.position.y, fz * ca - fx * sa + E * q * _spRicht[1] - body.position.z).applyQuaternion(_spB);
     const hx = _spV.x + R.x - g.H[0], hz = _spV.z + R.z - g.H[2];
     let r = Math.hypot(hx, hz), hy = _spV.y + R.y - g.H[1], D = Math.hypot(r, hy);
     const Dm = (g.La + g.Lb) * 0.995;
@@ -658,11 +659,11 @@ function spnPocken3(A, liste, C) {
 function spnKoralle3(A, key, P, s, C, bone, i) {
   const z = (q) => bkoZufall3(i * 13 + q), N = new THREE.Vector3(...P.n), X = new THREE.Vector3(1, 0, 0).addScaledVector(N, -N.x).normalize(), Y = new THREE.Vector3().crossVectors(N, X), at = (x, y, h) => [0, 1, 2].map((k) => P.p[k] + s * (X.getComponent(k) * x + Y.getComponent(k) * y + N.getComponent(k) * h));
   const farbe = { col: (v) => (v > 0.8 ? C.koralleTop : v > 0.45 ? mixColor(C.koralle, C.koralleTop, 0.35) : C.koralle), gew: () => [[bone, 1]], haut: 0, noShadow: true, mat: 'face', zu: 1 };
-  const nr = GEO3_LOD < 1 ? 3 : 5;
+  const nr = GEO3_LOD < 1 ? 3 : 5, hoch = C.koralleHoch || 1, r = s * (C.koralleDick || 1);
   for (let k = 0; k < nr; k++) {
-    const a = (k / nr) * SPN_TAU + z(k) * 0.9, w = 0.16 + 0.3 * z(k + 9), h = 0.75 + 0.45 * z(k + 5), c = Math.cos(a), d = Math.sin(a);
-    bkoZug3(A, key + ':koralle' + i + '.' + k, [at(c * 0.05, d * 0.05, -0.06), at(c * w * 0.45, d * w * 0.45, h * 0.35), at(c * w * 1.1, d * w * 1.1, h * 0.68), at(c * w * 1.25 + 0.1 * (z(k + 3) - 0.5), d * w * 1.25, h)], [0.1 * s, 0.075 * s, 0.062 * s, 0.045 * s], 5, 5, farbe);
-    if (GEO3_LOD >= 1 && k % 2 === 0) bkoZug3(A, key + ':korallenast' + i + '.' + k, [at(c * w * 0.7, d * w * 0.7, h * 0.48), at(c * w * 1.7, d * w * 1.7 + 0.08, h * 0.62), at(c * w * 2.1, d * w * 2.1 + 0.12, h * 0.86)], [0.055 * s, 0.05 * s, 0.036 * s], 4, 5, farbe);
+    const a = (k / nr) * SPN_TAU + z(k) * 0.9, w = 0.16 + 0.3 * z(k + 9), h = (0.75 + 0.45 * z(k + 5)) * hoch, c = Math.cos(a), d = Math.sin(a);
+    bkoZug3(A, key + ':koralle' + i + '.' + k, [at(c * 0.05, d * 0.05, -0.06), at(c * w * 0.45, d * w * 0.45, h * 0.35), at(c * w * 1.1, d * w * 1.1, h * 0.68), at(c * w * 1.25 + 0.1 * (z(k + 3) - 0.5), d * w * 1.25, h)], [0.1 * r, 0.075 * r, 0.062 * r, 0.045 * r], 5, 5, farbe);
+    if (GEO3_LOD >= 1 && k % 2 === 0) bkoZug3(A, key + ':korallenast' + i + '.' + k, [at(c * w * 0.7, d * w * 0.7, h * 0.48), at(c * w * 1.7, d * w * 1.7 + 0.08, h * 0.62), at(c * w * 2.1, d * w * 2.1 + 0.12, h * 0.86)], [0.055 * r, 0.05 * r, 0.036 * r], 4, 5, farbe);
   }
 }
 // Kristalle auf dem Hinterleib: [v, w, Länge, Dicke, wie weit nach hinten geneigt]

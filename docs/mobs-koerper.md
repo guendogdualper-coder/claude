@@ -38,6 +38,19 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
   - Der innere Teil der Arme steht wie ein Spinnenbein (`spnStand3`), der äußere hat zwei eigene Knochen (`KRK_SP3`), schlängelt sich,
     rollt sich beim Ausholen ein und bleibt beim Schlag zurück (`krkPost3`).
   - Tod: der Mantel wird schlaff und flach, die Arme strecken sich. Kein Umrollen.
+- **Skorpione (seit 16.84)**: `js/mobs3d-skorpione.js` (Vorsilbe `sko`), Skorpion, Bleich- und Nachtskorpion, Riffscherer und der Weltboss
+  Morvath (`wb_riff`, feineres Netz mit `C.fein`):
+  - Spinnenskelett mit vier Beinpaaren, dazu Schwanzglieder, Giftblase, Unterarme, Hände, Finger und Augenstiele (`SKO_KN3`). Die Schultern
+    der Scheren sitzen auf den Ohrknochen.
+  - Rückenplatten mit dunklen Fugen und hellen Kanten (`skoRumpf3`, `SKO_KANTEN3`), Schwanz als ein Stück mit Einschnürungen (`skoSchwanz3`),
+    Scheren aus Hand und beweglichem Finger (`skoSchere3`). Schmuck fragt die Form (`skoLeib3().auf`): Dornen, Seepocken, Korallen, Muscheln.
+  - Bewegung `skoPost3`: Der Schwanz läuft über feste Winkel je Glied (`SKO_BOGEN3` Ruhe, `SKO_SPANN3` gespannt, `SKO_STICH3` Stich),
+    jedes Glied folgt dem davor etwas später. Die Scheren tasten einzeln (`skoArme3`). Schläge `SKO_HIEB3`: Stich, Zange, Scherenhieb.
+  - `def.beinL` in `bsQuadAnim3`: Skorpione und Krabben haben kürzere Beine als Spinnen, die Schrittweite richtet sich danach.
+- **Krabben (seit 16.84)**: Krabbenkrieger in derselben Datei (Vorsilbe `krb`). Bis 16.83 war er ein roter Skorpion.
+  - Breiter Panzer mit gezahntem Rand und Furchen (`krbOben3`), Augen auf Stielen, links die dicke Knackschere, rechts die schlanke.
+  - Läuft seitwärts (`krbPost3` dreht den Leib, `_spRicht` gibt den Beinen die Schrittrichtung) und wendet sich zum Angriff nach vorn.
+  - Tod: kippt auf den Rücken, schaukelt aus, die Beine zucken nach.
 - **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
   hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
@@ -78,4 +91,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.81: Orks (8), Dämonen, Gargoyles und Glutwicht (10), Skelette (7), dazu ihre Rissmonster.
 - 16.82: Schlangen (10) und Nagas (5), dazu ihr Rissmonster.
 - 16.83: Spinnen (7) mit Spinnenkönigin, Glimra und Kragg, Kraken (Rankenkrake, Ulgor), dazu ihre Rissmonster.
-- Offen: Harpyien, Skorpione, Geister, kleine Drachen.
+- 16.84: Skorpione (4), Krabbenkrieger mit seinem Rissmonster, Weltboss Morvath (damit auch das Haustier Mini-Morvath).
+- Offen: Harpyien, Geister, kleine Drachen. In der 2D-Ansicht wird der Krabbenkrieger noch als Skorpion gezeichnet.

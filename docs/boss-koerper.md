@@ -62,7 +62,8 @@ Strichrichtung (vorher sah sie wie Schuppen aus).
 - 16.80: derselbe Baukasten trägt jetzt auch gewöhnliche Monster (`docs/mobs-koerper.md`). Neue Optionen: `bauch` (runder
   Bauch), `kuppe` (Schulterkuppe bleibt unter dem Hals), `zu` bei `bkoZug3` (Hörner und Keulen geschlossen).
 - 16.83: Spinnenkönigin, Glimra und Kragg (`js/mobs3d-spinnen.js`), Ulgor als Krake (`js/mobs3d-kraken.js`). Damit haben alle Bosse neue
-  Körper, der Weltboss Morvath (Riff-Skorpion) folgt mit den Skorpionen.
+  Körper.
+- 16.84: Weltboss Riffkönig Morvath (`js/mobs3d-skorpione.js`), ein Riff-Skorpion mit Korallenkrone und Muschel mit leuchtender Perle.
 
 ## Behobene Fehler
 

@@ -1488,7 +1488,9 @@ function bsQuadAnim3(a, e, dt, corpse) {
   const hl = J.fl[0][1];
   const rueck = bsRueck3(a, e, c, (J.head[2] + 0.4 * (def.spider ? 1 : hl)) * a.model.scale);
   const ort = bsOrt3(a, e, c), px = ort.x.x - Math.sin(a.heading) * rueck, pz = ort.z.x - Math.cos(a.heading) * rueck;
-  const vr = bsGait3(a, e, c, S, def.spider ? 1 : hl, def.spider ? BS_GAIT_SPI3 : BS_GAIT_Q3, px, pz);
+  const vr = bsGait3(a, e, c, S, def.spider ? def.beinL || 1 : hl, def.spider ? BS_GAIT_SPI3 : BS_GAIT_Q3, px, pz);
+  // seit 16.84: Skorpione und Krabben haben kürzere Beine als Spinnen (def.beinL): Schritt in Modelleinheiten
+  if (def.beinL) { S.gE *= def.beinL; S.gLift *= def.beinL; }
   bsTraeg3(S, c);
   const gw = S.gw * (1 - P.tuck), kr = S.gRun, cyc = S.cyc * Math.PI * 2, gg = gw * (0.2 + 0.8 * S.gv), steh = 1 - gw;
   const lehn = S.lehn.x, hvW = S.hvW.x, hv = S.hv || 0;
