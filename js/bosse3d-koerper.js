@@ -106,21 +106,23 @@ function bkoMass3(J, P, o) {
     fo: seg(m.ellbogen, m.handgelenk, Q.E, Wv, [[0, e], [0.42, (ar[3] * fk[3]) / ra[3]], [0.96, (0.053 * hs * fk[4]) / ra[4]]], [[0, ar[2]], [0.45, ar[3]], [0.9, Math.max(ar[4], 0.06 * hs)]], 0),
     th: seg(m.huefte, m.knie, Q.H, Q.K, [[0.05, (lr[0] * bk[0]) / rb[0]], [0.5, (lr[1] * bk[1]) / rb[1]], [1, kn]], [[0, lr[0]], [0.5, lr[1]], [1, lr[2]]], 1),
     sh: seg(m.knie, m.knoechel, Q.K, Q.A, [[0, kn], [0.42, (lr[3] * bk[3]) / rb[3]], [0.96, (fs * bk[4]) / rb[4]]], [[0, lr[2]], [0.45, lr[3]], [0.9, Math.max(fs * 1.1, lr[4])]], 0),
-    J, R, hipR: lr[0], eng: o.eng || 1, glatt: o.glatt || 0, rock: o.rock || 0
+    J, R, hipR: lr[0], eng: o.eng || 1, glatt: o.glatt || 0, bauch: o.bauch || null, rock: o.rock || 0,
+    // o.kuppe: Schulterkuppen so hoch wie der Leib daneben (sonst stehen sie bei dicken Armen als Zipfel über den Nacken)
+    kuppe: o.kuppe ? Math.min(1, (o.kuppe * (J.neckY - J.shY)) / (m.hals[1] - m.schulter[1]) / ((ar[0] * fk[0]) / ra[0])) : 1
   };
 }
 const _bkoD = [0, 0, 0];
 // Weiche Grenze: bis 0,88 frei, darüber immer enger, nie über g. Rüstung, Gürtel und Stulpen der Bosse sitzen genau auf der
 // früheren glatten Form; ein Muskel darf sich darunter wölben, aber nicht hindurchstoßen
 const bkoEng3 = (e, g) => (e < 0.88 * g ? e : 0.88 * g + 0.12 * g * (1 - Math.exp(-(e - 0.88 * g) / (0.12 * g))));
-function bkoGlied3(s, x, y, z, w, out) {
+function bkoGlied3(s, x, y, z, w, out, kuppe = 1) {
   const rx = x - s.a[0], ry = y - s.a[1], rz = z - s.a[2], t = s.t;
   const al = rx * t[0] + ry * t[1] + rz * t[2], u = al / s.l, k = bkoStuetz3(s.st, u, 1);
   bkoDreh3(t, s.T, rx - al * t[0], ry - al * t[1], rz - al * t[2], _bkoD);
   let q = k;
   const r = Math.hypot(_bkoD[0], _bkoD[1], _bkoD[2]) * k, gr = bkoStuetz3(s.gr, u, 1), ein = s.vor ? hautStufe3(0.15, 0.45, u) : 1;
   if (r > 0.88 * gr && ein > 0) q = k * (1 + (bkoEng3(r / gr, 1.03) / (r / gr) - 1) * ein);
-  const L = u < 0 ? al * k : u > 1 ? s.L + (al - s.l) * k : u * s.L;
+  const L = u < 0 ? al * k * kuppe : u > 1 ? s.L + (al - s.l) * k : u * s.L;
   out[0] += (s.A[0] + s.T[0] * L + _bkoD[0] * q) * w;
   out[1] += (s.A[1] + s.T[1] * L + _bkoD[1] * q) * w;
   out[2] += (s.A[2] + s.T[2] * L + _bkoD[2] * q) * w;
@@ -153,12 +155,12 @@ function bkoForm3(q, M) {
       o[1] += bkoStuetz3L(M.yq, y) * leib;
       o[2] += (cb + dz * kz) * leib;
     }
-    if (up > 0) bkoGlied3(M.up, x, y, z, up, o);
+    if (up > 0) bkoGlied3(M.up, x, y, z, up, o, M.kuppe);
     if (fo > 0) bkoGlied3(M.fo, x, y, z, fo, o);
     if (th > 0) bkoGlied3(M.th, x, y, z, th, o);
     if (sh > 0) bkoGlied3(M.sh, x, y, z, sh, o);
     if (up + fo < 0.5 && y > 0.8 && y < 1.75) bkoLeibEng3(M, o, up + fo);
-    if (M.glatt && leib > 0.3 && th + sh < 0.5) bkoGlatt3(M, o, leib);
+    if ((M.glatt || M.bauch) && leib > 0.3 && th + sh < 0.5) bkoGlatt3(M, o, leib);
     if (M.rock && o[1] < M.rock[0] && o[1] > M.rock[1]) {
       // unter Schurz und Mantel schlanker, damit nichts durch den Stoff sticht
       const k = 1 - 0.15 * hautStufe3(M.rock[0], M.rock[0] - 0.07, o[1]) * hautStufe3(M.rock[1], M.rock[1] + 0.12, o[1]);
@@ -172,11 +174,13 @@ function bkoForm3(q, M) {
   }
   return pos;
 }
+// Dicker Bauch (seit 16.80, o.bauch = [unten, oben, Stärke]): dort folgt der Leib der glatten Form (rows), statt Muskeln weiches Fett
+const bkoBauch3 = (M, Y) => (M.bauch ? M.bauch[2] * hautStufe3(M.bauch[0] - 0.12, M.bauch[0], Y) * hautStufe3(M.bauch[1] + 0.14, M.bauch[1] - 0.06, Y) : 0);
 // Kleidung statt Haut: den Leib zur glatten Form (rows) ziehen, Muskeln verschwinden unter dem Stoff
 function bkoGlatt3(M, o, leib) {
   const Y = o[1], R = M.R, J = M.J;
   if (Y > J.neckY) return;
-  const k0 = M.glatt * hautStufe3(0.3, 0.9, leib) * hautStufe3(J.neckY, J.shY - 0.06, Y) * hautStufe3(R[0][0], R[0][0] + 0.15, Y);
+  const k0 = hautStufe3(0.3, 0.9, leib) * Math.max(bkoBauch3(M, Y), M.glatt * hautStufe3(J.neckY, J.shY - 0.06, Y) * hautStufe3(R[0][0], R[0][0] + 0.15, Y));
   const cz = bkoStuetz3(R, Y, 1), dz = o[2] - cz, e = Math.hypot(o[0] / bkoStuetz3(R, Y, 2), dz / bkoStuetz3(R, Y, dz > 0 ? 3 : 4)) || 1e-6;
   const k = 1 + (0.98 / e - 1) * k0;
   o[0] *= k;
@@ -205,13 +209,14 @@ function bkoStuetz3L(T, v) {
   return a[1] + ((b[1] - a[1]) * (v - a[0])) / (b[0] - a[0]);
 }
 // Normalen des feinen Netzes mit der Verformung drehen; glatt: Normalen der umgerechneten Fläche (Kleidung)
-function bkoNormalen3(q, pos, glatt = 0) {
+function bkoNormalen3(q, pos, glatt0 = 0, bau = null) {
   const g = bkoFlaeche3(pos, q.idx, q.n), out = new Float32Array(q.n * 3), a = [0, 0, 0], b = [0, 0, 0], d = [0, 0, 0];
   for (let i = 0; i < q.n; i++) {
     const j = i * 3;
     bkoNorm3(q.ng, j, q.mitte[i], a);
     bkoNorm3(g, j, q.mitte[i], b);
     bkoDreh3(a, b, q.nor[j], q.nor[j + 1], q.nor[j + 2], d);
+    const glatt = bau ? Math.max(glatt0, bau[i]) : glatt0;
     if (glatt) for (let c = 0; c < 3; c++) d[c] += (b[c] - d[c]) * glatt;
     if (q.mitte[i]) d[0] = 0;
     const l = Math.hypot(d[0], d[1], d[2]) || 1;
@@ -333,7 +338,17 @@ function bkoLeib3(b, A, J, P, o) {
   const fern = GEO3_LOD < 1, C = o.C;
   const q = bkoNetz3(fern ? 'huene_fern' : 'huene');
   const M = bkoMass3(J, P, o);
-  const pos = bkoForm3(q, M), nor = bkoNormalen3(q, pos, M.glatt);
+  const pos = bkoForm3(q, M);
+  let bau = null;
+  if (M.bauch) {
+    bau = new Float32Array(q.n);
+    for (let i = 0; i < q.n; i++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) if (q.bi[i * 4 + k] < 6) s += q.bw[i * 4 + k] / 255;
+      bau[i] = hautStufe3(0.3, 0.9, s) * bkoBauch3(M, pos[i * 3 + 1]);
+    }
+  }
+  const nor = bkoNormalen3(q, pos, M.glatt, bau);
   const vor = C.skinB ? new Float32Array(q.n) : null;
   if (vor) for (let i = 0; i < q.n; i++) {
     const x = q.pos[i * 3], y = q.pos[i * 3 + 1];
@@ -359,7 +374,12 @@ function bkoLeib3(b, A, J, P, o) {
     }
     zonen.push([bkoTon3(C.hemd), w]);
   }
-  const f = bkoFarben3(q.n, pos, nor, bkoKanal3(q, 0), bkoKanal3(q, 1), bkoKanal3(q, 2), C, o, vor, zonen);
+  let fal = bkoKanal3(q, 1), gra = bkoKanal3(q, 2);
+  if (bau) {
+    fal = Float32Array.from(fal, (v, i) => v * (1 - 0.85 * bau[i]));
+    gra = Float32Array.from(gra, (v, i) => v * (1 - 0.7 * bau[i]));
+  }
+  const f = bkoFarben3(q.n, pos, nor, bkoKanal3(q, 0), fal, gra, C, o, vor, zonen);
   const H = bkoHalb3(J);
   const nr = o.nr || ((k, re) => (k === 36 ? H[re ? 1 : 0] : !re || k < 7 ? k : k + 3));
   A(bkoGanz3(q, pos, nor, f, nr, bkoOhne3(q, o.noArms, o.noLegs)), null, { ao: 0, noShadow: true });
@@ -806,8 +826,8 @@ function bkoAugen3(AH, ort, col, o = {}) {
   }
 }
 // Felsbrocken: von Ebenen behauen, weiche Kanten – drei Formen (vorher eine glatte Kugel oder ein Zwölfflächner)
-const bkoFels3 = (i = 0) => geo3('bko:fels' + (((i % 3) + 3) % 3) + (GEO3_LOD < 1 ? 'f' : ''), () => {
-  const j = ((i % 3) + 3) % 3, g = new THREE.IcosahedronGeometry(1, GEO3_LOD < 1 ? 1 : 3), P = g.attributes.position;
+const bkoFels3 = (i = 0, fein = GEO3_LOD < 1 ? 1 : 3) => geo3('bko:fels' + (((i % 3) + 3) % 3) + ':' + fein, () => {
+  const j = ((i % 3) + 3) % 3, g = new THREE.IcosahedronGeometry(1, fein), P = g.attributes.position;
   const E = [], zuf = (k) => { const s = Math.sin(k * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
   for (let k = 0; k < 15; k++) {
     const y = 1 - (2 * (k + 0.5)) / 15, r = Math.sqrt(1 - y * y), a = k * 2.399 + zuf(k) * 0.9;
@@ -1093,6 +1113,20 @@ function bkoZug3(A, key, pts, rr, seg, rad, o) {
     for (let j = 0; j < seg; j++) for (let i = 0; i < rad; i++) {
       const a = j * rad + i, b = j * rad + ((i + 1) % rad);
       idx.push(a, b, a + rad, b, b + rad, a + rad);
+    }
+    // o.zu: Enden schließen (Hörner, Keulen) – offen bleibt sonst auch die Umrisshülle offen
+    if (o.zu) for (const v of [0, 1]) {
+      const m = pos.length / 3, j0 = v * seg * rad, T = F.tangents[v * seg], e = (v ? 1 : -1) * Math.max(0.002, R(v)) * 0.8;
+      K.getPointAt(v, P);
+      pos.push(P.x + T.x * e, P.y + T.y * e, P.z + T.z * e);
+      c.set(o.col(v, 0));
+      cl.push(c.r, c.g, c.b);
+      aelPushW3(si, sw, o.gew(v, P));
+      ha.push(Math.round(255 * h), 0, 0, 255);
+      for (let i = 0; i < rad; i++) {
+        const a = j0 + i, b = j0 + ((i + 1) % rad);
+        if (v) idx.push(a, b, m); else idx.push(b, a, m);
+      }
     }
     const G = new THREE.BufferGeometry();
     G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

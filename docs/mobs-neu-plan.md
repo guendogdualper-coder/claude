@@ -28,6 +28,8 @@ Befund, Auftrag, Skizze, Bau, Prüfen, Vorher/Nachher, Veröffentlichen.
 | Bosse (eigene Modelle, `bossAnim3`) | 111 | eigener Bossgang seit 15.95, seit 15.96 per IK mit festen Füßen (Zweibeiner, Vierbeiner, Spinnen), Augen ohne Lid | seit 16.43: jedes Auge an einem eigenen Knochen, Blinzeln, Kneifen beim Ausholen und bei Treffern, aufgerissen beim Brüllen, im Tod zu (87 Bosse; Spinnen, Liche, Schädel und Visiere ohne Lid); die fünf Rissherren mit dem Bossmodell ihrer Vorlage statt des Familienmodells |
 | Sonstige (Seelenkristall, Aelvyr) | 2 | eigene | bleiben |
 
+Seit 16.80 bekommen die Menschenartigen Körper und Bewegung der Bosse: `docs/mobs-koerper.md`.
+
 ## 2. Reihenfolge
 
 1. **Katzen** (16.25 fertig) – am nächsten am Wolf: gleiche Knochen, anderer Körper (runder Kopf, kurze Schnauze,

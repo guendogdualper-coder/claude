@@ -59,6 +59,8 @@ Strichrichtung (vorher sah sie wie Schuppen aus).
 - 16.77: die neun Großdrachen und Aelvyr (`docs/grossdrache.md`).
 - 16.78: Orks, Krieger, Riesen, Felsbosse, Dämonen, Ritter, Räuber, Yetis, Gildenboss.
 - 16.79: Zauberinnen, Liche und Kantor, Harpyien, Nagas, Tier-Bosse, dazu schmalere Dämoninnen mit fallendem Haar.
+- 16.80: derselbe Baukasten trägt jetzt auch gewöhnliche Monster (`docs/mobs-koerper.md`). Neue Optionen: `bauch` (runder
+  Bauch), `kuppe` (Schulterkuppe bleibt unter dem Hals), `zu` bei `bkoZug3` (Hörner und Keulen geschlossen).
 - Offen: die vier Spinnen (Spinnenkönigin, Glimra, Kragg, Ulgor). Sie kommen zusammen mit den gewöhnlichen Spinnen dran.
 
 ## Behobene Fehler

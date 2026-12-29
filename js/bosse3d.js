@@ -389,11 +389,15 @@ function bsPrelude3(a, e, dt, corpse, def, DEF) {
   if (!corpse) {
     if (c.foe && !S.engaged && now - (e[fr] || -99) > 3) {
       S.engaged = true;
-      e[fr] = now;
-      (def.felder ? def.felder.roarFx : bsRoarFx3)(e);
+      // seit 16.80: gewöhnliche Monster (def.mob, mobs3d.js) brüllen nur manchmal, kurz, ohne Effekte und nicht alle zugleich
+      if (!def.mob) {
+        e[fr] = now;
+        (def.felder ? def.felder.roarFx : bsRoarFx3)(e);
+      } else if (Math.random() < (def.bruell == null ? 0.4 : def.bruell)) e[fr] = now + Math.random() * 0.45;
     }
     if (!c.foe && e.hp >= e.maxHp) S.engaged = false;
     c.roar = now - (e[fr] || -99);
+    if (def.mob) c.roar = c.roar < 0 ? 99 : c.roar * 1.7;
     // Nahkampf (bwSchlag3): ausholen, zuschlagen – der Treffer fällt genau auf den Schaden –, ausklingen
     const L = c.sl = bwSchlag3(S, c.cast ? BS_OHNE3 : e, now, c.dt, 0.62);
     if (L.neu) {
@@ -409,7 +413,7 @@ function bsPrelude3(a, e, dt, corpse, def, DEF) {
     c.shield = typeof raidShielded === 'function' && raidShielded(e);
     c.stagger = e.raid && e.raid.stagger > now;
     if (!a.model.gd) bsZuck3(a, e, c, S);
-    BS_LIVE3.set(a, { e, at: now });
+    if (!def.mob) BS_LIVE3.set(a, { e, at: now });
   }
   // Atem: eigener Takt je Figur, im Kampf und beim Laufen schneller; ein etwas zügiger als aus
   const zl = (c.moving ? 2.5 : c.cast || c.hit > 0 ? 2.9 : c.foe ? 2.1 : 1.45) * S.tr;
@@ -564,9 +568,9 @@ const BS_BIPFALL3 = { at: 1.45, dur: 0.5, end: 1.3, bounce: 0.26 };
 // Anteil des Sturzes 0…1 (mit wachsendem Tempo, am Ende kurz nachfedernd)
 function bsBipFall3(c, e, a) {
   if (!c.corpse) return 0;
-  const H = (a.model.height || 2) * (a.model.scale || 1);
-  const T = BS_BIPFALL3.dur * Math.max(0.8, Math.min(1.6, Math.sqrt(H / 4)));
-  const u = (c.now - e.start - BS_BIPFALL3.at) / T;
+  const H = (a.model.height || 2) * (a.model.scale || 1), tod = a.model.def3 && a.model.def3.tod;
+  const T = (tod ? tod.dur : BS_BIPFALL3.dur) * Math.max(0.8, Math.min(1.6, Math.sqrt(H / 4)));
+  const u = (c.now - e.start - (tod ? tod.at : BS_BIPFALL3.at)) / T;
   if (u <= 0) return 0;
   if (u < 1) return u * u * (0.3 + 0.7 * u);
   const v = ((u - 1) * T) / BS_BIPFALL3.bounce;
@@ -646,6 +650,29 @@ const BS_BIP_HIEB3 = {
   slam2: {
     A: { aLx: -2.75, aRx: -2.75, aLz: -0.12, aRz: -0.12, aLe: -0.8, aRe: -0.8, lean: -0.3, headUp: 0.35, crouch: 0.1, vor: -0.08, jaw: 0.6 },
     B: { aLx: -0.5, aRx: -0.5, aLz: 0.08, aRz: 0.08, aLe: -0.08, aRe: -0.08, lean: 0.75, crouch: 0.6, vor: 0.18, fL: 0.2, jaw: 0.95, headUp: -0.1 }
+  },
+  // seit 16.80 für die gewöhnlichen Monster (mobs3d.js). horn: Kopf senken, Arme zurück, dann mit den Hörnern nach oben reißen
+  horn: {
+    A: { lean: 0.42, headUp: -0.95, crouch: 0.46, vor: -0.16, gew: 0.3, aLx: 0.5, aRx: 0.5, aLz: 0.5, aRz: 0.5, aLe: -1.2, aRe: -1.2, kopfZ: 0.18, twist: 0.16, stance: 0.8, jaw: 0.1 },
+    B: { lean: 0.38, headUp: 0.1, crouch: 0.32, vor: 0.32, fL: 0.42, fR: -0.12, aLx: 0.75, aRx: 0.65, aLz: 0.55, aRz: 0.55, aLe: -0.7, aRe: -0.7, kopfZ: -0.1, twist: -0.1, jaw: 0.6 },
+    C: { lean: -0.12, headUp: 0.95, crouch: 0.12, vor: 0.24, kopfZ: -0.26, twist: -0.26, aLx: 0.15, aRx: 0.15, aLz: 0.7, aRz: 0.7 }
+  },
+  // wurf: mit rechts weit ausholen und etwas von oben schleudern
+  wurf: {
+    A: { aRx: -2.75, aRe: -1.35, aRz: 0.35, aLx: -1.15, aLe: -0.2, aLz: 0.25, twist: -0.62, lean: -0.26, crouch: 0.2, vor: -0.14, gew: -0.8, headUp: 0.12, jaw: 0.35 },
+    B: { aRx: -1.35, aRe: -0.12, aRz: 0.02, aLx: 0.35, aLe: -0.7, aLz: 0.45, twist: 0.42, lean: 0.34, crouch: 0.3, vor: 0.18, fL: 0.36, fR: -0.1, jaw: 0.75 },
+    C: { aRx: -0.45, aRe: -0.35, aRz: -0.15, twist: 0.66, lean: 0.46 }
+  },
+  // cast: Hände vor der Brust sammeln, dann beide nach vorn stoßen
+  cast: {
+    A: { aLx: -0.95, aRx: -0.95, aLz: 0.05, aRz: 0.05, aLe: -1.75, aRe: -1.75, lean: -0.16, headUp: 0.2, crouch: 0.2, vor: -0.08, jaw: 0.2 },
+    B: { aLx: -1.5, aRx: -1.5, aLz: 0.18, aRz: 0.18, aLe: -0.12, aRe: -0.12, lean: 0.26, crouch: 0.24, vor: 0.14, fL: 0.26, jaw: 0.7 },
+    C: { aLx: -1.25, aRx: -1.25, aLz: 0.42, aRz: 0.42, lean: 0.16 }
+  },
+  // shoot: Bogen oder Armbrust: links zielen, rechts spannen, loslassen
+  shoot: {
+    A: { aLx: -1.5, aLe: -0.08, aLz: 0.12, aRx: -1.35, aRe: -1.95, aRz: 0.5, twist: -0.5, lean: -0.06, crouch: 0.12, gew: -0.3, stance: 0.7 },
+    B: { aLx: -1.5, aLe: -0.08, aLz: 0.14, aRx: -0.95, aRe: -1.5, aRz: 0.85, twist: -0.62, lean: -0.1, crouch: 0.14, stance: 0.7 }
   }
 };
 // Lange Waffe in der rechten Hand? (Waffenpunkt des Bosses mehr als eine halbe Armlänge vor der Hand)
@@ -678,7 +705,7 @@ function bsWaffeLiegt3(a, B, def, k, hd = bsHandR3(def)) {
   H.quaternion.premultiply(_bdQ);
 }
 function bsBipAnim3(a, e, dt, corpse) {
-  const def = BOSS3[a.model.boss3];
+  const def = a.model.def3 || BOSS3[a.model.boss3];
   const DEF = def.bipDef || (def.bipDef = Object.assign({}, BS_BIP_DEF3, def.base || {}));
   const c = bsPrelude3(a, e, dt, corpse, def, DEF);
   const { S, now, zt, atem } = c;
@@ -692,8 +719,8 @@ function bsBipAnim3(a, e, dt, corpse) {
     // drehte sich der kniende Leib um die Füße nach vorn – Knie und Arme fuhren in den Boden, offene Flügel standen
     // in die Luft und blieben über dem Boden, wenn der Leib versank.
     const u = now - e.start;
-    if (u < 0.6) Object.assign(T, { lean: -0.35, headUp: 1, jaw: 1, aLz: 1.1, aRz: 1.1, aLx: -0.4, aRx: -0.4, aLe: -0.9, aRe: -0.9, crouch: 0.15, glow: 0.8, wing: 1, flapAmp: 0.2, flapHz: 2 });
-    else if (u < BS_BIPFALL3.at) Object.assign(T, { kneel: 1, knee2: 1, crouch: 0.3, lean: 0.45, headUp: -0.4, jaw: 0.5, aLx: 0.15, aRx: 0.1, aLz: 0.3, aRz: 0.3, aLe: -0.2, aRe: -0.25, glow: 0.2, wing: 0.5, flapAmp: 0.05, look: 0 });
+    if (u < (def.tod ? def.tod.a : 0.6)) Object.assign(T, { lean: -0.35, headUp: 1, jaw: 1, aLz: 1.1, aRz: 1.1, aLx: -0.4, aRx: -0.4, aLe: -0.9, aRe: -0.9, crouch: 0.15, glow: 0.8, wing: 1, flapAmp: 0.2, flapHz: 2 });
+    else if (u < (def.tod ? def.tod.at : BS_BIPFALL3.at)) Object.assign(T, { kneel: 1, knee2: 1, crouch: 0.3, lean: 0.45, headUp: -0.4, jaw: 0.5, aLx: 0.15, aRx: 0.1, aLz: 0.3, aRz: 0.3, aLe: -0.2, aRe: -0.25, glow: 0.2, wing: 0.5, flapAmp: 0.05, look: 0 });
     else {
       // liegend: der Arm auf der Seite, zu der der Kopf sich dreht, ist zur Seite geschleudert, der andere liegt locker
       // neben dem Leib (vorher beide Arme waagerecht ausgestreckt wie ein T)
@@ -1335,7 +1362,7 @@ function bsQuadRuhe3(T, c, S) {
 }
 const _bsFest3 = [1, 1, 1, 1];
 function bsQuadAnim3(a, e, dt, corpse) {
-  const def = BOSS3[a.model.boss3];
+  const def = a.model.def3 || BOSS3[a.model.boss3];
   const c = bsPrelude3(a, e, dt, corpse, def, BS_QUAD_DEF3);
   const { S, now, zt, atem } = c;
   const B = a.bones;
@@ -1625,7 +1652,7 @@ const BS_NAGA_HIEB3 = {
   }
 };
 function bsNagaAnim3(a, e, dt, corpse) {
-  const def = BOSS3[a.model.boss3];
+  const def = a.model.def3 || BOSS3[a.model.boss3];
   const DEF = def.bipDef || (def.bipDef = Object.assign({}, BS_NAGA_DEF3, def.base || {}));
   const c = bsPrelude3(a, e, dt, corpse, def, DEF);
   const { S, now, zt, atem } = c;
@@ -1799,7 +1826,7 @@ function bsNagaCast3(e, c, u, T, def) {
 
 // Einstieg aus syncMonster3 / syncCorpse3
 function bossAnim3(a, e, dt, corpse = false) {
-  const def = BOSS3[a.model.boss3];
+  const def = a.model.def3 || BOSS3[a.model.boss3];
   if (!def) return null;
   // Großdrachen (seit 16.77): eigener Gang, eigene Lider (drei-grossdrache-gang.js)
   if (a.model.gd) return gdrAnim3(a, e, dt, corpse, def);

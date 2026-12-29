@@ -4415,6 +4415,9 @@ function monsterModelDef(id) {
 }
 
 function buildMonster3(b, id, v = 0) {
+  // seit 16.80: Körper aus dem Muskelmodell der Bosse, in eigener Gestalt (mobs3d.js)
+  const gmo = typeof gmoPlan3 === 'function' ? gmoPlan3(id) : null;
+  if (gmo) return gmoBaue3(b, id, gmo, v);
   const def = monsterModelDef(id);
   const t = MONSTER_TYPES[id];
   // look (seit 13.0): Aussehen eines anderen Monsters, z. B. die Wächter im Höllenthron
@@ -7046,6 +7049,15 @@ function v3Prewarm() {
     model3(ALLY_KEYS3[i], (b) => allyBuild3(b, i));
     return;
   }
+  // Kachelbilder der Haut (drei-haut.js, seit 16.80): in ruhigen Momenten alle vorrechnen. Ein Monster, das ohne Vorlauf
+  // erscheint (Seelensteine, Beschwörungen), hielt das Bild sonst beim ersten Anblick seiner Art kurz an
+  for (const art of ['haut', 'fell', 'fels', 'schuppen', 'glutrisse', 'leder', 'feder']) {
+    if (HAUT_TEX3.has(art) || VORBAU3.weg.has('haut:' + art)) continue;
+    VORBAU3.key = 'haut:' + art;
+    VORBAU3.lauf = hautSchritte3(art, VORBAU3.ms);
+    vorbauWeiter3();
+    return;
+  }
 }
 
 // Varianten (seit 8.4): Arten mit mehreren Köpfen im Baukasten nehmen die Variante aus dem Startpunkt
@@ -8830,6 +8842,8 @@ function syncMonster3(m, dt) {
 }
 
 function animateCreature(a, e, dt, moving, atk, flash, wind = 0) {
+  // seit 16.80: Monster mit neuem Körper bewegen sich wie die Bosse (mobs3d.js), auch als Verbündete, Geister und Mini-Haustiere
+  if (a.model.def3) { gmoAnim3(a, e, dt); return; }
   const fy = feetY(e);
   // Treffer des Klingenbogens (seit 15.52): die Pose steht kurz still, nur die Lage folgt (klingenbogen.js)
   if (e.kbHitAt != null && typeof kbMonHold3 === 'function' && kbMonHold3(a, e, fy)) return;
@@ -9154,6 +9168,10 @@ function syncCorpse3(e) {
   // seit 14.80: Todesanimation der Endbosse der Karten (bosse3d.js)
   if (a.model.boss3 && typeof bossCorpse3 === 'function') {
     bossCorpse3(a, e);
+    return;
+  }
+  if (a.model.def3) {
+    gmoCorpse3(a, e);
     return;
   }
   resetBones(a);

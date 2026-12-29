@@ -186,7 +186,8 @@ const RL_THEMA_IDS = Object.keys(RL_THEMEN);
 function rlCloneType(id, base, extra) {
   const b = MONSTER_TYPES[base];
   if (!b) return false;
-  MONSTER_TYPES[id] = Object.assign({}, b, { look: b.look || base }, extra);
+  // vorlage (seit 16.80): Bauplan der gewöhnlichen Monster in 3D (gmoPlan3, mobs3d.js)
+  MONSTER_TYPES[id] = Object.assign({}, b, { look: b.look || base, vorlage: b.vorlage || base }, extra);
   if (typeof MONSTER_ART !== 'undefined' && MONSTER_ART[base] && !MONSTER_ART[id]) MONSTER_ART[id] = MONSTER_ART[base];
   if (typeof MON3_LOOK !== 'undefined' && MON3_LOOK[base]) MON3_LOOK[id] = Object.assign({}, MON3_LOOK[base]);
   if (typeof BOSS3 !== 'undefined' && BOSS3[base]) {

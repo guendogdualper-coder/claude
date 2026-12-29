@@ -153,10 +153,20 @@ function tribbNpcBuild(b, id) {
   }
 }
 const tribbNpc = tribbNpcBuild;
+// Zuschauer im Turm: Haltungen, Umrisse und Prüfsummen gehören zu den Körpern vor 16.80 (mobs3d.js baut sie sonst neu)
+function tribbAlt(b, id) {
+  if (typeof GMO_SCHALTER3 === 'undefined') return monsterBuild(b, id, 0);
+  GMO_SCHALTER3.aus++;
+  try {
+    return monsterBuild(b, id, 0);
+  } finally {
+    GMO_SCHALTER3.aus--;
+  }
+}
 // Modell auf einmal bauen (für Prüfbilder und Vergleiche mit dem Bild; das Spiel baut in Schritten, tribbFigJob)
 function tribbModel(kind, id) {
   const b = new Bake3(true);
-  const info = kind === 'turm' ? monsterBuild(b, id, 0) : tribbNpcBuild(b, id);
+  const info = kind === 'turm' ? tribbAlt(b, id) : tribbNpcBuild(b, id);
   if (!info) return null;
   const m = Object.assign({ geos: finishGeos3(b.build(), -1) }, info);
   m.scale = m.scale || 1;
@@ -893,7 +903,7 @@ function* tribbFigJob(A, v, onlyHash) {
   try {
     const t0 = performance.now();
     const b = new Bake3(true);
-    const info = tribbIsolated(A.kind, () => (A.kind === 'turm' ? monsterBuild(b, id, 0) : tribbNpcBuild(b, id)));
+    const info = tribbIsolated(A.kind, () => (A.kind === 'turm' ? tribbAlt(b, id) : tribbNpcBuild(b, id)));
     if (!info) throw new Error('kein Modell');
     // nur Körper, Gesicht und Leuchtteile (kein Schattenmodell)
     for (const k in b.lists) if (!TRIBB_GEOS.includes(k)) delete b.lists[k];
