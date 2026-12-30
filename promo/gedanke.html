@@ -15,7 +15,7 @@
 <body>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
-// Wateroo 16-second promo in the clean app design. render(t) draws second t.
+// Wateroo 17.8-second promo in the clean app design. render(t) draws second t.
 // Language: ?lang=de (default) or ?lang=en.
 //   0.0–3.6   a drop falls into water; "For you a turn of the tap / for many a walk of hours"
 //   3.6–6.0   lock screen: notification "Your thought for today"
@@ -420,10 +420,14 @@ function endCard(t) {
 }
 
 // ---------- timeline ----------
-window.render = function (t) {
+// The opening text stays HOLD seconds longer so it can be read; everything
+// after it simply starts later (the scenes below keep their own times).
+const HOLD = 1.8;
+window.render = function (t0) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
-  if (t < 3.3) opening(t);
-  else if (t < 3.8) { opening(t); ctx.globalAlpha = smooth(seg(t, 3.3, 3.8)); appScene(t); ctx.globalAlpha = 1; }
+  if (t0 < 3.3 + HOLD) { opening(t0); return; }
+  const t = t0 - HOLD;
+  if (t < 3.8) { opening(t0); ctx.globalAlpha = smooth(seg(t, 3.3, 3.8)); appScene(t); ctx.globalAlpha = 1; }
   else if (t < 14.1) appScene(t);
   else if (t < 14.4) { appScene(t); ctx.globalAlpha = smooth(seg(t, 14.1, 14.4)); endCard(t); ctx.globalAlpha = 1; }
   else endCard(t);

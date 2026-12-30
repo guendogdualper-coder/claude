@@ -23,7 +23,8 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, sosfilt
 
 SR = 48_000
-DUR = 16.0
+DUR = 17.8
+HOLD = 1.8      # the opening text stays this much longer; later cues move with it
 N = int(SR * DUR)
 rng = np.random.default_rng(23)
 dry = np.zeros((2, N))   # direct sound
@@ -46,8 +47,10 @@ def hp(x, f, order=2):
     return sosfilt(butter(order, f, 'highpass', fs=SR, output='sos'), x)
 
 
-def place(sig, at, gain=1.0, pan=0.0, wet=0.25):
+def place(sig, at, gain=1.0, pan=0.0, wet=0.25, shift=True):
     """Mono signal at time `at`, pan -1 (left) … 1 (right), `wet` = reverb share."""
+    if shift and at >= 2.95:
+        at += HOLD
     sig = np.asarray(sig, float) * gain
     fade = min(len(sig) // 4, int(0.004 * SR))
     if fade:
@@ -94,13 +97,13 @@ def note(name):
     return 440 * 2 ** ((names[name[0]] + 12 * (int(name[1:]) - 4)) / 12)
 
 
-def play(name, at, vel=0.5, pan=None, dur=4.0):
+def play(name, at, vel=0.5, pan=None, dur=4.0, shift=True):
     f = note(name)
     if pan is None:                    # low notes left, high notes right, like at the keyboard
         pan = float(np.clip((np.log2(f / 260)) * 0.35, -0.6, 0.6))
     at += rng.normal(0, 0.012)         # human timing
     vel *= rng.uniform(0.9, 1.08)
-    place(piano(f, vel, dur), max(at, 0), 1.0, pan, wet=0.38)
+    place(piano(f, vel, dur), max(at, 0), 1.0, pan, wet=0.38, shift=shift)
 
 
 def mallet(freq, dur=1.4, gain=0.3):
@@ -224,13 +227,16 @@ for at, bass, upper in bars:
 for n, at, v in (('E5', 1.65, 0.38), ('C5', 2.4, 0.34), ('A4', 6.6, 0.32), ('C5', 7.25, 0.34),
                  ('E5', 7.9, 0.36), ('D5', 11.15, 0.34), ('G5', 13.5, 0.3)):
     play(n, at, v)
+# while the opening text is held: the first chord once more, softly
+for i, n in enumerate(['C4', 'A3', 'E4', 'G4']):
+    play(n, 3.2 + i * 0.6, 0.27, dur=4.0, shift=False)
 # end: rolled Cmaj9 and a low C
 play('C2', 14.3, 0.6, dur=5.0)
 for i, n in enumerate(['G3', 'E4', 'B4', 'D5', 'G5']):
     play(n, 14.35 + i * 0.07, 0.4, dur=4.0)
 
 # --- foley -----------------------------------------------------------------------------
-place(lapping(4.2), 0.0, 1.0, 0.0, wet=0.2)               # water in the opening
+place(lapping(4.2 + HOLD), 0.0, 1.0, 0.0, wet=0.2)               # water in the opening
 place(drop(1.0), 1.2, 0.9, 0.0, wet=0.35)                  # the drop
 for at, s, pan in ((1.52, 0.45, -0.3), (1.61, 0.4, 0.35), (1.74, 0.5, 0.1), (1.83, 0.42, -0.15)):
     place(drop(s), at, 0.22, pan, wet=0.35)                # little splash drops falling back

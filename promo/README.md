@@ -1,17 +1,17 @@
 # Wateroo Werbevideo „Gedanke des Tages“
 
-`wateroo-gedanke-de.mp4` und `wateroo-gedanke-en.mp4`: 16 Sekunden, Hochformat
+`wateroo-gedanke-de.mp4` und `wateroo-gedanke-en.mp4`: knapp 18 Sekunden, Hochformat
 1080×1920, 30 fps, ohne Stimme. Passt für Instagram Reels, TikTok, YouTube
 Shorts und den WhatsApp-Status.
 
 | Zeit | Bild |
 |---|---|
-| 0–3,6 s | Ein Tropfen fällt ins Wasser: „Für dich ist Wasser ein Griff zum Hahn. Für viele ist es ein Weg von Stunden.“ |
-| 3,6–6 s | Sperrbildschirm, Benachrichtigung „Dein Gedanke des Tages“ |
-| 6–9,2 s | Der Gedanke des Tages in der App |
-| 9,2–12,2 s | Heute: +250 ml, das Glas füllt sich |
-| 12,2–14,2 s | Glas per Foto mit Bankkarte messen: „Etwa 620 ml“ |
-| 14,2–16 s | Logo, „Trink. Halte inne. Sei dankbar.“ |
+| 0–5,4 s | Ein Tropfen fällt ins Wasser: „Für dich ist Wasser ein Griff zum Hahn. Für viele ist es ein Weg von Stunden.“ |
+| 5,4–7,8 s | Sperrbildschirm, Benachrichtigung „Dein Gedanke des Tages“ |
+| 7,8–11 s | Der Gedanke des Tages in der App |
+| 11–14 s | Heute: +250 ml, das Glas füllt sich |
+| 14–16 s | Glas per Foto mit Bankkarte messen: „Etwa 620 ml“ |
+| 16–17,8 s | Logo, „Trink. Halte inne. Sei dankbar.“ |
 
 Ton: weiches, wie von Hand gespieltes Klavier, Wasser, ein Tropfen, eine leise
 Benachrichtigung, Einschenken, Kameraauslöser, mit Raumhall. Alles selbst gezeichnet
@@ -20,7 +20,7 @@ und selbst erzeugt (nachgebildete echte Klänge, keine fremden Aufnahmen; brauch
 ```bash
 cd promo
 python3 gedanke_sounds.py audio.wav
-SCENE=gedanke.html SECONDS=16 QUERY='?lang=de' node render.js frames 30
+SCENE=gedanke.html SECONDS=17.8 QUERY='?lang=de' node render.js frames 30
 ffmpeg -framerate 30 -i frames/%04d.png -i audio.wav -c:v libx264 -crf 18 \
   -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart wateroo-gedanke-de.mp4
 ```
