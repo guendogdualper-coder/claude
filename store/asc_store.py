@@ -9,8 +9,9 @@ Takes everything from the repository, so the store page always matches it:
   - price 0.99 € (base country Germany), all countries except mainland China
   - review notes from store/APP_STORE.md and the newest processed build
 
-Left for the web page: the app privacy answers ("Data not collected"), the
-review contact (name, phone, e-mail) and pressing "Add for Review".
+The review contact comes encrypted from store/review_contact.enc.json (see
+review_contact). Left for the web page: the app privacy answers and pressing
+"Add for Review".
 
 Safe to run again: existing values are overwritten, screenshots replaced.
 Same JWT helpers as asc_signatur.py (standard library + openssl only).
@@ -75,6 +76,32 @@ def listing(lang):
     return {'name': sec[0], 'subtitle': sec[1], 'promo': sec[3], 'keywords': sec[4], 'description': sec[5]}
 
 
+def review_contact():
+    """Contact for App Review from store/review_contact.enc.json.
+
+    The file is encrypted to the public half of the App Store Connect API key
+    (ECDH P-256 + HKDF-SHA256 + AES-256-GCM), so only whoever holds that key –
+    the build machine – can read it. Nothing personal is readable in the repo.
+    """
+    f = STORE / 'review_contact.enc.json'
+    if not f.exists():
+        return {}
+    import base64
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    box = json.loads(f.read_text())
+    key = serialization.load_pem_private_key(pathlib.Path(os.environ['KEY_DATEI']).read_bytes(), None)
+    peer = serialization.load_pem_public_key(box['epk'].encode())
+    shared = key.exchange(ec.ECDH(), peer)
+    aes = HKDF(hashes.SHA256(), 32, None, b'wateroo-review-contact').derive(shared)
+    plain = AESGCM(aes).decrypt(base64.b64decode(box['nonce']), base64.b64decode(box['ct']), None)
+    c = json.loads(plain)
+    return {'contactFirstName': c['firstName'], 'contactLastName': c['lastName'],
+            'contactPhone': c['phone'], 'contactEmail': c['email']}
+
+
 def review_notes():
     text = (STORE / 'APP_STORE.md').read_text(encoding='utf-8')
     m = re.search(r'\*\*Notizen\*\*.*?```\n(.*?)```', text, flags=re.S)
@@ -101,6 +128,7 @@ live = ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE', 'ACCEPTED')
 info = next((i for i in infos if i['attributes'].get('state') not in live
              and i['attributes'].get('appStoreState') not in live), infos[0])
 INFO = info['id']
+print('  appInfo-Felder:', sorted(info['attributes']), sorted(info.get('relationships', {})))
 ok(*api('PATCH', f'/appInfos/{INFO}', {'data': {'type': 'appInfos', 'id': INFO, 'relationships': {
     'primaryCategory': {'data': {'type': 'appCategories', 'id': 'HEALTH_AND_FITNESS'}},
     'secondaryCategory': {'data': {'type': 'appCategories', 'id': 'LIFESTYLE'}}}}}), 'Kategorie')
@@ -195,8 +223,13 @@ for lang, loc in LOCALES.items():
         set_id = b['data']['id']
     else:
         set_id = shot_set['id']
-        for old in get_all(f'/appScreenshotSets/{set_id}/appScreenshots'):
-            ok(*api('DELETE', f'/appScreenshots/{old["id"]}'), f'alten Screenshot löschen {loc}')
+        old = get_all(f'/appScreenshotSets/{set_id}/appScreenshots')
+        if [o['attributes'].get('sourceFileChecksum') for o in old] == \
+                [hashlib.md5(f.read_bytes()).hexdigest() for f in files]:
+            print(f'  {loc}: unverändert')
+            continue
+        for o in old:
+            ok(*api('DELETE', f'/appScreenshots/{o["id"]}'), f'alten Screenshot löschen {loc}')
     for f in files:
         upload_screenshot(set_id, f)
     print(f'  {loc}: {len(files)} Bilder')
@@ -247,8 +280,13 @@ else:
 
 # ---------------------------------------------------------------------------
 step('Informationen für die App-Prüfung')
-# Contact name, phone and e-mail are entered in the web page (not kept in this public repository).
 attrs = {'demoAccountRequired': False, 'notes': review_notes()}
+try:
+    contact = review_contact()
+except Exception as e:  # noqa: BLE001
+    contact = {}
+    ok(500, {'fehler': f'Kontakt nicht lesbar: {e}'}, 'Prüfungskontakt')
+attrs.update(contact)
 s, b = api('GET', f'/appStoreVersions/{VER}/appStoreReviewDetail')
 if s < 300 and b.get('data'):
     rid = b['data']['id']
@@ -257,7 +295,7 @@ if s < 300 and b.get('data'):
 else:
     ok(*api('POST', '/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
        'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': VER}}}}}), 'Prüfungsinfos')
-print('  Notizen eingetragen (Kontaktdaten bitte im Browser ergänzen)')
+print('  Notizen eingetragen' + (', Kontakt eingetragen' if contact else ' (kein Kontakt hinterlegt)'))
 
 # ---------------------------------------------------------------------------
 step('Build auswählen')

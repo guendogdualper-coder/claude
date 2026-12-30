@@ -56,8 +56,13 @@ jobs:
           chmod 600 "$KEY_DATEI"
           echo "KEY_DATEI=$KEY_DATEI" >> "$GITHUB_ENV"
 
+      - name: Öffentlicher Teil des API-Schlüssels (zum Verschlüsseln des Prüfungskontakts)
+        run: openssl pkey -in "$KEY_DATEI" -pubout
+
       - name: Store-Seite ausfüllen
-        run: REPO="$GITHUB_WORKSPACE" python3 store/asc_store.py
+        run: |
+          python3 -m pip install --quiet cryptography
+          REPO="$GITHUB_WORKSPACE" python3 store/asc_store.py
 
       - name: Aufräumen
         if: always()
