@@ -1,0 +1,64 @@
+# Wateroo-Store-Seite in App Store Connect ausfüllen (Texte, Screenshots, Kategorie, Preis,
+# Länder, Prüfungsnotizen, Build) – alles aus dem Ordner store/. Script: store/asc_store.py
+#
+# Läuft, wenn sich Store-Texte oder Screenshots ändern, oder von Hand (Actions → Wateroo Store → Run).
+# Nutzt dieselben Repository-Secrets wie der iOS-Build.
+
+name: Wateroo Store
+
+on:
+  push:
+    branches:
+      - claude/zealous-albattani-o3318t
+    paths:
+      - 'store/listing_*.md'
+      - 'store/screenshots/ios/**'
+      - 'store/APP_STORE.md'
+      - 'store/asc_store.py'
+      - '.github/workflows/wateroo-store.yml'
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Buildnummer, die eingereicht werden soll (leer = neuester fertiger Build)'
+        required: false
+
+concurrency:
+  group: wateroo-store
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    name: App-Store-Seite ausfüllen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      BUNDLE_ID: com.wateroo.wateroo
+      BUILD: ${{ github.event.inputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: API-Schlüssel ablegen
+        env:
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          KEY_DATEI="$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
+          if printf '%s' "$KEY_P8" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%s\n' "$KEY_P8" > "$KEY_DATEI"
+          else
+            printf '%s' "$KEY_P8" | base64 --decode > "$KEY_DATEI"
+          fi
+          chmod 600 "$KEY_DATEI"
+          echo "KEY_DATEI=$KEY_DATEI" >> "$GITHUB_ENV"
+
+      - name: Store-Seite ausfüllen
+        run: REPO="$GITHUB_WORKSPACE" python3 store/asc_store.py
+
+      - name: Aufräumen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
