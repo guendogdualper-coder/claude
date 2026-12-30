@@ -3147,7 +3147,7 @@
 "Halt die Augen offen. Hinter den Wiesen beginnt der Dunkelwald, und dort lauern Banditen": "눈을 크게 떠라. 초원 너머는 어둠의 숲이고, 거기엔 도적이 숨어 있다",
 "Seit die Seelensteine aus der Erde brechen, wächst kaum noch etwas auf den Feldern": "영혼석이 땅에서 솟아난 뒤로 밭에는 거의 아무것도 자라지 않는다",
 "Wenn ich groß bin, werde ich auch Abenteurer": "커서 나도 모험가가 될 거야",
-"Früher war Kazehana eine ruhige Stadt. Dann kamen die Steine": "예전의 카제하나는 조용한 도시였다. 그러다 돌들이 나타났다",
+"Früher war es hier ruhig. Dann kamen die Steine": "예전에는 이곳이 조용했다. 그러다 돌들이 나타났다",
 "Drachenblut-Tränke": "용혈 물약",
 "Lebenstrank: Stellt Leben wieder her, je größer, desto mehr. Taste Q": "생명력 물약: 생명력 회복, 클수록 많이. 키 Q",
 "Mondtau-Tränke": "월로 물약",

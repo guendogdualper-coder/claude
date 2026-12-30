@@ -3147,7 +3147,7 @@
 "Halt die Augen offen. Hinter den Wiesen beginnt der Dunkelwald, und dort lauern Banditen": "Hãy để mắt. Sau đồng cỏ là Rừng Tối, và thổ phỉ đang rình rập ở đó",
 "Seit die Seelensteine aus der Erde brechen, wächst kaum noch etwas auf den Feldern": "Từ khi đá linh hồn trồi lên khỏi đất, ruộng đồng hầu như chẳng mọc gì",
 "Wenn ich groß bin, werde ich auch Abenteurer": "Lớn lên cháu cũng sẽ làm nhà thám hiểm",
-"Früher war Kazehana eine ruhige Stadt. Dann kamen die Steine": "Ngày trước Kazehana là một thị trấn yên bình. Rồi những viên đá xuất hiện",
+"Früher war es hier ruhig. Dann kamen die Steine": "Ngày trước nơi này yên bình. Rồi những viên đá xuất hiện",
 "Drachenblut-Tränke": "Thuốc Huyết Rồng",
 "Lebenstrank: Stellt Leben wieder her, je größer, desto mehr. Taste Q": "Thuốc máu: hồi máu, bình càng lớn hồi càng nhiều. Phím Q",
 "Mondtau-Tränke": "Thuốc Sương Trăng",

@@ -3147,7 +3147,7 @@
 "Halt die Augen offen. Hinter den Wiesen beginnt der Dunkelwald, und dort lauern Banditen": "油断するな。草原の先は暗き森、そこには山賊が潜んでいる",
 "Seit die Seelensteine aus der Erde brechen, wächst kaum noch etwas auf den Feldern": "ソウルストーンが地面から突き出てから、畑にはほとんど何も育たない",
 "Wenn ich groß bin, werde ich auch Abenteurer": "大きくなったら僕も冒険者になるんだ",
-"Früher war Kazehana eine ruhige Stadt. Dann kamen die Steine": "昔の風花は静かな町だった。そこへ石が現れた",
+"Früher war es hier ruhig. Dann kamen die Steine": "昔、ここは静かだった。そこへ石が現れた",
 "Drachenblut-Tränke": "竜血の薬",
 "Lebenstrank: Stellt Leben wieder her, je größer, desto mehr. Taste Q": "HP薬：HPを回復、大きいほど多く回復。キー Q",
 "Mondtau-Tränke": "月露の薬",

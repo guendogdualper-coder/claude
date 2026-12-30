@@ -3147,7 +3147,7 @@
 "Halt die Augen offen. Hinter den Wiesen beginnt der Dunkelwald, und dort lauern Banditen": "保持警惕。草地后面就是暗林，强盗潜伏在那里",
 "Seit die Seelensteine aus der Erde brechen, wächst kaum noch etwas auf den Feldern": "自从灵魂石破土而出，田里几乎什么都长不出来",
 "Wenn ich groß bin, werde ich auch Abenteurer": "等我长大了，我也要当冒险者",
-"Früher war Kazehana eine ruhige Stadt. Dann kamen die Steine": "风花曾是个宁静的小城。后来石头来了",
+"Früher war es hier ruhig. Dann kamen die Steine": "从前这里很宁静。后来石头来了",
 "Drachenblut-Tränke": "龙血药水",
 "Lebenstrank: Stellt Leben wieder her, je größer, desto mehr. Taste Q": "生命药水：恢复生命，越大越多。按键 Q",
 "Mondtau-Tränke": "月露药水",

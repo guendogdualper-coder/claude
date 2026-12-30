@@ -320,7 +320,7 @@ const NPC_LINES = {
   ],
   bauer: ['Seit die Seelensteine aus der Erde brechen, wächst kaum noch etwas auf den Feldern.', 'Die Wildschweine fressen mir die Rüben weg. Wenn du welche siehst, jag sie!'],
   kind: ['Wenn ich groß bin, werde ich auch Abenteurer!', 'Hast du schon mal einen Drachen gesehen? Lian sagt, am Feuerberg gibt es welche.'],
-  alte: ['Früher war Kazehana eine ruhige Stadt. Dann kamen die Steine.', 'Der Stein der Gier lässt viel Gold fallen, sagt man. Aber Gier hat noch keinem gutgetan.'],
+  alte: ['Früher war es hier ruhig. Dann kamen die Steine.', 'Der Stein der Gier lässt viel Gold fallen, sagt man. Aber Gier hat noch keinem gutgetan.'],
   moench: ['Jeder Stein hat seine eigene Seele. Und jeder lässt etwas anderes zurück.', 'Wer den Stein des Untergangs bricht, braucht die besten Boni auf jeder Rüstung.']
 };
 

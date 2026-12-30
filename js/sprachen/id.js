@@ -3147,7 +3147,7 @@
 "Halt die Augen offen. Hinter den Wiesen beginnt der Dunkelwald, und dort lauern Banditen": "Tetap waspada. Di balik padang rumput ada Hutan Gelap, dan di sana bandit mengintai",
 "Seit die Seelensteine aus der Erde brechen, wächst kaum noch etwas auf den Feldern": "Sejak batu jiwa muncul dari tanah, hampir tak ada yang tumbuh di ladang",
 "Wenn ich groß bin, werde ich auch Abenteurer": "Kalau sudah besar, aku juga mau jadi petualang",
-"Früher war Kazehana eine ruhige Stadt. Dann kamen die Steine": "Dulu Kazehana kota yang tenang. Lalu batu-batu itu datang",
+"Früher war es hier ruhig. Dann kamen die Steine": "Dulu di sini tenang. Lalu batu-batu itu datang",
 "Drachenblut-Tränke": "Ramuan Darah Naga",
 "Lebenstrank: Stellt Leben wieder her, je größer, desto mehr. Taste Q": "Ramuan HP: memulihkan HP, makin besar makin banyak. Tombol Q",
 "Mondtau-Tränke": "Ramuan Embun Bulan",

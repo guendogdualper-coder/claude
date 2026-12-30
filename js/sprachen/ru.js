@@ -3147,7 +3147,7 @@
 "Halt die Augen offen. Hinter den Wiesen beginnt der Dunkelwald, und dort lauern Banditen": "Будьте начеку. За лугами начинается Тёмный лес, а там притаились бандиты",
 "Seit die Seelensteine aus der Erde brechen, wächst kaum noch etwas auf den Feldern": "С тех пор как камни душ лезут из земли, на полях почти ничего не растёт",
 "Wenn ich groß bin, werde ich auch Abenteurer": "Когда вырасту, тоже стану искателем приключений",
-"Früher war Kazehana eine ruhige Stadt. Dann kamen die Steine": "Раньше Казехана была тихим городом. Потом появились камни",
+"Früher war es hier ruhig. Dann kamen die Steine": "Раньше здесь было тихо. Потом появились камни",
 "Drachenblut-Tränke": "Зелья драконьей крови",
 "Lebenstrank: Stellt Leben wieder her, je größer, desto mehr. Taste Q": "Зелье здоровья: восстанавливает здоровье, чем больше, тем сильнее. Клавиша Q",
 "Mondtau-Tränke": "Зелья лунной росы",
