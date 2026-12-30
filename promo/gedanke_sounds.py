@@ -1,159 +1,282 @@
-"""Sound for gedanke.html (16 s, no voice, everything synthesized).
+"""Sound for gedanke.html (16 s, no voice, everything synthesized – but modelled
+on real sounds so it doesn't sound like a synthesizer):
 
-A calm pad with a few soft piano-like notes, plus cues that match the picture:
-  1.20  drop falls into water       4.20  notification chime
-  5.60  tap on the notification     6.30  soft bell as the thought appears
-  8.90  tap "Continue"              10.0  tap +250 ml, 10.15–11.0 glass fills
-  12.25 camera shutter              12.6–13.2 marks set
-  13.4  result                      14.35 logo chord
+  - music: a soft felt piano (inharmonic partials, two slightly detuned strings,
+    hammer noise, played by "hand" with small timing and velocity changes)
+  - foley: a water drop (rising bubble resonance), water lapping, a pour into a
+    glass (resonance rising as it fills, plus bubbles), a phone shutter, taps
+  - everything goes through a small stereo room reverb
 
-Usage: python3 gedanke_sounds.py out.wav
+Cues match the picture:
+  1.20  drop falls into water        4.20  notification
+  5.60  tap on the notification      8.90  tap "Continue"
+  10.0  tap +250 ml, 10.15–11.0 pour 12.25 camera shutter
+  12.6–13.2 marks set                14.35 logo
+
+Usage: python3 gedanke_sounds.py out.wav     (needs numpy and scipy)
 """
 
 import sys
 import wave
 
 import numpy as np
+from scipy.signal import butter, fftconvolve, sosfilt
 
 SR = 48_000
 DUR = 16.0
-rng = np.random.default_rng(11)
-mix = np.zeros(int(SR * DUR))
+N = int(SR * DUR)
+rng = np.random.default_rng(23)
+dry = np.zeros((2, N))   # direct sound
+send = np.zeros((2, N))  # goes to the reverb
 
 
 def t_axis(dur):
     return np.arange(int(SR * dur)) / SR
 
 
-def place(sig, at, gain=1.0):
-    sig = sig.copy()
-    fi, fo = min(len(sig) // 4, int(0.003 * SR)), min(len(sig) // 4, int(0.02 * SR))
-    sig[:fi] *= np.linspace(0, 1, fi)
-    sig[len(sig) - fo:] *= np.linspace(1, 0, fo)
+def bp(x, lo, hi, order=2):
+    return sosfilt(butter(order, [lo, hi], 'bandpass', fs=SR, output='sos'), x)
+
+
+def lp(x, f, order=2):
+    return sosfilt(butter(order, f, 'lowpass', fs=SR, output='sos'), x)
+
+
+def hp(x, f, order=2):
+    return sosfilt(butter(order, f, 'highpass', fs=SR, output='sos'), x)
+
+
+def place(sig, at, gain=1.0, pan=0.0, wet=0.25):
+    """Mono signal at time `at`, pan -1 (left) … 1 (right), `wet` = reverb share."""
+    sig = np.asarray(sig, float) * gain
+    fade = min(len(sig) // 4, int(0.004 * SR))
+    if fade:
+        sig[:fade] *= np.linspace(0, 1, fade)
+        sig[-fade:] *= np.linspace(1, 0, fade)
     i = int(at * SR)
-    end = min(len(mix), i + len(sig))
-    mix[i:end] += sig[: end - i] * gain
+    end = min(N, i + len(sig))
+    if end <= i:
+        return
+    l, r = np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)
+    part = sig[: end - i]
+    dry[0, i:end] += part * l * (1 - wet * 0.5)
+    dry[1, i:end] += part * r * (1 - wet * 0.5)
+    send[0, i:end] += part * l * wet
+    send[1, i:end] += part * r * wet
 
 
-def lowpass(x, cutoff):
-    cutoff = np.broadcast_to(cutoff, x.shape)
-    alpha = 1 - np.exp(-2 * np.pi * cutoff / SR)
-    y = np.empty_like(x)
-    acc = 0.0
-    for i in range(len(x)):
-        acc += alpha[i] * (x[i] - acc)
-        y[i] = acc
-    return y
+# --- instruments -----------------------------------------------------------------
 
-
-def bell(freq, dur=1.0, decay=0.35, partials=((1, 1.0), (2.0, 0.25), (3.0, 0.08))):
+def piano(freq, vel=0.6, dur=4.0):
+    """Felt piano: inharmonic partials, two detuned strings, soft hammer."""
     t = t_axis(dur)
-    sig = sum(a * np.sin(2 * np.pi * freq * r * t) * np.exp(-t * r / (decay * 3)) for r, a in partials)
-    return sig * np.exp(-t / decay) * np.minimum(1, t / 0.004)
+    B = 0.00035                       # string stiffness → slightly sharp overtones
+    out = np.zeros_like(t)
+    bright = 0.35 + 0.5 * vel         # harder touch → more overtones
+    for n in range(1, 11):
+        fn = n * freq * np.sqrt(1 + B * n * n)
+        if fn > 9000:
+            break
+        amp = (1 / n ** 1.6) * (bright ** (n - 1))
+        decay = 2.8 / (1 + 0.35 * (n - 1)) * (440 / max(freq, 110)) ** 0.35
+        for cents in (-0.9, 0.9):     # two strings, slight beating
+            f = fn * 2 ** (cents / 1200)
+            out += amp * 0.5 * np.sin(2 * np.pi * f * t + rng.random() * 6.28) * np.exp(-t / decay)
+    # two-stage decay like a real piano (fast drop, then long sustain)
+    out *= 0.55 + 0.45 * np.exp(-t / 0.25)
+    attack = np.minimum(1, t / 0.006)
+    hammer = lp(rng.standard_normal(len(t)), 1800) * np.exp(-t / 0.012) * 0.25
+    return (out * attack + hammer) * vel * 0.32
 
 
-def piano(freq, dur=2.5):
-    """Soft felt-piano-like note."""
+def note(name):
+    names = {'C': -9, 'D': -7, 'E': -5, 'F': -4, 'G': -2, 'A': 0, 'B': 2}
+    return 440 * 2 ** ((names[name[0]] + 12 * (int(name[1:]) - 4)) / 12)
+
+
+def play(name, at, vel=0.5, pan=None, dur=4.0):
+    f = note(name)
+    if pan is None:                    # low notes left, high notes right, like at the keyboard
+        pan = float(np.clip((np.log2(f / 260)) * 0.35, -0.6, 0.6))
+    at += rng.normal(0, 0.012)         # human timing
+    vel *= rng.uniform(0.9, 1.08)
+    place(piano(f, vel, dur), max(at, 0), 1.0, pan, wet=0.38)
+
+
+def mallet(freq, dur=1.4, gain=0.3):
+    """Struck glass/bar (a gentle notification sound): inharmonic modes."""
     t = t_axis(dur)
-    sig = sum(a * np.sin(2 * np.pi * freq * k * t * (1 + 0.0004 * k)) * np.exp(-t * k / 1.6)
-              for k, a in ((1, 1.0), (2, 0.4), (3, 0.15), (4, 0.06)))
-    return sig * np.minimum(1, t / 0.008) * np.exp(-t / 1.4) * 0.22
+    sig = sum(a * np.sin(2 * np.pi * freq * r * t) * np.exp(-t / d)
+              for r, a, d in ((1, 1.0, 0.55), (2.76, 0.25, 0.18), (5.40, 0.08, 0.07)))
+    click = hp(rng.standard_normal(len(t)), 3000) * np.exp(-t / 0.002) * 0.08
+    return (sig * np.minimum(1, t / 0.002) + click) * gain
 
 
-def pad(freqs, dur, attack=1.2, release=1.5):
+# --- foley -------------------------------------------------------------------------
+
+def bubble(f0, gain=1.0):
+    """One air bubble in water (Minnaert resonance, pitch rises as it surfaces)."""
+    dur = 0.12
     t = t_axis(dur)
-    sig = sum(np.sin(2 * np.pi * f * t + rng.random() * 6) + 0.3 * np.sin(2 * np.pi * f * 1.003 * t)
-              + 0.15 * np.sin(4 * np.pi * f * t) for f in freqs)
-    e = np.minimum(1, t / attack) * np.minimum(1, (dur - t) / release)
-    return sig * e * 0.035
+    tau = 0.9 / (0.043 * f0 + 0.0014 * f0 ** 1.5)
+    f = f0 * (1 + 0.1 * f0 / 1000 * t / tau * 6)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / tau) * gain
 
 
-def plink():
-    """A drop falling into water."""
-    dur = 0.35
+def drop(size=1.0):
+    """A drop falling into still water: small impact + one bigger bubble."""
+    t = t_axis(0.5)
+    impact = hp(rng.standard_normal(len(t)), 1500) * np.exp(-t / 0.004) * 0.35
+    sig = impact
+    b = bubble(900 / size, 1.0)
+    sig[int(0.004 * SR): int(0.004 * SR) + len(b)] += b
+    return sig * 0.6
+
+
+def lapping(dur):
+    """Water gently moving: filtered noise in slow, irregular swells."""
     t = t_axis(dur)
-    f = 700 + 1300 * (1 - np.exp(-t / 0.025))
-    tone = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.07)
-    splash = lowpass(rng.standard_normal(len(t)), 2500) * np.exp(-t / 0.05) * 0.6
-    return (tone + splash) * 0.5
+    noise = bp(rng.standard_normal(len(t)), 140, 800, order=4)
+    swell = np.zeros_like(t)
+    at = 0.0
+    while at < dur:
+        length = rng.uniform(1.2, 2.2)
+        k = (t - at) / length
+        swell += np.where((k > 0) & (k < 1), np.sin(np.pi * np.clip(k, 0, 1)) ** 2, 0) * rng.uniform(0.5, 1.0)
+        at += length * rng.uniform(0.5, 0.8)
+    out = noise * (0.2 + swell) * 0.03
+    at = 0.1
+    while at < dur - 0.2:              # small gurgles where the water moves
+        i = int(at * SR)
+        b = bubble(rng.uniform(350, 1100), rng.uniform(0.004, 0.012) * (0.3 + swell[i]))
+        out[i:i + len(b)] += b[: len(out) - i]
+        at += rng.uniform(0.05, 0.25)
+    return out
 
 
-def tap():
-    t = t_axis(0.06)
-    return (np.sin(2 * np.pi * 1700 * t) * np.exp(-t / 0.008) + rng.standard_normal(len(t)) * np.exp(-t / 0.002) * 0.3) * 0.3
-
-
-def bubble(f0):
-    dur = 0.09
+def pour(dur=0.9):
+    """Water poured into a glass: resonance rises as the air column gets shorter."""
     t = t_axis(dur)
-    f = f0 * (1 + 3.0 * t / dur)
-    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.03) * 0.22
+    noise = rng.standard_normal(len(t))
+    centre = 520 + 1500 * (t / dur) ** 1.2          # time-varying resonator
+    r = np.exp(-np.pi * 260 / SR)
+    a1 = 2 * r * np.cos(2 * np.pi * centre / SR)
+    out = np.zeros_like(t)
+    y1 = y2 = 0.0
+    for i in range(len(t)):
+        y = a1[i] * y1 - r * r * y2 + noise[i]
+        out[i] = y
+        y2, y1 = y1, y
+    out *= (1 - r) * 0.6
+    out += bp(noise, 2500, 6000, order=4) * 0.08
+    env = np.minimum(1, t / 0.05) * np.minimum(1, (dur - t) / 0.12)
+    out *= env * 0.18
+    at = 0.03
+    while at < dur - 0.08:              # bubbles, smaller (higher) as it fills
+        k = at / dur
+        b = bubble(rng.uniform(700, 1300) + 1400 * k, rng.uniform(0.04, 0.1))
+        i = int(at * SR)
+        out[i:i + len(b)] += b[: len(out) - i]
+        at += rng.uniform(0.015, 0.045)
+    return out
+
+
+def tick(gain=1.0):
+    """Finger on glass: a tiny, soft click."""
+    t = t_axis(0.03)
+    return bp(rng.standard_normal(len(t)), 1800, 5000) * np.exp(-t / 0.0025) * 0.22 * gain
 
 
 def shutter():
+    """Phone camera shutter: two short mechanical clicks."""
     t = t_axis(0.16)
-    n = rng.standard_normal(len(t))
-    a = n * np.exp(-t / 0.012) * (t < 0.05)
-    b = n * np.exp(-(t - 0.07) / 0.014) * (t >= 0.07)
-    return lowpass(a + b, 4000) * 0.5
+    out = np.zeros_like(t)
+    for at, g in ((0.0, 1.0), (0.065, 0.75)):
+        i = int(at * SR)
+        n = len(t) - i
+        tt = t[:n]
+        click = bp(rng.standard_normal(n), 2500, 9000) * np.exp(-tt / 0.006)
+        body = np.sin(2 * np.pi * 380 * tt) * np.exp(-tt / 0.012) * 0.5
+        out[i:] += (click + body) * g
+    return out * 0.35
 
 
-def whoosh(dur=0.5, top=3000, gain=0.12):
+def air(dur, gain=0.05):
+    """A soft breath of air for scene changes (not a synth whoosh)."""
     t = t_axis(dur)
-    shape = np.sin(np.pi * t / dur) ** 2
-    return lowpass(rng.standard_normal(len(t)), 300 + top * shape) * shape * gain * 3
+    shape = np.sin(np.pi * t / dur) ** 3
+    return lp(rng.standard_normal(len(t)), 1800) * shape * gain
 
 
-# --- music: Fmaj7 · Am7 · Fmaj7 · G6 · Cmaj9 ---------------------------------
-F3, G3, A3, B3, C4, D4, E4, F4, G4, A4, B4 = 174.61, 196.0, 220.0, 246.94, 261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88
-C5, D5, E5, G5, A5 = 523.25, 587.33, 659.25, 783.99, 880.0
-for at, chord, dur in ((0.0, (F3, A3, C4, E4), 4.6), (4.0, (A3, C4, E4, G4), 4.6),
-                       (8.0, (F3, A3, C4, E4), 4.6), (12.0, (G3, B3, D4, E4), 2.8),
-                       (14.2, (C4, E4, G4, B4, D5), 1.8)):
-    place(pad(chord, dur), at)
-    place(piano(chord[0] / 2, 3.0), at + 0.02, 0.8)   # soft bass note
-for at, f in ((1.6, E5), (2.35, C5), (6.6, A4), (7.2, C5), (7.8, E5), (11.2, D5),
-              (13.4, G5), (14.4, E5), (14.6, G5), (14.8, D5)):
-    place(piano(f), at)
+# --- music: Fmaj7 · Am7 · Fmaj7 · G6 · Cmaj9, played softly by hand ------------------
+bars = [
+    (0.15, ['F2', 'C3'], ['A3', 'E4', 'C4', 'G4']),
+    (4.05, ['A2', 'E3'], ['C4', 'G4', 'E4', 'B4']),
+    (8.05, ['F2', 'C3'], ['A3', 'E4', 'C4', 'A4']),
+    (12.05, ['G2', 'D3'], ['B3', 'E4', 'D4', 'G4']),
+]
+for at, bass, upper in bars:
+    play(bass[0], at, 0.42, dur=5.0)
+    play(bass[1], at + 0.32, 0.28, dur=4.5)
+    for i, n in enumerate(upper):
+        play(n, at + 0.75 + i * 0.62, 0.32 + 0.06 * (i % 2), dur=4.0)
+# a few melody notes over the text and the thought
+for n, at, v in (('E5', 1.65, 0.38), ('C5', 2.4, 0.34), ('A4', 6.6, 0.32), ('C5', 7.25, 0.34),
+                 ('E5', 7.9, 0.36), ('D5', 11.15, 0.34), ('G5', 13.5, 0.3)):
+    play(n, at, v)
+# end: rolled Cmaj9 and a low C
+play('C2', 14.3, 0.6, dur=5.0)
+for i, n in enumerate(['G3', 'E4', 'B4', 'D5', 'G5']):
+    play(n, 14.35 + i * 0.07, 0.4, dur=4.0)
 
-# --- cues ------------------------------------------------------------------------
-mix += lowpass(rng.standard_normal(len(mix)), 300) * 0.006       # quiet air
-place(plink(), 1.2, 0.8)
-for i in range(6):
-    place(bell(rng.uniform(1800, 3200), 0.5, 0.12), 1.3 + i * 0.09, 0.03)
-place(whoosh(0.6, 2500, 0.08), 3.2)
-place(bell(1318.5, 1.2, 0.30), 4.2, 0.22)
-place(bell(1975.5, 1.4, 0.35), 4.31, 0.18)
-place(tap(), 5.6)
-place(whoosh(0.4, 2000, 0.06), 5.75)
-place(bell(1567.98, 1.6, 0.5), 6.3, 0.10)
-place(tap(), 8.9)
-place(tap(), 10.0)
-at = 10.15
-while at < 11.0:
-    k = (at - 10.15) / 0.85
-    place(bubble(420 + 900 * k + rng.uniform(-60, 60)), at, 0.7 + 0.4 * k)
-    at += rng.uniform(0.03, 0.065) * (1.2 - 0.6 * k)
-for i, f in enumerate((1046.5, 1318.5, 1568.0)):
-    place(bell(f, 1.2, 0.4), 11.0 + 0.08 * i, 0.12)
-place(shutter(), 12.25, 0.9)
-for i, at in enumerate((12.6, 12.7, 12.95, 13.0, 13.1, 13.15)):
-    place(bell(2093 + 120 * i, 0.15, 0.03), at, 0.06)
-place(bell(1318.5, 1.0, 0.35), 13.45, 0.12)
-place(whoosh(0.4, 2000, 0.07), 14.05)
-for i in range(7):
-    place(bell(rng.uniform(2600, 4200), 0.4, 0.08), 14.5 + i * 0.09, 0.04)
+# --- foley -----------------------------------------------------------------------------
+place(lapping(4.2), 0.0, 1.0, 0.0, wet=0.2)               # water in the opening
+place(drop(1.0), 1.2, 0.9, 0.0, wet=0.35)                  # the drop
+for at, s, pan in ((1.52, 0.45, -0.3), (1.61, 0.4, 0.35), (1.74, 0.5, 0.1), (1.83, 0.42, -0.15)):
+    place(drop(s), at, 0.22, pan, wet=0.35)                # little splash drops falling back
+place(air(0.8, 0.035), 3.0, 1.0, 0.0, wet=0.2)             # into the phone
+place(mallet(1318.5, 1.6, 0.22), 4.2, 1.0, 0.1, wet=0.3)  # notification, two soft notes
+place(mallet(1975.5, 1.8, 0.16), 4.33, 1.0, 0.1, wet=0.3)
+place(tick(), 5.6, 1.0, 0.0, wet=0.1)
+place(air(0.5, 0.025), 5.75, 1.0, 0.0)
+place(tick(), 8.9, 1.0, 0.0, wet=0.1)
+place(tick(), 10.0, 1.0, 0.0, wet=0.1)
+place(pour(0.9), 10.12, 1.0, 0.0, wet=0.22)
+place(shutter(), 12.25, 1.0, 0.0, wet=0.15)
+for at in (12.6, 12.7, 12.95, 13.0, 13.1, 13.15):
+    place(tick(0.6), at, 1.0, rng.uniform(-0.3, 0.3), wet=0.1)
+place(air(0.5, 0.03), 14.0, 1.0, 0.0)
 
-# --- master ----------------------------------------------------------------------
-fade = int(0.8 * SR)
-mix[-fade:] *= np.linspace(1, 0, fade)
-mix = np.tanh(mix * 1.4) / np.tanh(1.4)
-mix *= 0.8 / np.max(np.abs(mix))
-pcm = (mix * 32767).astype('<i2')
-stereo = np.repeat(pcm[:, None], 2, axis=1)
+# quiet room so it never sounds like digital silence
+room = lp(rng.standard_normal((2, N)), 500) * 0.004
+dry += room
+
+# --- room reverb (stereo, ~1.6 s, darker as it decays) -------------------------------
+ir_t = t_axis(1.8)
+ir = np.zeros((2, len(ir_t)))
+for ch in range(2):
+    tail = rng.standard_normal(len(ir_t)) * np.exp(-ir_t / 0.38)
+    dark = lp(rng.standard_normal(len(ir_t)), 1500) * np.exp(-ir_t / 0.6) * 0.6
+    ir[ch] = lp(tail, 5500) + dark
+    for d, g in ((0.011, 0.5), (0.019, 0.35), (0.027, 0.3), (0.041, 0.22)):   # early reflections
+        ir[ch, int((d + 0.003 * ch) * SR)] += g * (1 if rng.random() > 0.5 else -1)
+    ir[ch, : int(0.008 * SR)] = 0                                                 # pre-delay
+ir /= np.sqrt((ir ** 2).sum(axis=1, keepdims=True))
+wet = np.stack([fftconvolve(send[ch], ir[ch])[:N] for ch in range(2)]) * 0.9
+mix = dry + wet
+
+# --- master: gentle low cut, soft limiting, fade out -------------------------------------
+mix = np.stack([hp(mix[ch], 35) for ch in range(2)])
+fade = int(1.2 * SR)
+mix[:, -fade:] *= np.linspace(1, 0, fade) ** 1.5
+mix[:, : int(0.05 * SR)] *= np.linspace(0, 1, int(0.05 * SR))
+mix /= np.max(np.abs(mix)) / 0.95
+mix = np.tanh(mix * 1.15) / np.tanh(1.15)
+mix *= 0.89 / np.max(np.abs(mix))          # about -1 dBFS peak
+pcm = (mix.T * 32767).astype('<i2')
 with wave.open(sys.argv[1], 'wb') as w:
     w.setnchannels(2)
     w.setsampwidth(2)
     w.setframerate(SR)
-    w.writeframes(stereo.tobytes())
+    w.writeframes(pcm.tobytes())
 print('wrote', sys.argv[1])

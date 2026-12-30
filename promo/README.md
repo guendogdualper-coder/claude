@@ -13,8 +13,9 @@ Shorts und den WhatsApp-Status.
 | 12,2–14,2 s | Glas per Foto mit Bankkarte messen: „Etwa 620 ml“ |
 | 14,2–16 s | Logo, „Trink. Halte inne. Sei dankbar.“ |
 
-Ton: ruhige Klavier- und Flächenklänge, Tropfen, Benachrichtigung, Tippen,
-Blubbern, Kameraauslöser. Alles selbst gezeichnet und selbst erzeugt.
+Ton: weiches, wie von Hand gespieltes Klavier, Wasser, ein Tropfen, eine leise
+Benachrichtigung, Einschenken, Kameraauslöser, mit Raumhall. Alles selbst gezeichnet
+und selbst erzeugt (nachgebildete echte Klänge, keine fremden Aufnahmen; braucht numpy und scipy).
 
 ```bash
 cd promo
