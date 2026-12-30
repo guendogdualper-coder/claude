@@ -164,6 +164,11 @@ flogen Mitspieler dabei sofort aus Prüfungsarena, Boss-Ansturm, Turm und Riss. 
 - **Solange jemand fehlt:** Neue Wellen und Ebenen zählen nur die Anwesenden. Ist gar niemand da, wartet die Halle.
 - **Der Host geht selbst weg:** Die anderen übernehmen den Kanal, ihr gemeinsamer Lauf endet wie bisher. Der Host spielt
   seinen eigenen Lauf allein zu Ende und kommt danach von selbst in den Kanal zurück (`netSpaeterZurueck`).
+- **Handy hochkant (seit 16.99):** Dort steht „Dreh dein Handy ins Querformat“, und `update()` ruht. Bleibt es so, gilt es
+  nach `NET_HOCH` = 3 s wie ein App-Wechsel (`netSteht`, `netRuhe`). Vorher hielt ein hochkant gehaltenes Handy als Host den
+  ganzen Kanal an: Es schickte keine Zustände mehr, nahm die Mitspieler aber immer wieder auf. Solange andere bei ihm sind,
+  rechnet der Host auch hochkant weiter (`netFuehrt` in `spiel.js`); führt er gerade Arena, Turm, Riss oder Rangkampf
+  anderer, bis `NET_HOCH_LAUF` = 30 s. Beim Zurückdrehen geht es sofort in den Kanal zurück.
 - **Turnierarena:** nur `PVP.kurzweg` = 12 s, siehe `docs/pvp-arena.md`. **Handel und Duell** enden weiter sofort.
 
 ## Einladungen und Gruppenfinder (seit 16.95)

@@ -666,6 +666,7 @@ const ui = {
       timer = setTimeout(() => {
         if (drag && drag.on) return;
         timer = null;
+        if (!btn.isConnected) return; // seit 16.99: Leiste inzwischen neu gebaut (Stufenaufstieg) – nicht von selbst anheben
         lifted = true;
         this.startSwap(slot);
         ghost = skillDragGhost(i, sx, sy);

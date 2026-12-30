@@ -32,6 +32,10 @@ const NET_HANDOVER_WAIT = 4500;
 // Verbindung zurück. Der Host erkennt ihn an einer geheimen Kennung (hello.k, netWiederErkannt) und gibt ihm seinen alten Platz
 // wieder. So lange (s) hält er Arena, Turm und Riss für ihn frei; ebenso lange wartet der Mitspieler auf den Kanal
 const NET_KURZWEG = 60;
+// So lange (ms) darf das Handy hochkant gehalten werden, bevor man den Kanal wie bei einem App-Wechsel verlässt (seit 16.99, netSteht);
+// führt der Host gerade Arena, Turm, Riss oder Rangkampf anderer, länger – deren Lauf wäre mit ihm vorbei
+const NET_HOCH = 3000;
+const NET_HOCH_LAUF = 30000;
 
 const net = {
   mode: 'off',          // 'off' | 'joining' | 'host' | 'client'
@@ -532,7 +536,7 @@ function netSpaeterZurueck() {
   if (net.spaeter) return;
   ui.log('Dein Lauf geht allein weiter. Danach bist du wieder im Kanal.', 'info');
   net.spaeter = setInterval(() => {
-    if (net.resume && net.mode === 'off' && (document.hidden || netEigenerLauf())) return;
+    if (net.resume && net.mode === 'off' && (netSteht() || netEigenerLauf())) return;
     clearInterval(net.spaeter);
     net.spaeter = 0;
     const r = net.resume;
@@ -1837,16 +1841,32 @@ function netAutoJoin() {
   netJoinChannel(pick[0], pick[1]);
 }
 
+// Steht das Spiel auf diesem Gerät gerade? App im Hintergrund – oder (seit 16.99) das Handy wird länger als NET_HOCH hochkant
+// gehalten: Dort steht „Dreh dein Handy ins Querformat“, update() ruht (spiel.js), und damit auch netUpdate
+let netHochSeit = 0;
+function netSteht() {
+  const hoch = typeof portraitQuery !== 'undefined' && portraitQuery.matches;
+  if (!hoch) netHochSeit = 0;
+  else if (!netHochSeit) netHochSeit = performance.now();
+  if (document.hidden || !hoch) return document.hidden;
+  const lauf = netFuehrt() && [...net.players.keys()].some((id) => netLaeufe(id));
+  return performance.now() - netHochSeit > (lauf ? NET_HOCH_LAUF : NET_HOCH);
+}
+// Host mit Mitspielern: Ihre Welt rechnet dieses Gerät. Sie läuft auch hochkant weiter, bis der Kanal übergeben ist
+const netFuehrt = () => net.mode === 'host' && net.players.size > 0;
 // App im Hintergrund (Handy gesperrt, anderes Programm): Kanal verlassen, damit sofort ein
 // anderer übernimmt, und beim Zurückkommen wieder beitreten
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
+// seit 16.99 genauso, wenn das Handy hochkant bleibt. Vorher hielt ein hochkant gehaltenes Handy den ganzen Kanal an: Als Host
+// schickte es keine Zustände mehr, nahm die Mitspieler aber immer wieder auf – alle paar Sekunden „Der Host ist gegangen“, die
+// Monster standen. Als Mitspieler blieb die Figur schutzlos im Kampf stehen, obwohl das Bild „pausiert“ sagt.
+function netRuhe() {
+  if (netSteht()) {
     if (!netOnline()) return;
     net.resume = { srv: net.server, ch: net.channel };
     net.selbstWeg = true;
     if (net.mode === 'host') netBroadcast({ t: 'bye' });
     else netSend({ t: 'weg' });
-    setTimeout(() => { if (document.hidden && netOnline()) netStop(true, null, true); }, 150);
+    setTimeout(() => { if (netSteht() && netOnline()) netStop(true, null, true); }, 150);
   } else if (net.resume && game.player) {
     if (net.mode === 'off' && netEigenerLauf()) {
       netSpaeterZurueck();
@@ -1856,4 +1876,10 @@ document.addEventListener('visibilitychange', () => {
     net.resume = null;
     if (net.mode === 'off') netJoinChannel(r.srv, r.ch);
   }
-});
+}
+document.addEventListener('visibilitychange', netRuhe);
+// der Takt fängt auch ab, was ohne eigenes Ereignis kommt: NET_HOCH vorbei, oder das Beitreten wurde erst im Hintergrund fertig
+setInterval(() => {
+  if (typeof game === 'undefined' || !game.running || (typeof WAECHTER !== 'undefined' && WAECHTER)) return;
+  netRuhe();
+}, 1000);

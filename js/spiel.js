@@ -1,6 +1,6 @@
 // Spielzustand und Hauptschleife. Diese Datei wird als letzte geladen und startet alles.
 
-const GAME_VERSION = '16.98';
+const GAME_VERSION = '16.99';
 
 const game = {
   world: null,
@@ -333,7 +333,7 @@ function frame(ts) {
     adaptQuality(raw, cap);
     if (typeof loadTick === 'function') loadTick(raw, cap);
     updateScreenEffects(dt);
-    if (game.running && !portraitQuery.matches) update(dt);
+    if (game.running && (!portraitQuery.matches || netFuehrt())) update(dt);
     else if (!game.running) game.time += dt;
     // Große Karte offen: seit 13.4 wird die Welt dahinter jedes Bild gezeichnet (vorher nur jedes dritte – das
     // ruckelte sichtbar), die Markierungen der Karte ziehen ebenfalls jedes Bild nach
@@ -397,6 +397,7 @@ function boot() {
     clearAttack();
     if (portraitQuery.matches) saveGame();
     else {
+      netRuhe(); // seit 16.99: gleich zurück in den Kanal
       // zurück ins Querformat: neu messen, volle Auflösung
       qualityPause();
       qualityRestore();

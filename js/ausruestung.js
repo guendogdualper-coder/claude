@@ -2729,16 +2729,19 @@ const gear = {
         ev.preventDefault();
         move(d, t.clientX, t.clientY);
       };
+      // seit 16.99 am berührten Element statt am Dokument: Blättert man beim Ziehen über einen Reiter um, zeichnet sich die
+      // Tasche neu und das Element ist weg – der Finger meldet sich dann nur noch dort, und das Teil blieb im Bild hängen
+      const am = e.target;
       const end = () => {
-        document.removeEventListener('touchmove', tm);
-        document.removeEventListener('touchend', te);
-        document.removeEventListener('touchcancel', tc);
+        am.removeEventListener('touchmove', tm);
+        am.removeEventListener('touchend', te);
+        am.removeEventListener('touchcancel', tc);
       };
       const te = (ev) => { end(); if (d.active) ev.preventDefault(); stop(d, true); };
       const tc = () => { end(); stop(d, false); };
-      document.addEventListener('touchmove', tm, { passive: false });
-      document.addEventListener('touchend', te, { passive: false });
-      document.addEventListener('touchcancel', tc);
+      am.addEventListener('touchmove', tm, { passive: false });
+      am.addEventListener('touchend', te, { passive: false });
+      am.addEventListener('touchcancel', tc);
     }, { passive: true });
     // langes Drücken am Handy öffnet sonst das Kontextmenü (= Anlegen): während des Ziehens nicht
     body.addEventListener('contextmenu', (e) => { if (this.dnd && this.dnd.touch) { e.preventDefault(); e.stopPropagation(); } }, true);
