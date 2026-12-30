@@ -503,7 +503,7 @@ function mscMund3(m, out) {
   if (!a || a.group.visible === false) return null;
   if (M.gd) return bsPt3(m, 'mouth', out);
   if (M.boss3 && BOSS3[m.typeId] && BOSS3[m.typeId].x) return bsPt3(m, 'emit', out);
-  const e = M.def3 && MSC_MUND3[M.def3.kind];
+  const e = M.def3 && (M.def3.mund || MSC_MUND3[M.def3.kind]);
   if (e && a.bones[e[0]]) return out.set(e[1], e[2], e[3]).applyMatrix4(a.bones[e[0]].matrixWorld);
   // Menschen: vor der Brust, wo Bogen oder Hand sind
   const h = (M.height || 1.5) * a.group.scale.x, w = a.heading || 0;

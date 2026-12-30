@@ -7077,7 +7077,7 @@ function v3Prewarm() {
   }
   // Kachelbilder der Haut (drei-haut.js, seit 16.80): in ruhigen Momenten alle vorrechnen. Ein Monster, das ohne Vorlauf
   // erscheint (Seelensteine, Beschwörungen), hielt das Bild sonst beim ersten Anblick seiner Art kurz an
-  for (const art of ['haut', 'fell', 'fels', 'schuppen', 'glutrisse', 'leder', 'feder']) {
+  for (const art of ['haut', 'fell', 'fels', 'schuppen', 'glutrisse', 'leder', 'feder', 'stoff', 'ketten']) {
     if (HAUT_TEX3.has(art) || VORBAU3.weg.has('haut:' + art)) continue;
     VORBAU3.key = 'haut:' + art;
     VORBAU3.lauf = hautSchritte3(art, VORBAU3.ms);

@@ -314,7 +314,7 @@ function gmoHuene3(b, id, C) {
   let leib = null;
   bsBipBody3(id, Object.assign((g, c, o) => { leib = leib || g; A(g, c, o); }, { b }), J, P, Object.assign({
     neu: 1, kuppe: 0.8, rock: fell || stein || !C.schurz ? 0 : [J.hipY + 0.05, J.hipY - 0.26 * B], hand: F.hand, fuss: C.hufe ? 0 : F.leg[4] * 9.4, C, rows, arm: F.arm, leg: F.leg,
-    torsoCol: C.torso, skinTop: C.skinTop, armCol: C.armCol || C.skin, legCol: C.legCol || C.skin, shade: 0.3
+    torsoCol: C.torso, skinTop: C.torsoTop || C.skinTop, armCol: C.armCol || C.skin, legCol: C.legCol || C.skin, shade: 0.3
   }, HA));
   const KS = F.hs * (C.kopfK || 1), K0 = F.head, AH = bsLocal3(b, K0, 0, 0, 0, KS);
   const Q = { b, A, AH, id, C, K0, KS, F, J, P, rows, fern, B, HA, leib, ort: null, an: (y, a, k = 1) => bsTorsoAt3(rows, y, a, k), kn: (y) => (y > J.chestY - 0.1 ? BB3.chest : y > J.waistY - 0.1 ? BB3.spine : BB3.pelvis) };
@@ -332,10 +332,10 @@ function gmoHuene3(b, id, C) {
   }
   // Hände und Füße
   for (const sx of [-1, 1]) {
-    bsHand3(A, sx, P, F.hand * (C.handK || 1), C.handCol || C.skin, { neu: 1, art: C.faust ? 'faust' : C.keule || C.waffe ? (sx < 0 || C.waffeL ? 'faust' : 'hand') : 'hand', C: C.handCol ? Object.assign({}, C, HA, { skin: C.handCol, skinTop: lighter(C.handCol, 0.15), skinD: null, skinF: null }) : Object.assign({}, C, HA), top: C.skinTop, claw: fern ? null : C.krallen || null, clawL: C.krallenL });
+    bsHand3(A, sx, P, F.hand * (C.handK || 1), C.handCol || C.skin, { neu: 1, haut: C.handHaut, stumpf: C.handStumpf, art: C.handArt ? C.handArt[sx > 0 ? 0 : 1] : C.faust ? 'faust' : C.keule || C.waffe ? (sx < 0 || C.waffeL ? 'faust' : 'hand') : 'hand', C: C.handCol ? Object.assign({}, C, HA, { skin: C.handCol, skinTop: lighter(C.handCol, 0.15), skinD: null, skinF: null }) : Object.assign({}, C, HA), top: C.skinTop, claw: fern ? null : C.krallen || null, clawL: C.krallenL });
     if (C.stulpe && (C.stulpe !== 'links' || sx > 0)) {
       const [, fb] = bsArmB3(sx), S = P[sx];
-      bkoStulpe3(A, fb, bsLerp3(S.E, S.W, 0.36), bsLerp3(S.E, S.W, 0.92), F.arm[3] * 1.0, F.arm[4] * 1.14, { col: C.band, top: C.bandTop || lighter(C.band, 0.25), shine: C.bandGlanz || 0.3, haut: 0.3, kante: C.bandKante });
+      bkoStulpe3(A, fb, bsLerp3(S.E, S.W, 0.36), bsLerp3(S.E, S.W, 0.92), F.arm[3] * 1.0, F.arm[4] * (C.stulpeK || 1.14), { col: C.band, top: C.bandTop || lighter(C.band, 0.25), shine: C.bandGlanz || 0.3, haut: 0.3, kante: C.bandKante });
     }
     if (C.hufe) bkoHuf3(A, sx, P[sx].A, F.leg[4] * 1.1, C);
     else if (C.stiefel) bkoStiefel3(A, sx, P[sx].K, P[sx].A, F.leg[4] * 0.98, C.stiefel, { hoch: J.kneeY * 0.62, stulpe: C.stulpen ? 0 : 1 });

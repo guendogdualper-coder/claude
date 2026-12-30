@@ -125,6 +125,19 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
   - Hirsch und Steinbock haben ihren kurzen Schwanz als eigenes Teil (`tieWedel3`). Aus der Haut geformt zog er beim Heben das ganze
     Hinterteil zu einem Kegel.
   - Die alten Körper bleiben für die Tribüne.
+- **Menschen (seit 16.90)**: `js/mobs3d-menschen.js` (15 Arten, dazu das Rissmonster der Leerenwache), Vorsilbe `mns`.
+  - Gestalten `MNS_F3` (Mann, Wache, Ritter, Frau, Alte, Gewand) für `gmoHuene3`. Wer Hosen trägt, geht durch `mnsMensch3`, wer ein
+    Gewand trägt, durch `mnsGewand3` (Mieder, Rock und Ärmel aus `js/bosse3d-gewand.js`).
+  - Köpfe: `GMO_KOPF3.mensch` nach `C.haupt` (Kapuze, Kopftuch, Hut, Helm, Hexenhut, Bart, Haare), `GMO_KOPF3.ritter` mit Helm und Busch.
+  - Kleidung: `mnsWams3`, `mnsHalstuch3`, `mnsGuertel3`, `mnsKoecher3`, `mnsScheide3` und mehr. Die Haut zeigt Stoff oder Kettenhemd
+    (`hautTex3('stoff')`, `hautTex3('ketten')`), je Ecke abschaltbar.
+  - Kapuzenkragen: `bgwGugel3` mit `schulter` fällt über die Schultern und hebt sich mit dem Arm. `C.frei` lässt die Haut darunter weg,
+    `C.handStumpf` kürzt das Handgelenk, damit es beim Beugen nicht aus der Armschiene ragt.
+  - Bogen und Armbrust: Sehne und Pfeil sind eigene Knochen (`MNS_SEHNE`, `MNS_PFEIL`). `mnsBogenArme3` und `mnsArmbrustArme3` rechnen
+    beide Arme aus: zielen, loslassen, neuer Pfeil aus dem Köcher, Armbrust spannen und Bolzen einlegen.
+  - Gesten: `MNS_GESTE3` (zwölf Stück), die Hand trifft über `MNS_HAND3` Stirn, Mund, Bart oder Nacken.
+  - Zauber fliegen aus der freien Hand (`def.mund`), auch bei den Schamanen der Orks.
+  - Farben: Kleidung nie so dunkel wie der Boden im Heimatgebiet, sonst sieht man die Figur am Handy nicht.
 - **Haken `def.lauf`** in `bossAnim3`: Leiber ohne Beine bringen ihre Bewegung selbst mit. Nagas laufen weiter über `bsNagaAnim3` und
   hängen sich mit `def.anim` vor und hinter die Schläge.
 - **Bewegung (`GMO_DEF3`)**: Angriffe, Gangart und Ruhepose je Bewegungsart. Der Plan trägt sie als `def3`, daran erkennen
@@ -171,4 +184,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.87: kleine Drachen (7) mit zwei Rissmonstern, räumliche Geschosse für alle Fernkämpfer und Boss-Salven.
 - 16.88: Greife (Sturmgreif, Boss Kaelos), feinere Federn in der Ferne für Harpyien und ihre Bosse.
 - 16.89: alle Tiere (52 Arten) mit ihren Rissmonstern.
-- Offen: Menschen, 2D-Ansicht (dort wird der Krabbenkrieger noch als Skorpion gezeichnet).
+- 16.90: Menschen (15 Arten) mit einem Rissmonster. Damit sind alle Monster in 3D umgestellt.
+- Offen: 2D-Ansicht (dort wird der Krabbenkrieger noch als Skorpion gezeichnet).

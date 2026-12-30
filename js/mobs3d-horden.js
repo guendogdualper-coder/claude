@@ -324,7 +324,7 @@ Object.assign(GMO_DEF3, {
   klinge: { melee: ['chop', 'sweep', 'chop', 'thrust'], blob: 1.1, gait: 0.92, base: { aRx: -0.32, aRe: -0.8, aRz: 0.16, aLx: -0.1, aLz: 0.14, aLe: -0.42, lean: 0.08, headUp: 0.08 } },
   schild: { melee: ['chop', 'punch', 'sweep', 'chop'], blob: 1.1, gait: 0.92, base: { aRx: -0.3, aRe: -0.8, aRz: 0.16, aLx: -0.42, aLz: 0.16, aLe: -1.15, lean: 0.06, headUp: 0.06, twist: 0.12 } },
   doppel: { melee: ['chop', 'claw', 'sweep', 'slam2'], blob: 1.1, gait: 0.96, base: { aRx: -0.3, aRe: -0.85, aRz: 0.22, aLx: -0.3, aLz: 0.22, aLe: -0.85, lean: 0.16, headUp: 0.14 } },
-  zauber: { melee: ['stab', 'stab', 'cast'], blob: 1.05, gait: 0.9, base: { aRx: -0.35, aRe: -1.15, aRz: 0.2, aLx: -0.2, aLz: 0.12, aLe: -0.6, lean: 0.06, headUp: 0.06 } }
+  zauber: { melee: ['stab', 'stab', 'cast'], mund: [BB3.haL, 0, -0.15, 0.03], blob: 1.05, gait: 0.9, base: { aRx: -0.35, aRe: -1.15, aRz: 0.2, aLx: -0.2, aLz: 0.12, aLe: -0.6, lean: 0.06, headUp: 0.06 } }
 });
 const GMO_ORK3 = {
   gestalt: 'ork', kopf: 'ork', h: 2.0, skin: '#6d8f42', skinTop: '#a0c266', skinD: '#26391a', skinF: '#547236', skinB: '#93ab62', eye: '#ffb02a', tusk: '#efe4c4', nagel: '#2e2a18',

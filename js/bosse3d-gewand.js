@@ -217,13 +217,20 @@ function bgwKapuze3(A, key, K0, KS, J, o) {
 // Gugel: Ring vom Hals auf Schultern und Brust (unter der Kapuze oder allein als Schulterkragen)
 function bgwGugel3(A, key, K0, KS, J, o) {
   const H = bkoHalb3(J), sX = J.shX, y1 = K0[1] - 0.72 * KS, y0 = J.shY - (o.gugelL || 0.22), T = [[BB3.neck, 0], [BB3.chest, 0], [H[0], 0], [H[1], 0]];
+  // o.schulter: der Kragen fällt um dieses Maß über die Schultern, Ärmelansatz und Umhang verschwinden darunter (v, halbe Breite, Höhe)
+  const w = o.schulter || 0, M = w ? [[0, 0.92 * KS, y1], [0.2, 0.62 * sX, J.shY + 0.136], [0.42, sX, J.shY + 0.112], [0.6, sX + 0.66 * w, J.shY + 0.052], [0.76, sX + w, J.shY - 0.04], [1, sX + 1.16 * w, y0]] : null;
+  if (M) T.push([bsArmB3(1)[0], 0], [bsArmB3(-1)[0], 0]);
   bgwStoff3(A, key + ':gugel', (u, v) => {
-    const a = Math.PI + u * BGW_TAU, sa = Math.sin(a), ca = Math.cos(a), t = Math.pow(v, 0.8), vo = Math.max(0, ca);
-    return [sa * (0.92 * KS + (sX * 1.16 - 0.92 * KS) * hautStufe3(0, 0.75, v)), y1 + (y0 - y1) * (0.35 * v + 0.65 * v * v) - 0.07 * vo * vo * t, J.headZ * 0.6 - 0.02 + ca * (0.98 * KS + (0.235 + 0.055 * Math.max(0, -ca) - 0.98 * KS) * hautStufe3(0, 0.7, v)) * (1 + 0.06 * vo)];
+    const a = Math.PI + u * BGW_TAU, t = Math.pow(v, 0.8), eck = M ? 1 - 0.24 * v : 1, rund = (q) => Math.sign(q) * Math.pow(Math.abs(q), eck), sa = rund(Math.sin(a)), ca = rund(Math.cos(a)), vo = Math.max(0, ca);
+    return [sa * (M ? bkoStuetz3(M, v, 1) : 0.92 * KS + (sX * 1.16 - 0.92 * KS) * hautStufe3(0, 0.75, v)), (M ? bkoStuetz3(M, v, 2) : y1 + (y0 - y1) * (0.35 * v + 0.65 * v * v)) - 0.07 * vo * vo * t, J.headZ * 0.6 - 0.02 + ca * (0.98 * KS + (0.235 + 0.055 * Math.max(0, -ca) - 0.98 * KS) * hautStufe3(0, 0.7, v)) * (1 + 0.06 * vo)];
   }, {
-    zu: 1, nu: 34, nv: 7, falte: bgwFalten3(8, 2.1), tief: (u, v) => 0.004 + 0.016 * v, fetzen: o.fetzen ? 0.35 : 0, sat: 3, col: o.col, kamm: o.kamm, tal: o.tal, ende: o.ende, endeV: 0.6, haut: o.haut, glanz: o.glanz,
+    zu: 1, nu: 34, nv: M ? 10 : 7, falte: bgwFalten3(8, 2.1), tief: (u, v) => 0.004 + 0.016 * v, fetzen: o.fetzen ? 0.35 : 0, sat: 3, col: o.col, kamm: o.kamm, tal: o.tal, ende: o.ende, endeV: 0.6, haut: o.haut, glanz: o.glanz,
     borte: o.fetzen ? null : { col: o.rand, r: 0.013 }, hin: [0, J.shY - 0.25, 0],
-    gew: (u, v, p) => { const h = 0.75 * hautStufe3(0.35, 1, Math.abs(p[0]) / sX), n = (1 - hautStufe3(0, 0.45, v)) * (1 - h); T[0][1] = n; T[1][1] = 1 - n - h; T[2][1] = p[0] > 0 ? h : 0; T[3][1] = p[0] > 0 ? 0 : h; return T; }
+    gew: (u, v, p) => { const h = M ? 0.92 * hautStufe3(0.3, 0.82, Math.abs(p[0]) / sX) : 0.75 * hautStufe3(0.35, 1, Math.abs(p[0]) / sX), n = (1 - hautStufe3(0, 0.45, v)) * (1 - h); T[0][1] = n; T[1][1] = 1 - n - h; T[2][1] = p[0] > 0 ? h : 0; T[3][1] = p[0] > 0 ? 0 : h;
+      // hebt sich der Arm, rutscht der Kragen außen mit hoch
+      if (M) { const g = 0.5 * hautStufe3(0.8, 1.25, Math.abs(p[0]) / sX), l = p[0] > 0; T[1][1] *= 1 - g; T[l ? 2 : 3][1] *= 1 - g; T[l ? 4 : 5][1] = g; T[l ? 5 : 4][1] = 0; }
+      return T;
+    }
   });
 }
 // Stehkragen: steht vom Halsansatz auf, vorn offen, hinter dem Kopf am höchsten; o.zacken gezackter Rand

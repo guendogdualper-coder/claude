@@ -598,7 +598,7 @@ const BS_GESTEN3 = [
   [2.6, (T, k, u, s) => { T.twist += 0.34 * s * k; T.kopfG += 0.5 * s * k; T.lean += 0.06 * k; T.gew += 0.5 * s * k; }],
   [1.8, (T, k, u, s) => { T.kopfZ += 0.3 * s * Math.sin(u * Math.PI * 2) * k; T.headUp -= 0.15 * k; }]
 ];
-function bsRuhe3(T, c, S) {
+function bsRuhe3(T, c, S, G = BS_GESTEN3) {
   const t = c.zt, w1 = bwWehen(t * 0.42, 3), w2 = bwWehen(t * 0.6, 7);
   T.gew += bwKlemm(1.3 * w1, -1, 1);
   T.side += 0.05 * w2;
@@ -607,7 +607,7 @@ function bsRuhe3(T, c, S) {
   T.aLe -= 0.08 * (1 + w2);
   if (S.geste == null) {
     if (!S.gestAb) S.gestAb = c.now + 1.5 + Math.random() * 5;
-    if (c.now > S.gestAb) S.geste = { g: BS_GESTEN3[Math.floor(Math.random() * BS_GESTEN3.length)], t0: c.now, s: Math.random() < 0.5 ? -1 : 1 };
+    if (c.now > S.gestAb) S.geste = { g: G[Math.floor(Math.random() * G.length)], t0: c.now, s: Math.random() < 0.5 ? -1 : 1 };
   }
   if (S.geste) {
     const u = (c.now - S.geste.t0) / S.geste.g[0];
@@ -822,7 +822,7 @@ function bsBipAnim3(a, e, dt, corpse) {
     T.aRx += 0.1 * w1;
     T.aLe += -0.12 + 0.1 * w3;
     T.aRe += 0.1 * w2;
-  } else bsRuhe3(T, c, S);
+  } else bsRuhe3(T, c, S, def.gesten);
   if (def.anim) def.anim(T, c, e, 'pre');
   // Nahkampf (gewöhnlicher Angriff)
   if (c.wind > 0 || c.hit > 0) {
@@ -1048,7 +1048,7 @@ function bsBipAnim3(a, e, dt, corpse) {
     B[BB3.c1].rotation.z = 0.4 * bwKlemm(S.um[2].x, -0.5, 0.5) + 0.03 * bwWehen(zt * 0.9, 45) * st;
     B[BB3.c2].rotation.z = 0.35 * bwKlemm(S.um[2].x, -0.5, 0.5);
   }
-  if (def.anim) def.anim(P, c, e, 'post', B);
+  if (def.anim) def.anim(P, c, e, 'post', B, a);
   if (fallK > 0) bsWaffeLiegt3(a, B, def, Math.min(1, fallK));
   if (fallK > 0 && def.zweiWaffen) bsWaffeLiegt3(a, B, def, Math.min(1, fallK), BB3.haL);
   if (fallK > 0 && def.schild) bsSchildLiegt3(a, B, Math.min(1, fallK));

@@ -287,12 +287,14 @@ function roundBox(w, h, d, r, k) {
 }
 
 // Gleiche Eckpunkte zusammenlegen, damit die Normalen weich werden (keine sichtbaren Facetten)
+// (auch bei Formen mit eigener Eckenliste: Bis 16.89 wurde sie übersehen, kleine Quader ferner Figuren waren zerrissen)
 function smoothGeo(g) {
-  const P = g.attributes.position;
+  const P = g.attributes.position, I = g.index;
   const map = new Map();
   const pos = [];
   const idx = [];
-  for (let i = 0; i < P.count; i++) {
+  for (let q = 0, n = I ? I.count : P.count; q < n; q++) {
+    const i = I ? I.getX(q) : q;
     const key = `${Math.round(P.getX(i) * 1e4)},${Math.round(P.getY(i) * 1e4)},${Math.round(P.getZ(i) * 1e4)}`;
     let j = map.get(key);
     if (j === undefined) {

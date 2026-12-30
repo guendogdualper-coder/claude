@@ -82,7 +82,9 @@ const hautStufe3 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b
 // Kachelbild: R, G Neigung der Fläche, B Hell/Dunkel (Fugen dunkel), A feine Adern
 // art 'schuppen': dachziegelartig – vorn (+u) flach, hinten steil und dunkel abgesetzt; 'fels': kantige Brocken mit Rissen;
 // 'fell': kurze, gekämmte Strähnen nach hinten; 'feder': schmale, überlappende Lagen; 'leder': kleine Narben und Falten;
-// 'haut': Poren und feine Falten (Riesen, Orks, Dämonen); 'glutrisse': Haut mit einem Netz aufgeplatzter Risse
+// 'haut': Poren und feine Falten (Riesen, Orks, Dämonen); 'glutrisse': Haut mit einem Netz aufgeplatzter Risse;
+// 'stoff': Leinen und Wolle – Kette und Schuss, dazu weiche Knitter (Menschen, seit 16.90); 'ketten': Kettenhemd aus
+// ineinandergreifenden Ringen
 function hautTex3(art = 'schuppen') {
   const t = HAUT_TEX3.get(art);
   if (t) return t;
@@ -101,7 +103,7 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
   const Z = art === 'feder' ? hautZellen3(5, 9, 0.25, rnd) : art === 'fels' ? hautZellen3(4, 4, 0.95, rnd)
     : art === 'leder' ? hautZellen3(14, 14, 0.8, rnd) : art === 'haut' || art === 'glutrisse' ? hautZellen3(24, 24, 1, rnd) : hautZellen3(7, 8, 0.42, rnd);
   const Y = hautZellen3(3, 3, 0.8, rnd), Y2 = hautZellen3(7, 7, 0.8, rnd);
-  const TAU = Math.PI * 2;
+  const TAU = Math.PI * 2, faden = art === 'stoff' ? Float32Array.from({ length: 80 }, rnd) : null;
   for (let y = 0; y < N; y++) {
     if (performance.now() - t0 > slice) {
       yield;
@@ -111,7 +113,7 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
       const u = x / N, v = y / N, i = y * N + x;
       // leicht verzogenes Raster, damit nichts wie mit dem Lineal gezogen wirkt
       const uu = u + 0.012 * Math.sin(TAU * (v * 2 + u)) , vv = v + 0.012 * Math.sin(TAU * (u * 2 - v));
-      const q = art === 'fell' ? _hz : hautNah3(Z, ((uu % 1) + 1) % 1, ((vv % 1) + 1) % 1);
+      const q = art === 'fell' || faden || art === 'ketten' ? _hz : hautNah3(Z, ((uu % 1) + 1) % 1, ((vv % 1) + 1) % 1);
       const e = q[1] - q[0], q4 = q[4];
       if (art === 'fell') {
         // Fell (seit 16.79): Haare in drei Größen übereinander – breite Locken, Strähnen, feine Haare. Jedes Haar wächst
@@ -119,6 +121,27 @@ function* hautSchritte3(art = 'schuppen', slice = 3) {
         hautHaare3(u, v);
         H[i] = _hf[0];
         B[i] = _hf[1];
+      } else if (faden) {
+        // Gewebe: Fäden über- und untereinander, jeder etwas anders dick und hell; darüber weiche Knitter und Flecken
+        const p = u * 40 + 0.22 * Math.sin(TAU * (v * 3 + u)), r = v * 40 + 0.22 * Math.sin(TAU * (u * 2 - v)), pi = Math.floor(p), ri = Math.floor(r), oben = (pi + ri) & 1;
+        const a = p - pi - 0.5, b = r - ri - 0.5, quer = oben ? a : b, lang = oben ? b : a, z = faden[oben ? ((pi % 40) + 40) % 40 : 40 + ((ri % 40) + 40) % 40];
+        const rund = Math.sqrt(Math.max(0, 1 - quer * quer * (3.6 + 1.6 * z)));
+        const kn = Math.sin(TAU * (u * 2 + v + 0.3 * Math.sin(TAU * (v * 2 - u)))), k2 = Math.sin(TAU * (v * 3 - u * 2 + 0.25 * Math.sin(TAU * (u * 3 + v))));
+        H[i] = 0.2 * rund * (1 - 1.5 * lang * lang) + 0.32 * kn * kn * kn;
+        B[i] = (0.76 + 0.24 * rund) * (0.95 + 0.1 * z) * (1 + 0.045 * kn + 0.035 * k2);
+      } else if (art === 'ketten') {
+        // Kettenhemd: Reihen von Ringen, halb versetzt; jeder Ring liegt mit einer Seite über, mit der anderen unter den Nachbarn
+        const j0 = Math.floor(v * 20);
+        let h = -1;
+        for (let j = j0 - 1; j <= j0 + 1; j++) {
+          const vs = (((j % 2) + 2) % 2) * 0.5, i0 = Math.floor(u * 16 - vs), y0 = (v * 20 - j - 0.5) * 0.92;
+          for (let i2 = i0 - 1; i2 <= i0 + 1; i2++) {
+            const x0 = u * 16 - vs - i2 - 0.5, ab = Math.abs(Math.sqrt(x0 * x0 + y0 * y0) - 0.6) / 0.19;
+            if (ab < 1) h = Math.max(h, Math.sqrt(1 - ab * ab) * 0.6 + 0.4 * x0 * (vs ? 1 : -1) + 0.25 * y0);
+          }
+        }
+        H[i] = h < -0.5 ? -0.35 : 0.3 * h;
+        B[i] = h < -0.5 ? 0.3 : 0.62 + 0.42 * Math.max(0, h);
       } else if (art === 'feder') {
         const rund = Math.max(0, 1 - q[3] * q[3] * 2.4);
         H[i] = hautStufe3(0, 0.3, e) * (0.45 + 0.55 * rund) - 0.5 * q[2];

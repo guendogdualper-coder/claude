@@ -374,15 +374,30 @@ function bkoLeib3(b, A, J, P, o) {
     }
     zonen.push([bkoTon3(C.hemd), w]);
   }
+  // Kleidung mit Halsausschnitt (C.ausschnitt: [Höhe des Randes, Tiefe vorn], seit 16.90): darüber nackte Haut
+  let hautAb = null;
+  if (C.ausschnitt) {
+    const w = hautAb = new Float32Array(q.n), [y0, tief] = C.ausschnitt;
+    for (let i = 0; i < q.n; i++) w[i] = hautStufe3(-0.012, 0.012, pos[i * 3 + 1] - y0 - 1.1 * Math.max(0, pos[i * 3] - 0.085) + tief * Math.max(0, 1 - pos[i * 3] / (0.34 * tief + 0.04)) * hautStufe3(0, 0.05, pos[i * 3 + 2] - 0.03));
+    zonen.push([bkoTon3(C.skin, C.skinTop, C.skinD, C.skinF), w]);
+  }
   let fal = bkoKanal3(q, 1), gra = bkoKanal3(q, 2);
   if (bau) {
     fal = Float32Array.from(fal, (v, i) => v * (1 - 0.85 * bau[i]));
     gra = Float32Array.from(gra, (v, i) => v * (1 - 0.7 * bau[i]));
   }
   const f = bkoFarben3(q.n, pos, nor, bkoKanal3(q, 0), fal, gra, C, o, vor, zonen);
+  if (hautAb) for (let i = 0; i < q.n; i++) f.haut[i * 4] *= 1 - hautAb[i];
   const H = bkoHalb3(J);
   const nr = o.nr || ((k, re) => (k === 36 ? H[re ? 1 : 0] : !re || k < 7 ? k : k + 3));
-  A(bkoGanz3(q, pos, nor, f, nr, bkoOhne3(q, o.noArms, o.noLegs)), null, { ao: 0, noShadow: true });
+  let da = bkoOhne3(q, o.noArms, o.noLegs);
+  // C.frei(x, y, z): Stellen, die ganz unter der Kleidung liegen, entfallen (sie könnten bei gehobenem Arm durchstechen)
+  if (C.frei) {
+    const T = da || q.idx, zu = (i) => C.frei(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    da = [];
+    for (let k = 0; k < T.length; k += 3) if (!(zu(T[k]) && zu(T[k + 1]) && zu(T[k + 2]))) da.push(T[k], T[k + 1], T[k + 2]);
+  }
+  A(bkoGanz3(q, pos, nor, f, nr, da), null, { ao: 0, noShadow: true });
   if (!fern) {
     const s = bkoNetz3('huene_schatten');
     A(bkoGanz3(s, bkoForm3(s, M), null, null, nr, bkoOhne3(s, o.noArms, o.noLegs)), '#000000', { mat: 'shadow', ao: 0 });
@@ -403,6 +418,8 @@ function bkoHaut3(b, o) {
 function bkoGlied3Teil(A, name, sx, T, bone, C, o) {
   const q = bkoNetz3(name + (GEO3_LOD < 1 ? '_fern' : ''));
   const n = q.n, pos = new Float32Array(q.pos), nor = new Float32Array(q.nor), idx = new Uint16Array(q.idx);
+  // o.stumpf: Höhe, ab der das Handgelenk endet (sonst ragt es beim Beugen aus Armschiene oder Ärmel)
+  if (o.stumpf) for (let i = 0; i < n; i++) { const d = pos[i * 3 + 1] - o.stumpf; if (d > 0) { const k = 1 - 0.35 * Math.min(1, d / 0.1); pos[i * 3] *= k; pos[i * 3 + 2] *= k; pos[i * 3 + 1] = o.stumpf + 0.15 * d; } }
   if (sx < 0) {
     for (let i = 0; i < n; i++) { pos[i * 3] = -pos[i * 3]; nor[i * 3] = -nor[i * 3]; }
     for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; }
@@ -440,7 +457,7 @@ function bkoHand3(A, sx, P, r, art, C, o = {}) {
   const z = new THREE.Vector3(0, 0, 1).addScaledVector(y, -y.z).normalize(), x = new THREE.Vector3().crossVectors(y, z);
   const G = bsLerp3(Q.W, Q.Hd, 0.5);
   const T = new THREE.Matrix4().makeBasis(x, y, z).scale(new THREE.Vector3(s, s, s)).setPosition(G[0], G[1], G[2]);
-  const e = bkoGlied3Teil(A, 'huene_' + art, sx, T, bone, C, Object.assign({ schatten: 0 }, o));
+  const e = bkoGlied3Teil(A, 'huene_' + art, sx, T, bone, C, Object.assign({ schatten: 0 }, o, { stumpf: o.stumpf ? (0.5 * Math.hypot(Q.W[0] - Q.Hd[0], Q.W[1] - Q.Hd[1], Q.W[2] - Q.Hd[2]) + 0.034) / s : 0 }));
   if (o.claw && e) bkoKrallen3(A, e.spitzen, sx, T, s, bone, o.claw, o.clawL || 0.055, 0.0135);
 }
 // Fuß: nackt, Ferse bis Zehen über die Fußlänge des Bosses
@@ -771,6 +788,14 @@ function bkoKopf3(A, art, at, hs, C, o = {}) {
       f.col[i * 3] += (cl.r * k - f.col[i * 3]) * a; f.col[i * 3 + 1] += (cl.g * k - f.col[i * 3 + 1]) * a; f.col[i * 3 + 2] += (cl.b * k - f.col[i * 3 + 2]) * a;
     }
   }
+  // o.stoppel: [Farbe, (x, y, z) => Anteil 0…1] – Bartschatten auf der Haut (seit 16.90)
+  if (o.stoppel) {
+    const sc = new THREE.Color(o.stoppel[0]);
+    for (let i = 0; i < n; i++) {
+      const a = o.stoppel[1](Math.abs(q.pos[i * 3]), q.pos[i * 3 + 1], q.pos[i * 3 + 2]);
+      if (a > 0) for (let c = 0; c < 3; c++) f.col[i * 3 + c] += ((c ? c > 1 ? sc.b : sc.g : sc.r) * (0.75 + 0.3 * q.mask[i * q.k] / 255) - f.col[i * 3 + c]) * a;
+    }
+  }
   if (kap) {
     const hc = new THREE.Color(o.haar), h2 = new THREE.Color(darker(o.haar, 0.35));
     for (let i = 0; i < n; i++) if (kap[i] > 0) {
@@ -977,8 +1002,8 @@ function bkoTuch3(A, key, K0, KS, C) {
   bkoRock3(A, key + ':tuch', {
     von: -1.42, bis: 1.42, nu: 22, nv: 8, falten: 7, tief: 0.07, saum: 0.05, spitz: 0.62, haut: 0.25, col: C.mask, kamm: C.maskTop, rand: darker(C.mask, 0.3), randB: 0.08, sat: 1.1,
     ring: (v, a) => {
-      const q = Math.abs(a) / 1.42, y = 0.0 - 0.16 * q * q - v * 1.75;
-      return [K0[1] + y * KS, K0[2] + 0.04 * KS, (0.9 - 0.12 * v) * KS, (1.27 - 0.1 * v + 0.05 * Math.sin(v * 3)) * KS, KS];
+      const q = Math.abs(a) / 1.42, y = (C.maskY || 0) - 0.16 * q * q - v * 1.75;
+      return [K0[1] + y * KS, K0[2] + 0.04 * KS, (0.9 - 0.12 * v) * KS, (1.27 + (C.maskZ || 0) * Math.max(0, 1 - v * 2.6) - 0.1 * v + 0.05 * Math.sin(v * 3)) * KS, KS];
     },
     gew: (a, v) => [[BB3.head, 1 - 0.6 * v], [BB3.jaw, 0.6 * v]]
   });
@@ -1101,7 +1126,7 @@ function bkoZug3(A, key, pts, rr, seg, rad, o) {
   rad = lodSeg3(rad, 4);
   A(geo3('bko:zug:' + key + ':' + seg + ',' + rad, () => {
     const K = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal'), F = K.computeFrenetFrames(seg, false);
-    const pos = [], cl = [], si = [], sw = [], ha = [], idx = [], c = new THREE.Color(), P = new THREE.Vector3(), R = typeof rr === 'function' ? rr : (v) => { const f = v * (rr.length - 1), i = Math.min(rr.length - 2, Math.floor(f)); return rr[i] + (rr[i + 1] - rr[i]) * (f - i); };
+    const pos = [], cl = [], si = [], sw = [], ha = [], idx = [], c = new THREE.Color(), P = new THREE.Vector3(), R = typeof rr === 'function' ? rr : typeof rr === 'number' ? () => rr : (v) => { const f = v * (rr.length - 1), i = Math.min(rr.length - 2, Math.floor(f)); return rr[i] + (rr[i + 1] - rr[i]) * (f - i); };
     const h = o.haut == null ? 0.45 : o.haut;
     for (let j = 0; j <= seg; j++) {
       const v = j / seg, r = Math.max(0.0008, R(v)), N = F.normals[j], B = F.binormals[j];
