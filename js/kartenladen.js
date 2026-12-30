@@ -72,7 +72,7 @@ const MAPLOAD_TIPPS = [
   ['', () => 'In Lichtwacht macht die Teilewandlerin Akane aus je 10 Monster-Teilen ein Teil für Ausrüstung der Stufen 60, 70 oder 80.', 55],
   ['', () => 'Folge Seelenstein auf TikTok und Instagram – dann sind Seite III und IV deiner Tasche frei, für alle deine Charaktere.', () => typeof sozialSperreAn === 'function' && sozialSperreAn() && !sozialFrei()],
   // Welt
-  ['', () => 'Fragen? Ratgeberin Mira in der Stadtmitte (blaues „?“) beantwortet über 120 Fragen – auch mit Tippfehlern.'],
+  ['', () => `Fragen? ${typeof rgOrt === 'function' ? rgOrt().name : 'Ratgeberin Mira'} in der Stadtmitte (blaues „?“) beantwortet über 120 Fragen – auch mit Tippfehlern.`],
   ['', () => 'Das Weltentor in jeder Stadt bringt dich kostenlos auf jede Karte, deren Mindeststufe du hast.'],
   ['', () => `Ab Stufe ${mlZahl(typeof RIFT !== 'undefined' ? RIFT.minLevel : NaN, 10)} öffnen sich ab und zu Risse zu einem passenden Dungeon – jeder bleibt ${mlZahl(typeof RIFT !== 'undefined' ? Math.round(RIFT.life / 60) : NaN, 5)} Minuten offen.`],
   ['', () => 'Nachts kommen auf jeder Karte Nachtmonster dazu – Nachtwanderer vergeben dafür eigene Nachtjagden.'],

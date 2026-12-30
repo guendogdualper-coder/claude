@@ -116,6 +116,12 @@ oder verstehen sie so. Wer eine angezeigte Zahl wieder einliest, muss beide Form
   `Drei {a} erheben sich aus dem Boden.`
 - **Platz für längere Wörter** (seit 16.74): Reiter im Charakterfenster brechen nicht mitten im Text um. `schriftPassend(el, rand)` in `oberflaeche.js` verkleinert die Schrift,
   bis der Text in sein Feld passt (runder Sprechknopf am Handy: „Tournament“). Lange Ortsnamen unter der kleinen Karte stehen am Handy in zwei Zeilen (`.zone-name.lang`).
+- **Texte für beide Seiten nennen nie nur Kazehana** (seit 17.01): Schatten-Charaktere beginnen in Mondfall und dürfen vor
+  Stufe 80 nicht nach Kazehana. In Antworten der Ratgeberin steht `{stadt}` (eigene Startstadt), sonst neutral „in jeder
+  Stadt und jedem Lager“. Namen von Bewohnern dort immer über `{n:rolle}`.
+- **Klingt ein Satz am Handy ganz anders als am PC** (seit 17.01): in Antworten der Ratgeberin `[[am PC|am Handy]]`, z. B.
+  `[[drück {k:interact}|tipp auf den Sprechen-Knopf]]`; in den Lernaufträgen `lernJe(pc, handy)`, beide Fassungen brauchen
+  einen Eintrag im Wörterbuch.
 - **Tasten nie fest in einen Text schreiben** (seit 16.96): Am Handy gibt es keine, und am PC kann man sie umbelegen. Helfer in `js/tasten.js`: `keyHint('char')` = „ (C)“, `keyOder('ride')` = „ oder Taste R“,
   `serverWeg()` = „Server-Knopf (N)“ – am Handy bleiben die ersten beiden leer, der dritte heißt dort „Menü → Server“. In den Antworten der Ratgeberin steht `(Taste {k:char})`; `rgFill` setzt die belegte Taste ein und lässt
   die Klammer am Handy weg. Wörterbuch: `Taste {a}` und Muster mit `({a})` statt eines festen Buchstabens.

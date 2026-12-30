@@ -1,7 +1,8 @@
 'use strict';
 // Titelbildschirm (seit 15.46): Vor dem bisherigen Startbildschirm (#startScreen mit Konto und Charakteren) steht ein
 // Schlüsselbild mit allen fünf Klassen, der Schriftzug „Seelenstein“ und drei Knöpfe:
-//   Spielen            blendet den Titel aus, dahinter wartet der Startbildschirm (lädt nichts extra)
+//   Spielen            blendet den Titel aus, dahinter wartet der Startbildschirm (lädt nichts extra; seit 17.01 erst, wenn
+//                      das Spiel da ist – vorher stand man bei langsamem Netz vor einer leeren Karte)
 //   Einstellungen      das gewohnte Fenster (optionen.js) schon vor dem Einloggen: Grafik, Audio, Sprache, Steuerung …
 //   Sprache · Language Liste aus LANGS (sprache.js) – neue Sprachen erscheinen von selbst; Umschalten über setLang
 // Markup und Stil stehen in index.html (#titelScreen) und css/titel.css, damit der Titel sofort beim Öffnen da ist,
@@ -23,12 +24,15 @@ function titelUebersetzen(root) {
   try { trTree(root); } finally { i18n.dict = null; }
 }
 
-// Spiel bereit (Fenster, Optionen, Welt)? Sonst kurz warten und den Knopf als „lädt“ zeigen.
+// Spiel bereit (Fenster, Optionen, Welt, Startbildschirm gefüllt)? Sonst kurz warten und den Knopf als „lädt“ zeigen
+// (Ring und Streifen, laden.js).
 function titelBereit(btn, fn) {
-  const ok = () => typeof game !== 'undefined' && game.world && typeof ui !== 'undefined' && typeof options !== 'undefined' && document.readyState !== 'loading';
+  const ok = () => typeof game !== 'undefined' && game.world && typeof ui !== 'undefined' && typeof options !== 'undefined' && document.readyState !== 'loading' &&
+    !(typeof LADEN !== 'undefined' && LADEN.fehlt.length) && (!$('charSelect').hidden || !$('createForm').hidden);
+  clearInterval(TITEL.warte);
+  document.querySelectorAll('.titel-knopf.warte').forEach((b) => b.classList.remove('warte'));
   if (ok()) { fn(); return; }
   btn.classList.add('warte');
-  clearInterval(TITEL.warte);
   TITEL.warte = setInterval(() => {
     if (!ok()) return;
     clearInterval(TITEL.warte);
@@ -122,7 +126,7 @@ function titelSprachen(open) {
   const spielen = document.getElementById('titelSpielen');
   const optionen = document.getElementById('titelOptionen');
   const sprache = document.getElementById('titelSprache');
-  spielen.addEventListener('click', titelZu);
+  spielen.addEventListener('click', () => titelBereit(spielen, titelZu));
   optionen.addEventListener('click', () => titelBereit(optionen, () => {
     if ($('panelOpts').hidden) ui.toggle('panelOpts');
   }));
@@ -142,9 +146,15 @@ function titelSprachen(open) {
     const panelOpen = typeof $ === 'function' && $('panelOpts') && !$('panelOpts').hidden;
     if (e.key === 'Enter' && box.hidden && !panelOpen && (document.activeElement === document.body || !document.activeElement)) {
       e.preventDefault();
-      titelZu();
+      titelBereit(spielen, titelZu);
     }
   }, true);
+  // seit 17.01: schon getippt, bevor diese Datei da war, oder beim Nachladen einer fehlenden Datei (laden.js)
+  const tipp = typeof LADEN !== 'undefined' && LADEN.tipp && document.getElementById(LADEN.tipp);
+  if (tipp) {
+    tipp.classList.remove('warte');
+    tipp.click();
+  }
   // Versionsnummer, sobald spiel.js geladen ist
   document.addEventListener('DOMContentLoaded', () => {
     const v = el.querySelector('.titel-version .no-tr');

@@ -47,13 +47,13 @@
     'Ich bin neu – was soll ich als Erstes machen?': {
       q: "I'm new – what should I do first?",
       k: "start begin beginner new noob first steps what to do help tutorial how do i start getting started",
-      a: "Talk to <b>{n:aeltester}</b> in Kazehana (golden “!” above the head) and accept the main quest. Then go out through the gate and hunt your first monsters. " +
+      a: "Talk to <b>{n:aeltester}</b> in {stadt} (golden “!” above the head) and accept the main quest. Then go out through the gate and hunt your first monsters. " +
         "The golden arrow next to your character always shows you the way to the next goal. My guide “First Steps” explains everything one step at a time."
     },
     'Wo bekomme ich die Hauptquest?': {
       q: "Where do I get the main quest?",
       k: "main quest mission story chapter elder quest task",
-      a: "From the elder: <b>{n:aeltester}</b> in Kazehana, the Camp Elder on the other maps. A golden “!” means a new quest, a golden “?” means you can turn it in. " +
+      a: "From the elder: <b>{n:aeltester}</b> in {stadt}, the Camp Elder on the other maps. A golden “!” means a new quest, a golden “?” means you can turn it in. " +
         "Your current quest is shown at the top right below the map, and all quests in the quest window ({k:quests} key)."
     },
     'Was zeigt der goldene Pfeil an meiner Figur?': {
@@ -75,7 +75,7 @@
     'Bin ich in der Stadt sicher?': {
       q: "Am I safe in town?",
       k: "safe town city wall camp protection attack monsters follow gate safe zone",
-      a: "Yes. Monsters don't attack you inside the city wall of Kazehana or in any town or camp. They don't follow you through the gates either."
+      a: "Yes. Monsters don't attack you inside the city wall of {stadt} or in any town or camp. They don't follow you through the gates either."
     },
     'Was bedeutet die Farbe der Stufe über einem Monster?': {
       q: "What does the color of the level above a monster mean?",
@@ -181,8 +181,8 @@
     'Wie greife ich an und wähle ein Ziel?': {
       q: "How do I attack and pick a target?",
       k: "attack target select aim hit space click focus soulstone range basic attack fly through projectile",
-      a: "Hold {k:attack} (on your phone, the attack button): if no monster is in range, you run to the nearest one. {k:target} picks the next target. " +
-        "On PC, a left click on a monster attacks it, a right click only selects it. On your phone, tap the monster. " +
+      a: "Hold [[{k:attack}|the attack button]]: if no monster is in range, you run to the nearest one. " +
+        "[[{k:target} picks the next target. A left click on a monster attacks it, a right click only selects it.|Tap a monster to make it your target.]] " +
         "A target picked this way stays your focus: basic attacks and skills go to it as long as it is in range – even a Soulstone while its monsters come running. " +
         "Projectiles, arrows and lightning fly through the monsters in front of it and hit only your focus; area spells still hit everything where they land. " +
         "The basic attack reaches 310 for the Mage, 300 for the Shaman, 290 for the Necromancer with a staff and 680 with the bow."
@@ -203,7 +203,7 @@
     'Wie spreche ich mit Leuten in der Stadt?': {
       q: "How do I talk to people in town?",
       k: "talk speak npc person trade villager interact",
-      a: "Walk up close and press {k:interact}, click the person, or tap the talk button on your phone (it shows “Trade” or “Quest”, for example)."
+      a: "Walk up close and [[press {k:interact} or click the person|tap the talk button (it shows “Trade” or “Quest”, for example) or the person]]."
     },
     'Was sind die freien Plätze 7 und 8?': {
       q: "What are the free slots 7 and 8?",
@@ -219,12 +219,12 @@
     'Wie öffne ich die große Karte?': {
       q: "How do I open the big map?",
       k: "map minimap big map find orientation world map open map button key",
-      a: "With the {k:map} key or by tapping the small map. There you see quest goals, Soulstones and dungeon entrances (colored squares) and me as a blue “?”."
+      a: "[[Press {k:map} or click the small map|Tap the small map]]. There you see quest goals, Soulstones and dungeon entrances (colored squares) and me as a blue “?”."
     },
     'Wie schreibe ich im Chat?': {
       q: "How do I write in the chat?",
       k: "chat write message talk global guild local speech bubble",
-      a: "With {k:chat} or the speech bubble button. Pick a tab at the top of the chat: Global (everyone in the channel), Guild (only your guild), Local (only players nearby) and System (messages from the game)."
+      a: "With [[{k:chat} or |]]the speech bubble button. Pick a tab at the top of the chat: Global (everyone in the channel), Guild (only your guild), Local (only players nearby) and System (messages from the game)."
     },
     'Kann ich das Spiel als App installieren?': {
       q: "Can I install the game as an app?",
@@ -305,7 +305,7 @@
     'Was ist der Klassensegen?': {
       q: "What is the Class Blessing?",
       k: "class blessing blessing buff 30 minutes key 9 blood pact blade shadow",
-      a: () => `From level ${SEGEN_UNLOCK}, each class has a buff of its own: activate it with the {k:segen} key or the round button next to the Ultimate. It lasts 30 minutes and grows every 10 levels. ` +
+      a: () => `From level ${SEGEN_UNLOCK}, each class has a buff of its own: activate it with [[the {k:segen} key or |]]the round button next to the Ultimate. It lasts 30 minutes and grows every 10 levels. ` +
         "Shaman: Blessing of Nature (healing: Blessing of Light) · Ninja: Blade Shadow (bow: Falcon Sight) · Necromancer: Blood Pact · Mage: Arcane Enlightenment. The Warrior has none."
     },
     'Was sind Buffs?': {
@@ -871,8 +871,8 @@
       k: "guide teleport travel hunting ground fast gold",
       a: "<b>{n:teleport}</b> takes you to the edge of any hunting ground for gold. The price is the minimum level of the area × 25 gold."
     },
-    'Wer ist wer in Kazehana?': {
-      q: "Who is who in Kazehana?",
+    'Wer ist wer in {stadt}?': {
+      q: "Who is who in {stadt}?",
       k: "who is who town city people npc merchants persons where do i find",
       a: () => `<ul>${[['aeltester', "main quest"], ['haendler', "potions"], ['waffen', "weapons"], ['ruestung', "armor"], ['bogenmacher', "bows, quivers, arrows"],
         ['schmied', "upgrading gear"], ['lehrmeister', "Skill Books, resets, changing your path"], ['alchemist', "materials"], ['teleport', "travel to the hunting grounds"],
@@ -1102,7 +1102,7 @@
     'Was kann ich einstellen?': {
       q: "What settings are there?",
       k: "settings options gear cog menu graphics quality",
-      a: "Click the gear at the top right or press {k:opts}. Tabs: Graphics, Audio, Language, Controls, Key Bindings, Character and Game, and Account. Everything applies to this device."
+      a: "[[Click the gear at the top right or press {k:opts}|Tap the gear in the menu (☰) at the top right]]. Tabs: Graphics, Audio, Language, Controls, Key Bindings, Character and Game, and Account. Everything applies to this device."
     },
     'Das Spiel ruckelt oder der Akku ist schnell leer.': {
       q: "The game stutters or the battery drains fast.",
@@ -1155,7 +1155,7 @@
     'Wie funktioniert Angeln?': {
       q: "How does fishing work?",
       k: "fishing fish fishing rod rod float bite strike reel line water lake river sea catch fish bait lure how to fish",
-      a: "Buy a fishing rod from the Fisherwoman (in every town and camp; {n:haendler} also has the Hazel Rod). Stand by the water and press {k:angeln} or {k:interact} – on your phone, the “Fishing” button appears. " +
+      a: "Buy a fishing rod from the Fisherwoman (in every town and camp; {n:haendler} also has the Hazel Rod). Stand by the water and [[press {k:angeln} or {k:interact}|tap the “Fishing” button that appears there]]. " +
         "When the float dips, tap at once (the <b>strike</b>). Then the fight begins: holding reels in and tightens the line, letting go loosens it. " +
         "Keep the marker in the green zone until the catch bar is full. If the line is too tight, it snaps; if it's too loose, the fish shakes itself free."
     },
@@ -1339,7 +1339,7 @@
     'Wie koche ich?': {
       q: "How do I cook?",
       k: "cook cooking cooking spot stove campfire recipe recipes dish dishes food cooking level",
-      a: "Go to a Cooking Spot (in every town and camp, next to the Fisherwoman) or light a campfire outdoors, then press {k:interact} or tap “Cook”. " +
+      a: "Go to a Cooking Spot (in every town and camp, next to the Fisherwoman) or light a campfire outdoors, then [[press {k:interact}|tap “Cook”]]. " +
         "Every recipe needs fish and ingredients. Your Cooking Level rises with every dish, and better recipes only come at a certain Cooking Level."
     },
     'Was bringen Gerichte?': {
@@ -1541,9 +1541,9 @@
   // --- Leitfaden „Erste Schritte“ (die Überschriften stehen in den Wörterbüchern) ---
   const schritte = [
     "Talk to <b>{n:aeltester}</b> (golden “!”). The main quest leads you through the whole game, and the golden arrow shows the way.",
-    "Go out through the gate into the Sunny Meadows: hold {k:attack} (the attack button on your phone). Hunt monsters with a white or yellow level.",
+    "Go out through the gate into the meadows and hold [[{k:attack}|the attack button]]. Hunt monsters with a white or yellow level.",
     "Every level gives 2 Stat Points. Open the character window ({k:char}) and put them mostly into your main stat.",
-    "Your skills are on {k:skill1} to {k:skill5}. Every level gives one Skill Point – spend it in the character window.",
+    "Your skills are [[on {k:skill1} to {k:skill5}|around the attack button]]. Every level gives one Skill Point – spend it in the character window.",
     "You get potions from {n:haendler}, and from level 5 better weapons from {n:waffen} and armor from {n:ruestung}.",
     "{n:schmied} makes your gear stronger (+1, +2 …). Careful: a failed attempt can break it; a Blessing Scroll protects it.",
     "From level 5, Soulstones stand in the hunting grounds (colored squares on the map). They call monsters but give lots of loot.",

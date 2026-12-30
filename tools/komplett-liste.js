@@ -82,12 +82,39 @@ function swLesen() {
   return { klang: name('KLANG'), daten: name('DATEN'), version: name('VERSION'), files };
 }
 
+// seit 17.01: Zahl der Skripte in index.html (data-skripte am Tag von js/laden.js, für den Ladefortschritt)
+function skripteZaehlen() {
+  const datei = path.join(ROOT, 'index.html');
+  const src = fs.readFileSync(datei, 'utf8');
+  const n = (src.match(/<script src="/g) || []).length;
+  const m = src.match(/data-skripte="(\d+)"/);
+  if (!m || Number(m[1]) === n) return;
+  if (PRUEFEN) {
+    console.error(`index.html: data-skripte="${m[1]}", es sind aber ${n} Skripte. Neu erzeugen: node tools/komplett-liste.js`);
+    process.exit(1);
+  }
+  fs.writeFileSync(datei, src.replace(m[0], `data-skripte="${n}"`));
+  console.log(`index.html: data-skripte ${m[1]} → ${n}`);
+}
+
+// seit 17.01: Jedes Skript und jeder Stil der Seite muss in FILES (sw.js) stehen, sonst fehlt er beim Start ohne Internet
+// (js/blender-modelle.js fehlte dort von 16.19 bis 17.00). Wörterbücher stehen nicht in index.html, sie ziehen im Worker um.
+function vorratPruefen(files) {
+  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const eigene = [...src.matchAll(/<script src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1] || m[2]).filter((f) => !/^https?:/.test(f));
+  const fehlt = eigene.filter((f) => !files.includes(f));
+  if (!fehlt.length) return;
+  console.error('sw.js: in FILES fehlen Dateien aus index.html (Start ohne Internet): ' + fehlt.join(', '));
+  process.exit(1);
+}
+
 function bauen() {
   const spiel = fs.readFileSync(path.join(ROOT, 'js/spiel.js'), 'utf8');
   const vm1 = spiel.match(/const GAME_VERSION = '([^']+)'/);
   if (!vm1) throw new Error('GAME_VERSION in js/spiel.js nicht gefunden');
   const sw = swLesen();
   if (!sw.klang || !sw.daten || !sw.version) throw new Error('VERSION, KLANG oder DATEN in sw.js nicht gefunden (const VERSION = \'…\'; const KLANG = \'…\'; const DATEN = \'…\';)');
+  vorratPruefen(sw.files);
   // Dateien, die der Service Worker beim Installieren selbst speichert – außer Klängen und Bildern: die legt die Seite in
   // ihre eigenen Speicher, damit sie im Spiel ohne Netz und ohne Nachsehen kommen
   const vomSw = new Set(sw.files.filter((f) => !f.startsWith('snd/') && !f.startsWith('bilder/')));
@@ -126,6 +153,7 @@ function text(L) {
 const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
 
 function main() {
+  skripteZaehlen();
   const L = bauen();
   const neu = text(L);
   // FILES aus sw.js, die es nicht gibt (Tippfehler), fallen sonst erst beim Installieren des Service Workers auf

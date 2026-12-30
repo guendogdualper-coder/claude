@@ -1037,10 +1037,14 @@ function anHudBau() {
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
   start.addEventListener('click', (e) => { e.preventDefault(); anStart(); });
 }
-// Knopf über dem Angriffsknopf (Handy) bzw. in der Leiste (PC)
+// Knopf über dem Angriffsknopf (Handy) bzw. in der Leiste (PC). Der Kasten steht unten; liegt die Pose unter der Figur,
+// rückt er nach oben (.an-oben), damit er weder Figur noch Schnur verdeckt.
 function anHudLage() {
   const b = ANHUD.btn;
   if (!b) return;
+  const z = AN.ziel;
+  const p = game.player;
+  ANHUD.box.classList.toggle('an-oben', !!(z && p && z.y - feetY(p) > 1.1 * TILE));
   const touch = typeof input !== 'undefined' && input.touchUi;
   b.classList.toggle('an-touch', !!touch);
   if (!touch) { b.style.left = b.style.top = b.style.width = b.style.height = ''; return; }
@@ -1092,7 +1096,7 @@ function anHudTick() {
   if (key !== ANHUD.key) {
     ANHUD.key = key;
     ANHUD.text.textContent = text;
-    ANHUD.box.className = 'an-hud ' + (D ? 'drill ' : '') + cls;
+    ANHUD.box.className = 'an-hud ' + (D ? 'drill ' : '') + cls + (ANHUD.box.classList.contains('an-oben') ? ' an-oben' : '');
     ANHUD.btnText.textContent = knopf;
     ANHUD.btnKey.textContent = typeof input !== 'undefined' && !input.touchUi && knopf ? anTaste() : '';
     ANHUD.btn.className = 'an-aktion' + (input && input.touchUi ? ' an-touch' : '') + (ph === 'biss' ? ' biss' : '') + (ph === 'drill' ? ' drill' : '');
@@ -1239,6 +1243,9 @@ function anRuteSprite(tier) {
 // höher). Seit 16.36 wie in 3D: weit ausholen, innehalten, vorschwingen; Anschlag mit Ruck, im Drill beim Einholen
 // pumpen (zieht), beim Fang die Rute hoch, bis er in der Tasche ist; beim Fehlschlag sinkt sie.
 const AN_WINKEL = { side: -0.62, down: 1.2, up: -1.32 };
+// beim Fang zeigt die Rute in jeder Blickrichtung schräg nach oben von der Figur weg: der Fang hängt neben ihr (17.01;
+// vorher stand sie zur Seite hin senkrecht, und der Fisch verschwand vor dem Helm)
+const AN_FANG2D = -0.97;
 function anWinkel2d(v, dir, zieht) {
   const base = AN_WINKEL[dir];
   const a = v.age;
@@ -1266,9 +1273,9 @@ function anWinkel2d(v, dir, zieht) {
       return a < 0.45 ? base - 0.85 + (ziel - base + 0.85) * an3Glatt((a - 0.1) / 0.35) : ziel;
     }
     case 'fang':
-      if (a < 0.3) return base - 0.55 - 0.5 * an3Glatt(a / 0.3);
-      if (a < AN3_HALT) return base - 1.05 + 0.03 * Math.sin(t * 3.2);
-      return base - 1.05 + 1.05 * an3Glatt((a - AN3_HALT) / (ANGELN.fangZeit - AN3_HALT));
+      if (a < 0.3) return base - 0.55 + (AN_FANG2D - base + 0.55) * an3Glatt(a / 0.3);
+      if (a < AN3_HALT) return AN_FANG2D + 0.03 * Math.sin(t * 3.2);
+      return AN_FANG2D + (base - AN_FANG2D) * an3Glatt((a - AN3_HALT) / (ANGELN.fangZeit - AN3_HALT));
     case 'weg': return base + 0.32 * an3Glatt(a / 0.45);
     default: return base + 0.1;
   }
@@ -1448,11 +1455,16 @@ function anFang2d(ctx, p, v) {
   const fd = anFangVon(p, v);
   if (!fd || fk < 0.03) return;
   const fisch = fd.art === 'fisch';
-  const S = (fisch ? 16 : 13) * (0.35 + 0.65 * fk);
+  const S0 = fisch ? 27 : 20;
+  const S = S0 * (0.35 + 0.65 * fk);
   ctx.save();
   ctx.translate(x, y + S * 0.42);
   ctx.rotate((fisch ? -Math.PI / 2 : 0) + (fisch ? 0.38 * Math.sin(t * 17) * Math.max(0, 1 - a) : 0) + (a < AN3_HALT ? 0.12 * Math.sin(t * 4) : 0));
-  ctx.drawImage(anFangLeinwand(fd.id), -S / 2, -S / 2, S, S);
+  // im Pixel-Stil mit hartem Umriss wie alle Figuren
+  const sp = getSprite('fang2d:' + fd.id, { x: -S0 / 2, y: -S0 / 2, w: S0, h: S0 }, (g) => g.drawImage(anFangLeinwand(fd.id), -S0 / 2, -S0 / 2, S0, S0));
+  const b = sp.bounds;
+  const f = S / S0;
+  ctx.drawImage(sp.img, b.x * f, b.y * f, b.w * f, b.h * f);
   ctx.restore();
   if (a < 0.95) {
     // Tropfen
@@ -2779,7 +2791,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push(
     {
       c: 'angeln', p: 3, q: 'Wie funktioniert Angeln?',
-      a: 'Kauf eine Angel bei der Fischerin (in jeder Stadt und jedem Lager; die Haselrute hat auch {n:haendler}). Stell dich ans Wasser und drücke {k:angeln} oder {k:interact} – am Handy erscheint der Knopf „Angeln“. ' +
+      a: 'Kauf eine Angel bei der Fischerin (in jeder Stadt und jedem Lager; die Haselrute hat auch {n:haendler}). Stell dich ans Wasser und [[drücke {k:angeln} oder {k:interact}|tipp auf den Knopf „Angeln“, der dort erscheint]]. ' +
         'Taucht die Pose ab, sofort antippen (<b>Anschlagen</b>). Dann beginnt der Drill: gedrückt halten holt ein und spannt die Schnur, loslassen lässt nach. ' +
         'Halte die Marke im grünen Bereich, bis der Fang voll ist. Zu straff reißt die Schnur, zu locker schüttelt sich der Fisch ab.',
       k: 'angeln angel fisch fische fischen pose biss anschlagen drill schnur wasser see fluss meer'
@@ -2822,7 +2834,10 @@ function anCss() {
   st.textContent =
     '.an-hud{position:absolute;left:50%;bottom:calc(var(--edge-b, 0px) + 158px);transform:translateX(-50%);z-index:40;width:min(340px,60vw);' +
     'padding:6px 10px 8px;border-radius:10px;background:rgba(12,16,22,.78);border:1px solid rgba(160,200,230,.35);box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;font-family:var(--font-display,serif);color:#e8f2fa}' +
-    '#hud.touch .an-hud{bottom:calc(var(--edge-b, 0px) + 112px);width:min(300px,44vw)}' +
+    // am Handy tiefer (die Mitte gehört Figur und Schnur), auf dem Tablet wie bisher
+    '#hud.touch .an-hud{bottom:calc(var(--edge-b, 0px) + clamp(34px, 50% - 167px, 112px));width:min(280px,40vw)}' +
+    '#hud.touch .an-hud.an-oben{bottom:auto;top:max(calc(66px + var(--boss-h, 0px) + var(--target-h, 0px)), 50% - 210px);width:min(260px,33vw)}' +
+    '@media (max-height:700px){#hud:not(.touch) .an-hud.an-oben{bottom:auto;top:max(66px, 50% - 210px)}}' +
     '.an-kopf{text-align:center;font-size:15px;margin-bottom:5px;text-shadow:0 1px 2px #000}' +
     '.an-hud.biss .an-kopf{color:#ffe27a;font-size:18px;animation:an-puls .35s ease-in-out infinite alternate}' +
     '.an-hud.straff .an-kopf{color:#ff8a6a}.an-hud.locker .an-kopf{color:#9fd0ff}.an-hud.gut .an-kopf{color:#9ff0a0}.an-hud.fang .an-kopf{color:#ffd96a}' +

@@ -16,8 +16,8 @@
 //    erscheint eine Meldung mit kurzem Fehlertext (fürs Bildschirmfoto) – nie ein stummes Hängen. Am Ladebild zählt nur
 //    die Zeit, in der man es sieht (seit 16.96): Wer beim Laden kurz die App wechselt, steht danach am selben Ort.
 // 4. Einstellungen → Figur und Spiel: „Feststecken? In die Stadt zurück“ – 5 s Countdown (bricht bei Schaden ab),
-//    danach in die sichere Stadt; Turm und Arena werden vorher über ihre eigenen Verlassen-Funktionen beendet
-//    (turmStop, arenaStop). Im Duell und in der Turnierarena nicht möglich. Danach 10 Minuten Abklingzeit (p.rettenAt).
+//    danach in die sichere Stadt; Turm, Arena und Risslauf werden vorher über ihre eigenen Verlassen-Funktionen beendet
+//    (turmStop, arenaStop, rlStop). Im Duell und in der Turnierarena nicht möglich. Danach 10 Minuten Abklingzeit (p.rettenAt).
 // 5. Weiter nach Absturz: Solange man spielt, merkt sich das Gerät alle paar Sekunden Charakter und Zeit
 //    (RETTEN.weiterKey). Lädt die Seite neu, ohne dass man ausgeloggt hat (iOS beendet die Seite bei Speichermangel,
 //    Neustart der Grafik in drei-kern.js), geht es binnen RETTEN.weiterMs direkt mit demselben Charakter weiter – ohne
@@ -582,7 +582,9 @@ function rettenSpielFehler(err) {
 // Was gerade läuft (für den Hinweis); null = nichts Besonderes
 function rettenOrt(p) {
   if (game.turmRun || (typeof turmInside === 'function' && turmInside(p))) return 'im ' + (typeof TURM !== 'undefined' ? TURM.name : 'Turm der Verdammten');
+  if (game.arenaRun && game.arenaRun.ba) return 'im Boss-Ansturm';
   if (game.arenaRun || (typeof arenaInside === 'function' && arenaInside(p))) return 'in der Herausforderung (Arena)';
+  if (game.rlRun) return 'im ' + RISSLAUF.name; // seit 17.01 (vorher ohne Hinweis, obwohl der Lauf dabei verloren geht)
   const z = zoneAt(p.x, p.y);
   const d = z && z.dungeon;
   if (!d) return null;
@@ -666,9 +668,10 @@ function rettenCountdownZu(why) {
 function rettenNachHause() {
   const p = game.player;
   if (!p || !game.running) return;
-  // laufende Turm- und Arenadurchgänge über ihre eigenen Funktionen beenden (Host und Gruppe erfahren es)
+  // laufende Turm-, Arena- und Rissdurchgänge über ihre eigenen Funktionen beenden (Host und Gruppe erfahren es)
   try { if (game.turmRun && typeof turmStop === 'function') turmStop('retten'); } catch (e) { console.warn('turmStop', e); }
   try { if (game.arenaRun && typeof arenaStop === 'function') arenaStop('retten'); } catch (e) { console.warn('arenaStop', e); }
+  try { if (game.rlRun && typeof rlStop === 'function') rlStop('self'); } catch (e) { console.warn('rlStop', e); }
   p.dash = null;
   p.leap = null;
   if (p.channel && typeof stopChannel === 'function') { try { stopChannel(p); } catch (e) { /* egal */ } }
@@ -738,6 +741,7 @@ window.addEventListener('pagehide', () => {
 
 // Beim Laden der Seite: mit dem zuletzt gespielten Charakter direkt weiter?
 async function rettenWeiter() {
+  if (typeof LADEN !== 'undefined' && (LADEN.fehlt.length || LADEN.neu)) return; // seit 17.01: erst nach dem Nachladen (laden.js)
   let m = null;
   try { m = JSON.parse(localStorage.getItem(RETTEN.weiterKey) || 'null'); } catch (e) { m = null; }
   if (!rtObj(m) || (typeof WAECHTER !== 'undefined' && WAECHTER)) return;

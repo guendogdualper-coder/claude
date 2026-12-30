@@ -162,7 +162,7 @@ const music = {
 
   tick() {
     const c = sfx.ctx;
-    if (!c || c.state !== 'running') return;
+    if (!c || c.state !== 'running' || typeof game === 'undefined') return; // (im Titel getippt, während das Spiel noch lädt)
     // Musik aus: Zeit läuft weiter, es wird nur nichts geplant (laufende Musikdatei blendet aus)
     if (!this.allowed()) {
       if (typeof musicFiles !== 'undefined') musicFiles.off();

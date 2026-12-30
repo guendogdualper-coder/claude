@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v551';
+const VERSION = 'seelenstein-v552';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -19,9 +19,11 @@ const FILES = [
   'css/seltenheit.css',
   'css/handel.css',
   'css/titel.css',
+  'js/laden.js',
   'js/sprache.js',
   'js/titel.js',
-  // Wörterbücher (js/sprachen/*.js) stehen bewusst nicht hier: jedes Gerät lädt nur seine Sprache und legt sie beim ersten Laden in den Speicher
+  // Wörterbücher (js/sprachen/*.js) stehen bewusst nicht hier: jedes Gerät lädt nur seine Sprache und legt sie beim ersten Laden
+  // in den Speicher; beim Wechsel der Version ziehen sie mit um (worteMitnehmen)
   'js/daten/klassen.js',
   'js/daten/rangnamen.js',
   'js/daten/monster.js',
@@ -66,6 +68,7 @@ const FILES = [
   'js/three.min.js',
   'js/kartenladen.js',
   'js/drei-kern.js',
+  'js/blender-modelle.js', // (fehlte hier bis 17.01: nach einem Update ohne Internet standen die Monster ohne Körper da)
   'js/grafik-plus.js',
   'js/drei-welt.js',
   'js/drei-figuren.js',
@@ -315,11 +318,27 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys()
+    worteMitnehmen().catch(() => {})
+      .then(() => caches.keys())
       .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== KLANG && k !== DATEN).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
+
+// seit 17.01: Wörterbücher aus dem Speicher der alten Version übernehmen. Sie stehen nicht in FILES und kamen sonst erst
+// beim nächsten Start mit Internet wieder hinein – wer gleich nach einem Update ohne Internet startete, spielte auf Deutsch.
+async function worteMitnehmen() {
+  const neu = await caches.open(VERSION);
+  for (const k of await caches.keys()) {
+    if (k === VERSION || k === KLANG || k === DATEN) continue;
+    const alt = await caches.open(k);
+    for (const req of await alt.keys()) {
+      if (!new URL(req.url).pathname.includes('/js/sprachen/') || (await neu.match(req))) continue;
+      const res = await alt.match(req);
+      if (res) await neu.put(req, res);
+    }
+  }
+}
 
 // Erst aus dem Netz laden, damit Updates sofort ankommen. Ohne Internet aus dem Speicher.
 self.addEventListener('fetch', (e) => {

@@ -831,6 +831,8 @@ Grafikkarte (`CommandBufferProxyImpl::WaitForGetOffset` 392 ms/s, `readPixels` 4
   Die Zeichenflächen behalten ihr letztes Bild. Ein Bild, in dem sich die Größe der Zeichenflächen ändert
   (`renderer.resizeDue` zu Beginn, Größe der 2D-Fläche oder `V3.sizeKey` danach – auch durch `checkViewSize` oder
   `adaptQuality` im selben Bild), wird immer gezeichnet: das Setzen der Größe leert die Flächen (weißes Aufblitzen).
+  Seit 17.01 gilt dasselbe hinter dem deckenden Titelbildschirm (`titelOffen()`), sobald die Welt dahinter zehn Sekunden
+  Zeit hatte, sich fertig zu bauen (`game.time > 10`): vorher 30 Bilder/s, solange jemand dort auf die Spieldaten wartet.
 
 ### Messung vorher/nachher
 

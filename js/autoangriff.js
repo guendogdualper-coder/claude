@@ -4,7 +4,7 @@
 // Leertaste/Angriffsknopf halten.
 //
 // Ist der Schalter AN, startet ein Linksklick (PC) bzw. Antippen (Handy) auf ein Monster, einen Seelenstein oder einen
-// erlaubten PvP-Gegner (Duell, Turnierarena) den Auto-Angriff (eingabe.js → autoAttackClick). Jedes Bild hält
+// erlaubten PvP-Gegner (Duell, Turnierarena, offener Kampf der Seiten) den Auto-Angriff (eingabe.js → autoAttackClick). Jedes Bild hält
 // autoAttackTick (aus updatePlayer, spiel.js) den Angriff „gedrückt“: Die Figur läuft in Reichweite und schlägt bzw.
 // schießt mit dem Grundangriff im selben Takt und nach denselben Regeln wie beim Halten der Leertaste. Fertigkeiten
 // gehen auf dasselbe Ziel (bewusster Fokus, pickTarget in kampf.js).
@@ -12,7 +12,7 @@
 // wenn das Ziel tot oder verschwunden ist, ein anderes Ziel ohne Auto-Angriff gewählt wird (Rechtsklick wählt weiter nur
 // aus), man selbst läuft (Bewegungstasten, Steuerknüppel, Klick auf den Boden), Esc das Ziel abwählt, man stirbt oder den
 // Schalter ausschaltet. Mitspieler in der Stadt, die eigene Gruppe und Dorfbewohner sind nie ein Ziel (selectAt öffnet
-// dort Spielerkarte bzw. Gespräch); PvP nur wie bisher (Duell, Turnierarena), in einer Stadt wird nichts angegriffen.
+// dort Spielerkarte bzw. Gespräch); PvP nur, wo er erlaubt ist, in einer Stadt wird nichts angegriffen.
 
 const AUTO_ATK = { maxDist: 1200 };
 const autoAtk = { target: null, shown: null };

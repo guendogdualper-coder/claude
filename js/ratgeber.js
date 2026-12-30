@@ -1,5 +1,6 @@
-// Ratgeberin (seit 13.91): eine Person mitten in Kazehana, die neuen Spielern Fragen beantwortet.
-// - Steht am zentralen Platz (RATGEBER_SPOT, Kacheln). Ist die Stelle belegt (z. B. nach einem Umbau der Stadt), sucht
+// Ratgeberin (seit 13.91): eine Person mitten in Kazehana, die neuen Spielern Fragen beantwortet – seit 17.01 steht auch
+// in Mondfall, der Startstadt der Schattenseite, eine (RATGEBER_ORTE).
+// - Steht am zentralen Platz (RATGEBER_ORTE, spot in Kacheln). Ist die Stelle belegt (z. B. nach einem Umbau der Stadt), sucht
 //   rgPlace beim Weltbau die nächste freie Stelle drumherum (keine Mauer, kein Wasser, Abstand zu Leuten, Ständen,
 //   Schmuck und dem Startplatz). Alles feste Zahlen: Jeder Mitspieler bekommt dieselbe Stelle.
 // - Über dem Kopf ein großes hellblaues „?“ (2D und 3D, drawNpcMarks), auf der Karte ebenfalls (questMarkChar).
@@ -13,17 +14,23 @@
 
 const RATGEBER = {
   id: 'ratgeber',
-  name: 'Ratgeberin Mira',
-  short: 'Mira',
   mark: '#7fd6ff',      // Farbe des „?“ über dem Kopf und auf der Karte
   glow: '#3aa8ff',
   maxHits: 14,          // so viele Treffer zeigt die Suche höchstens
   newbieLevel: 5        // bis zu dieser Stufe gibt es die Hinweise für Neue
 };
-// Standort in Kacheln: rechts neben dem Brunnen am zentralen Platz von Kazehana, schräg über dem Startplatz.
-// Zum Verschieben nur diese Zahlen ändern – ist die Stelle belegt, nimmt rgPlace die nächste freie.
-// seit 13.97 auf dem freien Platz des neuen Dorfplans (VLOTHO_FREE_SPOT in welt.js, südwestlich des Brunnens)
-const RATGEBER_SPOT = { x: CENTER_X - 3, y: CENTER_Y + 2 };
+// Je Seite eine, in der Startstadt (Schlüssel = Karte), spot = Standort in Kacheln. Zum Verschieben nur diese Zahlen
+// ändern – ist die Stelle belegt, nimmt rgPlace die nächste freie.
+// - Kazehana: seit 13.97 auf dem freien Platz des neuen Dorfplans (VLOTHO_FREE_SPOT in welt.js, südwestlich des Brunnens)
+// - Mondfall (seit 17.01): neben dem Startplatz unter dem Weltentor. Bis dahin gab es die Ratgeberin nur in Kazehana, und
+//   der Hinweis für Neue schickte auch Schatten-Figuren dorthin – eine Stadt, die sie erst ab Stufe 80 betreten dürfen.
+const RATGEBER_ORTE = {
+  1: { name: 'Ratgeberin Mira', short: 'Mira', stadt: 'Kazehana', spot: { x: CENTER_X - 3, y: CENTER_Y + 2 } },
+  11: { name: 'Ratgeberin Noa', short: 'Noa', stadt: 'Mondfall', spot: { x: 249, y: 1021 } }
+};
+// Karte der eigenen Startstadt und die Ratgeberin dort (nach der Seite der Figur)
+const rgKarte = () => (typeof myFaction === 'function' && myFaction() === 'schatten' ? 11 : 1);
+const rgOrt = () => RATGEBER_ORTE[rgKarte()];
 
 // --- Namen und Tasten für die Antworten ------------------------------------------------------------------------
 const RG_ROLE = {
@@ -31,10 +38,11 @@ const RG_ROLE = {
   lehrmeister: 'Lehrmeister', teleport: 'Wegweiserin', alchemist: 'Alchemist', lager: 'Lagerverwalter', jaegerin: 'Jägerin',
   stallmeister: 'Stallmeister', bogenmacher: 'Bogenmacherin', post: 'Postmeisterin', auktion: 'Auktionator', arena: 'Arenameisterin', pvp: 'Turniermeister'
 };
-// Name der Person mit dieser Rolle in Kazehana (aus der Welt, damit Umbenennungen von selbst stimmen)
+// Name der Person mit dieser Rolle in der eigenen Startstadt (aus der Welt, damit Umbenennungen von selbst stimmen)
 function rgName(id) {
   const w = game.world;
-  const n = w && w.npcs.find((x) => x.id === id && x.name && typeof npcMapId === 'function' && npcMapId(x) === 1);
+  const karte = rgKarte();
+  const n = w && w.npcs.find((x) => x.id === id && x.name && typeof npcMapId === 'function' && npcMapId(x) === karte);
   return rgTr(n ? n.name : RG_ROLE[id] || id);
 }
 // Namen und Tasten in den Antworten so, wie sie im Spiel heißen („Blacksmith Doran“, „Space“, seit 16.75)
@@ -44,9 +52,12 @@ function rgKey(id) {
   const code = typeof actionKey === 'function' ? actionKey(id) : null;
   return `<kbd>${rgTr(typeof keyLabel === 'function' ? keyLabel(code) : code || '–')}</kbd>`;
 }
-// Platzhalter {n:rolle} und {k:aktion} füllen
+// Platzhalter {n:rolle}, {k:aktion} und {stadt} (die eigene Startstadt, seit 17.01) füllen; [[am PC|am Handy]] nimmt den
+// Text für das eigene Gerät (seit 17.01, wo ein Satz am Handy ganz anders heißt als mit Tastatur und Maus)
 function rgFill(html) {
-  const s = String(html || '').replace(/\{n:([a-z]+)\}/g, (_, id) => rgName(id)).replace(/\{k:([a-zA-Z0-9]+)\}/g, (_, id) => rgKey(id));
+  const s = String(html || '').replace(/\[\[([^|\]]*)\|([^\]]*)\]\]/g, (_, pc, handy) => (input.touchUi ? handy : pc))
+    .replace(/\{stadt\}/g, () => rgTr(rgOrt().stadt)).replace(/\{n:([a-z]+)\}/g, (_, id) => rgName(id))
+    .replace(/\{k:([a-zA-Z0-9]+)\}/g, (_, id) => rgKey(id));
   // am Handy gibt es keine Tasten: „(Taste C)“ fällt weg, „(Taste T oder Knopf …)“ behält den Knopf (seit 16.96)
   if (!input.touchUi) return s;
   return s.replace(/ \((?:Taste )?<kbd>[^<]*<\/kbd>(?: key)?\)/g, '').replace(/\((?:Taste )?<kbd>[^<]*<\/kbd>(?: key)? (?:oder|or the|or) /g, '(')
@@ -83,9 +94,9 @@ function rgFreeAt(w, x, y, props) {
   if (hyp(x - CENTER_X, y - (CENTER_Y + 1)) < 1.6) return false;
   return true;
 }
-// Nächste freie Stelle zu RATGEBER_SPOT (Ringe im Abstand einer halben Kachel, feste Reihenfolge)
-function rgPlace(w) {
-  const S = RATGEBER_SPOT;
+// Nächste freie Stelle zum Standort auf dieser Karte (Ringe im Abstand einer halben Kachel, feste Reihenfolge)
+function rgPlace(w, karte) {
+  const S = RATGEBER_ORTE[karte].spot;
   const props = w.props.filter((pr) => Math.abs(pr.x / TILE - S.x) < 12 && Math.abs(pr.y / TILE - S.y) < 12);
   for (let r = 0; r <= 10; r += 0.5) {
     const steps = r ? Math.max(8, Math.round(r * 8)) : 1;
@@ -101,12 +112,14 @@ function rgPlace(w) {
 const _rgGenerateWorld = generateWorld;
 generateWorld = function () {
   const w = _rgGenerateWorld.apply(this, arguments);
-  try {
-    const at = rgPlace(w);
-    // schaut leicht schräg zum Platz (restYaw wie die Stadtleute, drei-figuren.js)
-    w.npcs.push({ id: RATGEBER.id, name: RATGEBER.name, x: at.x * TILE, y: at.y * TILE, r: 11, restYaw: -0.35 });
-  } catch (e) {
-    console.warn('Ratgeberin: kein Platz gefunden', e);
+  for (const karte of Object.keys(RATGEBER_ORTE).map(Number)) {
+    try {
+      const at = rgPlace(w, karte);
+      // schaut leicht schräg zum Platz (restYaw wie die Stadtleute, drei-figuren.js)
+      w.npcs.push({ id: RATGEBER.id, name: RATGEBER_ORTE[karte].name, x: at.x * TILE, y: at.y * TILE, r: 11, restYaw: -0.35 });
+    } catch (e) {
+      console.warn('Ratgeberin: kein Platz gefunden auf Map ' + karte, e);
+    }
   }
   return w;
 };
@@ -546,7 +559,7 @@ function rgMark(text, words) {
 // --- Fenster ---------------------------------------------------------------------------------------------------
 const RG = { q: '', cat: '', timer: 0, wart: false };
 const rgDe = () => typeof i18n === 'undefined' || i18n.lang === 'de';
-const rgIntro = () => `„Hallo! Ich bin ${RATGEBER.short} und helfe allen, die neu hier sind. Tipp einfach deine Frage ein – oder wähl ein Thema.“`;
+const rgIntro = (o = rgOrt()) => `„Hallo! Ich bin ${o.short} und helfe allen, die neu hier sind. Tipp einfach deine Frage ein – oder wähl ein Thema.“`;
 const RG_TXT = {
   placeholder: 'Frage oder Stichwort, z. B. Pferd, Schmied, Statuspunkte …',
   start: 'Übersicht',
@@ -584,7 +597,7 @@ function rgOpen() {
   } else rgBuildIndex();
   const panel = $('panelNpc');
   panel.classList.add('rg-panel');
-  $('npcTitle').textContent = RATGEBER.name;
+  $('npcTitle').textContent = rgOrt().name;
   const qb = $('npcQuests');
   if (qb) { qb.hidden = true; qb.innerHTML = ''; }
   const body = $('npcBody');
@@ -718,7 +731,7 @@ ui.closePanels = function () {
 
 // --- Hinweise für Neue -----------------------------------------------------------------------------------------
 if (!SAVE_FIELDS.includes('ratgeber')) SAVE_FIELDS.push('ratgeber');
-const rgWelcomeText = () => `❓ Fragen? Sprich mit ${RATGEBER.name} in der Stadtmitte von Kazehana (blaues „?“ über dem Kopf). Sie erklärt dir, was du am Anfang tun solltest, und beantwortet alle Fragen.`;
+const rgWelcomeText = (o = rgOrt()) => `❓ Fragen? Sprich mit ${o.name} in der Stadtmitte von ${o.stadt} (blaues „?“ über dem Kopf). Sie erklärt dir, was du am Anfang tun solltest, und beantwortet alle Fragen.`;
 // einmal je Charakter, nur Stufe 1–5, kurz nach dem Start: ein Hinweis oben in der Mitte (wie eine Einladung, mit
 // „Fragen“ und ×, verschwindet nach 15 Sekunden) und dieselbe Zeile im Reiter System des Chats zum Nachlesen
 function rgWelcome() {
@@ -733,20 +746,30 @@ function rgWelcome() {
   row.className = 'invite rg-toast';
   row.innerHTML = `<span class="rg-badge" aria-hidden="true">?</span><span>${rgEsc(rgWelcomeText().replace(/^❓ /, ''))}</span>` +
     `<button type="button" class="mini-btn primary" data-rgopen>${rgEsc(RG_TXT.askBtn)}</button><button type="button" class="mini-btn" data-rgclose aria-label="${rgEsc(RG_TXT.close)}">×</button>`;
-  const done = () => row.remove();
+  // Der Hinweis läge am Handy genau über dem Titel offener Fenster: Solange eins offen ist, wartet er (seit 17.01)
+  let rest = 15000;
+  let takt = 0;
+  const done = () => { clearInterval(takt); row.remove(); };
+  const zeigen = () => {
+    row.hidden = typeof ui.anyPanelOpen === 'function' && ui.anyPanelOpen();
+    if (!row.hidden) rest -= 250;
+    if (rest <= 0 || !game.running || !row.isConnected) done();
+  };
   row.querySelector('[data-rgopen]').addEventListener('click', () => { done(); rgOpen(); });
   row.querySelector('[data-rgclose]').addEventListener('click', done);
   box.append(row);
-  setTimeout(done, 15000);
+  zeigen();
+  takt = setInterval(zeigen, 250);
 }
 const _rgEnterGame = ui.enterGame;
 ui.enterGame = function () {
   const r = _rgEnterGame.apply(this, arguments);
+  rgHilfe();
   setTimeout(rgWelcome, 2500);
   return r;
 };
 // Questfenster (Taste L): oben ein Hinweis mit Knopf, solange man neu ist
-const rgQuestHint = () => `Neu hier? ${RATGEBER.name} in der Stadtmitte von Kazehana beantwortet alle Fragen – auch, was du am Anfang tun solltest.`;
+const rgQuestHint = (o = rgOrt()) => `Neu hier? ${o.name} in der Stadtmitte von ${o.stadt} beantwortet alle Fragen – auch, was du am Anfang tun solltest.`;
 if (typeof renderQuestWindow === 'function') {
   const _rgRenderQuestWindow = renderQuestWindow;
   renderQuestWindow = function () {
@@ -764,13 +787,20 @@ if (typeof renderQuestWindow === 'function') {
 }
 RG_TXT.askBtn = 'Fragen';
 RG_TXT.close = 'Schließen';
-RG_TXT.helpBtn = `❓ ${RATGEBER.name} fragen`;
-RG_TXT.help = `Steht in der Stadtmitte von Kazehana (blaues „?“ über dem Kopf) und beantwortet Fragen mit Suche – Steuerung, Klassen, Schmied, Pferd, Gilde und mehr.`;
-// Hilfe (H): Knopf unter dem Wiki-Verweis, öffnet das Fenster direkt
+const rgHilfeKnopf = (o = rgOrt()) => `❓ ${o.name} fragen`;
+const rgHilfeText = (o = rgOrt()) => `Steht in der Stadtmitte von ${o.stadt} (blaues „?“ über dem Kopf) und beantwortet Fragen mit Suche – Steuerung, Klassen, Schmied, Pferd, Gilde und mehr.`;
+// Hilfe (H): Knopf unter dem Wiki-Verweis, öffnet das Fenster direkt. Name und Stadt richten sich nach der Seite der
+// Figur, darum bei jedem Betreten des Spiels neu (rgHilfe, seit 17.01)
+function rgHilfe() {
+  const b = document.querySelector('#panelHelp [data-rgopen]');
+  if (!b) return;
+  b.textContent = rgHilfeKnopf();
+  b.nextElementSibling.textContent = rgHilfeText();
+}
 document.addEventListener('DOMContentLoaded', () => {
   const wiki = document.querySelector('#panelHelp .help-wiki');
   if (!wiki || document.querySelector('#panelHelp .rg-help')) return;
-  wiki.insertAdjacentHTML('afterend', `<p class="help-wiki rg-help"><button type="button" class="btn btn-ghost" data-rgopen>${rgEsc(RG_TXT.helpBtn)}</button> <span>${rgEsc(RG_TXT.help)}</span></p>`);
+  wiki.insertAdjacentHTML('afterend', `<p class="help-wiki rg-help"><button type="button" class="btn btn-ghost" data-rgopen>${rgEsc(rgHilfeKnopf())}</button> <span>${rgEsc(rgHilfeText())}</span></p>`);
   const b = document.querySelector('#panelHelp [data-rgopen]');
   if (b) b.addEventListener('click', () => { if (game.running) rgOpen(); });
 });
@@ -875,7 +905,6 @@ function rgCss() {
   const add = (de, en) => { if (D[de] === undefined) D[de] = en; };
   add('Ratgeberin', 'Advisor');
   add('Fragen', 'Ask');
-  add(rgIntro(), `“Hi! I'm ${RATGEBER.short} and I help everyone who is new here. Just type your question – or pick a topic.”`);
   add(RG_TXT.placeholder, 'Question or keyword, e.g. horse, blacksmith, stat points …');
   add(RG_TXT.start, 'Overview');
   add(RG_TXT.steps, 'First Steps');
@@ -893,11 +922,19 @@ function rgCss() {
   add(RG_TXT.topics, 'Topics');
   add(RG_TXT.askBtn, 'Ask');
   add(RG_TXT.close, 'Close');
-  add(rgWelcomeText().replace(/^❓ /, ''), `Questions? Talk to ${RATGEBER.name.replace(/^Ratgeberin /, 'Advisor ')} in the middle of Kazehana (blue “?” above her head). She explains what to do first and answers all your questions.`);
-  add(RG_TXT.helpBtn, `❓ Ask ${RATGEBER.name.replace(/^Ratgeberin /, 'Advisor ')}`);
-  add(RG_TXT.help, 'Stands in the middle of Kazehana (blue “?” above her head) and answers questions with a search – controls, classes, blacksmith, horse, guild and more.');
-  add(rgWelcomeText(), `❓ Questions? Talk to ${RATGEBER.name.replace(/^Ratgeberin /, 'Advisor ')} in the middle of Kazehana (blue “?” above her head). She explains what to do first and answers all your questions.`);
-  add(rgQuestHint(), `New here? ${RATGEBER.name.replace(/^Ratgeberin /, 'Advisor ')} in the middle of Kazehana answers all your questions – including what to do first.`);
+  for (const o of Object.values(RATGEBER_ORTE)) {
+    const wer = o.name.replace(/^Ratgeberin /, 'Advisor ');
+    const wo = D[o.stadt] || o.stadt;
+    const satz = `Questions? Talk to ${wer} in the middle of ${wo} (blue “?” above her head). She explains what to do first and answers all your questions.`;
+    add(o.name, wer);
+    add(rgIntro(o), `“Hi! I'm ${o.short} and I help everyone who is new here. Just type your question – or pick a topic.”`);
+    add(rgWelcomeText(o).replace(/^❓ /, ''), satz);
+    add(rgWelcomeText(o), '❓ ' + satz);
+    add(rgHilfeKnopf(o), `❓ Ask ${wer}`);
+    add(rgHilfeText(o), `Stands in the middle of ${wo} (blue “?” above her head) and answers questions with a search – controls, classes, blacksmith, horse, guild and more.`);
+    add(rgQuestHint(o), `New here? ${wer} in the middle of ${wo} answers all your questions – including what to do first.`);
+    add(`Fragen? ${o.name} in der Stadtmitte (blaues „?“) beantwortet über {0} Fragen – auch mit Tippfehlern`, `Questions? ${wer} in the town center (blue “?”) answers over {0} questions – even with typos`);
+  }
   const CAT_EN = {
     start: 'First Steps', sinn: 'Point of the Game', steuerung: 'Controls PC & Mobile', kampf: 'Combat & Skills', klassen: 'Classes & Paths',
     ausruestung: 'Gear & Blacksmith', quests: 'Quests', steine: 'Soulstones', dungeons: 'Dungeons & End Bosses', karten: 'Maps & Travel',

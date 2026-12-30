@@ -17,6 +17,8 @@ const lernTaste = (id, std) => {
 };
 // „ (C)“ hinter einem Fensternamen – am Handy (Fingerbedienung) ohne Taste
 const lernKl = (id, std) => (typeof input !== 'undefined' && input.touchUi ? '' : ` (${lernTaste(id, std)})`);
+// Text je Gerät (seit 17.01: am Handy nannten die Erklärungen noch Tasten)
+const lernJe = (pc, handy) => (typeof input !== 'undefined' && input.touchUi ? handy : pc);
 
 // Schritte: titel, ziel (kurz, Auftragsliste), text() (Erklärung), wo() (Ort), rolle (Bewohner: „!“, Pfeil, Kasten),
 // stein (Pfeil zum Seelenstein dieser Stufe), ab (Stufe), need, have(p, L), lohn (giveReward), mats (direkt, sonst
@@ -25,7 +27,9 @@ const LERN_SCHRITTE = [
   {
     id: 'trank', titel: 'Vorrat anlegen', rolle: 'haendler',
     ziel: 'Kaufe bei der Händlerin einen Trank',
-    text: () => `Tränke retten dir im Kampf das Leben. Geh zur Händlerin, sprich sie an (${lernTaste('interact', 'F')} oder antippen) und kaufe einen Heil- oder Manatrank. Im Kampf trinkst du mit ${lernTaste('potHp', 'Q')} (Leben) und ${lernTaste('potMp', 'E')} (Mana), am Handy mit den Trank-Knöpfen.`,
+    text: () => 'Tränke retten dir im Kampf das Leben. Geh zur Händlerin, ' + lernJe(
+      `sprich sie an (${lernTaste('interact', 'F')} oder anklicken) und kaufe einen Heil- oder Manatrank. Im Kampf trinkst du mit ${lernTaste('potHp', 'Q')} (Leben) und ${lernTaste('potMp', 'E')} (Mana).`,
+      'tipp sie an und kaufe einen Heil- oder Manatrank. Im Kampf trinkst du mit den zwei Trank-Knöpfen links neben dem Angriffsknopf.'),
     wo: () => 'Händlerin in der Stadt',
     need: 1, have: (p, L) => (L.f.trank ? 1 : 0),
     lohn: { gold: 50 }, xp: 0.06
@@ -33,7 +37,7 @@ const LERN_SCHRITTE = [
   {
     id: 'werte', titel: 'Stärker werden', ab: 2,
     ziel: 'Verteile einen Statuspunkt und einen Fertigkeitspunkt',
-    text: () => `Mit jeder Stufe bekommst du 2 Statuspunkte und 1 Fertigkeitspunkt. Öffne das Charakterfenster (${lernTaste('char', 'C')}, am Handy dein Bild oben links): Bei den Werten verteilst du Statuspunkte mit „+“ – Stärke, Geschick, Intelligenz oder Leben –, darunter machst du eine Fertigkeit stärker.`,
+    text: () => `Mit jeder Stufe bekommst du 2 Statuspunkte und 1 Fertigkeitspunkt. Öffne das Charakterfenster (${lernJe(lernTaste('char', 'C'), 'dein Bild oben links')}): Bei den Werten verteilst du Statuspunkte mit „+“ – Stärke, Geschick, Intelligenz oder Leben –, darunter machst du eine Fertigkeit stärker.`,
     wo: () => `Charakterfenster${lernKl('char', 'C')}`,
     need: 2,
     have: (p, L) => (L.f.attr || (p.level > 1 && !p.statPoints) ? 1 : 0) + (L.f.skill || (p.level > 1 && !p.skillPoints) ? 1 : 0),
@@ -58,7 +62,7 @@ const LERN_SCHRITTE = [
   {
     id: 'boni', titel: 'Boni draufpacken',
     ziel: 'Füge mit einer Verstärkung einen Bonus hinzu und würfle ihn mit dem Switcher neu',
-    text: () => `Gegenstände tragen bis zu fünf Boni, etwa mehr Angriff, Leben oder Tempo. Öffne das Inventar (${lernTaste('inv', 'I')}), tippe einen Gegenstand an und nutze die Knöpfe unter seinen Werten: „Boni +“ (Verstärkung) fügt einen Bonus hinzu, „Switcher“ würfelt alle Boni neu – die Anzahl bleibt. Was gerade passt, leuchtet golden. Nachschub gibt es aus Seelensteinen und in der Tagesbelohnung (${lernTaste('daily', 'T')}).`,
+    text: () => `Gegenstände tragen bis zu fünf Boni, etwa mehr Angriff, Leben oder Tempo. Öffne das Inventar${lernKl('inv', 'I')}, tippe einen Gegenstand an und nutze die Knöpfe unter seinen Werten: „Boni +“ (Verstärkung) fügt einen Bonus hinzu, „Switcher“ würfelt alle Boni neu – die Anzahl bleibt. Was gerade passt, leuchtet golden. Nachschub gibt es aus Seelensteinen und in der Tagesbelohnung${lernKl('daily', 'T')}.`,
     wo: () => `Inventar${lernKl('inv', 'I')}`,
     need: 2, have: (p, L) => (L.f.boni ? 1 : 0) + (L.f.switch ? 1 : 0),
     lohn: { gold: 260 }, xp: 0.08, fuer: 'für die Angel'
@@ -74,7 +78,7 @@ const LERN_SCHRITTE = [
   {
     id: 'fisch', titel: 'Der erste Fang', rolle: 'fischerin',
     ziel: 'Fange einen Fisch',
-    text: () => `Stell dich ans Ufer und drück ${lernTaste('angeln', 'K')} (oder ${lernTaste('interact', 'F')} am Wasser, am Handy „Angeln“). Zuckt der Schwimmer, schlag sofort an. Im Drill hältst du die Spannung im grünen Bereich: halten zieht die Schnur ein, loslassen gibt nach.`,
+    text: () => `Stell dich ans Ufer und ${lernJe(`drück ${lernTaste('angeln', 'K')} (oder ${lernTaste('interact', 'F')} am Wasser)`, 'tipp auf „Angeln“')}. Zuckt der Schwimmer, schlag sofort an. Im Drill hältst du die Spannung im grünen Bereich: halten zieht die Schnur ein, loslassen gibt nach.`,
     wo: () => 'am Wasser – gleich bei der Fischerin',
     need: 1, have: (p, L) => (L.f.fisch || (typeof anState === 'function' && anState(p).n > 0) ? 1 : 0),
     lohn: { gold: 60 }, xp: 0.06

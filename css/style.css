@@ -1015,6 +1015,7 @@ kbd {
 
 .smith { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
 .smith-list { display: grid; grid-template-columns: repeat(auto-fill, 56px); gap: 6px; }
+.smith-list > .hint-text { grid-column: 1 / -1; } /* „Keine Ausrüstung in der Tasche.“ in einer Zeile statt in einer 56 px schmalen Spalte */
 .smith-work { display: flex; flex-direction: column; gap: 8px; }
 .smith-work p { margin: 0; }
 .smith-step { font-size: 16px; }

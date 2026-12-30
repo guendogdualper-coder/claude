@@ -139,6 +139,9 @@ gemeinsamen Dungeon oder aus dem Auktionshaus) werden beim Aufheben in die eigen
   sie mit seinen eigenen Werten abrechnet (`pvpReceiveHit` mit `PVP_DMG` aus `kampf.js`: PvP-Faktor, Rüstung, Deckel je
   Treffer und in 1,5 s, Gift) und den Schaden zurückmeldet (`'of'`, Lebensraub zu 60 %). Beide prüfen die Regeln (Seite,
   Stufe, gemeinsame Karte, nicht in der Stadt) unabhängig voneinander.
+- Ein Gegner wird durch Antippen oder Anklicken zum Ziel (seit 17.01, `pvpProxyFor` in `js/seiten.js`), sonst ginge nur
+  seine Spielerkarte auf. Für Freunde, die eigene Seite und in der Stadt bleibt es bei der Karte; bei Gegnern öffnet sie
+  sich weiter über den Namen im Chat.
 - Solange man im offenen Kampf ist (12 s nach dem letzten Treffer), gelten Tränke, Heilung und Gift wie im PvP.
 - Wer fällt, fällt wirklich (normaler Tod: Wiederbeleben in der Stadt kostenlos, an Ort und Stelle mit Erfahrungsverlust);
   der Sieger bekommt einen Hinweis („Sieg!“).

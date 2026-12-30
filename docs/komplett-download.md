@@ -91,6 +91,29 @@ Liste mit einer `1` markiert.
 - Ohne Netz: zuerst `VERSION`, dann `DATEN`.
 - Beim Aktivieren einer neuen Version bleibt `DATEN` erhalten (wie `KLANG`).
 - Klänge mit `cache: 'reload'` (Musik in veralteter Fassung, klang-dateien.js) holt der Service Worker zuerst aus dem Netz.
+- **Wörterbücher ziehen mit um (seit 17.01, `worteMitnehmen`):** Sie stehen bewusst nicht in `FILES` (jedes Gerät lädt nur
+  seine Sprache). Beim Aktivieren einer neuen Version übernimmt der Worker sie aus dem alten Speicher; vorher fehlten sie
+  bis zum nächsten Start mit Internet, und das Spiel lief ohne Internet auf Deutsch. Beim allerersten Besuch reicht
+  `worteSichern()` (`js/spiel.js`) sie nach, sobald der Worker bereitsteht.
+- **Jedes Skript und jeder Stil aus `index.html` muss in `FILES` stehen.** `tools/komplett-liste.js` bricht sonst ab
+  (seit 17.01; `js/blender-modelle.js` fehlte dort seit 16.19, ohne Internet standen die Monster ohne Körper da).
+
+## Fehlende Dateien beim Start (`js/laden.js`, seit 17.01)
+
+Das Spiel besteht aus rund 280 Skripten, die Teile voneinander umhüllen. Kommt unterwegs eine Datei nicht an (Funkloch,
+Wechsel zwischen WLAN und Mobilfunk), darf es nicht still ohne sie laufen: Dann fehlen Fenster oder Fähigkeiten.
+
+- `js/laden.js` läuft als erste Datei im `<head>` und merkt sich in `LADEN.fehlt` jede eigene Datei, die nicht ankam. Ist
+  die Seite durch, lädt sie bis zu zweimal von selbst neu (nur das Fehlende reist noch einmal). Hilft das nicht, steht
+  oben „Ein Teil des Spiels ist nicht angekommen“ mit „Neu laden“; kommt das Internet zurück, lädt sie von selbst.
+- Solange etwas fehlt, startet kein Spiel (`startGame`, `rettenWeiter`), damit nichts Unvollständiges gespeichert wird.
+- Wörterbücher (`LADEN.worte`) sperren nichts: Nach denselben zwei Versuchen darf man trotzdem spielen.
+- Geht es beim Laden 25 s nicht weiter, erscheint „Das Laden stockt“ mit „Neu laden“; lädt es doch, verschwindet es.
+- Titelbildschirm: Ein Tipp auf „Spielen“, „Einstellungen“ oder „Sprache“ gilt auch, bevor alles da ist. Der Knopf zeigt
+  dann den Fortschritt (Anteil der gelaufenen Skripte; die Gesamtzahl steht als `data-skripte` in `index.html`, das
+  Werkzeug hält sie aktuell).
+- **Neue Felder des Spielstands gehören immer in `SAVE_FIELDS` in `js/spieler.js`**, nicht nur per `push` ins eigene Modul:
+  Fehlt das Modul einmal, ginge sein Stand sonst beim nächsten Speichern verloren.
 
 ## Anzeige
 

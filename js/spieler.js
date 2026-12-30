@@ -179,7 +179,12 @@ const SAVE_FIELDS = ['name', 'classId', 'path', 'level', 'xp', 'gold', 'skillPoi
   // seit 14.67: Drachenfarbe endgültig gewählt (beim Kauf bzw. einmal nachträglich für Käufer vor 14.67)
   'dragonColorLocked',
   // seit 14.54: Seite (licht | schatten, seiten.js); fehlt bei älteren Spielständen – dann wird einmal gewählt
-  'faction'];
+  'faction',
+  // seit 17.01: auch die Felder, die ihre Dateien bisher selbst nachgetragen haben (Zuhause, Haustiere, Erfolge …). Fehlte
+  // eine Datei, ging beim nächsten Speichern ihr ganzer Stand verloren. Neue Felder darum immer hier eintragen.
+  'feedbackDank', 'instLock', 'arena', 'ratgeber', 'inschriften', 'seele', 'aufg', 'wbKills', 'pech', 'diff',
+  'juwelen', 'erf', 'ev', 'begleiter', 'garderobe', 'haustiere', 'riss', 'gx', 'angeln', 'fang', 'koch', 'mbuch',
+  'schatz', 'hexp', 'mpr', 'ba', 'ruf', 'zuhause', 'fundsachen', 'rettenAt'];
 const SKILL_COST_VER = 1;
 
 // Statuspunkte: pro Stufe 3 Punkte, frei auf vier Werte verteilbar
@@ -1021,7 +1026,7 @@ function landSafely(p) {
 function toggleRide(on, sicher) {
   const p = game.player;
   if (!p || p.dead || !p.horse) {
-    if (p && !p.horse) ui.log('Du hast noch kein Pferd. Jeder Stallmeister (Jun in Kazehana und in jedem Lager) hat eine Prüfung für dich (ab Stufe 20).', 'warn');
+    if (p && !p.horse) ui.log('Du hast noch kein Pferd. Jeder Stallmeister (in jeder Stadt und jedem Lager) hat eine Prüfung für dich (ab Stufe 20).', 'warn');
     return;
   }
   const next = on == null ? !p.riding : on;

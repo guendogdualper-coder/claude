@@ -1,6 +1,6 @@
 // Spielzustand und Hauptschleife. Diese Datei wird als letzte geladen und startet alles.
 
-const GAME_VERSION = '17.00';
+const GAME_VERSION = '17.01';
 
 const game = {
   world: null,
@@ -26,6 +26,8 @@ const game = {
 };
 
 function startGame(save, slot) {
+  // seit 17.01: nie mit fehlenden Dateien spielen (laden.js lädt sie nach)
+  if (typeof LADEN !== 'undefined' && LADEN.fehlt.length) { ladenHinweis('fehlt'); return; }
   // seit 14.92: mit Konto erst ein sicheres Passwort wählen (neustart.js)
   if (typeof pwPflicht === 'function' && pwPflicht()) { pwDialog(); return; }
   // Platz des Charakters merken (neue Figur: erster freier Platz)
@@ -341,8 +343,11 @@ function frame(ts) {
     // leistungVerdeckt, waermeschutz.js), wird die Welt dahinter nur etwa 4-mal je Sekunde gezeichnet. Die Zeichenflächen
     // behalten ihr letztes Bild; update läuft weiter (Kampf, Ton, Netz). Ein Bild mit Größenwechsel wird immer gezeichnet –
     // das Setzen der Größe leert die Flächen (sonst das weiße Aufblitzen aus 15.52)
+    // seit 17.01 genauso hinter dem deckenden Titelbildschirm (titel.js), sobald die Welt dahinter zehn Sekunden Zeit hatte,
+    // sich fertig zu bauen: Wer dort auf die Spieldaten wartet, dessen Handy bleibt kühl
     const sized = resized || (cv && (cv.width !== cw0 || cv.height !== ch0)) || V3.sizeKey !== v3Key0;
-    const skip = !sized && typeof leistungVerdeckt === 'function' && leistungVerdeckt() && ts - (renderer.drawnAt || 0) < 250;
+    const titelDeckt = !game.running && game.time > 10 && typeof titelOffen === 'function' && titelOffen();
+    const skip = !sized && (titelDeckt || (typeof leistungVerdeckt === 'function' && leistungVerdeckt())) && ts - (renderer.drawnAt || 0) < 250;
     if (!skip) {
       render();
       renderer.drawnAt = ts;
@@ -367,6 +372,18 @@ function frameFailed(err) {
   if (frameErrs.has(msg) || frameErrs.size > 20) return;
   frameErrs.add(msg);
   setTimeout(() => { throw err; });
+}
+
+// seit 17.01: Beim allerersten Besuch steht der Service Worker erst nach dem Laden bereit, das Wörterbuch der eigenen Sprache
+// (nicht in FILES, sw.js) kam also an ihm vorbei. Einmal nachreichen, damit das Spiel auch dann schon ohne Internet in der
+// richtigen Sprache startet. (Es liegt noch frisch im Speicher des Browsers, reist also nicht ein zweites Mal.)
+async function worteSichern() {
+  const orte = [...document.scripts].map((x) => x.src).filter((x) => x.includes('/js/sprachen/'));
+  if (!orte.length || typeof caches === 'undefined') return;
+  await navigator.serviceWorker.ready;
+  for (let i = 0; i < 40 && !navigator.serviceWorker.controller; i++) await new Promise((q) => setTimeout(q, 500));
+  if (!navigator.serviceWorker.controller) return;
+  for (const x of orte) if (!(await caches.match(x, { ignoreSearch: true }))) await fetch(x);
 }
 
 function boot() {
@@ -465,7 +482,7 @@ setInterval(checkForUpdate, 5 * 60 * 1000);
 function registerApp() {
   if (!document.querySelector('link[rel="manifest"]')) return;
   try {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(worteSichern).catch(() => {});
   } catch {
     // nicht erlaubt, das Spiel läuft trotzdem
   }

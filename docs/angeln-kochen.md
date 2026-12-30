@@ -104,6 +104,8 @@ Erfahrung je Fang: 3 / 5 / 9 / 16 / 30 nach Seltenheit, eine neue Art +15, Plund
 - Während des Angelns: Kasten mit Text, Spannungsleiste (rot – grün – rot, weiße Marke) und Fang-Balken; großer
   runder Knopf über dem Angriffsknopf (Handy) bzw. breiter Knopf unten in der Mitte (PC). Leertaste, Angeln-Taste
   und F gehören dann dem Angeln (Erfassung vor der Spielsteuerung).
+- Am Handy liegt der Kasten flach am unteren Rand; schwimmt die Pose unter der Figur, wandert er nach oben (Klasse
+  `an-oben`, `anHudLage`, seit 17.01). Vorher lag er über Füßen, Schnur und Pose.
 
 ### 2D und 3D
 
@@ -111,6 +113,8 @@ Erfahrung je Fang: 3 / 5 / 9 / 16 / 30 nach Seltenheit, eine neue Art +15, Plund
   Figur beim Blick nach oben), dazu Schnur und Pose. In der schrägen Pixel-Sicht wird jede Figur aufrecht mit eigenem
   Maßstab gezeichnet, der Boden verzerrt: der Punkt der Pose wird über den Bildschirm in die Zeichenfläche der Figur
   zurückgerechnet (`anBodenPunkt`). Eisloch als dunkle Ellipse. Spritzer als Teilchen (Wasser, Moor, Blut, Eis, Glut).
+- Gefangen (seit 17.01): Die Rute schwenkt zur Seite (`AN_FANG2D`), der Fang hängt neben der Figur und ist größer und mit
+  Umriss im Pixel-Stil gezeichnet (`anFang2d`). Vorher stand die Rute senkrecht und der Fisch hing vor dem Helm.
 - Im Drill zieht der Fisch die Schnur hin und her und kommt mit dem Fang näher, der Endpunkt bleibt aber auf dem
   Boden der Pose (`anDrillPunkt`, sonst weniger nah); unter dem Eis bleibt die Schnur im Loch (2D und 3D).
 - **3D:** Beim Angeln wird die Figur mit der Angel statt der Waffe gebaut (`playerKey3`/`playerConfig3` mit

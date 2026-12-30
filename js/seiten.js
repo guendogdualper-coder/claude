@@ -425,6 +425,17 @@ if (typeof pvpFoes === 'function') {
     return openPvp.foes.length ? (a.length ? a.concat(openPvp.foes) : openPvp.foes) : a;
   };
 }
+// Antippen bzw. Anklicken macht einen Gegner zum Ziel wie in der Turnierarena (eingabe.js, selectAt; seit 17.01 – vorher ging
+// mitten im Kampf nur seine Spielerkarte auf). In Städten und wo kein Kampf gilt, öffnet sich weiter die Karte.
+if (typeof pvpProxyFor === 'function') {
+  const _facProxyFor = pvpProxyFor;
+  pvpProxyFor = function (pid) {
+    const f = _facProxyFor(pid);
+    if (f) return f;
+    const px = openPvp.proxies.get(pid);
+    return px && !px.dead && openPvp.foes.includes(px) ? px : null;
+  };
+}
 // gerade im offenen Kampf (Tränke, Heilung, Gift wie im PvP)
 if (typeof pvpActive === 'function') {
   const _facActive = pvpActive;

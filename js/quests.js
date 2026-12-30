@@ -218,7 +218,7 @@ function questEvent(kind, m) {
     if (st.progress >= STABLE_QUEST.count) {
       st.state = 'done';
       ui.banner('Prüfung bestanden', 'Kehre zu einem Stallmeister zurück');
-      ui.log('Du hast die Prüfung des Stallmeisters bestanden! Hol dir dein Pferd bei Jun in Kazehana oder beim Stallmeister in jedem Lager.', 'level');
+      ui.log('Du hast die Prüfung des Stallmeisters bestanden! Hol dir dein Pferd beim Stallmeister – in jeder Stadt und jedem Lager steht einer.', 'level');
     }
   }
   if (kind === 'kill' && q.side) {

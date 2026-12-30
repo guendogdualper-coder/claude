@@ -830,7 +830,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
   RATGEBER_WISSEN.push(
     {
       c: 'angeln', p: 4, q: 'Wie koche ich?',
-      a: 'Geh zu einer Kochstelle (in jeder Stadt und jedem Lager neben der Fischerin) oder entzünde draußen ein Lagerfeuer und drücke {k:interact} bzw. tippe auf „Kochen“. ' +
+      a: 'Geh zu einer Kochstelle (in jeder Stadt und jedem Lager neben der Fischerin) oder entzünde draußen ein Lagerfeuer und [[drücke {k:interact}|tipp auf „Kochen“]]. ' +
         'Jedes Rezept braucht Fisch und Zutaten. Mit jedem Gericht steigt deine Kochstufe, bessere Rezepte gibt es erst ab einer bestimmten Kochstufe.',
       k: 'kochen koch kochstelle herd lagerfeuer rezept rezepte gericht gerichte kochstufe'
     },

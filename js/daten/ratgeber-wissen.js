@@ -8,7 +8,9 @@
 // Eintrag: { c: Kategorie, q: Frage, a: Antwort (HTML oder Funktion, die HTML liefert), k: Stichwörter für die Suche,
 //            p: Vorrang bei gleicher Trefferzahl (optional) }
 // Platzhalter in Fragen und Antworten:
-//   {n:rolle}  Name der Person in Kazehana, z. B. {n:schmied} → „Schmied Doran“ (aus der Welt gelesen, siehe rgName)
+//   {n:rolle}  Name der Person in der eigenen Startstadt, z. B. {n:schmied} → „Schmied Doran“ (aus der Welt gelesen, siehe rgName)
+//   {stadt}    die eigene Startstadt: Kazehana (Licht) oder Mondfall (Schatten), seit 17.01
+//   [[am PC|am Handy]]  Text je Gerät, z. B. [[drück {k:interact}|tipp auf den Knopf]], seit 17.01
 //   {k:aktion} Taste dieser Aktion, z. B. {k:inv} → I (beachtet die eigene Tastenbelegung, tasten.js)
 
 const RATGEBER_KATEGORIEN = [
@@ -38,13 +40,13 @@ const RATGEBER_WISSEN = [
   // --- Erste Schritte ---------------------------------------------------------------------------------------
   {
     c: 'start', p: 6, q: 'Ich bin neu – was soll ich als Erstes machen?',
-    a: 'Sprich mit <b>{n:aeltester}</b> in Kazehana (goldenes „!“ über dem Kopf) und nimm die Hauptquest an. Dann geh vor das Tor und jag die ersten Monster. ' +
+    a: 'Sprich mit <b>{n:aeltester}</b> in {stadt} (goldenes „!“ über dem Kopf) und nimm die Hauptquest an. Dann geh vor das Tor und jag die ersten Monster. ' +
       'Der goldene Pfeil an deiner Figur zeigt dir immer den Weg zum nächsten Ziel. Mein Leitfaden „Erste Schritte“ erklärt alles der Reihe nach.',
     k: 'anfang anfangen start starten neu noob anfaenger beginner einstieg erstes zuerst machen tun was soll ich machen wie fange ich an hilfe tutorial'
   },
   {
     c: 'start', p: 3, q: 'Wo bekomme ich die Hauptquest?',
-    a: 'Beim Ältesten: in Kazehana <b>{n:aeltester}</b>, auf den anderen Maps der Lagerälteste. Ein goldenes „!“ heißt neuer Auftrag, ein goldenes „?“ heißt abgeben. ' +
+    a: 'Beim Ältesten: in {stadt} <b>{n:aeltester}</b>, auf den anderen Maps der Lagerälteste. Ein goldenes „!“ heißt neuer Auftrag, ein goldenes „?“ heißt abgeben. ' +
       'Den laufenden Auftrag siehst du oben rechts unter der Karte, alle Quests im Questfenster (Taste {k:quests}).',
     k: 'hauptquest hauptmission auftrag kapitel aeltester quest mission story geschichte'
   },
@@ -66,7 +68,7 @@ const RATGEBER_WISSEN = [
   },
   {
     c: 'start', q: 'Bin ich in der Stadt sicher?',
-    a: 'Ja. Innerhalb der Stadtmauer von Kazehana und in jeder Stadt und jedem Lager greifen dich Monster nicht an. Sie folgen dir auch nicht durch die Tore.',
+    a: 'Ja. Innerhalb der Stadtmauer von {stadt} und in jeder Stadt und jedem Lager greifen dich Monster nicht an. Sie folgen dir auch nicht durch die Tore.',
     k: 'sicher stadt mauer lager schutz angriff monster folgen tor safe'
   },
   {
@@ -178,8 +180,8 @@ const RATGEBER_WISSEN = [
   },
   {
     c: 'steuerung', q: 'Wie greife ich an und wähle ein Ziel?',
-    a: 'Halte {k:attack} (am Handy den Angriffsknopf): Ist kein Monster in Reichweite, läufst du zum nächsten. {k:target} wählt das nächste Ziel. ' +
-      'Am PC greift ein Linksklick auf ein Monster an, ein Rechtsklick wählt es nur aus. Am Handy tippst du das Monster an. ' +
+    a: 'Halte [[{k:attack}|den Angriffsknopf]]: Ist kein Monster in Reichweite, läufst du zum nächsten. ' +
+      '[[{k:target} wählt das nächste Ziel. Ein Linksklick auf ein Monster greift es an, ein Rechtsklick wählt es nur aus.|Ein Ziel wählst du, indem du das Monster antippst.]] ' +
       'Ein so gewähltes Ziel bleibt dein Fokus: Grundangriff und Fertigkeiten gehen auf es, solange es in Reichweite ist – auch ein Seelenstein, wenn seine Monster herbeieilen. ' +
       'Geschosse, Pfeile und Blitze fliegen dabei durch die Monster davor hindurch und treffen nur den Fokus; Flächenzauber treffen am Einschlagort wie gewohnt alle. ' +
       'Der Grundangriff reicht beim Magier 310 weit, beim Schamanen 300, beim Nekromanten mit Stab 290 und mit dem Bogen 680.',
@@ -200,7 +202,7 @@ const RATGEBER_WISSEN = [
   },
   {
     c: 'steuerung', q: 'Wie spreche ich mit Leuten in der Stadt?',
-    a: 'Geh nah heran und drück {k:interact}, klick die Person an oder tipp am Handy auf den Sprechen-Knopf (er zeigt z. B. „Handeln“ oder „Auftrag“).',
+    a: 'Geh nah heran und [[drück {k:interact} oder klick die Person an|tipp auf den Sprechen-Knopf (er zeigt z. B. „Handeln“ oder „Auftrag“) oder auf die Person]].',
     k: 'sprechen reden npc person handeln dorfbewohner ansprechen interagieren'
   },
   {
@@ -216,12 +218,12 @@ const RATGEBER_WISSEN = [
   },
   {
     c: 'steuerung', q: 'Wie öffne ich die große Karte?',
-    a: 'Mit Taste {k:map} oder durch Antippen der kleinen Karte. Dort siehst du Auftragsziele, Seelensteine und Dungeon-Eingänge (farbige Quadrate) und mich als blaues „?“.',
+    a: '[[Mit Taste {k:map} oder einem Klick auf die kleine Karte|Tipp auf die kleine Karte]]. Dort siehst du Auftragsziele, Seelensteine und Dungeon-Eingänge (farbige Quadrate) und mich als blaues „?“.',
     k: 'karte map minimap grosse karte finden orientierung'
   },
   {
     c: 'steuerung', p: 1, q: 'Wie schreibe ich im Chat?',
-    a: 'Mit {k:chat} oder dem Sprechblasen-Knopf. Oben im Chat wählst du den Reiter: Global (alle im Kanal), Gilde (nur deine Gilde), Ort (nur Spieler in der Nähe) und System (Meldungen des Spiels).',
+    a: 'Mit [[{k:chat} oder |]]dem Sprechblasen-Knopf. Oben im Chat wählst du den Reiter: Global (alle im Kanal), Gilde (nur deine Gilde), Ort (nur Spieler in der Nähe) und System (Meldungen des Spiels).',
     k: 'chat schreiben nachricht reden global gilde ort sprechblase'
   },
   {
@@ -303,7 +305,7 @@ const RATGEBER_WISSEN = [
   },
   {
     c: 'kampf', q: 'Was ist der Klassensegen?',
-    a: () => `Ab Stufe ${(typeof SEGEN_UNLOCK !== 'undefined') ? SEGEN_UNLOCK : 10} ein eigener Buff je Klasse: aktivieren mit Taste ${rgKey('segen')} oder dem runden Knopf neben der Ultimativen Attacke. Er hält 30 Minuten und wächst alle 10 Stufen. ` +
+    a: () => `Ab Stufe ${(typeof SEGEN_UNLOCK !== 'undefined') ? SEGEN_UNLOCK : 10} ein eigener Buff je Klasse: aktivieren mit [[Taste {k:segen} oder |]]dem runden Knopf neben der Ultimativen Attacke. Er hält 30 Minuten und wächst alle 10 Stufen. ` +
       'Schamane: Segen der Natur (Heilung: Segen des Lichts) · Ninja: Klingenschatten (Bogen: Falkenblick) · Nekromant: Blutpakt · Magier: Arkane Erleuchtung. Der Krieger hat keinen.',
     k: 'klassensegen segen buff 30 minuten taste 9 blutpakt klingenschatten'
   },
@@ -900,7 +902,7 @@ const RATGEBER_WISSEN = [
     k: 'wegweiserin teleport reisen jagdgebiet schnell gold'
   },
   {
-    c: 'karten', q: 'Wer ist wer in Kazehana?',
+    c: 'karten', q: 'Wer ist wer in {stadt}?',
     a: () => {
       const roles = [['aeltester', 'Hauptquest'], ['haendler', 'Tränke'], ['waffen', 'Waffen'], ['ruestung', 'Rüstung'], ['bogenmacher', 'Bögen, Köcher, Pfeile'],
         ['schmied', 'Aufwerten'], ['lehrmeister', 'Fertigkeitsbücher, Zurücksetzen, Weg wechseln'], ['alchemist', 'Materialien'], ['teleport', 'Reisen in die Jagdgebiete'],
@@ -1153,7 +1155,7 @@ const RATGEBER_WISSEN = [
   // --- Einstellungen ----------------------------------------------------------------------------------------
   {
     c: 'einstellungen', p: 2, q: 'Was kann ich einstellen?',
-    a: 'Zahnrad oben rechts oder Taste {k:opts}. Reiter: Grafik, Audio, Sprache, Steuerung, Tastenbelegung, Figur und Spiel und Konto. Alles gilt für dieses Gerät.',
+    a: 'Zahnrad oben rechts[[ oder Taste {k:opts}| im Menü (☰)]]. Reiter: Grafik, Audio, Sprache, Steuerung, Tastenbelegung, Figur und Spiel und Konto. Alles gilt für dieses Gerät.',
     k: 'einstellungen optionen zahnrad settings menue'
   },
   {
@@ -1215,7 +1217,7 @@ const RATGEBER_SCHRITTE = [
   },
   {
     t: 'Erste Monster jagen',
-    a: 'Geh vor das Tor in die Sonnenwiesen: Halte {k:attack} (am Handy den Angriffsknopf). Jag Monster mit weißer oder gelber Stufe.',
+    a: 'Geh vor das Tor auf die Wiesen und halte [[{k:attack}|den Angriffsknopf]]. Jag Monster mit weißer oder gelber Stufe.',
     done: (p) => (p.kills || 0) > 0
   },
   {
@@ -1225,7 +1227,7 @@ const RATGEBER_SCHRITTE = [
   },
   {
     t: 'Fertigkeiten nutzen und steigern',
-    a: 'Deine Fertigkeiten liegen auf {k:skill1} bis {k:skill5}. Jede Stufe gibt einen Fertigkeitspunkt – im Charakterfenster verteilen.',
+    a: 'Deine Fertigkeiten liegen [[auf {k:skill1} bis {k:skill5}|rund um den Angriffsknopf]]. Jede Stufe gibt einen Fertigkeitspunkt – im Charakterfenster verteilen.',
     done: (p) => p.level > 1 && !p.skillPoints
   },
   {
