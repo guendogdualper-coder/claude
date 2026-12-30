@@ -1,0 +1,6 @@
+{
+  "_": "Review contact for App Store Connect, encrypted to the App Store Connect API key (see store/asc_store.py).",
+  "epk": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBaiJc4qMEii/sG7atW1zEuQ7oxU0\nQCgaTv/zIX7+PcNq96xGDzX+zlSF2YqBVLQOZk/QG/kGMWGHiNvdKv5C7g==\n-----END PUBLIC KEY-----\n",
+  "nonce": "4AYwwSqBjbL7ZWNP",
+  "ct": "t2u+R00/ErirV78n9y4tw8981YF54rYHTYcwIUp1+Rz/R4ztCfgnV8bHgMcxwKY+HV31qFZ7KH+cPlqHmOATW2KusM9pz0owaRIZ9uP6/Id/OHVi2sSMaRusksPwr7auLOKWQ5TFk6/fjV+bGxyfiC49XzoSvLRsGwPe0+Z4"
+}
