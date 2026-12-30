@@ -617,6 +617,7 @@ function pixelRenderTilt(r, fx, fy) {
   const view = { x0: wx0 - 80, y0: wy0 - 40, x1: wx1 + 80, y1: wy1 + 170 };
   const inView = (e) => e.x > view.x0 && e.x < view.x1 && e.y > view.y0 && e.y < view.y1;
   drawCloudShadows(g, view);
+  if (typeof mob2dVorlauf === 'function') mob2dVorlauf(fx, fy);
   if (game.target && !game.target.dead) drawTargetRing(g, game.target);
   const vx0 = Math.max(0, Math.floor(view.x0 / TILE));
   const vy0 = Math.max(0, Math.floor(view.y0 / TILE));
@@ -808,13 +809,15 @@ function tiltRaum(p, e, pu, U) {
 const TILT_WALL = {
   stein: [[9, 0, 9, '#7a746a'], [7, 9, 31, '#dccaa4'], [11, 31, 41, '#3e4656'], [3.5, 41, 45, '#2a303c']],
   terrasse: [[7, 0, 15, '#8a8a92'], [7.6, 15, 18, '#f4f8fc']],
-  sonnenstein: [[7, 0, 16, '#e2dccc'], [7.6, 16, 19, '#ece6d6']],
+  sonnenstein: [[7, 0, 16, '#cfc7b4'], [7.6, 16, 19, '#b8923c']],
   palisade: [[3.2, 0, 38, '#7a5434']],
   kristall: [[7, 0, 12, '#2e2850'], [5.5, 12, 36, '#7a66d8']]
 };
-// Umrissfarbe je Mauerart (Sonnenstein mit goldener Kante wie die Bilder) und Schmuck der Wand: [Abstand, Farbe, Breite]
-const TILT_WALL_OUT = { sonnenstein: '#b8902e' };
+// Schmuck der Wand: [Abstand, Farbe, Breite]
 const TILT_WALL_DECO = { stein: [16, '#5a3a22', 1.2], kristall: [11, '#d8d0ff', 1], palisade: [5.5, '#4e3420', 0.8] };
+// niedrige Mauern aus Quadern (seit 16.91): Lagerfuge auf Höhe h, Stoßfugen alle 13 Einheiten (oben und unten versetzt),
+// Fugenfarbe, Belag obenauf zwischen den Kanten (Farbe). Vorher waren schräge Stücke glatte helle Flächen
+const TILT_WALL_QUADER = { sonnenstein: [8, 13, 0.18, '#d4cab2'], terrasse: [8, 13, 0.25, null] };
 const _tw = [{}, {}, {}, {}];
 function tiltWall(p, e, pu, U) {
   const prof = TILT_WALL[e.style || 'stein'];
@@ -889,6 +892,32 @@ function tiltWall(p, e, pu, U) {
     // Schmuck auf der sichtbaren Wandseite: Fachwerk (Steinmauer: Pfosten alle 16 Einheiten und ein Balken unter dem
     // Dach), Lichtkanten der Kristalle, Fugen zwischen den Pfählen der Palisade
     const deco = TILT_WALL_DECO[e.style || 'stein'];
+    const qd = TILT_WALL_QUADER[e.style];
+    if (qd && li === 0) {
+      const ox = nx * hw * sg;
+      const oy = ny * hw * sg;
+      // unten etwas dunkler, wie der Lichtverlauf der geraden Stücke
+      pt(q0, ax + ox, ay + oy, 0);
+      pt(q1, bx + ox, by + oy, 0);
+      pt(q2, bx + ox, by + oy, qd[0]);
+      pt(q3, ax + ox, ay + oy, qd[0]);
+      quad(pixGradeHex(darker(col, south ? 0.1 : 0.28)));
+      p.strokeStyle = pixGradeHex(darker(col, qd[2] + (south ? 0.08 : 0.24)));
+      p.lineWidth = 1;
+      p.beginPath();
+      pt(q0, ax + ox, ay + oy, qd[0]);
+      pt(q1, bx + ox, by + oy, qd[0]);
+      p.moveTo(q0.x, q0.y);
+      p.lineTo(q1.x, q1.y);
+      for (let k = 0, t = 3; t < dl; k++, t += qd[1] / 2) {
+        const o = k % 2;
+        pt(q0, ax + dx * t + ox, ay + dy * t + oy, o ? 0 : qd[0]);
+        pt(q1, ax + dx * t + ox, ay + dy * t + oy, o ? qd[0] : h1);
+        p.moveTo(q0.x, q0.y);
+        p.lineTo(q1.x, q1.y);
+      }
+      p.stroke();
+    }
     if (deco && li === Math.min(1, prof.length - 1)) {
       const trim = pixGradeHex(deco[1]);
       const ox = nx * hw * sg;
@@ -928,6 +957,13 @@ function tiltWall(p, e, pu, U) {
     pt(q2, bx - nx * hw, by - ny * hw, h1);
     pt(q3, ax - nx * hw, ay - ny * hw, h1);
     quad(pixGradeHex(lighter(col, 0.12)));
+    if (qd && qd[3] && li === prof.length - 1) {
+      pt(q0, ax + nx * hw * 0.62, ay + ny * hw * 0.62, h1);
+      pt(q1, bx + nx * hw * 0.62, by + ny * hw * 0.62, h1);
+      pt(q2, bx - nx * hw * 0.62, by - ny * hw * 0.62, h1);
+      pt(q3, ax - nx * hw * 0.62, ay - ny * hw * 0.62, h1);
+      quad(pixGradeHex(qd[3]));
+    }
   }
   // seit 15.80: auf der Kristallwand facettierte Spitzen (wie die Kristalle der Bilder und in 3D), links hell, rechts
   // dunkler, je Kristall eine Glanzkante
@@ -972,7 +1008,13 @@ function tiltWall(p, e, pu, U) {
     const tc = pixGradeHex(darker(tcol, 0.3));
     for (let t = 4; t < dl; t += 8) line(ax + dx * t + nx * thw * 0.8, ay + dy * t + ny * thw * 0.8, th1, ax + dx * t - nx * thw * 0.8, ay + dy * t - ny * thw * 0.8, th1, tc);
   }
-  const out = TILT_WALL_OUT[e.style] || 'rgb(' + PIX_OUT.join(',') + ')';
+  const out = 'rgb(' + PIX_OUT.join(',') + ')';
+  // Fußlinie der sichtbaren Seite an den niedrigen Mauern, sonst schwimmt das helle Stück auf dem Boden
+  if (TILT_WALL_QUADER[e.style]) {
+    const [fw] = prof[0];
+    const g = pt({}, ax + nx * fw, ay + ny * fw, 0).y >= pt({}, ax - nx * fw, ay - ny * fw, 0).y ? 1 : -1;
+    line(ax + nx * fw * g, ay + ny * fw * g, 0, bx + nx * fw * g, by + ny * fw * g, 0, out);
+  }
   line(ax + nx * thw, ay + ny * thw, th1, bx + nx * thw, by + ny * thw, th1, out);
   line(ax - nx * thw, ay - ny * thw, th1, bx - nx * thw, by - ny * thw, th1, out);
   p.globalAlpha = a0;

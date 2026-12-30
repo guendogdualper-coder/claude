@@ -80,8 +80,14 @@ function tod2dSetup(m, e) {
   dist = tod2dFree(e.x, e.y, ax, ay, dist);
   let lx = e.x + ax * dist;
   let ly = e.y + ay * dist;
-  // Zweibeiner: wo der Körper liegen soll, muss Platz sein – sonst zur anderen Seite, sonst zusammensacken
-  if (kind === 'fall') {
+  // seit 16.91 im Pixel-Stil: der echte Sturz aus der 3D-Ansicht in Bildern (mobs2d.js) statt eines gedrehten Standbilds
+  const m2 = kind !== 'ghost' && typeof mob2dTot === 'function' ? mob2dTot(m) : null;
+  if (m2) {
+    e.m2 = m2;
+    e.flip = m2.links;
+    side = m2.links ? 1 : -1;
+  } else if (kind === 'fall') {
+    // Zweibeiner: wo der Körper liegen soll, muss Platz sein – sonst zur anderen Seite, sonst zusammensacken
     const want = h * 0.75;
     if (tod2dFree(lx, ly, side, 0, want) < want) {
       if (tod2dFree(lx, ly, -side, 0, want) >= want) side = -side;
@@ -101,7 +107,7 @@ function tod2dSetup(m, e) {
 
   // Aufschlag: Staubwolke am Boden (bei Bossen größer, mit Beben)
   const tLand = T.fly;
-  const dustX = kind === 'fall' ? lx + side * h * 0.45 : lx;
+  const dustX = kind === 'fall' && !m2 ? lx + side * h * 0.45 : lx;
   const nDust = Math.round(kind === 'slump' ? 16 + h * 0.12 : boss ? 14 : 5 + r * 0.35);
   if (kind !== 'ghost') {
     later(tLand, () => {
@@ -126,7 +132,7 @@ function tod2dSetup(m, e) {
         let px;
         let py;
         if (kind === 'fall') {
-          const f = Math.random();
+          const f = m2 ? rand(-0.5, 0.5) : Math.random();
           px = lx + side * h * f;
           py = ly - 3 - Math.random() * Math.max(4, r * 0.6);
         } else if (kind === 'ghost') {
@@ -256,23 +262,33 @@ function tod2dPose(e, u) {
     o.sy = 1 - 0.3 * f + (u >= tLand && u < tLie ? 0.04 * Math.sin(Math.PI * ((u - tLand) / d.bounce)) : 0) + 0.01 * tw;
     o.lift = 0;
   }
+  if (e.m2) {
+    // gebackener Sturz: vier Bilder, das letzte liegt; nur Weg, Sprunghöhe und ein kleines Nachfedern
+    o.rot = 0;
+    o.sx = 1;
+    o.sy = u >= tLand && u < tLie ? 1 - 0.07 * Math.sin(Math.PI * ((u - tLand) / d.bounce)) : 1;
+    o.piv = 0;
+    o.lift = d.kind !== 'slump' && u < tLand ? d.hop * 4 * pF * (1 - pF) : 0;
+    o.bild = pF < 0.28 ? 0 : pF < 0.6 ? 1 : pF < 0.94 ? 2 : 3;
+  }
   return o;
 }
 
 function tod2dDraw(ctx, e) {
   const d = e.d2;
   const u = Math.max(0, game.time - e.start);
-  const sp = monsterSprite(e.typeId, 0);
-  const b = sp.bounds;
   const o = tod2dPose(e, u);
+  const M2 = e.m2;
+  const sp = M2 ? mob2dSprite(M2.B, M2.D, mob2dT(M2.D), M2.hin, o.bild) : (typeof mob2dStand === 'function' && mob2dStand(e.typeId)) || monsterSprite(e.typeId, 0);
+  const b = sp.bounds;
   const S = TOD2D.steps;
   const step = Math.min(S, Math.floor(o.dis * S));
   if (step >= S) return;
   ctx.save();
   // Schatten am Boden: unter dem Körper, liegend lang gestreckt; im Sprung kleiner
-  const lie = d.kind === 'fall' ? Math.abs(Math.sin(o.rot)) : 0;
-  const cx = o.x + Math.sin(o.rot) * d.h * 0.5 * (d.kind === 'fall' ? 1 : 0.3);
-  const rx = Math.max(10, d.r * 1.2) * (1 - lie) + d.h * 0.55 * lie;
+  const lie = M2 ? (o.bild > 1 ? 0.8 : 0.3) : d.kind === 'fall' ? Math.abs(Math.sin(o.rot)) : 0;
+  const cx = M2 ? o.x + (b.x + b.w / 2) * (e.flip ? -1 : 1) * 0.6 : o.x + Math.sin(o.rot) * d.h * 0.5 * (d.kind === 'fall' ? 1 : 0.3);
+  const rx = Math.max(10, d.r * 1.2) * (1 - lie) + (M2 ? Math.min(d.h * 0.6, b.w * 0.34) : d.h * 0.55) * lie;
   const away = 1 / (1 + o.lift / 18);
   const sa = (d.kind === 'ghost' ? 0.18 : 0.36) * (1 - o.dis) * away;
   if (sa > 0.01) softShadow(ctx, cx, o.y, rx * (0.8 + 0.2 * away), rx * (0.42 - 0.12 * lie), sa);

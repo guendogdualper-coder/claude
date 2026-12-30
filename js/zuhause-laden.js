@@ -550,7 +550,7 @@ function zlRuestung3(grp) {
 
 // 2D: dasselbe gemalt
 const ZL_BILD2 = { x: -34, y: -66, w: 68, h: 74 };
-const zlTro2 = (id, links) => getSprite('zltro:' + id + (links ? ':l' : ''), ZL_BILD2, (c) => {
+const zlTro2 = (id, links) => getSprite((typeof mob2dStand === 'function' && mob2dStand(id) ? 'zltro2:' : 'zltro:') + id + (links ? ':l' : ''), ZL_BILD2, (c) => {
   PROP_ART.zhsockel(c);
   const sp = zhStatueSprite(id);
   if (links) c.scale(-1, 1);

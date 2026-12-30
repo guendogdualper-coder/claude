@@ -1280,10 +1280,12 @@ function hstZeichne2d(ctx, f) {
   if (own && game.stats && game.stats.invisible) ctx.globalAlpha *= 0.35;
   // Atmen im Stand (nur im feinen Stil – im Pixel-Stil würde das Bild zeilenweise springen)
   const breathe = pix || f.moving || L.lift > 0.2 || flieg ? 1 : 1 + Math.sin(f.t * 3) * 0.025;
-  ctx.translate(f.x, fy - L.lift * k);
+  // seit 16.91 im Pixel-Stil dieselbe kleine Figur wie in 3D (mobs2d.js); sie schwebt und wippt schon in ihren Bildern
+  const neu = pix && D.art === 'mini' && typeof mob2dMini === 'function' ? mob2dMini(f) : null;
+  ctx.translate(f.x, fy - (neu ? hstFreude(f) * 7 : L.lift) * k);
   if (breathe !== 1) ctx.scale(1, breathe);
-  const sp = D.art === 'mini' ? hstMiniSprite(D, L.frame, k) : hstSprite(D, L.frame, k);
-  if (sp) blitSprite(ctx, sp, 0, 0, f.dirX < 0);
+  const sp = neu ? neu.sp : D.art === 'mini' ? hstMiniSprite(D, L.frame, k) : hstSprite(D, L.frame, k);
+  if (sp) blitSprite(ctx, sp, 0, 0, neu ? neu.links : f.dirX < 0);
   ctx.restore();
   if (D.licht) {
     const [col, lx, ly, r] = D.licht;

@@ -194,8 +194,9 @@ function bsOrc3(b, id, V) {
     for (const z of [-0.45, 0.05, 0.8]) A(torus3(0.05, 0.013, Math.PI * 2, 4, 10), C.gold, { bone: hbR, p: [G[0], G[1], G[2] + z], r: [Math.PI / 2, 0, 0], shine: 1, noShadow: true });
     const T = [G[0], G[1], G[2] + 0.88];
     for (const sy of [-1, 1]) {
-      A(bsBlade3('gorthak-axt', [[0, 0.06], [0.14, 0.1], [0.5, 0.36], [0.56, 0], [0.5, -0.36], [0.14, -0.1], [0, -0.06]], 0.045, 0.014), C.blade, { bone: hbR, p: T, r: [sy > 0 ? 0 : Math.PI, 0, Math.PI / 2], top: C.bladeTop, topK: 0.5, shine: 0.95 });
-      A(box3(), C.glow, { bone: hbR, p: [T[0], T[1] + sy * 0.54, T[2]], s: [0.035, 0.03, 0.6], mat: 'glow', noShadow: true });
+      A(bsBlade3('gorthak-axt', [[0, 0.06], [0.14, 0.1], [0.5, 0.36], [0.56, 0], [0.5, -0.36], [0.14, -0.1], [0, -0.06]], 0.045, 0.014), C.blade, { bone: hbR, p: T, r: [sy * -Math.PI / 2, 0, 0], top: C.bladeTop, topK: 0.5, shine: 0.95 });
+      // Glut genau auf der Schneide (zwei Stücke, sie ist in der Mitte gewölbt)
+      for (const sz of [-1, 1]) A(box3(), C.glow, { bone: hbR, p: [T[0], T[1] + sy * 0.54, T[2] + sz * 0.175], r: [sy * sz * 0.17, 0, 0], s: [0.035, 0.035, 0.36], mat: 'glow', noShadow: true });
     }
     bsSpike3(A, 0.3, 0.045, C.ironD, [T[0], T[1], T[2] + 0.12], [0, 0, 1], { bone: hbR, shine: 0.9 });
   } else {
@@ -576,7 +577,8 @@ function bsDemon3(b, id, V) {
     const T = [G[0], G[1], G[2] + 1.35];
     A(bsBlade3(id + '-hellebarde', [[0, -0.02], [0.05, 0.26], [0.32, 0.3], [0.38, 0.05], [0.3, -0.06], [0.0, -0.06]], 0.03, 0.01), C.blade, { bone: hbR, p: T, r: [Math.PI / 2, 0, 0], top: C.bladeTop, shine: 1 });
     bsSpike3(A, 0.4, 0.035, C.blade, [T[0], T[1], T[2] + 0.1], [0, 0, 1], { bone: hbR, shine: 1 });
-    A(box3(), C.lava, { bone: hbR, p: [T[0], T[1] + 0.2, T[2] + 0.16], s: [0.035, 0.02, 0.26], mat: 'glow', noShadow: true });
+    // Glut auf der Schneide (die Klinge zeigt nach −y)
+    A(box3(), C.lava, { bone: hbR, p: [T[0], T[1] - 0.36, T[2] + 0.17], r: [-0.24, 0, 0], s: [0.035, 0.03, 0.27], mat: 'glow', noShadow: true });
     const GL = bsLerp3(P[1].E, P[1].W, 0.6);
     A(cyl3(0.3, 0.3, 0.05, 18), C.armor, { bone: BB3.foL, p: [GL[0] + 0.1, GL[1], GL[2] + 0.04], r: [0, 0, Math.PI / 2], top: C.armorTop, shine: 0.9 });
     A(torus3(0.3, 0.03, Math.PI * 2, 4, 18), C.lava, { bone: BB3.foL, p: [GL[0] + 0.13, GL[1], GL[2] + 0.04], r: [0, Math.PI / 2, 0], mat: 'glow', noShadow: true });

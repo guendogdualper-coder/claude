@@ -629,8 +629,8 @@ function bsWard3(b, id, V) {
     const T = W(1.0);
     for (const sy of [-1, 1]) {
       const bl = [[0, 0.05], [0.12, 0.08], [0.48, 0.32], [0.52, 0], [0.48, -0.32], [0.12, -0.08], [0, -0.05]].map(([u, v]) => [u * wk, v * wk]);
-      A(bsBlade3(id + '-axt' + sy, bl, 0.04, 0.012), C.metal, { bone: hbR, p: [T[0], T[1], T[2]], r: [sy > 0 ? 0 : Math.PI, 0, Math.PI / 2], top: C.metalTop, topK: 0.5, shine: 0.95 });
-      A(box3(), C.vein || C.metalTop, { bone: hbR, p: [T[0], T[1] + sy * 0.5 * wk, T[2]], s: [0.03, 0.03, 0.6 * wk], mat: C.vein ? 'glow' : 'lit', noShadow: true });
+      A(bsBlade3(id + '-axt' + sy, bl, 0.04, 0.012), C.metal, { bone: hbR, p: [T[0], T[1], T[2]], r: [sy * -Math.PI / 2, 0, 0], top: C.metalTop, topK: 0.5, shine: 0.95 });
+      for (const sz of [-1, 1]) A(box3(), C.vein || C.metalTop, { bone: hbR, p: [T[0], T[1] + sy * 0.503 * wk, T[2] + sz * 0.155 * wk], r: [sy * sz * 0.125, 0, 0], s: [0.03, 0.032, 0.32 * wk], mat: C.vein ? 'glow' : 'lit', noShadow: true });
     }
     bsSpike3(A, 0.25 * wk, 0.04, C.metal, W(1.12), [0, 0, 1], { bone: hbR, shine: 0.9 });
   } else if (V.weapon === 'saber') {

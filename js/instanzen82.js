@@ -131,7 +131,7 @@ const i82Scaled = (sc, name, o) => (ctx, f) => {
 
 const I82_ART = {
   // Gezeitengrotte
-  i_krabbenkrieger: { h: 40, draw: i82Scaled(1.5, 'scorpionArt', { body: '#d8643a', sting: '#5fe8d8' }) },
+  i_krabbenkrieger: { h: 40, draw: i82Scaled(1.7, 'crabArt', { body: '#d8643a', belly: '#f0c8a0', sting: '#5fe8d8' }) },
   i_muschelwaechter: { h: 70, draw: i82Golem(1.55, { skin: '#5e9a94', pants: '#3a6a66', boots: '#2a4a48', gloves: '#7ab8b0', crack: '#f0fff8', crest: 'shell', crestCol: '#f0e4dc', eye: '#e8fff8' }) },
   i_tiefseeschlange: { h: 46, draw: (ctx, f) => serpentArt(ctx, f, { scale: 1.45, body: '#1e4a6a', belly: '#8ff0e8', mark: '#0e2a40' }) },
   kragg: { h: 56, draw: i82Scaled(2.6, 'spiderArt', { body: '#c8502a', mark: '#f4e8e0', eye: '#1a0a06' }) },

@@ -24,6 +24,10 @@ Im normalen Browser bleibt alles wie bisher (Laden bei Bedarf). Dort gibt es das
 
 Keine Änderung an Spielstand, Netzwerk, Server oder Datenbank-Regeln.
 
+Seit 16.91 stehen auch die Bilder der 2D-Monster (`bilder/mobs2d/`) in der Liste, mit einer 2 am Ende des Eintrags. Der
+Download lädt sie nur, wenn beim Start die 2D-Ansicht eingestellt ist; wer in 3D spielt, lädt sie nie. Ohne den Download
+holt das Spiel den Bogen einer Art, sobald ein Monster in der Nähe ist (`mob2dVorlauf`).
+
 ## Wann es läuft
 
 - **Apps:** bei jedem Start. Erkannt wie überall im Spiel über `sozialStoreApp()` (sozial-freischalten.js): Capacitor

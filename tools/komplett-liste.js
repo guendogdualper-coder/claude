@@ -12,6 +12,8 @@
 // Eintrag: "pfad": [Bytes, Prüfsumme] – oder [Bytes, Prüfsumme, 1] für Dateien, die der Service Worker ohnehin beim
 // Installieren speichert (FILES in sw.js, außer snd/ und bilder/: Skripte, Stile, Schriften, Seiten). Die lädt die Seite
 // nicht noch einmal; sie stehen nur der Vollständigkeit halber in der Liste.
+// [Bytes, Prüfsumme, 2]: Bilder der 2D-Monster (bilder/mobs2d/, seit 16.91). Die Seite lädt sie beim Komplett-Download nur,
+// wenn in der 2D-Ansicht gespielt wird; sonst holt das Spiel sie bei Bedarf. „laden“ zählt sie nicht mit.
 // „stand“ ist eine Prüfsumme über die Speichernamen und alle Einträge ohne die 1 – er ändert sich nur, wenn sich an den
 // Dateien etwas ändert, die die Seite selbst lädt (ein Update nur an Skripten lässt ihn gleich: kein Abgleich nötig).
 // „sw“ ist VERSION aus sw.js: Der Service Worker vertraut dem Komplett-Download nur, solange die Seite ihn mit einer
@@ -94,13 +96,14 @@ function bauen() {
   let laden = 0;
   for (const rel of sammeln()) {
     const buf = fs.readFileSync(path.join(ROOT, rel));
-    dateien[rel] = vomSw.has(rel) ? [buf.length, pruefsumme(buf), 1] : [buf.length, pruefsumme(buf)];
+    const art = vomSw.has(rel) ? 1 : rel.startsWith('bilder/mobs2d/') ? 2 : 0;
+    dateien[rel] = art ? [buf.length, pruefsumme(buf), art] : [buf.length, pruefsumme(buf)];
     bytes += buf.length;
-    if (!vomSw.has(rel)) laden += buf.length;
+    if (!art) laden += buf.length;
   }
   // Stand: eine Prüfsumme über die Speichernamen und jede Datei, die die Seite selbst lädt – ändert sich, sobald sich
   // dort etwas ändert (nicht bei jeder Version: ein Update nur an Skripten lässt ihn gleich)
-  const zeilen = Object.entries(dateien).filter(([, v]) => !v[2]).map(([p, [n, h]]) => `${p} ${n} ${h}`);
+  const zeilen = Object.entries(dateien).filter(([, v]) => v[2] !== 1).map(([p, [n, h]]) => `${p} ${n} ${h}`);
   const stand = pruefsumme(Buffer.from([sw.klang, sw.daten, ...zeilen].join('\n')));
   return { version: vm1[1], sw: sw.version, stand, speicher: { klang: sw.klang, daten: sw.daten }, bytes, laden, dateien, files: sw.files };
 }
@@ -148,7 +151,7 @@ function main() {
   fs.writeFileSync(ZIEL, neu);
   const gruppen = {};
   for (const [p, [n]] of Object.entries(L.dateien)) {
-    const g = p.startsWith('snd/musik/') ? 'Musik' : p.startsWith('snd/') ? 'Klänge' : p.startsWith('bilder/') ? 'Bilder'
+    const g = p.startsWith('bilder/mobs2d/') ? 'Bilder der 2D-Monster' : p.startsWith('snd/musik/') ? 'Musik' : p.startsWith('snd/') ? 'Klänge' : p.startsWith('bilder/') ? 'Bilder'
       : p.startsWith('js/sprachen/') ? 'Wörterbücher' : p.startsWith('js/') ? 'Skripte' : 'Seiten, Stile, Schriften, Symbole';
     const x = gruppen[g] || (gruppen[g] = { n: 0, bytes: 0 });
     x.n++;

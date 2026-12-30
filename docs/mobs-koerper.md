@@ -185,4 +185,5 @@ wird mit dem Baukasten der Bosse (`docs/boss-koerper.md`), bewegt mit deren Bewe
 - 16.88: Greife (Sturmgreif, Boss Kaelos), feinere Federn in der Ferne für Harpyien und ihre Bosse.
 - 16.89: alle Tiere (52 Arten) mit ihren Rissmonstern.
 - 16.90: Menschen (15 Arten) mit einem Rissmonster. Damit sind alle Monster in 3D umgestellt.
-- Offen: 2D-Ansicht (dort wird der Krabbenkrieger noch als Skorpion gezeichnet).
+- 16.91: 2D-Ansicht. Der Pixel-Stil zeigt dieselben Körper und Bewegungen als gebackene Bilder (`docs/2d-pixel.md`). Nach
+  jeder Änderung an einem Körper oder einer Bewegung die Art neu backen (`tools/mobs2d/`).

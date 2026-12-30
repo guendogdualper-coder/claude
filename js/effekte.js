@@ -1896,6 +1896,8 @@ function drawProjectile(ctx, pr) {
   // Schädel der Schädelsalve stehen in 3D als eigener Körper in der Szene (drei-fx.js), ebenso Magier-Geschosse,
   // die in diesem Bild einen Körper bekommen haben (pr.body3)
   if ((style === 'skullfire' || pr.body3 === game.time) && V3.on) return;
+  // Geschosse der Monster in 2D: Feuer, Gift, Kristall, Pfeil … statt einer Leuchtkugel (seit 16.91, mobs2d.js)
+  if (pr.owner === 'monster' && !V3.on && typeof mob2dGeschoss === 'function' && mob2dGeschoss(ctx, pr)) return;
   ctx.save();
   // Leuchtspur (nicht beim Blitzpfeil des Blitzmagiers: der zieht seinen eigenen Blitzkanal hinter sich her)
   if (pr.trail && pr.trail.length > 1 && !(style === 'mage' && pr.el === 'blitz')) {

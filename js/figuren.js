@@ -118,11 +118,18 @@ function getSprite(key, bounds, draw, scale, cpu) {
 }
 
 // Weiße Silhouette für das Aufblitzen bei Treffern
+// Bild eines Sprites malen; sp.q: Ausschnitt aus einem Bogen (mobs2d.js, seit 16.91)
+function malSprite(ctx, sp, x, y, w, h) {
+  if (sp.q) ctx.drawImage(sp.bogen, sp.q[0], sp.q[1], sp.q[2], sp.q[3], x, y, w, h);
+  else ctx.drawImage(sp.img, x, y, w, h);
+}
 function flashOf(sp) {
   if (!sp.flash) {
-    const c = newCanvas(sp.img.width, sp.img.height);
+    const w = sp.q ? sp.q[2] : sp.img.width;
+    const h = sp.q ? sp.q[3] : sp.img.height;
+    const c = newCanvas(w, h);
     const x = c.getContext('2d');
-    x.drawImage(sp.img, 0, 0);
+    malSprite(x, sp, 0, 0, w, h);
     x.globalCompositeOperation = 'source-in';
     x.fillStyle = '#ffffff';
     x.fillRect(0, 0, c.width, c.height);
@@ -151,7 +158,7 @@ function blitSprite(ctx, sp, x, y, flip, flash = 0) {
   ctx.save();
   ctx.translate(x, y);
   if (flip) ctx.scale(-1, 1);
-  ctx.drawImage(sp.img, b.x, b.y, b.w, b.h);
+  malSprite(ctx, sp, b.x, b.y, b.w, b.h);
   if (flash > 0) {
     ctx.globalAlpha *= Math.min(0.8, flash * 6);
     ctx.drawImage(flashOf(sp), b.x, b.y, b.w, b.h);
@@ -3699,6 +3706,36 @@ function scorpionArt(ctx, f, o) {
   monsterEye(ctx, 11, -11.5, 1.2, '#2a1a0a', true);
 }
 
+// Krabbe: breiter Panzer, sechs Beine, zwei große Scheren, Augen auf Stielen (seit 16.91; der Krabbenkrieger war in 2D
+// bis dahin ein Skorpion)
+function crabArt(ctx, f, o) {
+  const sw = [0, 1.5, 0, -1.5][f];
+  const dunkel = darker(o.body, 0.3);
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const g = (k + (s > 0 ? 1 : 0)) % 2 ? sw : -sw;
+    const x = s * (7.5 + k * 1.3);
+    stroke(ctx, k ? o.body : dunkel, 2, [[x, -9 + k], [x + s * (4.6 - k * 0.8) + g * 0.3, -11.5 + k * 1.6], [x + s * (7.4 - k * 1.7) + g, -0.6 - (2 - k) * 0.7]]);
+  }
+  // Panzer mit heller Kante und Höckern
+  oval(ctx, 0, -11, 13, 7, o.body);
+  oval(ctx, 0, -7.6, 9, 3, lighter(o.belly || o.body, 0.28));
+  stroke(ctx, lighter(o.body, 0.25), 1, [[-10, -13.6], [-5, -16.4], [2, -16.8], [8, -15]]);
+  for (const [x, y] of [[-7, -13], [-2, -14.4], [3.5, -14], [0.5, -11.6], [-4.5, -11]]) dot(ctx, x, y, 1.1, 0.9, dunkel);
+  for (const x of [2.5, 7]) {
+    stroke(ctx, dunkel, 1.2, [[x, -16], [x + 0.8, -19.4]]);
+    dot(ctx, x + 0.9, -20, 1.5, 1.5, o.sting);
+    dot(ctx, x + 1.3, -20.2, 0.6, 0.6, '#14060a');
+  }
+  // Scheren: hinten kleiner, vorn groß und offen
+  for (const [s, r, y] of [[-1, 0.82, -15 - sw * 0.5], [1, 1.12, -14 + sw * 0.5]]) {
+    const x = s * 15;
+    stroke(ctx, dunkel, 2.6, [[s * 11, -11], [x + s * 1.5, -10.5 + sw * 0.2 * s], [x + s * 1.2, y]]);
+    oval(ctx, x + s * 1.6, y - 2 * r, 4.4 * r, 3.8 * r, lighter(o.body, 0.06));
+    poly(ctx, [[x - s * 1.6 * r, y - 4 * r], [x - s * 0.6 * r, y - 10 * r], [x + s * 2.2 * r, y - 5.4 * r]], lighter(o.body, 0.12));
+    poly(ctx, [[x + s * 2.6 * r, y - 5 * r], [x + s * 4.4 * r, y - 10.4 * r], [x + s * 6 * r, y - 3 * r]], o.body);
+  }
+}
+
 // Geist: schwebt, unten ausgefranst, durchscheinend
 function ghostArt(ctx, f, o) {
   const sw = [0, 1, 0, -1][f];
@@ -4665,7 +4702,7 @@ const ALLY_FIG_H = { drache: 50, koloss: 66 };
 function figureHeight(e) {
   if (e.isStone) return stoneHeight(e);
   if ((e.ally || e.remoteAlly) && ALLY_FIG_H[e.kind]) return ALLY_FIG_H[e.kind] * (e.scale || 1);
-  if (e.typeId && MONSTER_ART[e.typeId]) return MONSTER_ART[e.typeId].h * mon2dScale(e.typeId);
+  if (e.typeId && MONSTER_ART[e.typeId]) return (typeof mob2dHoehe === 'function' && mob2dHoehe(e)) || MONSTER_ART[e.typeId].h * mon2dScale(e.typeId);
   return 47;
 }
 

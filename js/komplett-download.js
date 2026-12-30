@@ -125,8 +125,9 @@ async function kdPut(cache, url, buf, typ, hash) {
   }
 }
 
-// Einträge der Liste, die der Download selbst lädt (ohne die 1: die speichert der Service Worker)
-const kdEigene = (L) => Object.keys(L.dateien).filter((p) => !L.dateien[p][2]);
+// Einträge der Liste, die der Download selbst lädt (ohne die 1: die speichert der Service Worker). Die 2 steht an den
+// Bildern der 2D-Monster (seit 16.91): die lädt er nur, wenn in der 2D-Ansicht gespielt wird (zwei)
+const kdEigene = (L, zwei) => Object.keys(L.dateien).filter((p) => !L.dateien[p][2] || (zwei && L.dateien[p][2] === 2));
 
 // Abgleich mit der Liste: Was fehlt, was ist veraltet? Liefert den Plan zum Laden (null: Durchgang abgebrochen).
 // Neuer Stand (erster Lauf, Update): Einträge mit anderer Prüfsumme und Dateien, die nicht mehr in der Liste stehen,
@@ -136,10 +137,10 @@ const kdEigene = (L) => Object.keys(L.dateien).filter((p) => !L.dateien[p][2]);
 // fehlende Datei (50–70 ms für 183 Dateien am PC statt 8 ms, im Hintergrund-Faden). Eine Datei, die mit einer anderen
 // Prüfsumme gespeichert ist (der Server liefert etwas anderes als die Liste, z. B. Liste beim Release vergessen), bleibt
 // dabei liegen – sonst lüde jeder Start sie neu.
-async function kdAbgleich(L, url, abbruch, leicht) {
+async function kdAbgleich(L, url, abbruch, leicht, zwei) {
   const K = await caches.open(L.speicher.klang);
   const D = await caches.open(L.speicher.daten);
-  const eigene = kdEigene(L);
+  const eigene = kdEigene(L, zwei);
   const plan = [];
   for (let i = 0; i < eigene.length; i += 24) {
     if (abbruch()) return null;
@@ -157,14 +158,23 @@ async function kdAbgleich(L, url, abbruch, leicht) {
       plan.push({ p, url: u, bytes, hash, klang, alt: !!hit && !h });
     }));
   }
-  // aufräumen: Dateien, die nicht (mehr) in der Liste stehen (nur bei neuem Stand und einer plausiblen Liste)
+  // aufräumen: Dateien, die nicht (mehr) in der Liste stehen (nur bei neuem Stand und einer plausiblen Liste), dazu
+  // überholte Bilder der 2D-Monster, die dieser Durchgang nicht selbst lädt (3D-Ansicht)
   if (!leicht && eigene.filter((p) => p.startsWith('snd/')).length >= 10) {
-    const gilt = new Set(Object.keys(L.dateien).map(url));
+    const gilt = new Map(Object.keys(L.dateien).map((p) => [url(p), L.dateien[p]]));
     const zettel = url(KD.zettel);
     for (const c of [D, K]) {
       for (const req of await c.keys()) {
         const u = req.url.split('?')[0];
-        if (u !== zettel && !gilt.has(u)) await c.delete(req);
+        if (u === zettel) continue;
+        const e = gilt.get(u);
+        let weg = !e;
+        if (e && e[2] === 2 && !zwei) {
+          const r = await c.match(req);
+          const h = r && r.headers.get('x-vorrat-hash');
+          weg = !!h && h !== e[1];
+        }
+        if (weg) await c.delete(req);
       }
     }
   }
@@ -279,7 +289,7 @@ async function kdKern(auftrag, lage, lauf, melde) {
     }
     // gleicher Stand wie beim letzten vollständigen Lauf (der übliche Start; ein Update nur an Skripten ändert ihn nicht):
     // nur nachsehen, ob noch alles daliegt
-    const plan = await kdAbgleich(L, url, () => lauf !== lage.lauf, auftrag.stand === L.stand);
+    const plan = await kdAbgleich(L, url, () => lauf !== lage.lauf, auftrag.stand === L.stand, auftrag.zwei);
     if (!plan || lauf !== lage.lauf) return;
     await kdZettel(L, url);
     if (!plan.length) {
@@ -428,7 +438,7 @@ async function kdLauf(grund) {
   }
   if (lauf !== KD.lauf) return;
   const st = kdLesen();
-  kdArbeit({ basis: document.baseURI, stand: st.stand || '', voll: st.voll || null, hand: grund === 'hand' }, lauf);
+  kdArbeit({ basis: document.baseURI, stand: st.stand || '', voll: st.voll || null, hand: grund === 'hand', zwei: typeof opts !== 'undefined' && opts.view === '2d' }, lauf);
 }
 
 // Meldungen aus dem Kern (Worker oder Seite)

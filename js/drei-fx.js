@@ -407,7 +407,10 @@ function fx3Make(kind) {
     const geo = new THREE.BufferGeometry();
     const n = (FX3_STRIP_N + 1) * 2;
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    // stripN mit Deckkraft je Ecke (seit 16.91): Verblassen heißt durchsichtig. Vorher wurden die Streifen dabei schwarz,
+    // z. B. die Windringe um die Bahn des durchbohrenden Pfeils
+    const w = kind === 'stripN' ? 4 : 3;
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * w), w));
     const idx = [];
     for (let i = 0; i < FX3_STRIP_N; i++) {
       const a = i * 2;
@@ -590,6 +593,7 @@ for (let i = 0; i <= FX3_STRIP_N; i++) {
 function fx3Strip(o, c, u, v, r, w, a0, a1, color, op, lens) {
   const pos = o.geometry.attributes.position.array;
   const col = o.geometry.attributes.color.array;
+  const deck = o.geometry.attributes.color.itemSize === 4;
   const cc = _x3stripCol.set(color);
   op *= fx3NightDim(o);
   for (let i = 0; i <= FX3_STRIP_N; i++) {
@@ -607,6 +611,17 @@ function fx3Strip(o, c, u, v, r, w, a0, a1, color, op, lens) {
       pos[j + 1] = c.y + (u.y * ca + v.y * sa) * rr;
       pos[j + 2] = c.z + (u.z * ca + v.z * sa) * rr;
       const b = s ? br * 0.75 : br;
+      if (deck) {
+        // Enden etwas dunkler und erst ganz außen durchsichtig, damit Klingen fest bleiben
+        const q = (i * 2 + s) * 4;
+        const f = lens ? T.lb : T.tb;
+        const g = (0.45 + 0.55 * f) * (s ? 0.85 : 1);
+        col[q] = cc.r * g;
+        col[q + 1] = cc.g * g;
+        col[q + 2] = cc.b * g;
+        col[q + 3] = Math.min(1, op) * Math.min(1, f * 2.5);
+        continue;
+      }
       col[j] = cc.r * b;
       col[j + 1] = cc.g * b;
       col[j + 2] = cc.b * b;

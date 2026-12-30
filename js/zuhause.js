@@ -838,12 +838,14 @@ if (typeof PROP_ART !== 'undefined') {
 function zhStatueSprite(typeId) {
   const art = typeof MONSTER_ART !== 'undefined' && MONSTER_ART[typeId];
   if (!art) return null;
-  const ms = monsterSprite(typeId, 0);
-  const ah = art.h * (typeof mon2dScale === 'function' ? mon2dScale(typeId) : 1);
+  // seit 16.91 im Pixel-Stil aus den neuen Bildern (mobs2d.js), sobald sie geladen sind
+  const neu = typeof mob2dStand === 'function' ? mob2dStand(typeId) : null;
+  const ms = neu || monsterSprite(typeId, 0);
+  const ah = neu ? -ms.bounds.y : art.h * (typeof mon2dScale === 'function' ? mon2dScale(typeId) : 1);
   const k = Math.min(0.85, ZH_STATUE.h2 / Math.max(1, ah));
   const mb = ms.bounds;
   const b = { x: Math.floor(mb.x * k) - 2, y: Math.floor(mb.y * k) - 2, w: Math.ceil(mb.w * k) + 4, h: Math.ceil(mb.h * k) + 4 };
-  return getSprite('zhtro:' + typeId, b, (ctx) => {
+  return getSprite((neu ? 'zhtro2:' : 'zhtro:') + typeId, b, (ctx) => {
     const dx = mb.x * k;
     const dy = mb.y * k;
     const dw = mb.w * k;

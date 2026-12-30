@@ -387,7 +387,7 @@ function shadowOf(sp, flip) {
     const x = c.getContext('2d');
     x.setTransform(1, 0, SHADOW_SKEW, SHADOW_FLAT, -ox, -oy);
     if (flip) x.scale(-1, 1);
-    x.drawImage(sp.img, b.x, b.y, b.w, b.h);
+    malSprite(x, sp, b.x, b.y, b.w, b.h);
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'source-in';
     x.fillStyle = '#000000';
@@ -1278,28 +1278,31 @@ function drawMonster(ctx, m) {
   const kbj = m.kbHitAt != null && typeof kbJolt2d === 'function' ? kbJolt2d(m) : null;
   const tt = frozen ? m.frozenT || game.time : kbj && kbj.held ? m.kbHitAt : game.time;
   const frame = m.moving ? Math.floor(tt * 9 + m.id * 0.37) % 4 : 0;
-  if (m.type.shape !== 'ghost') castShadow(ctx, monsterSprite(m.typeId, frame), m.x, fy, m.facing < 0, 0.2);
-  const lunge = m.attackAnim > 0 && !frozen ? Math.sin(m.attackAnim / 0.25 * Math.PI) * 5 * m.facing : 0;
+  // seit 16.91 im Pixel-Stil dieselben Körper und Bewegungen wie in 3D (mobs2d.js); bis der Bogen da ist, die alte Zeichnung
+  const neu = typeof mob2dWahl === 'function' ? mob2dWahl(m, tt, frozen || !!(kbj && kbj.held)) : null;
+  const msp = neu ? neu.sp : monsterSprite(m.typeId, frame);
+  const links = neu ? neu.links : m.facing < 0;
+  if (m.type.shape !== 'ghost') castShadow(ctx, neu ? neu.schatten : msp, m.x, fy, links, 0.2);
+  const lunge = neu ? (frozen ? 0 : mob2dZuck(m, neu)) : m.attackAnim > 0 && !frozen ? Math.sin(m.attackAnim / 0.25 * Math.PI) * 5 * m.facing : 0;
   // Im Stand atmen die Monster sichtbar
-  const breathe = m.moving ? 1 : 1 + Math.sin(tt * 3 + m.id) * 0.025;
+  const breathe = neu || m.moving ? 1 : 1 + Math.sin(tt * 3 + m.id) * 0.025;
   ctx.save();
-  // Geister schweben über dem Boden
-  const float = m.type.shape === 'ghost' ? -6 + Math.sin(game.time * 2.5 + m.id) * 3 : 0;
+  // Geister schweben über dem Boden (die neuen Bilder schweben schon)
+  const float = neu ? -mob2dHoch(m, game.time) : m.type.shape === 'ghost' ? -6 + Math.sin(game.time * 2.5 + m.id) * 3 : 0;
   ctx.translate(m.x + lunge + (kbj ? kbj.x : 0), fy + float + (kbj ? kbj.y : 0));
   ctx.scale(1, breathe);
-  const msp = monsterSprite(m.typeId, frame);
-  blitSprite(ctx, ghostDraw ? ghostSprite(msp) : msp, 0, 0, m.facing < 0, kbj ? Math.max(m.hitFlash || 0, 0.14 * kbj.f) : m.hitFlash);
+  blitSprite(ctx, ghostDraw ? ghostSprite(msp) : msp, 0, 0, links, kbj ? Math.max(m.hitFlash || 0, 0.14 * kbj.f) : m.hitFlash);
   ctx.restore();
-  if (frozen) drawIceBlock(ctx, m, fy + float, h);
+  if (frozen) drawIceBlock(ctx, m, fy + float, neu ? h + float : h, neu ? msp.bounds.w * 0.36 : 0);
 
   drawMonsterStatus(ctx, m);
 }
 
 // Eisblock über einem eingefrorenen Monster (nur 2D; in 3D baut fx3Status den Block):
 // durchscheinendes Sechseck, weißer Rand, zwei Glanzlinien. Wächst in 0,12 s auf.
-function drawIceBlock(ctx, m, fy, h) {
+function drawIceBlock(ctx, m, fy, h, breit = 0) {
   const grow = Math.min(1, (game.time - (m.frozenT || 0)) / 0.12);
-  const rx = Math.max(12, m.r * 1.25) * (0.6 + 0.4 * grow);
+  const rx = Math.max(12, m.r * 1.25, breit) * (0.6 + 0.4 * grow);
   const top = fy - (h + 4) * grow;
   const mid = (fy + top) / 2;
   const q = (fy - top) * 0.22;

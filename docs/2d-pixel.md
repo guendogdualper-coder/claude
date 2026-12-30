@@ -12,7 +12,60 @@ Dieses Blatt sammelt, was die 2D-Ansicht im Pixel-Stil seit 15.67 anders macht. 
 - Kosten: im Test (Handy-Bildgröße, doppelte Pixeldichte, Grafik „Mittel“) etwa 4–5 ms je Bild statt 2–3,5 ms in der
   flachen Sicht.
 
+## Monster aus den 3D-Körpern (seit 16.91, `js/mobs2d.js`)
+
+Bis 16.90 waren die Monster in 2D eigene kleine Zeichnungen (`MONSTER_ART`, figuren.js) mit vier Laufbildern: Beim Angriff
+rutschten sie ein Stück nach vorn, im Tod kippten sie steif um. Jetzt zeigt der Pixel-Stil dieselben Körper und Bewegungen
+wie die 3D-Ansicht, als vorgebackene Pixelbilder.
+
+**Werkzeug** (`tools/mobs2d/`, nur bei neuen oder geänderten Monstern nötig):
+
+```
+node tools/mobs2d/backen.js --aus <ordner> [--teil 1/3] [--neu] [arten …]     Rohbilder (JSON je Art) aus dem Spiel
+PYTHONDONTWRITEBYTECODE=1 python3 tools/mobs2d/packen.py <ordner> --kerne 3    Bögen und js/mobs2d-daten.js schreiben
+python3 tools/mobs2d/packen.py <ordner> wolf ork --schau <ordner2>             nur ansehen, nichts am Spiel ändern
+```
+
+- `seite.js` läuft im Spiel, stellt jede Art mit ihrer echten 3D-Bewegung hin und nimmt sie auf: Stand (4 Bilder), ein
+  Doppelschritt (8), Angriff (6: zweimal Ausholen, Treffer, dreimal Ausklang), Zauber (4, nur Bosse), Sturz (4), jeweils
+  schräg von vorn und schräg von hinten. Aufrechte Figuren drehen sich 40° aus der Kamera (Gesicht sichtbar), Tiere und
+  Drachen 53°. Die Kamera schaut 24° von oben, ein Bildpunkt ist `PIX.units` (1,35 Welt-Einheiten) groß.
+- Mini-Bosse unter den Haustieren (`mini_…`) bekommen eigene kleine Bögen mit Stand und Gang.
+- `packen.py`: Farbstimmung wie `pixGradeRGB`, etwas mehr Zeichnung, 32 Farben je Art, ruhige Farbflächen, harte Kante, ein
+  Bildpunkt dunkler Umriss, verlustfreies WebP. Arten mit genau gleichen Bildern teilen sich einen Bogen. Zwischen den
+  Bildern liegt ein Bildpunkt Abstand.
+- **Lavarisse**: Die feinen Glutrisse in der Haut der elf Lava-Arten gingen beim Verkleinern verloren. `NETZ` in `seite.js`
+  nennt diese Arten mit Stärke und Netzgröße: Das Rissnetz wird beim Backen gröber und kräftiger gezeichnet. Andere Arten
+  mit Glut in der Haut brauchen das nicht.
+- Ändert sich ein Körper oder eine Bewegung in 3D, die Art neu backen (`--neu`) und neu packen. Mit Artnamen ersetzt
+  `packen.py` nur deren Zeilen in `js/mobs2d-daten.js`, ohne Namen schreibt es alle.
+- Größe: 324 Bögen, zusammen rund 25 MB. Geladen wird nur, was in der Nähe steht; im Komplett-Download haben sie die
+  Kennung 2 (`docs/komplett-download.md`).
+
+**Im Spiel** (`js/mobs2d.js`):
+
+- Nur im Pixel-Stil. Der Stil „Fein“, 3D-Spieler und ein Gerät ohne Netz ohne geladene Bögen benutzen weiter die alten
+  Zeichnungen; 3D-Spieler laden keinen Bogen.
+- `mob2dVorlauf` lädt alle 0,6 s die Bögen der Arten im Umkreis von 47 Kacheln und nimmt je Bild höchstens einen in Gebrauch
+  (`createImageBitmap`, kein Entpacken mitten im Kampf). Obergrenze für alle Bögen im Speicher: 14 Mio. Bildpunkte am
+  Handy, 30 Mio. am PC; darüber fallen die am längsten nicht gebrauchten weg.
+- `mob2dWahl` wählt das Bild: Der Gang folgt dem Weg (kein Rutschen, `D[0]` = Länge eines Doppelschritts), Ausholen und
+  Treffer folgen `windup` und `attackAnim`, Zauber `bsCast`/`aelCast`; Bosse brüllen zu Kampfbeginn. Die Blickrichtung
+  wechselt mit Spielraum, damit nichts flackert. Treffer lassen kleine Monster kurz zucken.
+- Namen und Lebensbalken sitzen auf der Höhe der neuen Körper (`mob2dHoehe` in `figureHeight`).
+- Auch aus den Bögen: der Sturz (nächster Abschnitt), Trophäen im Zuhause (`zhStatueSprite`), Mini-Bosse (`mob2dMini`).
+- **Geschosse** (`mob2dGeschoss`): Feuer, Seelenlicht, Gift, Kristall, Blitz, Wind, Fels und Pfeile statt einer Leuchtkugel;
+  Form und Farben kommen aus `mscPlan3` (3D). Sie beginnen in Höhe von Maul oder Hand.
+- Der Krabbenkrieger ist auch im feinen Stil eine Krabbe (`crabArt`, figuren.js).
+
+**Niedrige Mauern**: Schräge Stücke aus Sonnenstein und Terrassen waren glatte helle Flächen. `tiltWall` zeichnet dort jetzt
+Quaderfugen, dunkleren Sockel, Belag und Fußlinie wie an den geraden Stücken (`TILT_WALL_QUADER`).
+
 ## Sterbeanimation der Monster (`js/tod2d.js`)
+
+Seit 16.91 zeigt der Pixel-Stil den echten Sturz aus der 3D-Ansicht (vier Bilder: getroffen, einknicken, fallen, liegen).
+Weg, Staub, Lichtpunkte und das Auflösen unten gelten weiter; gedreht wird das Bild nur noch, wenn kein Bogen da ist.
+Geister lösen sich aus ihrem Standbild auf.
 
 Vorher sank ein Monster in 2D in 0,55 s weiß aufblitzend in sich zusammen. Jetzt (nur 2D; 3D unverändert):
 

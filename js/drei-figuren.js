@@ -4055,7 +4055,7 @@ function golem3(b, c) {
 
 // --- Monsterfarben aus den 2D-Zeichnungen auslesen ---------------------------------------------------
 
-const ART_FNS = ['beastArt', 'humanoidMonsterArt', 'spiderArt', 'scorpionArt', 'ghostArt', 'serpentArt', 'nagaArt', 'dragonWings', 'villagerArt'];
+const ART_FNS = ['beastArt', 'humanoidMonsterArt', 'spiderArt', 'scorpionArt', 'crabArt', 'ghostArt', 'serpentArt', 'nagaArt', 'dragonWings', 'villagerArt'];
 function captureArt(draw) {
   const rec = { scale: 1, calls: [] };
   const saved = {};
@@ -4447,7 +4447,8 @@ function buildMonster3(b, id, v = 0) {
       break;
     }
     case 'spiderArt': res = spider3(b, o); break;
-    case 'scorpionArt': res = scorpion3(b, o); break;
+    case 'scorpionArt':
+    case 'crabArt': res = scorpion3(b, o); break;
     case 'ghostArt': res = ghost3(b, o); break;
     case 'serpentArt': res = serpent3(b, o, false); break;
     case 'nagaArt': res = serpent3(b, o, true); break;
