@@ -61,7 +61,7 @@ ULT_RUN.elementkreis = function (p, u, pw) {
 // Schauspiel (eigener Spieler und Mitspieler): ein Effekt für 3D und 2D, Klang und Funken zum Knall
 function kreisShow(x, gy) {
   addEffect({ type: 'elkreis3', x, y: gy, r: KREIS.r, dur: KREIS.dur, rot0: Math.random() * Math.PI * 2, seed: Math.random() * 10 });
-  if (typeof snd !== 'undefined') snd.player('kreis_lade', { x, y: gy, vol: 0.8 });
+  if (typeof snd !== 'undefined') snd.player('kreis_lade', { x, y: gy, vol: 0.8, variants: 1 });
   later(KREIS.boom, () => {
     if (typeof snd !== 'undefined') {
       snd.player('strom_end', { x, y: gy });

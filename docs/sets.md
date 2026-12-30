@@ -101,18 +101,18 @@ Erste Reihe – aus Spiegelgruft, Thron der Leere und Thron der Unterwelt (`KS.q
 
 | Klasse | Set | Kennung | Farbe | Merkmale in 3D |
 |---|---|---|---|---|
-| Krieger | Rüstung des Drachenkaisers | drachenkaiser | #ff6a2a | Obsidianhörner, Glutzacken auf den Schultern, Drachenschwingen im Rücken |
-| Ninja | Gewand des Mondschattens | mondschatten | #8a6aff | Mondsichel an der Stirn, Sichelklingen auf den Schultern, Mondring im Rücken |
-| Schamane | Tracht des Sturmgeists | sturmgeist | #3fe0c8 | Federkrone, Federmantel, Geisterperlen, Schwingen |
-| Nekromant | Ornat des Seelenkönigs | seelenkoenig | #6fe88a | Knochenkrone mit Seelenflamme, Schädel auf den Schultern, Rippen, Seelenfeuer |
-| Magier | Robe des Sternenwebers | sternenweber | #6ab8ff | Sternenkranz um den Hut, Sternbild auf der Brust, Sternenring im Rücken |
+| Krieger | Rüstung des Drachenkaisers | drachenkaiser | #ff6a2a | Rückenkamm eines Drachen vom Stirnrand bis in den Nacken, Glutzacken auf den Schultern, Drachenschwingen im Rücken |
+| Ninja | Gewand des Mondschattens | mondschatten | #8a6aff | breite silberne Mondsichel an der Stirn (Spitzen nach oben), Sichelklingen auf den Schultern, Mondring hoch hinter dem Kopf |
+| Schamane | Tracht des Sturmgeists | sturmgeist | #3fe0c8 | Goldbogen mit Stirnjuwel und Federn, Federmantel, Geisterperlen, Schwingen |
+| Nekromant | Ornat des Seelenkönigs | seelenkoenig | #6fe88a | Krone aus Knochenzacken auf der Kapuze, Schädel vorn, Seelenflamme über dem Scheitel, Schädel auf den Schultern, Rippen, Seelenfeuer |
+| Magier | Robe des Sternenwebers | sternenweber | #6ab8ff | Sternenkranz um den Hut, Sternbild quer über das Schultercape, Sternenring hoch hinter dem Kopf |
 
 Zweite Reihe – aus Gezeitengrotte, Nebelwrack, Sonnentempel, Wolkenhort und dem Turm der Verdammten (`KS.quellen2`;
 der Turm trägt sich in js/turm.js selbst ein):
 
 | Klasse | Set | Kennung | Farbe | 2 Teile | 4 Teile | 6 Teile | Merkmale in 3D |
 |---|---|---|---|---|---|---|---|
-| Krieger | Rüstung des Sonnenlöwen | sonnenloewe | #f0b840 | Angriff +35, Abwehr gegen Nahkampf +4 % | Leben +800, Hauptwert +12 | Fertigkeitsschaden +6 %, Max. Leben +4 % | Goldkamm mit roter Federmähne, goldene Lamellen-Schultern mit Mähne, Wappenschild auf der Brust, Rundschild auf dem Rücken |
+| Krieger | Rüstung des Sonnenlöwen | sonnenloewe | #f0b840 | Angriff +35, Abwehr gegen Nahkampf +4 % | Leben +800, Hauptwert +12 | Fertigkeitsschaden +6 %, Max. Leben +4 % | Goldkamm aus Platten, Löwenkopf an der Stirn, Löwenmähne im Nacken, goldene Lamellen-Schultern mit Mähne, Wappenschild auf der Brust, Rundschild auf dem Rücken |
 | Ninja | Gewand des Nebelfuchses | nebelfuchs | #7ad8b0 | Angriff +35, Ausweichen +2 % | Leben +600, Hauptwert +12 | Normaler Schaden +6 %, Krit. Treffer +2 % | Fuchsohren und Fuchsmaske, Lack-Lamellen mit Kunai, gekreuzte Gurte mit Jadescheibe, zwei gekreuzte Klingen |
 | Schamane | Tracht des Gezeitenrufers | gezeitenrufer | #3ab8e0 | Angriff +30, Lebensregeneration +0,4 % | Leben +700, Hauptwert +12 | Fertigkeitsschaden +6 %, Max. Leben +4 % | Muschelkrone mit Perlen und Korallengeweih, Jakobsmuscheln, Perlenanhänger, Muschelhorn und Tang |
 | Nekromant | Ornat des Laternenfürsten | laternenfuerst | #9ad8c0 | Angriff +30, Abwehr gegen Magie +4 % | Leben +700, Hauptwert +12 | Fertigkeitsschaden +6 %, Krit. Schaden +6 % | Käfigkrone mit Geisterlicht, Laternen an den Schultern, Kette mit Schloss, Laternenstab und zerschlissene Bahnen |
@@ -133,5 +133,17 @@ Magier Angriff +30/Krit. +2 % · Leben +600/Hauptwert +12 · Fertigkeitsschaden 
   den Lv-80-Instanz-Sets (Angriff +30–35, Leben +600–800, Hauptwert +12, zwei Prozentwerte).
 - **Aussehen:** Helm, Schultern, Rüstung und Umhang tragen je ein Merkmal (`KS_LOOK`, `KS_LOOK2`, über
   `playerConfig3`); je Platz das Merkmal der Reihe, zu der das angelegte Teil gehört. Farbe wie bei allen Sets aus
-  `ITEM_SETS[].color`. In 2D zeigt sich das Set nur in der Farbe.
+  `ITEM_SETS[].color`. In 2D zeigt sich das Set nur in der Farbe – seit 17.00 auch an der Figur selbst (`figCol`,
+  js/figuren.js), vorher nur am Symbol.
+- **Aufbau der Verzierungen (seit 17.00):** Sie saßen teils im Helm, in der Kapuze oder unter dem Schultercape und waren
+  kaum zu sehen. Jetzt gilt:
+  - `schlicht: true` in `KS_LOOK`/`KS_LOOK2` lässt den Schmuck der Stufe 9 weg (`HELM_SCHLICHT3`), damit sich Zacken und
+    Krone nicht mit dem Merkmal des Sets überlagern.
+  - `helm(H, K)` bekommt den Kopfrahmen `H` und mit `K` die Maße des Stirnreifs (`kopfreifMass3`): `K.pt(winkel, hoch,
+    raus)` ist ein Punkt auf dem Reif. Alles, was am Reif sitzt, wird so gesetzt, nicht auf einem Kreis.
+  - `brust` und `ruecken` fragen `g.capelet`: Trägt die Figur ein Schultercape, liegt das Merkmal darauf.
+  - Bei „Helm: Versteckt“ entfällt auch der Kopfschmuck des Sets.
+  - Der Umhang nimmt die Set-Farbe an (`tU` über `CAPE9_CLS3`); seit 16.01 trug er immer die Farbe der Klasse.
+  - Prüfen: jedes Set von vorn, schräg und hinten ansehen, Mann und Frau (ein Reif folgt dem Kopf, siehe
+    `docs/figuren-ueberarbeitung.md`, Abschnitt 15).
 - **Eingang:** Das Fenster am Tor nennt das Set der Instanz und das Klassen-Set der Reihe, die dort fällt.

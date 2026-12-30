@@ -128,9 +128,136 @@ if (typeof setPortalHtml === 'function') {
 
 // --- Aussehen in 3D ------------------------------------------------------------------------------------------------
 // Jede Klasse: helm(H) im Kopfrahmen (Einheit = Kopfradius, +z vorn), schulter(S, sx) im Rahmen auf der Schulter,
-// brust(W, g) und ruecken(W, g) im Rahmen der Brust (Maße der Figur in g).
+// brust(W, g) und ruecken(W, g) im Rahmen der Brust (Maße der Figur in g). schlicht (seit 17.00): der Ewigkeitshelm
+// darunter bleibt ohne den Schmuck seiner Stufe (HELM_SCHLICHT3) – vorher steckten Mondsichel, Fuchsohren, Löwenkamm,
+// Knochen- und Muschelkrone in Kapuze, Kamm und Zacken fest und waren kaum zu sehen.
+
+// Rahmen aus zwei Achsen: +y zeigt nach „hoch“, +z möglichst nach „vorn“
+function ksRahmen3(W, at, hoch, vorn, s = 1) {
+  const y = new THREE.Vector3(...hoch).normalize();
+  const x = new THREE.Vector3(...hoch).cross(new THREE.Vector3(...vorn)).normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  const M = new THREE.Matrix4().makeBasis(x, y, z).scale(new THREE.Vector3(s, s, s)).setPosition(at[0], at[1], at[2]);
+  return (geo, color, o = {}) => W(geo, color, Object.assign({}, o, { m: M.clone().multiply(partMatrix(o)) }));
+}
+// Form aus Punkten und Dreiecken. spitzen: [Ecken, Richtung] – Ecken, die in einer Spitze zusammenlaufen, bekommen
+// dieselbe Normale, sonst fächert die Umrisshülle dort auf wie ausgefranst
+function ksForm3(pos, idx, spitzen = []) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  for (const [ecken, d] of spitzen) {
+    const l = Math.hypot(...d);
+    for (const i of ecken) g.attributes.normal.setXYZ(i, d[0] / l, d[1] / l, d[2] / l);
+  }
+  return g;
+}
+// Mondsichel als Klinge: Radius 1, in der Mitte (unten) w breit und 2·d dick, zu den Spitzen schmal; span = Bogen
+const ksSichelGeo3 = (span, w, d) => geo3(`ksSichel:${span}:${w}:${d}`, () => {
+  const N = 18, pos = [], idx = [];
+  const P = [];
+  for (let i = 0; i <= N; i++) {
+    const u = (i / N) * 2 - 1, a = -Math.PI / 2 + (u * span) / 2, k = Math.pow(1 - u * u, 0.8), b = w * k;
+    P.push([[1, 0], [1 - b * 0.42, d * k], [1 - b, 0], [1 - b * 0.42, -d * k]].map(([r, z]) => [Math.cos(a) * r, Math.sin(a) * r, z]));
+  }
+  // je Seite eigene Ecken: klare Kanten außen, innen und am Grat
+  const ende = [[], []];
+  for (let j = 0; j < 4; j++) {
+    const v0 = pos.length / 3;
+    ende[0].push(v0, v0 + 1);
+    ende[1].push(v0 + N * 2, v0 + N * 2 + 1);
+    for (const R of P) pos.push(...R[j], ...R[(j + 1) % 4]);
+    for (let i = 0; i < N; i++) {
+      const q = v0 + i * 2;
+      if (i) idx.push(q, q + 2, q + 1);
+      if (i < N - 1) idx.push(q + 1, q + 2, q + 3);
+    }
+  }
+  const s = span / 2;
+  return ksForm3(pos, idx, [[ende[0], [-Math.cos(s), Math.sin(s), 0]], [ende[1], [Math.cos(s), Math.sin(s), 0]]]);
+});
+function ksSichel3(W, at, r, rot, span, w, d, color, o = {}) {
+  W(ksSichelGeo3(span, w, d), color, Object.assign({ p: at, r: rot, s: r, shine: 1 }, o));
+}
+// Jakobsmuschel: Fächer mit neun Rippen, wächst vom Schloss nach +y und wölbt sich nach +z
+const ksMuschelGeo3 = () => geo3('ksMuschel', () => {
+  const NU = 18, NV = 4, pos = [], idx = [];
+  for (let j = 0; j <= NV; j++) {
+    const v = j / NV;
+    for (let i = 0; i <= NU; i++) {
+      const u = (i / NU) * 2 - 1, rippe = i % 2 ? 1 : -1, a = u * 1.12;
+      const r = v * (1 - 0.1 * u * u) * (j === NV ? 1 + 0.05 * rippe : 1);
+      pos.push(Math.sin(a) * r, Math.cos(a) * r, j ? 0.34 * Math.pow(Math.sin(Math.PI * (0.08 + 0.8 * v)), 0.8) * (1 - 0.55 * u * u) + 0.034 * v * rippe : 0);
+    }
+  }
+  for (let j = 0; j < NV; j++) {
+    for (let i = 0; i < NU; i++) {
+      const a = j * (NU + 1) + i, c = a + NU + 1;
+      if (j) idx.push(a, a + 1, c);
+      idx.push(a + 1, c + 1, c);
+    }
+  }
+  // die beiden Öhrchen am Schloss
+  for (const sx of [-1, 1]) {
+    const v = pos.length / 3;
+    pos.push(0, -0.04, 0.03, sx * 0.36, -0.02, 0.0, sx * 0.24, 0.2, 0.07);
+    idx.push(...(sx > 0 ? [v, v + 1, v + 2] : [v, v + 2, v + 1]));
+  }
+  return ksForm3(pos, idx);
+});
+function ksMuschel3(W, color, top, o = {}) {
+  W(ksMuschelGeo3(), color, Object.assign({ shine: 0.6, top, topK: 0.45, inner: 0.72 }, o));
+}
+// Fuchsohr: gebogene Schale mit Spitze (Höhe 1), vorn offen; innen = die Innenseite
+const ksOhrGeo3 = (innen) => geo3('ksOhr' + (innen ? 'i' : 'a'), () => {
+  const NU = 6, NV = 6, pos = [], idx = [];
+  for (let j = 0; j <= NV; j++) {
+    const v = j / NV, b = 0.35 * Math.pow(1 - v, 0.7) * (1 + 0.3 * Math.sin(Math.PI * v)) * (innen ? 0.8 : 1);
+    for (let i = 0; i <= NU; i++) {
+      const u = (i / NU) * 2 - 1;
+      pos.push(u * b, v * (innen ? 0.86 : 1), -(1 - u * u) * b * 0.75 - 0.1 * v * v + (innen ? 0.045 : 0));
+    }
+  }
+  for (let j = 0; j < NV; j++) {
+    for (let i = 0; i < NU; i++) {
+      const a = j * (NU + 1) + i, c = a + NU + 1;
+      const T = j < NV - 1 ? [[a, a + 1, c], [a + 1, c + 1, c]] : [[a, a + 1, c]];
+      for (const [x, y, z] of T) idx.push(...(innen ? [x, y, z] : [x, z, y]));
+    }
+  }
+  return ksForm3(pos, idx, [[Array.from({ length: NU + 1 }, (_, i) => NV * (NU + 1) + i), [0, 1, innen ? 0.15 : -0.15]]]);
+});
+// Flammenzunge: unten bauchig, oben geschwungen (Höhe 1, Radius etwa 1); der helle Kern steht vorn und hinten heraus
+const ksFlammeGeo3 = () => geo3('ksFlamme', () => {
+  const g = new THREE.LatheGeometry([[0, 0], [0.55, 0.07], [0.9, 0.2], [0.98, 0.34], [0.74, 0.52], [0.4, 0.72], [0.16, 0.88], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 7);
+  const P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) + Math.sin(P.getY(i) * 4.4) * 0.34 * P.getY(i));
+  g.computeVertexNormals();
+  return nahtZu3(g, 7);
+});
+function ksFlamme3(W, at, dir, len, w, aussen, innen, side = 1) {
+  const F = ksRahmen3(W, at, dir, [0, 0, 1]);
+  F(ksFlammeGeo3(), aussen, { s: [w * side, len, w * 0.5], mat: 'glow' });
+  F(ksFlammeGeo3(), innen, { p: [0, len * 0.05, 0], s: [w * 0.46 * side, len * 0.62, w * 0.86], mat: 'glow' });
+}
+// Halbachsen der Brust in Höhe y: beim Magier liegt das kurze Schultercape (drei-figuren.js, capelet) über dem Rumpf
+const KS_CAPELET = [[-0.171, 0.31], [-0.165, 0.33], [-0.13, 0.32], [-0.04, 0.27], [0.025, 0.2], [0.05, 0.13]];
+function ksBrustAt3(g, y) {
+  const [rx, rz] = torsoAt3(g, y);
+  const v = y - (g.neckY - 0.05);
+  if (!g.capelet || v < -0.171 || v > 0.05) return [rx, rz];
+  const r = profileR3(KS_CAPELET, v) * g.bk;
+  return [Math.max(rx, r), Math.max(rz, r * 0.9)];
+}
+const ksAufBrust3 = (g, a, y, lift) => {
+  const [rx, rz] = ksBrustAt3(g, y);
+  return [Math.sin(a) * (rx + lift), y, Math.cos(a) * (rz + lift)];
+};
+
 const KS_LOOK = {
   krieger: {
+    schlicht: true,
     helm(H) {
       const glut = '#ff7a2a';
       for (const sx of [-1, 1]) {
@@ -138,8 +265,12 @@ const KS_LOOK = {
         H(sphere3(0.075, 6, 4), glut, { p: [sx * 1.04, 1.86, -0.52], mat: 'glow' });
         H(torus3(0.19, 0.035, Math.PI * 2, 3, 12), GOLD3, { p: [sx * 0.68, 0.56, 0.1], r: [0.3, 0, sx * 0.9], shine: 1 });
       }
-      for (let k = 0; k < 3; k++) emberSpike3(H, [0, 0.94 - k * 0.03, 0.36 - k * 0.42], [0, 1, -0.22 - k * 0.22], 0.58 - k * 0.09, 0.14);
-      H(G3.gem(), '#ffb040', { p: [0, 0.4, 0.95], s: [0.1, 0.14, 0.06], mat: 'glow' });
+      // Rückenkamm eines Drachen: Zacken von der Stirn bis in den Nacken, nach hinten geneigt
+      for (let k = 0; k < 6; k++) {
+        const t = 0.62 - k * 0.36;
+        emberSpike3(H, [0, 0.04 + Math.cos(t) * 1.04, Math.sin(t) * 1.04 - 0.02], [0, Math.cos(t - 0.45), Math.sin(t - 0.45)], [0.36, 0.52, 0.56, 0.5, 0.42, 0.32][k], 0.62 - Math.abs(k - 2) * 0.05);
+      }
+      H(G3.gem(), '#ffb040', { p: [0, 0.56, 1.06], s: [0.1, 0.15, 0.07], mat: 'glow' });
     },
     schulter(S, sx) {
       for (let k = 0; k < 3; k++) emberSpike3(S, [sx * (0.01 + k * 0.045), 0.05, (k - 1) * 0.075], [sx * (0.45 + k * 0.3), 1, (k - 1) * 0.35], 0.21 - k * 0.03, 0.05);
@@ -162,38 +293,49 @@ const KS_LOOK = {
     }
   },
   ninja: {
+    schlicht: true,
     helm(H) {
-      const mond = '#e6e0ff';
-      crescent3(H, [0, 1.02, 0.74], 0.5, 0.075, -Math.PI / 2, 2.6, mond, { mat: 'glow' });
-      H(G3.gem(), '#b89cff', { p: [0, 0.56, 0.95], s: [0.07, 0.1, 0.05], mat: 'glow' });
+      // Stirnzier wie an alten Samuraihelmen: eine breite Mondsichel aus poliertem Silber, die Spitzen nach oben
+      const F = sub3(H, [0, 0.5, 1.13], [-0.3, 0, 0]);
+      ksSichel3(F, [0, 0.46, 0], 0.66, [0, 0, 0], 3.3, 0.36, 0.06, '#cbc4ee', { top: '#ffffff', topK: 0.5 });
+      ksSichel3(F, [0, 0.45, 0.035], 0.58, [0, 0, 0], 2.7, 0.13, 0.05, '#efeaff', { mat: 'glow' });
+      F(roundBox(0.3, 0.13, 0.1, 0.03), '#2a2348', { p: [0, -0.1, -0.03], shine: 0.6 });
+      F(G3.gem(), '#b89cff', { p: [0, -0.08, 0.05], s: [0.09, 0.11, 0.06], mat: 'glow' });
       for (const sx of [-1, 1]) {
         limbBetween(H, [sx * 0.28, -0.05, -0.92], [sx * 0.5, -0.75, -1.28], 0.085, 0.05, '#6a4ad8', { seg: 5 });
         limbBetween(H, [sx * 0.5, -0.75, -1.28], [sx * 0.42, -1.45, -1.5], 0.05, 0.012, '#8a6aff', { seg: 5 });
       }
     },
     schulter(S, sx) {
-      crescent3(S, [sx * 0.03, 0.09, 0], 0.125, 0.02, sx > 0 ? 0.75 : Math.PI - 0.75, 2.3, '#dcd6ff', { shine: 1 });
-      S(G3.gem(), '#b89cff', { p: [sx * 0.03, 0.06, 0.03], s: [0.022, 0.03, 0.016], mat: 'glow' });
+      // Sichelklinge auf der Schulter, die Spitzen nach oben, etwas nach außen geneigt
+      ksSichel3(S, [sx * 0.03, 0.15, 0], 0.15, [0, sx * 0.35, -sx * 0.3], 3.3, 0.36, 0.09, '#dcd6ff', { top: '#ffffff', topK: 0.4 });
+      S(G3.gem(), '#b89cff', { p: [sx * 0.0, 0.035, 0.02], s: [0.026, 0.034, 0.02], mat: 'glow' });
     },
     brust(W, g) {
       const y = g.chestY + 0.06;
       const z = torsoAt3(g, y)[1] + 0.014;
-      crescent3(W, [0, y, z], 0.058, 0.013, -Math.PI / 2, 2.7, '#cdbfff', { mat: 'glow' });
-      W(sphere3(0.014, 6, 4), '#ffffff', { p: [0, y + 0.012, z + 0.004], mat: 'glow' });
+      // über den gekreuzten Gurten
+      ksSichel3(W, [0, y, z + 0.03], 0.066, [0, 0, 0], 3.7, 0.42, 0.16, '#cdbfff', { mat: 'glow' });
+      W(sphere3(0.014, 6, 4), '#ffffff', { p: [0, y + 0.012, z + 0.034], mat: 'glow' });
     },
     ruecken(W, g) {
       // hoch hinter dem Kopf, damit der Ring auch von oben über Umhang und Schultern zu sehen ist
       const at = [0, g.shY + 0.3, -0.27];
-      crescent3(W, at, 0.4, 0.026, -Math.PI / 2, 3.9, '#b8a8ff', { mat: 'glow' });
-      crescent3(W, at, 0.32, 0.01, -Math.PI / 2, 3.2, '#ece6ff', { mat: 'glow' });
-      for (const sx of [-1, 1]) W(G3.gem(), '#b89cff', { p: [at[0] + sx * 0.37, at[1] + 0.15, at[2]], s: [0.03, 0.046, 0.02], mat: 'glow' });
+      ksSichel3(W, at, 0.44, [0, 0, 0], 4.4, 0.2, 0.05, '#b8a8ff', { mat: 'glow' });
+      ksSichel3(W, [at[0], at[1] + 0.012, at[2]], 0.4, [0, 0, 0], 3.7, 0.08, 0.075, '#ece6ff', { mat: 'glow' });
     }
   },
   schamane: {
-    helm(H) {
-      for (const sx of [-1, 1]) wing3(H, [sx * 0.46, 0.78, -0.12], sx, 4, 0.95, '#2fbfae', '#e8fff8', {}, -0.25);
-      floatGem3(H, [0, 1.28, 0.28], 0.12, '#7ffff0');
-      hArc3(H, 1.04, 0.045, 0.52, 0, 2.6, GOLD3, { shine: 1 });
+    schlicht: true,
+    helm(H, K) {
+      for (const sx of [-1, 1]) wing3(H, [sx * 0.62, 0.62, -0.1], sx, 4, 1.05, '#2fbfae', '#e8fff8', {}, -0.25);
+      floatGem3(H, [0, 1.34, 0.28], 0.12, '#7ffff0');
+      H(kopfreif3(K.sex, 0.6, 0.06, 0.045, 0.03, 2.4), GOLD3, { s: K.s, shine: 1, noOutline: true });
+      // Stirnjuwel in goldener Fassung, daneben je zwei kurze Federn
+      const F = sub3(H, [0, 0.62, 1.09], [-0.2, 0, 0]);
+      for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) F(G3.feather(), k ? '#2fbfae' : '#5fe0cc', { p: [sx * 0.09, 0.02, -0.02], r: [-0.1, 0, -sx * (0.35 + k * 0.5)], s: 0.56 - k * 0.12, top: '#e8fff8', topK: 0.5 });
+      F(ball(8), GOLD3, { p: [0, 0.02, 0], s: [0.14, 0.18, 0.06], shine: 1 });
+      F(G3.gem(), '#7ffff0', { p: [0, 0.02, 0.05], s: [0.09, 0.13, 0.05], mat: 'glow' });
     },
     schulter(S, sx) {
       wing3(S, [sx * 0.02, 0.03, 0], sx, 3, 0.27, '#2fbfae', '#f4fffb', {}, -0.2);
@@ -213,19 +355,21 @@ const KS_LOOK = {
     }
   },
   nekromant: {
+    schlicht: true,
     helm(H) {
+      // Krone aus Knochenzacken auf der Kapuze, vorn ein Schädel, über dem Scheitel brennt die Seelenflamme
       const seele = '#7dff8a';
-      for (let k = 0; k < 7; k++) {
-        const a = (k - 3) * 0.46;
-        coneAlong(H, G3.spike(), [Math.sin(a) * 0.86, 0.7, Math.cos(a) * 0.86], [Math.sin(a) * 0.28, 1, Math.cos(a) * 0.28], k === 3 ? 0.78 : k % 2 ? 0.42 : 0.56, 0.13, BONE3, { shade: 0.2 });
+      for (let k = 0; k < 9; k++) {
+        const a = (k - 4) * 0.42;
+        if (k !== 4) coneAlong(H, horn3(1, 0.24, 5), ringPt3(1.0, 0.6 + 0.12 * Math.cos(a), a), [Math.sin(a) * 0.32, 1, Math.cos(a) * 0.32], k % 2 ? 0.62 : 0.42, 0.52, BONE3, { shade: 0.3, top: '#fff6de', topK: 0.4 });
       }
-      hArc3(H, 0.9, 0.06, 0.7, 0, 3.4, BONE3);
-      flame3(H, [0, 1.02, -0.05], [0, 1, -0.1], 0.95, 0.3, '#3ad86a', '#d8ffe0');
-      skull3(H, [0, 0.66, 0.93], 0.19, seele);
+      H(torus3(1.02, 0.075, Math.PI * 2, 5, 24), BONE3, { p: [0, 0.56, 0], r: [Math.PI / 2 - 0.13, 0, 0], shade: 0.3 });
+      ksFlamme3(H, [0, 1.08, -0.1], [0, 1, -0.12], 1.0, 0.3, '#3ad86a', '#d8ffe0');
+      skull3(H, [0, 0.8, 1.06], 0.23, seele);
     },
     schulter(S, sx) {
       skull3(S, [sx * 0.03, 0.085, 0.02], 0.075, '#7dff8a');
-      flame3(S, [sx * 0.03, 0.15, -0.02], [sx * 0.25, 1, -0.2], 0.16, 0.05, '#3ad86a', '#d8ffe0');
+      ksFlamme3(S, [sx * 0.03, 0.14, -0.02], [sx * 0.2, 1, -0.2], 0.2, 0.05, '#3ad86a', '#d8ffe0', sx);
     },
     brust(W, g) {
       ribcage3(W, g, BONE3);
@@ -233,7 +377,7 @@ const KS_LOOK = {
       W(G3.gem(), '#7dff8a', { p: [0, y, torsoAt3(g, y)[1] + 0.02], s: [0.03, 0.045, 0.018], mat: 'glow' });
     },
     ruecken(W, g) {
-      for (let k = -2; k <= 2; k++) if (k) flame3(W, [k * 0.13, g.shY + 0.02, -0.22], [k * 0.22, 1, -0.2], 0.56 - Math.abs(k) * 0.1, 0.085, '#2fbf5a', '#d8ffe0');
+      for (let k = -2; k <= 2; k++) if (k) ksFlamme3(W, [k * 0.13, g.shY + 0.0, -0.23], [k * 0.2, 1, -0.2], 0.62 - Math.abs(k) * 0.1, 0.085, '#2fbf5a', '#d8ffe0', Math.sign(k));
     }
   },
   magier: {
@@ -249,16 +393,17 @@ const KS_LOOK = {
       crescent3(S, [sx * 0.03, 0.06, 0.02], 0.07, 0.012, -Math.PI / 2, 2.4, PLATIN3);
     },
     brust(W, g) {
-      // Sternbild: fünf kleine Sterne, dünn verbunden
-      const pts = [[-0.07, 0.11], [-0.025, 0.06], [0.03, 0.09], [0.065, 0.03], [0.0, -0.01]].map(([x, dy]) => {
-        const y = g.chestY + dy;
-        const [rx, rz] = torsoAt3(g, y);
-        const a = x / Math.max(0.05, rx);
-        return [Math.sin(a) * (rx + 0.014), y, Math.cos(a) * (rz + 0.014)];
-      });
+      // Sternbild quer über Brust und Schultercape (seit 17.00 auf dem Cape, vorher lag es darunter; so breit, dass es auch
+      // neben einem Bart zu sehen ist): sieben kleine Sterne, dünn verbunden
+      const pts = [[-0.95, 0.06], [-0.62, 0.005], [-0.3, 0.05], [0, -0.012], [0.32, 0.045], [0.6, -0.005], [0.95, 0.055]].map(([a, dy]) => ksAufBrust3(g, a, g.chestY + dy, 0.014));
       for (let i = 0; i < pts.length; i++) {
-        W(sphere3(i === 2 ? 0.016 : 0.011, 6, 4), i === 2 ? '#ffe9a8' : '#cfe8ff', { p: pts[i], mat: 'glow' });
-        if (i) limbBetween(W, pts[i - 1], pts[i], 0.0035, 0.0035, '#9fd8ff', { seg: 4, mat: 'glow' });
+        W(sphere3(i % 3 === 0 ? 0.017 : 0.012, 6, 4), i % 3 === 0 ? '#ffe9a8' : '#cfe8ff', { p: pts[i], mat: 'glow' });
+        // die Linie folgt der Rundung: über einen Punkt in der Mitte
+        if (i) {
+          const [p, q] = [pts[i - 1], pts[i]];
+          const m = ksAufBrust3(g, Math.atan2(p[0] + q[0], p[2] + q[2]), (p[1] + q[1]) / 2, 0.012);
+          for (const [u, v] of [[p, m], [m, q]]) limbBetween(W, u, v, 0.0035, 0.0035, '#9fd8ff', { seg: 4, mat: 'glow' });
+        }
       }
     },
     ruecken(W, g) {
@@ -288,23 +433,39 @@ function ksLaterne3(W, at, s) {
 // Gleiche Rahmen wie KS_LOOK. Bewusst ohne Ringe und Sterne: Kämme, Ohren, Muscheln, Käfige, Blätter und Klingen.
 const KS_LOOK2 = {
   krieger: {
+    schlicht: true,
     helm(H) {
-      // goldener Kamm aus Platten von der Stirn bis in den Nacken, dahinter eine Mähne aus roten Federn
-      for (let k = 0; k < 7; k++) {
-        const t = 0.95 - k * 0.36;
-        const r = 1.02 + 0.06 * Math.sin((k / 6) * Math.PI);
-        H(roundBox(0.1, 0.34 + 0.1 * Math.sin((k / 6) * Math.PI), 0.3, 0.04), k % 2 ? '#f6d27a' : GOLD3, { p: [0, Math.cos(t) * r, Math.sin(t) * r], r: [t, 0, 0], shine: 1 });
+      // goldener Kamm aus Platten von der Stirn bis in den Nacken
+      for (let k = 0; k < 8; k++) {
+        const t = 0.72 - k * 0.32;
+        const h = 0.34 + 0.16 * Math.sin((k / 7) * Math.PI);
+        const r = 1.04 + h / 2;
+        H(roundBox(0.13, h, 0.36, 0.05), k % 2 ? '#f6d27a' : GOLD3, { p: [0, 0.04 + Math.cos(t) * r, Math.sin(t) * r - 0.02], r: [t, 0, 0], shine: 1 });
       }
-      for (let k = 0; k < 5; k++) H(G3.feather(), k % 2 ? '#e0583a' : '#b83a24', { p: [(k - 2) * 0.09, 0.62, -0.92], r: [-2.35 - Math.abs(k - 2) * 0.08, 0, (k - 2) * 0.22], s: 0.95 - Math.abs(k - 2) * 0.08, top: '#ffb06a', topK: 0.5 });
-      // Wangenschutz und Löwenstirn
+      // Löwenmähne: rotbraune Strähnen mit goldenen Spitzen fallen vom Helmrand auf den Nacken, darüber kürzere
+      const straehne = (a, y, r, len, k) => coneAlong(H, G3.feather(), [Math.sin(a) * r, y, Math.cos(a) * r - 0.02], [Math.sin(a) * 0.62, -1, Math.cos(a) * 0.62], len, len * 1.25, ['#b83a24', '#d8542e', '#a83220'][k % 3], { shade: 0.2, top: '#ffb06a', topK: 0.35 });
+      for (let k = -4; k <= 4; k++) straehne(Math.PI + k * 0.37, 0.16, 1.02, 1.12 - Math.abs(k) * 0.08, k + 4);
+      for (let k = -2; k <= 2; k++) straehne(Math.PI + k * 0.42, 0.5, 0.96, 0.8 - Math.abs(k) * 0.06, k + 3);
+      // Wangenschutz und Löwenkopf an der Stirn
       for (const sx of [-1, 1]) H(roundBox(0.12, 0.42, 0.36, 0.05), GOLD3, { p: [sx * 0.86, -0.15, 0.32], r: [0, sx * 0.5, sx * 0.1], shine: 1 });
-      H(G3.disc(), '#f6d27a', { p: [0, 0.52, 0.93], s: [0.19, 0.19, 1], r: [-0.45, 0, 0], shine: 1 });
-      H(G3.gem(), '#ff7a3a', { p: [0, 0.52, 1.0], s: [0.07, 0.09, 0.05], mat: 'glow' });
+      const F = sub3(H, [0, 0.56, 1.06], [-0.3, 0, 0]);
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2 + Math.PI / 2;
+        coneAlong(F, G3.feather(), [Math.cos(a) * 0.08, Math.sin(a) * 0.08, -0.03], [Math.cos(a), Math.sin(a), 0], 0.27, 0.42, k % 2 ? '#c89038' : GOLD3, { shine: 1 });
+      }
+      F(ball(10), '#f6d27a', { p: [0, 0, 0], s: [0.17, 0.18, 0.1], shine: 1 });
+      F(ball(8), '#ffe6a8', { p: [0, -0.06, 0.08], s: [0.1, 0.075, 0.07], shine: 0.8 });
+      F(ball(6), '#5a2a16', { p: [0, -0.025, 0.145], s: [0.04, 0.026, 0.022] });
+      for (const sx of [-1, 1]) {
+        F(ball(6), '#e8b850', { p: [sx * 0.13, 0.14, 0.0], s: [0.055, 0.055, 0.04], shine: 1 });
+        F(ball(6), '#ff7a3a', { p: [sx * 0.065, 0.035, 0.085], s: [0.026, 0.02, 0.018], mat: 'glow' });
+      }
     },
     schulter(S, sx) {
       // drei goldene Lamellen übereinander, darauf ein Büschel Löwenmähne
-      for (let k = 0; k < 3; k++) S(roundBox(0.2 - k * 0.02, 0.045, 0.21, 0.02), k % 2 ? '#f6d27a' : GOLD3, { p: [sx * (0.03 + k * 0.025), 0.1 - k * 0.045, 0], r: [0, 0, sx * (0.32 + k * 0.18)], shine: 1 });
-      for (let k = 0; k < 4; k++) coneAlong(S, G3.spike(), [sx * (0.0 + k * 0.012), 0.12, (k - 1.5) * 0.045], [sx * 0.5, 1, (k - 1.5) * 0.3], 0.12, 0.05, k % 2 ? '#c8582a' : '#a8401e');
+      // (seit 17.00 nach außen hin abfallend wie echte Schulterplatten; vorher standen sie nach oben ab)
+      for (let k = 0; k < 3; k++) S(roundBox(0.17 - k * 0.012, 0.04, 0.25 - k * 0.02, 0.018), k % 2 ? '#f6d27a' : GOLD3, { p: [sx * (-0.03 + k * 0.07), 0.155 - k * 0.045, 0], r: [0, 0, -sx * (0.22 + k * 0.26)], shine: 1 });
+      for (let k = 0; k < 7; k++) coneAlong(S, G3.feather(), [-sx * 0.07, 0.15, (k - 3) * 0.032], [-sx * (0.15 + (k % 2) * 0.25), 1, (k - 3) * 0.16], 0.15 - Math.abs(k - 3) * 0.012, 0.17, k % 2 ? '#d8542e' : '#a83220', { top: '#ffb06a', topK: 0.35 });
     },
     brust(W, g) {
       // Wappenschild mit Löwenstein und zwei Bändern
@@ -325,21 +486,33 @@ const KS_LOOK2 = {
     }
   },
   ninja: {
+    schlicht: true,
     helm(H) {
-      // Fuchsohren und eine Fuchsmaske schräg an der Stirn
+      // Fuchsohren: dunkler Rücken, innen helles Fell mit einem Hauch Jade
       for (const sx of [-1, 1]) {
-        coneAlong(H, G3.spike(), [sx * 0.5, 0.78, 0.0], [sx * 0.38, 1, -0.05], 0.62, 0.34, '#e8e4d8', { top: '#3a3430', topK: 0.55 });
-        coneAlong(H, G3.spike(), [sx * 0.5, 0.82, 0.07], [sx * 0.38, 1, -0.05], 0.42, 0.18, '#7ad8b0', { mat: 'glow' });
+        const O = ksRahmen3(H, [sx * 0.6, 0.86, -0.12], [sx * 0.34, 1, -0.08], [sx * 0.28, 0, 1], 0.86);
+        O(ksOhrGeo3(false), '#3a4a44', { top: '#1e2a26', topK: 0.4 });
+        O(ksOhrGeo3(true), '#efe8da', { shade: 0.35 });
+        O(G3.feather(), '#8fe0bc', { p: [0, 0.02, 0.01], s: [0.8, 0.6, 0.6], r: [-0.1, 0, 0] });
       }
-      const M = (geo, c, o) => H(geo, c, Object.assign({}, o, { p: [o.p[0] + 0.45, o.p[1] + 0.55, o.p[2] + 0.62] }));
-      M(ball(10), '#f2eee4', { p: [0, 0, 0], s: [0.32, 0.36, 0.2], r: [0, 0.6, 0.35], shade: 0.2 });
-      M(G3.spike(), '#f2eee4', { p: [0.05, -0.1, 0.18], r: [1.3, 0.5, 0], s: [0.12, 0.3, 0.12] });
-      for (const sx of [-1, 1]) M(roundBox(0.08, 0.025, 0.02, 0.01), '#d83a3a', { p: [sx * 0.11 + 0.04, 0.08, 0.17], r: [0, 0.6, sx * 0.4] });
-      M(sphere3(0.035, 6, 4), '#7ad8b0', { p: [0.04, 0.2, 0.17], mat: 'glow' });
+      // Fuchsmaske aus weißem Lack, schräg an die Seite der Stirn geschoben
+      const M = sub3(H, [0.66, 0.74, 0.72], [-0.55, 0.72, -0.28, 'YXZ'], 0.92);
+      M(ball(12), '#f4f0e6', { p: [0, 0, 0], s: [0.36, 0.38, 0.14], shade: 0.2, shine: 0.4 });
+      M(ball(8), '#f4f0e6', { p: [0, -0.17, 0.1], s: [0.17, 0.15, 0.16], shine: 0.4 });
+      M(horn3(1, 0.5, 8), '#f4f0e6', { p: [0, -0.18, 0.16], r: [Math.PI / 2 + 0.25, 0, 0], s: [0.26, 0.26, 0.2], shine: 0.4 });
+      M(ball(6), '#1e1a1c', { p: [0, -0.23, 0.4], s: [0.05, 0.04, 0.04] });
+      for (const sx of [-1, 1]) {
+        flatCone3(M, [sx * 0.2, 0.24, -0.01], [sx * 0.3, 1, 0], 0.36, 0.42, 0.4, '#f4f0e6', { shine: 0.4 });
+        flatCone3(M, [sx * 0.2, 0.26, 0.035], [sx * 0.3, 1, 0], 0.24, 0.24, 0.4, '#c8322e');
+        M(roundBox(0.15, 0.05, 0.03, 0.015), '#1e1a1c', { p: [sx * 0.155, 0.05, 0.12], r: [0, sx * 0.45, sx * 0.42] });
+        M(roundBox(0.17, 0.022, 0.03, 0.01), '#c8322e', { p: [sx * 0.165, 0.105, 0.115], r: [0, sx * 0.45, sx * 0.45] });
+        for (let k = 0; k < 2; k++) M(roundBox(0.13, 0.02, 0.02, 0.008), '#c8322e', { p: [sx * 0.25, -0.1 - k * 0.055, 0.075 - k * 0.01], r: [0, sx * 0.8, -sx * (0.1 + k * 0.25)] });
+      }
+      M(G3.gem(), '#7ad8b0', { p: [0, 0.2, 0.125], s: [0.035, 0.065, 0.025], mat: 'glow' });
     },
     schulter(S, sx) {
-      // Lamellen aus dunklem Lack mit grünen Säumen, darunter ein Kunai
-      for (let k = 0; k < 3; k++) S(roundBox(0.15, 0.035, 0.16, 0.015), k % 2 ? '#2e4a42' : '#22342e', { p: [sx * (0.02 + k * 0.02), 0.08 - k * 0.04, 0], r: [0, 0, sx * (0.4 + k * 0.15)], top: '#7ad8b0', topK: 0.25, shine: 0.6 });
+      // Lamellen aus dunklem Lack mit grünen Säumen, darunter ein Kunai (seit 17.00 nach außen hin abfallend)
+      for (let k = 0; k < 3; k++) S(roundBox(0.15, 0.035, 0.18, 0.015), k % 2 ? '#2e4a42' : '#22342e', { p: [sx * (-0.02 + k * 0.045), 0.095 - k * 0.04, 0], r: [0, 0, -sx * (0.3 + k * 0.28)], top: '#7ad8b0', topK: 0.25, shine: 0.6 });
       coneAlong(S, G3.gem(), [sx * 0.1, -0.03, 0.06], [sx * 0.2, -1, 0.1], 0.13, 0.03, '#c8e8dc', { shine: 1 });
     },
     brust(W, g) {
@@ -363,13 +536,15 @@ const KS_LOOK2 = {
     }
   },
   schamane: {
-    helm(H) {
-      // Krone aus Muscheln und Perlen, seitlich wachsen Korallen wie ein Geweih
+    schlicht: true,
+    helm(H, K) {
+      // Krone aus fünf Jakobsmuscheln mit Perlen dazwischen, seitlich wachsen Korallen wie ein Geweih
       for (let k = 0; k < 5; k++) {
-        const a = (k - 2) * 0.42;
-        const p = [Math.sin(a) * 0.9, 0.72 + (k === 2 ? 0.08 : 0), Math.cos(a) * 0.9];
-        H(G3.scale(), k % 2 ? '#f4e8e0' : '#ffd8c8', { p, s: [0.24, 0.24, 0.2], r: [-1.1, a, 0], shine: 0.8, top: '#ffffff', topK: 0.4 });
-        H(sphere3(0.07, 8, 6), '#f4f8ff', { p: [p[0] * 1.05, p[1] - 0.12, p[2] * 1.05], shine: 1 });
+        const a = (k - 2) * 0.5;
+        const [x, y, z] = K.pt(a, 0.07, 0.04);
+        ksMuschel3(ksRahmen3(H, [x, y, z], [Math.sin(a) * 0.32, 1, Math.cos(a) * 0.32], [Math.sin(a), 0, Math.cos(a)], k === 2 ? 0.62 : k % 2 ? 0.46 : 0.4), k % 2 ? '#f6e6dc' : '#ffcdb8', '#ffffff');
+        const b = a + 0.25;
+        if (k < 4) H(sphere3(0.085, 8, 6), '#f4f8ff', { p: K.pt(b, 0.07, 0.09), shine: 1 });
       }
       for (const sx of [-1, 1]) {
         const c = '#ff8a7a';
@@ -380,10 +555,10 @@ const KS_LOOK2 = {
       }
     },
     schulter(S, sx) {
-      // große Jakobsmuschel mit Perle
-      S(G3.scale(), '#ffd8c8', { p: [sx * 0.03, 0.08, 0], s: [0.15, 0.17, 0.14], r: [0, 0, sx * 0.45], shine: 0.8, top: '#fff4ee', topK: 0.5 });
-      for (let k = -2; k <= 2; k++) S(roundBox(0.012, 0.012, 0.15, 0.005), '#e8b8a8', { p: [sx * (0.03 + k * 0.022), 0.13 - Math.abs(k) * 0.008, 0], r: [0, 0, sx * 0.45 + k * 0.2] });
-      S(sphere3(0.028, 8, 6), '#bfeeff', { p: [sx * 0.03, 0.08, 0.07], mat: 'glow' });
+      // große Jakobsmuschel liegt über der Schulter: das Schloss am Hals, der gerippte Rand nach außen; daran eine Perle
+      // (vorher stand sie neben dem Gesicht wie ein Ohr)
+      ksMuschel3(ksRahmen3(S, [-sx * 0.05, 0.06, 0], [sx, -0.62, 0], [sx * 0.62, 1, 0], 0.21), '#ffcdb8', '#fff4ee');
+      S(sphere3(0.028, 8, 6), '#bfeeff', { p: [-sx * 0.03, 0.085, 0.0], mat: 'glow' });
     },
     brust(W, g) {
       // Anhänger aus Perlen und einer Muschel
@@ -395,8 +570,8 @@ const KS_LOOK2 = {
       }
       const y = g.chestY + 0.0;
       const z = torsoAt3(g, y)[1] + 0.02;
-      W(G3.scale(), '#ffd8c8', { p: [0, y, z], s: [0.04, 0.045, 0.035], r: [-1.3, 0, 0], shine: 0.8 });
-      W(sphere3(0.014, 8, 6), '#3ab8e0', { p: [0, y + 0.005, z + 0.02], mat: 'glow' });
+      ksMuschel3(ksRahmen3(W, [0, y + 0.02, z + 0.004], [0, -1, 0], [0, 0, 1], 0.075), '#ffcdb8', '#fff4ee');
+      W(sphere3(0.014, 8, 6), '#3ab8e0', { p: [0, y + 0.022, z + 0.014], mat: 'glow' });
     },
     ruecken(W, g) {
       // gewundenes Muschelhorn quer über dem Rücken, dazu Tang von den Schultern
@@ -410,6 +585,7 @@ const KS_LOOK2 = {
     }
   },
   nekromant: {
+    schlicht: true,
     helm(H) {
       // Krone als eiserner Laternenkäfig hoch über dem Kopf, darin schwebt ein Geisterlicht
       const iron = '#3a3e3a';
@@ -461,22 +637,20 @@ const KS_LOOK2 = {
       H(G3.gem(), '#fff2c0', { p: [0, 0.82, 1.03], s: [0.06, 0.09, 0.05], mat: 'glow' });
     },
     schulter(S, sx) {
-      // goldene Blätter, die sich nach oben wölben, mit einem Bernstein
-      for (let k = 0; k < 3; k++) S(G3.scale(), k === 1 ? '#f6d27a' : GOLD3, { p: [sx * (0.02 + k * 0.02), 0.09 - k * 0.025, (k - 1) * 0.05], s: [0.1, 0.12, 0.08], r: [0, 0, sx * (0.5 + k * 0.2)], shine: 1 });
-      S(G3.gem(), '#ff9a2a', { p: [sx * 0.04, 0.1, 0.06], s: [0.022, 0.03, 0.016], mat: 'glow' });
+      // fünf goldene Blätter fächern sich vom Hals über die Schulter, am Ansatz ein Bernstein
+      for (let k = -2; k <= 2; k++) {
+        const L = ksRahmen3(S, [-sx * 0.05, 0.07 - Math.abs(k) * 0.006, k * 0.022], [sx, -0.16 - Math.abs(k) * 0.08, k * 0.42], [sx * 0.3, 1, 0]);
+        L(G3.feather(), k % 2 ? '#f6d27a' : GOLD3, { s: [0.34, 0.24 - Math.abs(k) * 0.02, 0.3], r: [-0.12, 0, 0], shine: 1, top: '#fff2c0', topK: 0.4 });
+      }
+      S(G3.gem(), '#ff9a2a', { p: [-sx * 0.045, 0.095, 0], s: [0.026, 0.034, 0.026], mat: 'glow' });
     },
     brust(W, g) {
-      // breiter Halskragen aus Goldplättchen mit drei Steinen
-      for (let k = -4; k <= 4; k++) {
-        const y = g.chestY + 0.12 - (1 - (k * k) / 16) * 0.06;
-        const [rx, rz] = torsoAt3(g, y);
-        const a = k * 0.2;
-        W(roundBox(0.03, 0.05, 0.008, 0.008), k % 2 ? '#f6d27a' : GOLD3, { p: [Math.sin(a) * (rx + 0.012), y, Math.cos(a) * (rz + 0.012)], r: [0, a, 0], shine: 1 });
-      }
-      for (const k of [-2, 0, 2]) {
-        const y = g.chestY + 0.12 - (1 - (k * k) / 16) * 0.06 - 0.03;
-        const [rx, rz] = torsoAt3(g, y);
-        W(G3.gem(), k ? '#3ab8e0' : '#ff9a2a', { p: [Math.sin(k * 0.2) * (rx + 0.022), y, Math.cos(k * 0.2) * (rz + 0.022)], s: [0.014, 0.02, 0.01], mat: 'glow' });
+      // breiter Halskragen aus Goldplättchen mit Steinen (seit 17.00 auf dem Schultercape, vorher lag er darunter)
+      for (let k = -6; k <= 6; k++) {
+        const a = k * 0.19;
+        const y = g.chestY + 0.045 - (1 - (k * k) / 36) * 0.05;
+        W(roundBox(0.046, 0.062, 0.01, 0.01), k % 2 ? '#f6d27a' : GOLD3, { p: ksAufBrust3(g, a, y, 0.012), r: [g.capelet ? -0.45 : 0, a, 0], order: 'YXZ', shine: 1 });
+        if (k % 2 === 0) W(G3.gem(), k % 4 ? '#3ab8e0' : '#ff9a2a', { p: ksAufBrust3(g, a, y - 0.012, 0.022), s: [0.013, 0.019, 0.01], mat: 'glow' });
       }
     },
     ruecken(W, g) {
@@ -506,13 +680,17 @@ if (typeof playerConfig3 === 'function') {
       if (KLASSEN_SETS2[p.classId] && set === KLASSEN_SETS2[p.classId].id) return KS_LOOK2[p.classId] || null;
       return null;
     };
-    const teil = { helm: look('helm'), schultern: look('schultern'), ruestung: look('ruestung'), umhang: look('umhang') };
+    // Kopfschmuck nur, wenn der Helm zu sehen ist (seit 17.00; bei „Helm: Versteckt“ saßen Hörner und Kronen auf dem Haar)
+    const teil = { helm: p.look && p.look.helm === 0 ? null : look('helm'), schultern: look('schultern'), ruestung: look('ruestung'), umhang: look('umhang') };
     if (!teil.helm && !teil.schultern && !teil.ruestung && !teil.umhang) return c;
     if (teil.helm) {
       const hg = c.headgear;
-      c.headgear = (A, hb, hc, hr, spin) => {
-        if (hg) hg(A, hb, hc, hr, spin);
-        teil.helm.helm(headFrame3(A, hb, hc, hr));
+      c.headgear = (A, hb, hc, hr, spin, hk) => {
+        if (hg) {
+          HELM_SCHLICHT3 = !!teil.helm.schlicht;
+          try { hg(A, hb, hc, hr, spin, hk); } finally { HELM_SCHLICHT3 = false; }
+        }
+        teil.helm.helm(headFrame3(A, hb, hc, hr), kopfreifMass3(hk || 'm'));
       };
     }
     const gear = c.gear;

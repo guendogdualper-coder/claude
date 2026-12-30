@@ -220,7 +220,7 @@ gearBoots = function (ctx, dir, w, tier, robe) {
 function emSitzBeine(ctx, dir, w, o) {
   const st = EM2D.stiefel;
   EM2D.stiefel = -1;
-  const boot = st >= 0 ? GEAR_LOOK.boots[st] : o.boots || '#4d3527';
+  const boot = st >= 0 ? figCol('b', GEAR_LOOK.boots[st]) : o.boots || '#4d3527';
   const cloth = o.robe || o.pants || '#3b2d25';
   if (dir === 'up') {
     // von hinten: nur die Knie seitlich
@@ -240,7 +240,7 @@ function emSitzBeine(ctx, dir, w, o) {
 const EM_BOW = new Map();
 function emBowSprite(classId, look, k) {
   const base = _emCharSprite(classId, 'side', 0, look);
-  const key = classId + '|' + look.a + '|' + look.h + '|' + gearTier(look.b) + '|' + gearTier(look.g) + '|' + gearTier(look.s) + '|' + lookKey(look.ap) + '|' + (look.pt ?? '') + '|' + k;
+  const key = classId + '|' + look.a + '|' + look.h + '|' + gearTier(look.b) + '|' + gearTier(look.g) + '|' + gearTier(look.s) + '|' + lookKey(look.ap) + '|' + (look.pt ?? '') + figHueKey(look.hue) + '|' + k;
   let sp = EM_BOW.get(key);
   if (sp && sp.base === base) return sp;
   const b = base.bounds;

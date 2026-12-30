@@ -285,6 +285,7 @@ function wzLathe(prof, seg, o = {}) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
+  nahtZu3(g, seg, true);
   // Radius der Oberfläche bei Winkel a und Höhe y (für Lavaströme und Glutrisse, die darauf liegen); nur der
   // aufsteigende Teil des Profils
   g.userData.rAt = (a, y) => {
@@ -329,6 +330,7 @@ function wzTube(pts, r0, r1, seg = 10, rad = 6) {
     }
   }
   g.computeVertexNormals();
+  nahtZu3(g, rad, true);
   g.deleteAttribute('uv');
   WZ.tmp.push(g);
   return g;

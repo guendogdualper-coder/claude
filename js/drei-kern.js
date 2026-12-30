@@ -317,15 +317,78 @@ function sphere3(r, ws = 12, hs = 9) {
   return geo3(`sp${r},${ws},${hs}`, () => new THREE.SphereGeometry(r, ws, hs));
 }
 
+// Nähte schließen (seit 17.00): Wo sich der Umlauf eines Drehkörpers oder Rohrs schließt, liegt jede Ecke doppelt, und an einer
+// Spitze fallen alle Ecken eines Umlaufs zusammen. computeVertexNormals() gibt jeder davon eine eigene Richtung (oder gar
+// keine): längs der Naht stand ein Strich, und der Umriss, eine Hülle entlang der Normalen, franste an Hörnern, Strähnen,
+// Stacheln und Hutspitzen aus. Hier bekommen sie eine gemeinsame Richtung.
+// um = Schritte je Umlauf; rohr = Umlauf für Umlauf hintereinander (TubeGeometry), sonst Spalte für Spalte (LatheGeometry)
+function nahtZu3(g, um, rohr) {
+  const P = g.attributes.position;
+  const N = g.attributes.normal;
+  const reihen = P.count / (um + 1);
+  const s = rohr ? 1 : reihen;
+  for (let z = 0; z < reihen; z++) {
+    const a = rohr ? z * (um + 1) : z;
+    const e = a + um * s;
+    const eins = (i) => hyp3(P.getX(a) - P.getX(i), P.getY(a) - P.getY(i), P.getZ(a) - P.getZ(i)) < 1e-5;
+    if (!eins(e)) continue;
+    let x = N.getX(a) + N.getX(e);
+    let y = N.getY(a) + N.getY(e);
+    let w = N.getZ(a) + N.getZ(e);
+    const spitze = eins(a + (um >> 1) * s) && eins(a + (um >> 2) * s);
+    if (spitze) for (let i = a + s; i < e; i += s) { x += N.getX(i); y += N.getY(i); w += N.getZ(i); }
+    const l = hyp3(x, y, w);
+    if (l < 1e-3) continue;
+    for (let i = a; i <= e; i += spitze ? s : e - a) N.setXYZ(i, x / l, y / l, w / l);
+  }
+  return g;
+}
+
 // Drehkörper aus einem Profil [[radius, höhe], ...] von unten nach oben
 function lathe3(key, pts, seg = 12) {
   seg = lodSeg3(seg, 4);
   return geo3('la' + key + seg, () => {
     const g = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(Math.max(0, x), y)), seg);
     g.computeVertexNormals();
-    return g;
+    return nahtZu3(g, seg);
   });
 }
+
+// Flache Scheibe um die y-Achse, etwa eine Hutkrempe (seit 17.00): ihr Umriss wächst nur zur Seite. Nach unten aufgeblasen
+// lag er als dunkler Streifen vor der Stirn, darüber blitzten Haare und Haut hervor. Dafür zeigen die Normalen der
+// Unterseite nach außen statt nach unten.
+function scheibe3(geo) {
+  const g = geo.clone();
+  const P = g.attributes.position;
+  const N = g.attributes.normal;
+  for (let i = 0; i < N.count; i++) {
+    if (N.getY(i) >= 0) continue;
+    const l = hyp(P.getX(i), P.getZ(i));
+    if (l > 1e-4) N.setXYZ(i, P.getX(i) / l, 0, P.getZ(i) / l);
+    else N.setXYZ(i, 0, 0, 1);
+  }
+  return g;
+}
+// unten, oben: Neigung der Normalen unter und über der Bandmitte. Zeigen sie zur Mitte hin, steht der Umriss nur seitlich
+// über und nicht als Strich neben dem Band.
+function bandNormal3(pts, seg, mitte, unten = -0.1, oben = 0.25) {
+  const g = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const P = g.attributes.position;
+  const N = g.attributes.normal;
+  for (let i = 0; i < N.count; i++) {
+    const l = hyp(P.getX(i), P.getZ(i));
+    N.setXYZ(i, P.getX(i) / l, P.getY(i) < mitte ? unten : oben, P.getZ(i) / l);
+  }
+  return g;
+}
+// Reif um den Rand einer Kuppel mit Radius 1,1 (seit 17.00: Helm und Kopftuch der Bewohner, Seidenhaube). Der runde Reif
+// vorher ragte kaum aus der Kuppel heraus und sah an deren Kanten wellig aus.
+const kuppelreif3 = () => geo3('kuppelreif', () => bandNormal3([[1, -0.06], [1.13, -0.066], [1.155, -0.03], [1.155, 0.03], [1.13, 0.066], [1, 0.06]], lodSeg3(24, 8), 0, 0.12, -0.12));
+// Hutband (seit 17.00): glattes Band um einen Kegel oder eine Kuppel, unten Radius 1, y von 0 bis 1; der Umriss wächst
+// fast nur zur Seite (über dem Band stand sonst ein brauner Strich auf dem Hut)
+const hutband3 = () => geo3('hutband', () => {
+  return bandNormal3([[0.88, 0], [0.99, 0], [1, 0.08], [0.93, 0.92], [0.915, 1], [0.8, 1.05]], lodSeg3(24, 6), 0.5);
+});
 
 // Kapsel von y = 0 nach unten bis y = -len, oben Radius r1, unten r2 (Arme, Beine, Schwänze)
 function limb3(len, r1, r2 = r1, seg = 9) {
@@ -363,7 +426,7 @@ function horn3(len, r, seg = 10) {
     return geo3(`hornL${len},${r},${s}`, () => {
       const g = new THREE.LatheGeometry([[0, 0], [r, 0.12 * len], [r * 0.55, 0.55 * len], [0, len]].map(([x, y]) => new THREE.Vector2(x, y)), s);
       g.computeVertexNormals();
-      return g;
+      return nahtZu3(g, s);
     });
   }
   const pts = [[0, 0], [r * 0.9, 0.02 * len], [r, 0.12 * len], [r * 0.72, 0.45 * len], [r * 0.38, 0.75 * len], [r * 0.12, 0.95 * len], [0, len]];
@@ -391,7 +454,7 @@ function tube3(pts, r0, r1, seg = 18, rad = 9) {
       }
     }
     g.computeVertexNormals();
-    return g;
+    return nahtZu3(g, rad, true);
   });
 }
 
@@ -443,7 +506,7 @@ function tubeProfile3(pts, radii, seg = 18, rad = 10, t0 = 0, t1 = 1, flat = 1) 
     g.computeVertexNormals();
     // beide Enden offen (Innenseite bei Monstern, Bake3.add)
     g.userData.open = true;
-    return g;
+    return nahtZu3(g, rad, true);
   });
 }
 
@@ -954,6 +1017,8 @@ function mergeFinish(r, skinned, keepArrays) {
     nor[i] = Math.round(Math.max(-1, Math.min(1, r.nor[i])) * 127);
     col[i] = Math.round(Math.max(0, Math.min(1, r.col[i])) * 255);
   }
+  // Ecken ohne Richtung (seit 17.00, etwa in zusammengefallenen Mundwinkeln): die Grafikkarte teilte dort durch null
+  for (let i = 1; i < nv * 3; i += 3) if (!nor[i] && !nor[i - 1] && !nor[i + 1]) nor[i] = 127;
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(r.pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));

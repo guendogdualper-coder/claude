@@ -1690,6 +1690,14 @@ function weaponArt(ctx, kind, tier = 0, accent) {
       dot(ctx, 15, -1.5, 0.9, 0.9, '#3e2c1f');
       dot(ctx, 18, 1.8, 0.9, 0.9, '#3e2c1f');
       break;
+    // Schmiedehammer (seit 17.00; der Schmied hielt eine Keule)
+    case 'hammer':
+      box(ctx, -5, -1.2, 23, 2.4, 1, '#8a6238');
+      box(ctx, -5, -1.5, 7, 3, 1, '#3a2618');
+      box(ctx, 13, -4, 6, 8, 1, '#6f757d');
+      box(ctx, 12.4, -7.6, 7.2, 4.4, 1, '#8d949c');
+      poly(ctx, [[13.4, 4], [18.6, 4], [17, 8], [15, 8]], '#8d949c');
+      break;
     case 'skullstaff':
       box(ctx, -12, -1.3, 30, 2.6, 1.2, '#4a3a2a');
       oval(ctx, 20, 0, 3.8, 3.4, '#ddd5bb');
@@ -1759,7 +1767,8 @@ function playerLook(p) {
   const t = (it) => (it ? it.tier : -1);
   // Helm versteckt (seit 9.2): gezeichnet wie ohne Helm
   const hide = p.look && p.look.helm === 0;
-  return { a: t(eq.ruestung), h: eq.helm && !hide ? eq.helm.tier : -2, b: t(eq.schuhe), g: t(eq.guertel), s: t(eq.schultern), ap: p.look || null, pt: p.path ?? null, hideHead: hide };
+  const hue = { a: gearHue(eq.ruestung), h: hide ? null : gearHue(eq.helm), b: gearHue(eq.schuhe), g: gearHue(eq.guertel), s: gearHue(eq.schultern) };
+  return { a: t(eq.ruestung), h: eq.helm && !hide ? eq.helm.tier : -2, b: t(eq.schuhe), g: t(eq.guertel), s: t(eq.schultern), ap: p.look || null, pt: p.path ?? null, hideHead: hide, hue };
 }
 
 // --- Sichtbare Ausrüstung: Schuhe, Gürtel, Schultern, Umhang ------------------------------------
@@ -1840,13 +1849,22 @@ function gearCol(it, base, metal = false) {
   if (!h) return base;
   return mixColor(base, metal ? h.m : h.c, metal ? h.fm : h.f);
 }
+// seit 17.00 auch die 2D-Figur: Set, Färbung, Prägung, Garderobe und Farbvariante waren bisher nur am Symbol und in 3D
+// zu sehen. FIG_HUE gilt nur, solange eine Figur gezeichnet wird (characterSprite, drawCape): gearHue je Teil –
+// a Rüstung, h Helm, b Schuhe, g Gürtel, s Schultern, u Umhang
+let FIG_HUE = null;
+function figCol(teil, base, metal = false) {
+  const h = FIG_HUE && FIG_HUE[teil];
+  if (!h || !base || base[0] !== '#' || base.length !== 7) return base;
+  return mixColor(base, metal ? h.m : h.c, metal ? h.fm : h.f);
+}
 
 // Stiefel über den Beinen aus hLegs: Schaft, Stulpe und Kappe
 function gearBoots(ctx, dir, w, tier, robe) {
   tier = gearTier(tier);
   if (tier < 0) return;
-  const c = GEAR_LOOK.boots[tier];
-  const m = TIER_METAL[tier];
+  const c = figCol('b', GEAR_LOOK.boots[tier]);
+  const m = figCol('b', TIER_METAL[tier], true);
   const boot = (x, lift, wide) => {
     if (robe) {
       box(ctx, x, -3.6 - lift, wide, 3.8, 1.6, c);
@@ -1885,8 +1903,8 @@ function gearBoots(ctx, dir, w, tier, robe) {
 function gearBelt(ctx, dir, y, half, tier) {
   tier = gearTier(tier);
   if (tier < 0) return;
-  const c = GEAR_LOOK.belt[tier];
-  const m = TIER_METAL[tier];
+  const c = figCol('g', GEAR_LOOK.belt[tier]);
+  const m = figCol('g', TIER_METAL[tier], true);
   box(ctx, -half - 0.3, y, half * 2 + 0.6, 3.4, 1, c);
   stroke(ctx, darker(c, 0.35), 0.5, [[-half + 0.5, y + 1.7], [half - 0.5, y + 1.7]]);
   if (dir === 'down') {
@@ -1904,8 +1922,8 @@ function gearBelt(ctx, dir, y, half, tier) {
 function gearShoulders(ctx, dir, w, tier, y, spread = 11.5) {
   tier = gearTier(tier);
   if (tier < 0) return false;
-  const c = GEAR_LOOK.plate[tier];
-  const m = TIER_METAL[tier];
+  const c = figCol('s', GEAR_LOOK.plate[tier], true);
+  const m = figCol('s', TIER_METAL[tier], true);
   // seit 13.12: Hauptplatte (innen hoch, außen über die Schulter gewölbt) und zwei Schienen darunter statt zweier Ovale
   // seit 13.17 größer (S), damit man angelegte Schultern an der Figur gut erkennt
   const S = 1.35;
@@ -1961,12 +1979,14 @@ function gearShoulders(ctx, dir, w, tier, y, spread = 11.5) {
 
 // Umhang: wird jedes Bild neu gezeichnet und weht beim Laufen. layer 'back' (hinter der Figur)
 // oder 'front' (von hinten gesehen liegt er über dem Rücken). Koordinaten wie im Sprite.
-function drawCape(ctx, tier, dir, w, moving, t, layer) {
+function drawCape(ctx, tier, dir, w, moving, t, layer, hue = null) {
   if (tier < 0) return;
   if ((dir === 'up') !== (layer === 'front')) return;
-  const cloth = GEAR_LOOK.cape[tier];
-  const lining = GEAR_LOOK.lining[tier];
-  const m = TIER_METAL[tier];
+  FIG_HUE = hue ? { u: hue } : null;
+  const cloth = figCol('u', GEAR_LOOK.cape[tier]);
+  const lining = figCol('u', GEAR_LOOK.lining[tier]);
+  const m = figCol('u', TIER_METAL[tier], true);
+  FIG_HUE = null;
   const y0 = -24.5 + w.bob;
   const y1 = -1.5;
   const flap = moving ? 1 : 0.35;
@@ -2205,8 +2225,8 @@ function faceMarks(ctx, dir, cx, cy, ap) {
   }
 }
 
-// Farbe aus der Tabelle, sonst die Grundfarbe
-const lookColor = (list, i, fallback) => (i >= 0 ? list[i] : fallback);
+// Farbe aus der Tabelle, sonst die Grundfarbe; teil: in der Farbe dieses Teils (figCol, nur in der 2D-Figur)
+const lookColor = (list, i, fallback, teil, metal) => (i >= 0 ? (teil ? figCol(teil, list[i], metal) : list[i]) : fallback);
 
 // Element-Dreieck des Magiers: △ Feuer, ▽ Frost, △ mit Balken Blitz, ▽ mit Balken Erde (glyph aus MAGE_EL)
 function mageGlyph2D(ctx, x, y, r, glyph, color, width = 1) {
@@ -2313,8 +2333,8 @@ function mageHat2D(ctx, dir, cx, cy, ht, hat, silver, E, female) {
 const CHARACTER_ART = {
   krieger(ctx, dir, w, f, L = { a: -1, h: -1 }) {
     const A = ARMOR_LOOK.krieger;
-    const crimson = lookColor(A.torso, L.a, '#9c3b33');
-    const brass = lookColor(A.trim, L.a, '#c9a35a');
+    const crimson = lookColor(A.torso, L.a, '#9c3b33', 'a');
+    const brass = lookColor(A.trim, L.a, '#c9a35a', 'a', true);
     const ap = lookOf(L, 'krieger');
     const o = { skin: skinOf(ap), pants: '#3b2d25', boots: '#4d3527', torso: crimson, sleeve: darker(crimson, 0.18), gloves: '#5a4030' };
     const ty = -24 + w.bob;
@@ -2363,8 +2383,8 @@ const CHARACTER_ART = {
       return;
     }
     // Helm
-    const steel = lookColor(A.helm, L.h, '#8f98a3');
-    const plume = lookColor(A.crest, L.h, '#c8402f');
+    const steel = lookColor(A.helm, L.h, '#8f98a3', 'h', L.h >= 1);
+    const plume = lookColor(A.crest, L.h, '#c8402f', 'h');
     if (dir === 'up') {
       oval(ctx, cx, cy - 1, 11.8, 11.2, steel);
       box(ctx, cx - 10.5, cy + 3, 21, 6.5, 2, darker(steel, 0.12));
@@ -2409,11 +2429,11 @@ const CHARACTER_ART = {
 
   ninja(ctx, dir, w, f, L = { a: -1, h: -1 }) {
     const A = ARMOR_LOOK.ninja;
-    const torso = lookColor(A.torso, L.a, '#312c3d');
+    const torso = lookColor(A.torso, L.a, '#312c3d', 'a');
     const ap = lookOf(L, 'ninja');
     const o = { skin: skinOf(ap), pants: darker(torso, 0.1), boots: '#3d3848', torso, sleeve: darker(torso, 0.1), gloves: '#3d3848' };
-    const scarf = lookColor(A.scarf, L.a, '#6b4f9a');
-    const hood = lookColor(A.hood, L.h, '#2a2633');
+    const scarf = lookColor(A.scarf, L.a, '#6b4f9a', 'a');
+    const hood = lookColor(A.hood, L.h, '#2a2633', 'h');
     const ty = -24 + w.bob;
     const sway = [0, 1.6, 0, -1.6, 0][f];
     // Schalenden hinter dem Körper
@@ -2467,7 +2487,7 @@ const CHARACTER_ART = {
     eyes(ctx, dir, cx, cy - 0.5, { narrow: true, color: eyeOpts(ap).color, puppe: !!ap.puppe });
     // Ab Stufe Nacht ein Stirnband mit Platte, ab Stufe Himmel leuchtende Augen
     if (L.h >= 4) {
-      box(ctx, dir === 'side' ? cx - 1 : cx - 9, cy - 6, dir === 'side' ? 11 : 18, 2.4, 1, lookColor(A.scarf, L.h, scarf));
+      box(ctx, dir === 'side' ? cx - 1 : cx - 9, cy - 6, dir === 'side' ? 11 : 18, 2.4, 1, lookColor(A.scarf, L.h, scarf, 'h'));
       if (dir === 'down') oval(ctx, cx, cy - 4.8, 1.6, 1.6, '#e8c46a');
     }
     if (L.h >= 6 && !ap.puppe) eyes(ctx, dir, cx, cy - 0.5, { narrow: true, color: L.h === 8 ? '#bff8ff' : L.h === 9 ? '#fff0fa' : '#bfe8ff', glow: L.h === 8 ? '#5ee8ff' : L.h === 9 ? '#ffb8e0' : '#9fe8ff' });
@@ -2475,8 +2495,8 @@ const CHARACTER_ART = {
 
   schamane(ctx, dir, w, f, L = { a: -1, h: -1 }) {
     const A = ARMOR_LOOK.schamane;
-    const robe = lookColor(A.robe, L.a, '#2c6f6a');
-    const gold = lookColor(A.gold, L.a, '#e0c36a');
+    const robe = lookColor(A.robe, L.a, '#2c6f6a', 'a');
+    const gold = lookColor(A.gold, L.a, '#e0c36a', 'a', true);
     const ap = lookOf(L, 'schamane');
     const o = { skin: skinOf(ap), boots: '#3a2c24', robe, sleeve: robe, cuff: gold, wideSleeves: true };
     const ty = -24 + w.bob;
@@ -2535,7 +2555,7 @@ const CHARACTER_ART = {
       oval(ctx, cx + 11, cy + 4, 1.1, 1.1, gold);
     }
     if (L.h === -2) return;
-    const band = lookColor(A.band, L.h, gold);
+    const band = lookColor(A.band, L.h, gold, 'h');
     if (dir === 'up') box(ctx, cx - 11.2, cy - 6.2, 22.4, 2.6, 1.2, band);
     else if (dir === 'down') {
       box(ctx, cx - 11.2, cy - 7, 22.4, 2.6, 1.2, band);
@@ -2558,10 +2578,10 @@ const CHARACTER_ART = {
   nekromant(ctx, dir, w, f, L = { a: -1, h: -1 }) {
     const A = ARMOR_LOOK.nekromant;
     const bone = '#ddd5bb';
-    const robe = lookColor(A.robe, L.a, '#334a31');
+    const robe = lookColor(A.robe, L.a, '#334a31', 'a');
     const ap = lookOf(L, 'nekromant');
     const o = { skin: skinOf(ap), boots: '#2a2420', robe, sleeve: darker(robe, 0.12), wideSleeves: true, tattered: true, gloves: skinOf(ap) };
-    const hood = lookColor(A.hood, L.h, '#2a3b28');
+    const hood = lookColor(A.hood, L.h, '#2a3b28', 'h');
     const eyeGlow = lookColor(A.glow, L.h, '#a7e37f');
     const ty = -24 + w.bob;
     hLegs(ctx, dir, w, o);
@@ -2628,8 +2648,8 @@ const CHARACTER_ART = {
     const A = ARMOR_LOOK.magier;
     const E = mageEl({ path: L.pt });
     const t = L.a;
-    const robe = lookColor(A.robe, t, '#283070');
-    const silver = lookColor(A.trim, t, '#d8e0f0');
+    const robe = lookColor(A.robe, t, '#283070', 'a');
+    const silver = lookColor(A.trim, t, '#d8e0f0', 'a', true);
     const ap = lookOf(L, 'magier');
     const female = ap.sex === 1;
     const o = { skin: skinOf(ap), boots: '#22202c', robe, sleeve: darker(robe, 0.08), cuff: silver, bell: true, hem: female ? 1.12 : 0.9 };
@@ -2854,7 +2874,7 @@ const CHARACTER_ART = {
       for (const [dx, dy] of side ? [[-5, -14], [1, -17], [6, -13]] : [[-7.5, -14.5], [0, -18], [7.5, -14.5]]) rodCrystal(ctx, cx + dx, cy + dy, 0.5, E.main, true);
       return;
     }
-    mageHat2D(ctx, dir, cx, cy, L.h, lookColor(A.hat, L.h, '#283070'), silver, E, female);
+    mageHat2D(ctx, dir, cx, cy, L.h, lookColor(A.hat, L.h, '#283070', 'h'), silver, E, female);
   }
 };
 
@@ -2862,15 +2882,35 @@ const FIGURE_BOUNDS = { x: -30, y: -60, w: 60, h: 66 };
 // Der Magier trägt einen hohen Spitzhut: oben mehr Platz
 const MAGE_FIGURE_BOUNDS = { x: -30, y: -74, w: 60, h: 80 };
 
+// seit 17.00: höchstens so viele verschiedene Aussehen bleiben im Speicher (je Aussehen bis zu 15 Bilder); bei neuer
+// Ausrüstung oder vielen Mitspielern fliegt das am längsten nicht gezeichnete heraus. Vorher wuchs der Vorrat endlos.
+const FIG_LOOKS_MAX = 40;
+const figLooks = new Map();
+const figHueKey = (h) => (h ? '|' + (h.a ? h.a.k : '') + ',' + (h.h ? h.h.k : '') + ',' + (h.b ? h.b.k : '') + ',' + (h.g ? h.g.k : '') + ',' + (h.s ? h.s.k : '') : '');
+function figLookMerken(wer, key) {
+  let keys = figLooks.get(wer);
+  if (keys) figLooks.delete(wer);
+  else keys = new Set();
+  figLooks.set(wer, keys);
+  keys.add(key);
+  if (figLooks.size <= FIG_LOOKS_MAX) return;
+  const alt = figLooks.keys().next().value;
+  for (const k of figLooks.get(alt)) spriteCache.delete(k);
+  figLooks.delete(alt);
+}
 function characterSprite(classId, dir, frame, look = { a: -1, h: -1 }) {
   // Beim Magier hängt das Bild am Element (Hutband, Kristall, Runen): Weg anhängen
   const mage = classId === 'magier';
   const el = mage ? '|' + (look.pt ?? 'a') : '';
   // Spielfiguren in höherer Auflösung (4 Pixel je Einheit), damit sie auch nah scharf bleiben
   // seit 14.53: Körperbau nach Geschlecht in hBody/hArms (FIG_SEX2D gilt nur während des Zeichnens)
-  return getSprite(`c:${classId}:${dir}:${frame}:${look.a}:${look.h}:${gearTier(look.b)}:${gearTier(look.g)}:${gearTier(look.s)}:${lookKey(look.ap)}${el}`, mage ? MAGE_FIGURE_BOUNDS : FIGURE_BOUNDS, (ctx) => {
+  const wer = `${classId}:${look.a}:${look.h}:${gearTier(look.b)}:${gearTier(look.g)}:${gearTier(look.s)}:${lookKey(look.ap)}${el}${figHueKey(look.hue)}`;
+  const key = `c:${dir}:${frame}:${wer}`;
+  figLookMerken(wer, key);
+  return getSprite(key, mage ? MAGE_FIGURE_BOUNDS : FIGURE_BOUNDS, (ctx) => {
     FIG_SEX2D = lookOf(look, classId).sex;
-    try { CHARACTER_ART[classId](ctx, dir, WALK[frame], frame, look); } finally { FIG_SEX2D = -1; }
+    FIG_HUE = look.hue || null;
+    try { CHARACTER_ART[classId](ctx, dir, WALK[frame], frame, look); } finally { FIG_SEX2D = -1; FIG_HUE = null; }
   }, 4);
 }
 
@@ -2932,7 +2972,7 @@ const NPC_ART = {
       ctx.closePath();
     }, '#7a4a2a', cx - 9, cy + 2, 18, 12);
     oval(ctx, cx - 3, cy - 7, 3, 1.4, lighter('#d9a982', 0.2));
-    heldWeapon(ctx, 'club', 12.5, -10.5, -1.2);
+    heldWeapon(ctx, 'hammer', 12.5, -10.5, -1.2);
   }
 };
 
@@ -3378,8 +3418,9 @@ function npcIconSprite(id) {
   return getSprite('ni2:' + id, { x: -14, y: -14, w: 28, h: 28 }, (ctx) => NPC_ICONS[id](ctx));
 }
 
-function shieldSprite(tier) {
-  return getSprite('sh:' + tier, { x: -12, y: -13, w: 24, h: 26 }, (ctx) => shieldArt(ctx, tier));
+// it (seit 17.00): der Gegenstand selbst – Schild in seiner Farbe wie am Symbol und in 3D
+function shieldSprite(tier, it = null) {
+  return getSprite('sh:' + tier + (it ? ':' + gearHueKey(it) : ''), { x: -12, y: -13, w: 24, h: 26 }, (ctx) => shieldArt(ctx, tier, it));
 }
 
 function npcSprite(id) {

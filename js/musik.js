@@ -60,8 +60,7 @@ const music = {
     if (!c) return;
     this.proc = c.createGain();
     this.proc.connect(sfx.music);
-    this.send = c.createGain();
-    this.send.gain.value = 0.6;
+    this.send = c.createGain(); // Lautstärke in sfx.applyVolume
     this.proc.connect(this.send);
     this.send.connect(sfx.verb);
     this.fx = c.createGain();
@@ -70,6 +69,7 @@ const music = {
     this.fileBus = c.createGain();
     this.fileBus.gain.value = MUSIC_FILE_GAIN;
     this.fileBus.connect(sfx.music);
+    sfx.applyVolume(true);
     this.out = this.proc;
     this.nextBar = c.currentTime + 0.4;
     this.timer = setInterval(() => this.tick(), 200);

@@ -71,10 +71,10 @@ const sfx = {
         }
         this.verb.buffer = ir;
         this.verb.connect(this.verbOut);
-        this.verbOut.gain.value = 0.55;
+        this.hall = 0.55;
       } else {
         this.verb = c.createGain();
-        this.verbOut.gain.value = 0.42;
+        this.hall = 0.15; // gemessen so laut wie der Hall am PC (bis 16.99: 0,42, das war rund 10 dB zu viel)
         for (const [dt, fb, lp] of [[0.047, 0.5, 2600], [0.071, 0.44, 2100]]) {
           const d = c.createDelay(0.2);
           d.delayTime.value = dt;
@@ -97,12 +97,17 @@ const sfx = {
   },
 
   // Lautstärke aus den Optionen; weich nachgeführt (30 ms), damit der Regler beim Ziehen nicht knackt
+  // seit 17.00 folgt auch der Hall (hall, abgestimmt auf die Vorgabe 0,7): Er blieb vorher immer gleich laut – leise
+  // gestellt klang alles verhallt, und bei Lautstärke 0 hörte man den Nachhall jedes Treffers weiter
   applyVolume(sofort) {
     if (!this.master) return;
     const v = typeof opts !== 'undefined' ? opts.volume : 0.7;
     const mv = typeof opts !== 'undefined' ? (opts.music === false ? 0 : opts.musicVol ?? 0.5) : 0.5;
     const t = this.ctx.currentTime;
-    for (const [g, val] of [[this.master.gain, 0.8 * v], [this.music.gain, 1.2 * v * mv]]) {
+    const ziel = [[this.master.gain, 0.8 * v], [this.music.gain, 1.2 * v * mv], [this.verbOut.gain, this.hall * v / 0.7]];
+    // Hallanteil der erzeugten Musik (musik.js): folgt zusätzlich der Musiklautstärke
+    if (typeof music !== 'undefined' && music.send) ziel.push([music.send.gain, 1.2 * mv]);
+    for (const [g, val] of ziel) {
       g.cancelScheduledValues(t);
       if (sofort) {
         g.value = val;

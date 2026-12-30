@@ -647,7 +647,7 @@ function drawPlayer(ctx, p) {
       }
       return;
     }
-    const sp = shieldSprite(shield.tier);
+    const sp = shieldSprite(shield.tier, shield);
     const b = sp.bounds;
     const raised = posing && dir !== 'side' ? handPosition(dir, frame, 'left') : null;
     const sx = raised ? raised.x : dir === 'side' ? 5 : -10.5;
@@ -673,6 +673,7 @@ function drawPlayer(ctx, p) {
 
   const sp = characterSprite(p.classId, dir, frame, playerLook(p));
   const cape = p.equipment && p.equipment.umhang ? p.equipment.umhang.tier : -1;
+  const capeHue = cape >= 0 ? gearHue(p.equipment.umhang) : null; // Farbe des Sets, der Färbung oder Variante (seit 17.00)
   ctx.save();
   if (invisible) ctx.globalAlpha = p.clone ? 0.55 : 0.35;
   if (!p.riding) castShadow(ctx, sp, p.x, fy, flip);
@@ -837,11 +838,11 @@ function drawPlayer(ctx, p) {
       ctx.restore();
     }
   };
-  drawCape(ctx, cape, dir, WALK[frame], p.moving, game.time, 'back');
+  drawCape(ctx, cape, dir, WALK[frame], p.moving, game.time, 'back', capeHue);
   if (dir === 'up') drawWeapons();
   if (dir !== 'down') drawShield();
   ctx.drawImage(sp.img, sp.bounds.x, sp.bounds.y, sp.bounds.w, sp.bounds.h);
-  drawCape(ctx, cape, dir, WALK[frame], p.moving, game.time, 'front');
+  drawCape(ctx, cape, dir, WALK[frame], p.moving, game.time, 'front', capeHue);
   // rotes Aufblitzen bei Treffern, helles beim Buffen
   if (hurtK < 1) {
     ctx.save();

@@ -126,8 +126,10 @@ function star3(W, at, s, color, o = {}) {
 }
 
 // Leerensplitter (Abgrund): dunkler Kristall, aus dem ein längerer, dünner Leuchtkern an beiden Spitzen hervortritt
+// (seit 17.00 ohne Umriss und dafür etwas breiter: an den harten Kanten zerfiel die Umrisshülle in lose Platten, die
+// Splitter sahen zerfranst aus)
 function voidShard3(W, at, dir, len, w, o = {}) {
-  coneAlong(W, G3.gem(), at, dir, len, w, VOID3, Object.assign({ shine: 0.9, top: VOIDMETAL3, topK: 0.5 }, o));
+  coneAlong(W, G3.gem(), at, dir, len, w * 1.4, VOID3, Object.assign({ shine: 0.9, top: VOIDMETAL3, topK: 0.5, mat: 'face' }, o));
   coneAlong(W, G3.gem(), at, dir, len * 1.3, w * 0.3, VOIDGLOW3, Object.assign({}, o, { mat: 'glow' }));
 }
 
@@ -700,13 +702,14 @@ function gearCape3(A, g, t, color, lining, metal0, cls) {
       }
       break;
     case 3:
-      // Rückenkamm aus Dornen die Mitte hinunter
-      for (let k = 0; k < 4; k++) coneAlong(W, horn3(1, 0.3, 5), capeAt3(spec, 0.5, (heavy ? 0.3 : 0.12) + k * (heavy ? 0.17 : 0.2), -0.005), [0, 0.4, -1], 0.07 - k * 0.008, 0.06, '#1a1212', { shine: 0.5 });
+      // Rückenkamm aus Dornen die Mitte hinunter (nur Spielfiguren: bei den Bewohnern sahen sie aus wie schwarze Flecken)
+      if (g.oval) for (let k = 0; k < 4; k++) coneAlong(W, horn3(1, 0.3, 5), capeAt3(spec, 0.5, (heavy ? 0.3 : 0.12) + k * (heavy ? 0.17 : 0.2), -0.005), [0, 0.4, -1], 0.07 - k * 0.008, 0.06, '#1a1212', { shine: 0.5 });
       break;
     case 4:
       // leuchtender Saum und Seelenfunken
       hem(GLOW3[4], { mat: 'glow' });
-      for (const [u, v] of [[0.25, 1.08], [0.6, 1.13], [0.8, 1.04]]) W(sphere3(0.018, 6, 4), GLOW3[4], { p: capeAt3(spec, u, v, -0.02), mat: 'glow' });
+      // (seit 17.00 auf dem Tuch: sie hingen als lose Punkte unter dem Saum)
+      for (const [u, v, r] of [[0.22, 0.84, 0.016], [0.38, 0.72, 0.011], [0.58, 0.88, 0.018], [0.7, 0.66, 0.011], [0.82, 0.8, 0.014]]) W(sphere3(r, 6, 4), GLOW3[4], { p: capeAt3(spec, u, v, -0.006), mat: 'glow' });
       break;
     case 5:
       // glühende Brandlöcher
@@ -793,6 +796,9 @@ function gearCape3(A, g, t, color, lining, metal0, cls) {
 // seit 15.03: bei Spielfiguren (ovaler Kopf, HEAD_FIT3 von humanoid3 gesetzt) sitzen Helm, Kapuze und Hut enger am
 // schmaleren Schädel statt als runde Kugel darum
 let HEAD_FIT3 = null;
+// seit 17.00: Ewigkeitshelm ohne den Schmuck der Stufe (Kamm, Strahlen, Stern). Klassen-Sets mit eigenem Kopfschmuck
+// setzen das beim Bauen (klassensets.js), sonst steckten Löwenkamm, Muschelkrone und Mondsichel darin fest
+let HELM_SCHLICHT3 = false;
 function headFrame3(A, hb, hc, hr) {
   if (!HEAD_FIT3) return frame3(A, hb, hc, [0, 0, 0], hr);
   const M = new THREE.Matrix4().compose(new THREE.Vector3(...hc), new THREE.Quaternion(), new THREE.Vector3(hr * HEAD_FIT3[0], hr * HEAD_FIT3[1], hr * HEAD_FIT3[2]));
@@ -804,12 +810,100 @@ function hArc3(W, r, tube, y, mid, span, color, o = {}) {
   W(torus3(r, tube, span, 3, Math.max(6, Math.round(span * 5))), color, Object.assign({ p: [0, y, 0], r: [Math.PI / 2, 0, Math.PI / 2 - mid - span / 2] }, o));
 }
 const ringPt3 = (r, y, m) => [Math.sin(m) * r, y, Math.cos(m) * r];
+// Stirnreif des Schamanen im Rahmen headFrame3 (seit 17.00, kopfreif3): s gleicht dessen Streckung aus, pt(m, dy, dr) ist
+// der Punkt auf der Reifmitte in Richtung m, dy darüber und dr weiter außen – daran sitzen Zacken, Federn und Muscheln
+function kopfreifMass3(sex) {
+  const F = HEAD_FIT3 || [1, 1, 1];
+  const s = [1 / F[0], 1 / F[1], 1 / F[2]];
+  return {
+    sex, s,
+    pt: (m, dy = 0, dr = 0) => {
+      const p = kopfreifPt3(sex, m, 0.4, 0.127, 0.045 + dr);
+      return [p[0] * s[0], (p[1] + dy) * s[1], p[2] * s[2]];
+    }
+  };
+}
 
 // Kapuze: Kugelschale mit Öffnung für das Gesicht, innen dunkel
 const hoodShell3 = (r, theta, gap) => cap3(r, theta, Math.PI / 2 + gap, Math.PI * 2 - gap * 2);
 const hoodInner3 = (r, theta, gap) => geo3(`hoodin${r},${theta},${gap}`, () => flipGeo(hoodShell3(r, theta, gap)));
-const NINJA_MASK3 = () => geo3('ninjamask2', () => new THREE.SphereGeometry(1, 18, 8, Math.PI / 2 - 1.2, 2.4, Math.PI * 0.55, Math.PI * 0.4));
-const VISOR3 = () => geo3('g3visor', () => new THREE.SphereGeometry(1, 16, 8, Math.PI / 2 - 1.05, 2.1, Math.PI * 0.3, Math.PI * 0.45));
+// (seit 17.00 an den Seiten schmaler und etwas nach innen gezogen: der Rand flimmerte durch den Stoff der Kapuze)
+const NINJA_MASK3 = () => geo3('ninjamask3', () => {
+  const g = new THREE.SphereGeometry(1, 18, 8, Math.PI / 2 - 1.1, 2.2, Math.PI * 0.55, Math.PI * 0.4);
+  const P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const t = Math.max(0, Math.min(1, (Math.abs(Math.atan2(P.getX(i), P.getZ(i))) - 0.78) / 0.25));
+    const m = 1 - 0.022 * t * t * (3 - 2 * t);
+    P.setXYZ(i, P.getX(i) * m, P.getY(i), P.getZ(i) * m);
+  }
+  g.computeVertexNormals();
+  return g;
+});
+
+// Geschlossener Helm des Kriegers (seit 17.00, Stufe 4 und 8): eine Glocke bis in den Nacken und eine gewölbte Platte
+// mit Grat vom Helmrand bis unter das Kinn. Vorher lag eine halbe Kugel auf dem Gesicht, durch die Nase, Bart und
+// Brauen stachen. Höhe, Abstand von der Kopfmitte und Grat, von oben nach unten; an den Seiten schmiegt sich die Platte
+// an die Glocke (Halbmesser 1,1 um [0; 0,04; −0,02]). a: Winkel um die Hochachse, 0 vorn
+const VISIER_R3 = [[0.4, 1.09, 0], [0.18, 1.13, 0.02], [-0.06, 1.15, 0.055], [-0.3, 1.145, 0.1], [-0.54, 1.09, 0.13], [-0.78, 0.98, 0.12], [-1.02, 0.82, 0.08]];
+const VISIER_A3 = 1.38;
+const visierOben3 = (a) => 0.17 + 0.2 * Math.cos(a);
+const visierUnten3 = (a) => -0.98 + 0.44 * Math.pow(1 - Math.cos(a), 0.85);
+function visierPt3(y, a, mehr = 0) {
+  let k = 0;
+  while (k < VISIER_R3.length - 2 && y < VISIER_R3[k + 1][0]) k++;
+  const [y0, r0, g0] = VISIER_R3[k];
+  const [y1, r1, g1] = VISIER_R3[k + 1];
+  const t = Math.max(0, Math.min(1, (y0 - y) / (y0 - y1)));
+  const s = Math.max(0, Math.min(1, (Math.abs(a) - 0.45) / (VISIER_A3 - 0.45)));
+  const seite = Math.sqrt(Math.max(0.3, 1.21 - (y - 0.04) ** 2)) + 0.035;
+  const vorn = r0 + (r1 - r0) * t + (g0 + (g1 - g0) * t) * Math.exp(-((a / 0.2) ** 2));
+  const r = vorn + (seite - vorn) * s * s * (3 - 2 * s) + mehr;
+  return [Math.sin(a) * r, y, Math.cos(a) * r];
+}
+// Gitter aus Punkten f(u, v) mit u, v von 0 bis 1
+function visierNetz3(key, nu, nv, f) {
+  return geo3('visier' + key, () => {
+    const pos = [];
+    const idx = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) pos.push(...f(i / nu, j / nv));
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const q = j * (nu + 1) + i;
+      idx.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+}
+const VISIER3 = () => visierNetz3('platte', 22, 9, (u, v) => {
+  const a = (u * 2 - 1) * VISIER_A3;
+  return visierPt3(visierOben3(a) + (visierUnten3(a) - visierOben3(a)) * v, a);
+});
+// Wulst am unteren Rand
+const VISIER_RAND3 = () => visierNetz3('rand', 20, 4, (u, v) => {
+  const a = (u * 2 - 1) * VISIER_A3;
+  return visierPt3(visierUnten3(a) + 0.11 - 0.14 * v, a, 0.045 * Math.sin(v * Math.PI) + (v === 1 ? -0.03 : 0));
+});
+// Sehschlitz: außen etwas höher (entschlossener Blick), läuft spitz aus
+const visierSchlitz3 = (key, aMax, h, mehr) => visierNetz3(key, 18, 2, (u, v) => {
+  const a = (u * 2 - 1) * aMax;
+  const hoch = h * Math.sqrt(Math.max(0, 1 - (a / aMax) ** 2));
+  return visierPt3(-0.12 + 0.09 * Math.abs(a) + (0.5 - v) * 2 * hoch, a, mehr);
+});
+function visier3(W, steel, rand, glut) {
+  W(cap3(1.1, Math.PI * 0.67, 0, Math.PI * 2, 18, 11), steel, { p: [0, 0.04, -0.02], r: [-0.18, 0, 0], top: lighter(steel, 0.3), topK: 0.4, shine: 0.9 });
+  W(VISIER3(), darker(steel, 0.08), { shine: 0.9, shade: 0.3, top: lighter(steel, 0.25), topK: 0.4, inner: 0.35 });
+  W(VISIER_RAND3(), rand, { shine: 1 });
+  W(visierSchlitz3('dunkel', 0.98, 0.135, 0.008), '#0d0a12', { mat: 'face' });
+  W(visierSchlitz3('licht', 0.8, 0.06, 0.02), glut, { mat: 'glow' });
+  for (const sx of [-1, 1]) {
+    // Bolzen, an dem sich das Visier aufklappen lässt, und Atemlöcher
+    W(ball(10), rand, { p: visierPt3(0.02, sx * 1.2, 0.01), r: [0, sx * 1.2, 0], s: [0.12, 0.12, 0.055], shine: 1 });
+    for (const [a, y] of [[0.3, -0.5], [0.45, -0.5], [0.37, -0.62], [0.52, -0.62], [0.3, -0.74], [0.45, -0.74]]) W(sphere3(0.03, 6, 4), '#0d0a12', { p: visierPt3(y, sx * a, -0.004), mat: 'face' });
+  }
+}
 const COMB3 = () => geo3('g3comb', () => new THREE.SphereGeometry(1, 12, 8).scale(0.09, 0.3, 0.7));
 
 // Punkte auf einer Kugelschale um den Kopf (für Lichtpunkte, Ascheflocken)
@@ -825,7 +919,8 @@ function kriegerHelm3(t, steel, plume, brass) {
   return (A, hb, hc, hr) => {
     const W = headFrame3(A, hb, hc, hr);
     const dome = (col, o = {}) => W(cap3(1.1, Math.PI * 0.55, 0, Math.PI * 2, 18, 9), col, Object.assign({ p: [0, 0.04, -0.02], r: [-0.18, 0, 0], top: lighter(col, 0.3), topK: 0.4, shine: 0.9 }, o));
-    const brim = (col, o = {}) => W(torus3(1.08, 0.08, Math.PI * 2, 5, 24), col, Object.assign({ p: [0, 0.14, 0], r: [Math.PI / 2 - 0.18, 0, 0], shine: 1 }, o));
+    // (Reif ohne eigenen Umriss, seit 17.00: er stand als gestrichelte Linie auf der Kuppel)
+    const brim = (col, o = {}) => W(torus3(1.1, 0.08, Math.PI * 2, 5, 24), col, Object.assign({ p: [0, 0.14, 0], r: [Math.PI / 2 - 0.18, 0, 0], shine: 1, noOutline: true }, o));
     // Punkt am Rand der Krempe in Richtung m (Krempe ist vorn höher)
     const onBrim = (m, r = 1.13) => [Math.sin(m) * r, 0.14 + 0.18 * Math.cos(m) * r, Math.cos(m) * r];
     const cheeks = (col, o = {}) => {
@@ -889,11 +984,8 @@ function kriegerHelm3(t, steel, plume, brass) {
       }
       case 4: {
         // Seelenhelm: geschlossenes Visier mit leuchtendem Augenschlitz, Krone aus Kristallen
-        dome(steel);
-        W(VISOR3(), darker(steel, 0.35), { s: 1.09, shine: 0.9, top: steel, topK: 0.4 });
-        hArc3(W, 1.1, 0.08, -0.1, 0, 1.45, '#f0dcff', { mat: 'glow' });
-        W(roundBox(0.07, 0.5, 0.1, 0.035), steel, { p: [0, -0.42, 1.0], r: [-0.42, 0, 0], shine: 1 });
-        brim(brass, { s: [1, 1, 0.7] });
+        visier3(W, steel, brass, '#f0dcff');
+        brim(brass, { s: [1.03, 1.03, 0.7] });
         for (let k = -3; k <= 3; k++) {
           const m = k * 0.4;
           const h = k === 0 ? 0.62 : Math.abs(k) === 1 ? 0.44 : Math.abs(k) === 2 ? 0.32 : 0.24;
@@ -926,15 +1018,14 @@ function kriegerHelm3(t, steel, plume, brass) {
       case 8: {
         // Abgrundhelm (seit 13.53): geschlossene Leerenkuppel mit cyanfarbenem Sehschlitz, Leerenauge auf der Stirn,
         // zwei eingerollte Tentakelhörner nach hinten, darüber schweben Splitter wie eine gebrochene Krone
-        dome(steel, { shine: 0.7, top: VOIDMETAL3 });
-        W(VISOR3(), darker(steel, 0.3), { s: 1.09, shine: 0.8, top: steel, topK: 0.4 });
-        hArc3(W, 1.1, 0.05, -0.12, 0, 1.4, VOIDGLOW3, { mat: 'glow' });
+        visier3(W, steel, VOIDMETAL3, VOIDGLOW3);
+        brim(VOIDMETAL3, { s: [1.03, 1.03, 0.6] });
         voidEye3(sub3(W, [0, 0.56, 1.02], [-0.25, 0, 0]), [0, 0, 0], 0.2);
         for (const sx of [-1, 1]) {
           tendril3(W, [[sx * 0.72, 0.55, -0.05], [sx * 1.2, 0.78, -0.4], [sx * 1.42, 0.55, -0.9], [sx * 1.25, 0.22, -1.12], [sx * 1.0, 0.32, -1.02]], 0.17);
         }
-        for (let k = -2; k <= 2; k++) voidShard3(W, [k * 0.32, 1.42 + (k % 2 ? 0.14 : 0) - Math.abs(k) * 0.08, 0.1 - Math.abs(k) * 0.12], [k * 0.18, 1, 0.1], 0.24 - Math.abs(k) * 0.03, 0.08);
-        cheeks(darker(steel, 0.1), { shine: 0.6 });
+        // (die Splitter ohne Umriss: an so kleinen spitzen Kristallen zerfiel er in lose Striche)
+        for (let k = -2; k <= 2; k++) voidShard3(W, [k * 0.32, 1.44 + (k % 2 ? 0.14 : 0) - Math.abs(k) * 0.08, 0.1 - Math.abs(k) * 0.12], [k * 0.18, 1, 0.1], 0.27 - Math.abs(k) * 0.03, 0.1, { mat: 'face' });
         break;
       }
       case 9: {
@@ -942,6 +1033,10 @@ function kriegerHelm3(t, steel, plume, brass) {
         // dem Kopf, achtstrahliger Stern auf der Stirn, Prismensteine an der Krempe
         dome(steel, { top: '#ffffff' });
         brim(ROSEGOLD3);
+        if (HELM_SCHLICHT3) {
+          cheeks(steel, { shine: 1 });
+          break;
+        }
         W(roundBox(0.12, 0.62, 1.1, 0.06), ROSEGOLD3, { p: [0, 1.05, -0.18], r: [-0.25, 0, 0], shine: 1, top: '#fff4ee', topK: 0.4 });
         const H = sub3(W, [0, 0.28, -1.0], [0.18, 0, 0]);
         H(torus3(0.95, 0.05, Math.PI, 3, 18), ROSEGOLD3, { shine: 1 });
@@ -1092,17 +1187,19 @@ function ninjaHelm3(t, hood, scarf) {
     W(hoodInner3(1.08, Math.PI * 0.82, 0.95), darker(hood, 0.4), { p: [0, 0.05, -0.02] });
     W(cap3(1.12, Math.PI * 0.42), hood, { p: [0, 0.08, 0], r: [-0.05, 0, 0] });
     W(torus3(1.14, 0.1, 1.5, 5, 14), hood, { p: [0, 0.08, -0.02], r: [0, -Math.PI / 2, 0.75], s: [1, 1, 0.45], shade: 0.2 });
-    flatCone3(W, [0, 0.78, 0.8], [0, -0.9, 0.42], 0.55, 1.25, 0.35, hood, { shade: 0.2 });
+    // Stirnfalte: steht mit der Spitze vor (bis 16.99 lag sie fast bündig auf dem Stoff, ihr Rand wirkte ausgefranst)
+    flatCone3(W, [0, 0.82, 0.76], [0, -0.76, 0.65], 0.55, 1.25, 0.35, hood, { shade: 0.2, mat: 'face' });
     // Kapuzentuch vom Kinn bis auf die Schultern, vorn offen (hängt an der Brust wie der Zipfel)
     Wc(ninjaDrapeGeo3(false), hood, { shade: 0.25, top: lighter(hood, 0.08), topK: 0.25 });
     Wc(ninjaDrapeGeo3(true), darker(hood, 0.4), {});
     flatCone3(Wc, [0, -0.2, -0.95], [0, -1, -0.45], s >= 5 ? 1.7 : 1.5, 1.35, 0.3, hood, { shade: 0.25 });
     // Kante nur oben über der Stirn und ohne Glühen (ein ganzer Rahmen ums Gesicht wirkte wie eine Brille)
-    if (s >= 3) hArc3(W, 1.09, 0.03, 0.35, 0, 1.9, NINJA_GLOWTRIM3.has(s) ? darker(trim, 0.15) : trim, { shine: 0.7 });
+    // (seit 17.00 ohne Umriss: der lag als dunkler Streifen auf Stirn und Nasenrücken)
+    if (s >= 3) hArc3(W, 1.09, 0.03, 0.35, 0, 1.9, NINJA_GLOWTRIM3.has(s) ? darker(trim, 0.15) : trim, { shine: 0.7, noOutline: true });
     const maskCol = [scarf, scarf, scarf, darker(hood, 0.25), '#1a1020', darker(hood, 0.3), darker(hood, 0.2), '#2a2a34', '#0c0816', '#14121e'][s];
     W(NINJA_MASK3(), maskCol, { s: 1.06, shade: 0.2 });
-    if (s >= 7) hArc3(W, 1.08, 0.022, -0.2, 0, 2.0, NINJA_GLOWTRIM3.has(s) ? darker(trim, 0.15) : trim, { shine: 0.7 });
-    if (s >= 5) {
+    if (s >= 7) hArc3(W, 1.08, 0.022, -0.2, 0, 2.0, NINJA_GLOWTRIM3.has(s) ? darker(trim, 0.15) : trim, { shine: 0.7, noOutline: true });
+    if (s >= 5 && !HELM_SCHLICHT3) {
       const F = sub3(W, [0, 0.52, 1.1], [-0.28, 0, 0]);
       if (s === 8) voidEye3(F, [0, 0, 0], 0.14);
       else crescent3(F, [0, 0, 0], 0.09, 0.026, Math.PI * 0.8, Math.PI * 1.2, s === 9 ? '#6ff5ea' : trim, s === 9 ? { mat: 'glow' } : { shine: 1 });
@@ -1115,9 +1212,10 @@ const NINJA_EYES3 = { 4: GLOW3[4], 5: '#5ee8d8', 6: '#9fe8ff', 7: '#e6f2ff', 8: 
 function shamanHelm3(t, band, gold) {
   if (t === -2) return null;
   const s = t < 0 ? 0 : t;
-  return (A, hb, hc, hr) => {
+  return (A, hb, hc, hr, spin, hk) => {
     const W = headFrame3(A, hb, hc, hr);
-    const ring = (col, o = {}) => W(torus3(1.06, 0.07, Math.PI * 2, 5, 24), col, Object.assign({ p: [0, 0.4, 0], r: [Math.PI / 2 - 0.12, 0, 0], shine: 0.6 }, o));
+    const K = kopfreifMass3(hk || 'm');
+    const ring = (col, o = {}) => W(kopfreif3(K.sex), col, Object.assign({ s: K.s, shine: 0.6, noOutline: true }, o));
     const front = [0, 0.52, 1.04];
     switch (s) {
       case 0:
@@ -1129,10 +1227,12 @@ function shamanHelm3(t, band, gold) {
         break;
       case 1:
         // Seidenhaube mit Goldband und zwei langen Bändern im Nacken
-        W(cap3(1.1, Math.PI * 0.4, 0, Math.PI * 2, 16, 7), '#c8402f', { p: [0, 0.15, -0.08], r: [-0.3, 0, 0], shine: 0.5, top: '#e86a52', topK: 0.3 });
-        ring(gold);
-        W(ball(8), '#a8302a', { p: [0, 0.3, -1.08], s: 0.14 });
-        for (const sx of [-1, 1]) W(roundBox(0.13, 0.85, 0.025, 0.012), sx > 0 ? '#c8402f' : gold, { p: [sx * 0.12, -0.15, -1.12], r: [0.2, 0, sx * 0.12], shine: 0.4 });
+        // (seit 17.00 vorn bis unter das Goldband: dazwischen lag ein Streifen nackter Kopfhaut)
+        // Das Band folgt dem Rand der Haube (vorher verschwand es an den Schläfen darin), Knoten und Bänder sitzen am Rand.
+        W(cap3(1.1, Math.PI * 0.5, 0, Math.PI * 2, 18, 8), '#c8402f', { p: [0, 0.15, -0.08], r: [-0.3, 0, 0], shine: 0.5, top: '#e86a52', topK: 0.3 });
+        W(kuppelreif3(), gold, { p: [0, 0.15, -0.08], r: [-0.3, 0, 0], shine: 0.6 });
+        W(ball(8), '#a8302a', { p: [0, -0.18, -1.2], s: [0.17, 0.13, 0.1] });
+        for (const sx of [-1, 1]) W(roundBox(0.13, 0.7, 0.025, 0.012), sx > 0 ? '#c8402f' : gold, { p: [sx * 0.14, -0.53, -1.2], r: [0.06, 0, sx * 0.2], shine: 0.4 });
         break;
       case 2:
         // Kranichkamm: fünf weiße Federn mit dunklen Spitzen, roter Scheitelfleck
@@ -1146,7 +1246,7 @@ function shamanHelm3(t, band, gold) {
         ring('#ffd34d', { shine: 1 });
         for (let k = -3; k <= 3; k++) {
           const m = k * 0.33;
-          const at = ringPt3(1.0, 0.55 + 0.12 * Math.cos(m), m);
+          const at = K.pt(m, 0.14, -0.03);
           const len = Math.abs(k) <= 1 ? 0.8 - Math.abs(k) * 0.1 : 0.5;
           coneAlong(W, G3.feather(), at, [Math.sin(m) * 0.4, 1, Math.cos(m) * 0.4 - 0.1], len, len, k % 2 ? '#ff7a2a' : '#e8402a', { top: '#ffd34d', topK: 0.6 });
           if (Math.abs(k) <= 1) coneAlong(W, G3.ray(), at, [Math.sin(m) * 0.4, 1, Math.cos(m) * 0.4], len * 0.6, 0.6, '#ffe9a0', { mat: 'glow' });
@@ -1167,7 +1267,7 @@ function shamanHelm3(t, band, gold) {
         ring('#3a2a26', { shine: 0.3 });
         for (let k = -3; k <= 3; k++) {
           const m = k * 0.42;
-          emberSpike3(W, ringPt3(1.0, 0.5 + 0.12 * Math.cos(m), m), [Math.sin(m) * 0.3, 1, Math.cos(m) * 0.3], k === 0 ? 0.75 : 0.5 - Math.abs(k) * 0.04, 0.42);
+          emberSpike3(W, K.pt(m, 0.09, -0.03), [Math.sin(m) * 0.3, 1, Math.cos(m) * 0.3], k === 0 ? 0.75 : 0.5 - Math.abs(k) * 0.04, 0.42);
         }
         for (let k = 0; k < 4; k++) {
           const a = k * 1.57 + 0.4;
@@ -1179,7 +1279,7 @@ function shamanHelm3(t, band, gold) {
         ring(band, { shine: 0.8 });
         for (let k = 0; k < 10; k++) {
           const m = (k / 10) * Math.PI * 2;
-          W(G3.puff(), k % 2 ? '#f4f8ff' : '#dfefff', { p: ringPt3(1.08, 0.46 + 0.12 * Math.cos(m) + (k % 2) * 0.05, m), s: 0.16 + (k % 3) * 0.04, shade: 0.15 });
+          W(G3.puff(), k % 2 ? '#f4f8ff' : '#dfefff', { p: K.pt(m, 0.06 + (k % 2) * 0.05, 0.02), s: 0.16 + (k % 3) * 0.04, shade: 0.15 });
         }
         for (const sx of [-1, 1]) wing3(W, [sx * 1.0, 0.5, -0.2], sx, 3, 0.75, FEATHER3, '#bfe8ff');
         break;
@@ -1189,17 +1289,18 @@ function shamanHelm3(t, band, gold) {
         ring(VOID3, { shine: 0.7 });
         for (let k = -3; k <= 3; k++) {
           const m = k * 0.38;
-          voidShard3(W, ringPt3(1.0, 0.62 + 0.12 * Math.cos(m), m), [Math.sin(m) * 0.35, 1, Math.cos(m) * 0.35], (k === 0 ? 0.55 : 0.42 - Math.abs(k) * 0.05) + (k % 2 ? 0.1 : 0), 0.15);
+          voidShard3(W, K.pt(m, 0.27, -0.02), [Math.sin(m) * 0.35, 1, Math.cos(m) * 0.35], (k === 0 ? 0.55 : 0.42 - Math.abs(k) * 0.05) + (k % 2 ? 0.1 : 0), 0.15);
         }
         voidEye3(sub3(W, [0, 1.75, 0.3], [-0.15, 0, 0]), [0, 0, 0], 0.26);
         break;
       case 9: {
         // Ewigkeitsdiadem (seit 13.53): Roségoldreif mit Strahlen aus Platin, Stern auf der Stirn, darüber kreist ein
         // Sternenkranz
-        ring(ROSEGOLD3, { shine: 1, s: [1, 1, 0.85] });
+        ring(ROSEGOLD3, { shine: 1 });
+        if (HELM_SCHLICHT3) break;
         for (let k = -3; k <= 3; k++) {
           const m = k * 0.36;
-          coneAlong(W, G3.ray(), ringPt3(1.0, 0.5 + 0.12 * Math.cos(m), m), [Math.sin(m) * 0.3, 1, Math.cos(m) * 0.3], k === 0 ? 0.8 : 0.52 - Math.abs(k) * 0.06, 1.3, k % 2 ? ROSEGOLD3 : PLATIN3, { shine: 1 });
+          coneAlong(W, G3.ray(), K.pt(m, 0.09, -0.03), [Math.sin(m) * 0.3, 1, Math.cos(m) * 0.3], k === 0 ? 0.8 : 0.52 - Math.abs(k) * 0.06, 1.3, k % 2 ? ROSEGOLD3 : PLATIN3, { shine: 1 });
         }
         nova3(sub3(W, [0, 0.55, 1.08], [-0.15, 0, 0]), [0, 0, 0], 0.28);
         const th = Math.PI / 2 - 0.25;
@@ -1212,7 +1313,7 @@ function shamanHelm3(t, band, gold) {
       }
       default:
         // Götterdiadem: Goldreif mit Stirnspitze und Edelstein, große Sonnenscheibe hinter dem Kopf
-        ring(GOLD3, { shine: 1, s: [1, 1, 0.8] });
+        ring(GOLD3, { shine: 1 });
         coneAlong(W, G3.ray(), [0, 0.5, 1.02], [0, 1, 0.25], 0.55, 1.6, GOLD3, { shine: 1 });
         W(G3.gem(), GLOW3[7], { p: [0, 0.6, 1.1], s: [0.08, 0.12, 0.06], mat: 'glow' });
         sun3(sub3(W, [0, 0.62, -1.05], [0.25, Math.PI, 0]), [0, 0, 0], 0.72, 12, '#ffd34d', GLOW3[7]);
@@ -1227,16 +1328,38 @@ function nekroHelm3(t, hood, glow) {
     const W = headFrame3(A, hb, hc, hr);
     W(hoodShell3(1.14, Math.PI * 0.86, 0.85), hood, { p: [0, 0.05, -0.02], shade: 0.2 });
     W(hoodInner3(1.12, Math.PI * 0.86, 0.85), '#0d120c', { p: [0, 0.05, -0.02] });
+    // seit 17.00 oben bis an den Haaransatz geschlossen: die Öffnung reichte bis zum Scheitel, über dem Pony lag nackte Haut
+    W(cap3(1.16, Math.PI * 0.36, 0, Math.PI * 2, 18, 6), hood, { p: [0, 0.05, -0.02], shade: 0.1, top: lighter(hood, 0.08), topK: 0.3 });
     if (s !== 7 && s !== 9) W(horn3(0.95, 0.62, 12), hood, { p: [0, 0.62, -0.25], r: [-0.45, 0, 0] });
     // seit 16.03 (Befund B6): Kapuzenzipfel fällt hinten auf den Rücken und bricht von der Seite die runde Kapuze; er hängt
     // am Brustknochen wie beim Ninja, damit er beim Kopfdrehen am Rücken bleibt
     flatCone3(frame3(A, BH.chest, hc, [0, 0, 0], hr), [0, -0.3, -1.0], [0, -1, -0.38], 1.25, 1.15, 0.3, hood, { shade: 0.25 });
+    // Punkt auf dem Stoff in Richtung d, um mehr darüber (oben liegt seit 17.00 die Kuppe über der Schale)
+    const aufKapuze = (d, mehr) => {
+      const l = Math.hypot(d[0], d[1], d[2]);
+      return dotOn3(d, (d[1] > 0.38 * l ? 1.165 : 1.145) + (0.05 * d[1] - 0.02 * d[2]) / l + mehr);
+    };
     // Schädelkappe aus Knochen (oder Gold) mit Augenhöhlen und Zahnreihe
+    // (seit 17.00 mit Gesicht: Stirn und Oberkiefer sind eine Platte vor der Stirn; vorher lagen Augenhöhlen und Zähne lose
+    // auf der Haut)
     const skullCap = (col, eye) => {
-      W(cap3(1.17, Math.PI * 0.36, 0, Math.PI * 2, 16, 6), col, { p: [0, 0.2, 0.06], r: [-0.25, 0, 0], shade: 0.2, top: lighter(col, 0.2), topK: 0.4, shine: col === GOLD3 ? 1 : 0.2 });
-      for (const sx of [-1, 1]) W(ball(8), eye || '#1a1210', { p: [sx * 0.3, 0.66, 0.9], s: [0.14, 0.1, 0.07], mat: eye ? 'glow' : 'lit' });
-      W(ball(6), darker(col, 0.5), { p: [0, 0.54, 1.0], s: [0.06, 0.08, 0.05] });
-      for (let k = -2; k <= 2; k++) coneAlong(W, horn3(1, 0.3, 4), [k * 0.12, 0.47, Math.sqrt(1.3 - 0.47 * 0.47 - k * k * 0.0144) - 0.02], [0, -1, 0.3], 0.13, 0.28, col);
+      const S = sub3(W, [0, 0.2, 0.06], [-0.25, 0, 0]);
+      const shine = col === GOLD3 ? 1 : 0.2;
+      const auf = (th, m, r = 1.165) => [Math.sin(th) * Math.sin(m) * r, Math.cos(th) * r, Math.sin(th) * Math.cos(m) * r];
+      S(cap3(1.17, Math.PI * 0.36, 0, Math.PI * 2, 16, 6), col, { shade: 0.2, top: lighter(col, 0.2), topK: 0.4, shine });
+      S(visierNetz3('schaedel', 12, 6, (u, v) => {
+        const m = (u * 2 - 1) * 0.72;
+        // unten schmaler (Oberkiefer), an den Seiten kürzer (Jochbein)
+        const e = Math.PI * (0.5 - 0.075 * Math.pow(Math.abs(u * 2 - 1), 1.6));
+        const th = Math.PI * 0.335 + (e - Math.PI * 0.335) * v;
+        return auf(th, m * (1 - 0.3 * v * v), 1.168 - 0.05 * v * v);
+      }), col, { shade: 0.15, shine, inner: 0.4 });
+      for (const sx of [-1, 1]) {
+        S(ball(10), '#1a1210', { p: auf(Math.PI * 0.418, sx * 0.27, 1.13), s: [0.15, 0.125, 0.07], r: [0, sx * 0.27, sx * 0.25], mat: 'face' });
+        if (eye) S(ball(8), eye, { p: auf(Math.PI * 0.42, sx * 0.27, 1.17), s: [0.085, 0.065, 0.045], mat: 'glow' });
+      }
+      S(horn3(1, 0.5, 3), darker(col, 0.62), { p: auf(Math.PI * 0.468, 0, 1.12), s: [0.09, 0.12, 0.05], mat: 'face' });
+      for (let k = -2; k <= 2; k++) coneAlong(S, horn3(1, 0.3, 4), auf(Math.PI * 0.497, k * 0.1, 1.1), [0, -1, 0.05], 0.14 - Math.abs(k) * 0.015, 0.2, lighter(col, 0.12));
     };
     switch (s) {
       case 0:
@@ -1245,14 +1368,14 @@ function nekroHelm3(t, hood, glow) {
           const m = Math.PI / 2 + (k / 8) * Math.PI;
           coneAlong(W, horn3(1, 0.3, 5), [Math.sin(m) * 0.52, -0.92, Math.cos(m) * 0.52 - 0.02], [Math.sin(m) * 0.3, -1, Math.cos(m) * 0.3], 0.22 + (k % 3) * 0.08, 0.6, darker(hood, 0.15));
         }
-        for (const [d, r] of [[[0.8, 0.35, -0.48], 0.4], [[-0.7, 0.1, -0.7], -0.3], [[0.35, 0.85, 0.1], 0.2]]) W(roundBox(0.26, 0.22, 0.04, 0.02), lighter(hood, 0.15), { p: dotOn3(d, 1.15), r: [-d[1] * 0.9, Math.atan2(d[0], d[2]), r] });
+        for (const [d, r] of [[[0.8, 0.35, -0.48], 0.4], [[-0.7, 0.1, -0.7], -0.3], [[0.35, 0.85, 0.1], 0.2]]) W(roundBox(0.26, 0.22, 0.04, 0.02), lighter(hood, 0.15), { p: aufKapuze(d, 0), r: [-d[1] * 0.9, Math.atan2(d[0], d[2]), r] });
         // ausgefranste Kante über der Stirn
-        for (let k = -3; k <= 3; k++) coneAlong(W, horn3(1, 0.3, 4), ringPt3(1.0, 0.5 + 0.02 * (k % 2), k * 0.2), [0, -1, 0.35], 0.18 + (k % 2 ? 0.08 : 0), 0.5, darker(hood, 0.1));
+        for (let k = -3; k <= 3; k++) coneAlong(W, horn3(1, 0.3, 4), ringPt3(1.0, 0.6, k * 0.21), [0, -1, 0.1], 0.2 + (k % 2 ? 0.09 : 0), 0.5, darker(hood, 0.1), { mat: 'face' });
         break;
       case 1:
         // Kapuze mit grauem Aschenband und Ascheflocken
-        W(torus3(1.17, 0.06, Math.PI * 2, 4, 22), '#6a6460', { p: [0, 0.3, -0.02], r: [Math.PI / 2 - 0.1, 0, 0] });
-        for (const d of HOOD_DOTS3) W(roundBox(0.09, 0.025, 0.07, 0.01), '#9a9690', { p: dotOn3(d, 1.15), r: [d[2], d[0] * 2, d[1]] });
+        W(torus3(1.07, 0.06, Math.PI * 2, 4, 22), '#6a6460', { p: [0, 0.54, -0.02], r: [Math.PI / 2 - 0.02, 0, 0] });
+        for (const d of HOOD_DOTS3) W(roundBox(0.09, 0.025, 0.07, 0.01), '#9a9690', { p: aufKapuze(d, 0.01), r: [d[2], d[0] * 2, d[1]] });
         break;
       case 2:
         // Knochenhelm mit Kiefer: Schädeldach, Augenhöhlen, Zähne, Kieferknochen an den Wangen
@@ -1286,8 +1409,8 @@ function nekroHelm3(t, hood, glow) {
         break;
       case 6:
         // Sternenkapuze: Lichtpunkte, zwei davon zu einem Sternbild verbunden
-        for (const d of HOOD_DOTS3) W(sphere3(0.04, 6, 4), '#e6f6ff', { p: dotOn3(d, 1.16), mat: 'glow' });
-        for (const [i, j] of [[0, 4], [4, 5], [1, 7]]) limbBetween(W, dotOn3(HOOD_DOTS3[i], 1.16), dotOn3(HOOD_DOTS3[j], 1.16), 0.012, 0.012, '#bfe8ff', { mat: 'glow', seg: 3 });
+        for (const d of HOOD_DOTS3) W(sphere3(0.04, 6, 4), '#e6f6ff', { p: aufKapuze(d, 0.015), mat: 'glow' });
+        for (const [i, j] of [[0, 4], [4, 5], [1, 7]]) limbBetween(W, aufKapuze(HOOD_DOTS3[i], 0.02), aufKapuze(HOOD_DOTS3[j], 0.02), 0.012, 0.012, '#bfe8ff', { mat: 'glow', seg: 3 });
         break;
       case 8:
         // Abgrundkapuze (seit 13.53): zwei eingerollte Tentakelhörner, ein großes Leerenauge über der Stirn, Splitter schweben um die
@@ -1301,6 +1424,7 @@ function nekroHelm3(t, hood, glow) {
       case 9: {
         // Ewigkeitskrone (seit 13.53): Platinreif mit Strahlenzacken aus Platin und Roségold, Stern auf der Stirn,
         // darüber ein schwebendes Sternbild
+        if (HELM_SCHLICHT3) break;
         W(torus3(1.02, 0.07, Math.PI * 2, 4, 24), PLATIN3, { p: [0, 0.6, 0], r: [Math.PI / 2 - 0.15, 0, 0], shine: 1, top: '#f0eef8', topK: 0.35 });
         for (let k = 0; k < 7; k++) {
           const m = ((k - 3) / 7) * Math.PI * 1.4;
@@ -1359,20 +1483,21 @@ const hatConeGeo3 = (s) => geo3('mhcone' + s, () => {
     P.setXYZ(i, P.getX(i) + c.side * u * u * u, u * c.h - c.droop * Math.pow(u, 4), P.getZ(i) - c.bend * Math.pow(u, 2.5));
   }
   geo.computeVertexNormals();
-  return geo;
+  return nahtZu3(geo, 18);
 });
 function magierHelm3(t, hat, silver, accent, o = {}) {
   if (t === -2) return null;
   const s = t < 0 ? 0 : t;
-  return (A, hb, hc, hr, spin) => {
+  return (A, hb, hc, hr, spin, hk) => {
     const W = sub3(headFrame3(A, hb, hc, hr), [0, 0, 0], [0, 0, o.tilt || 0]);
     // kreisende Teile: am Drehknochen (Mittelpunkt wie in playerConfig3: c.spinHat), sonst fest
     const orbit = (at) => sub3(spin && spin.hat != null ? frame3(A, spin.hat, hc, [0, 0, 0], hr) : headFrame3(A, hb, hc, hr), at);
     if (s === 7) {
       // Erzmagierreif: Silberreif mit Stirnstein, darüber kreisen drei Kristalle
-      W(torus3(1.04, 0.07, Math.PI * 2, 4, 26), silver, { p: [0, 0.42, -0.02], r: [Math.PI / 2 - 0.2, 0, 0], shine: 1, top: '#ffffff', topK: 0.4 });
+      const K = kopfreifMass3(hk || 'm');
+      W(kopfreif3(K.sex, 0.42, 0.2), silver, { s: K.s, shine: 1, top: '#ffffff', topK: 0.4, noOutline: true });
       W(G3.gem(), accent, { p: [0, 0.66, 1.0], s: [0.1, 0.16, 0.07], mat: 'glow' });
-      coneAlong(W, G3.ray(), [0, 0.6, 1.0], [0, 1, 0.25], 0.38, 1.2, silver, { shine: 1 });
+      coneAlong(W, G3.ray(), [0, 0.67, 1.0], [0, 1, 0.25], 0.34, 1.2, silver, { shine: 1 });
       const O = orbit([0, 1.05, 0]);
       for (let k = 0; k < 3; k++) {
         const a = (k / 3) * Math.PI * 2;
@@ -1385,13 +1510,13 @@ function magierHelm3(t, hat, silver, accent, o = {}) {
     const soft = s === 0;
     const col = hat;
     // Krempe (vorn etwas hochgebogen) und Kegel
-    H(lathe3('mhbrim', [[0.86, 0.06], [1.05, 0.02], [1.24, -0.03], [1.32, -0.01], [1.3, 0.04], [1.05, 0.08], [0.86, 0.1]], 24), col, { shade: 0.2, top: lighter(col, 0.12), topK: 0.35 });
+    H(geo3('mhkrempe', () => scheibe3(lathe3('mhbrim', [[0.86, 0.06], [1.05, 0.02], [1.24, -0.03], [1.32, -0.01], [1.3, 0.04], [1.05, 0.08], [0.86, 0.1]], 24))), col, { shade: 0.2, top: lighter(col, 0.12), topK: 0.35 });
     H(hatConeGeo3(s), col, { shade: 0.15, top: lighter(col, soft ? 0.06 : 0.1), topK: 0.3 });
     const pt = (y, m, out) => hatPt3(s, y / HAT3_CONE[s].h, m, out);
     // Hutband: Stoff (Novize), Silber mit Stein, leuchtende Runen, verkohlt
-    const band = (c, oo = {}) => H(torus3(0.93, 0.075, Math.PI * 2, 4, 24), c, Object.assign({ p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0], s: [1, 1, 1.3] }, oo));
+    const band = (c, oo = {}) => H(hutband3(), c, Object.assign({ p: [0, 0.01, 0], s: [1, 0.2, 1] }, oo));
     // schmaler Streifen in der Elementfarbe über dem Silberband (die Elemente bleiben auch von weitem unterscheidbar)
-    const stripe = () => H(torus3(0.89, 0.032, Math.PI * 2, 3, 24), accent, { p: [0, 0.22, 0], r: [Math.PI / 2, 0, 0], mat: 'glow' });
+    const stripe = () => H(torus3(0.87, 0.034, Math.PI * 2, 3, 24), accent, { p: [0, 0.225, 0], r: [Math.PI / 2, 0, 0], mat: 'glow' });
     const tipEnd = hatPt3(s, 1);
     switch (s) {
       case 0:
@@ -1403,13 +1528,13 @@ function magierHelm3(t, hat, silver, accent, o = {}) {
         // Gelehrtenhut: Silberband mit Elementstein in Silberfassung
         band(silver, { shine: 1 });
         stripe();
-        H(torus3(0.16, 0.035, Math.PI * 2, 3, 12), silver, { p: [0, 0.12, 0.99], shine: 1 });
+        H(torus3(0.16, 0.035, Math.PI * 2, 3, 12), silver, { p: [0, 0.12, 0.99], shine: 1, noOutline: true });
         H(G3.gem(), accent, { p: [0, 0.12, 1.02], s: [0.14, 0.2, 0.08], mat: 'glow' });
         break;
       case 2:
         // Runenhut: hoch, leuchtendes Band mit fünf Dreiecksrunen
         band(darker(col, 0.2));
-        H(torus3(0.95, 0.025, Math.PI * 2, 3, 24), accent, { p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0], mat: 'glow' });
+        H(torus3(0.985, 0.032, Math.PI * 2, 4, 24), accent, { p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0], mat: 'glow' });
         for (let k = -2; k <= 2; k++) {
           const m = k * 0.62;
           sub3(H, pt(0.1, m, 0.1), [0, m, 0])(triGeo3(), accent, { s: [0.09, 0.09, 0.1], r: [0, 0, glyphUp3(o.glyph) ? Math.PI : 0], mat: 'glow' });
@@ -1440,7 +1565,7 @@ function magierHelm3(t, hat, silver, accent, o = {}) {
         // Sternenhut: Sternpunkte auf dem Kegel, gerollte Spitze, ein Stern kreist um den Hut
         band(silver, { shine: 1 });
         stripe();
-        crescent3(H, [0, 0.12, 0.99], 0.12, 0.03, Math.PI / 2, Math.PI * 1.2, '#e8f0ff');
+        crescent3(H, [0, 0.12, 0.99], 0.12, 0.03, Math.PI / 2, Math.PI * 1.2, '#e8f0ff', { noOutline: true });
         for (const [y, m] of [[0.3, 0.3], [0.55, -0.5], [0.25, -1.4], [0.7, 1.2], [0.45, 2.2], [0.35, -2.5], [0.8, -0.1]]) H(sphere3(0.035, 6, 4), '#e6f6ff', { p: pt(y, m, 0.005), mat: 'glow' });
         star3(orbit([0, 1.15, -0.12]), [1.15, 0, 0], 0.14, '#e6f6ff');
         break;
@@ -1524,7 +1649,7 @@ function torsoAt3(g, y) {
   const cy = y - (g.hipY + 0.11);
   if (g.cuirass && cy >= 0 && cy <= 0.31) {
     const cr = profileR3(g.female ? CUIRASS3_F : CUIRASS3, cy) * g.bk;
-    rx = Math.max(rx, cr);
+    rx = g.male ? cr : Math.max(rx, cr);
     rz = Math.max(rz, cr * 0.88);
   }
   // seit 14.53: über der Brust liegen Teile vorn etwas weiter außen
@@ -3353,6 +3478,32 @@ function weapon3(A, kind, tier, bone, at, rot, wg, o = {}) {
     case 'club': {
       W(lathe3('club2', [[0, -0.12], [0.04, -0.1], [0.05, 0.2], [0.11, 0.45], [0.12, 0.55], [0.06, 0.62], [0, 0.63]], 10), '#6b4a2e', { shade: 0.2 });
       for (const [x, y, z] of [[0.1, 0.45, 0], [-0.08, 0.5, 0.06], [0.02, 0.4, -0.1], [-0.05, 0.36, -0.06]]) W(horn3(0.07, 0.025, 6), '#d9dde2', { p: [x, y, z], r: [z * 8, 0, -x * 12], shine: 1 });
+      return;
+    }
+    // Hämmer der Handwerker (seit 17.00): Schmied, Veredler und Auktionator trugen die Dornenkeule der Oger
+    case 'hammer': {
+      // Schmiedehammer: runde Bahn vorn, Finne hinten; der des Veredlers (ab Stufe 6) mit Goldbändern und Splitter
+      const edel = tier >= 6;
+      const kopf = edel ? '#8e98ac' : '#6f757d';
+      W(lathe3('hamstiel', [[0, -0.17], [0.034, -0.165], [0.036, -0.14], [0.03, -0.1], [0.028, 0.1], [0.024, 0.2], [0.028, 0.42], [0.03, 0.52], [0, 0.525]], 8), '#8a6238', { shade: 0.15 });
+      W(cyl3(0.035, 0.037, 0.17, 8), '#3a2618', { p: [0, -0.02, 0] });
+      const K = sub3(W, [0, 0.44, 0], [0, -1.15, 0]);
+      K(roundBox(0.096, 0.1, 0.13, 0.02), kopf, { shine: 0.9, top: lighter(kopf, 0.25), topK: 0.4 });
+      K(lathe3('hambahn', [[0, 0], [0.046, 0], [0.044, 0.04], [0.06, 0.055], [0.062, 0.085], [0.052, 0.094], [0, 0.094]], 12), lighter(kopf, 0.12), { p: [0, 0, 0.055], r: [Math.PI / 2, 0, 0], shine: 1 });
+      K(roundBox(0.082, 0.062, 0.07, 0.018), kopf, { p: [0, -0.004, -0.085], shine: 0.9 });
+      K(roundBox(0.076, 0.03, 0.06, 0.012), lighter(kopf, 0.12), { p: [0, -0.008, -0.13], shine: 1 });
+      if (edel) {
+        for (const z of [0.05, -0.05]) K(roundBox(0.108, 0.112, 0.02, 0.008), gold, { p: [0, 0, z], shine: 1 });
+        for (const sx of [-1, 1]) K(G3.gem(), '#9fe8ff', { p: [sx * 0.05, 0, 0], s: 0.03, mat: 'glow' });
+      }
+      return;
+    }
+    case 'schlegel': {
+      // Auktionshammer: gedrechseltes, poliertes Holz mit Goldringen
+      W(lathe3('schstiel', [[0, -0.15], [0.03, -0.142], [0.034, -0.12], [0.02, -0.095], [0.026, -0.03], [0.022, 0.1], [0.018, 0.26], [0.026, 0.3], [0.02, 0.36], [0, 0.36]], 8), '#8a4a26', { shine: 0.5 });
+      const K = sub3(W, [0, 0.36, 0], [Math.PI / 2, 0, 0.6]);
+      K(lathe3('schkopf', [[0, -0.125], [0.056, -0.125], [0.068, -0.112], [0.068, -0.085], [0.054, -0.07], [0.06, 0], [0.054, 0.07], [0.068, 0.085], [0.068, 0.112], [0.056, 0.125], [0, 0.125]], 14), '#7a3e20', { shine: 0.7, top: '#a8683a', topK: 0.3 });
+      for (const y of [-0.068, 0.068]) K(cyl3(0.063, 0.063, 0.022, 14), gold, { p: [0, y, 0], shine: 1 });
       return;
     }
     default:

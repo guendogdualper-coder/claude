@@ -1919,7 +1919,7 @@ function drawItemArt(ctx, item) {
     oval(ctx, 0, 0, 12, 12, hood);
     box(ctx, -9, -3, 18, 6, 2.5, '#e9c6a1');
     for (const x of [-4, 4]) dot(ctx, x, 0, 1.6, 1.2, tier === 8 ? '#5ee8ff' : tier === 9 ? '#ffb8e0' : tier >= 6 ? '#9fe8ff' : '#21160f');
-    if (tier >= 4) box(ctx, -10, -8, 20, 3, 1, L.scarf[tier]);
+    if (tier >= 4) box(ctx, -10, -8, 20, 3, 1, tc(L.scarf[tier]));
     if (tier === 8) voidEye2D(ctx, 0, -6.5, 0.8);
     else if (tier === 9) star2D(ctx, 0, -6.5, 4);
     poly(ctx, [[8, 4], [17, 12], [12, 13]], hood);

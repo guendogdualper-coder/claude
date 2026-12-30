@@ -637,21 +637,61 @@ function headPoint3(sex, s, th, masked) {
 }
 // covered (seit 16.37): unter Helm, Kapuze, Tuch oder Hut bleibt der Oberkopf in der alten Hülle (0,835 × 0,98 × 0,935),
 // auf die alle Kopfbedeckungen gebaut sind – der vollere Schädel stach sonst hinten oben durch die Kapuze
+// Unter dem Hut (seit 17.00) ab der Krempe zusätzlich in den Kegel hinein: Schädel und Haarschale waren breiter als der
+// Kegel und standen als Wulst über der Krempe heraus, Band und Steine des Huts verschwanden darin.
+function unterHut3(p) {
+  const e = (p[0] / 0.835) ** 2 + (p[1] / 0.98) ** 2 + ((p[2] + 0.01) / 0.935) ** 2;
+  if (p[1] > 0 && e > 1) {
+    const m = 1 / Math.sqrt(e);
+    p = [p[0] * m, p[1] * m, (p[2] + 0.01) * m - 0.01];
+  }
+  return p;
+}
+function imKegel3(p, plus = 0) {
+  if (p[1] <= 0.4) return p;
+  const r = Math.hypot(p[0] / 0.95, (p[2] + 0.04) / 0.97);
+  const max = (0.8 + plus) * Math.pow(Math.max(0.05, 1 - Math.max(0, p[1] - 0.5) / 1.95), 1.35);
+  if (r <= max) return p;
+  const t = Math.min(1, (p[1] - 0.4) / 0.12);
+  const m = 1 + (max / r - 1) * t * t * (3 - 2 * t);
+  return [p[0] * m, p[1], (p[2] + 0.04) * m - 0.04];
+}
+// Hut der Bewohner (seit 17.00): Krempe in Höhe 0,6, darauf eine runde Kuppel (0,9). Kopf und Haar behalten ihre Form bis
+// kurz unter die Krempe und werden erst darüber so schmal wie die Kuppel.
+function imRund3(p, plus = 0) {
+  if (p[1] <= 0.36) return p;
+  const r = Math.hypot(p[0], p[2] + 0.02);
+  const max = (0.76 + plus) * Math.sqrt(Math.max(0.02, 1 - (Math.max(0, p[1] - 0.6) / 0.9) ** 2));
+  if (r <= max) return p;
+  const m = 1 + (max / r - 1) * sstep3(0.36, 0.56, p[1]);
+  return [p[0] * m, p[1], (p[2] + 0.02) * m - 0.02];
+}
+// unter Helm und Kopftuch der Bewohner liegt das Haar flach auf dem Oberkopf (unterHut3), k = so viel weiter außen
+function flachHaar3(p, k) {
+  const q = unterHut3([p[0] / k, p[1] / k, p[2] / k]);
+  return [q[0] * k, q[1] * k, q[2] * k];
+}
+// Form der Strähnen je Kopfbedeckung: Magierhut, Bewohnerhut, Kopftuch und Seidenhaube, Helm der Bewohner
+const HAAR_UNTER3 = {
+  hat: (p) => imKegel3(flachHaar3(p, 1.045), 0.03),
+  krempe: (p) => imRund3(p, 0.11),
+  cloth: (p) => flachHaar3(p, 1.06),
+  blech: (p) => flachHaar3(p, 1.05)
+};
 function ovalHeadGeo3(sex, masked, covered) {
   const NU = lodSeg3(28, 10);
   const NV = lodSeg3(30, 12);
-  return geo3(`ohead${sex},${masked ? 1 : 0},${covered ? 1 : 0},${NU},${NV}`, () => {
+  return geo3(`ohead${sex},${masked ? 1 : 0},${covered === 'hat' ? 2 : covered === 'krempe' ? 3 : covered ? 1 : 0},${NU},${NV}`, () => {
     const n = HEAD_ROWS3[sex].length - 1;
     const P = (s, th) => {
-      const p = headPoint3(sex, s, th, masked);
-      if (covered && p[1] > 0) {
-        const e = (p[0] / 0.835) ** 2 + (p[1] / 0.98) ** 2 + ((p[2] + 0.01) / 0.935) ** 2;
-        if (e > 1) {
-          const m = 1 / Math.sqrt(e);
-          return [p[0] * m, p[1] * m, (p[2] + 0.01) * m - 0.01];
-        }
-      }
-      return p;
+      let p = headPoint3(sex, s, th, masked);
+      if (!covered) return p;
+      // unter dem Haar etwas kleiner: an den Ecken der beiden Netze und unter der Krempe blitzte sonst Kopfhaut durch
+      const k = 1 - 0.035 * sstep3(0, 0.1, p[1] - hairLine3(th));
+      p = [p[0] * k, p[1], p[2] * k];
+      if (covered === 'krempe') return imRund3(p);
+      p = unterHut3(p);
+      return covered === 'hat' ? imKegel3(p, -0.05 - 0.16 * sstep3(0.43, 0.56, p[1])) : p;
     };
     const pos = [...P(0, 0)];
     for (let j = 1; j < NV; j++) for (let i = 0; i < NU; i++) pos.push(...P((j / NV) * n, (i / NU) * Math.PI * 2));
@@ -691,16 +731,6 @@ function headFrontZ3(sex, y, x) {
   const u = Math.min(0.999, Math.abs(x) / Math.max(0.01, a));
   return zc + (f - zc) * Math.pow(1 - Math.pow(u, pf), 1 / pf);
 }
-// Äußerste Stelle der Kopffläche zur Seite bei Höhe y und Tiefe z (in Kopfradien): Seitensträhnen der Spielerköpfe
-function headSideX3(sex, y, z) {
-  const s = headRowAt3(sex, y);
-  const [, a, f, b, pf, pb] = headRow3(HEAD_ROWS3[sex], s);
-  const zc = (f + b) / 2;
-  const vorn = z >= zc;
-  const u = Math.min(0.999, Math.abs(z - zc) / Math.max(0.01, vorn ? f - zc : zc - b));
-  const p = vorn ? pf : pb;
-  return a * Math.pow(1 - Math.pow(u, p), 1 / p);
-}
 // Haaransatz (Höhe in Kopfradien) je Winkel um die Hochachse: vorn hoch auf der Stirn, an den Seiten über den Ohren,
 // hinten tief im Nacken
 function hairLine3(th) {
@@ -710,15 +740,21 @@ function hairLine3(th) {
 // Haarschale der Spielerköpfe (seit 16.37): folgt dem Schädel (headPoint3) vom Scheitel bis zum Haaransatz, oben um
 // k größer (Haarfülle), zum Ansatz hin dicht an der Haut. Ersetzt Kugelkappe und Hinterkopf-Kugel, die breiter als der
 // Schädel waren und jeden Kopf rund machten.
-function hairShellGeo3(sex, k) {
+// unter: 'hat' (seit 17.00) – die Schale bleibt im Hutkegel; 'krempe', 'cloth', 'blech' (Bewohner) – siehe HAAR_UNTER3
+function hairShellGeo3(sex, k, unter = '') {
   const NU = lodSeg3(24, 10);
   const NV = lodSeg3(10, 5);
-  return geo3(`hshell${sex},${k},${NU},${NV}`, () => {
+  return geo3(`hshell${sex},${k},${unter},${NU},${NV}`, () => {
     // Fülle: am Scheitel und am Hinterkopf am meisten, an Stirn und Schläfen wenig (sonst wieder ein Helm)
     const q = (p, j, th) => {
       const v = 0.62 + 0.33 * (1 - Math.cos(th)) / 2 - 0.16 * Math.sin(th) ** 2;
       const m = 1 + (k - 1) * v * (0.3 + 0.7 * Math.pow(1 - j / NV, 0.7)) * 1.35;
-      return [p[0] * m, p[1] * m, p[2] * m];
+      p = [p[0] * m, p[1] * m, p[2] * m];
+      // über der Krempe kleiner als der Schädel: die Umrisshülle stand als braune Linie neben dem Kegel und im Hutband
+      if (unter === 'hat') return imKegel3(p, 0.035 - 0.16 * sstep3(0.43, 0.56, p[1]));
+      // (weiter außen als der Kopf darunter: zwischen den wenigen Ringen der Schale kam an der Krempe Haut durch)
+      if (unter === 'krempe') return imRund3(p, 0.09);
+      return unter ? HAAR_UNTER3[unter](p) : p;
     };
     const pos = [...q(headPoint3(sex, 0, 0), 0, 0)];
     const ends = [];
@@ -740,6 +776,180 @@ function hairShellGeo3(sex, k) {
     return g;
   });
 }
+
+// Strähnen auf der Kopffläche (seit 17.00): Seit die Köpfe eine Form haben (16.37), steckten Pony, Kammstriche und der
+// Schwanz des Haarknotens im breiteren Schädel; zu sehen waren nur noch einzelne Spitzen und dunkle Striche. Diese
+// Strähnen folgen dem Schädel selbst: ein Weg aus Punkten, quer gewölbt, am Ende spitz, ohne Umriss (mat 'face').
+// schaedelPt3: Stelle der Kopffläche in Richtung des Punkts p, von der Mitte (0, 0.1, -0.04) aus gesehen.
+const SCHAEDEL3 = new Map();
+function schaedelPt3(sex, p) {
+  let T = SCHAEDEL3.get(sex);
+  if (!T) {
+    const rows = HEAD_ROWS3[sex];
+    const top = rows[0][0];
+    // nach unten immer weitere Abstände: am flachen Scheitel ändert sich die Breite mit der Höhe am schnellsten
+    T = { top, k: 72 / Math.sqrt(top - rows[rows.length - 1][0]), r: [] };
+    for (let i = 0; i <= 72; i++) T.r.push(headRow3(rows, headRowAt3(sex, top - (i / T.k) ** 2)));
+    SCHAEDEL3.set(sex, T);
+  }
+  const n = 1 / Math.max(1e-6, hyp3(p[0], p[1] - 0.1, p[2] + 0.04));
+  const dx = p[0] * n;
+  const dy = (p[1] - 0.1) * n;
+  const dz = (p[2] + 0.04) * n;
+  let lo = 0.2;
+  let hi = 1.5;
+  for (let i = 0; i < 16; i++) {
+    const r = (lo + hi) / 2;
+    const y = 0.1 + dy * r;
+    let innen = false;
+    if (y < T.top) {
+      const f = Math.min(71.999, Math.sqrt(T.top - y) * T.k);
+      const j = f | 0;
+      const t = f - j;
+      const A0 = T.r[j];
+      const B0 = T.r[j + 1];
+      const a = A0[1] + (B0[1] - A0[1]) * t;
+      const v = A0[2] + (B0[2] - A0[2]) * t;
+      const h = A0[3] + (B0[3] - A0[3]) * t;
+      const zc = (v + h) / 2;
+      const z = -0.04 + dz * r - zc;
+      const e = z >= 0 ? A0[4] : A0[5];
+      innen = Math.pow(Math.abs(dx * r) / a, e) + Math.pow(Math.abs(z) / ((v - h) / 2), e) < 1;
+    }
+    if (innen) lo = r;
+    else hi = r;
+  }
+  return [dx * lo, 0.1 + dy * lo, -0.04 + dz * lo];
+}
+// wege(): Liste { p: [[x, y, z], …] Weg, b halbe Breite, h Dicke, e Abstand der Ränder von der Haut, an Breite des
+// Ansatzes (Anteil), voll: größer = erst kurz vor dem Ende spitz }; form(p) rückt
+// die fertigen Punkte noch zurecht (unter dem Hut in den Kegel)
+function haarGeo3(key, sex, wege, form = null, nt = 7) {
+  const NT = lodSeg3(nt, 3);
+  const NU = lodSeg3(4, 2);
+  return geo3(`haar${key},${sex},${NT},${NU}`, () => {
+    const pos = [];
+    const idx = [];
+    const weg = (p, t) => {
+      // glatt durch alle Punkte (Catmull-Rom)
+      const f = Math.max(0, Math.min(p.length - 1.001, t * (p.length - 1)));
+      const i = f | 0;
+      const u = f - i;
+      const a = p[Math.max(0, i - 1)];
+      const b = p[i];
+      const c = p[i + 1];
+      const d = p[Math.min(p.length - 1, i + 2)];
+      return [0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u));
+    };
+    for (const w of wege()) {
+      const n0 = pos.length / 3;
+      for (let i = 0; i <= NT; i++) {
+        const t = i / NT;
+        const c = schaedelPt3(sex, weg(w.p, t));
+        const v = schaedelPt3(sex, weg(w.p, Math.min(1, t + 0.04)));
+        const z = schaedelPt3(sex, weg(w.p, Math.max(0, t - 0.04)));
+        const T = [v[0] - z[0], v[1] - z[1], v[2] - z[2]];
+        const N = [c[0], c[1] - 0.1, c[2] + 0.04];
+        let B = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]];
+        const bl = 1 / Math.max(1e-6, hyp3(B[0], B[1], B[2]));
+        // am Ansatz schmaler und flach (steckt in der Haarschale), zur Spitze hin zulaufend
+        const an = w.an == null ? 0.6 : w.an;
+        const breit = w.b * (t < 0.3 ? an + (1 - an) * Math.sin((t / 0.3) * Math.PI / 2) : 1 - 0.97 * Math.pow((t - 0.3) / 0.7, w.voll || 1.7)) * bl;
+        const dick = w.h * (t < 0.35 ? 0.25 + 0.75 * Math.sin((t / 0.35) * Math.PI / 2) : 1 - 0.8 * Math.pow((t - 0.35) / 0.65, 1.3));
+        for (let j = 0; j <= NU; j++) {
+          const u = (j / NU) * 2 - 1;
+          let q = schaedelPt3(sex, [c[0] + B[0] * breit * u, c[1] + B[1] * breit * u, c[2] + B[2] * breit * u]);
+          const nl = 1 / hyp3(q[0], q[1] - 0.1, q[2] + 0.04);
+          const o = ((w.e || 0.006) + dick * (1 - u * u)) * nl;
+          q = [q[0] + q[0] * o, q[1] + (q[1] - 0.1) * o, q[2] + (q[2] + 0.04) * o];
+          pos.push(...(form ? form(q) : q));
+        }
+      }
+      const at = (i, j) => n0 + i * (NU + 1) + j;
+      for (let i = 0; i < NT; i++) for (let j = 0; j < NU; j++) idx.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+}
+// Punkt des Kopfs aus Winkel um die Hochachse (0 vorn, + zur Seite +x) und Höhe
+const kopfW3 = (a, y) => [Math.sin(a) * 0.9, y, Math.cos(a) * 0.9 - 0.04];
+// Pony je Frisur: [Winkel und Höhe des Ansatzes, Winkel und Höhe der Spitze, halbe Breite, Dicke]
+const PONY3 = {
+  // kurz: leicht zur Seite gestrichen, rechts außen zurück
+  kurz: [[-0.96, 0.6, -1.12, 0.26, 0.17, 0.085, 1.2], [-0.6, 0.71, -0.88, 0.32, 0.2, 0.1, 1.2], [-0.24, 0.77, -0.6, 0.37, 0.21, 0.1, 1.2], [0.06, 0.79, -0.24, 0.33, 0.21, 0.1, 1.2], [0.36, 0.76, 0.14, 0.37, 0.2, 0.1, 1.2], [0.66, 0.71, 0.62, 0.35, 0.19, 0.095, 1.2], [0.96, 0.6, 1.1, 0.27, 0.17, 0.085, 1.2]],
+  // Vorhang: Scheitel etwas links der Mitte, nach beiden Seiten zu den Schläfen
+  vorhang: [[-0.3, 0.74, -1.08, 0.2, 0.2, 0.1], [-0.02, 0.8, -0.8, 0.34, 0.21, 0.105], [0.1, 0.84, -0.42, 0.44, 0.19, 0.1], [0.16, 0.84, 0.5, 0.45, 0.17, 0.1], [0.28, 0.8, 0.84, 0.35, 0.2, 0.105], [0.5, 0.74, 1.1, 0.2, 0.19, 0.1]],
+  // hochgesteckt: Stirn frei, nur an den Schläfen lose Strähnen
+  lose: [[-0.7, 0.66, -1.12, 0.1, 0.12, 0.08], [-0.9, 0.62, -1.02, 0.3, 0.13, 0.08], [0.74, 0.66, 1.1, 0.16, 0.12, 0.08]],
+  // stachelig: kurze, schmale Zacken
+  zacken: [[-1.0, 0.6, -1.16, 0.3, 0.14, 0.09, 1], [-0.7, 0.69, -0.92, 0.37, 0.16, 0.1, 1], [-0.42, 0.74, -0.56, 0.42, 0.16, 0.1, 1], [-0.14, 0.77, -0.24, 0.37, 0.16, 0.1, 1], [0.14, 0.77, 0.08, 0.43, 0.16, 0.1, 1], [0.42, 0.74, 0.5, 0.38, 0.16, 0.1, 1], [0.7, 0.69, 0.88, 0.4, 0.16, 0.1, 1], [1.0, 0.6, 1.16, 0.3, 0.14, 0.09, 1]],
+  // zerzaust: ungleich lang, kreuz und quer
+  wild: [[-0.98, 0.6, -1.0, 0.22, 0.15, 0.1], [-0.6, 0.72, -0.94, 0.38, 0.17, 0.11], [-0.36, 0.76, -0.3, 0.32, 0.17, 0.12], [0.0, 0.8, -0.34, 0.44, 0.16, 0.11], [0.16, 0.78, 0.24, 0.34, 0.18, 0.12], [0.6, 0.72, 0.4, 0.42, 0.16, 0.11], [0.66, 0.7, 0.92, 0.33, 0.17, 0.11], [1.0, 0.6, 1.06, 0.2, 0.15, 0.1]],
+  // Mähne: lange Strähnen um die Stirn
+  maehne: [[-0.5, 0.72, -1.12, 0.06, 0.18, 0.12], [-0.3, 0.76, -0.86, 0.22, 0.18, 0.12], [-0.06, 0.8, -0.44, 0.3, 0.18, 0.12], [0.08, 0.82, -0.08, 0.36, 0.15, 0.11], [0.2, 0.8, 0.44, 0.31, 0.18, 0.12], [0.4, 0.76, 0.84, 0.22, 0.18, 0.12], [0.6, 0.7, 1.12, 0.06, 0.17, 0.12]]
+};
+// Pony aus zwei Tönen im Wechsel; hut: Art der Kopfbedeckung (HAAR_UNTER3), unter der Krempe tiefer in die Stirn
+function pony3(A, hb, hc, hr, sex, art, color, hut = '') {
+  const tief = { hat: 0.13, krempe: 0.07, cloth: 0.1 }[hut] || 0;
+  haarlage3(A, hb, hc, hr, sex, `pony${art}`, () => PONY3[art].map(([a0, y0, a1, y1, b, h, voll]) => ({ p: [kopfW3(a0, y0 - tief), kopfW3(a0 + (a1 - a0) * 0.4, y0 - tief + (y1 - y0) * 0.5), kopfW3(a1, y1 - tief)], b, h, voll })), color, 0.06, hut);
+}
+// eine Lage Strähnen auf dem Schädel, abwechselnd in color und etwas dunkler; dunkler = 0: alle gleich (links wie rechts)
+// (hut: Art der Kopfbedeckung, die Strähnen bleiben darunter)
+function haarlage3(A, hb, hc, hr, sex, key, wege, color, dunkler, hut = '', nt = 7) {
+  for (const teil of dunkler ? [0, 1] : [2]) {
+    const g = haarGeo3(key + teil + hut, sex, () => wege().filter((_, k) => teil === 2 || k % 2 === teil), HAAR_UNTER3[hut] || null, nt);
+    A(g, teil ? color : darker(color, dunkler), { bone: hb, p: hc, s: [hr, hr, hr], shade: 0.2, shine: 0.25, mat: 'face' });
+  }
+}
+const beidseits3 = (w) => [-1, 1].map((sx) => Object.assign({}, w, { p: w.p.map((q) => [q[0] * sx, q[1], q[2]]) }));
+// Koteletten vor und Haar hinter dem Ohr: kurz (Kurz, Stachelig) oder fein (hochgebundenes Haar)
+const KOTELETTEN3 = {
+  kurz: () => [...beidseits3({ p: [kopfW3(1.17, 0.4), kopfW3(1.24, 0.12), kopfW3(1.27, -0.14)], b: 0.14, h: 0.075, voll: 1.3 }), ...beidseits3({ p: [kopfW3(1.92, 0.3), kopfW3(1.98, 0), kopfW3(2.02, -0.32)], b: 0.17, h: 0.085, voll: 1.3 })],
+  fein: () => [...beidseits3({ p: [kopfW3(1.18, 0.4), kopfW3(1.25, 0.08), kopfW3(1.24, -0.34)], b: 0.085, h: 0.07, voll: 1.2 })]
+};
+// Haarknoten: oben straff zum Knoten gezogen, an den Seiten und hinten geschoren
+const KNOTEN3 = () => Array.from({ length: 20 }, (_, k) => {
+  const a = (k / 20) * Math.PI * 2;
+  const c = Math.cos(a);
+  const kurz = k % 3 === 1 ? 0.05 : 0;
+  const rand = [Math.sin(a) * 0.8, 0.52 + 0.12 * Math.max(0, c) - 0.16 * Math.max(0, -c) + kurz, c > 0 ? c * 0.86 : c * 0.92 - 0.04];
+  return { p: [[Math.sin(a) * 0.08, 1, -0.3 + c * 0.08], [rand[0] * 0.6, 0.9, rand[2] * 0.55 - 0.12], rand], b: 0.17, h: 0.055, voll: 2.6, e: 0.016 };
+});
+// stachelig (seit 17.00): Büschel in vier Reihen über den ganzen Schopf, vorn aufgestellt, hinten nach hinten gestrichen;
+// vorher stand eine einzige Reihe wie ein Kamm quer über dem Kopf. Je Reihe: Anzahl, halbe Breite, Höhe, Tiefe, Richtung
+// (hoch, vor), Länge
+const STACHELN3 = [[5, 0.62, 0.8, 0.5, 1, 0.3, 0.42], [6, 0.8, 0.95, 0, 1, -0.2, 0.52], [5, 0.68, 0.85, -0.55, 0.8, -0.65, 0.55], [4, 0.6, 0.4, -0.95, 0.35, -1, 0.46]];
+function stacheln3(A, hb, hc, hr, sex, color) {
+  const Z = mulberry32(57);
+  STACHELN3.forEach(([n, b, h, t, hoch, vor, len], j) => {
+    for (let k = 0; k < n; k++) {
+      const u = (k / (n - 1)) * 2 - 1 + (Z() - 0.5) * 0.12;
+      const q = schaedelPt3(sex, [u * b, h - 0.25 * u * u, t + (Z() - 0.5) * 0.14]);
+      const d = [u * 0.75 + (Z() - 0.5) * 0.25, hoch, vor + (Z() - 0.5) * 0.25];
+      const l = hyp3(d[0], d[1], d[2]);
+      const at = [0, 1, 2].map((i) => hc[i] + hr * (q[i] - (d[i] / l) * 0.06));
+      strand3(A, hb, at, d, hr * len * (0.88 + Z() * 0.3), hr * 0.23, (k + j) % 2 ? color : lighter(color, 0.07), { flat: 0.72 });
+    }
+  });
+}
+// Schwanz aus einem weichen Rohr mit zwei dunkleren Strähnen (seit 17.00; vorher aneinandergesetzte Kapseln):
+// pts Mittellinie ab dem Haarband, radien gleichmäßig verteilt, beides in Kopfradien
+function haarschwanz3(A, hb, hc, hr, pts, radien, color) {
+  const o = { bone: hb, p: hc, s: [hr, hr, hr], shade: 0.25, shine: 0.25 };
+  A(tubeProfile3(pts, radien, 12, 9), color, o);
+  const n = pts.length - 1;
+  for (const sx of [-1, 1]) A(tubeProfile3(pts.slice(1).map((q, i) => [q[0] + sx * 0.1 * Math.sin((0.25 + 0.6 * (i / (n - 1))) * Math.PI), q[1] + (i === n - 1 ? 0.14 : 0), q[2] - 0.05]), [0.05, 0.13, 0.14, 0.1, 0.01], 9, 6), darker(color, 0.09), o);
+}
+// nach hinten gekämmt: Strähnen vom Haaransatz über den Scheitel und von den Schläfen nach hinten
+const KAMM3 = () => [
+  ...[-0.68, -0.42, -0.14, 0.14, 0.42, 0.68].map((x) => ({ p: [[x, 0.67, 0.78], [x * 1.02, 0.9, 0.46], [x * 0.95, 1, -0.1], [x * 0.75, 0.92, -0.62]], b: 0.16, h: 0.085, voll: 2 })),
+  ...beidseits3({ p: [[0.72, 0.5, 0.56], [0.86, 0.46, 0.1], [0.8, 0.36, -0.46], [0.56, 0.2, -0.86]], b: 0.13, h: 0.07, voll: 1.8, an: 0.08 }),
+  ...beidseits3({ p: [[0.8, 0.3, 0.4], [0.88, 0.24, -0.04], [0.74, 0.1, -0.56], [0.46, -0.06, -0.86]], b: 0.12, h: 0.07, voll: 1.8, an: 0.08 })
+];
 
 // Nase der Köpfe aus Schnitten (seit 16.39): Keil mit Rücken, Spitze und Flügeln, flach schattiert – eine helle und eine
 // dunkle Seite und eine Schattenkante unten wie bei einer geschnitzten Figur. Maße in Kopfradien, Wurzel bei 0.
@@ -842,7 +1052,8 @@ function kopfGesicht3(A0, hb, hc, hr, o) {
         if (falten >= 0.6) falte([[ex - sx * ew * 0.6, eyeY - eh - 0.03], [ex, eyeY - eh - 0.06], [ex + sx * ew * 0.75, eyeY - eh - 0.04]], 0.008, fc);
       }
     }
-    // Brauen
+    // Brauen (unter dem Kriegerhelm keine: er reicht bis dicht über die Augen, sie lagen vorn auf dem Blech)
+    if (o.covered === 'voll') continue;
     if (man || stern) {
       // kräftig: innen breiter, außen schmaler und abfallend; entschlossen innen tief
       const inn = (stern ? sx * 0.32 : sx * 0.06) + sx * bw * 0.5;
@@ -991,7 +1202,7 @@ function face3(A0, hb, hc, hr, o) {
     else if (o.male) A(roundBox(hr * 0.17, hr * 0.03, hr * 0.03, hr * 0.012), '#6a2a24', { bone: hb, p: [hc[0], hc[1] - hr * 0.42, hc[2] + f * 0.98] });
     else A(torus3(hr * 0.08, hr * (o.female ? 0.03 : 0.022), Math.PI * 0.8, 4, 8), o.female ? '#c0485a' : '#6a2a24', { bone: hb, p: [hc[0], hc[1] - hr * 0.38, hc[2] + f * 0.98], r: [0, 0, Math.PI + Math.PI * 0.1] });
   }
-  if (!o.noNose) {
+  if (!o.noNose && !o.masked) {
     if (o.male) {
       // Männer: kräftigere Nase mit Rücken, dazu ein angedeutetes Kinn
       A(ball(8), darker(o.skin || '#e9c6a1', 0.08), { bone: hb, p: [hc[0], hc[1] - hr * 0.2, hc[2] + f * 1.02], s: [hr * 0.07, hr * 0.13, hr * 0.07] });
@@ -1008,7 +1219,7 @@ function face3(A0, hb, hc, hr, o) {
 // --- Haare aus Strähnen ------------------------------------------------------------------------------
 // Frisuren: 0 Kurz, 1 Dutt, 2 Lang, 3 Stachelig, 4 Pferdeschwanz, 5 Glatze; seit 8.4 (Monster, später auch
 // für Spieler): 6 Zerzaust, 7 Nach hinten gekämmt, 8 Kamm (Irokese), 9 Haarknoten, 10 Wilde Mähne, 11 Schütter.
-// "covered": true Helm (Spieler), 'helmet' Helm, 'hood' Kapuze, 'cloth' Kopftuch, 'hat' Hut – darunter schauen
+// "covered": 'voll' Kriegerhelm (Spieler), 'zu' derselbe mit geschlossenem Visier, true Seidenhaube (Schamane), 'helmet' Helm, 'hood' Kapuze, 'cloth' Kopftuch, 'hat' Hut – darunter schauen
 // Pony, Seiten- und Nackensträhnen hervor. rnd: Zufall beim Bauen (Varianten der Monster).
 
 function lock(A, hb, base, len, r, rot, color) {
@@ -1035,18 +1246,19 @@ function strand3(A, hb, p, d, len, r, color, o = {}) {
   const k = r / 0.25;
   const m = new THREE.Matrix4().makeBasis(_sx3.multiplyScalar(k), _sy3.multiplyScalar(len), _sz3.multiplyScalar(k * (o.flat || 1)));
   m.setPosition(p[0], p[1], p[2]);
-  A(o.rund ? strandRundGeo3() : strandGeo3(), color, { bone: hb, m, shade: 0.2, shine: o.shine == null ? 0.25 : o.shine, noShadow: true });
+  A(o.rund ? strandRundGeo3() : strandGeo3(), color, { bone: hb, m, shade: 0.2, shine: o.shine == null ? 0.25 : o.shine, noShadow: true, mat: o.mat });
 }
 
 // Strähnenkranz: n Strähnen rund um den Kopf zwischen den Winkeln a0 … a1 (0 vorn, + linke Seite) in Höhe yk
-// und Abstand rk (in Kopfradien); sie hängen nach unten, stehen um out nach außen ab, mess zerzaust sie
-function hairRing3(A, hb, hc, hr, n, yk, rk, a0, a1, len, thick, out, color, rnd, mess) {
+// und Abstand rk (in Kopfradien); sie hängen nach unten, stehen um out nach außen ab, mess zerzaust sie.
+// haut (seit 17.00): so viele Strähnen vorn liegen auf der Wange und bekommen keinen Umriss (er schien gestrichelt durch die Haut)
+function hairRing3(A, hb, hc, hr, n, yk, rk, a0, a1, len, thick, out, color, rnd, mess, haut = 0) {
   for (let k = 0; k < n; k++) {
     const a = a0 + (a1 - a0) * (n === 1 ? 0.5 : k / (n - 1)) + (rnd() - 0.5) * 0.25 * mess;
     const sa = Math.sin(a);
     const ca = Math.cos(a);
     const o = out + (rnd() - 0.5) * 0.5 * mess;
-    strand3(A, hb, [hc[0] + sa * hr * rk, hc[1] + hr * yk, hc[2] + ca * hr * rk], [sa * o + (rnd() - 0.5) * 0.25 * mess, -1, ca * o], len * hr * (0.85 + rnd() * 0.3 * (1 + mess)), thick * hr, k % 2 ? color : darker(color, 0.08), { w: [ca, 0, -sa], flat: 0.7 });
+    strand3(A, hb, [hc[0] + sa * hr * rk, hc[1] + hr * yk, hc[2] + ca * hr * rk], [sa * o + (rnd() - 0.5) * 0.25 * mess, -1, ca * o], len * hr * (0.85 + rnd() * 0.3 * (1 + mess)), thick * hr, k % 2 ? color : darker(color, 0.08), { w: [ca, 0, -sa], flat: 0.7, mat: k < haut ? 'face' : undefined });
   }
 }
 
@@ -1057,7 +1269,8 @@ function shineBand3(A, hb, hc, hr, color) {
 }
 
 // oval (seit 16.37, Spielerköpfe 'm'/'w'): Haarschale nach der Schädelform statt Kugelkappe und Hinterkopf-Kugel
-function hair3(A, hb, hc, hr, style, color, covered, rnd, oval) {
+// saum (seit 17.00, Ninja und Nekromant): Höhe der Kapuzenkante über der Stirn in Kopfradien
+function hair3(A, hb, hc, hr, style, color, covered, rnd, oval, saum) {
   if (style === 5) return;
   // Unter Helm, Kapuze, Hut oder Krone (seit 13.22): Frisuren, die hoch über den Schädel ragen, würden durch die
   // Kopfbedeckung stechen. Kamm und schütteres Haar werden dort zu kurzem Haar, der Knoten oben zum Pferdeschwanz.
@@ -1066,6 +1279,8 @@ function hair3(A, hb, hc, hr, style, color, covered, rnd, oval) {
   // Stirnband und Kronen (Schamane) lassen das Haar frei, aber nichts darf oben hindurchstechen
   const band = covered === 'band';
   if (band) covered = false;
+  // Kopfbedeckungen, unter denen Haarschale und Strähnen der Köpfe aus Schnitten eine eigene Form haben (HAAR_UNTER3)
+  const hut = oval && HAAR_UNTER3[covered] ? covered : '';
   const [x, y, z] = hc;
   const R = rnd || mulberry32(31 + style * 7);
   const dark = darker(color, 0.07);
@@ -1080,6 +1295,14 @@ function hair3(A, hb, hc, hr, style, color, covered, rnd, oval) {
       const ta = a + 0.45;
       strand3(A, hb, [x, y + hr * 0.86 * Math.cos(a), z - hr * 0.9 * Math.sin(a)], [0, Math.cos(ta), -Math.sin(ta)], hr * (0.62 - Math.abs(t - 0.35) * 0.4), hr * 0.22, i % 2 ? color : lighter(color, 0.12), { w: [0, -Math.sin(ta), -Math.cos(ta)], flat: 0.35 });
     }
+    return;
+  }
+  if (style === 9 && oval) {
+    // Köpfe aus Schnitten (seit 17.00): Knoten, Ring und Schwanz sitzen auf dem Schädel statt darin
+    haarlage3(A, hb, hc, hr, oval, 'knoten', KNOTEN3, color, 0.09);
+    A(ball(10), color, { bone: hb, p: [x, y + hr * 1.08, z - hr * 0.3], s: [hr * 0.27, hr * 0.24, hr * 0.27], shine: 0.25 });
+    A(torus3(+(hr * 0.2).toFixed(3), +(hr * 0.055).toFixed(3), Math.PI * 2, 4, 12), '#c9a35a', { bone: hb, p: [x, y + hr * 1.0, z - hr * 0.3], r: [Math.PI / 2 - 0.1, 0, 0], shine: 1 });
+    haarschwanz3(A, hb, hc, hr, [[0, 1.04, -0.4], [0, 1.13, -0.6], [0, 0.94, -0.98], [0, 0.52, -1.16], [0, 0.12, -1.16], [0, -0.12, -1.08]], [0.09, 0.11, 0.17, 0.18, 0.12, 0.01], color);
     return;
   }
   if (style === 9) {
@@ -1117,18 +1340,22 @@ function hair3(A, hb, hc, hr, style, color, covered, rnd, oval) {
     else A(cap3(hr * 1.07, Math.PI * 0.5, 0, Math.PI * 2, 18, 9), color, { bone: hb, p: [x, y + hr * 0.02, z - hr * 0.05], r: [-0.6, 0, 0], shade: 0.2, shine: 0.25 });
     if (!oval) shineBand3(A, hb, hc, hr, color);
     if (!strands) {
-      // Pony: sechs Strähnen über der Stirn, nach außen gefächert
-      for (let k = 0; k < 6; k++) {
+      // Pony: sechs Strähnen über der Stirn, nach außen gefächert (Köpfe aus Schnitten: auf dem Schädel, je Frisur anders)
+      if (oval) pony3(A, hb, hc, hr, oval, ['kurz', 'lose', 'vorhang', 'zacken', 'vorhang'][style], color);
+      else for (let k = 0; k < 6; k++) {
         const u = k / 5 - 0.5;
         lock(A, hb, [x + u * hr * 1.35, y + hr * 0.72 - Math.abs(u) * hr * 0.12, z + hr * 0.52], hr * (0.48 - Math.abs(u) * 0.14), hr * 0.16, [2.55 - Math.abs(u) * 0.3, 0, -u * 0.9], k % 2 ? color : darker(color, 0.06));
       }
-      if (style === 3 && !band) {
+      if (style === 3 && !band && oval) stacheln3(A, hb, hc, hr, oval, color);
+      else if (style === 3 && !band) {
         // stachelig: Spitzen nach oben und hinten
         for (let k = 0; k < 9; k++) {
           const a = -1.3 + (k / 8) * 2.6;
           lock(A, hb, [x + Math.sin(a) * hr * 0.6, y + hr * 0.55, z - hr * 0.1 + Math.cos(a) * hr * 0.1], hr * 0.85, hr * 0.22, [-0.5, 0, -a * 0.75], k % 2 ? color : lighter(color, 0.08));
         }
       }
+    } else if (style === 7 && oval) {
+      haarlage3(A, hb, hc, hr, oval, 'kamm', KAMM3, lighter(color, 0.05), 0.1, '', 10);
     } else if (style === 7) {
       // nach hinten gekämmt: freie Stirn, Kammstriche in fünf Bahnen über den Scheitel, Seiten nach hinten gestrichen
       const Rs = hr * 1.08;
@@ -1149,9 +1376,11 @@ function hair3(A, hb, hc, hr, style, color, covered, rnd, oval) {
       for (const sx of [-1, 1]) for (const dy of [0.32, 0.05]) strand3(A, hb, [x + sx * hr * 0.9, y + hr * dy, z + hr * 0.3], [-sx * 0.12, 0.04, -1], hr * 0.85, hr * 0.14, dy > 0.1 ? color : dark, { w: [0, 1, 0], flat: 0.5 });
     } else {
       // zerzaust bzw. Mähne: Pony aus sieben unruhigen Strähnen
+      if (oval) pony3(A, hb, hc, hr, oval, style === 10 ? 'maehne' : 'wild', color);
       for (let k = 0; k < 7; k++) {
         const u = k / 6 - 0.5;
-        strand3(A, hb, [x + u * hr * 1.3, y + hr * 0.72 - Math.abs(u) * hr * 0.14, z + hr * 0.52], [u * 0.9 + (R() - 0.5) * 0.6, -0.85, 0.55 + (R() - 0.5) * 0.3], hr * (style === 10 ? 0.6 : 0.46) * (0.85 + R() * 0.3), hr * 0.16, k % 2 ? color : dark, { flat: 0.6 });
+        if (oval) R(), R(), R(); // gleiche Zufallsfolge wie bisher: die übrigen Strähnen bleiben, wie sie sind
+        else strand3(A, hb, [x + u * hr * 1.3, y + hr * 0.72 - Math.abs(u) * hr * 0.14, z + hr * 0.52], [u * 0.9 + (R() - 0.5) * 0.6, -0.85, 0.55 + (R() - 0.5) * 0.3], hr * (style === 10 ? 0.6 : 0.46) * (0.85 + R() * 0.3), hr * 0.16, k % 2 ? color : dark, { flat: 0.6 });
       }
       // zerzaust: oben stehen Büschel nach oben und hinten ab
       if (style === 6 && !band) for (let k = 0; k < 7; k++) {
@@ -1160,51 +1389,62 @@ function hair3(A, hb, hc, hr, style, color, covered, rnd, oval) {
       }
     }
   } else if (covered === 'hood') {
-    // unter der Kapuze: kurzer Pony und je drei Strähnen an den Wangen
+    // unter der Kapuze: kurzer Pony und je drei Strähnen an den Wangen. Bei Spielern (saum) beginnen sie unter der Kante;
+    // bis 16.99 stachen die äußeren an den Schläfen durch den Stoff, und an den Wangen sah man die stumpfen Ansätze
+    const ks = saum ? saum - 0.42 : 0;
+    const br = saum ? 1 : 1.1;
     for (let k = 0; k < 5; k++) {
       const u = k / 4 - 0.5;
-      strand3(A, hb, [x + u * hr * 1.1, y + hr * 0.52 - Math.abs(u) * hr * 0.1, z + hr * 0.72], [u * 0.8 + (R() - 0.5) * 0.3 * mess, -0.9, 0.5], hr * 0.32 * (0.85 + R() * 0.3), hr * 0.14, k % 2 ? color : dark, { flat: 0.6 });
+      const au = Math.abs(u) * (saum ? 0.12 : 0.1);
+      strand3(A, hb, [x + u * hr * br, y + hr * (0.52 + ks - au), z + hr * (0.72 - ks * 0.4 - (saum ? au : 0))], [u * (saum ? 0.7 : 0.8) + (R() - 0.5) * 0.3 * mess, -0.9, 0.5], hr * (0.32 + ks * 0.7) * (0.85 + R() * 0.3), hr * (0.14 - (saum ? Math.abs(u) * 0.04 : 0)), k % 2 ? color : dark, { flat: 0.6 });
     }
     // seit 13.22 kurz, auch bei langem Haar (lange Wangensträhnen liefen sonst schräg übers Gesicht)
-    for (const sx of [-1, 1]) hairRing3(A, hb, hc, hr, 3, 0.2, 0.92, sx * 0.72, sx * 1.02, 0.45, 0.13, 0.12, color, R, mess);
-  } else if (covered === true) {
-    // unter dem Helm schauen ein paar Strähnen hervor
-    for (const u of [-0.3, 0, 0.3]) lock(A, hb, [x + u * hr, y + hr * 0.48, z + hr * 0.8], hr * 0.24, hr * 0.11, [2.6, 0, -u * 1.2], color);
+    for (const sx of [-1, 1]) {
+      if (saum) hairRing3(A, hb, hc, hr, 3, saum, 0.935 - ks * 0.3, sx * 0.72, sx * 0.86, 0.5 + ks, 0.1, 0.22 + ks * 0.2, color, R, mess * 0.5);
+      else hairRing3(A, hb, hc, hr, 3, 0.2, 0.92, sx * 0.72, sx * 1.02, 0.45, 0.13, 0.12, color, R, mess);
+    }
+  } else if (covered === 'voll' || covered === 'zu') {
+    // Kriegerhelm (seit 17.00): er sitzt bis auf die Brauen, die Stirnsträhnen stachen als dunkle Flecken durch die Schale
   } else {
     // unter Helm, Kopftuch oder Hut: Haarkappe (schaut hinten und an den Seiten unter dem Rand hervor), Pony;
     // unter dem Helm etwas kleiner, damit sie nicht durch die Helmschale sticht
     const hk = covered === 'helmet' ? 1.03 : 1.07;
-    if (oval) A(hairShellGeo3(oval, covered === 'helmet' ? 1.04 : 1.08), color, { bone: hb, p: hc, s: [hr, hr, hr], shade: 0.2, shine: 0.25 });
+    if (oval) A(hairShellGeo3(oval, covered === 'helmet' ? 1.04 : 1.08, hut), color, { bone: hb, p: hc, s: [hr, hr, hr], shade: 0.2, shine: 0.25 });
     else A(cap3(+(hr * hk).toFixed(4), Math.PI * 0.5, 0, Math.PI * 2, 18, 9), color, { bone: hb, p: [x, y + hr * 0.02, z - hr * (covered === 'helmet' ? 0.02 : 0.05)], r: [-0.6, 0, 0], shade: 0.2, shine: 0.25 });
     // Ansatz unter dem Rand versteckt, die breiten Strähnen schließen aneinander
-    const fy = covered === 'helmet' ? 0.32 : covered === 'hat' ? 0.55 : 0.46;
+    // (unter dem Hut seit 17.00 auf dem Schädel, pony3: die Ansätze stachen als weiße Zacken durch Krempe und Hutband)
+    // (seit 17.00 auch Bewohner mit Hut und Kopftuch; sie trugen nur drei lose Fetzen auf der Stirn und sonst Glatze.
+    // Unter ihrem Helm liegt das Haar flach an, ohne Pony)
+    const fy = covered === 'helmet' ? 0.32 : 0.46;
+    if (hut && hut !== 'blech') pony3(A, hb, hc, hr, oval, style === 10 ? 'maehne' : style === 6 ? 'wild' : style === 3 ? 'zacken' : style === 2 || style === 4 ? 'vorhang' : 'kurz', color, hut);
     for (let k = 0; k < 6; k++) {
       const u = k / 5 - 0.5;
-      strand3(A, hb, [x + u * hr * 1.2, y + hr * fy - Math.abs(u) * hr * 0.1, z + hr * 0.8], [u * 0.9 + (R() - 0.5) * 0.4 * mess, -0.9, 0.42], hr * (style === 10 ? 0.62 : covered === 'cloth' ? 0.34 : 0.42) * (0.85 + R() * 0.3), hr * 0.17, k % 2 ? color : dark, { flat: 0.5 });
+      if (hut) R(), R();
+      else strand3(A, hb, [x + u * hr * 1.2, y + hr * fy - Math.abs(u) * hr * 0.1, z + hr * 0.8], [u * 0.9 + (R() - 0.5) * 0.4 * mess, -0.9, 0.42], hr * (style === 10 ? 0.62 : covered === 'cloth' ? 0.34 : 0.42) * (0.85 + R() * 0.3), hr * 0.17, k % 2 ? color : dark, { flat: 0.5 });
     }
   }
   // Seitensträhnen um die Wangen (unter der Kapuze nur die am Gesicht, siehe oben)
-  if (covered !== 'hood') {
+  if (covered !== 'hood' && covered !== 'zu') {
     // unter Helm oder Hut (13.22): Wangensträhnen kürzer und weiter hinten, sonst hängen sie schräg übers Gesicht
     const cz = covered ? -0.05 : 0.2;
-    if (!strands && oval) for (const sx of [-1, 1]) {
-      // Spielerköpfe (16.37): flache Strähnen vor und hinter dem Ohr, die unter der Haarschale beginnen und an der
-      // Schläfe anliegen – die freistehenden Kegel wirkten auf dem schmaleren Schädel wie dunkle Keile auf der Wange
-      const lang = style === 2 && !covered;
-      for (const [zf, l, col] of [[covered ? 0.14 : 0.3, lang ? 1.25 : 0.72, color], [-0.3, lang ? 1.15 : 0.62, darker(color, 0.06)]]) {
-        const xb = headSideX3(oval, 0.32, zf) * 1.02;
-        strand3(A, hb, [x + sx * hr * xb, y + hr * 0.32, z + hr * zf], [sx * 0.06, -1, zf * 0.1], hr * l, hr * 0.17, col, { w: [0, 0, 1], flat: 0.45 });
-      }
-    } else if (!strands) for (const sx of [-1, 1]) {
+    // Köpfe aus Schnitten (seit 17.00): Koteletten liegen auf der Haut, langes Haar fällt in Strähnen hinter der Schläfe
+    // herab (die Keile vor dem Ohr hatten eine gestrichelte dunkle Linie auf der Wange: ihre Umrisshülle)
+    if (!strands && oval && style !== 2) haarlage3(A, hb, hc, hr, oval, style === 1 || style === 4 ? 'kotfein' : 'kotkurz', KOTELETTEN3[style === 1 || style === 4 ? 'fein' : 'kurz'], color, 0, hut);
+    else if (!strands && oval) for (const sx of [-1, 1]) hairRing3(A, hb, hc, hr, 4, 0.26, 0.82, sx * 1.44, sx * 2.05, 1.25, 0.15, 0.16, color, mulberry32(77 + sx), 0.3, 1);
+    else if (!strands) for (const sx of [-1, 1]) {
       lock(A, hb, [x + sx * hr * 0.86, y + hr * 0.12, z + hr * cz], hr * (style === 2 && !covered ? 1.05 : 0.55), hr * 0.15, [2.95, 0, sx * 0.1], color);
       lock(A, hb, [x + sx * hr * 0.8, y + hr * 0.15, z - hr * 0.2], hr * (style === 2 ? 0.95 : 0.45), hr * 0.15, [-2.95, 0, sx * 0.16], darker(color, 0.06));
-    } else if (style !== 7) for (const sx of [-1, 1]) hairRing3(A, hb, hc, hr, 4, oval ? 0.26 : 0.12, oval ? 0.82 : 0.9, sx * 1.35, sx * 2.0, style === 10 ? 1.25 : 0.55, 0.15, style === 10 ? 0.3 : 0.12, color, R, mess);
+    } else if (style !== 7) for (const sx of [-1, 1]) hairRing3(A, hb, hc, hr, 4, oval ? 0.26 : 0.12, oval ? 0.82 : 0.9, sx * 1.35, sx * 2.0, style === 10 ? 1.25 : 0.55, 0.15, style === 10 ? 0.3 : 0.12, color, R, mess, oval ? 2 : 0);
   }
   // Hinterkopf: unter der Kapuze nur bei langem Haar und Pferdeschwanz (sonst ganz verdeckt)
   if (covered === 'hood' && style !== 2 && style !== 4) return;
   // unter der Kapuze (13.22) nur der Pferdeschwanz hinten; die breite Haarplatte und die langen Strähnen ragten seitlich vor
   if (covered === 'hood') {
-    if (style === 4) {
+    if (style === 4 && saum) {
+      // Spieler (seit 17.00): Zopf durch einen Schlitz in der Kapuze, am Austritt gebunden
+      A(torus3(+(hr * 0.15).toFixed(3), +(hr * 0.06).toFixed(3), Math.PI * 2, 4, 12), '#c8402f', { bone: hb, p: [x, y - hr * 0.02, z - hr * 1.16], r: [0.15, 0, 0] });
+      haarschwanz3(A, hb, hc, hr, [[0, 0.0, -1.0], [0, -0.02, -1.2], [0, -0.24, -1.4], [0, -0.66, -1.4], [0, -1.1, -1.24]], [0.1, 0.12, 0.2, 0.21, 0.15, 0.01], color);
+    } else if (style === 4) {
       const t0 = [x, y - hr * 0.1, z - hr * 1.0];
       const t2 = [x, y - hr * 1.1, z - hr * 1.15];
       limbBetween(A, t0, t2, hr * 0.2, hr * 0.08, color, { bone: hb, seg: 9, shine: 0.25 });
@@ -1213,7 +1453,13 @@ function hair3(A, hb, hc, hr, style, color, covered, rnd, oval) {
   }
   // unter der Kapuze kein Hinterkopf-Haar (es stach hinten durch den Stoff), nur das lange Haar und der Schwanz darunter
   if (covered !== 'hood' && !oval) A(ball(16), color, { bone: hb, p: [x, y - hr * 0.02, z - hr * 0.22], s: [hr * 1.04, hr * 0.98, hr * 0.84], shade: 0.25 });
-  if (!strands) {
+  if (!strands && oval) {
+    // Köpfe aus Schnitten (seit 17.00): Nackenhaar beginnt unter der Haarschale; die dicken Kegel standen als Kragen ab
+    const Q = mulberry32(91 + style);
+    if (style === 2) hairRing3(A, hb, hc, hr, 9, -0.2, 0.86, 2.2, Math.PI * 2 - 2.2, 1.45, 0.17, 0.14, color, Q, 0.35);
+    else if (style === 1 || style === 4) hairRing3(A, hb, hc, hr, 5, -0.4, 0.74, 2.5, Math.PI * 2 - 2.5, 0.3, 0.12, 0.05, color, Q, 0.35);
+    else hairRing3(A, hb, hc, hr, 7, -0.34, 0.82, 2.4, Math.PI * 2 - 2.4, 0.38, 0.17, 0.08, color, Q, 0.35);
+  } else if (!strands) {
     // Strähnen am Hinterkopf
     for (let k = 0; k < 5; k++) {
       const u = k / 4 - 0.5;
@@ -1226,17 +1472,33 @@ function hair3(A, hb, hc, hr, style, color, covered, rnd, oval) {
       strand3(A, hb, [x + u * hr * 0.8, y - hr * 0.12, z - hr * 0.86], [u * 0.8, -0.55, -0.75], hr * 0.5, hr * 0.16, k % 2 ? color : dark, { w: [1, 0, 0], flat: 0.6 });
     }
   } else hairRing3(A, hb, hc, hr, style === 10 ? 9 : 7, -0.2, 0.86, 2.25, Math.PI * 2 - 2.25, style === 10 ? 1.5 : 0.6, 0.17, style === 10 ? 0.25 : 0.1, color, R, mess);
-  if (style === 1 && !covered && !band) {
+  if (style === 1 && !covered && !band && oval) {
+    // Dutt mit rotem Band und Haarnadel (seit 17.00 über dem Schädel; Band und Nadel steckten darin)
+    A(ball(12), color, { bone: hb, p: [x, y + hr * 1.02, z - hr * 0.38], s: [hr * 0.38, hr * 0.34, hr * 0.38], shine: 0.25 });
+    A(torus3(+(hr * 0.35).toFixed(3), +(hr * 0.055).toFixed(3), Math.PI * 2, 4, 16), '#c8402f', { bone: hb, p: [x, y + hr * 1.03, z - hr * 0.4], r: [Math.PI / 2 - 0.35, 0, 0] });
+    limbBetween(A, [x - hr * 0.58, y + hr * 1.3, z - hr * 0.42], [x + hr * 0.56, y + hr * 1.12, z - hr * 0.4], hr * 0.035, hr * 0.025, '#c9a35a', { bone: hb, seg: 5, shine: 1 });
+    A(sphere3(hr * 0.07, 8, 6), '#c9a35a', { bone: hb, p: [x - hr * 0.6, y + hr * 1.3, z - hr * 0.42], shine: 1 });
+  } else if (style === 1 && !covered && !band) {
     A(ball(12), color, { bone: hb, p: [x, y + hr * 0.95, z - hr * 0.38], s: [hr * 0.38, hr * 0.34, hr * 0.38], shine: 0.25 });
     A(torus3(hr * 0.24, hr * 0.06, Math.PI * 2, 4, 14), '#c8402f', { bone: hb, p: [x, y + hr * 0.75, z - hr * 0.3], r: [Math.PI / 2 - 0.5, 0, 0] });
     A(limb3(hr * 0.9, hr * 0.03, hr * 0.03, 4), '#c9a35a', { bone: hb, p: [x - hr * 0.45, y + hr * 1.05, z - hr * 0.35], r: [0, 0, 1.35] });
   }
-  if (style === 2) A(roundBox(hr * 1.5, hr * 1.5, hr * 0.42, hr * 0.2), color, { bone: hb, p: [x, y - hr * 0.7, z - hr * 0.6], shade: 0.3 });
+  if (style === 2 && oval) A(roundBox(+(hr * 1.1).toFixed(3), +(hr * 1.2).toFixed(3), +(hr * 0.36).toFixed(3), +(hr * 0.16).toFixed(3)), color, { bone: hb, p: [x, y - hr * 0.95, z - hr * 0.62], shade: 0.3 });
+  else if (style === 2) A(roundBox(hr * 1.5, hr * 1.5, hr * 0.42, hr * 0.2), color, { bone: hb, p: [x, y - hr * 0.7, z - hr * 0.6], shade: 0.3 });
   if (style === 4) {
-    const t0 = [x, y + hr * 0.28, z - hr * 1.0];
+    // unter dem Kriegerhelm (seit 17.00) kommt der Schwanz im Nacken unter dem Rand hervor statt durch das Blech
+    // (ebenso unter Helm und Kopftuch der Bewohner)
+    const tief = covered === 'voll' || covered === 'zu' || hut === 'blech' || hut === 'cloth' ? 0.75 : 0;
+    const t0 = [x, y + hr * (0.28 - tief), z - hr * (tief ? 0.86 : 1.0)];
     A(torus3(hr * 0.15, hr * 0.06, Math.PI * 2, 4, 12), '#c8402f', { bone: hb, p: t0, r: [0.3, 0, 0] });
-    const t1 = [x, y - hr * 0.35, z - hr * 1.3];
-    const t2 = [x, y - hr * 1.1, z - hr * 1.2];
+    const t1 = [x, y - hr * (0.35 + tief * 0.75), z - hr * (tief ? 1.12 : 1.3)];
+    const t2 = [x, y - hr * (1.1 + tief * 0.5), z - hr * (tief ? 1.12 : 1.2)];
+    if (oval) {
+      // seit 17.00 ein glatter Schwanz, am roten Band schmal; vorher verdeckte er das Band bis auf zwei Zipfel
+      if (tief) haarschwanz3(A, hb, hc, hr, [[0, -0.42, -0.8], [0, -0.5, -0.96], [0, -0.85, -1.14], [0, -1.2, -1.17], [0, -1.55, -1.08]], [0.1, 0.13, 0.22, 0.2, 0.13, 0.01], color);
+      else haarschwanz3(A, hb, hc, hr, [[0, 0.28, -0.88], [0, 0.29, -1.08], [0, 0.08, -1.34], [0, -0.34, -1.42], [0, -0.8, -1.34], [0, -1.2, -1.16]], [0.1, 0.12, 0.21, 0.24, 0.23, 0.16, 0.01], color);
+      return;
+    }
     limbBetween(A, t0, t1, hr * 0.24, hr * 0.2, color, { bone: hb, seg: 9, shine: 0.25 });
     limbBetween(A, t1, t2, hr * 0.2, hr * 0.08, color, { bone: hb, seg: 9, shine: 0.25 });
   }
@@ -1506,6 +1768,170 @@ function hemWarp3(y0, y1, n, amp, lift) {
   };
 }
 
+// Schürze (seit 17.00): gebogenes Tuch auf Robe oder Rock mit Bund und Tasche, bei Männern (Schmied, Veredler) mit Latz
+// und Trägern. Vorher eine flache Platte, die unten im Stoff steckte; übrig blieb ein gezackter Zipfel.
+// auf(y): Halbachsen des Stoffs in Höhe y; yo, yu Ober- und Unterkante; w0, w1 halbe Breite oben und unten; ab Abstand
+function schurzGeo3(key, auf, yo, yu, w0, w1, ab, rund = 0, falten = 0) {
+  const NU = lodSeg3(12, 4);
+  const NV = lodSeg3(8, 3);
+  return geo3(`schurz${key},${NU},${NV}`, () => {
+    const pos = [];
+    const idx = [];
+    for (const innen of [0, 1]) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      const u = (i / NU) * 2 - 1;
+      const v = j / NV;
+      const y = yo + (yu + rund * Math.abs(u) ** 5 - yo) * v;
+      const [rx, rz] = auf(y);
+      const t = Math.asin(Math.max(-0.98, Math.min(0.98, (u * (w0 + (w1 - w0) * v)) / rx)));
+      const l = innen ? 0.001 : ab + falten * v * v * Math.sin(u * 7 + 0.6);
+      pos.push(Math.sin(t) * (rx + l), y, Math.cos(t) * (rz + l));
+    }
+    const n = (NU + 1) * (NV + 1);
+    const at = (j, i, innen) => innen * n + j * (NU + 1) + i;
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+      idx.push(at(j, i, 0), at(j + 1, i, 0), at(j, i + 1, 0), at(j, i + 1, 0), at(j + 1, i, 0), at(j + 1, i + 1, 0));
+      idx.push(at(j, i, 1), at(j, i + 1, 1), at(j + 1, i, 1), at(j, i + 1, 1), at(j + 1, i + 1, 1), at(j + 1, i, 1));
+    }
+    for (let i = 0; i < NU; i++) {
+      idx.push(at(0, i, 0), at(0, i + 1, 0), at(0, i, 1), at(0, i + 1, 0), at(0, i + 1, 1), at(0, i, 1));
+      idx.push(at(NV, i, 0), at(NV, i, 1), at(NV, i + 1, 0), at(NV, i + 1, 0), at(NV, i, 1), at(NV, i + 1, 1));
+    }
+    for (let j = 0; j < NV; j++) {
+      idx.push(at(j, 0, 0), at(j, 0, 1), at(j + 1, 0, 0), at(j + 1, 0, 0), at(j, 0, 1), at(j + 1, 0, 1));
+      idx.push(at(j, NU, 0), at(j + 1, NU, 0), at(j, NU, 1), at(j + 1, NU, 0), at(j + 1, NU, 1), at(j, NU, 1));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+}
+const ROCK3 = [[0, 0.27], [0.02, 0.285], [0.13, 0.25], [0.18, 0.21]];
+function schuerze3(A, c, m) {
+  const { hipY, bk, fem, man, neckY } = m;
+  const key = [c.robe ? 'r' : 's', hipY, bk, fem ? 'f' : man ? 'm' : 'n', c.wideBelt ? 1 : 0].join();
+  const gurt = [m.beltR * bk * m.beltW, m.beltR * 0.86 * bk * m.beltW];
+  const rock = [bk * (fem ? 1.1 : man ? 0.96 : 1), 0.84 * bk * (fem ? 1.06 : 1)];
+  // Stoff unter der Schürze; in Gürtelhöhe liegt sie über dem Gürtel (unter dem breiten Gürtel des Schmieds darunter)
+  const auf = (y) => {
+    const r = c.robe ? robeAt3(y) : ((q) => [q * rock[0], q * rock[1]])(profileR3(ROCK3, y - (hipY - 0.17)));
+    return y > hipY - 0.03 && !c.wideBelt ? [Math.max(r[0], gurt[0]), Math.max(r[1], gurt[1])] : r;
+  };
+  const o = { bone: BH.hips, shade: 0.2 };
+  const breit = 0.145 * bk;
+  const bund = darker(c.apron, 0.22);
+  A(schurzGeo3(key, auf, hipY + (c.wideBelt ? 0 : 0.05), hipY - (c.robe ? 0.27 : 0.22), breit, breit * 1.16, 0.016, 0.05, 0.004), c.apron, o);
+  A(schurzGeo3(key + 't', auf, hipY - 0.1, hipY - 0.19, breit * 0.5, breit * 0.5, 0.027, 0.02), darker(c.apron, 0.1), o);
+  A(schurzGeo3(key + 'u', auf, hipY - 0.096, hipY - 0.115, breit * 0.54, breit * 0.54, 0.032), bund, Object.assign({ mat: 'face' }, o));
+  if (!c.wideBelt) A(schurzGeo3(key + 'b', auf, hipY + 0.056, hipY + 0.014, breit * 1.12, breit * 1.12, 0.027), bund, o);
+  if (!man) return;
+  // Latz über der Brust: spannt sich vom Gürtel zur Brust, darüber zwei Träger zum Nacken
+  const g = { hipY, bk, male: true, chestY: hipY + 0.26 };
+  const oben = hipY + 0.31;
+  const unten = hipY + (c.wideBelt ? 0.05 : 0.04);
+  const brust = torsoAt3(g, oben);
+  const latz = (y) => {
+    const k = Math.max(0, Math.min(1, (y - unten) / (oben - unten)));
+    const t = torsoAt3(g, y);
+    return [0, 1].map((i) => Math.max(t[i], (c.wideBelt ? auf(hipY)[i] : gurt[i]) * (1 - k) + brust[i] * k));
+  };
+  const oo = { bone: BH.chest, shade: 0.12 };
+  A(schurzGeo3(key + 'l', latz, oben, unten, breit * 0.78, breit * 0.98, 0.014), c.apron, oo);
+  A(schurzGeo3(key + 'lr', latz, oben + 0.004, oben - 0.022, breit * 0.8, breit * 0.8, 0.02), bund, Object.assign({ mat: 'face' }, oo));
+  for (const sx of [-1, 1]) {
+    const p = [[0.72, oben - 0.01], [0.62, hipY + 0.375], [0.5, neckY - 0.02]].map(([f, y]) => {
+      const x = Math.min(f * breit, torsoAt3(g, y)[0] * 0.8);
+      const [rx, rz] = torsoAt3(g, y);
+      return [sx * x, y, rz * Math.sqrt(1 - (x / rx) ** 2) + 0.014];
+    });
+    for (let k = 0; k < 2; k++) limbBetween(A, p[k], p[k + 1], 0.013, 0.013, bund, { bone: BH.chest, seg: 6, mat: 'face' });
+  }
+}
+
+// Stirnband der Bewohner (seit 17.00): folgt dem Schädel samt Haar. Der runde Reif vorher schwebte vor der Stirn und
+// zackte an den Schläfen ins Haar. y0, y1 Unter- und Oberkante über der Bandmitte, d Dicke (Kopfradien)
+// Reif, der dem Schädel samt Haar folgt (seit 17.00): Stirnreife und Kronen des Schamanen, Erzmagierreif. Ein Kreis
+// verschwand bei Männern an den Schläfen im Haar und stand an den Seiten vom Kopf ab. y0 = Höhe an den Seiten, kipp =
+// vorn um so viel höher und hinten tiefer, d = Abstand der Mitte vom Haar, t = halbe Dicke, weit = Bogen um die Stirn
+// (2π = geschlossen; die Enden eines Bogens laufen spitz zu)
+function kopfreifPt3(sex, th, y0, kipp, d) {
+  const cs = Math.cos(th);
+  const y = y0 + kipp * cs;
+  const p = headPoint3(sex, headRowAt3(sex, y), th);
+  const n = ((cs > 0 ? 0.05 + 0.03 * cs : 0.05 - 0.045 * cs) + d) / Math.max(0.01, Math.hypot(p[0], p[2] + 0.04));
+  return [p[0] * (1 + n), y, p[2] + (p[2] + 0.04) * n];
+}
+function kopfreif3(sex, y0 = 0.4, kipp = 0.127, t = 0.068, d = 0.045, weit = Math.PI * 2) {
+  const zu = weit > 6.28;
+  const NU = lodSeg3(zu ? 36 : Math.round(weit * 7), zu ? 16 : 8);
+  const NV = 6;
+  return geo3(`kopfreif${sex},${y0},${kipp},${t},${d},${weit.toFixed(2)},${NU}`, () => {
+    const pos = [];
+    const nor = [];
+    const idx = [];
+    for (let i = 0; i <= NU; i++) {
+      const th = (i / NU - 0.5) * weit;
+      const C = kopfreifPt3(sex, th, y0, kipp, d);
+      const P = kopfreifPt3(sex, th - 0.03, y0, kipp, d);
+      const Q = kopfreifPt3(sex, th + 0.03, y0, kipp, d);
+      const l = Math.hypot(Q[0] - P[0], Q[2] - P[2]) || 1;
+      const ex = (P[2] - Q[2]) / l;
+      const ez = (Q[0] - P[0]) / l;
+      const ende = !zu && (i === 0 ? -1 : i === NU ? 1 : 0);
+      const r = zu ? t : t * Math.min(1, Math.sqrt((6 * Math.min(i, NU - i)) / NU));
+      for (let j = 0; j <= NV; j++) {
+        const f = (j / NV) * Math.PI * 2;
+        const co = Math.cos(f);
+        const si = Math.sin(f);
+        pos.push(C[0] + ex * co * r, C[1] + si * r, C[2] + ez * co * r);
+        if (ende) nor.push(ez * ende, 0, -ex * ende);
+        else nor.push(ex * co, si, ez * co);
+      }
+    }
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+      const a = i * (NV + 1) + j;
+      const b = a + NV + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    return g;
+  });
+}
+function stirnband3(sex, y0, y1, d) {
+  const NU = lodSeg3(36, 16);
+  return geo3(`stirnband${sex},${y0},${y1},${d},${NU}`, () => {
+    const pos = [];
+    const idx = [];
+    const PR = [[y0, -0.04], [y0, d * 0.7], [(y0 + y1) / 2, d], [y1, d * 0.7], [y1, -0.04]];
+    for (let i = 0; i < NU; i++) {
+      const th = (i / NU) * Math.PI * 2;
+      const cs = Math.cos(th);
+      const haar = cs > 0 ? 0.05 + 0.03 * cs : 0.05 - 0.045 * cs;
+      for (const [dy, o] of PR) {
+        const y = 0.43 + 0.11 * cs + dy;
+        const p = headPoint3(sex, headRowAt3(sex, y), th);
+        const n = (haar + o) / Math.max(0.01, Math.hypot(p[0], p[2] + 0.04));
+        pos.push(p[0] * (1 + n), y, p[2] + (p[2] + 0.04) * n);
+      }
+    }
+    const K = PR.length;
+    for (let i = 0; i < NU; i++) for (let j = 0; j < K - 1; j++) {
+      const a = i * K + j;
+      const b = ((i + 1) % NU) * K + j;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
 function humanoid3(b, c, P) {
   // Spielfiguren (c.tame, seit 14.59): helle Ausrüstungsfarben gedämpft, Haut und Haare unverändert
   // Spielfiguren (seit 16.03): Kleinteile ohne Umriss (smallNoOutline3)
@@ -1712,13 +2138,16 @@ function humanoid3(b, c, P) {
   else {
     // Frauen: schmale Taille, runde Hüften, schmalere Schultern; Männer (seit 14.53): V-Form mit breiter Brust und
     // schmaler Hüfte. Umrisse gleich TORSO3_F/TORSO3_M in drei-ausruestung.js (Rüstungsteile sitzen darauf)
+    // seit 17.00 unter dem Harnisch schmaler: die breite Brust stach als farbige Flecken durch das Blech
+    const imBlech = man && c.cuirass;
     const torsoPts = fem
       ? [[0, 0], [0.2, 0], [0.226, 0.055], [0.2, 0.11], [0.152, 0.17], [0.172, 0.25], [0.186, 0.31], [0.165, 0.38], [0.105, 0.43], [0, 0.44]]
       : man
         // seit 15.15 wie die Rüstungen im Inventar: betonte Taille, breitere Brust, leicht ausgestellte Hüfte
-        ? [[0, 0], [0.17, 0], [0.19, 0.045], [0.165, 0.12], [0.215, 0.24], [0.238, 0.305], [0.21, 0.385], [0.13, 0.43], [0, 0.44]]
+        ? imBlech ? [[0, 0], [0.17, 0], [0.19, 0.045], [0.165, 0.12], [0.2, 0.24], [0.21, 0.305], [0.185, 0.385], [0.12, 0.43], [0, 0.44]]
+          : [[0, 0], [0.17, 0], [0.19, 0.045], [0.165, 0.12], [0.215, 0.24], [0.238, 0.305], [0.21, 0.385], [0.13, 0.43], [0, 0.44]]
         : [[0, 0], [0.17, 0], [0.2, 0.05], [0.19, 0.13], [0.21, 0.24], [0.22, 0.3], [0.19, 0.38], [0.12, 0.43], [0, 0.44]];
-    A(lathe3(fem ? 'torsoF2' : man ? 'torsoM2' : 'torso2', torsoPts, 16), c.torso, { bone: BH.chest, p: [0, hipY - 0.02, 0], s: [bk, 1, 0.84 * bk], shade: 0.18 });
+    A(lathe3(fem ? 'torsoF2' : imBlech ? 'torsoM2h' : man ? 'torsoM2' : 'torso2', torsoPts, 16), c.torso, { bone: BH.chest, p: [0, hipY - 0.02, 0], s: [bk, 1, 0.84 * bk], shade: 0.18 });
     // Hals: bei Männern kräftiger, bei Frauen schlanker
     const nk = fem ? 0.84 : man ? 1.3 : 1;
     A(cyl3(0.055 * nk, 0.06 * nk, 0.1 + (c.neckUp || 0), 10), c.skin, { bone: BH.head, p: [0, neckY + 0.02 + (c.neckUp || 0) / 2, 0.0] });
@@ -1742,7 +2171,8 @@ function humanoid3(b, c, P) {
       // der Rüstung herausragt (Spielerbild). Jetzt liegen sie außen auf dem Rock (gleiche Neigung) und enden am
       // Rocksaum. Unter Beintaschen (Krieger) fallen sie weg: dort lagen sie sonst vor den
       // Platten oder Federn.
-      if (!c.tassets && !c.featherTassets && !c.coat3) for (const sz of [1, -1]) A(roundBox(0.17, 0.14, 0.025, 0.012), c.flap || c.skirt || darker(c.torso, 0.18), { bone: BH.hips, p: [0, skY(hipY - 0.1), sz * 0.24 * bk * (fem ? 1.06 : 1) * skX], r: [-sz * 0.26, 0, 0], s: [1, skS, 1], shade: 0.25 });
+      // (vorn auch nicht unter einer Schürze)
+      if (!c.tassets && !c.featherTassets && !c.coat3) for (const sz of c.apron ? [-1] : [1, -1]) A(roundBox(0.17, 0.14, 0.025, 0.012), c.flap || c.skirt || darker(c.torso, 0.18), { bone: BH.hips, p: [0, skY(hipY - 0.1), sz * 0.24 * bk * (fem ? 1.06 : 1) * skX], r: [-sz * 0.26, 0, 0], s: [1, skS, 1], shade: 0.25 });
     }
   }
   // Gürtel mit Schnalle und Tasche. Spielfiguren (seit 16.05, Abschnitt 4.5 und 4.8 der Überarbeitung): flacheres
@@ -1760,15 +2190,23 @@ function humanoid3(b, c, P) {
     const by = hipY + (belly ? 0.06 : 0.02);
     A(torus3(beltR, beltT, Math.PI * 2, 5, 20), c.belt, { bone: BH.hips, p: [0, by, 0], r: [Math.PI / 2, 0, 0], s: [bk * beltW, 0.86 * bk * beltW, (c.wideBelt ? 1.4 : 1) * (beltFlat ? 1.3 : 1)], noOutline: beltFlat });
     // die Schnalle kommt bei angelegtem Gürtel aus der Ausrüstung (drei-ausruestung.js)
-    if (!c.noBuckle) {
-      A(roundBox(c.wideBelt ? 0.12 : 0.08, c.wideBelt ? 0.1 : 0.065, 0.03, 0.012), c.buckle || '#c9a35a', { bone: BH.hips, p: [0, by, beltFlat ? beltFront + 0.002 : (belly ? 0.36 : 0.185) * bk], shine: 1, noOutline: beltFlat });
-      if (c.wideBelt) A(ball(8), darker(c.buckle || '#c9a35a', 0.2), { bone: BH.hips, p: [0, by, beltFlat ? beltFront + 0.017 : 0.2 * bk], s: [0.035, 0.035, 0.02], shine: 1 });
+    if (!c.noBuckle && !(c.apron && !c.wideBelt)) {
+      A(roundBox(c.wideBelt ? 0.12 : 0.08, c.wideBelt ? 0.1 : 0.065, 0.03, 0.012), c.buckle || '#c9a35a', { bone: BH.hips, p: [0, by, beltFlat || c.kopfNeu ? beltFront + 0.002 : (belly ? 0.36 : 0.185) * bk], shine: 1, noOutline: beltFlat });
+      if (c.wideBelt) A(ball(8), darker(c.buckle || '#c9a35a', 0.2), { bone: BH.hips, p: [0, by, beltFlat || c.kopfNeu ? beltFront + 0.017 : 0.2 * bk], s: [0.035, 0.035, 0.02], shine: 1 });
     }
     if (c.pouch !== false && !beltFlat) A(roundBox(0.085, 0.09, 0.06, 0.025), c.pouch || darker(c.belt, 0.1), { bone: BH.hips, p: [-0.15, by - 0.06, 0.12], r: [0, 0.6, 0] });
   }
   if (c.sash) {
     A(torus3(sashR, sashT, Math.PI * 2, 5, 20), c.sash, { bone: BH.hips, p: [0, hipY + 0.06, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.86, c.oval ? 1.3 : 1], noOutline: !!c.oval });
-    for (const x of [-0.08, 0.06]) {
+    // Bewohner (seit 17.00): die Zettel liegen auf Robe oder Rock (vorher steckten sie bis auf zwei Zipfel im Stoff)
+    if (c.kopfNeu && !c.oval) for (const x of [-0.055, 0.06]) {
+      const y = hipY - 0.055;
+      const [rx, rz] = c.robe ? robeAt3(y) : [1, 0.24 * bk * (fem ? 1.06 : 1) + 0.002];
+      const z = rz * Math.sqrt(1 - (x / rx) ** 2);
+      const Wz = frame3(A, BH.hips, [x, y, z + 0.012], [c.robe ? -0.22 : -0.26, c.robe ? Math.atan2(x / (rx * rx), z / (rz * rz)) : 0, x * 1.4]);
+      Wz(roundBox(0.06, 0.13, 0.008, 0.004), '#efe6cc', { mat: 'face' });
+      Wz(roundBox(0.012, 0.09, 0.01, 0.004), '#b33a2c', { p: [0, 0, 0.004], mat: 'face' });
+    } else for (const x of [-0.08, 0.06]) {
       A(roundBox(0.06, 0.13, 0.008, 0.004), '#efe6cc', { bone: BH.hips, p: [x, hipY - 0.06, 0.2], r: [0.1, 0, x * 2], noOutline: true });
       A(roundBox(0.012, 0.09, 0.01, 0.004), '#b33a2c', { bone: BH.hips, p: [x, hipY - 0.06, 0.206], r: [0.1, 0, x * 2] });
     }
@@ -1846,7 +2284,7 @@ function humanoid3(b, c, P) {
     A(ball(10), '#e8e0cc', { bone: BH.hips, p: [0.12, hipY - 0.04, 0.17], s: [0.05, 0.05, 0.05] });
     for (const sx of [-1, 1]) A(sphere3(0.012, 6, 4), '#1a1210', { bone: BH.hips, p: [0.12 + sx * 0.018, hipY - 0.035, 0.215] });
   }
-  if (c.apron) A(roundBox(0.3, 0.4, 0.025, 0.012), c.apron, { bone: BH.hips, p: [0, hipY - 0.08, 0.21], shade: 0.2 });
+  if (c.apron) schuerze3(A, c, { hipY, bk, fem, man, neckY, beltR: beltR + beltT, beltW });
   // Arme, Hände (Fäustling mit Daumen), Manschetten, Schulterteile
   for (const [sx, ab, hb] of [[1, BH.armL, BH.handL], [-1, BH.armR, BH.handR]]) {
     const sh = [sx * shX, shY, 0];
@@ -1989,7 +2427,7 @@ function humanoid3(b, c, P) {
   const hh = belly ? 0.93 : 0.98 * (HF.h || 1);
   // seit 16.04 Spielfiguren (c.oval): Kopf aus einem Stück (ovalHeadGeo3) statt Schädel-, Kiefer- und Kinnkugel
   if (c.knochen) skelettKopf3(A, hb, hc, hr, c.knochen, jawBone);
-  else if (kopfNeu) A(ovalHeadGeo3(hk, !!c.masked, !!c.covered), c.skin, { bone: hb, p: hc, s: [hr, hr, hr], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
+  else if (kopfNeu) A(ovalHeadGeo3(hk, !!c.masked, c.covered === 'hat' || c.covered === 'krempe' ? c.covered : !!c.covered), c.skin, { bone: hb, p: hc, s: [hr, hr, hr], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
   else A(ball(18), c.skin, { bone: hb, p: hc, s: [hr * hw, hr * hh, hr * (belly ? 0.96 : 0.94)], shine: c.hair && c.hair.style === 5 ? 0.35 : 0 });
   // mit Maske sitzt das Tuch auf dem Kiefer statt darin
   const jw = (c.jaw || 1) * (HF.jaw || 1);
@@ -2008,16 +2446,17 @@ function humanoid3(b, c, P) {
   }
   if (c.brow) A(roundBox(hr * 1.4, hr * 0.2, hr * 0.3, hr * 0.1), c.skin, { bone: hb, p: [hc[0], hc[1] + hr * 0.12, hc[2] + hr * 0.75], shade: 0.3 });
   // Ohrringe (Frauen, seit 9.2): kleiner Goldring mit hängender Perle
-  if (c.earrings && !c.noEars && c.covered !== 'hood') for (const sx of [-1, 1]) {
+  if (c.earrings && !c.noEars && c.covered !== 'hood' && c.covered !== 'zu') for (const sx of [-1, 1]) {
     A(torus3(hr * 0.07, hr * 0.022, Math.PI * 2, 4, 10), c.earrings, { bone: hb, p: [hc[0] + sx * hr * (hw + 0.02), hc[1] - hr * 0.3, hc[2]], r: [0, Math.PI / 2, 0], shine: 1 });
     A(sphere3(hr * 0.055, 8, 6), c.earrings, { bone: hb, p: [hc[0] + sx * hr * (hw + 0.02), hc[1] - hr * 0.42, hc[2]], shine: 1 });
   }
   // Kleiderpuppe des Rüstungsständers (seit 16.46, zuhause.js): glatter Kopf ohne Gesicht
-  if (!c.puppe) face3(A, hb, hc, hr, Object.assign({ hairColor: c.hair ? c.hair.color : null, lidBone, jawBone }, c, { kopf: hk }));
+  // hinter dem geschlossenen Visier (seit 17.00) auch keins: Nase, Brauen und Wimpern stachen durch die Platte
+  if (!c.puppe && c.covered !== 'zu') face3(A, hb, hc, hr, Object.assign({ hairColor: c.hair ? c.hair.color : null, lidBone, jawBone }, c, { kopf: hk }));
   if (c.beard && c.beardGlow) A(ball(12), c.beard, { bone: hb, p: [hc[0], hc[1] - hr * 0.62, hc[2] + hr * 0.42], s: [hr * 0.64, hr * 0.52, hr * 0.44], shade: 0.2, mat: 'glow' });
   else if (c.beard) beard3(A, hb, hc, hr, c.beard, c.beardKind, c.rnd || mulberry32(5), hk);
   if (c.tusks && c.monAuge !== 'ork' && c.monAuge !== 'brocken') for (const sx of [-1, 1]) A(horn3(hr * 0.34, hr * 0.085, 6), '#f4ecd8', { bone: hb, p: [hc[0] + sx * hr * 0.3, hc[1] - hr * 0.6, hc[2] + hr * 0.78], r: [-0.25, 0, sx * 0.15], shine: 0.4 });
-  if (c.hair) hair3(A, hb, hc, hr, c.hair.style, c.hair.color, typeof c.covered === 'string' ? c.covered : !!c.covered, c.rnd, hk);
+  if (c.hair) hair3(A, hb, hc, hr, c.hair.style, c.hair.color, typeof c.covered === 'string' ? c.covered : !!c.covered, c.rnd, hk, c.saum);
   if (c.haarkranz && glatze && hk) A(haarkranzGeo3(hk), c.haarkranz, { bone: hb, p: hc, s: [hr, hr, hr], shade: 0.2, shine: 0.2 });
   // Magierin (seit 8.6): langer Zopf unter der Hutkrempe vorn über die linke Schulter
   if (c.braid && c.braidFront) {
@@ -2044,12 +2483,12 @@ function humanoid3(b, c, P) {
   }
   if (c.headgear) {
     HEAD_FIT3 = c.oval ? [0.95, 1, 0.97] : null;
-    try { c.headgear(A, hb, hc, hr, spin); } finally { HEAD_FIT3 = null; }
+    try { c.headgear(A, hb, hc, hr, spin, hk); } finally { HEAD_FIT3 = null; }
   }
   // Ausrüstung mit eigener Form je Stufe (Rüstung, Schultern, Stiefel, Gürtel, Umhang): drei-ausruestung.js
   const g = {
     hipY, chestY, shY, shX, neckY, hipX, legR, legLen, armLen, armR, hc, hr, bk, belly, female: fem, male: man, spin, robeFit, skirtFit, oval: !!c.oval,
-    cuirass: !!c.cuirass, greaves: !!c.greaves, footZ0, footZ1, shoe: shoeP,
+    cuirass: !!c.cuirass, greaves: !!c.greaves, capelet: !!c.capelet, footZ0, footZ1, shoe: shoeP,
     beltY: c.sash ? hipY + 0.06 : hipY + (belly ? 0.06 : 0.02),
     beltZ: c.sash ? (c.oval ? (sashR + sashT) * 0.86 + 0.011 : 0.235) * bk : beltFlat && c.belt ? beltFront + 0.006 * bk : (c.wideBelt ? 0.228 : belly ? 0.4 : 0.212) * bk
   };
@@ -2233,7 +2672,7 @@ function spinBones3(c, list, m) {
 
 // Haltung der Waffe in der Hand (Drehung des Griffs)
 // ungefähre Länge der Waffe ab der Hand entlang +y im Haltungsrahmen (Klinge, Kopf, Stab)
-const WEAPON_LEN3 = { sword: 0.72, greatsword: 1.05, dagger: 0.38, axe: 0.62, greataxe: 0.95, club: 0.6, scythe: 1.1, staff: 1.0, skullstaff: 1.0, rod: 0.7, fan: 0.35, bell: 0.3, bow: 0.5 };
+const WEAPON_LEN3 = { sword: 0.72, greatsword: 1.05, dagger: 0.38, axe: 0.62, greataxe: 0.95, club: 0.6, hammer: 0.52, schlegel: 0.44, scythe: 1.1, staff: 1.0, skullstaff: 1.0, rod: 0.7, fan: 0.35, bell: 0.3, bow: 0.5 };
 // Winkel der Hand, bei dem die Glocke senkrecht hängt (Armwinkel wird ausgeglichen)
 let BELL_HANG3 = -2.0;
 let BELL_ARM3 = -0.8;
@@ -2293,6 +2732,7 @@ function bowCarry3(B, mode, w = 0, ab = 0) {
 const WEAPON_HOLD = {
   sword: [0.45, 0, 0.5], greatsword: [0.35, 0, 0.42], dagger: [-1.35, 0, 0.6], bow: BOW_HOLD3, fan: [0.7, 0, 0.3],
   bell: [2.0, 0, 0], staff: [0.22, 0, 0.08], skullstaff: [0.22, 0, 0.08], scythe: [0.3, 0, 0.1], axe: [0.6, 0, 0.45], greataxe: [0.6, 0, 0.45], club: [0.6, 0, 0.45],
+  hammer: [0.6, 0, 0.45], schlegel: [0.6, 0, 0.45],
   rod: [0.22, 0, 0.08]
 };
 // Handgelenk im Schlag (seit 13.85): In der Haltung oben zeigt die Klinge bei hängendem Arm nach oben (Ruhe), also
@@ -2403,7 +2843,8 @@ function playerConfig3(p) {
     c.capeCls = p.classId;
     // seit 16.01: Ewigkeitsmantel in der dunklen Farbe der Klasse statt für alle gleich rosa (Befund B8)
     if (capeT === 9 && CAPE9_CLS3[p.classId]) {
-      c.cape = CAPE9_CLS3[p.classId];
+      // seit 17.00 wieder in der Farbe des Sets (tU): Seit 16.01 trugen alle Sets den Umhang der Klasse
+      c.cape = tU(CAPE9_CLS3[p.classId]);
       c.lining = lighter(c.cape, 0.16);
     }
   }
@@ -2437,7 +2878,8 @@ function playerConfig3(p) {
     if (!c.pads) { c.pads = plate; c.padTrim = rim; c.spikes = L.a >= 3; }
     if (L.h !== -2) {
       c.headgear = kriegerHelm3(L.h, tH(lookColor(A0.helm, L.h, '#8f98a3'), L.h >= 1), tH(lookColor(A0.crest, L.h, '#c8402f')), tH(lookColor(A0.trim, L.h, '#c9a35a'), true));
-      c.covered = true;
+      // Stufe 4 und 8 haben ein geschlossenes Visier (visier3)
+      c.covered = L.h === 4 || L.h === 8 ? 'zu' : 'voll';
     }
     if (ap.sex === 1 && c.covered) c.braid = hairOf(ap);
   } else if (p.classId === 'ninja') {
@@ -2465,6 +2907,7 @@ function playerConfig3(p) {
     // seit 16.02 Kapuze mit Tuch bis auf die Schultern: nur Pony und Wangensträhnen schauen hervor. Pferdeschwanz,
     // Zopf und Hinterkopf-Haar stachen hinten durch Kapuze und Tuch (vorher covered = true mit Zopf bei Frauen).
     c.covered = 'hood';
+    c.saum = 0.42;
     if (!(ap.hair === 2 || ap.hair === 4)) c.hair = null;
     else c.hair = { style: 0, color: c.hair.color };
     if (NINJA_EYES3[L.h]) c.glowEyes = NINJA_EYES3[L.h];
@@ -2476,7 +2919,8 @@ function playerConfig3(p) {
     if (c.pads) { c.pads = mixColor(c.pads, robe, 0.55); c.padTrim = gold; }
     c.headgear = shamanHelm3(L.h, tH(lookColor(A0.band, L.h, gold)), tH(gold, true));
     // Seidenhaube bedeckt das Haar; Stirnband und Kronen lassen es frei, ohne dass etwas oben durchsticht (13.22)
-    if (L.h === 1) { c.covered = true; if (ap.sex === 1) c.braid = hairOf(ap); }
+    // (seit 17.00 mit Haar unter der Haube; der zusätzliche Zopf nur, wo die Frisur nicht schon hinten herabfällt)
+    if (L.h === 1) { c.covered = 'cloth'; if (ap.sex === 1 && ap.hair !== 2 && ap.hair !== 4 && ap.hair !== 9 && ap.hair !== 10) c.braid = hairOf(ap); }
     else if (L.h !== -2) c.covered = 'band';
   } else if (p.classId === 'magier') {
     // Magier (seit 8.6): Indigo und Silber, hoher Stehkragen, Glockenstulpen, spitzer Krempenhut; die Farbe des
@@ -2522,6 +2966,7 @@ function playerConfig3(p) {
     c.glowEyes = lookColor(A0.glow, L.h, '#a7e37f');
     c.angry = false;
     if (!(ap.hair === 2 || ap.hair === 4)) c.hair = null;
+    c.saum = 0.56;
   }
   // Aussehen (seit 9.2): Helm/Kapuze ausblendbar, damit man die Frisur sieht; Männer mit Bart, breiter und kantiger,
   // Frauen schmaler mit Ohrringen und langem Haar unter dem Helm
@@ -2535,7 +2980,7 @@ function playerConfig3(p) {
     if (p.classId === 'ninja') c.noMouth = false;
     c.hair = { style: ap.hair || 0, color: hairOf(ap) };
   }
-  const mask = p.classId === 'ninja' && ap.helm !== 0;
+  const mask = (p.classId === 'ninja' && ap.helm !== 0) || c.covered === 'zu';
   // seit 16.04: das Untergesicht bleibt unter dem Maskentuch (ovalHeadGeo3)
   if (mask) c.masked = true;
   // seit 13.18: Spielfiguren größer und erwachsener – kleinerer Kopf, längere Beine und Arme (docs/charakter-design-v2.md)
@@ -4980,7 +5425,7 @@ function humanFlair3(A, res, id, t, th, o) {
 
 const NPC3 = {
   haendler: { skin: '#ecc9a5', robe: '#6d3f7d', torso: '#6d3f7d', hemTrim: '#e0c36a', cuff: '#e0c36a', collar: '#e0c36a', wideSleeves: true, hair: { style: 1, color: '#7a4a2a' }, apron: '#efe6cc', belt: '#c9a35a', beads: '#c9a35a' },
-  schmied: { skin: '#d9a982', torso: '#a8907a', sleeve: '#d9a982', pants: '#3b2d25', boots: '#2f2419', hair: { style: 5, color: '#2a1e18' }, haarkranz: '#6a4228', beard: '#7a4a2a', apron: '#6b4a2e', weapon: { kind: 'club', tier: 0 }, belt: '#3a2618', bracer: '#5a5e66' },
+  schmied: { skin: '#d9a982', torso: '#a8907a', sleeve: '#d9a982', pants: '#3b2d25', boots: '#2f2419', hair: { style: 5, color: '#2a1e18' }, haarkranz: '#6a4228', beard: '#7a4a2a', apron: '#6b4a2e', weapon: { kind: 'hammer', tier: 0 }, belt: '#3a2618', bracer: '#5a5e66' },
   waffen: { skin: '#d9a982', torso: '#9a3a2a', sleeve: '#d9a982', pants: '#3b2d25', boots: '#2f2419', hair: { style: 3, color: '#2a1c14' }, band: '#c8402f', weapon: { kind: 'sword', tier: 2 }, belt: '#5a4030', straps: '#3a2618', eyeShape: 3 },
   ruestung: { skin: '#ecc9a5', torso: '#6b4a2e', pants: '#3a2c24', boots: '#2f2419', hair: { style: 4, color: '#3a2418' }, shield: 2, belt: '#c9a35a', lamellar: '#8a6a44', pads: '#8f98a3', padTrim: '#c9a35a' }
 };
@@ -5002,7 +5447,7 @@ function npcModelDef(id) {
     alchemist: { hat: '#3a2a4a', hair: { style: 0, color: '#2a2a2a' }, beard: '#2a2a2a', sash: '#c9a35a' },
     lehrmeister: { hair: { style: 1, color: '#d8d0c8' }, beard: '#e8e2da', sash: '#c9a35a', weapon: { kind: 'staff', tier: 1 }, eyeShape: 2 },
     lager: { hair: { style: 0, color: '#5a3a22' }, beard: '#5a3a22', sash: '#d8c49a', belt: '#2a1c12', eyeShape: 1 },
-    wache: { helm: '#7a828c', weapon: { kind: 'staff', tier: 0 }, belt: '#c9a35a', lamellar: '#6a2a24', pads: '#7a828c', padTrim: '#c9a35a', eyeShape: 3 },
+    wache: { helm: '#7a828c', hair: { style: 0, color: '#2a1c14' }, weapon: { kind: 'staff', tier: 0 }, belt: '#c9a35a', lamellar: '#6a2a24', pads: '#7a828c', padTrim: '#c9a35a', eyeShape: 3 },
     bauer: { hat: '#d8b86a', hatCone: true, hair: { style: 0, color: '#4a3020' } },
     kind: { hair: { style: 1, color: '#2a1c14' }, eyeShape: 2 },
     alte: { hair: { style: 1, color: '#d8d0c8' }, eyeShape: 2 },
@@ -5076,20 +5521,28 @@ function buildNpc3(b, id) {
   if (!c.gesicht) c.gesicht = npcGesicht3(id, c);
   const hats = [];
   if (c.hat) hats.push((A, hb, hc, hr) => {
-    if (c.hatCone) A(horn3(hr * 0.8, hr * 1.7, 14), c.hat, { bone: hb, p: [hc[0], hc[1] + hr * 0.45, hc[2]], shade: 0.25 });
-    else {
-      A(cyl3(hr * 1.55, hr * 1.55, hr * 0.06, 22), c.hat, { bone: hb, p: [hc[0], hc[1] + hr * 0.6, hc[2]] });
+    if (c.hatCone) {
+      // Kegelhut (seit 17.00 innen hohl, mit geflochtenen Ringen; sein Umriss lag als dunkler Streifen vor der Stirn)
+      const o = { bone: hb, p: [hc[0], hc[1] + hr * 0.47, hc[2]], s: [hr, hr, hr] };
+      A(geo3('kegelhut', () => scheibe3(lathe3('kegelhutform', [[0, 0.2], [1.5, -0.03], [1.68, 0], [1.7, 0.035], [1.24, 0.26], [0.7, 0.55], [0.26, 0.79], [0.08, 0.87], [0, 0.88]], 24))), c.hat, Object.assign({ shade: 0.2 }, o));
+      for (const [r, y] of [[1.47, 0.154], [1.02, 0.385], [0.56, 0.633]]) A(torus3(1, 0.02, Math.PI * 2, 4, 24), darker(c.hat, 0.2), { bone: hb, p: [hc[0], hc[1] + hr * (0.47 + y), hc[2]], r: [Math.PI / 2, 0, 0], s: [hr * r, hr * r, hr], mat: 'face' });
+    } else {
+      A(geo3('strohkrempe', () => scheibe3(cyl3(1.55, 1.55, 0.06, 22))), c.hat, { bone: hb, p: [hc[0], hc[1] + hr * 0.6, hc[2]], s: [hr, hr, hr] });
       A(cap3(hr * 0.9, Math.PI * 0.5), c.hat, { bone: hb, p: [hc[0], hc[1] + hr * 0.6, hc[2]] });
-      A(torus3(hr * 0.9, hr * 0.06, Math.PI * 2, 4, 18), '#7a2a1a', { bone: hb, p: [hc[0], hc[1] + hr * 0.66, hc[2]], r: [Math.PI / 2, 0, 0] });
+      A(hutband3(), c.band || '#7a2a1a', { bone: hb, p: [hc[0], hc[1] + hr * 0.62, hc[2]], s: [hr * 0.955, hr * 0.17, hr * 0.955] });
     }
   });
-  if (c.band) hats.push((A, hb, hc, hr) => A(torus3(hr * 1.05, hr * 0.07, Math.PI * 2, 4, 22), c.band, { bone: hb, p: [hc[0], hc[1] + hr * 0.42, hc[2]], r: [Math.PI / 2 - 0.12, 0, 0] }));
+  // Stirnband (mit Hut ist es das Hutband)
+  if (c.band && !c.hat) hats.push((A, hb, hc, hr, hk) => {
+    for (const [y0, y1, d] of [[-0.062, 0.062, 0.055], [-0.09, -0.052, 0.04], [0.052, 0.09, 0.04]]) A(stirnband3(hk, y0, y1, d), y0 < -0.07 || y1 > 0.07 ? darker(c.band, 0.22) : c.band, { bone: hb, p: hc, s: [hr, hr, hr], mat: 'face' });
+  });
   // seit 16.54: Kopftuch mit Knoten im Nacken und einer Blume (Gärtnerin)
   if (c.tuch) hats.push((A, hb, hc, hr) => {
     A(cap3(hr * 1.12, Math.PI * 0.52, 0, Math.PI * 2, 18, 8), c.tuch, { bone: hb, p: [hc[0], hc[1] + hr * 0.1, hc[2] - hr * 0.05], r: [-0.42, 0, 0], shade: 0.2 });
-    A(torus3(hr * 1.1, hr * 0.055, Math.PI * 2, 4, 22), darker(c.tuch, 0.14), { bone: hb, p: [hc[0], hc[1] + hr * 0.11, hc[2] - hr * 0.05], r: [Math.PI / 2 - 0.42, 0, 0] });
+    A(kuppelreif3(), darker(c.tuch, 0.14), { bone: hb, p: [hc[0], hc[1] + hr * 0.1, hc[2] - hr * 0.05], r: [-0.42, 0, 0], s: [hr * 1.02, hr * 0.85, hr * 1.02] });
     A(ball(8), darker(c.tuch, 0.1), { bone: hb, p: [hc[0], hc[1] - hr * 0.36, hc[2] - hr * 1.02], s: [hr * 0.2, hr * 0.15, hr * 0.13] });
-    for (const sx of [-1, 1]) A(horn3(+(hr * 0.62).toFixed(3), +(hr * 0.17).toFixed(3), 6), c.tuch, { bone: hb, p: [hc[0] + sx * hr * 0.06, hc[1] - hr * 0.38, hc[2] - hr * 1.02], r: [Math.PI + 0.25, 0, sx * 0.5], s: [1, 1, 0.4] });
+    // (die Zipfel liegen seit 17.00 über dem Zopf, der unter dem Tuch hervorkommt)
+    for (const sx of [-1, 1]) A(horn3(+(hr * 0.62).toFixed(3), +(hr * 0.17).toFixed(3), 6), c.tuch, { bone: hb, p: [hc[0] + sx * hr * 0.1, hc[1] - hr * 0.38, hc[2] - hr * 1.08], r: [Math.PI + 0.3, 0, sx * 0.8], s: [1, 1, 0.4] });
     const bx = hc[0] + hr * 0.86;
     const by = hc[1] + hr * 0.52;
     const bz = hc[2] + hr * 0.5;
@@ -5101,11 +5554,12 @@ function buildNpc3(b, id) {
   });
   if (c.helm) hats.push((A, hb, hc, hr) => {
     A(cap3(hr * 1.1, Math.PI * 0.52, 0, Math.PI * 2, 18, 8), c.helm, { bone: hb, p: [hc[0], hc[1] + hr * 0.04, hc[2]], r: [-0.12, 0, 0], top: lighter(c.helm, 0.3), topK: 0.4, shine: 0.9 });
-    A(torus3(hr * 1.07, hr * 0.06, Math.PI * 2, 4, 22), '#c9a35a', { bone: hb, p: [hc[0], hc[1] + hr * 0.1, hc[2]], r: [Math.PI / 2 - 0.12, 0, 0], shine: 1 });
+    A(kuppelreif3(), '#c9a35a', { bone: hb, p: [hc[0], hc[1] + hr * 0.04, hc[2]], r: [-0.12, 0, 0], s: [hr, hr, hr], shine: 1 });
     A(sphere3(hr * 0.12, 8, 6), '#c8402f', { bone: hb, p: [hc[0], hc[1] + hr * 1.12, hc[2]] });
   });
-  c.headgear = (A, hb, hc, hr) => hats.forEach((f) => f(A, hb, hc, hr));
-  c.covered = !!(c.helm || c.tuch || (c.hat && !c.hatCone));
+  c.headgear = (A, hb, hc, hr, spin, hk) => hats.forEach((f) => f(A, hb, hc, hr, hk));
+  // seit 17.00 mit Haar darunter (HAAR_UNTER3), vorher waren alle mit Hut, Helm oder Tuch kahl
+  c.covered = c.helm ? 'blech' : c.tuch ? 'cloth' : c.hat ? 'krempe' : false;
   c.blush = id === 'kind' || id === 'jaegerin' || id === 'teleport' || id === 'haendler';
   // seit 16.39: Kopf aus Schnitten mit Gesicht wie die Spielfiguren (das Kind mit der weicheren Form)
   c.kopfNeu = true;
@@ -5463,7 +5917,7 @@ function taperTube3(curve, r0, r1, seg, rad) {
     }
   }
   g.computeVertexNormals();
-  return g;
+  return nahtZu3(g, rad, true);
 }
 
 // Schmuck am Ring je Dungeon. R: Teil im Ringrahmen (Knochen 1), K: am Schlussstein (Knochen 3), A: am Boden

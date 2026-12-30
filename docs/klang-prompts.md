@@ -294,7 +294,7 @@ Unter „Einstellungen → Ton“ gibt es:
 Am iPhone startet der Ton erst nach der ersten Berührung (so verlangt es der Browser). Der Stummschalter
 schaltet alles stumm.
 
-- **Kreis der Elemente (seit 12.7):** Beim Wirken 2,7 s anschwellendes Sausen mit tiefem Grollen, Knistern und Prasseln, das zum Knall hin immer dichter wird (`kreis_lade`); beim Knall großer Platscher, Donnerschlag und Erdbruch (`strom_end`) plus Feuerstoß (`imp_feuer`). Alles eigene Synthese.
+- **Kreis der Elemente (seit 12.7):** Beim Wirken anschwellendes Sausen mit tiefem Grollen, Knistern und Prasseln, das zum Knall hin immer dichter wird (`kreis_lade`, 3,9 s; seit 17.00 klingt es wirklich bis zum Knall bei 3,8 s, vorher brach es nach 2,2 s ab – Klänge, die länger als 2,2 s sind, stehen dafür mit ihrer Dauer in `SND_LANG`, js/klang-welt.js); beim Knall großer Platscher, Donnerschlag und Erdbruch (`strom_end`) plus Feuerstoß (`imp_feuer`). Alles eigene Synthese.
 
 ## 6. Ton am Handy ohne Stottern (seit 15.71)
 
@@ -302,7 +302,9 @@ Rückmeldung: Am Handy stotterte der Ton. Entlastet (js/klang.js, js/klang-welt.
 
 - **Hall:** am PC weiter die Faltung (1,6 s Raumantwort). Am Handy ein leichter Hall aus zwei Echo-Schleifen
   (Verzögerung 47 bzw. 71 ms, Tiefpass, Rückkopplung 0,5 bzw. 0,44) – die Faltung lief ständig mit und rechnete ihren
-  langen Nachhall in einem Hintergrund-Faden, der unter Last nicht nachkam.
+  langen Nachhall in einem Hintergrund-Faden, der unter Last nicht nachkam. Seit 17.00 ist er am Handy so leise wie am
+  PC (`sfx.hall` 0,15 statt 0,42; er lag rund 10 dB zu hoch), und der Hall folgt der Lautstärke (`applyVolume` stellt
+  auch `verbOut` und `music.send`): Lautstärke 0 ist jetzt wirklich still, ebenso der Ton während einer Werbung.
 - **Vorberechnen:** erzeugte Laute (sndRender) laufen in einer Warteschlange, höchstens zwei gleichzeitig (vorher beim
   Start rund 50 Offline-Kontexte auf einmal, ebenso beim Auftauchen neuer Monsterfamilien).
 - **Stimmen:** am Handy höchstens 12 gleichzeitig (PC 18); fast mittige Laute ohne eigenen Panorama-Knoten, kein

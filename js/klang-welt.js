@@ -1117,6 +1117,8 @@ function recSheet(name) {
 }
 
 // --- Abspielen ---------------------------------------------------------------------------------------
+// Klänge, die länger als 2,2 s dauern: so viele Sekunden rechnen
+const SND_LANG = { 'p:kreis_lade': 4.2 };
 const snd = {
   bufs: new Map(),
   busy: new Set(),
@@ -1130,8 +1132,9 @@ const snd = {
     if (this.busy.has(key) || !sfx.on) return null;
     this.busy.add(key);
     let len = 0;
-    // Länge vorab messen: Bauen in einen stummen Mess-Kontext ist zu teuer, darum großzügig 2,2 s und danach kürzen
-    sndRender(2.2, (c, out) => { len = build(c, out, sndRand(seed)) || 1; }).then((buf) => {
+    // Länge vorab messen: Bauen in einen stummen Mess-Kontext ist zu teuer, darum großzügig 2,2 s und danach kürzen;
+    // längere Klänge nennt SND_LANG (seit 17.00: Das Aufladen beim Kreis der Elemente riss vorher mittendrin ab)
+    sndRender(SND_LANG[key.split('#')[0]] || 2.2, (c, out) => { len = build(c, out, sndRand(seed)) || 1; }).then((buf) => {
       this.busy.delete(key);
       if (!buf) return;
       const n = Math.min(buf.length, Math.ceil((len + 0.25) * buf.sampleRate));
@@ -1466,6 +1469,9 @@ const snd = {
     if (t - (this.vorabAt || -9) > 2.5) {
       this.vorabAt = t;
       this.vorabUmkreis(p);
+      // Aufladen des Kreises der Elemente vorab rechnen (seit 17.00): zu lang, um beim ersten Mal rechtzeitig fertig zu sein
+      const u = typeof ultimateOf === 'function' && ultimateOf(p);
+      if (u && u.id === 'elementkreis') this.buffer('p:kreis_lade#0', PLAYER_SND.kreis_lade, sndHash('p:kreis_lade#0'));
     }
     for (const m of monstersNear(p.x, p.y, 900)) {
       const fresh = m._sTick !== tick - 1;

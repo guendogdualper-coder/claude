@@ -10,7 +10,7 @@ NPC_TALK_LABEL.post = 'Post';
 // --- 3D-Aussehen (drei-figuren.js npcModelDef) ------------------------------------------------------------
 NPC3.auktion = {
   skin: '#e2b48c', torso: '#6a1e2a', sleeve: '#6a1e2a', pants: '#2a2024', boots: '#1e1614', robe: '#6a1e2a', hemTrim: '#e0c36a', cuff: '#e0c36a',
-  collar: '#e0c36a', hat: '#2a1a1e', hair: { style: 3, color: '#3a2418' }, beard: '#3a2418', belt: '#c9a35a', weapon: { kind: 'club', tier: 0 }, eyeShape: 2
+  collar: '#e0c36a', hat: '#2a1a1e', hair: { style: 3, color: '#3a2418' }, beard: '#3a2418', belt: '#c9a35a', weapon: { kind: 'schlegel', tier: 0 }, eyeShape: 2
 };
 NPC3.post = {
   skin: '#ecc9a5', torso: '#2f4a7a', sleeve: '#2f4a7a', pants: '#2a2c3a', boots: '#2a2018', hat: '#2f4a7a', hair: { style: 4, color: '#7a4a2a' },

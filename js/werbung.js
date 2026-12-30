@@ -60,7 +60,7 @@ function werbungTon(aus) {
       return;
     }
     const t = sfx.ctx.currentTime;
-    for (const g of [sfx.master.gain, sfx.music.gain]) {
+    for (const g of [sfx.master.gain, sfx.music.gain, sfx.verbOut.gain]) {
       g.cancelScheduledValues(t);
       g.setValueAtTime(g.value, t);
       g.setTargetAtTime(0, t, 0.06);

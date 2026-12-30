@@ -543,3 +543,54 @@ Das Schattenmodell hat je Figur 200 bis 500 Dreiecke weniger (Stufe 9 jetzt 4.06
 - Kontrastprüfung (4.7) im Werkzeug.
 - Kleinteile auf Rüstung und Schulterpanzern zusammenfassen (B3); in diesem Teil nur Gürtel und Stiefel.
 - Leistungslauf (`tools/leistung-test.js`) mit Handy-Grafik; in diesem Teil haben die Figuren nur Dreiecke verloren.
+
+## 15. Umsetzung: Stand 17.00 (Köpfe, Helme, Hüte, Frisuren, Bewohner, 2D-Farben)
+
+Bei der Fehlerprüfung wurden alle fünf Klassen auf allen zehn Stufen (Mann und Frau), alle elf Frisuren, die zehn
+Klassen-Sets und die 27 Bewohner aus der Nähe angesehen. Die meisten Fehler kamen daher, dass Teile noch auf den runden
+Kopf von vor 16.37 gerechnet waren. Merksätze für neue Teile:
+
+**Auf dem Kopf**
+
+- Die Kopfform kommt aus `HEAD_ROWS3` und ist nicht rund (an der Schläfe breiter als vorn). Nichts auf einem Kreis
+  anordnen: `schaedelPt3` legt einen Punkt auf den Schädel samt Haar, `kopfreif3`/`kopfreifMass3` sind Reife und Kronen,
+  `stirnband3` das Stirnband der Bewohner. `node`-Messung der Radien: bei y 0,2 vorn 0,92, Schläfe 1,05, Seite 0,78.
+- Strähnen, Pony, Kämme und Koteletten baut `haarGeo3` aus Wegen auf dem Schädel (`PONY3`, `haarlage3`, `KAMM3`,
+  `KOTELETTEN3`), Zöpfe `haarschwanz3`, „Stachelig“ `stacheln3` in vier Reihen. Vorher steckten sie im Schädel.
+- Unter jeder Bedeckung wird der Kopf über dem Haaransatz 3,5 % kleiner, die Haarschale folgt der Form der Bedeckung
+  (`HAAR_UNTER3`: `hat` Magierhut, `krempe` Hut der Bewohner, `cloth` Tuch, `blech` Helm). Sonst blitzt Haut oder Haar
+  durch. Verschiedene Formen brauchen verschiedene `geo3`-Schlüssel.
+- `c.covered` sagt, was zu sehen ist: `voll` Kriegerhelm (keine Brauen, keine Stirnsträhnen), `zu` geschlossenes Visier
+  (Stufe 4 und 8, `visier3`: Netz mit Sehschlitz und Atemlöchern), `hood` Kapuze (`c.saum` = Höhe des Saums), `hat`,
+  `krempe`, `cloth`, `blech`, `band` (Reif), sonst `false`.
+
+**Umriss und Nähte**
+
+- Der Umriss ist eine Hülle entlang der Normalen. Laufen an einer Spitze oder Naht zwei Normalen auseinander, franst er
+  aus. Deshalb nach jedem `computeVertexNormals()` an Drehkörpern und Röhren `nahtZu3(g, um, rohr)` aufrufen
+  (`lathe3`, `horn3`, `tube3`, `tubeProfile3`, `hatConeGeo3`, `taperTube3`, Wahrzeichen und Bosse tun das).
+- Flache Scheiben (Krempen) mit `scheibe3`, Bänder mit `hutband3`, `kuppelreif3` oder `bandNormal3` bauen: Ihre Normalen
+  zeigen waagrecht nach außen, sonst wächst die Hülle als dunkler Strich neben dem Band hervor.
+- Dünne Auflagen und kleine Kristalle ohne Umriss: bei Spielern `noOutline: true`, sonst `mat: 'face'`.
+- Kleinteile, die auf Stoff liegen sollen (Schürze, Gürtelzettel, Leuchtpunkte am Umhang), auf die Fläche setzen
+  (`onRobe3`, `onBody3`, `capeAt3` mit negativem Abstand), nicht auf eine feste Tiefe.
+
+**Bewohner**
+
+- Mit Hut, Helm oder Tuch haben sie darunter wieder Haare, Schürzen sind gebogene Tücher (`schuerze3`), Schmied und
+  Veredler tragen einen Schmiedehammer, die Auktionsleitung einen Auktionshammer (`weapon3`: `hammer`, `schlegel`).
+  `club` ist die Keule der Oger und bleibt den Monstern.
+
+**2D-Figur**
+
+- Die Figur wertete die Farbe je Teil (`gearHue`: Set, Färbung, Prägung, Garderobe, Farbvariante) nie aus, nur die
+  Symbole und 3D taten das. Jetzt gibt `playerLook(p).hue` die Farben mit, `characterSprite` setzt sie für die Dauer des
+  Zeichnens in `FIG_HUE`, und `figCol(teil, farbe, metall)` färbt um (a Rüstung, h Helm, b Schuhe, g Gürtel, s Schultern,
+  u Umhang). `figHueKey` gehört in jeden Schlüssel, unter dem ein gefärbtes Bild gemerkt wird.
+- Gemerkt werden höchstens `FIG_LOOKS_MAX` = 40 Aussehen (das älteste fällt heraus); vorher wuchs der Vorrat mit jedem
+  Ausrüstungswechsel und jedem Mitspieler weiter.
+
+**Dreiecke:** Stufe 9 jetzt 25.456 (Ninja) bis 37.839 (Kriegerin), Stufe 8 27.424 bis 40.694; das sind je Figur zwischen
+2.100 weniger (Krieger) und 200 mehr (Nekromant) als mit 16.99. Die Überschneidungen sind dieselben geblieben. Das
+Werkzeug gibt dem Ninja jetzt auf jeder Stufe zwei Dolche; vorher hatte er in einem Lauf über mehrere Stufen nur auf der
+ersten zwei.

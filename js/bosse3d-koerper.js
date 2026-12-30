@@ -1027,7 +1027,7 @@ function bkoHut3(b, AH, key, C) {
       P.setXYZ(i, x * (1 - 0.34 * kn), y + 0.1 * h * (-z) - 0.05 * kn, z * (1 + 0.06 * h));
     }
     g.computeVertexNormals();
-    return g;
+    return nahtZu3(g, GEO3_LOD < 1 ? 10 : 22);
   }), C.hat, { bone: BB3.head, p: [0, 0.52, -0.04], r: [-0.16, 0, 0.09], top: C.hatTop, topK: 0.6, shade: 0.35 });
   AH(torus3(0.99, 0.09, Math.PI * 2, 5, 26), C.band, { bone: BB3.head, p: dreh(0, 0.12, 0), r: [Math.PI / 2 - 0.16, 0.09, 0], s: [1.01, 1.01, 1.4], top: lighter(C.band, 0.15), shine: 0.5, noShadow: true });
 }

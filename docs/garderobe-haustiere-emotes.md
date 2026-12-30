@@ -74,6 +74,9 @@ mit `Object.create` vom echten Teil erbt (Plus, Seltenheit, Boni, Leuchten) und 
 Prägung und Färbung des Aussehens trägt. `gearHue` liefert für diese Teile genau die Farbe des Aussehens (Marke
 `__gdc`). Gemerkt je Ausrüstung, solange dieselben Teile mit demselben Aussehen anliegen.
 
+In 2D trägt die Figur diese Farbe seit 17.00 auch selbst (`playerLook().hue`, `figCol` in js/figuren.js); vorher sah man
+sie dort nur am Symbol.
+
 Umgebogen (Wrapper): `drawPlayer` (2D-Welt, Charakterbild, HUD-Bild), `playerLook` (Nachbilder), `playerKey3`,
 `playerConfig3`, `syncPlayer3`, `v3Portrait` (3D-Welt und Figurenbilder), `gearHue`, `addToBag`, `itemCardHtml`
 (Zeile „Aussehen: …“ in der Gegenstandskarte), `netPlayerState`, `netApplyState`.

@@ -744,8 +744,8 @@ if (typeof playerConfig3 === 'function') {
     if (!teil.helm && !teil.schultern && !teil.ruestung && !teil.umhang) return c;
     if (teil.helm) {
       const hg = c.headgear;
-      c.headgear = (A, hb, hc, hr, spin) => {
-        if (hg) hg(A, hb, hc, hr, spin);
+      c.headgear = (A, hb, hc, hr, spin, hk) => {
+        if (hg) hg(A, hb, hc, hr, spin, hk);
         teil.helm.L.helm(sub3(headFrame3(A, hb, hc, hr), [0, 0, 0], [0, 0, 0], 1.15), teil.helm.F);
       };
     }
@@ -1186,7 +1186,7 @@ if (typeof NPC3 !== 'undefined') {
   NPC3[E80.npc.id] = {
     skin: '#e8c4a0', robe: '#1e2a48', torso: '#1e2a48', sleeve: '#1e2a48', pants: '#2a2018', boots: '#2a2018',
     hemTrim: '#e8c46a', cuff: '#e8c46a', collar: '#e8c46a', apron: '#6b4a2e', belt: '#3a2618',
-    hair: { style: 5, color: '#3a3030' }, haarkranz: '#4a4040', beard: '#3a3030', weapon: { kind: 'club', tier: 0 }, eyeShape: 3
+    hair: { style: 5, color: '#3a3030' }, haarkranz: '#4a4040', beard: '#3a3030', weapon: { kind: 'hammer', tier: 6 }, eyeShape: 3
   };
 }
 if (typeof NPC_TALK_LABEL !== 'undefined') NPC_TALK_LABEL[E80.npc.id] = 'Veredeln';

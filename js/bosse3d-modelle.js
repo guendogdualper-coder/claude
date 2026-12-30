@@ -517,7 +517,7 @@ function bsDemon3(b, id, V) {
         P.setXYZ(i, x * (z > 0 ? 0.95 : 1), y - 0.16 * grat * (y < -0.8 ? 1 : 0), z * 1.08 + 0.2 * grat * hautStufe3(0.9, -0.2, y));
       }
       g.computeVertexNormals();
-      return g;
+      return nahtZu3(g, GEO3_LOD < 1 ? 12 : 28);
     }), C.armor, { bone: hb, p: [0, 2.19, 0.14], s: 0.152, top: C.armorTop, topK: 0.6, shine: 0.9, haut: 0 });
     for (const sx of [-1, 1]) {
       A(roundBox(0.075, 0.017, 0.03, 0.006), C.lava, { bone: hb, p: [sx * 0.055, 2.205, 0.302 - 0.012], r: [0, sx * 0.42, sx * 0.12], mat: 'glow', noShadow: true });

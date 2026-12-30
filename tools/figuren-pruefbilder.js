@@ -137,6 +137,8 @@ function pageLib() {
     const k = eq.waffe.kind;
     if (k === 'sword' || k === 'axe') eq.schild = makeItem('schild', t, plus);
     if (k === 'bow') eq.schild = makeItem('koecher', t, plus);
+    // zweiter Dolch wie im Spiel (startGame legt ihn nur beim ersten Start an, spätere Stufen eines Laufs hatten nur einen)
+    if (k === 'dagger') eq.schild = makeItem('waffe', t, plus, cls, 'dagger');
     // feste Farbvariante (gearVariant), sonst färbt die zufällige uid jedes Teil anders und Bilder zweier Läufe
     // (vorher und nachher) lassen sich nicht vergleichen
     for (const it of Object.values(eq)) if (it) it.fv = 0;

@@ -14,7 +14,7 @@
 const NPC_PLUS = {
   aeltester: { capelet: '#5a2a6a', cape: '#5a2a6a', capeTier: 3, lining: '#e0c36a', capeTrim: '#e0c36a', highCollar: true, collar: '#e0c36a', accent: '#9fd0ff', bootTrim: '#c9a35a', weapon: { kind: 'staff', tier: 6 } },
   haendler: { capelet: '#8a4a9a', pads: '#8a4a9a', padTrim: '#e8c46a', padStyle: 'cloth', earrings: '#e8c46a', pouch: '#c9a35a', bootTrim: '#c9a35a', armBands: '#e8c46a', highCollar: true, accent: '#ffd34d' },
-  schmied: { bracer: '#6a6e76', gauntlets: '#5a5e66', pads: '#5a5e66', padStyle: 'leather', kneePads: '#4a3a2a', bootDetail: 2, bootTrim: '#8a8e96', wideBelt: true, buckle: '#9aa1a8', pouch: '#4a3020', weapon: { kind: 'club', tier: 4 } },
+  schmied: { bracer: '#6a6e76', gauntlets: '#5a5e66', pads: '#5a5e66', padStyle: 'leather', kneePads: '#4a3a2a', bootDetail: 2, bootTrim: '#8a8e96', wideBelt: true, buckle: '#9aa1a8', pouch: '#4a3020', weapon: { kind: 'hammer', tier: 4 } },
   waffen: { pads: '#8f98a3', padTrim: '#c8402f', padStyle: 'plate', padBig: true, cuirass: '#8a929c', cuirassRim: '#c9a35a', greaves: '#7a828c', bootTrim: '#c9a35a', cape: '#8a2a20', capeTier: 2, lining: '#3a1210', weapon: { kind: 'sword', tier: 6 } },
   ruestung: { pads: '#9aa2ac', padTrim: '#c9a35a', padStyle: 'plate', padBig: true, cuirass: '#9aa2ac', cuirassRim: '#c9a35a', gauntlets: '#8a929c', kneePads: '#8a929c', bootDetail: 3, bootTrim: '#c9a35a', tassets: '#8a929c', tassetRim: '#c9a35a', shield: 5 },
   lehrmeister: { capelet: '#2a3a6a', pads: '#2a3a6a', padTrim: '#c9a35a', padStyle: 'cloth', cape: '#2a3a6a', capeTier: 4, lining: '#c9a35a', capeTrim: '#c9a35a', highCollar: true, collar: '#c9a35a', accent: '#7fe0ff', robeShine: 0.2, weapon: { kind: 'staff', tier: 5 } },
