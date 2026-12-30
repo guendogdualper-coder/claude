@@ -166,6 +166,8 @@ die bekannten Felder (`"$other": { ".validate": false }`) und sonst keinen frei 
   Einladung, Zeit aus der eigenen Uhr seit dem Start (der Host darf sie höchstens 3 s schneller machen), Rissherr muss
   erschienen und im eigenen Bild gefallen sein, man muss im Feld stehen. Sonst gibt es nichts.
 - **Neuladen im Riss:** man steht wieder am Aufbruchsort; lief die Uhr schon, zählt der Lauf als abgebrochen.
+- **Elite beim Mitspieler (seit 16.93):** `rlKillReward` rechnet die Erfahrung der Elite aus ihrer Art (× `eliteXp`). Vorher
+  kannte nur der Host den Zuschlag, und Mitspieler bekamen ein Drittel.
 
 ---
 
@@ -196,7 +198,8 @@ begehbarem Platz davor).
 - **Stadtwachen:** vier Wachen (Figur der Torwache) vor dem Tor, zwei vorn, zwei dahinter. Sie greifen Angreifer bis
   6 Kacheln um ihren Platz an (je Schlag 6 % des Lebens, beim Anführer 1 %, alle 1,2 s) und kehren dann zurück. Monster
   greifen sie nicht an. Beim Host rechnen sie auch, wenn seine eigene Figur woanders ist; auf den anderen Geräten
-  stehen sie zum Ansehen (eigene Bewegung, kein Schaden).
+  stehen sie zum Ansehen (eigene Bewegung, kein Schaden). Seit 16.93 nimmt eine Wache den nächsten freien Platz, wenn ihrer
+  im Wasser oder im Fels liegt (`angGuardsPlace`), und läuft an Hindernissen entlang statt hindurch (`angGuardStep`).
 - **Torfestigkeit:** 100. Wer vor dem Tor (4 Kacheln) steht und nicht gerade einen Spieler jagt, schlägt zu: alle 4 s
   1 (Anführer 3). Fällt das Tor, ziehen die Angreifer ab.
 - **Ende ohne Sieg:** Tor gefallen, 15 Minuten vorbei oder 90 Sekunden lang niemand an der Stadt.
@@ -225,7 +228,7 @@ begehbarem Platz davor).
 
 ### Anzeige
 
-- Oben in der Mitte (am Handy unten über der Leiste): „Angriff auf die Stadt · Stadt · Tor“, Welle x von y bzw.
+- Oben in der Mitte (am Handy seit 16.93 schmal links unter der Lebensanzeige, `angHudPlace`): „Angriff auf die Stadt · Stadt · Tor“, Welle x von y bzw.
   Anführer, Torfestigkeit oder Leben des Anführers, Zahl der Angreifer, eigener Anteil am Schaden.
 - Ergebnisfenster mit Stadt, Tor, Stufe, eigenem Schaden, Faktor und Belohnung.
 

@@ -661,8 +661,9 @@ function netHostDamage(rp, d) {
 
 // seit 14.32 mit w: Namen aller Berechtigten (netTagList). Ältere Mitspieler übergehen w und nehmen ihren Anteil wie
 // bisher nach Nähe – das lässt sich auf dem Gerät eines anderen nicht verhindern (es gibt keinen eigenen Server).
-function netBroadcastKill(m) {
-  netBroadcast({ t: 'kill', id: m.id, w: netTagList(m) });
+// ohne (seit 16.93): verschwindet nur (Helfer nach dem Tod ihres Bosses im Boss-Ansturm) – Todesbild ja, Belohnung nein
+function netBroadcastKill(m, ohne) {
+  netBroadcast(ohne ? { t: 'kill', id: m.id, w: [], o: 1 } : { t: 'kill', id: m.id, w: netTagList(m) });
 }
 
 // --- Berechtigung für Belohnungen (seit 14.32) ---------------------------------------------------------------------
@@ -708,6 +709,31 @@ function netEligible(m, who, myHitAt) {
   });
 }
 
+// seit 16.93: Herkunft eines Monsters, die über Erfahrung, Gold und Beute entscheidet und die nur der Host kennt. Mitspieler
+// bauen es aus dem Zustand nach (Art und Stufe) und rechneten darum mit den Grundwerten – sie bekamen weniger als der Host.
+// Bits im Zustand (ältere Versionen übergehen sie): 256 Elite der Prüfungsarena (doppelte Erfahrung, Name), 512 von einem
+// Seelenstein gerufen (Beute dieses Steins), 1024 Helfer eines Endbosses
+const NET_ART = 256 | 512 | 1024;
+const netArtBits = (m) => (m.elite ? 256 : 0) | (m.stone ? 512 : 0) | (m.raidAdd ? 1024 : 0);
+function netArtSet(m, flags) {
+  m.netArt = flags & NET_ART;
+  if (flags & 256 && !m.elite && typeof arenaElite === 'function') arenaElite(m);
+  if (flags & 512 && !m.stone) m.stone = netStoneOf(m);
+  if (flags & 1024) m.raidAdd = true;
+}
+// der Stein, der dieses Monster gerufen hat: der nächste derselben Stufe (beide stehen am selben Platz); ist er nicht zu
+// finden (schon zerstört), ein Platzhalter mit seiner Art
+function netStoneOf(m) {
+  let best = null;
+  let bd = 900;
+  for (const o of monstersNear(m.x, m.y, 900)) {
+    if (!o.isStone || o.level !== m.level) continue;
+    const d = dist(o, m);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best || { stoneType: stoneType(m.level), level: m.level, dead: true };
+}
+
 function netBroadcastProjectile(pr, m) {
   netBroadcast({ t: 'proj', id: m.id, x: Math.round(pr.x), y: Math.round(pr.y), vx: +pr.vx.toFixed(3), vy: +pr.vy.toFixed(3),
     sp: pr.speed, rg: pr.range, atk: pr.atk, lvl: m.level, col: pr.color, st: pr.style || null, rad: pr.radius });
@@ -723,7 +749,7 @@ function netSnapshotFor(id, rp, full) {
     if (Math.abs(m.x - rp.x) > NET_VIEW || Math.abs(m.y - rp.y) > NET_VIEW * 0.75) continue;
     // Bit 128 (seit 8.6): im Eis eingefroren (Bosse nie); ältere Clients übergehen es und zeigen Betäubungssterne
     const flags = (m.dead ? 1 : 0) | (m.moving ? 2 : 0) | (m.attackAnim > 0 ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.facing < 0 ? 16 : 0) | (m.cast ? 32 : 0) | (m.windup > 0 ? 64 : 0) |
-      (m.frozen > game.time && !(m.type && m.type.boss) ? 128 : 0);
+      (m.frozen > game.time && !(m.type && m.type.boss) ? 128 : 0) | netArtBits(m);
     const e = [m.id, Math.round(m.x), Math.round(m.y), Math.ceil(Math.max(0, m.hp)), flags];
     // Monster, die erst später entstanden sind (Steinwellen, Verstärkung von Bossen)
     if (!m.respawn) e.push(m.typeId, m.level, m.maxHp);
@@ -836,7 +862,7 @@ function netOnClientData(d) {
     case 'kill': {
       const m = net.mons.get(d.id);
       // doppelte Meldungen: nur die erste zählt (danach ist m.dead gesetzt und predictedDead gelöscht)
-      if (m && (!m.dead || m.predictedDead)) netClientKill(m, Array.isArray(d.w) ? d.w.filter((n) => typeof n === 'string') : null);
+      if (m && (!m.dead || m.predictedDead)) netClientKill(m, Array.isArray(d.w) ? d.w.filter((n) => typeof n === 'string') : null, !!d.o);
       break;
     }
     case 'mhit': {
@@ -992,7 +1018,10 @@ function netApplySnapshot(d) {
       net.mons.set(m.id, m);
       addEffect({ type: 'burst', x: e[1], y: e[2], dur: 0.5, color: '#c9a8ff', count: 8 });
     }
+    // Stufe und volles Leben gerufener Monster: der Host setzt sie bei Helfern erst nach dem Erscheinen (Arena, seit 16.93)
+    else if (e.length >= 8 && m.maxHp !== e[7]) { m.maxHp = e[7]; m.level = e[6]; }
     const flags = e[4];
+    if ((flags & NET_ART) !== (m.netArt | 0)) netArtSet(m, flags);
     const wasDead = m.dead;
     m.tx = e[1];
     m.ty = e[2];
@@ -1133,7 +1162,7 @@ function netVersionCheck(other, name, iAmHost) {
   }
 }
 
-function netClientKill(m, who) {
+function netClientKill(m, who, ohne) {
   const shown = !!m.predictedDead;
   m.predictedDead = null;
   m.killResent = false;
@@ -1143,7 +1172,7 @@ function netClientKill(m, who) {
   if (game.target === m) game.target = null;
   if (!shown) monsterDeathFx(m);
   // seit 14.32: nur Beteiligte (netEligible) statt aller in der Nähe
-  if (netEligible(m, who, m.myHitAt)) rewardKill(m);
+  if (!ohne && netEligible(m, who, m.myHitAt)) rewardKill(m);
   m.myHitAt = null; // kein Anspruch für das nächste Leben dieses Monsters
   if (!m.respawn) {
     game.monsters = game.monsters.filter((x) => x !== m);
@@ -1333,8 +1362,12 @@ function netApplyState(rp, s) {
   rp.look = s.lk || null;
   // seit 14.65: anstößige Gildennamen gelten als keine Gilde (nicht anzeigen, nicht abgleichen)
   const gName = s.g && !(typeof nameAnstoessig === 'function' && nameAnstoessig(s.g)) ? s.g : '';
-  if (gName !== rp.guild) rp.guildSynced = false;
+  const gNeu = gName !== rp.guild;
+  if (gNeu) rp.guildSynced = false;
   rp.guild = gName;
+  // offenes Fenster „Freunde, Gilde & Gruppe“ nachziehen (seit 16.93): ob „Einladen“ dasteht, hängt an der Gilde der anderen –
+  // vorher fehlte der Knopf nach einem Austritt, bis man das Fenster neu öffnete. Nicht, während man dort gerade tippt
+  if (gNeu && typeof social !== 'undefined' && social.refresh && !(document.activeElement && document.activeElement.id === 'guildName')) social.refresh();
   if (!first) guildSeen(rp.peerId, rp);
   rp.buffs = (Array.isArray(s.b) ? s.b : []).filter(Array.isArray).map(([id, lvl, left]) => ({ id, lvl, until: game.time + left, duration: left, effects: {} }));
   if (s.sw && s.sw[0] !== rp.seq) {

@@ -78,6 +78,30 @@ const hdb = {
   del(path, ifMatch) { return this.req('DELETE', path, { ifMatch }); }
 };
 
+// Schreiben, bei dem nichts verloren gehen oder doppelt entstehen darf (seit 16.93): Bricht die Verbindung mittendrin ab,
+// ist offen, ob es beim Server angekommen ist. Dann sieht da() nach (gibt { ok: true, … } zurück oder null = nicht
+// angekommen; dann noch einmal schreiben), bis zu viermal in rund 6 s. Vorher galt es immer als gescheitert: Beim Abholen
+// war der Brief danach leer und die Sachen weg, beim Verschicken lagen sie doppelt vor.
+async function hdbSicher(tun, da) {
+  const t = Date.now();
+  try {
+    return await tun();
+  } catch (e) {
+    // gar nicht erst hinausgegangen (das Gerät ist ohne Netz): gleich melden
+    if (e.code !== 'netz' || (navigator.onLine === false && Date.now() - t < 100)) throw e;
+    for (const ms of [300, 900, 1800, 3000]) {
+      await new Promise((r) => setTimeout(r, ms));
+      try {
+        const w = (await da()) || (await tun());
+        return w.ok ? w : (await da()) || w;
+      } catch (x) {
+        if (x.code !== 'netz') throw x;
+      }
+    }
+    throw e;
+  }
+}
+
 // verständliche Meldung zu einem Fehler aus hdb
 function hdbMsg(e) {
   if (!e) return 'Unbekannter Fehler.';

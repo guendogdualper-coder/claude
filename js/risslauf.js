@@ -53,7 +53,7 @@ const RISSLAUF = {
   base: 0.9, hpUp: 1.08, atkUp: 1.045,
   // je weiterem Spieler: Zahl der Monster, ihr Leben und Schaden, Leben des Rissherrn
   perN: 0.35, perHp: 0.25, perAtk: 0.04, perBoss: 0.75,
-  pack: [3, 5], elite: 0.35, eliteHp: 3.2, eliteAtk: 1.25, elitePts: 4,
+  pack: [3, 5], elite: 0.35, eliteHp: 3.2, eliteAtk: 1.25, elitePts: 4, eliteXp: 3,
   bossHp: 26,           // Leben des Rissherrn: so viele gewöhnliche Monster der Stufe 80
   bossAtk: 0.75,        // sein Schaden: Anteil am Angriff seiner Vorlage (Wächter der Instanzen sind für Gruppen gebaut)
   escort: 3,            // Gefolge, das mit ihm erscheint
@@ -628,7 +628,7 @@ function rlTune(m, S, art) {
     m.maxHp = Math.max(1, Math.round(st.maxHp * rlHpK(L) * sc.hp * swarm * (e ? RISSLAUF.eliteHp : art === 'add' ? 0.7 : 1)));
     m.atk = Math.round(st.atk * rlAtkK(L) * sc.atk * (e ? RISSLAUF.eliteAtk : 1));
     m.def = st.def;
-    m.xp = st.xp * (e ? 3 : 1);
+    m.xp = st.xp * (e ? RISSLAUF.eliteXp : 1);
   }
   m.level = RISSLAUF.level;
   m.hp = m.maxHp;
@@ -1542,7 +1542,10 @@ function rlKillReward(m) {
   questEvent('kill', m);
   const boss = m.type && m.type.rissHerr;
   const k = boss ? 20 : m.type && m.type.rissElite ? 1 : 1 / rlScale(run.st ? run.st.m : 1).n;
-  const xp = Math.max(1, Math.round(m.xp * MOB_XP_MUL * xpFactor(p.level, m.level) * k));
+  // Elite aus der Art statt aus m.xp (seit 16.93): Mitspieler bauen das Monster nur aus Art und Stufe nach und bekamen für sie
+  // ein Drittel der Erfahrung des Hosts
+  const xp0 = m.type && m.type.rissElite ? monsterStats(m.level, m.type.hpMul).xp * RISSLAUF.eliteXp : m.xp;
+  const xp = Math.max(1, Math.round(xp0 * MOB_XP_MUL * xpFactor(p.level, m.level) * k));
   const gold = !m.gold ? 0 : Math.round(randInt(m.gold[0], m.gold[1]) * k * (boss ? 1 : 0.6));
   if (gold > 0) {
     p.gold += gold;

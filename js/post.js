@@ -285,7 +285,10 @@ async function postTake(id) {
     else if (!wareRoom(p, m.ware)) msg = { ok: false, text: 'In deiner Tasche ist nicht genug Platz.' };
     else {
       const next = Object.assign({}, r.val, { ware: '', gold: 0, abgeholt: Date.now(), gelesen: true });
-      const w = await hdb.put(postPath(account.uid, id), next, r.etag || undefined);
+      const w = await hdbSicher(() => hdb.put(postPath(account.uid, id), next, r.etag || undefined), async () => {
+        const x = await hdb.get(postPath(account.uid, id));
+        return x.val && x.val.abgeholt === next.abgeholt ? { ok: true } : null;
+      });
       if (!w.ok) msg = { ok: false, text: 'Die Anhänge wurden gerade schon abgeholt.' };
       else {
         for (const x of m.ware) wareGive(p, x);
@@ -413,7 +416,13 @@ async function postSend() {
     // seit 15.84: angezeigter Name aus namen/ nur, wenn er zum Schlüssel passt (sonst der eingetippte)
     const msg = { an: typeof to.name === 'string' && charKey(to.name) === charKey(an) ? to.name.slice(0, 14) : an, anKey: charKey(an), von: p.name, vonUid: account.uid, vonKey: charKey(p.name), at: Date.now(),
       betreff: c.betreff.trim().slice(0, POST_SUBJECT), text: c.text.trim().slice(0, POST_TEXT), gold, ware: held.length ? waresText(held) : '', gelesen: false };
-    await hdb.put(postPath(to.uid, handelId()), msg);
+    const wohin = postPath(to.uid, handelId());
+    // Fremde Briefkästen kann man nicht lesen: Ein zweiter Versuch mit derselben Kennung wird abgelehnt, wenn der Brief
+    // schon da ist (die Regeln erlauben kein Überschreiben).
+    await hdbSicher(() => hdb.put(wohin, msg), () => hdb.put(wohin, msg).catch((e) => {
+      if (e.code === 'regeln') return { ok: true };
+      throw e;
+    }));
     held = null;
     handelSave();
     POST.compose = { an: '', betreff: '', text: '', gold: 0, pick: { sel: [], page: c.pick.page, max: POST_MAX_WARE } };

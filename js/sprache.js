@@ -370,6 +370,7 @@ function setLang(code) {
     localStorage.setItem('seelenstein.optionen', JSON.stringify(o));
   } catch (e) { /* privat */ }
   if (typeof game !== 'undefined' && game.running && typeof saveGame === 'function') saveGame();
+  if (typeof rettenMitnehmen === 'function') rettenMitnehmen();
   location.reload();
 }
 

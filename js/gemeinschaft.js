@@ -498,9 +498,11 @@ const social = {
     this.pending.splice(i, 1);
     this.badge();
     if (yes && x.type === 'friend') {
-      addFriend({ n: x.name, c: x.c, l: x.l });
-      netSocial(x.pid, { k: 'fa', n: p.name, c: p.classId, l: p.level });
-      ui.log(`${x.name} ist jetzt dein Freund.`, 'level');
+      // volle Liste (addFriend meldet es): keine Zusage schicken, sonst stünde man nur beim anderen in der Liste (seit 16.93)
+      if (addFriend({ n: x.name, c: x.c, l: x.l })) {
+        netSocial(x.pid, { k: 'fa', n: p.name, c: p.classId, l: p.level });
+        ui.log(`${x.name} ist jetzt dein Freund.`, 'level');
+      }
     } else if (yes && x.type === 'guild') {
       if (p.guild) {
         this.message('Du bist schon in einer Gilde.', 'warn');

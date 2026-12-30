@@ -227,3 +227,9 @@ weicht nur grob aus); schaffbar ist der Kampf allein wie zu zehnt: zu zehnt Lebe
   Ausbruch, Fall, Atem, Bodenwelle, Wirbel, Staubspur) und eigene Teile (rollende Brocken, geworfene Bäume/Felsen,
   Flächen, Ranken/Ketten, Fesseln, Totentanz-Arme, Kharzuls Flammen). 2D: eigene Zeichnungen (`EXTRA_EFFECTS.bsk*`, `kz*`).
 - Keine Bodenringe, Runen oder Sterne als Effekt; nur vorhandene Klänge (`imp_*`, `strom_end`).
+- **Wächter der Instanzen außerhalb ihres Raums (seit 16.93):** Steht in ihrem Raum niemand mehr, gelten ihre Fähigkeiten
+  allen in der Nähe (`instPlayers`), gerechnet um den Wächter selbst. Vorher blieben ihnen dort nur die Grundangriffe. Die
+  große Fähigkeit des Endbosses gilt weiter nur der Halle.
+- **Weltboss (seit 16.93):** Nach seiner Zeit verschwindet er bei allen: Der Host meldet es mit `gone`, ein Mitspieler räumt
+  ihn nach 20 s auch von selbst weg, und nach einem Hostwechsel gilt dasselbe. Vorher blieb er dort als starrer,
+  unbesiegbarer Boss stehen.

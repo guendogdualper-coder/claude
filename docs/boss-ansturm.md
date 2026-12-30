@@ -75,6 +75,9 @@ Werte.
 
 - **Je Boss:** Erfahrung wie ein Wellenmeister (6 × ein Monster der Stufe 80) und Gold (16.000–24.000, davon zahlt die
   Arena wie bei allen ihren Monstern die Hälfte). Gegenstände gibt es keine, wie überall in der Prüfungsarena.
+  Seit 16.93 gilt das auch für Mitspieler: Ihr Gerät baut den Boss nur aus Art und Stufe nach und rechnete vorher mit dessen
+  Grundwerten (rund 120 Gold). Jetzt kommt der Lohn aus den Regeln (`arenaLohn`), und Helfer, die mit ihrem Boss
+  verschwinden, zählen nicht mehr als Sieg (`netBroadcastKill(m, true)`).
 - **Haustiere:** Mini-Morrak, Mini-Ignar und Mini-Tarkon können wie in der Welt bei einem Sieg über ihren Boss kommen
   (1 zu 16, spätestens beim 40. Sieg, `docs/garderobe-haustiere-emotes.md`). Das ist so gewollt: Wer den Ansturm
   schafft, hat auch diese Bosse besiegt.

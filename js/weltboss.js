@@ -108,13 +108,20 @@ function wbTick() {
   const host = typeof net === 'undefined' || net.mode === 'off' || net.mode === 'host';
   if (host && now >= e.start && now < e.end - 30e3 && wbState.spawnedEvent !== e.i && wbState.doneEvent !== e.i) wbSpawn(e);
   // Ende der Zeit: der Boss zieht sich zurück (auch ein besiegter verschwindet dann aus der Liste)
-  if (host && now >= e.end) {
+  // seit 16.93 auch bei den Mitspielern ('gone', tag-nacht.js; ohne Meldung nach 20 s von selbst) und nach einem Hostwechsel
+  // (der neue Host kennt wbEvent nicht) – vorher blieb er dort als starrer, unbesiegbarer Boss stehen
+  if (now >= e.end + (host ? 0 : 20e3)) {
+    const gone = [];
     for (let k = game.monsters.length - 1; k >= 0; k--) {
       const m = game.monsters[k];
-      if (!(m.type && m.type.weltboss && m.wbEvent != null && m.wbEvent <= e.i)) continue;
+      if (!(m.type && m.type.weltboss && (m.wbEvent == null || m.wbEvent <= e.i))) continue;
       if (!m.dead && show) ui.log(`Weltboss zieht sich zurück · ${m.name}`, 'info');
       game.monsters.splice(k, 1);
+      gone.push(m.id);
+      if (net.mons) net.mons.delete(m.id);
+      if (game.target === m) game.target = null;
     }
+    if (gone.length && net.mode === 'host') netBroadcast({ t: 'gone', ids: gone });
   }
   // alte Ansagen vergessen
   if (Object.keys(wbState.said).length > 12) wbState.said = {};
@@ -153,9 +160,9 @@ bossLoot = function (m) {
 // Wer den Tod eines Weltbosses mitbekommt (auch ohne Beute), merkt sich das Ereignis: ein neuer Host ruft ihn nicht nochmal
 if (typeof netClientKill === 'function') {
   const _wbClientKill = netClientKill;
-  netClientKill = function (m, who) {
+  netClientKill = function (m) {
     if (m && m.type && m.type.weltboss) wbMarkDone(m.wbEvent != null ? m.wbEvent : wbEvent().i);
-    return _wbClientKill(m, who);
+    return _wbClientKill.apply(this, arguments);
   };
 }
 

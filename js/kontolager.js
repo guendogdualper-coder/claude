@@ -145,7 +145,11 @@ async function klCommitServer(mut, owner) {
     const list = klCopy(KL.items);
     const out = mut(list);
     if (out.error) return { ok: false, msg: out.error };
-    const r = await hdb.put(klPath(), { v: 1, at: Date.now(), items: JSON.stringify(list) }, KL.etag || undefined);
+    const at = Date.now();
+    const r = await hdbSicher(() => hdb.put(klPath(), { v: 1, at, items: JSON.stringify(list) }, KL.etag || undefined), async () => {
+      const x = await hdb.get(klPath(), true);
+      return x.val && x.val.at === at ? x : null;
+    });
     if (r.ok) {
       KL.items = list;
       KL.etag = r.etag || null;
@@ -236,19 +240,27 @@ function klHasItem(pred) {
   return loaded.some((it) => it && pred(it)) || klLocalRead().some((it) => it && pred(it));
 }
 
-// Gegenstände aus der Tasche einlagern (Kennungen); erst nach der Bestätigung aus der Tasche nehmen
+// Gegenstände aus der Tasche einlagern (Kennungen). Seit 16.93 wie bei Post und Auktionshaus in Treuhand: erst aus der
+// Tasche nehmen, dann schreiben, bei einem Fehler zurück. Vorher blieben sie bis zur Bestätigung in der Tasche – bei
+// langsamer Verbindung ließ sich ein Teil währenddessen anlegen oder verschicken und lag danach doppelt vor.
 async function klStore(p, uids) {
   const items = uids.map((u) => p.inventory.find((x) => x.uid === u)).filter(Boolean);
   if (!items.length) return { ok: false, msg: '' };
-  const r = await klCommit((list) => {
-    const done = klAdd(list, items, false);
-    return done.length ? { res: done } : { error: 'Das Lager ist voll.' };
-  });
-  if (!r.ok) return r;
-  const done = new Set(r.res);
-  p.inventory = p.inventory.filter((x) => !done.has(x.uid));
+  p.inventory = p.inventory.filter((x) => !items.includes(x));
+  let rest = items;
+  try {
+    const r = await klCommit((list) => {
+      const done = klAdd(list, items, false);
+      return done.length ? { res: done } : { error: 'Das Lager ist voll.' };
+    });
+    if (!r.ok) return r;
+    const done = new Set(r.res);
+    rest = items.filter((x) => !done.has(x.uid));
+  } finally {
+    p.inventory.push(...rest);
+  }
   handelSave();
-  return { ok: true, full: done.size < items.length };
+  return { ok: true, full: rest.length > 0 };
 }
 
 // Gegenstand aus dem Lager in die Tasche

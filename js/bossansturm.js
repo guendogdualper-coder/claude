@@ -237,6 +237,15 @@ function baTune(m, S) {
   m.baBoss = i + 1;
   m.raid = null;
 }
+// Lohn eines Bosses aus den Regeln (seit 16.93, arenaLohn): der Mitspieler baut den Boss nur aus Art und Stufe nach und bekam
+// vorher statt 8.000–12.000 Gold rund 120
+const _baArenaLohn = arenaLohn;
+// eslint-disable-next-line no-global-assign
+arenaLohn = function (m) {
+  const run = game.arenaRun;
+  if (run && run.ba && m.type && m.type.boss) return { xp: Math.round(monsterStats(BA.level).xp * BA.bossXp), gold: BA.bossGold };
+  return _baArenaLohn(m);
+};
 const _baArenaSpawnOne = arenaSpawnOne;
 // eslint-disable-next-line no-global-assign
 arenaSpawnOne = function (s, S, e, fighters) {
@@ -309,7 +318,8 @@ arenaTickHost = function () {
         m.respawn = false;
         gone = true;
         if (typeof monsterDeathFx === 'function') monsterDeathFx(m);
-        if (net.mode === 'host' && typeof netBroadcastKill === 'function') netBroadcastKill(m);
+        // ohne Belohnung (seit 16.93): vorher zählten die verschwindenden Helfer beim Mitspieler als Sieg, beim Host nicht
+        if (net.mode === 'host' && typeof netBroadcastKill === 'function') netBroadcastKill(m, true);
       }
       if (gone) game.monsters = game.monsters.filter((m) => !(m.dead && S.mons.has(m) && m !== S.ba.boss));
     }

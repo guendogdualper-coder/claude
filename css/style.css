@@ -422,6 +422,7 @@ kbd {
 .confirm-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .btn {
+  background: var(--lacquer-2); /* seit 16.93: sonst graue Knöpfe des Browsers mitten im Fenster */
   border-radius: 5px;
   padding: 10px 16px;
   cursor: var(--zeiger-hand, pointer);

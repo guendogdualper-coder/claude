@@ -45,7 +45,19 @@ function accountError(code = '') {
   if (code.startsWith('TOO_MANY_ATTEMPTS')) return 'Zu viele Versuche – bitte kurz warten.';
   if (code.startsWith('OPERATION_NOT_ALLOWED')) return 'Konten sind beim Server noch nicht freigeschaltet.';
   if (code.startsWith('USER_DISABLED')) return 'Dieses Konto ist gesperrt.';
+  // seit 16.93 (vorher stand nur die Kennung des Servers da): Konto gelöscht bzw. Passwort auf einem anderen Gerät geändert
+  if (code.startsWith('USER_NOT_FOUND')) return 'Dieses Konto gibt es nicht mehr.';
+  if (/^(TOKEN_EXPIRED|INVALID_REFRESH_TOKEN)/.test(code)) return 'Deine Anmeldung gilt nicht mehr. Bitte melde dich neu an.';
   return 'Das hat nicht geklappt' + (code ? ` (${code})` : '') + '.';
+}
+
+// fetch mit verständlicher Meldung ohne Verbindung (seit 16.93; vorher stand „Failed to fetch“ bzw. „Load failed“ im Konto)
+async function kontoFetch(url, o) {
+  try {
+    return await fetch(url, o);
+  } catch (e) {
+    throw new Error('Keine Verbindung zum Server.');
+  }
 }
 
 function accountStore() {
@@ -65,7 +77,7 @@ function accountSession(name, uid, idToken, refreshToken, expiresIn) {
 }
 
 async function accountAuth(kind, name, pass) {
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${kind}?key=${cloudCfg().apiKey}`, {
+  const r = await kontoFetch(`https://identitytoolkit.googleapis.com/v1/accounts:${kind}?key=${cloudCfg().apiKey}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: accountEmail(name), password: pass, returnSecureToken: true })
   });
@@ -77,7 +89,7 @@ async function accountAuth(kind, name, pass) {
 // gültiger Schlüssel für die Datenbank (läuft nach einer Stunde ab, dann mit dem Dauer-Schlüssel erneuern)
 async function accountToken() {
   if (account.idToken && Date.now() < account.expires - 60000) return account.idToken;
-  const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${cloudCfg().apiKey}`, {
+  const r = await kontoFetch(`https://securetoken.googleapis.com/v1/token?key=${cloudCfg().apiKey}`, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(account.refreshToken)
   });
@@ -85,7 +97,11 @@ async function accountToken() {
   if (!r.ok) {
     const code = (d.error && d.error.message) || '';
     // Konto weg oder Schlüssel ungültig: abmelden
-    if (/TOKEN_EXPIRED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|USER_DISABLED/.test(code)) accountClear();
+    if (/TOKEN_EXPIRED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|USER_DISABLED/.test(code)) {
+      accountClear();
+      // mitten im Spiel Bescheid geben: ab jetzt liegt der Stand nur noch auf diesem Gerät
+      if (typeof game !== 'undefined' && game.running && typeof ui !== 'undefined') ui.log(accountError(code), 'warn');
+    }
     throw new Error(accountError(code));
   }
   account.idToken = d.id_token;
@@ -98,36 +114,47 @@ async function accountToken() {
 
 const cloudUrl = async () => `${cloudCfg().databaseURL.replace(/\/$/, '')}/konten/${account.uid}.json?auth=${encodeURIComponent(await accountToken())}`;
 
-// Im Konto liegt je Platz der Spielstand als Text (so bleiben leere Felder und Listen genau erhalten)
-async function cloudGet() {
-  const r = await fetch(await cloudUrl());
+// Im Konto liegt je Platz der Spielstand als Text (so bleiben leere Felder und Listen genau erhalten).
+// marke.etag bekommt die Kennung des gelesenen Stands, damit cloudPut nur genau diesen Stand ersetzt (seit 16.93).
+async function cloudGet(marke) {
+  const r = await kontoFetch(await cloudUrl(), marke ? { headers: { 'X-Firebase-ETag': 'true' }, cache: 'no-store' } : undefined);
   if (!r.ok) throw new Error('Laden fehlgeschlagen (' + r.status + ')');
+  if (marke) marke.etag = r.headers.get('ETag') || null;
   const d = await r.json();
-  if (!d || !d.slots) return null;
+  if (!d) return null;
+  // Konto noch ohne Charakter: Die Datenbank speichert leere Listen gar nicht, der Rest (Passwort-Stand, Blockierliste)
+  // zählt trotzdem. Bis 16.92 galt so ein Konto als leer – wer sich vor dem ersten Charakter registriert hatte, sollte
+  // nach jedem Neuladen ein neues Passwort wählen.
+  const plaetze = d.slots || {};
   const st = { slots: [], claims: [], last: d.last != null ? d.last : null, blockiert: typeof d.blockiert === 'string' ? d.blockiert : null,
     sozial: typeof d.sozial === 'string' ? d.sozial : null, // seit 14.84: Seite III/IV der Tasche (sozial-freischalten.js)
     launch: d.launch || null, pwNeu: d.pwNeu || null }; // seit 14.92: Neustart zum offiziellen Start, neues Passwort (neustart.js)
   const claims = d.claims || {};
   for (let k = 0; k < MAX_CHARS; k++) {
-    const raw = d.slots[k] != null ? d.slots[k] : d.slots[String(k)];
+    const raw = plaetze[k] != null ? plaetze[k] : plaetze[String(k)];
     st.slots[k] = raw ? JSON.parse(raw) : null;
     st.claims[k] = claims[k] || claims[String(k)] || null;
   }
   return st;
 }
-async function cloudPut(st, keepalive) {
+// etag: nur schreiben, wenn auf dem Server noch der gelesene Stand liegt. false = ein anderes Gerät war schneller
+async function cloudPut(st, keepalive, etag) {
   const slots = {};
   const claims = {};
   st.slots.forEach((sv, k) => { if (sv) slots[k] = JSON.stringify(sv); });
   (st.claims || []).forEach((c, k) => { if (c) claims[k] = c; });
-  const r = await fetch(await cloudUrl(), {
-    method: 'PUT', keepalive: !!keepalive, headers: { 'Content-Type': 'application/json' },
-    // seit 13.77: Blockierliste (spielerschutz.js) liegt mit im Konto, damit sie auf jedem Gerät gilt
-    body: JSON.stringify({ v: 1, at: Date.now(), last: st.last, slots, claims, blockiert: typeof blockForCloud === 'function' ? blockForCloud() : undefined,
-      sozial: typeof sozialForCloud === 'function' ? sozialForCloud() : undefined,
-      launch: typeof NEUSTART_ID !== 'undefined' ? NEUSTART_ID : undefined, pwNeu: account.pwNeu || undefined })
-  });
+  // seit 13.77: Blockierliste (spielerschutz.js) liegt mit im Konto, damit sie auf jedem Gerät gilt
+  const body = JSON.stringify({ v: 1, at: Date.now(), last: st.last, slots, claims, blockiert: typeof blockForCloud === 'function' ? blockForCloud() : undefined,
+    sozial: typeof sozialForCloud === 'function' ? sozialForCloud() : undefined,
+    launch: typeof NEUSTART_ID !== 'undefined' ? NEUSTART_ID : undefined, pwNeu: account.pwNeu || undefined });
+  // keepalive (App geht zu) erlauben Browser nur bis 64 KB, größere Anfragen lehnen sie sofort ab. Seit 16.93 gehen
+  // große Konten dann ganz normal hinaus (Umlaute zählen doppelt, darum die Reserve).
+  const headers = { 'Content-Type': 'application/json' };
+  if (etag) headers['if-match'] = etag;
+  const r = await kontoFetch(await cloudUrl(), { method: 'PUT', keepalive: !!keepalive && body.length < 50000, headers, body });
+  if (r.status === 412) return false;
   if (!r.ok) throw new Error('Speichern fehlgeschlagen (' + r.status + ')');
+  return true;
 }
 
 // Abgleich je Platz. Hat ein anderes Gerät den Charakter seitdem übernommen (claims: Gerät + Zähler,
@@ -204,11 +231,28 @@ function adoptLocal(local, remote) {
   return st;
 }
 
+// Seit 16.93 bedingt (ETag): Schreibt ein zweites Gerät desselben Kontos genau zwischen Lesen und Schreiben, wird neu
+// gelesen und noch einmal zusammengeführt. Vorher ging der Stand des anderen Geräts dabei verloren.
 async function cloudExchange(keepalive) {
+  let placed = false;
+  for (let versuch = 0; ; versuch++) {
+    const r = await cloudExchangeEinmal(keepalive, versuch < 4);
+    placed = placed || r.placed;
+    if (r.ok) return placed;
+  }
+}
+async function cloudExchangeEinmal(keepalive, bedingt) {
   // seit 13.77: während das Konto gelöscht wird, nichts mehr hochladen (sonst entstünde es gleich wieder)
   if (account.deleting) throw new Error('Das Konto wird gerade gelöscht.');
-  let local = readSlots();
-  let remote = await cloudGet();
+  const marke = bedingt ? {} : null;
+  let remote = await cloudGet(marke);
+  let local = readSlots(); // erst jetzt lesen: Während des Ladens kann das Spiel gespeichert haben
+  // seit 16.93: Der Server hatte schon einen Stand dieses Geräts und ist jetzt leer – wurde das Konto auf einem anderen
+  // Gerät gelöscht? Dann gilt die Anmeldung nicht mehr (accountToken meldet ab) und es wird nichts neu angelegt.
+  if (!remote && local.owner === account.uid && (local.synced || []).some((x) => x != null)) {
+    account.expires = 0;
+    await accountToken();
+  }
   if (account.deleting) throw new Error('Das Konto wird gerade gelöscht.');
   // seit 14.92: offizieller Start (neustart.js) – ein Konto von vorher beginnt einmal ganz neu (Konto bleibt)
   if (remote && typeof NEUSTART_ID !== 'undefined' && remote.launch !== NEUSTART_ID) {
@@ -245,10 +289,10 @@ async function cloudExchange(keepalive) {
     if (r && merged.slots[saveSlot] === r && (!l || (l.savedAt || 0) !== (r.savedAt || 0))) accountStale();
   }
   writeSlots(Object.assign({}, merged, { synced: local.synced || [] }), true);
-  await cloudPut(merged, keepalive);
+  if (!(await cloudPut(merged, keepalive, marke && marke.etag))) return { ok: false, placed };
   writeSlots(Object.assign(readSlots(), { synced: merged.synced }), true);
   account.lastPush = Date.now();
-  return placed;
+  return { ok: true, placed };
 }
 
 // Beim Starten eines Charakters: ihn für dieses Gerät übernehmen (andere offene Spiele damit werden veraltet)
@@ -267,6 +311,9 @@ function accountClaim(slot) {
 function accountStale() {
   if (account.stale) return;
   account.stale = true;
+  // danach zur Charakterauswahl und nicht von selbst weiterspielen (retten.js). Bis 16.92 übernahm dieses Gerät den
+  // Charakter nach dem Neuladen gleich wieder, und zwei offene Geräte luden sich gegenseitig endlos neu.
+  if (typeof rettenWeiterAus === 'function') rettenWeiterAus();
   if (document.hidden) return; // beim nächsten Öffnen
   ui.banner('Auf einem anderen Gerät weitergespielt', 'Der neuere Stand wird geladen …');
   setTimeout(() => location.reload(), 2500);
@@ -312,7 +359,7 @@ async function cloudPush(keepalive) {
     if (placed && typeof ui !== 'undefined' && !game.running) ui.showStart();
   } catch (e) {
     account.dirty = true;
-    accountStatus('error', e.message);
+    accountStatus(accountOn() ? 'error' : 'off', e.message);
   }
 }
 
@@ -340,12 +387,22 @@ function accountClear() {
   accountStore();
 }
 
+// höchstens ein paar Sekunden aufs Hochladen warten (Charakter wechseln, Spiel verlassen): der Stand liegt auf dem Gerät
+const cloudPushKurz = () => Promise.race([cloudPush(true), new Promise((r) => setTimeout(r, 6000))]);
+
 // Abmelden: erst alles hochladen, dann die Charaktere vom Gerät nehmen (sie liegen im Konto)
 async function accountLogout() {
   if (!accountOn()) return;
   if (game.running) saveGame();
   account.dirty = true;
   await cloudPush();
+  // seit 16.93: Ohne Verbindung bleibt man angemeldet. Vorher waren die Charaktere danach vom Gerät weg und alles seit
+  // dem letzten Hochladen verloren. Ist die Anmeldung selbst abgelaufen, bleiben die Charaktere auf dem Gerät.
+  if (account.state === 'error' || !accountOn()) {
+    if (accountOn()) accountStatus('error', 'Nicht abgemeldet: Dein neuester Fortschritt ließ sich nicht hochladen. Bitte mit Internet noch einmal versuchen.');
+    else accountStatus('off', account.msg);
+    return;
+  }
   // Charaktere, die noch auf einen Platz im Konto warten, bleiben auf dem Gerät
   const pending = (readSlots().pending || []).slice(0, MAX_CHARS);
   accountClear();

@@ -57,7 +57,7 @@ function sideQuestEntries() {
       const t = MONSTER_TYPES[mon];
       out.push({
         key: 'side:' + n.key, title: n.name, sub: `${n.resident ? 'Bewohner' : 'Wanderer'} · ${mapName(npcMapId(n))}`, // Bewohner seit 13.91 (begehbare Häuser)
-        goal: n.side.kind === 'collect' ? `${sideCount(n, s)} × ${MOB_MATS[mon].name} bringen` : `${sideCount(n, s)} × ${t.name} besiegen`,
+        goal: n.side.kind === 'collect' ? `${sideCount(n, s)} × ${MOB_MATS[sideMatId(n, s)].name} bringen` : `${sideCount(n, s)} × ${t.name} besiegen`,
         have: sideHave(n, s), need: sideCount(n, s), where: monsterWhere(mon), active: true, xp: sideReward(n, s).xp,
         abandon: () => { s.state = 'open'; s.progress = 0; }
       });

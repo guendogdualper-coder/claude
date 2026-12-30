@@ -673,7 +673,7 @@ function rettenMerker() {
   if (typeof WAECHTER !== 'undefined' && WAECHTER) return;
   const p = game.player;
   // nach einer stabilen Weile zählt ein neuer Absturz wieder als erster
-  if (RETTEN.autoN && RETTEN.enter && performance.now() - RETTEN.enter.t0 > RETTEN.weiterStabil) RETTEN.autoN = 0;
+  if (RETTEN.autoN > 0 && RETTEN.enter && performance.now() - RETTEN.enter.t0 > RETTEN.weiterStabil) RETTEN.autoN = 0;
   try {
     localStorage.setItem(RETTEN.weiterKey, JSON.stringify({ slot: saveSlot, name: p.name, classId: p.classId, at: Date.now(), auto: RETTEN.autoN }));
   } catch (e) { /* privat */ }
@@ -702,9 +702,21 @@ function rettenNeuLaden(kind, why, saved) {
 }
 setInterval(rettenMerker, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) rettenMerker(); });
-// normales Schließen oder Neuladen (nicht beim Absturz – dann kommt kein pagehide): kein automatisches Weiter
+// Neu laden mitten im Spiel, weil man es will (andere Ansicht, Sprache, neue Version; seit 16.93): danach direkt mit
+// demselben Charakter weiter, in jedem Browser und ohne als Absturz zu zählen (auto −1)
+function rettenMitnehmen() {
+  if (RETTEN.off || !game.running) return;
+  RETTEN.autoN = -1;
+  rettenMerker();
+  RETTEN.off = true;
+  RETTEN.reloading = true;
+}
+// normales Schließen oder Neuladen (nicht beim Absturz – dann kommt kein pagehide): kein automatisches Weiter. Viele
+// Browser melden danach noch „verborgen“, dann schreibt rettenMerker doch wieder und es geht direkt weiter – seit 16.93
+// zählt das wenigstens nicht mehr als Absturz (vorher kam nach dreimal Neuladen „Erneut abgestürzt“).
 window.addEventListener('pagehide', () => {
   if (RETTEN.reloading) return;
+  RETTEN.autoN = -1;
   try { localStorage.removeItem(RETTEN.weiterKey); } catch (e) { /* privat */ }
 });
 

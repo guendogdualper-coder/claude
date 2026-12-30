@@ -449,7 +449,7 @@ const ui = {
       $('pathBody').innerHTML = `<p>Jede Klasse hat eigene Wege mit eigenen Fertigkeiten. Wähle deinen Weg als ${c.name}. ` +
         `Deine Fertigkeitspunkte bekommst du zurück und kannst sie neu verteilen.</p>` +
         pathChoiceHtml(c, pick) + skillListHtml(c.paths[pick].skills, null) + ultHtml(ULTIMATES[c.paths[pick].id], null) +
-        `<button id="btnPathOk" class="btn btn-primary" type="button">${c.paths[pick].name} wählen</button>`;
+        '<button id="btnPathOk" class="btn btn-primary" type="button">Weg wählen</button>';
       drawPathSigils($('pathBody'));
       $('pathBody').querySelectorAll('[data-path]').forEach((b) => b.addEventListener('click', () => {
         pick = Number(b.dataset.path);

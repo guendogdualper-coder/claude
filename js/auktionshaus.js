@@ -77,7 +77,11 @@ async function ahClaim(id, art) {
   if (art === 'abbruch' && a.uid !== account.uid) return { ok: false, text: 'Nur der Verkäufer kann abbrechen.' };
   if (art === 'ablauf' && now < a.ende) return { ok: false, text: 'Diese Auktion läuft noch.' };
   const next = Object.assign({}, r.val, { kaeufer: { uid: account.uid, name: p.name, key: charKey(p.name), art, at: now } });
-  const w = await hdb.put('auktion/' + id, next, r.etag || undefined);
+  const w = await hdbSicher(() => hdb.put('auktion/' + id, next, r.etag || undefined), async () => {
+    const x = await hdb.get('auktion/' + id);
+    const k = x.val && x.val.kaeufer;
+    return k && k.uid === account.uid && k.at === now ? { ok: true } : null;
+  });
   if (!w.ok) return { ok: false, text: art === 'kauf' ? 'Da war jemand schneller – das Angebot ist schon verkauft.' : 'Die Auktion hat sich gerade geändert.' };
   const done = ahParse(id, next);
   return { ok: true, a: done };
@@ -454,7 +458,8 @@ async function ahSell() {
     info: { kat: info.kat, art: info.art, cls: info.cls || '', selt: info.selt, stufe: info.stufe, plus: info.plus } };
   let ok = false;
   try {
-    await hdb.put('auktion/' + handelId(), rec);
+    const id = 'auktion/' + handelId();
+    await hdbSicher(() => hdb.put(id, rec), async () => ((await hdb.get(id)).val ? { ok: true } : null));
     ok = true;
     handelSave();
     s.pick.sel = [];

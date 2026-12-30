@@ -394,8 +394,36 @@ function angGuardsPlace(gate) {
   const px = -dy;
   const py = dx;
   const f = gate.front;
+  const at = (side, back) => ({ x: f.x + (px * side + dx * back) * TILE, y: f.y + (py * side + dy * back) * TILE });
   const spots = [[1.6, 0], [-1.6, 0], [3.2, -1.6], [-3.2, -1.6]];
-  return spots.slice(0, ANGRIFF.guards).map(([side, back]) => ({ x: f.x + (px * side + dx * back) * TILE, y: f.y + (py * side + dy * back) * TILE }));
+  const out = [];
+  for (const [side, back] of spots.slice(0, ANGRIFF.guards)) {
+    // steht dort Wasser, Fels oder eine Mauer, nimmt die Wache den nächsten freien Platz (seit 16.93: im Totenmoor
+    // standen alle vier neben dem Steg im Sumpf). Gleiche Welt, feste Reihenfolge: jedes Gerät rechnet dasselbe aus
+    let best = null;
+    let bd = Infinity;
+    for (let b = -4; b <= 3; b += 0.4) {
+      for (let q = -4; q <= 4; q += 0.4) {
+        const d = (q - side) ** 2 + (b - back) ** 2;
+        if (d >= bd) continue;
+        const o = at(q, b);
+        if (!canStand(o.x, o.y, 11, true) || out.some((e) => hyp(e.x - o.x, e.y - o.y) < 1.15 * TILE)) continue;
+        bd = d;
+        best = o;
+      }
+    }
+    const o = at(side, back);
+    out.push(canStand(o.x, o.y, 11, true) && !out.some((e) => hyp(e.x - o.x, e.y - o.y) < 1.15 * TILE) ? o : best || o);
+  }
+  return out;
+}
+// Schritt einer Wache: nicht durch Wasser, Fels und Mauern, sondern daran entlang (seit 16.93)
+function angGuardStep(g, sx, sy) {
+  const free = (x, y) => canStand(x, y, 9);
+  if (free(g.x + sx, g.y + sy) || !free(g.x, g.y)) { g.x += sx; g.y += sy; return true; }
+  if (Math.abs(sx) > 0.05 && free(g.x + sx, g.y)) { g.x += sx; return true; }
+  if (Math.abs(sy) > 0.05 && free(g.x, g.y + sy)) { g.y += sy; return true; }
+  return false;
 }
 function angGuardsUp(L) {
   const w = game.world;
@@ -449,9 +477,7 @@ function angGuardsTick(guards, foes, dt, hit) {
     g.moving = false;
     if (d > 4) {
       const st = Math.min(d - 3, ANGRIFF.guardSpeed * dt);
-      g.x += (dx / d) * st;
-      g.y += (dy / d) * st;
-      g.moving = st > 0.5;
+      g.moving = angGuardStep(g, (dx / d) * st, (dy / d) * st) && st > 0.5;
     }
     const fx = best ? best.x - g.x : dx;
     if (Math.abs(fx) > 2) g.facing = fx > 0 ? 1 : -1;
@@ -755,7 +781,11 @@ function angCss() {
     'box-shadow:0 4px 14px rgba(0,0,0,.45);color:#ffe8cc;text-shadow:0 1px 2px #000;font:600 12.5px/1.3 system-ui,sans-serif;text-align:center}' +
     '#angHud b{color:#ffc86a;font-size:13.5px}#angHud .row{display:flex;justify-content:space-between;gap:10px;margin-top:3px}' +
     '#angHud .bar{height:6px;margin-top:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#angHud .bar i{display:block;height:100%;transition:width .3s;background:linear-gradient(90deg,#8a5a2a,#ffc86a)}' +
-    '#angHud .bar.ld i{background:linear-gradient(90deg,#c8402f,#ff9a5a)}#angHud.touch{top:auto;bottom:118px;font-size:11px;min-width:0;padding:4px 10px 6px}' +
+    '#angHud .bar.ld i{background:linear-gradient(90deg,#c8402f,#ff9a5a)}' +
+    // Handy (seit 16.93): schmal links unter der Lebensanzeige wie Riss, Turm und Arena (angHudPlace); vorher lag der
+    // Kasten mitten im Bild direkt unter der eigenen Figur
+    '#angHud.touch{left:8px;top:90px;right:auto;bottom:auto;transform:none;min-width:0;max-width:min(300px,46vw);padding:3px 9px 5px;font-size:11px;text-align:left}' +
+    '#angHud.touch b{font-size:11.5px}#angHud.touch .row{margin-top:1px}#angHud.touch .bar{height:4px;margin-top:3px}' +
     'body.has-boss #angHud:not(.touch){top:96px}' +
     '#angSum{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.92);opacity:0;z-index:60;min-width:240px;max-width:min(340px,calc(100vw - 32px));padding:14px 16px 12px;border-radius:12px;' +
     'background:rgba(30,18,10,.94);border:1px solid rgba(255,176,74,.6);box-shadow:0 6px 24px rgba(0,0,0,.55);color:#f6e6d0;font-size:14px;transition:opacity .25s,transform .25s;pointer-events:auto}' +
@@ -763,7 +793,30 @@ function angCss() {
     '#angSum dl{display:grid;grid-template-columns:auto auto;gap:4px 14px;margin:0}#angSum dt{opacity:.8}#angSum dd{margin:0;text-align:right;font-weight:600}#angSum dd.g{color:#ffd56a}';
   document.head.appendChild(st);
 }
-const angUi = { key: '' };
+const angUi = { key: '', placeAt: 0 };
+// Lage am Handy: unter Lebensanzeige, Buffs und Gruppenrahmen; liegt dort die Boss- oder Zielleiste, darunter
+function angHudPlace(el) {
+  angUi.placeAt = performance.now();
+  if (!el.classList.contains('touch')) {
+    el.style.left = el.style.top = '';
+    return;
+  }
+  const c = arenaBox('hudChar');
+  let bottom = c ? c.bottom : 90;
+  for (const id of ['buffList', 'partyFrame']) {
+    const r = arenaBox(id);
+    if (r && c && r.left < c.right) bottom = Math.max(bottom, r.bottom);
+  }
+  const left = Math.round(Math.max(6, c ? c.left : 6));
+  let top = Math.round(bottom + 4);
+  const b = el.getBoundingClientRect();
+  for (const id of ['bossBar', 'targetFrame']) {
+    const r = arenaBox(id);
+    if (r && left < r.right && r.left < left + b.width && top < r.bottom && r.top < top + b.height) top = Math.round(r.bottom + 4);
+  }
+  el.style.left = left + 'px';
+  el.style.top = top + 'px';
+}
 function angHud() {
   const L = angLocal;
   const p = game.player;
@@ -793,11 +846,15 @@ function angHud() {
   else what = `Welle ${L.w} von ${L.W}`;
   const bar = L.ph === 'l' && !L.done ? Math.round(L.lh * 100) : Math.round(L.gt);
   const key = [touch, what, L.n, bar, share, L.ph].join('|');
-  if (key === angUi.key) return;
+  if (key === angUi.key) {
+    if (performance.now() - angUi.placeAt > 1500) angHudPlace(el);
+    return;
+  }
   angUi.key = key;
   el.innerHTML = `<b>Angriff auf die Stadt</b> · <span>${L.T.name}</span> · <span>${L.gate.name}</span><div class="row"><span>${what}</span><span>${L.ph === 'l' && !L.done ? `Anführer ${bar} %` : `Tor ${bar} %`}</span></div>` +
     `<div class="bar${L.ph === 'l' && !L.done ? ' ld' : ''}"><i style="width:${bar}%"></i></div>` +
     (touch ? '' : `<div class="row"><small>Angreifer ${L.n}</small><small>Dein Beitrag ${share} %</small></div>`);
+  angHudPlace(el);
 }
 function angSummary(L, won, r, got) {
   angCss();

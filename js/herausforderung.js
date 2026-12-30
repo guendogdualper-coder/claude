@@ -85,6 +85,7 @@ const ARENA = {
   inviteWait: 25,       // so lange wartet die Halle auf eingeladene Gruppenmitglieder (seit 14.40: 25 statt 20 s)
   deadMax: 180,         // so lange (s) darf der Läufer tot in der Halle liegen, dann endet der Lauf
   eliteHp: 3, eliteAtk: 1.3,
+  bossXp: 6,            // Erfahrung des Wellenmeisters: so viele gewöhnliche Monster der Welle
   gate: '#ffc86a'       // Farbe von Lichtsäulen und Ausgang
 };
 // zu zweit wie bis 14.39 (ältere Stellen und Texte lesen ARENA.duo)
@@ -301,6 +302,12 @@ function arenaBossType(L) {
   });
   return ids.sort((a, b) => Math.abs(MONSTER_TYPES[a].level - L) - Math.abs(MONSTER_TYPES[b].level - L))[0] || null;
 }
+// Elite: eigener Name, doppelte Erfahrung (seit 16.93 auch beim Mitspieler, netArtSet in netz.js)
+function arenaElite(m) {
+  m.elite = true;
+  m.name = 'Elite: ' + m.type.name;
+  m.xp *= 2;
+}
 // Werte eines Arena-Monsters an Stufe, Welle und Rolle anpassen
 function arenaTune(m, W, role) {
   const t = m.type;
@@ -316,18 +323,14 @@ function arenaTune(m, W, role) {
     // der erste Wellenmeister schlägt noch etwas schwächer zu (Welle 5: 0,875 – ab Welle 10 voll, danach mehr)
     m.atk = Math.round(b.atk * W.atkK * (0.75 + 0.025 * W.wave));
     m.level = W.ml + 1;
-    m.xp = Math.round(monsterStats(W.ml).xp * 6);
+    m.xp = Math.round(monsterStats(W.ml).xp * ARENA.bossXp);
     m.bossCd = 4;
     m.summoned = 0;
     // seit 13.70 klar als Mini-Boss zu erkennen: Name mit „Wellenmeister“ (Bossleiste oben, Banner beim Erscheinen)
     m.name = 'Wellenmeister: ' + t.name;
     m.arenaBoss = true;
   }
-  if (role === 'elite') {
-    m.elite = true;
-    m.name = 'Elite: ' + t.name;
-    m.xp *= 2;
-  }
+  if (role === 'elite') arenaElite(m);
   m.hp = m.maxHp;
   // ab Welle ARENA.huntFrom jagen sie wie in Dungeons (holen auf, Ansturm), davor kann man ausweichen – seit 15.83 erst
   // ab Welle 10 und zuerst sanft (ARENA.hunt): langsameres Aufholen, nicht jedes Monster stürmt, seltener Ansturm, und
@@ -1410,14 +1413,22 @@ raidWatch = function () {
 // Seit 14.40 auch zu dritt: doppelt so viele Monster, je Monster die Hälfte (Faktor 1 / ARENA.group[n].n)
 // seit 14.75 bekommen Monster draußen mehr Gold (killGoldRoll, kampf.js); hier bleibt das alte Kill-Gold (m.gold, im
 // Mittel 3 × Stufe + 1), sonst stiege die Arena mit – sie bringt je Stunde etwa das 2,5- bis 3,5-Fache (docs/gold-beute.md)
+// Erfahrung und Gold vor der Teilung. Bosse aus den Regeln statt aus dem Monster (seit 16.93): Mitspieler bauen es nur aus Art
+// und Stufe nach, die Sonderwerte aus arenaTune kennt allein der Host
+function arenaLohn(m) {
+  const boss = !!(m.type && m.type.boss);
+  const st = monsterStats(boss ? Math.max(1, m.level - 1) : m.level);
+  return { xp: boss ? Math.round(st.xp * ARENA.bossXp) : m.xp, gold: m.gold && m.gold[1] > 0 ? st.gold : null };
+}
 function arenaKillReward(m) {
   const p = game.player;
   const run0 = game.arenaRun;
   // der Wellenmeister kommt in jeder Bosswelle genau einmal (nicht mal n): seine Belohnung bleibt ganz (seit 14.40)
   const k = run0 && !(m.type && m.type.boss) ? 1 / arenaScale(run0.players).n : 1;
-  const xp = Math.max(1, Math.round(m.xp * MOB_XP_MUL * xpFactor(p.level, m.level) * k));
+  const lohn = arenaLohn(m);
+  const xp = Math.max(1, Math.round(lohn.xp * MOB_XP_MUL * xpFactor(p.level, m.level) * k));
   // seit dem Umbau nur ARENA.mobGold (die Hälfte): die Wellen sind viel schneller, das Gold steckt im Wellengold
-  const gold = m.gold ? Math.round(randInt(m.gold[0], m.gold[1]) * k * ARENA.mobGold) : 0;
+  const gold = lohn.gold ? Math.round(randInt(lohn.gold[0], lohn.gold[1]) * k * ARENA.mobGold) : 0;
   p.gold += gold;
   if (gold > 0) addText(m.x + 14, feetY(m) - 30, '+' + gold + ' Gold', 'gold');
   p.kills++;

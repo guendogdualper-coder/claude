@@ -109,8 +109,15 @@ function sideCount(n, s) {
   if (n.side.base) return n.side.base + (n.side.kind === 'collect' ? Math.min(3, Math.floor(s.times / 2)) : Math.min(5, s.times));
   return n.side.kind === 'collect' ? SIDE_COLLECT + Math.min(3, Math.floor(s.times / 2)) : SIDE_KILL + Math.min(6, s.times);
 }
+// Teil, das eine Sammel-Aufgabe verlangt. Monster der anderen Seite geben beim Aufheben das Teil der eigenen
+// (seiten.js matForSide): Als Gast auf deren Karten (ab Stufe 80) zählt deshalb dieses – vorher wurde so eine
+// Aufgabe nie fertig (seit 16.93)
+function sideMatId(n, s) {
+  const mon = sideMon(n, s);
+  return typeof matForSide === 'function' ? matForSide(mon) : mon;
+}
 function sideHave(n, s) {
-  return n.side.kind === 'collect' ? (game.player.upmats[sideMon(n, s)] || 0) : s.progress;
+  return n.side.kind === 'collect' ? (game.player.upmats[sideMatId(n, s)] || 0) : s.progress;
 }
 function sideDone(n, s) {
   return s.state === 'active' && sideHave(n, s) >= sideCount(n, s);
@@ -578,8 +585,7 @@ function finishSideQuest(n) {
   const p = game.player;
   const s = sideState(n.key);
   if (s.state !== 'active' || !sideDone(n, s)) return false;
-  const mon = sideMon(n, s);
-  if (n.side.kind === 'collect') p.upmats[mon] -= sideCount(n, s);
+  if (n.side.kind === 'collect') p.upmats[sideMatId(n, s)] -= sideCount(n, s);
   const r = sideReward(n, s);
   giveReward(r.reward, r.xp);
   s.state = 'open';
@@ -622,7 +628,7 @@ function readyTurnIns(npc) {
     const s = sideState(n.key);
     if (s.state === 'active' && sideDone(n, s) && at(npc === n || npc.key === n.key)) {
       const mon = sideMon(n, s);
-      const goal = n.side.kind === 'collect' ? `${sideCount(n, s)} × ${MOB_MATS[mon].name}` : `${sideCount(n, s)} × ${MONSTER_TYPES[mon].name} besiegt`;
+      const goal = n.side.kind === 'collect' ? `${sideCount(n, s)} × ${MOB_MATS[sideMatId(n, s)].name}` : `${sideCount(n, s)} × ${MONSTER_TYPES[mon].name} besiegt`;
       const r = sideReward(n, s);
       out.push({ kind: 'Nebenaufgabe', label: n.name, goal, reward: r.reward, xp: r.xp, run: () => finishSideQuest(n) });
     }
@@ -742,7 +748,7 @@ Object.assign(ui, {
       const s = q.side[n.key];
       const mon = sideMon(n, s);
       const t = MONSTER_TYPES[mon];
-      const goal = n.side.kind === 'collect' ? `${sideCount(n, s)} × ${MOB_MATS[mon].name} bringen` : `${sideCount(n, s)} × ${t.name} besiegen`;
+      const goal = n.side.kind === 'collect' ? `${sideCount(n, s)} × ${MOB_MATS[sideMatId(n, s)].name} bringen` : `${sideCount(n, s)} × ${t.name} besiegen`;
       row('side', n.name, goal, sideHave(n, s), sideCount(n, s), monsterWhere(mon), '', 'side:' + n.key, `${n.name} (${mapName(npcMapId(n))})`);
     }
     if (q.hunt) row('side', 'Jagd: ' + MONSTER_TYPES[q.hunt.monster].name, `${q.hunt.count} × ${MONSTER_TYPES[q.hunt.monster].name} besiegen`, q.hunt.progress, q.hunt.count, monsterWhere(q.hunt.monster), '', 'hunt', 'einer Jägerin');
@@ -922,7 +928,7 @@ Object.assign(ui, {
     const s = sideState(n.key);
     const mon = sideMon(n, s);
     const t = MONSTER_TYPES[mon];
-    const mat = MOB_MATS[mon];
+    const mat = MOB_MATS[sideMatId(n, s)];
     const need = sideCount(n, s);
     const collect = n.side.kind === 'collect';
     const xp = sideReward(n, s).xp;
@@ -998,7 +1004,9 @@ Object.assign(ui, {
         `<button type="button" class="mini-btn" data-offer="${i}">Annehmen</button></div>`
       ).join('') + '</div>';
     body.querySelectorAll('[data-offer]').forEach((b) => b.addEventListener('click', () => {
-      q.hunt = q.offers[Number(b.dataset.offer)];
+      const jagd = q.offers && q.offers[Number(b.dataset.offer)];
+      if (!jagd) return this.renderHunter(); // schon angenommen (doppelt getippt)
+      q.hunt = jagd;
       q.offers = null;
       ui.log(`Jagdauftrag: ${q.hunt.count} × ${MONSTER_TYPES[q.hunt.monster].name}.`, 'info');
       saveGame();

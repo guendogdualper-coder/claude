@@ -404,9 +404,15 @@ function instRenderGate(body, npc, dg) {
 
 // --- Wächter und Bosse (Host) -----------------------------------------------------------------------------------
 // Spieler nahe dem Platz des Bosses (nur in seinem Raum, nicht nebenan hinter der Wand)
-function instPlayers(m) {
+function instHall(m) {
   const reach = m.type.inst.final ? INST.reachFinal : INST.reach;
   return raidPlayers(m).filter((pl) => hyp(pl.x - m.homeX, pl.y - m.homeY) < reach);
+}
+// Gegen wen er gerade kämpft: alle in seinem Raum – ist dort niemand mehr (herausgelockt), alle in seiner Nähe.
+// Vorher blieben ihm draußen nur die Grundangriffe (seit 16.93)
+function instPlayers(m) {
+  const list = instHall(m);
+  return list.length ? list : raidPlayers(null).filter((pl) => hyp(pl.x - m.x, pl.y - m.y) < INST.reach);
 }
 // Wächter der eigenen Instanz, die noch stehen (einmal je Bild gezählt; für Host und Mitspieler gleich)
 const instFrame = { t: -1, alive: new Map(), all: new Map() };
@@ -509,7 +515,8 @@ function instBossTick(m, dt) {
     instRoar(m, phase);
     return true;
   }
-  if (I.final && hpk < INST.ultFirst && game.time >= (R.ultAt || 0)) {
+  // die Ult gilt der ganzen Halle: nur, wenn dort jemand steht
+  if (I.final && hpk < INST.ultFirst && game.time >= (R.ultAt || 0) && instHall(m).length) {
     R.ultAt = game.time + INST.ultEvery;
     instStartCast(m, 'ult');
     return true;
@@ -591,9 +598,11 @@ function instCastSpec(m, kind) {
   const b = m.type.boss;
   const I = m.type.inst;
   const fy = (e) => feetY(e);
-  const list = raidPlayers(m).filter((pl) => hyp(pl.x - m.homeX, pl.y - m.homeY) < (I.final ? INST.reachFinal : INST.reach) + 150);
+  const hall = raidPlayers(m).filter((pl) => hyp(pl.x - m.homeX, pl.y - m.homeY) < (I.final ? INST.reachFinal : INST.reach) + 150);
+  const list = hall.length ? hall : instPlayers(m);
   const tgt = m.target && !m.target.dead ? m.target : list[0] || m;
-  const home = { x: m.homeX, y: m.homeY };
+  // Mitte der Angriffe: sein Platz, außerhalb seines Raums er selbst
+  const home = hall.length ? { x: m.homeX, y: m.homeY } : { x: m.x, y: m.y };
   const rnd = (rad) => spotNear(home, rad);
   const circles = [];
   let inner = 0;

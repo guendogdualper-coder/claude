@@ -99,6 +99,23 @@ funktioniert der Schlüssel nur noch auf der Spielseite.
 - Gelöschte Charaktere werden auch auf den anderen Geräten gelöscht.
 - Beim Abmelden werden die Charaktere vom Gerät entfernt (sie bleiben im Konto).
 
+Seit 16.93:
+
+- **Zwei Geräte gleichzeitig:** Hochgeladen wird bedingt mit dem ETag des gelesenen Stands (`cloudExchange`, `cloudGet`,
+  `cloudPut`). War ein anderes Gerät schneller, liest das Spiel neu, führt zusammen und schreibt noch einmal, bis zu
+  viermal, danach ohne Bedingung. Vorher überschrieb das langsamere Gerät den neueren Stand (im Test in 38 von 40 Runden).
+- **Derselbe Charakter auf zwei offenen Geräten:** Das ältere Gerät lädt einmal neu und bleibt dann in der
+  Charakterauswahl (`accountStale` löscht den Merker zum Weiterspielen). Vorher übernahm es den Charakter gleich wieder,
+  und beide warfen sich alle paar Sekunden gegenseitig hinaus.
+- **Abmelden ohne Netz:** Lässt sich der neueste Fortschritt nicht hochladen, bleibt man angemeldet und bekommt eine
+  Meldung. Vorher verschwand er mit den Charakteren vom Gerät.
+- **Konto auf einem anderen Gerät gelöscht:** Findet das Spiel auf dem Server nichts mehr, obwohl es dort schon einen
+  Stand dieses Geräts gab, prüft es die Anmeldung neu. Gilt sie nicht mehr, meldet es ab und sagt das auch mitten im
+  Spiel; die Charaktere bleiben auf dem Gerät. Vorher legte es die gelöschten Daten wieder an.
+- **Konto ohne Charakter** gilt nicht mehr als leer (sonst kam nach jedem Neuladen der Pflichtdialog für ein neues Passwort).
+- Beim Schließen der App gehen Stände über 50.000 Zeichen ohne `keepalive` hinaus (der Browser erlaubt dort nur 64 KB).
+  „Charakter wechseln“ wartet höchstens 6 Sekunden auf das Hochladen.
+
 ## Post, Auktionshaus und Konto-Lager (seit 13.63)
 
 Briefe, Auktionen und das gemeinsame Lager eines Kontos liegen ebenfalls in der Realtime Database. Damit das
@@ -179,6 +196,14 @@ Was die Regeln sicherstellen:
   gehört er allen Charakterplätzen auf dem Gerät. Alte Lager einzelner Charaktere wandern beim nächsten Spielen
   automatisch ins gemeinsame Lager (nichts geht verloren; passt es nicht, gibt es zusätzliche Seiten zum Herausnehmen).
 - Ohne Konto zeigen Post und Auktionshaus nur den Hinweis „nur mit Konto“.
+- **Netzabbruch mitten im Schreiben (seit 16.93):** Kommt keine Antwort, ist offen, ob der Server geschrieben hat.
+  `hdbSicher(tun, da)` sieht deshalb nach (bis zu viermal in rund 6 s) und schreibt nur dann noch einmal, wenn nichts
+  angekommen ist: beim Abholen am Zeitstempel `abgeholt`, beim Kaufen und Abbrechen am `kaeufer`, beim Anbieten an der
+  Kennung, beim Lager an `at`. Fremde Briefkästen kann man nicht lesen: Dort wird derselbe Brief noch einmal geschickt,
+  und lehnt der Server ab, war er schon da. Vorher konnten beim Abholen Sachen verschwinden und beim Verschicken doppelt
+  entstehen.
+- **Einlagern** läuft wie Post und Auktionshaus über Treuhand (`klStore`): Die Sachen verlassen die Tasche sofort und
+  kommen nur bei einem Fehler zurück.
 
 ### Grenzen
 

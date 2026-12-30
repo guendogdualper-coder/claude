@@ -115,6 +115,8 @@ gemeinsamen Dungeon oder aus dem Auktionshaus) werden beim Aufheben in die eigen
   (seit 15.74; `MAIN_QUESTS_SCHATTEN`, `mainQuestList()`, `endbossHome()`).
 - Nebenaufgaben der Wanderer und Hausbewohner, Jagden der Jägerin und Nachtjagden funktionieren auf den Schattenkarten wie
   auf jeder Karte (Monster der Karte).
+- Sammelaufgaben als Gast auf Karten der anderen Seite (ab Stufe 80): Gezählt werden seit 16.93 die Teile der eigenen Seite,
+  in die `matForSide` die Beute beim Aufheben umrechnet (`sideMatId`). Vorher ließen sich diese Aufgaben nie abschließen.
 
 ## Reisen und Sperren
 

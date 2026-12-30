@@ -83,13 +83,13 @@ async function pwAendern(alt, neu) {
   if (alt === neu) throw new Error('Das neue Passwort muss sich vom alten unterscheiden.');
   const base = typeof kldAuthBase === 'function' ? kldAuthBase() : 'https://identitytoolkit.googleapis.com';
   const key = cloudCfg().apiKey;
-  let r = await fetch(`${base}/v1/accounts:signInWithPassword?key=${key}`, {
+  let r = await kontoFetch(`${base}/v1/accounts:signInWithPassword?key=${key}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: accountEmail(account.name), password: alt, returnSecureToken: true })
   });
   let d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(/INVALID|NOT_FOUND/.test((d.error && d.error.message) || '') ? 'Das bisherige Passwort stimmt nicht.' : accountError(d.error && d.error.message));
-  r = await fetch(`${base}/v1/accounts:update?key=${key}`, {
+  r = await kontoFetch(`${base}/v1/accounts:update?key=${key}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ idToken: d.idToken, password: neu, returnSecureToken: true })
   });

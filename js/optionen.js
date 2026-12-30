@@ -117,6 +117,7 @@ function switchView(v) {
   if (opts.view === v) return;
   setOpt('view', v);
   if (game.running) saveGame();
+  if (typeof rettenMitnehmen === 'function') rettenMitnehmen();
   location.reload();
 }
 
@@ -369,7 +370,7 @@ const options = {
         saveGame();
         if (netOnline()) netStop(true);
         // mit Konto: erst hochladen, dann zur Charakterauswahl
-        if (accountOn()) { b.disabled = true; await cloudPush(true); }
+        if (accountOn()) { b.disabled = true; await cloudPushKurz(); }
         location.reload();
       }
     }));
@@ -401,7 +402,7 @@ async function leaveGame() {
     if (typeof rettenWeiterAus === 'function') rettenWeiterAus();
     if (game.running) saveGame();
     if (typeof netOnline === 'function' && netOnline()) netStop(true);
-    if (typeof accountOn === 'function' && accountOn()) await cloudPush(true);
+    if (typeof accountOn === 'function' && accountOn()) await cloudPushKurz();
   } catch (e) { /* trotzdem verlassen: der Stand liegt auf dem Gerät */ }
   try { sessionStorage.removeItem(typeof TITEL !== 'undefined' ? TITEL.key : 'seelenstein.titelDurch'); } catch (e) { /* privat */ }
   location.reload();
