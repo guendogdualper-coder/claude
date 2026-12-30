@@ -958,8 +958,8 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
 
 - **Lage:** 16 Täler im Fels unter den Gildenhallen, zwei Reihen zu acht (`ZH`: Kacheln x 1094–1566, y 1290–1388;
   vorher war dort nur Fels, geprüft über die ganze Karte). Jedes Feld 52 × 44 Kacheln, 60 bzw. 54 Kacheln Abstand.
-- **Welches Tal:** aus dem Namen der Figur (`zhSlotOf`, FNV-Prüfsumme modulo 16). Haben zwei Figuren
-  dasselbe Tal, kommt trotzdem jede an ihren eigenen Rückweg zurück.
+- **Welches Tal:** aus dem Namen der Figur (FNV-Prüfsumme modulo 16, seit 17.03 `zhWunsch`); ist dort schon jemand
+  daheim, ein freies (siehe „Jeder hat sein Grundstück für sich“ in „Technik Teil 11“).
 - **Bau:** `zhBuild` über `generateWorld` (wie die Hallen der Turnierarena und die Gildenhallen): Wiese als
   abgerundetes Rechteck mit welligem Felsrand (`zhInPlot`), Nische mit dem Tor im Süden, Weg zur Haustür, Gassen zu
   Teich und Garten (`townLane`), das Haus über `placeHouse` und `world.houses`, Bäume als `OBJ.TREE`/`OBJ.BLOSSOM`,
@@ -1051,8 +1051,8 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
 - **Gast** (`zh.besuch = { name, s, pid, dat, body, ask, aus }`): `zhQuelle(p, B)` liefert `zhShowUpdate`, `zhNahe` und
   `zhBeetNahe` den Stand des Gastgebers statt des eigenen; die Puppe (`zhPuppeFig(body, stk, s)`) bekommt Klasse, Weg,
   Stufe und Aussehen der Figur des Gastgebers, wie sie im Kanal ankommt (`zhKoerper`). `zhBlock(p, true)` prüft ohne
-  Mindeststufe, `zhLeave` beendet den Besuch; nach dem Neuladen findet `zhBesuchTick` den Gastgeber über `zhSlotOf`
-  der Gruppenmitglieder im Kanal.
+  Mindeststufe, `zhLeave` beendet den Besuch; nach dem Neuladen findet `zhBesuchTick` den Gastgeber unter den
+  Freunden und Gruppenmitgliedern im Kanal (seit 17.03 über `rp.zhPl`, also wo er wirklich daheim ist).
 - **Prüfung im Spiel** ohne zweiten Spieler: `net.mode` auf `host` ohne Verbindungen, eine Mitspielerin als Eintrag in
   `net.players`, `netSocial` abgefangen, Nachrichten direkt über `onSocial` (3D und 2D).
 
@@ -1267,8 +1267,23 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
 - **Wechsel des Gastgebers mitten in der Welle (seit 16.95):** `zuTick` merkt, dass eine andere Stelle die Welle führen muss
   (`zuFuehrer() !== ZUL.wer`), und fordert sie mit `zur` und `r` = Zahl der fehlenden Plünderer neu an (`zuWeiter`); der neue Host
   setzt nur diese noch einmal auf den Weg (`zuHostRest`). Ist der Host selbst Gast auf dem Land, übernimmt er es für die Dauer
-  (`zuHostGast`); vorher lehnte er die Welle ab. Grenze: Teilen sich zwei Fremde denselben Platz und sind beide daheim, geht
-  weiter nur eine Welle zur selben Zeit.
+  (`zuHostGast`); vorher lehnte er die Welle ab.
+- **Jeder hat sein Grundstück für sich (seit 17.03):** Im Streifen liegen 16 Grundstücke für alle im Kanal, bis 17.02 zählte nur
+  der Wunschplatz aus dem Namen. Waren zwei Fremde mit demselben Wunschplatz zugleich daheim, stand die andere Figur im eigenen
+  Hof (jede sah ihr eigenes Land), ihre Plünderer liefen hindurch, und von zwei Wellen ging nur eine. Jetzt:
+  - **Ansage:** Wer bei sich daheim ist, schickt in seinem Zustand die Nummer mit (`zp` → `rp.zhPl`, zuletzt `rp.zhPlZ`), auch
+    in der eigenen Welle, solange die Figur kurz draußen ist.
+  - **Beim Heimgehen** (`zhPlatzWaehlen`): laufende Welle → dorthin; mit Gästen → dorthin, wo sie sind; sonst Wunschplatz, das
+    letzte Ausweichgrundstück oder ein anderes freies. Besetzt (`zhBesetzt`) heißt: Dort wohnt jemand, dort stehen Fremde (so
+    fallen auch ältere Fassungen auf, die nichts ansagen), oder dieses Gerät führt dort einen fremden Überfall. Sind alle 16
+    besetzt, teilt man sich wie früher den Wunschplatz.
+  - **Schon daheim, dann erst im Kanal** (`zhPlatzTick`, viermal je Sekunde): Eine der beiden Figuren zieht um, wer eben
+    dazugekommen ist nach ein bis drei Sekunden, sonst nach sieben bis neun, mit Gästen 20 Sekunden später. Nie beim Bauen,
+    Angeln und Kämpfen, mit offenem Fenster oder in einer Welle. `zhUmziehen` baut das Land am neuen Ort auf und setzt die Figur
+    mit Begleitern an dieselbe Stelle; Gäste kommen nach (`zhGastNach`).
+  - **Spielstand:** `pl` steht nur drin, solange man ausweicht. Beim nächsten Heimgehen zählt wieder zuerst der Wunschplatz.
+  - **Welcher Platz ist meiner?** Immer `zhSlotOf(p.name)` für die eigene Figur, `zhPlatzBei(name, rp)` für andere. Den Platz
+    immer erst setzen (`zhPlatzSetzen`), dann das Land aufbauen (`zhDekoAnwenden`): Mauern und Türme fragen danach.
 - **Überfall beim Host:** Mitspieler schicken Land und Bauten mit (`zur`), der Host baut sie für die Dauer auf (`zuHostLand`) und forstet
   danach wieder auf.
 - **Prüfung im Spiel** (3D und 2D, Handy und PC): erster Besuch mit Anleitung, alle Stücke setzen und drehen, gerade Linien und

@@ -6,7 +6,8 @@
 // den Haus-Knopf an der Karte – von überall, nur nicht mitten im Kampf, in der Arena, im Turm, im Risslauf oder im Duell.
 // Zurück geht es durch das Tor oder mit dem Knopf in der Anzeige oben links, genau an die Stelle, an der man losging.
 // - Lage: 16 Grundstücke im Osten der Welt unter den Gildenhallen (ZH.feld), zwei Reihen zu acht, dazwischen nur Wald.
-//   Welches einer Figur gehört, folgt aus ihrem Namen (zhSlotOf). Haben zwei Figuren dasselbe, kommt trotzdem jede an ihren
+//   Welches einer Figur gehört, folgt aus ihrem Namen (zhWunsch); ist dort im Kanal schon jemand daheim, weicht sie seit 17.03
+//   auf ein freies aus (zhPlatzWaehlen). Haben zwei Figuren trotzdem dasselbe, kommt jede an ihren
 //   eigenen Rückweg zurück.
 // - Was darauf steht, zeigt nur das eigene Grundstück und das des Gastgebers, bei dem man gerade ist (Teil 4: Besuch von
 //   Gruppe und Freunden).
@@ -60,7 +61,13 @@ function zhHash(str) {
   }
   return h >>> 0;
 }
-const zhSlotOf = (name) => zhHash(name) % ZH.slots;
+// Wunschplatz: folgt aus dem Namen und ist darum auf jedem Gerät derselbe
+const zhWunsch = (name) => zhHash(name) % ZH.slots;
+const zhPlatzGut = (s) => Number.isInteger(s) && s >= 0 && s < ZH.slots;
+// Grundstück der Figur p: ihr Wunschplatz oder das, auf das sie ausgewichen ist (pl im Spielstand, seit 17.03)
+const zhPlatzVon = (p) => (p && p.zuhause && zhPlatzGut(p.zuhause.pl) ? p.zuhause.pl : zhWunsch(p && p.name));
+// … nach dem Namen: die eigene Figur genau, andere nach ihrem Wunschplatz (wo sie wirklich wohnen, sagt zhPlatzBei)
+const zhSlotOf = (name) => (game.player && game.player.name === name ? zhPlatzVon(game.player) : zhWunsch(name));
 // Stellen (Pixel): das Tor (versetzbar) und die Ankunft davor
 function zhSpot(s, what) {
   const g = game.world && game.world.zg && game.world.zg[s];
@@ -92,6 +99,8 @@ function zhState(p) {
   const r = Z.ret;
   if (r && !(r && Number.isFinite(r.x) && Number.isFinite(r.y))) Z.ret = null;
   Z.n = Number.isInteger(Z.n) && Z.n >= 0 ? Math.min(Z.n, 1e9) : 0;
+  // Ausweichgrundstück (seit 17.03), nur solange es nicht der Wunschplatz ist
+  if (Z.pl !== undefined && (!zhPlatzGut(Z.pl) || Z.pl === zhWunsch(p.name))) delete Z.pl;
   // Teil 2: Trophäen (Monsterarten) und Rüstungsständer (Garderoben-Schlüssel je Platz)
   if (!Array.isArray(Z.tro)) Z.tro = [];
   else if (Z.tro.length > 40 || Z.tro.some((id) => typeof id !== 'string' || id.length > 40)) Z.tro = Z.tro.filter((id) => typeof id === 'string' && id.length <= 40).slice(0, 40);
@@ -176,12 +185,14 @@ function zhEnter() {
     zhMsg(why, 'warn');
     return false;
   }
-  const s = zhSlotOf(p.name);
-  if (zhSlotAt(p.x, p.y) === s) return false;
+  if (!zh.besuch && zhSlotAt(p.x, p.y) === zhSlotOf(p.name)) return false;
+  // seit 17.03: Wohnt dort gerade jemand anderes, liegt das eigene Land auf einem freien Grundstück
+  const s = zhPlatzWaehlen(p);
   const Z = zhState(p);
   if (zhSlotAt(p.x, p.y) < 0) Z.ret = { x: Math.round(p.x), y: Math.round(p.y) };
   Z.n++;
   zh.besuch = null;
+  zhPlatzSetzen(p, s);
   // Land roden und alles Gebaute aufstellen, dann erst ankommen (vorher ist dort Wald)
   zhDekoAnwenden(s, zhQuelle(p, null));
   zhWarp(zhSpot(s, 'entry'));
@@ -356,6 +367,7 @@ function zhTick() {
   if (typeof zuTorGeld === 'function') zuTorGeld(p);
   zhGartenTick();
   zhBesuchTick();
+  zhPlatzTick(p);
   const s = zhSlotAt(p.x, p.y);
   // auf einem fremden Grundstück ohne Besuch (Gastgeber weg, neu geladen): nach kurzer Zeit wieder hinaus
   if (s >= 0 && !p.dead && s !== zhSlotOf(p.name) && !zh.besuch) {
@@ -1737,11 +1749,7 @@ function zhEinladen() {
     return false;
   }
   // wer selbst irgendwo zu Gast ist, geht zuerst nach Hause
-  if (zh.besuch) {
-    zh.besuch = null;
-    zh.showKey = '';
-  }
-  if (zhSlotAt(p.x, p.y) !== zhSlotOf(p.name) && !zhEnter()) return false;
+  if ((zh.besuch || zhSlotAt(p.x, p.y) !== zhSlotOf(p.name)) && !zhEnter()) return false;
   zh.einlAt = now;
   for (const m of mit) netSocial(m.pid, { k: 'zhb' });
   zhMsg(`Zuhause · Einladung an ${mit.map((m) => m.name).join(', ')} geschickt.`, 'level');
@@ -1778,8 +1786,6 @@ function zhFreundEinladen(name, sag) {
   if (!daheim) {
     const why = zhBlock(p);
     if (why) return nein(why);
-    zh.besuch = null;
-    zh.showKey = '';
     if (!zhEnter()) return nein('Einen Moment …');
   }
   zh.freundAt.set(name, now);
@@ -1849,7 +1855,7 @@ function zhBesuchen(name) {
     zhMsg(`${name} ist weder in deiner Gruppe noch in deiner Freundesliste.`, 'warn');
     return false;
   }
-  const s = zhSlotOf(name);
+  const s = zhPlatzBei(name, on.rp);
   const Z = zhState(p);
   if (zhSlotAt(p.x, p.y) < 0) Z.ret = { x: Math.round(p.x), y: Math.round(p.y) };
   Z.gast++;
@@ -1930,7 +1936,9 @@ function zhBesuchTick() {
   // Gast nach einem Neuladen auf dem Land eines Gruppenmitglieds: der Besuch geht weiter
   if (!zh.besuch && s >= 0 && s !== zhSlotOf(p.name) && online && now - (zh.suchAt || 0) > 1000) {
     zh.suchAt = now;
-    const h = zhGruppeOnline().concat(zhFreundeOnline()).find((m) => zhSlotOf(m.name) === s);
+    // wer dort wirklich daheim ist (seit 17.03), sonst nach dem Wunschplatz
+    const mit = zhGruppeOnline().concat(zhFreundeOnline());
+    const h = mit.find((m) => m.rp.zhPl === s) || mit.find((m) => zhPlatzBei(m.name, m.rp) === s);
     if (h) zh.besuch = { name: h.name, s, pid: h.pid, dat: null, body: zhKoerper(h.rp), ask: 0, aus: 0 };
   }
   const B = zh.besuch;
@@ -1947,6 +1955,9 @@ function zhBesuchTick() {
       }
     } else {
       B.aus = 0;
+      // seit 17.03: Der Gastgeber wohnt inzwischen auf einem anderen Grundstück – hinterher
+      const da = onlinePlayer(B.name);
+      if (da && zhPlatzGut(da.rp.zhPl) && da.rp.zhPl !== B.s) zhGastNach(p, B, da.rp.zhPl);
       const due = B.dat ? 2 * ZH.besuch.neu : ZH.besuch.warte;
       // nach einer Unterbrechung (auch wenn der Host gewechselt hat) gleich wieder melden: beim Gastgeber steht man nicht mehr auf der Liste
       if (!online) B.fort = true;
@@ -2009,6 +2020,158 @@ if (typeof onSocial === 'function') {
     }
     return _zhOnSocial(pid, d);
   };
+}
+
+// --- Ein Grundstück für jeden allein (seit 17.03) ----------------------------------------------------------------------
+// Im Streifen liegen 16 Grundstücke für alle im Kanal. Bis 17.02 zählte nur der Wunschplatz: Hatten zwei Fremde denselben und
+// waren beide daheim, stand die andere Figur im eigenen Hof (jede sah ihr eigenes Land), ihre Plünderer liefen hindurch, und eine
+// Welle ging nur für eine von beiden. Jetzt weicht, wer später kommt, auf ein freies Grundstück aus. Das Land zieht mit, die
+// Figur steht darauf an derselben Stelle.
+// Jede Figur, die bei sich daheim ist, sagt in ihrem Zustand, auf welchem Grundstück (zp → rp.zhPl, zuletzt: rp.zhPlZ).
+const zhDaheimAuf = (p) => (p && !zh.besuch && game.running && p.level >= ZH.minLevel && zhSlotAt(p.x, p.y) === zhPlatzVon(p) ? zhPlatzVon(p) : -1);
+if (typeof netPlayerState === 'function') {
+  const _zhNetPlayerState = netPlayerState;
+  // eslint-disable-next-line no-global-assign
+  netPlayerState = function () {
+    const s = _zhNetPlayerState();
+    // auch in der eigenen Welle, wenn die Figur kurz draußen ist: Das Grundstück bleibt so lange ihres
+    const n = typeof WAECHTER !== 'undefined' && WAECHTER ? -1 : typeof ZUL !== 'undefined' && ZUL && ZUL.ph !== 'warn' ? ZUL.s : zhDaheimAuf(game.player);
+    if (n >= 0) s.zp = n;
+    return s;
+  };
+}
+if (typeof netApplyState === 'function') {
+  const _zhNetApplyState = netApplyState;
+  // eslint-disable-next-line no-global-assign
+  netApplyState = function (rp, s) {
+    _zhNetApplyState(rp, s);
+    if (!rp || !s) return;
+    rp.zhPl = zhPlatzGut(s.zp) ? s.zp : -1;
+    if (rp.zhPl >= 0) rp.zhPlZ = rp.zhPl;
+  };
+}
+// Wo ein Mitspieler wohnt: wo er daheim ist oder es zuletzt war, sonst sein Wunschplatz
+const zhPlatzBei = (name, rp) => (rp && zhPlatzGut(rp.zhPl) ? rp.zhPl : rp && zhPlatzGut(rp.zhPlZ) ? rp.zhPlZ : zhWunsch(name));
+// dieselbe Figur, noch einmal in der Liste (eben erst neu verbunden)? Wer nur gleich heißt, zählt als jemand anderes
+const zhSelbst = (p, o) => o.name === p.name && o.classId === p.classId;
+// Mitspieler, die auf dem Grundstück s bei sich daheim sind
+function zhMitbewohner(s) {
+  const p = game.player;
+  if (!p || typeof netOnline !== 'function' || !netOnline()) return [];
+  return [...net.players.values()].filter((o) => o && !o.gone && o.zhPl === s && !zhSelbst(p, o));
+}
+// Ist das Grundstück s für die Figur p besetzt? Von jemandem, der dort wohnt, von Fremden, die dort stehen (auch aus älteren
+// Fassungen, die nichts sagen), oder von einem Überfall, den dieses Gerät dort führt. Eigene Gäste zählen nicht
+function zhBesetzt(p, s) {
+  if (typeof ZUH !== 'undefined' && ZUH.has(s) && !ZUH.get(s).lokal) return true;
+  if (typeof netOnline !== 'function' || !netOnline()) return false;
+  const jetzt = zhPlatzVon(p) === s;
+  for (const o of net.players.values()) {
+    if (!o || o.gone || zhSelbst(p, o)) continue;
+    if (o.zhPl === s) return true;
+    if (zhSlotAt(o.x, o.y) !== s) continue;
+    if (!zh.gaeste.has(o.name) && !(o.realName && zh.gaeste.has(o.realName)) && !(jetzt && zhDarf(o.name))) return true;
+  }
+  return false;
+}
+// Wohin nach Hause? In einer Welle dorthin, wo sie läuft; mit Gästen dorthin, wo sie sind; sonst auf den Wunschplatz, das letzte
+// Ausweichgrundstück oder ein anderes freies. Sind alle 16 besetzt, teilt man sich wie früher den Wunschplatz
+function zhPlatzWaehlen(p) {
+  if (typeof ZUL !== 'undefined' && ZUL) return ZUL.s;
+  const jetzt = zhPlatzVon(p);
+  const wunsch = zhWunsch(p.name);
+  for (const s of zh.gaeste.size ? [jetzt, wunsch] : [wunsch, jetzt]) if (!zhBesetzt(p, s)) return s;
+  const frei = [];
+  for (let s = 0; s < ZH.slots; s++) if (!zhBesetzt(p, s)) frei.push(s);
+  return frei.length ? frei[Math.floor(Math.random() * frei.length)] : wunsch;
+}
+function zhPlatzSetzen(p, s) {
+  const Z = zhState(p);
+  if (s === zhWunsch(p.name)) delete Z.pl;
+  else Z.pl = s;
+}
+// Viermal je Sekunde: Ist auf demselben Grundstück noch jemand (beide waren schon daheim, bevor sie sich im Kanal trafen), zieht
+// eine Figur um: wer eben dazugekommen ist, nach ein bis drei Sekunden, wer schon länger da ist, frühestens nach sieben, mit
+// Gästen noch einmal 20 Sekunden später (sie kommen mit). Nicht beim Bauen, Kämpfen und Angeln, nicht mit offenem Fenster oder
+// in einer Welle
+function zhPlatzTick(p) {
+  const s = zhDaheimAuf(p);
+  const now = Date.now();
+  if (s < 0 || typeof netOnline !== 'function' || !netOnline()) {
+    zh.daSeit = 0;
+    zh.weichAt = 0;
+    return;
+  }
+  if (!zh.daSeit) zh.daSeit = now;
+  if (!zhBesetzt(p, s)) {
+    zh.weichAt = 0;
+    return;
+  }
+  const mit = zhMitbewohner(s)[0];
+  if (!zh.weichAt) zh.weichAt = now + (now - zh.daSeit < 3000 ? 1200 : 7000) + (mit && p.name < mit.name ? 0 : 1500) + Math.random() * 600;
+  if (now < zh.weichAt + (zh.gaeste.size ? 20000 : 0) || p.dead || ZBK.an || (typeof ZUL !== 'undefined' && ZUL) || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on) ||
+    (typeof AN !== 'undefined' && AN.phase) || game.time - (p.lastCombat || -99) < 6 || (ui.anyPanelOpen && ui.anyPanelOpen())) return;
+  const neu = zhPlatzWaehlen(p);
+  if (neu === s || zhBesetzt(p, neu)) {
+    zh.weichAt = now + 15000;
+    return;
+  }
+  zh.weichAt = 0;
+  zhUmziehen(p, neu);
+}
+// Das ganze Land samt Figur und Begleitern auf das Grundstück s
+function zhUmziehen(p, s) {
+  const A = zhRect(zhSlotAt(p.x, p.y));
+  const B = zhRect(s);
+  const dx = (B.cx - A.cx) * TILE;
+  const dy = (B.cy - A.cy) * TILE;
+  if (typeof zaZu === 'function') zaZu();
+  zhPlatzSetzen(p, s);
+  zhDekoAnwenden(s, zhQuelle(p, null));
+  p.dash = null;
+  p.leap = null;
+  p.x += dx;
+  p.y += dy;
+  for (const a of game.allies) {
+    a.x += dx;
+    a.y += dy;
+  }
+  if (typeof setTarget === 'function') setTarget(null);
+  zh.stand = null;
+  zh.torV = null;
+  zh.key = '';
+  zh.showKey = '';
+  try { zhShowUpdate(); } catch (err) { /* nächster Takt */ }
+  zgHeraustreten(s);
+  zhMsg('Zuhause · Hier war schon jemand daheim. Dein Land liegt jetzt ein Stück weiter, mit allem, was du gebaut hast.');
+  saveGame();
+}
+// Zu Besuch: Der Gastgeber wohnt jetzt auf dem Grundstück s. Hinterher und vor seinem Tor ankommen
+function zhGastNach(p, B, s) {
+  if (!B.dat) zgLeeresLand(s, B.name);
+  const R = zhRect(s);
+  B.s = s;
+  B.neu = B.neu || Date.now();
+  if (B.ueb) B.ueb.s = s;
+  if (B.dat) {
+    p.x = R.cx * TILE;
+    p.y = R.cy * TILE;
+    zgBesuchAnkunft(B);
+  } else {
+    const at = zhSpot(s, 'entry');
+    p.x = at.x;
+    p.y = at.y;
+  }
+  p.dash = null;
+  p.leap = null;
+  for (const a of game.allies) {
+    a.x = p.x;
+    a.y = p.y;
+  }
+  zh.stand = null;
+  zh.torV = null;
+  zh.key = '';
+  zh.showKey = '';
 }
 
 // --- Reiter „Zuhause“: Karte „Besuch“ ----------------------------------------------------------------------------------

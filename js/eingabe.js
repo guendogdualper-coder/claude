@@ -32,6 +32,9 @@ const input = {
   stick: { x: 0, y: 0 },
   // Maus am PC: walkTo Laufziel, mouseWalk/mouseAttack linke Taste gedrückt
   walkTo: null,
+  // wo die Figur im letzten Bild stand (spiel.js updatePlayer: nach einem Ortswechsel gilt walkTo nicht mehr)
+  ortX: 0,
+  ortY: 0,
   mouseWalk: false,
   mouseAttack: false,
   touchUi: window.matchMedia('(pointer: coarse)').matches

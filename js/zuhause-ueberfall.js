@@ -2094,8 +2094,9 @@ function zuHostAnfrage(pid, d) {
   const rp = net.players.get(pid);
   const nein = (why) => netSocial(pid, { k: 'zua', s: d && d.s, why });
   if (!rp || rp.gone || !d || !Number.isInteger(d.s)) return;
-  const own = zhSlotOf(rp.name) === d.s || (rp.realName && zhSlotOf(rp.realName) === d.s);
-  if (!own || zhSlotAt(rp.x, rp.y) !== d.s) return nein('ort');
+  // seit 17.03 zählt, wo der Besitzer steht (er kann auf ein anderes Grundstück ausgewichen sein, zhPlatzWaehlen); steht dort
+  // jemand, der nicht zu seinen Gästen gehört, geht es unten nicht weiter
+  if (zhSlotAt(rp.x, rp.y) !== d.s) return nein('ort');
   // der Besitzer war kurz weg und führt seine Welle mit denen weiter, die noch fehlen (seit 16.95)
   const eigen = ZUH.get(d.s);
   if (eigen && d.r && eigen.pid === pid) zuHostLos(eigen);

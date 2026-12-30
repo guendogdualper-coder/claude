@@ -1,6 +1,6 @@
 // Spielzustand und Hauptschleife. Diese Datei wird als letzte geladen und startet alles.
 
-const GAME_VERSION = '17.02';
+const GAME_VERSION = '17.03';
 
 const game = {
   world: null,
@@ -128,6 +128,11 @@ function updatePlayer(dt) {
 
   const s = game.stats;
   p.moving = false;
+  // Anderer Ort als im Bild davor (nach Hause, Dungeon, Arena, Tor)? Dann gilt das Laufziel vom alten Ort nicht mehr. Bis 17.02
+  // lief, wer am PC mit der Maus unterwegs war, nach dem Ortswechsel von selbst weiter
+  if (input.walkTo && hyp(p.x - input.ortX, p.y - input.ortY) > 12 * TILE) input.walkTo = null;
+  input.ortX = p.x;
+  input.ortY = p.y;
   if (p.dash) {
     updateDash(dt);
   } else {

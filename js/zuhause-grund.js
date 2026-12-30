@@ -467,7 +467,7 @@ if (typeof makePlayer === 'function') {
   };
 }
 function zgAnkunft(p, save, alt) {
-  const s = zhSlotOf(p.name);
+  const s = zhPlatzVon(p);
   // Stände bis 16.56 lagen anders im Streifen: wer dort zu Hause war, ist es auch jetzt; Gäste gehen zurück
   const eigen = alt ? zgAltSlot(save.x, save.y) === s : zhSlotAt(save.x, save.y) === s;
   if (!eigen || p.level < ZH.minLevel) return;

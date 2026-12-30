@@ -9339,6 +9339,7 @@
 "Dein eigenes Land – hier baust du alles selbst": "Your own land – you build everything here yourself",
 "Das Land ist noch leer. Mit „Bauen“ setzt du Haus, Wege, Beete und alles andere selbst. Hinaus geht es durch das Hoftor mit dem blauen Licht.": "The land is still empty. With “Build” you place the house, paths, plots and everything else yourself. The way out is through the yard gate with the blue light.",
 "Mit „Bauen“ baust du weiter": "Use “Build” to keep building",
+"Hier war schon jemand daheim. Dein Land liegt jetzt ein Stück weiter, mit allem, was du gebaut hast.": "Someone else was already home here. Your land is now a little further on, with everything you built.",
 "Hinaus geht es durch das Hoftor": "The way out is through the yard gate",
 "Beete gießen ({0})": "Water plots ({0})",
 "Zu Besuch bei {a}": "Visiting {a}",
