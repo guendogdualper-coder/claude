@@ -55,7 +55,6 @@ void main() {
 
     // 1 Welcome: asks for an optional name.
     expect(find.text('Meet Wateroo'), findsOneWidget);
-    expect(find.text('Every download helps children in Gaza.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Alex');
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
@@ -297,7 +296,7 @@ void main() {
         await tester.tap(find.byTooltip(l.settingsTitle));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
-          find.text(l.donationNote),
+          find.text(l.dataNote),
           200,
           scrollable: find.byType(Scrollable).last,
         );

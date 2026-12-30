@@ -12,16 +12,13 @@ Bebe agua y sube de nivel
 Avisos para beber agua, un vaso que se llena al beber, rachas e insignias.
 
 ## Texto promocional – App Store [máx. 170]
-Bebe más agua y ayuda a los niños de Gaza: todos los ingresos de Wateroo (tras las comisiones de la tienda) van a UNICEF.
+Un vaso que se llena al beber, avisos suaves y una pequeña recompensa cada vez que está lleno. Nuevo: Mis vasos – mide cualquier vaso con la cámara.
 
 ## Palabras clave – App Store [máx. 100, separadas por comas, sin espacios]
 beber,tomar,hidratación,hidratarse,hábito,vaso,botella,meta,diario,racha,salud,litros,contador
 
 ## Descripción [máx. 4000]
 Es fácil olvidarse de beber suficiente agua. Wateroo lo hace sencillo, y hasta un poco divertido.
-
-PARA LOS NIÑOS DE GAZA
-Todos los ingresos de Wateroo (tras las comisiones de la tienda) se donan a UNICEF para ayudar a los niños de Gaza. Cada descarga ayuda.
 
 LLENA TU VASO
 Toca +150, +250 o +500 ml cada vez que bebas. Tu vaso se llena en directo hasta que alcanzas tu meta diaria.

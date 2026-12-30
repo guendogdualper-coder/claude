@@ -163,10 +163,6 @@ takes a photo of a glass with a bank card next to it as a size reference and
 marks both on the photo; the app calculates the volume on the device. The photo
 is not stored or sent anywhere. The feature is optional; "Enter size" works
 without the camera.
-
-Donations: the app itself does not collect donations. The developer donates the
-app's proceeds (after store fees) to UNICEF; this is stated in the description
-and in Settings as plain text, without links or payment features.
 ```
 
 ## Schritt 9 – Zur Prüfung einreichen
@@ -187,6 +183,4 @@ Nach der Freigabe: *Version freigeben* klicken – Wateroo ist im App Store. �
 
 ## Nach dem Start nicht vergessen
 
-- Erlöse nach jeder Auszahlung an UNICEF spenden und den **Spendenbericht** auf der
-  Homepage aktualisieren (siehe `RELEASE.md`, „Das Spendenversprechen einhalten“).
 - Gewerbe- und Finanzamt-Anmeldung (siehe `RELEASE.md`, Schritt 3b).

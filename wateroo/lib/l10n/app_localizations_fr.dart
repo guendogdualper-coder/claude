@@ -606,13 +606,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get linkFailed => 'Impossible d’ouvrir la page. Réessaie plus tard.';
 
   @override
-  String get donationShort => 'Chaque téléchargement aide des enfants à Gaza.';
-
-  @override
-  String get donationNote =>
-      'Tous les revenus de Wateroo (après les frais de la boutique d’applications) sont reversés à l’UNICEF pour aider les enfants de Gaza.';
-
-  @override
   String get myGlasses => 'Mes verres';
 
   @override

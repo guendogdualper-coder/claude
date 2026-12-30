@@ -109,26 +109,6 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            // Plain text on purpose: no in-app donation button or link
-            // (App Store guideline 3.2.2, Google Play payments policy).
-            CardBox(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.favorite_rounded,
-                    color: WColors.heart,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(l.donationNote, style: body(15, height: 1.4)),
-                  ),
-                ],
-              ),
-            ),
             GroupFooter(l.dataNote),
             GroupFooter(l.medicalDisclaimer),
             const SizedBox(height: 24),

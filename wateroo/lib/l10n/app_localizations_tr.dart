@@ -598,13 +598,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get linkFailed => 'Sayfa açılamadı. Lütfen daha sonra tekrar dene.';
 
   @override
-  String get donationShort => 'Her indirme Gazze’deki çocuklara yardım eder.';
-
-  @override
-  String get donationNote =>
-      'Wateroo’nun tüm gelirleri (uygulama mağazası kesintilerinden sonra) Gazze’deki çocuklara yardım için UNICEF’e bağışlanır.';
-
-  @override
   String get myGlasses => 'Bardaklarım';
 
   @override

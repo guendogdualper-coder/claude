@@ -12,16 +12,13 @@ Bois de l’eau, monte en niveau
 Rappels pour boire de l’eau, un verre qui se remplit, des séries et des badges.
 
 ## Texte promotionnel – App Store [max 170]
-Bois plus d’eau et aide les enfants de Gaza : tous les revenus de Wateroo (après les frais de la boutique) vont à l’UNICEF.
+Un verre qui se remplit quand tu bois, des rappels en douceur et une petite récompense quand il est plein. Nouveau : Mes verres, mesurés avec la caméra.
 
 ## Mots-clés – App Store [max 100, séparés par des virgules, sans espaces]
 eau,hydratation,boisson,rappel,suivi,habitude,verre,objectif,santé,série,motivation,soif,hydrater
 
 ## Description [max 4000]
 Boire assez d’eau, ça s’oublie vite. Wateroo rend ça simple – et un peu amusant.
-
-POUR LES ENFANTS DE GAZA
-Tous les revenus de Wateroo (après les frais de la boutique d’applications) sont reversés à l’UNICEF pour aider les enfants de Gaza. Chaque téléchargement compte.
 
 REMPLIS TON VERRE
 Appuie sur +150, +250 ou +500 ml chaque fois que tu bois. Ton verre se remplit en direct jusqu’à ce que tu atteignes ton objectif du jour.

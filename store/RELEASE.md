@@ -67,25 +67,7 @@ lass das im Zweifel kurz von einer Steuerberatung bestätigen.)
   **Gewerbeanmeldung** (Gewerbeamt Vlotho) und meldet sich beim Finanzamt an
   (*Fragebogen zur steuerlichen Erfassung* über ELSTER). Mit der Kleinunternehmerregelung
   bleibt das einfach; die Umsatzsteuer beim Verkauf an Endkunden führen Apple und Google
-  in der EU selbst ab. Spenden an UNICEF kannst du steuerlich absetzen – Belege aufheben.
-
-### Das Spendenversprechen einhalten
-
-In App, Store-Texten, Homepage und Video steht: *Alle Erlöse (nach Abzug der Store-Gebühren)
-gehen an UNICEF für Kinder in Gaza.* Damit das ehrlich bleibt und rechtlich hält:
-
-1. Nach jeder Auszahlung von Apple/Google den Betrag an UNICEF spenden
-   (bei UNICEF Deutschland den Zweck **Nothilfe Gaza / Nahost** wählen).
-2. Belege sammeln und regelmäßig (z. B. alle drei Monate) auf der Homepage veröffentlichen
-   (`docs/index.html` und `docs/de.html`, Abschnitt „Spendenbericht“).
-3. Kein UNICEF-Logo verwenden und keine Partnerschaft behaupten – du spendest
-   *an* UNICEF, du bist kein Partner. So ist es überall formuliert.
-
-**Für die Apple-Prüfung** zusätzlich in die Notizen schreiben:
-
-> The app itself does not collect donations. The developer donates the app's
-> proceeds (after store fees) to UNICEF; this is stated in the description and
-> in Settings as plain text, without links or payment features.
+  in der EU selbst ab.
 
 ## 4. App-ID festlegen (vor dem ersten Hochladen!)
 
@@ -152,7 +134,6 @@ Alles liegt im Ordner `store/`:
 | Play-Icon 512 × 512 | `play_icon_512.png` |
 | Play-Titelgrafik 1024 × 500 | `feature_graphic_en.png`, `feature_graphic_de.png` |
 | Werbevideo (optional) | `../promo/wateroo-promo.mp4` |
-| Spenden-Video, Deutsch und Englisch | `../promo/wateroo-gaza-de.mp4`, `../promo/wateroo-gaza-en.mp4` |
 
 Weitere Angaben:
 

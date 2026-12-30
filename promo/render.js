@@ -1,6 +1,5 @@
 // Renders a promo scene to PNG frames: node render.js <outDir> [fps] [onlyTimes]
 // Example preview of a few moments: node render.js /tmp/preview 30 0.9,3.9,6.5,9.5
-// Other scenes: SCENE=gaza.html SECONDS=12 QUERY='?lang=de' node render.js <outDir>
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
