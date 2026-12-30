@@ -117,8 +117,6 @@ if not b['data']:
     sys.exit(1)
 APP = b['data'][0]['id']
 print('App', APP, b['data'][0]['attributes']['name'])
-print('  App-Felder:', json.dumps(b['data'][0]['attributes'], ensure_ascii=False)[:1500])
-print('  App-Beziehungen:', sorted(b['data'][0].get('relationships', {})))
 
 ok(*api('PATCH', f'/apps/{APP}', {'data': {'type': 'apps', 'id': APP, 'attributes': {
     'contentRightsDeclaration': 'DOES_NOT_USE_THIRD_PARTY_CONTENT'}}}), 'Inhaltsrechte')
@@ -130,7 +128,6 @@ live = ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE', 'ACCEPTED')
 info = next((i for i in infos if i['attributes'].get('state') not in live
              and i['attributes'].get('appStoreState') not in live), infos[0])
 INFO = info['id']
-print('  appInfo-Felder:', sorted(info['attributes']), sorted(info.get('relationships', {})))
 ok(*api('PATCH', f'/appInfos/{INFO}', {'data': {'type': 'appInfos', 'id': INFO, 'relationships': {
     'primaryCategory': {'data': {'type': 'appCategories', 'id': 'HEALTH_AND_FITNESS'}},
     'secondaryCategory': {'data': {'type': 'appCategories', 'id': 'LIFESTYLE'}}}}}), 'Kategorie')
