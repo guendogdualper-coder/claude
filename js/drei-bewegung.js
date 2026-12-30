@@ -118,9 +118,9 @@ function bwSchlag3(S, e, now, dt, aus = 0.6) {
     L.w = 1;
     L.holT += dt;
     const ges = Math.max(0.18, e.windupMax || 0.5), rest = e.windup, vor = Math.min(BW_VORLAUF, ges * 0.4);
-    // ausholen: zügig hin, dann oben gespannt halten
+    // ausholen: weich anziehen, zügig hin, dann oben gespannt halten
     const k = bwKlemm((ges - rest) / Math.max(0.05, ges - vor), 0, 1);
-    L.hol = 1 - Math.pow(1 - k, 2.4);
+    L.hol = 1 - Math.pow(1 - k * Math.sqrt(k), 2.6);
     const h = bwKlemm(1 - rest / vor, 0, 1);
     L.hieb = h * h * (1.6 - 0.6 * h);
     L.hol *= 1 - bwStufe(0.1, 0.9, L.hieb);
@@ -169,7 +169,8 @@ function bwSchlag3(S, e, now, dt, aus = 0.6) {
 // ag Abhebepunkt, zx, zz, zg Ziel, frei 0…1 (Pose hält den Fuß in der Luft) }.
 // o: x, z, h Lage und Richtung des Leibs, vx, vz, hv Geschwindigkeiten, sc Größe, heim [[x, z]…] Heimatpunkte im Modell,
 //    off [Versatz je Fuß 0…1], T Schrittdauer (ganzer Zyklus), duty Anteil am Boden, geht, hub Höhe (Welt), nah Nachbarn
-//    je Fuß, die nicht zugleich schwingen dürfen, dur Dauer eines Schritts im Stand, schwelle Abstand, ab dem er folgt
+//    je Fuß, die nicht zugleich schwingen dürfen, dur Dauer eines Schritts im Stand, schwelle Abstand, ab dem er folgt,
+//    reich wie weit ein stehender Fuß vor oder hinter seinem Heimatpunkt bleiben darf (Modellmaß)
 function bwFussNeu(G, o) {
   const c = Math.cos(o.h), s = Math.sin(o.h);
   G.fuss = o.heim.map(([hx, hz]) => {
@@ -188,6 +189,8 @@ function bwFussHoch(f, art, dur, p = 0) {
   f.az = f.z;
   f.ag = f.gier;
   f.neu = true;
+  f.um = null;
+  f.ur = 1 / Math.max(0.05, dur);
 }
 function bwFuesse3(G, o, dt, now) {
   if (!G.fuss) bwFussNeu(G, o);
@@ -210,15 +213,34 @@ function bwFuesse3(G, o, dt, now) {
   const tS = (1 - duty) * T;
   for (let i = 0; i < n; i++) {
     const f = F[i], [hx, hz] = heim[i];
-    if (f.frei > 0.02) {
+    if (f.frei > 0.25) {
       // die Pose hält den Fuß in der Luft: sein Bodenpunkt wandert unter den Leib, damit er dort wieder aufsetzt
       const k = 1 - Math.exp(-dt * 16 * f.frei);
       f.x += (o.x + (hx * c0 + hz * s0) * sc - f.x) * k;
       f.z += (o.z + (hz * c0 - hx * s0) * sc - f.z) * k;
       f.gier += bwWinkel(o.h - f.gier) * k;
       f.hub += -f.hub * k;
-      f.sw = false;
+      // ein angefangener Schritt läuft dabei zu Ende, sonst spränge die Ferse
+      if (f.sw && (f.u += dt / f.dur) >= 1) f.sw = false;
+      f.los = true;
       continue;
+    }
+    if (f.los) { f.los = false; f.sw = false; f.last = now; }
+    if (!f.sw && o.reich) {
+      // Schnelle Wendung: Ein stehender Fuß darf nicht unter dem Leib hindurch auf die andere Seite geraten und das Bein
+      // nicht überstrecken (das Knie schlug sonst um). Er tritt dann sofort neu, notfalls rutscht er zügig nach
+      const dx = f.x - o.x, dz = f.z - o.z, sx = hx < 0 ? -1 : 1, quer = (dx * c0 - dz * s0) * sx - hx * sx * sc, lang = dx * s0 + dz * c0 - hz * sc;
+      const q = bwKlemm(quer, -1.1 * hx * sx * sc, 0.75 * o.reich * sc), l = bwKlemm(lang, -o.reich * sc, o.reich * sc), g = bwWinkel(f.gier - o.h);
+      const eng = q !== quer || l !== lang || Math.abs(g) > 1.05;
+      if (eng) {
+        if (schwebt < 3) { bwFussHoch(f, geht ? 2 : 3, Math.min(0.22, geht ? tS : o.dur)); schwebt++; }
+        else {
+          const k = 1 - Math.exp(-dt * 16), lx = (q + hx * sx * sc) * sx, lz = l + hz * sc;
+          f.x += (o.x + lx * c0 + lz * s0 - f.x) * k;
+          f.z += (o.z + lz * c0 - lx * s0 - f.z) * k;
+          f.gier = o.h + bwMisch(g, bwKlemm(g, -1.05, 1.05), k);
+        }
+      }
     }
     let p = 0;
     if (geht) {
@@ -236,21 +258,29 @@ function bwFuesse3(G, o, dt, now) {
       }
     }
     if (!f.sw) continue;
-    if (geht && f.art === 1) f.u = Math.max(f.u, p >= duty ? (p - f.p0) / Math.max(0.02, 1 - f.p0) : 1);
-    else f.u += dt / f.dur;
+    if (geht && f.art === 1) {
+      const z = p >= duty ? (p - f.p0) / Math.max(0.02, 1 - f.p0) : 1, tw = 1 / Math.max(0.05, tS);
+      // Wechselt das Tempo, verschiebt sich der Takt unter dem schwingenden Fuß: Der Schwung folgt ihm dann nach und nach, und
+      // ist der Takt weit voraus, schwingt der Fuß nach der Uhr zu Ende (statt stehen zu bleiben oder ans Ziel zu springen)
+      f.ur += (bwKlemm((z - f.u) / dt, 0.5 * tw, 1.9 * tw) - f.ur) * (1 - Math.exp(-dt * 24));
+      f.u += f.ur * dt;
+      if (z > f.u + 2.5 * tw * dt + 0.25) { f.art = 2; f.dur = bwKlemm(1 / f.ur, 0.12, 0.6); }
+    } else f.u += dt / f.dur;
     const rest = (1 - Math.min(1, f.u)) * f.dur;
     // Aufsetzpunkt: Heimatpunkt unter dem Leib zur Landezeit, im Gang um den halben Standweg vorgesetzt
     let vor = 0;
     if (geht) {
       const pl = f.art === 1 ? 1 : p + rest / T;
-      vor = pl >= duty ? duty * T * 0.5 : (duty * 0.5 - pl) * T;
+      // landet er noch in diesem Schritt oder erst im nächsten? Einmal entschieden bleibt es dabei, sonst spränge das Ziel
+      if (f.um == null) f.um = pl >= duty;
+      vor = f.um || f.art === 1 ? duty * T * 0.5 : (duty * 0.5 - pl) * T;
     }
     const h = o.h + bwKlemm(o.hv * rest, -0.7, 0.7), c = Math.cos(h), s = Math.sin(h);
     const zx = o.x + o.vx * (rest + vor) + (hx * c + hz * s) * sc, zz = o.z + o.vz * (rest + vor) + (hz * c - hx * s) * sc;
     if (f.neu) { f.neu = false; f.zx = zx; f.zz = zz; f.zg = h; }
     else {
-      // das Ziel wandert weich (Anhalten mitten im Schritt darf den Fuß nicht springen lassen)
-      const k = 1 - Math.exp(-dt * 22);
+      // das Ziel wandert weich (Anhalten mitten im Schritt darf den Fuß nicht springen lassen); kurz vor dem Aufsetzen steht es fest
+      const k = (1 - Math.exp(-dt * 22)) * (1 - 0.9 * bwStufe(0.72, 1, f.u));
       f.zx += (zx - f.zx) * k;
       f.zz += (zz - f.zz) * k;
       f.zg += bwWinkel(h - f.zg) * k;
@@ -273,7 +303,7 @@ function bwFuesse3(G, o, dt, now) {
     let best = -1, bw = o.schwelle * sc;
     for (let i = 0; i < n; i++) {
       const f = F[i];
-      if (f.sw || f.frei > 0.02 || now - f.last < 0.12) continue;
+      if (f.sw || f.frei > 0.25 || now - f.last < 0.12) continue;
       let zu = false;
       for (const j of o.nah[i]) if (F[j].sw || F[j].frei > 0.3) zu = true;
       if (zu) continue;
@@ -311,10 +341,12 @@ function bwBein3(m, bU, bL, bF, bZ, H, qE, f, qF, qZ, aussen = 0) {
   _bwgA.copy(m.fuss).applyQuaternion(qF).add(f);
   _bwgD.subVectors(_bwgA, H);
   let d = _bwgD.length();
-  const max = (m.l1 + m.l2) * 0.997, min = Math.abs(m.l1 - m.l2) + 0.06;
+  const max = (m.l1 + m.l2) * 0.997, min = Math.abs(m.l1 - m.l2) + 0.06, wei = 0.04 * max;
   if (d < 1e-4) { _bwgD.set(0, -1, 0); d = 1; }
   _bwgD.multiplyScalar(1 / d);
-  d = bwKlemm(d, min, max);
+  // kurz vor dem durchgestreckten Bein läuft das Knie weich aus, sonst schnappt es beim Beugen auf
+  if (d > max - wei) d = max - wei * Math.exp((max - wei - d) / wei);
+  if (d < min) d = min;
   _bwgN.copy(m.n).applyQuaternion(qE);
   if (aussen) _bwgN.applyAxisAngle(_bwgD, aussen);
   _bwgN.addScaledVector(_bwgD, -_bwgN.dot(_bwgD)).normalize();

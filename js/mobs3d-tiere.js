@@ -583,7 +583,7 @@ function tieAnim3(a, e, dt0, corpse) {
   const wS = G.w[0] / ws, wT = G.w[1] / ws, wG = G.w[2] / ws;
 
   // --- Haltung je Zustand ---
-  const tot = corpse ? now - e.start : -1, w1 = bwWehen(now * 0.7, G.saat), w2 = bwWehen(now * 0.5, G.saat + 7);
+  const tot = corpse ? now - e.start : -1, leb = corpse ? Math.exp(-7 * tot) : 1, w1 = bwWehen(now * 0.7, G.saat), w2 = bwWehen(now * 0.5, G.saat + 7);
   if (corpse) Object.assign(T, { ducken: 0, kiefer: tot < 0.3 ? 0.7 : 0.32, hals: tot < 0.2 ? -0.35 : 0.35, kopf: tot < 0.2 ? -0.5 : 0.1, ohr: tot < 0.4 ? -0.8 : -0.35, blick: 0, rute: tot < 0.25 ? 1.2 : 0, glow: -1, vorn: tot < 0.12 ? -0.02 : 0.2 * (1 - bwStufe(0.3, 0.6, tot)) });
   else if (e.stun > 0 || c.stagger) {
     Object.assign(T, { ducken: 0.05, vorn: 0.04, hals: 0.45, kopf: 0.2, kopfZ: 0.3 * Math.sin(now * 2.3), kiefer: 0.22, ohr: -0.3, rute: -0.15, blick: 0.1, roll: 0.06 * Math.sin(now * 2.1), seit: 0.035 * Math.sin(now * 2.1 + 0.8) });
@@ -651,7 +651,7 @@ function tieAnim3(a, e, dt0, corpse) {
   const sitz = bwKlemm(W('sitz'), 0, 1.1);
   for (let i = 0; i < 4; i++) { const m = M.heim[i]; _tieHm[i][0] = m[0] * (1 + D.breit + (i < 2 ? 0 : 0.22 * sitz)); _tieHm[i][1] = m[1] + k * (i < 2 ? 0.8 * vor + D.heimV : 0.3 * vor + D.heimH + M.sitz.vor * sitz); }
   const FF = bwFuesse3(G, {
-    x: G.x.x, z: G.z.x, h, vx: G.x.v, vz: G.z.v, hv, sc, heim: _tieHm, off: _tieOff, T: G.T, duty, geht, hub: (0.06 * wS + 0.11 * wT + 0.13 * wG) * (F.hub || 1) * kk, nah: TIE_NAH3, dur: 0.28 + 0.06 * ms, schwelle: (sitz > 0.15 ? 0.045 : 0.13) * k,
+    x: G.x.x, z: G.z.x, h, vx: G.x.v, vz: G.z.v, hv, sc, heim: _tieHm, off: _tieOff, T: G.T, duty, geht, hub: (0.06 * wS + 0.11 * wT + 0.13 * wG) * (F.hub || 1) * kk, nah: TIE_NAH3, reich: 0.42 * k, dur: 0.28 + 0.06 * ms, schwelle: (sitz > 0.15 ? 0.045 : 0.13) * k,
     eilig: Math.abs(hv) > 1.1 || !!(L && L.an), tritt: ms > 1 && lauf > 0.5 ? (i, f) => bwStaub3(f.x, f.z, 0.07 * kk * (ms - 0.5), 2, 0.8) : null
   }, dt, now);
   const st = (i) => (FF[i].sw ? 0 : 1 - FF[i].frei), tr = (i) => 0.12 + 0.88 * st(i);
@@ -704,6 +704,7 @@ function tieAnim3(a, e, dt0, corpse) {
   for (let i = 2; i < 4; i++) _tieH[i].copy(M.rel[TIE.bein[i][0]]).applyQuaternion(_tieQP).add(p1);
 
   // --- Beine ---
+  G.falt = G.falt == null ? 1 : G.falt + ((geht ? 1 : 0.6) - G.falt) * (1 - Math.exp(-dt * 9));
   let nv = 0, nh = 0;
   const faV = 0.75 * wS + 1.25 * wT + 1.5 * wG, faH = 0.42 * wS + 0.7 * wT + 0.85 * wG;
   for (let i = 0; i < 4; i++) {
@@ -711,8 +712,8 @@ function tieAnim3(a, e, dt0, corpse) {
     let heb, zeh = 0, gier = bwWinkel(f.gier - h), y = M.ballen[i] + f.hub / sc;
     if (f.sw) {
       const u = f.u, s1 = Math.sin(Math.PI * Math.min(1, u * 1.14)), weg = Math.min(1, f.hub / (0.03 * kk));
-      heb = soll + ((f.ab || 0) - soll) * (1 - bwStufe(0, 0.4, u)) + (vorn ? faV * (F.falt || 1) : faH) * s1 * (0.35 + 0.65 * weg) * (geht ? 1 : 0.6);
-      zeh = 0.6 * Math.max(0, heb) + 0.3 * s1 - 0.12 * bwStufe(0.72, 0.9, u) * (1 - bwStufe(0.93, 1, u));
+      heb = soll + ((f.ab || 0) - soll) * (1 - bwStufe(0, 0.4, u)) + (vorn ? faV * (F.falt || 1) : faH) * s1 * (0.35 + 0.65 * weg) * G.falt;
+      zeh = 0.6 * Math.max(0, heb) * bwStufe(0, 0.22, u) * (1 - bwStufe(0.82, 1, u)) + 0.3 * s1 - 0.12 * bwStufe(0.72, 0.9, u) * (1 - bwStufe(0.93, 1, u));
     } else { heb = soll; f.ab = heb; }
     if (!vorn && sitz > 0.01) heb += (M.sitz.heb - heb) * Math.min(1, sitz);
     _tieF.set(_tieFx[i] + (f.sw && vorn && F.aussen ? sx * F.aussen * k * Math.sin(Math.PI * f.u) * gw : 0), y, _tieFz[i]);
@@ -758,30 +759,29 @@ function tieAnim3(a, e, dt0, corpse) {
   }
   if (D.blick != null) zg = D.blick;
   bwZieh(G.kg, zg + D.kopfG, TIE_FB3.takt(dt)); bwZieh(G.kp, zp, TIE_FB3); bwZieh(G.ng, zg, TIE_FN3.takt(dt));
-  const cP = pB + pL + pC, cG = gC, HK = F.halsGang || TIE_HALSG3, N = W('hals') + gw * (HK[0] * wS + HK[1] * wT + HK[2] * wG) - (corpse ? 0 : 0.6 * cP) + 0.35 * G.kp.x - 0.05 * D.kopfTief, nY = bwKlemm(G.ng.x * 0.62 + W('halsY') - 0.5 * cG, -1.1, 1.1);
+  const cP = pB + pL + pC, cG = gC, HK = F.halsGang || TIE_HALSG3, N = W('hals') + gw * (HK[0] * wS + HK[1] * wT + HK[2] * wG) - 0.6 * leb * cP + 0.35 * G.kp.x - 0.05 * D.kopfTief, nY = bwKlemm(G.ng.x * 0.62 + W('halsY') - 0.5 * cG, -1.1, 1.1);
   const kn = gw * (0.035 * wS * c2(0.2) + 0.02 * wT * c2(0.3) + 0.05 * wG * c1(0.3));
+  tieEuler3(_tieQI, N * 0.52, nY * 0.45, 0); B[4].quaternion.copy(_tieQI); _tieQH.copy(_tieQC).multiply(_tieQI);
+  tieEuler3(_tieQI, N * 0.48, nY * 0.55, 0.3 * W('kopfZ')); B[5].quaternion.copy(_tieQI); _tieQH.multiply(_tieQI);
+  tieEuler3(_tieQK, W('kopf') + 0.22 * (W('hals') > 0 ? Math.min(0.9, W('hals')) : 0) * (F.kopfMit == null ? 1 : F.kopfMit) + G.kp.x + kn + D.kopfX + D.beben * 0.03 * Math.sin(t * 57), bwKlemm(G.kg.x, G.ng.x * 0.62 - 0.8, G.ng.x * 0.62 + 0.8) + W('kopfY'), W('kopfZ') + 0.24 * sch * Math.sin(sp) + 0.5 * rC);
+  B[6].quaternion.copy(_tieQH).conjugate().multiply(_tieQK);
   if (corpse) {
-    // der Hals senkt sich zur Seite, bis der Kopf flach auf dem Boden liegt
-    const f2 = bwStufe(0.16, 0.62, tot), f3 = bwStufe(0.24, 0.68, tot), al = Math.asin(bwKlemm(((F.liegt || 0.15) - (F.kopfB || 0.085)) * k / M.halsL, -0.5, 0.6));
-    tieEuler3(_tieQI, N * 0.5 * (1 - 0.3 * f2), gd * al * 0.95 * f2, 0); B[4].quaternion.copy(_tieQI); _tieQH.copy(_tieQC).multiply(_tieQI);
-    tieEuler3(_tieQI, N * 0.4, gd * al * 0.1 * f3, 0); B[5].quaternion.copy(_tieQI);
-    tieEuler3(_tieQI, W('kopf') * 0.6 + 0.12 * f3, -gd * al * 1.05 * f3, 0); B[6].quaternion.copy(_tieQI);
-  } else {
-    tieEuler3(_tieQI, N * 0.52, nY * 0.45, 0); B[4].quaternion.copy(_tieQI); _tieQH.copy(_tieQC).multiply(_tieQI);
-    tieEuler3(_tieQI, N * 0.48, nY * 0.55, 0.3 * W('kopfZ')); B[5].quaternion.copy(_tieQI); _tieQH.multiply(_tieQI);
-    tieEuler3(_tieQK, W('kopf') + 0.22 * (W('hals') > 0 ? Math.min(0.9, W('hals')) : 0) * (F.kopfMit == null ? 1 : F.kopfMit) + G.kp.x + kn + D.kopfX + D.beben * 0.03 * Math.sin(t * 57), bwKlemm(G.kg.x, G.ng.x * 0.62 - 0.8, G.ng.x * 0.62 + 0.8) + W('kopfY'), W('kopfZ') + 0.24 * sch * Math.sin(sp) + 0.5 * rC);
-    B[6].quaternion.copy(_tieQH).conjugate().multiply(_tieQK);
+    // der Hals senkt sich zur Seite, bis der Kopf flach auf dem Boden liegt; aus der letzten Haltung heraus, ohne Ruck
+    const f2 = bwStufe(0.16, 0.62, tot), f3 = bwStufe(0.24, 0.68, tot), al = Math.asin(bwKlemm(((F.liegt || 0.15) - (F.kopfB || 0.085)) * k / M.halsL, -0.5, 0.6)), kt = bwStufe(0, 0.24, tot);
+    B[4].quaternion.slerp(tieEuler3(_tieQI, N * 0.5 * (1 - 0.3 * f2), gd * al * 0.95 * f2, 0), kt); _tieQH.copy(_tieQC).multiply(B[4].quaternion);
+    B[5].quaternion.slerp(tieEuler3(_tieQI, N * 0.4, gd * al * 0.1 * f3, 0), kt);
+    B[6].quaternion.slerp(tieEuler3(_tieQI, W('kopf') * 0.6 + 0.12 * f3, -gd * al * 1.05 * f3, 0), kt);
   }
   // Hecheln beim und nach dem Laufen
   G.hech += ((lauf > 0.6 && wS < 0.5 ? 1 : 0) - G.hech) * (1 - Math.exp(-dt * (lauf > 0.6 ? 1.5 : 0.35)));
-  const he = corpse ? 0 : G.hech * (F.hechel == null ? 1 : F.hechel);
+  const he = leb * G.hech * (F.hechel == null ? 1 : F.hechel);
   B[7].rotation.x = Math.max(0, W('kiefer') + he * (0.14 + 0.045 * Math.sin(t * 15)) + 0.006 * c.atem + D.beben * 0.04 * Math.sin(t * 49)) * (F.kieferK || 1);
 
   // --- Ohren: jedes für sich ---
   for (let i = 0; i < 2; i++) {
     const sx = i ? -1 : 1, b = B[TIE.ohr[i]];
     if (now > G.ozAb[i] || G.ozAb[i] > now + 12) { G.ozAb[i] = now + 2.2 + Math.random() * 5; G.ozW[i] = now; }
-    const z = corpse ? 0 : Math.exp(-(((now - G.ozW[i] - 0.14) / 0.07) ** 2)) - 0.6 * Math.exp(-(((now - G.ozW[i] - 0.32) / 0.08) ** 2));
+    const z = leb * (Math.exp(-(((now - G.ozW[i] - 0.14) / 0.07) ** 2)) - 0.6 * Math.exp(-(((now - G.ozW[i] - 0.32) / 0.08) ** 2)));
     G.oz[i] += (bwKlemm(-0.35 * (G.kg.v || 0) * sx, -0.3, 0.3) - G.oz[i]) * (1 - Math.exp(-dt * 12));
     const o = W('ohr'), an = Math.min(0, o);
     // Schlappohren hängen seitlich am Kopf, die Öffnung zur Wange, und schlenkern beim Laufen
@@ -811,16 +811,16 @@ function tieRuf3(r, T, D, now, G) {
 // Rute aus fünf Gliedern. r: 0 Ruhelage der Vorlage, 1 waagerecht, mehr = hoch, unter 0 = eingeklemmt
 const TIE_WAAG3 = [-0.22, -0.16, -0.08, 0, 0.08];
 function tieRute3(B, G, M, F, o) {
-  const { dt, h, gw, t, now, corpse } = o, n = 5, FR = F.ruteForm, lang = F.ruteW == null ? 1 : F.ruteW, wA = corpse ? 0 : (0.03 + 0.05 * gw * (o.wS + 0.6 * o.wT)) * lang + 0.3 * o.wedel, wP = o.wedel > 0.02 ? t * 13 : gw > 0.3 ? o.ph * Math.PI * 2 : now * 1.1 + G.saat;
+  const { dt, h, gw, t, now, corpse } = o, n = 5, FR = F.ruteForm, lang = F.ruteW == null ? 1 : F.ruteW, leb = corpse ? Math.exp(-7 * o.tot) : 1, wA = leb * ((0.03 + 0.05 * gw * (o.wS + 0.6 * o.wT)) * lang + 0.3 * o.wedel), wP = o.wedel > 0.02 ? t * 13 : gw > 0.3 ? o.ph * Math.PI * 2 : now * 1.1 + G.saat;
   let vy = h + o.gP, y0 = B[TIE.becken].position.y;
   _tieQH.copy(_tieQP);
   _tieV.copy(M.rel[TIE.rute[0]]).applyQuaternion(_tieQP);
   y0 += _tieV.y;
   for (let i = 0; i < n; i++) {
     const R = M.ruteR[i], ru = Math.asin(R.y) + (FR ? FR[i] * (1 - Math.min(1, Math.max(0, o.r))) : 0), lv = (F.waag || TIE_WAAG3)[i], r = o.r;
-    const pose = o.ry * (0.3 + 0.12 * i) + wA * (0.5 + 0.2 * i) * Math.sin(wP - 0.85 * i) + (corpse ? 0 : 0.05 * lang * bwWehen(now * 0.6 - 0.35 * i, G.saat + 11)) + 0.32 * o.sch * Math.sin(o.sp - 1.9 - 0.6 * i) + 0.4 * o.peitsch * (0.55 + 0.16 * i) * Math.sin(t * 7.5 - 0.85 * i) + (i > 1 ? (i - 1) * 0.28 * o.zuck : 0);
+    const pose = o.ry * (0.3 + 0.12 * i) + wA * (0.5 + 0.2 * i) * Math.sin(wP - 0.85 * i) + leb * 0.05 * lang * bwWehen(now * 0.6 - 0.35 * i, G.saat + 11) + 0.32 * o.sch * Math.sin(o.sp - 1.9 - 0.6 * i) + 0.4 * o.peitsch * (0.55 + 0.16 * i) * Math.sin(t * 7.5 - 0.85 * i) + (i > 1 ? (i - 1) * 0.28 * o.zuck : 0);
     const g = bwZiehWinkel(G.ry[i], vy + pose, TIE_FR3[i].takt(dt)), gy = vy + 0.8 * Math.tanh(bwWinkel(g - vy) / 0.8);
-    let zp = ru * (1 - r) + lv * r + (corpse ? -0.35 * bwStufe(0.2, 0.6, o.tot) : 0.05 * lang * bwWehen(now * 0.45 - 0.3 * i, G.saat + 23) - 0.02 * G.y.v * (i + 1) * 0.3 + gw * (0.05 * o.wT + 0.1 * o.wG) * Math.sin(o.ph * Math.PI * (o.wT > o.wG ? 4 : 2) - 0.8 * i));
+    let zp = ru * (1 - r) + lv * r - (corpse ? 0.35 * bwStufe(0.2, 0.6, o.tot) : 0) + leb * (0.05 * lang * bwWehen(now * 0.45 - 0.3 * i, G.saat + 23) - 0.02 * G.y.v * (i + 1) * 0.3 + gw * (0.05 * o.wT + 0.1 * o.wG) * Math.sin(o.ph * Math.PI * (o.wT > o.wG ? 4 : 2) - 0.8 * i));
     let p = bwZieh(G.rn[i], zp, TIE_FP3[i].takt(dt));
     // nicht durch den Boden
     const l = M.ruteL[i], min = 0.03 * M.k;

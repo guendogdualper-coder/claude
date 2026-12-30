@@ -198,7 +198,8 @@ function draZiel3(T, D, G, c, o) {
     const droht = c.roar < 1.7 || (c.sl && c.sl.an) ? 1 : foe && o.wd < 7 ? 0.42 : 0;
     const K = G.kragen || (G.kragen = bwWert(0));
     bwZieh(K, droht, DRA_KRAGENF3.takt(c.dt));
-    draKragenLage3(o.a, K.x, droht === 1 ? Math.sin(o.now * 31) * 0.5 : 0);
+    G.krZ = (G.krZ || 0) + ((droht === 1 ? 0.5 : 0) - (G.krZ || 0)) * (1 - Math.exp(-c.dt * 14));
+    draKragenLage3(o.a, K.x, G.krZ > 0.005 ? Math.sin(o.now * 31) * G.krZ : 0);
   }
   if (D.puff) draPuff3(o.a);
   // steht das Ziel dicht davor, beißt oder schlägt er lieber zu

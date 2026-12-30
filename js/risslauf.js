@@ -1337,7 +1337,7 @@ function rlOnMsg(raw) {
     }
     if (was !== 'r' && d.ph === 'r') {
       ui.banner('Die Uhr läuft!', `${rlClock(d.lim)} – findet und schließt den Riss`);
-      if (typeof snd !== 'undefined' && snd.levelUp) try { snd.levelUp(); } catch (e) { /* ohne Klang */ }
+      if (typeof snd !== 'undefined') snd.player('levelup', { vol: 0.5, rev: 0.6, variants: 1 });
     }
     rlHud();
   } else if (d.k === 'rlb') {

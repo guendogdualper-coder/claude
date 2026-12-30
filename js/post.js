@@ -117,7 +117,7 @@ async function postPoll(start) {
   try { await postLoad(); } catch { return; }
   if (POST.unread && (start || POST.unread > before)) {
     postBadge(true);
-    if (!start && typeof snd !== 'undefined' && snd.tone) try { snd.tone(660, 0, 0.35, 'sine', 0.1); snd.tone(990, 0.12, 0.45, 'sine', 0.08); } catch (e) { /* Klang ist Beiwerk */ }
+    if (!start && typeof snd !== 'undefined') snd.player('item', { vol: 0.5, rev: 0.4 });
     ui.log(POST.unread === 1 ? 'Du hast einen ungelesenen Brief. Hol ihn bei der Post in jeder Stadt ab.' : `Du hast ${POST.unread} ungelesene Briefe. Hol sie bei der Post in jeder Stadt ab.`, 'info');
   }
 }

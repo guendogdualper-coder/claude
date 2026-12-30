@@ -337,7 +337,9 @@ function mnaArm3(B, R, b, G, T, d, h, w) {
   _naQ[4].copy(qF).invert().multiply(qH);
   if (w >= 1) { o.copy(qU); m.copy(_naQ[3]); k.copy(_naQ[4]); } else { o.slerp(qU, w); m.slerp(_naQ[3], w); k.slerp(_naQ[4], w); }
 }
-const MNA_ARMR = [BN3.upR, BN3.foR, BN3.haR], MNA_ARML = [BN3.upL, BN3.foL, BN3.haL], _naE = new THREE.Euler(0, 0, 0, 'YXZ'), _naP = new THREE.Vector3(), _naD = new THREE.Vector3();
+const MNA_ARMR = [BN3.upR, BN3.foR, BN3.haR], MNA_ARML = [BN3.upL, BN3.foL, BN3.haL], MNA_ARME = [...MNA_ARMR, ...MNA_ARML], _naE = new THREE.Euler(0, 0, 0, 'YXZ'), _naP = new THREE.Vector3(), _naD = new THREE.Vector3();
+// Winkel des Leibs gegen die Hüfte: Liegt er genau entgegengesetzt, gibt es kein Links und Rechts – dann bleibt sie gerade
+const mnaHalb3 = (g) => { const w = bwWinkel(g); return w * (1 - bwStufe(1.7, 3, Math.abs(w))); };
 function mnaHaken3(P, c, e, was, B, a) {
   const S = c.S, K = a.model.kette, C = a.model.def3.C;
   if (was === 'pre') {
@@ -357,11 +359,11 @@ function mnaHaken3(P, c, e, was, B, a) {
   S.nEng = (S.nEng || 0) + (eng - (S.nEng || 0)) * (1 - Math.exp(-c.dt * 1.8));
   O.welle = 0.1; O.lambda = 1.5; O.vorn = MNA_Z; O.weit = bwMisch(1.05, 1.5, S.nEng) * (1 - 0.3 * fall); O.lang = bwMisch(2.2, 1.55, S.nEng); O.rate = c.foe ? 1.3 : c.corpse ? 0.8 : 1; O.kringel = 0.9;
   const W = mkrLeibAmBoden3(a, S, c, K, c.px, c.pz, O), n = K.n;
-  if (c.corpse) { const u = c.now - e.start, q = Math.exp(-u * 2.4); for (let k = 0; k < n; k++) W.psi[k] += c.dt * 5.5 * q * Math.sin(c.now * 15 - k * 0.8); }
+  if (c.corpse) { const u = c.now - e.start, q = Math.exp(-u * 2.4) * bwStufe(0, 0.16, u); for (let k = 0; k < n; k++) W.psi[k] += c.dt * 5.5 * q * Math.sin(c.now * 15 - k * 0.8); }
   for (let j = 0; j < n; j++) {
     const b = B[K.kn[j]], gv = j ? _mkG[j - 1] : 0;
     b.position.set(_mkX[j], K.y[j], _mkZ[j]);
-    mkrDreh3(b, j ? gv + 0.5 * (_mkG[j] - gv) : 0.5 * bwKlemm(_mkG[0], -2.6, 2.6), 0, fall * sd * 1.1 * hautStufe3(0, 0.25, j / n) * hautStufe3(1, 0.55, j / n));
+    mkrDreh3(b, j ? gv + 0.5 * (_mkG[j] - gv) : 0.5 * mnaHalb3(_mkG[0]), 0, fall * sd * 1.1 * hautStufe3(0, 0.25, j / n) * hautStufe3(1, 0.55, j / n));
     const q = 0.018 * atem * Math.exp(-(((j / n - 0.1) / 0.3) ** 2));
     b.scale.set(1 + q, 1 + q, 1);
   }
@@ -384,12 +386,13 @@ function mnaHaken3(P, c, e, was, B, a) {
     B[BN3.foL].rotation.x -= 0.14 * k * (0.5 + 0.5 * wC);
   }
   if (fall > 0) {
-    o.rotation.set((o.rotation.x - 1.68 * fall) * (1 - fall) + 0.1 * fall, sd * 0.55 * fall, sd * 1.36 * fall + o.rotation.z * (1 - fall));
+    const rf = 1 - fall;
+    o.rotation.set((o.rotation.x - 1.68 * fall) * rf + 0.1 * fall, sd * 0.55 * fall + o.rotation.y * rf, sd * 1.36 * fall + o.rotation.z * rf);
     sp.rotation.set(sp.rotation.x + 0.22 * fall + 0.15 * fall, sp.rotation.y, sp.rotation.z + sd * 0.16 * fall);
     ch.rotation.x += 0.1 * fall;
     ch.rotation.z += sd * 0.12 * fall;
-    nk.rotation.set(0.15 * fall, 0.25 * sd * fall, sd * 0.2 * fall);
-    hd.rotation.set(0.1 * fall, 0.4 * sd * fall, -sd * 0.1 * fall);
+    nk.rotation.set(0.15 * fall + nk.rotation.x * rf, 0.25 * sd * fall + nk.rotation.y * rf, sd * 0.2 * fall + nk.rotation.z * rf);
+    hd.rotation.set(0.1 * fall + hd.rotation.x * rf, 0.4 * sd * fall + hd.rotation.y * rf, -sd * 0.1 * fall + hd.rotation.z * rf);
   }
   // Haube der Krieger: wird breiter statt zu klappen
   if (C.flosse) for (const sx of [1, -1]) B[sx > 0 ? BN3.hoodL : BN3.hoodR].rotation.set(0, sx * (0.62 - 0.78 * P.hood - 0.05 * atem), sx * (0.12 * P.hood - 0.05));
@@ -402,7 +405,7 @@ function mnaHaken3(P, c, e, was, B, a) {
     B[BN3.jaw].rotation.x = 0.9 * Math.max(0, P.jaw - 0.05);
     S.zT = (S.zT == null ? 0.5 + Math.random() * 2 : S.zT) - c.dt;
     if (S.zT < -0.5) S.zT = 0.9 + Math.random() * 2.6;
-    const zu = S.zT < 0 && !c.corpse && c.wind === 0 && c.hit === 0 && P.jaw < 0.3 ? Math.max(0, Math.sin((-S.zT / 0.5) * MKR_TAU)) : c.corpse && fall > 0.5 ? 0.8 : 0;
+    const zz = c.corpse ? 0.8 * bwStufe(0.5, 0.95, fall) : S.zT < 0 && c.wind === 0 && c.hit === 0 && P.jaw < 0.3 ? Math.max(0, Math.sin((-S.zT / 0.5) * MKR_TAU)) : 0, zu = S.zuA = (S.zuA || 0) + (zz - (S.zuA || 0)) * (1 - Math.exp(-c.dt * 34));
     B[K.zunge].scale.set(1, 1, 0.04 + 0.96 * zu);
     B[K.zunge].rotation.x = zu * (c.corpse ? 0.4 : 0.3 * Math.sin(c.t * 38));
   }
@@ -430,6 +433,9 @@ function mnaHaken3(P, c, e, was, B, a) {
     mnaArm3(B, R, MNA_ARMR, K.griff, T, d, [-0.6, -0.65, -0.45], 1);
     const wl = bwKlemm(P.wL, 0, 1);
     if (wl > 0.001) mnaArm3(B, R, MNA_ARML, K.griff2, T.addScaledVector(d, P.wA), d, [0.6, -0.75, -0.25], wl);
+    // Haltung merken: Aus ihr heraus fallen die Arme, wenn sie stirbt
+    S.armQ = S.armQ || MNA_ARME.map(() => new THREE.Quaternion());
+    for (let i = 0; i < 6; i++) S.armQ[i].copy(B[MNA_ARME[i]].quaternion);
   } else {
     // aus der Hand gefallen: sie kippt und schlägt flach auf
     if (!S.wP) { S.wP = new THREE.Vector3(-0.42, 1.1, 0.35); S.wG = 0; S.wN = 1.2; }
@@ -442,6 +448,8 @@ function mnaHaken3(P, c, e, was, B, a) {
     B[un[1]].rotation.x = -0.5 * fall;
     B[ob[0]].rotation.set(-1.05 * fall, 0, s * 0.75 * fall);
     B[ob[1]].rotation.x = -0.65 * fall;
+    const af = bwStufe(0, 0.42, c.now - e.start);
+    if (S.armQ && af < 1) for (let i = 0; i < 6; i++) { const b = B[MNA_ARME[i]].quaternion; _naQ[0].copy(b); b.copy(S.armQ[i]).slerp(_naQ[0], af); }
   }
   mkrHuelle3(a, K, 0.9, 3.1);
 }

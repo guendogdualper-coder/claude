@@ -387,6 +387,8 @@ const FX3_STRIP_N = 18;
 function fx3Geo(key, make) {
   return FX3.geo[key] || (FX3.geo[key] = make());
 }
+// eigene Arten anderer Dateien (seit 16.92): FX3_EIGEN[art] = () => Mesh, z. B. geisterdrache.js
+const FX3_EIGEN = {};
 function fx3Make(kind) {
   let o;
   if (kind.startsWith('plane')) {
@@ -428,6 +430,12 @@ function fx3Make(kind) {
       ? new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 1 })
       : fx3Mat(null);
     o = new THREE.Mesh(fx3Geo('cone', () => new THREE.ConeGeometry(1, 1, 5)), mat);
+  } else if (kind === 'splitter' || kind === 'zacke') {
+    // Kristall (seit 16.92): geschliffene Flächen, deckt normal. Vorher waren Eis- und Kristallsplitter additive Kegel ohne
+    // Schattierung und sahen auf hellem Grund wie weiße Papierzacken aus
+    o = new THREE.Mesh(fx3Geo(kind, () => fx3KristallGeo(kind === 'zacke')), fx3Mat(null, true));
+    o.material.blending = THREE.NormalBlending;
+    o.material.depthWrite = true;
   } else if (kind === 'rock' || kind === 'rockcol') {
     // Erdbrocken und Felspfeiler (seit 8.3): eine gemeinsame Geometrie je Art, fest und facettiert
     if (!FX3.geo.rock) {
@@ -484,6 +492,8 @@ function fx3Make(kind) {
     // feste Körper (seit 8.5): Rippen und Sensenstiel, Kutte und Kapuze des Schnitters, Knochenring des Käfigs
     fx3SoulGeo();
     o = new THREE.Mesh(FX3.geo[kind], new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 1 }));
+  } else if (FX3_EIGEN[kind]) {
+    o = FX3_EIGEN[kind]();
   } else {
     o = new THREE.Sprite(new THREE.SpriteMaterial({ map: fx3Texture('spark'), color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   }
@@ -514,13 +524,43 @@ function fx3SoulGeo() {
   FX3.geo.boneRing = new THREE.TorusGeometry(1, 0.28, 5, 12);
 }
 
+// Kristall, Achse +y, Höhe 1, Radius 1 (Maße wie der Kegel): sechs ungleich breite Seiten, jede Fläche mit eigener
+// Helligkeit; „zacke“ steht mit breitem Fuß im Boden, „splitter“ läuft an beiden Enden spitz zu
+function fx3KristallGeo(zacke) {
+  const W = [0, 0.95, 2.15, 3.05, 4.3, 5.2], RA = [1, 0.84, 1.06, 0.9, 1.08, 0.8], HELL = [0.62, 1.02, 0.74, 1.6, 0.5, 0.88];
+  const p = [], c = [];
+  const pt = (i, r, y) => { const k = i % 6, w = W[k]; return [Math.cos(w) * RA[k] * r, y + (k % 2 ? 0.05 : -0.03), Math.sin(w) * RA[k] * r]; };
+  const f = (a, b, d, h) => { p.push(...a, ...d, ...b); for (let j = 0; j < 3; j++) c.push(h, h, h); };
+  const o = [0.18, 0.5, -0.1], u = [-0.1, -0.5, 0.08];
+  for (let i = 0; i < 6; i++) {
+    const h = HELL[i], a0 = zacke ? pt(i, 1, -0.5) : pt(i, 0.7, -0.24), a1 = zacke ? pt(i + 1, 1, -0.5) : pt(i + 1, 0.7, -0.24);
+    const b0 = pt(i, zacke ? 0.78 : 1, 0.1), b1 = pt(i + 1, zacke ? 0.78 : 1, 0.1);
+    f(a0, a1, b1, h);
+    f(a0, b1, b0, h * 0.93);
+    f(b0, b1, o, h * 0.8 + 0.28);
+    if (!zacke) f(a1, a0, u, h * 0.62);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  return g;
+}
+
 function fx3Take(h, kind) {
   const pool = FX3.pools[kind] || (FX3.pools[kind] = []);
   const o = pool.pop() || fx3Make(kind);
   o.visible = true;
   // Kegel werden seit 9.7 auch frei gedreht (Eiszapfen): immer aufrecht ausgeben
-  if (kind === 'cone' || kind === 'coneG') o.rotation.set(0, 0, 0);
+  if (kind === 'cone' || kind === 'coneG' || kind === 'splitter' || kind === 'zacke') o.rotation.set(0, 0, 0);
   h.parts.push(o);
+  return o;
+}
+// Kristallteil in einer Farbe (seit 16.92), immer voll deckend: so zeichnet fxb3Solid alle zusammen in einem Aufruf.
+// Zum Verschwinden wird ein Kristall kleiner, statt durchsichtig zu werden
+function fx3Kristall(h, art, farbe) {
+  const o = fx3Take(h, art);
+  o.material.color.set(farbe);
+  o.material.opacity = 1;
   return o;
 }
 
@@ -649,12 +689,6 @@ function fx3Foot(e) {
   return { x: e.x, z: e.y, h: 0.04 };
 }
 
-// Farben des Drachen (dragon3): Glutdrache aus Feuer, Blitzdrache (seit 7.7) mit zuckenden Funken
-const DRAGON3_PAL = {
-  feuer: { tail: '#c8302a', mid: '#ff6a2a', neck: '#ffb04a', core: '#fff2c0', fin: '#ffd34d', head: '#ffe08a', jawU: '#ff8a2a', jawL: '#c8402f', horn: '#fff2c0', whisk: '#ffb04a', ember: '#ffd34d' },
-  blitz: { tail: '#1a2aa8', mid: '#2a62f0', neck: '#5aa8ff', core: '#e8f6ff', fin: '#bfe4ff', head: '#a8d8ff', jawU: '#6ab8ff', jawL: '#3a5ad8', horn: '#ffffff', whisk: '#9fd0ff', ember: '#e0f4ff', zap: true }
-};
-
 // --- Je Effektart --------------------------------------------------------------------------------
 const _x3c = new THREE.Vector3();
 const _x3u = new THREE.Vector3();
@@ -723,19 +757,12 @@ function fx3Icicle(h, e, u, sz, fall) {
   fx3Segment(tr2, _x3p, _x3c, 0.07 * sz);
   fx3Color(tr2, '#6ab8ff', 0.2);
   for (const [ox, oz, back, len, wid] of ICICLE3) {
-    const ice = fx3Take(h, 'cone');
+    const ice = fx3Kristall(h, 'splitter', back ? '#8fd0ff' : '#c4ebff');
     ice.quaternion.copy(_icQ);
     ice.position.copy(_x3c).addScaledVector(_icDir, -back * sz - len * sz * 0.5);
     ice.position.x += ox * sz;
     ice.position.z += oz * sz;
     ice.scale.set(wid * sz, len * sz, wid * sz);
-    ice.material.color.set('#a8dcff');
-    ice.material.opacity = 0.95;
-    const core = fx3Take(h, 'coneG');
-    core.quaternion.copy(_icQ);
-    core.position.copy(ice.position);
-    core.scale.set(wid * sz * 0.5, len * sz * 0.9, wid * sz * 0.5);
-    fx3Color(core, '#7ac8ff', 0.8);
   }
   const sh = fx3Take(h, 'planeN');
   fx3Ground(sh, e.x, e.y, 0.2 + u * 0.35 * sz, 0.04, 'disc');
@@ -978,119 +1005,13 @@ const FX3_DRAW = {
     const sd = fx3Seed(h, n, (v, i) => ({ a: (i / n) * Math.PI * 2 + Math.random() * 0.4, d: r * (0.55 + Math.random() * 0.45), hgt: 0.5 + Math.random() * 0.6, tilt: 0.2 + Math.random() * 0.3 }));
     const up = k < 0.25 ? easeOut(k / 0.25) : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
     for (const q of sd) {
-      const o = fx3Take(h, e.glow ? 'coneG' : 'cone');
+      const o = fx3Take(h, e.glow ? 'zacke' : 'cone');
       const hh = q.hgt * (e.size || 1) * up;
       o.position.set(e.x * U3 + Math.cos(q.a) * q.d, hh / 2 - 0.05, e.y * U3 + Math.sin(q.a) * q.d);
       o.scale.set(0.12 * (e.size || 1), Math.max(0.01, hh), 0.12 * (e.size || 1));
       o.rotation.set(Math.sin(q.a) * q.tilt, 0, -Math.cos(q.a) * q.tilt);
       o.material.color.set(e.color);
-      o.material.opacity = e.glow ? 0.9 * (1 - k * 0.5) : 1;
-    }
-  },
-  // Drache (seit 7.1, Farben aus DRAGON3_PAL): Kopf mit Schnauze, Hörnern und Augen, dahinter ein Leib aus glühenden Gliedern
-  // mit Rückenzacken; schlängelt sich im hohen Bogen vom Schamanen zum Ziel
-  dragon3(h, e, k) {
-    const C = DRAGON3_PAL[e.pal] || DRAGON3_PAL.feuer;
-    const t = game.time - e.start;
-    const u = Math.min(1, t / e.fly);
-    const fade = t > e.fly ? Math.max(0, 1 - (t - e.fly) / 0.15) : 1;
-    if (fade <= 0) return;
-    const sz = (e.size || 1) * 1.5;
-    const dx = e.tx - e.x;
-    const dz = e.ty - e.y;
-    const L = hyp(dx, dz) || 1;
-    const at = (q, out) => {
-      q = Math.max(0, Math.min(1, q));
-      const side = Math.sin(q * Math.PI * 3 + 0.6) * 30 * (1 - q * 0.8);
-      out.set((e.x + dx * q - dz / L * side) * U3, 0.9 + Math.sin(Math.PI * q) * 1.6, (e.y + dz * q + dx / L * side) * U3);
-      return out;
-    };
-    // Leib aus überlappenden Gliedern (Schwanz dünn und dunkelrot, zum Hals hin dick und golden)
-    const N = 20;
-    for (let i = N; i >= 1; i--) {
-      const q = u - i * 0.026;
-      if (q < 0) continue;
-      at(q, _x3p);
-      const f = i / N;
-      const s = (0.62 - f * 0.42) * sz;
-      const o = fx3Take(h, 'sprite');
-      o.position.copy(_x3p);
-      o.scale.set(s, s, 1);
-      fx3Map(o, 'disc');
-      fx3Color(o, f < 0.25 ? C.neck : f < 0.6 ? C.mid : C.tail, fade * (1 - f * 0.5));
-      const core = fx3Take(h, 'sprite');
-      core.position.copy(_x3p);
-      core.scale.set(s * 0.42, s * 0.42, 1);
-      fx3Map(core, 'disc');
-      fx3Color(core, C.core, fade * (0.9 - f * 0.6));
-      if (i % 3 === 0 && i < N - 2) {
-        // Rückenzacken
-        const fin = fx3Take(h, 'coneG');
-        fin.position.set(_x3p.x, _x3p.y + s * 0.38, _x3p.z);
-        fin.scale.set(0.05 * sz, s * 0.6, 0.05 * sz);
-        fin.quaternion.identity();
-        fin.material.color.set(C.fin);
-        fin.material.opacity = fade;
-      }
-      if (i % 4 === 2) {
-        // Glutfunken lösen sich vom Leib (beim Blitzdrachen zuckende Funken rundherum)
-        const sp = fx3Take(h, 'sprite');
-        const jit = C.zap ? 0.45 : 0.2;
-        sp.position.set(_x3p.x + Math.sin(i * 7 + t * 20) * jit, _x3p.y - (C.zap ? Math.cos(i * 3 + t * 31) * jit : 0.2 + (t * 3 + i) % 0.6), _x3p.z + Math.cos(i * 5 + t * (C.zap ? 27 : 0)) * jit);
-        sp.scale.set(C.zap ? 0.2 : 0.12, C.zap ? 0.2 : 0.12, 1);
-        fx3Map(sp, 'spark');
-        fx3Color(sp, C.ember, fade * (C.zap ? 0.5 + 0.5 * Math.sin(t * 50 + i) : 0.9));
-      }
-    }
-    // Kopf: Richtung aus der Bahn
-    at(u, _x3c);
-    at(u - 0.03, _x3q);
-    _x3u.subVectors(_x3c, _x3q);
-    if (_x3u.lengthSq() < 1e-6) _x3u.set(dx, 0, dz);
-    _x3u.normalize();
-    _x3v.crossVectors(_x3u, _x3fy).normalize();
-    const head = fx3Take(h, 'sprite');
-    head.position.copy(_x3c);
-    head.scale.set(0.85 * sz, 0.85 * sz, 1);
-    fx3Map(head, 'disc');
-    fx3Color(head, C.head, fade);
-    // Oberkiefer und Unterkiefer (Maul offen)
-    for (const [dy, len, col] of [[0.05, 0.55, C.jawU], [-0.09, 0.42, C.jawL]]) {
-      const jaw = fx3Take(h, 'coneG');
-      _x3fa.copy(_x3u).addScaledVector(_x3fy, dy * 3).normalize();
-      jaw.position.copy(_x3c).addScaledVector(_x3fa, len * 0.5 * sz).addScaledVector(_x3fy, dy * sz);
-      jaw.scale.set(0.15 * sz, len * sz, 0.12 * sz);
-      jaw.quaternion.setFromUnitVectors(_x3fy, _x3fa);
-      jaw.material.color.set(col);
-      jaw.material.opacity = fade;
-    }
-    // Atem vor dem Maul (Feuer oder knisternder Blitz)
-    const breath = fx3Take(h, 'sprite');
-    breath.position.copy(_x3c).addScaledVector(_x3u, 0.75 * sz);
-    breath.scale.set(0.5 * sz, 0.5 * sz, 1);
-    fx3Map(breath, 'spark');
-    fx3Color(breath, C.core, fade * (0.6 + 0.4 * Math.sin(t * 40)));
-    for (const sd of [-1, 1]) {
-      // Hörner nach hinten oben, Barteln seitlich, Augen
-      _x3fa.copy(_x3u).multiplyScalar(-1).addScaledVector(_x3fy, 1.1).addScaledVector(_x3v, sd * 0.5).normalize();
-      const horn = fx3Take(h, 'coneG');
-      horn.position.copy(_x3c).addScaledVector(_x3v, sd * 0.14 * sz).addScaledVector(_x3fy, 0.14 * sz);
-      horn.scale.set(0.06 * sz, 0.5 * sz, 0.06 * sz);
-      horn.quaternion.setFromUnitVectors(_x3fy, _x3fa);
-      horn.material.color.set(C.horn);
-      horn.material.opacity = fade;
-      _x3fa.copy(_x3u).multiplyScalar(-1).addScaledVector(_x3v, sd * 1.2).addScaledVector(_x3fy, -0.2).normalize();
-      const whisker = fx3Take(h, 'coneG');
-      whisker.position.copy(_x3c).addScaledVector(_x3u, 0.3 * sz).addScaledVector(_x3v, sd * 0.1 * sz);
-      whisker.scale.set(0.03 * sz, 0.55 * sz, 0.03 * sz);
-      whisker.quaternion.setFromUnitVectors(_x3fy, _x3fa);
-      whisker.material.color.set(C.whisk);
-      whisker.material.opacity = fade * 0.9;
-      const eye = fx3Take(h, 'sprite');
-      eye.position.copy(_x3c).addScaledVector(_x3v, sd * 0.16 * sz).addScaledVector(_x3fy, 0.1 * sz).addScaledVector(_x3u, 0.14 * sz);
-      eye.scale.set(0.2 * sz, 0.2 * sz, 1);
-      fx3Map(eye, 'spark');
-      fx3Color(eye, '#ffffff', fade);
+      o.material.opacity = 1;
     }
   },
   // Feuerbrocken: fällt schräg vom Himmel, mit Glutschweif (pal 'eis': Eiszapfen mit Frostschweif, seit 7.7)
@@ -1111,14 +1032,14 @@ const FX3_DRAW = {
       fx3Map(o, i ? 'disc' : 'spark');
       fx3Color(o, i === 0 ? (ice ? '#ffffff' : '#fff2c0') : i < 3 ? (ice ? '#bfe8ff' : '#ffb04a') : (ice ? '#6ab8ff' : '#ff5a2a'), (1 - i * 0.13) * (ice ? 0.7 : 1));
     }
-    const rock = fx3Take(h, 'coneG');
+    const rock = fx3Take(h, ice ? 'splitter' : 'coneG');
     fall(u, _x3c);
     rock.position.copy(_x3c);
     if (ice) {
       // Eiszapfen: lang und spitz, Spitze voran
-      rock.scale.set(0.12 * sz, 0.55 * sz, 0.12 * sz);
+      rock.scale.set(0.15 * sz, 0.72 * sz, 0.15 * sz);
       rock.rotation.set(Math.PI, 0, -0.35);
-      rock.material.color.set('#7ac0ff');
+      rock.material.color.set('#a8dcff');
     } else {
       rock.scale.set(0.24 * sz, 0.3 * sz, 0.24 * sz);
       rock.rotation.set(t * 9, t * 7, 0);
@@ -1791,14 +1712,12 @@ function fx3MageBolt(h, pr) {
   } else if (pr.style === 'frostlance') {
     // lange Eislanze mit blauem Kern und zwei Glitzerpunkten
     _x3ma.set(x - _x3md.x * 0.42, y, z - _x3md.z * 0.42);
-    const lance = fx3Take(h, 'coneG');
-    fx3Cone(lance, _x3ma, _x3md, 0.85, 0.11);
-    fx3Color(lance, E.core, 0.95);
+    fx3Cone(fx3Kristall(h, 'splitter', '#c4ebff'), _x3ma, _x3md, 0.9, 0.1);
     _x3mb.set(x + _x3md.x * 0.12, y, z + _x3md.z * 0.12);
     _x3ma.set(x - _x3md.x * 0.48, y, z - _x3md.z * 0.48);
     const core = fx3Take(h, 'seg');
-    fx3Segment(core, _x3ma, _x3mb, 0.035);
-    fx3Color(core, E.main, 1);
+    fx3Segment(core, _x3ma, _x3mb, 0.13);
+    fx3Color(core, E.main, 0.45);
     for (let i = 0; i < 2; i++) {
       const tw = 0.5 + 0.5 * Math.sin(t * 25 + i * 3 + id);
       fx3MageSprite(h, 'sprite', 'spark', x - _x3md.x * (0.1 + 0.25 * i), y + 0.04, z - _x3md.z * (0.1 + 0.25 * i), 0.2 * tw + 0.05, 0.2 * tw + 0.05, '#ffffff', 0.9);
@@ -1940,12 +1859,11 @@ function fx3Status(h) {
       block.material.opacity = 0.42;
       for (let i = 0; i < 3; i++) {
         const a = ph + i * 2.094 + 0.5;
-        const c = fx3Take(h, 'coneG');
+        const c = fx3Kristall(h, 'zacke', i ? '#a8e2ff' : '#dcf4ff');
         const ch = head * 0.6 * g;
         c.position.set(x + Math.cos(a) * r * 0.95, ch * 0.4, z + Math.sin(a) * r * 0.95);
         c.scale.set(0.08, Math.max(0.01, ch), 0.08);
         c.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
-        fx3Color(c, '#eafcff', 0.9);
       }
       const fl = fx3Take(h, 'planeNHex');
       fx3Ground(fl, m.x, fy, r * 1.6 * g + 0.01, 0.045, 'hexfrost', ph);
@@ -1966,11 +1884,10 @@ function fx3Status(h) {
       fx3Color(o, '#bfe8ff', 0.9);
       for (let i = 0; i < 4; i++) {
         const a = i * 1.571 + ph;
-        const c = fx3Take(h, 'coneG');
+        const c = fx3Kristall(h, 'zacke', '#c4ebff');
         c.position.set(x + Math.cos(a) * rr * 0.85, 0.09, z + Math.sin(a) * rr * 0.85);
         c.scale.set(0.05, 0.18, 0.05);
         c.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3);
-        fx3Color(c, '#dff4ff', 0.9);
       }
     }
     if (burn) for (let i = 0; i < 3; i++) {
@@ -2176,7 +2093,7 @@ function fx3GroupMatrixWorld(force) {
 // Vorrat vorab füllen (seit 14.98): Die Teile der Effekte (Leuchtflecken, Rauch, Stäbe, Scheiben …) entstanden erst,
 // wenn eine Fertigkeit sie zum ersten Mal brauchte – beim ersten großen Flächenzauber mehrere hundert in einem Bild
 // (Hänger von 10–40 ms). Jetzt legt das Spiel sie in den ersten Sekunden nach dem Start an, wenige je Bild.
-const FX3_WARM = { list: [['sprite', 140], ['smoke', 180], ['segN', 110], ['seg', 60], ['planeN', 50], ['plane', 40], ['strip', 24], ['stripN', 12], ['wall', 12], ['cone', 40], ['coneG', 20], ['rock', 30], ['ball', 40]], i: 0, n: 0, done: false };
+const FX3_WARM = { list: [['sprite', 140], ['smoke', 180], ['segN', 110], ['seg', 60], ['planeN', 50], ['plane', 40], ['strip', 24], ['stripN', 12], ['wall', 12], ['cone', 40], ['coneG', 20], ['splitter', 30], ['zacke', 24], ['rock', 30], ['ball', 40]], i: 0, n: 0, done: false };
 function fx3Warm() {
   const W = FX3_WARM;
   if (W.done) return;
@@ -2254,7 +2171,7 @@ function v3SyncFx() {
 const FXB3 = { batches: new Map(), meshes: new Map(), hidden: [], nh: 0, shared: null, drop: [] };
 const FXB3_ATTR = [['iPos', 3], ['iScl', 3], ['iCol', 4]];
 // seit 15.97 auch die Formen der festen Teile (fxb3Solid): Kugel, Knochen, Kutte, Kapuze, Knochenring, Brocken, Pfeiler
-const FXB3_SHARED = ['plane', 'wall', 'seg6', 'seg12', 'cone', 'skull', 'bone', 'robe', 'hood', 'boneRing', 'rock', 'rockcol'];
+const FXB3_SHARED = ['plane', 'wall', 'seg6', 'seg12', 'cone', 'skull', 'bone', 'robe', 'hood', 'boneRing', 'rock', 'rockcol', 'splitter', 'zacke'];
 const FXB3_VS = `attribute vec3 iPos;
 attribute vec3 iScl;
 attribute vec4 iCol;
@@ -2614,7 +2531,7 @@ function fxb3Solid(o, hidden) {
   const lam = m.isMeshLambertMaterial;
   if (!(lam || m.isMeshBasicMaterial) || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !(m.opacity >= 1) || m.blending !== THREE.NormalBlending
     || (lam && !m.depthWrite) || !m.depthTest || m.depthFunc !== THREE.LessEqualDepth || m.map || m.alphaMap || m.envMap || m.lightMap || m.aoMap
-    || m.specularMap || (lam && m.emissiveMap) || m.vertexColors || m.wireframe || !m.visible || !m.colorWrite || m.polygonOffset || m.alphaTest
+    || m.specularMap || (lam && (m.emissiveMap || m.vertexColors)) || m.wireframe || !m.visible || !m.colorWrite || m.polygonOffset || m.alphaTest
     || m.stencilWrite || m.premultipliedAlpha || m.clippingPlanes || m.morphTargets || m.skinning || m.onBeforeCompile !== FXB3_OBC
     || o.renderOrder !== 5 || o.layers.mask !== 1 || o.castShadow || o.receiveShadow) return false;
   hidden[FXB3.nh++] = o;
@@ -2634,7 +2551,7 @@ function fxb3Solid(o, hidden) {
       // (sonst mischte sich, was danach kommt und dahinter liegt, darüber)
       const mat = lam
         ? new THREE.MeshLambertMaterial({ color: 0xffffff, emissiveIntensity: ei, side: m.side, fog: m.fog })
-        : new THREE.MeshBasicMaterial({ color: 0xffffff, side: m.side, fog: m.fog });
+        : new THREE.MeshBasicMaterial({ color: 0xffffff, side: m.side, fog: m.fog, vertexColors: m.vertexColors });
       if (lam) mat.emissive.copy(m.emissive);
       b = { geo: o.geometry, mat, mesh: null, cap: 0, n: 0 };
       FXB3_SOLID.set(key, b);

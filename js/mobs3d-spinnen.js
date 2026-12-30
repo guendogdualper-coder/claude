@@ -428,8 +428,9 @@ function spnStand3(a, B, S, gw) {
     _spV.set(fx * ca + fz * sa + E * q * _spRicht[0] - body.position.x, g.Ak[1] + dy - body.position.y, fz * ca - fx * sa + E * q * _spRicht[1] - body.position.z).applyQuaternion(_spB);
     const hx = _spV.x + R.x - g.H[0], hz = _spV.z + R.z - g.H[2];
     let r = Math.hypot(hx, hz), hy = _spV.y + R.y - g.H[1], D = Math.hypot(r, hy);
-    const Dm = (g.La + g.Lb) * 0.995;
-    if (D > Dm) { r *= Dm / D; hy *= Dm / D; D = Dm; }
+    // ganz gestreckt wird das Bein nie: Kurz davor gibt es weich nach, sonst schnappt das Gelenk zu
+    const Dm = (g.La + g.Lb) * 0.995, we = 0.05 * Dm;
+    if (D > Dm - we) { const x = Dm - we * Math.exp((Dm - we - D) / we); r *= x / D; hy *= x / D; D = x; }
     const au = Math.atan2(hy, r) + Math.acos(Math.max(-1, Math.min(1, (g.La * g.La + D * D - g.Lb * g.Lb) / (2 * g.La * D))));
     const am = Math.atan2(hy - g.La * Math.sin(au), r - g.La * Math.cos(au)), du = au - g.au0, dm = am - g.am0 - du, psi = Math.atan2(hx, hz) - g.psi0;
     // Oberglied: in der Ebene heben, dann um die Hochachse drehen; Mittelglied knickt; Endglied bleibt, wie es stand
@@ -514,7 +515,9 @@ function spnPost3(P, c, e, stage, B, a) {
   const S = c.S, t = c.zt, m = a.model, J = m.J, G = spnBeine3(m), def = m.def3 || BOSS3[m.boss3], gw = S.gw || 0, gg = gw * (0.2 + 0.8 * (S.gv || 0)), ruhe = 1 - gw, cyc = S.cyc * SPN_TAU, body = B[BQ3.body], chest = B[BQ3.chest];
   chest.rotation.set(0, 0, 0);
   chest.scale.set(1, 1, 1);
-  const u = c.corpse ? c.now - e.start - def.tod.at : -1, k = u <= 0 ? 0 : Math.min(1, u / def.tod.dur), rk = bwStufe(0.2, 1, k), kf = c.corpse ? bwStufe(-0.12, 0.42, u / def.tod.dur) : 0, seite = e.flip ? -1 : 1, rear = Math.max(0, P.rear), frei = Math.max(0, P.legsUp), hop = Math.min(1, Math.max(0, P.hover) * 5), still = c.foe || c.cast || c.corpse ? 0 : 1;
+  const u = c.corpse ? c.now - e.start - def.tod.at : -1, k = u <= 0 ? 0 : Math.min(1, u / def.tod.dur), rk = bwStufe(0.2, 1, k), kf = c.corpse ? bwStufe(-0.12, 0.42, u / def.tod.dur) : 0, seite = e.flip ? -1 : 1, rear = Math.max(0, P.rear), frei = Math.max(0, P.legsUp), hop = Math.min(1, Math.max(0, P.hover) * 5), still = S.spSt = (S.spSt == null ? 1 : S.spSt) + ((c.foe || c.cast || c.corpse ? 0 : 1) - (S.spSt == null ? 1 : S.spSt)) * (1 - Math.exp(-c.dt * 9));
+  // im Tod sinkt ein gerade tastendes oder versetztes Bein herunter, statt sofort am Boden zu stehen
+  const leb = c.corpse ? Math.exp(-13 * Math.max(0, c.now - e.start)) : 1;
   body.rotation.y += (0.16 * S.lookY + gg * 0.035 * Math.sin(cyc)) * (1 - rk);
   body.rotation.z = (0.06 * P.gew + 0.02 * bwWehen(t * 0.7, 3)) * ruhe + gg * 0.022 * Math.sin(cyc + 0.8) - 0.05 * bwKlemm(S.hvW.x, -1.5, 1.5) * gg;
   body.position.y += 0.014 * bwWehen(t * 0.9, 2) * ruhe - 0.05 * hop;
@@ -533,7 +536,7 @@ function spnPost3(P, c, e, stage, B, a) {
   for (let n = 0; n < 8; n++) {
     const { ub, lb, pb, sx, i, n0 } = G[n], v = i === 0 ? 1 : i === 1 ? 0.45 : 0;
     // Vorderbeine tasten abwechselnd in die Luft
-    const ta = i === 0 && !c.corpse ? bwStufe(0.3, 0.9, bwWehen(t * 1.05, 3 + sx * 9)) * ruhe * (1 - Math.min(1, frei)) : 0, pz = i === 0 && n === pn ? putz : 0;
+    const ta = i === 0 ? bwStufe(0.3, 0.9, bwWehen(t * 1.05, 3 + sx * 9)) * ruhe * (1 - Math.min(1, frei)) * leb : 0, pz = i === 0 && n === pn ? putz : 0;
     let hu = v * (0.5 * P.legsUp + 0.12 * rear) + 0.26 * ta + 0.3 * pz, hm = v * 0.62 * P.legsUp + 0.3 * ta * (0.6 + 0.4 * Math.sin(t * 6 + sx)) - 0.95 * pz, hp = v * 0.2 * P.legsUp - (0.7 + 0.18 * Math.sin(t * 11)) * pz, se = i === 0 ? sx * (0.16 * frei + 0.1 * ta * Math.sin(t * 4.2 + sx) - 0.42 * pz) : i === 1 ? sx * -0.12 * frei : 0;
     if (i === 0 && sx > 0) { hu += 0.55 * P.clawUp; hm += 0.62 * P.clawUp; hp += 0.2 * P.clawUp; se += 0.75 * P.clawS; }
     // im Sprung greifen die Vorderbeine voraus, die hinteren ziehen nach
@@ -543,7 +546,7 @@ function spnPost3(P, c, e, stage, B, a) {
     else if (i === 1) f *= 1 - Math.min(1, 0.7 * frei + 0.4 * rear);
     if (c.corpse) {
       // Beine ziehen sich zusammen: Schenkel zum Bauch, Schiene und Fuß nach innen, jedes für sich
-      const q = bwStufe(0.2, sx === -seite ? 0.62 : 0.85, k - 0.025 * ((n * 5) % 4)), nach = u - def.tod.dur, zuck = nach > 0 ? Math.exp(-2.6 * nach) * Math.sin(nach * (17 + n) + n * 2) * (n % 3 ? 0.14 : 0.3) : 0.35 * Math.sin(u * 19 + n * 2.1) * bwStufe(0, 0.12, u) * (1 - q);
+      const q = bwStufe(0.2, sx === -seite ? 0.62 : 0.85, k - 0.025 * ((n * 5) % 4)), nach = u - def.tod.dur, zuck = nach > 0 ? Math.exp(-2.6 * nach) * bwStufe(0, 0.11, nach) * Math.sin(nach * (17 + n) + n * 2) * (n % 3 ? 0.15 : 0.32) : 0.35 * Math.sin(u * 19 + n * 2.1) * bwStufe(0, 0.12, u) * (1 - q);
       const an = [-1.28, -0.34, -0.8];
       hu += (an[0] - hu) * q + 0.5 * zuck;
       hm += (an[1] - hm) * q + zuck;
@@ -554,12 +557,12 @@ function spnPost3(P, c, e, stage, B, a) {
     _spFest[n] = Math.max(0, f);
     _spAus[n] = 1 - 0.55 * kf;
     // ab und zu setzt ein Bein neu auf
-    _spHeb[n] = i > 0 && !c.corpse ? 0.13 * ruhe * bwStufe(0.72, 0.98, bwWehen(t * 0.8, 20 + n * 7)) : 0;
+    _spHeb[n] = i > 0 ? 0.13 * leb * ruhe * bwStufe(0.72, 0.98, bwWehen(t * 0.8, 20 + n * 7)) : 0;
     B[ub].quaternion.setFromAxisAngle(_b3Y, se).multiply(_spQ.setFromAxisAngle(n0, hu));
     B[lb].quaternion.setFromAxisAngle(n0, hm);
     B[pb].quaternion.setFromAxisAngle(n0, hp);
   }
-  if (k > 0 && k < 1) body.position.y += Math.min(0.34 * J.y, spnHoch3(a, B));
+  if (k > 0 && k < 1) body.position.y += Math.min(0.34 * J.y, spnHoch3(a, B)) * (1 - bwStufe(0.8, 1, k));
   spnStand3(a, B, S, gw);
   _spAus.fill(1);
   // Hinterleib: atmet, bleibt beim Aufbäumen unten, hebt sich beim Spinnen und Speien, wippt im Gang, schwingt nach

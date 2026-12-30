@@ -161,9 +161,7 @@ FX3_DRAW.nstab3 = function (h, e) {
       _nf3c.set(Math.cos(a), 0.4 + 0.3 * Math.sin(j), Math.sin(a)).normalize();
       _nf3a.set(tx, ty, tz).addScaledVector(_nf3c, 0.3 + q * 1.6);
       _nf3a.y -= q * q * 0.6;
-      const s = fx3Take(h, 'coneG');
-      fx3Cone(s, _nf3a, _nf3c, 0.32, 0.07);
-      fx3Color(s, '#6a4aa8', 1 - q);
+      fx3Cone(fx3Kristall(h, 'splitter', j % 2 ? '#8a68cc' : '#5a3c98'), _nf3a, _nf3c, 0.34 * (1 - q), 0.08 * (1 - q) + 0.001);
     }
     for (let j = 0; j < (low ? 4 : 9); j++) {
       const a = j * 0.7 + e.seed;

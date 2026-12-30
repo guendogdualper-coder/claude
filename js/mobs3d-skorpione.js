@@ -323,7 +323,7 @@ function skoPost3(P, c, e, stage, B, a) {
   chest.rotation.set(0, 0, 0);
   chest.scale.set(1, 1, 1);
   const u = c.corpse ? c.now - e.start - def.tod.at : -1, k = u <= 0 ? 0 : Math.min(1, u / def.tod.dur), rk = k * k * (3 - 2 * k), wk = 1 - rk, seite = e.flip ? -1 : 1, nach = u - def.tod.dur, hop = Math.min(1, Math.max(0, P.hover) * 5);
-  const zuck = c.corpse && u > 0 ? Math.exp(-2.4 * Math.max(0, nach)) * bwStufe(0, 0.1, u) : 0;
+  const zuck = c.corpse && u > 0 ? Math.exp(-2.4 * Math.max(0, nach)) * bwStufe(0, 0.1, u) : 0, leb = c.corpse ? Math.exp(-13 * Math.max(0, c.now - e.start)) : 1;
   body.rotation.y += (0.14 * S.lookY + gg * 0.03 * Math.sin(cyc)) * wk;
   body.rotation.z = (0.05 * P.gew + 0.018 * bwWehen(t * 0.6, 3)) * ruhe * wk + gg * 0.02 * Math.sin(cyc + 0.8) - 0.04 * bwKlemm(S.hvW.x, -1.5, 1.5) * gg + 0.1 * seite * rk;
   body.position.y += 0.009 * bwWehen(t * 0.8, 2) * ruhe * wk - gg * (0.012 + 0.01 * S.gRun) * Math.cos(cyc * 2) - (J.y - 0.105) * rk + (nach > 0 ? 0.012 * Math.exp(-7 * nach) * Math.abs(Math.sin(nach * 15)) : 0);
@@ -336,7 +336,7 @@ function skoPost3(P, c, e, stage, B, a) {
     _spFest[n] = (1 - hop) * (1 - 0.9 * fr);
     _spAus[n] = 1 + 0.14 * rk;
     // ab und zu setzt ein Bein neu auf; nach dem Tod zucken einzelne nach
-    _spHeb[n] = c.corpse ? zuck * (n % 3 ? 0.05 : 0.12) * Math.max(0, Math.sin(u * (21 + n * 1.7) + n * 2)) : 0.1 * ruhe * bwStufe(0.74, 0.98, bwWehen(t * 0.8, 20 + n * 7));
+    _spHeb[n] = 0.1 * leb * ruhe * bwStufe(0.74, 0.98, bwWehen(t * 0.8, 20 + n * 7)) + (c.corpse ? zuck * (n % 3 ? 0.05 : 0.12) * Math.max(0, Math.sin(u * (21 + n * 1.7) + n * 2)) : 0);
     B[ub].quaternion.setFromAxisAngle(_b3Y, se).multiply(_spQ.setFromAxisAngle(n0, hu));
     B[lb].quaternion.setFromAxisAngle(n0, hm);
     B[pb].quaternion.set(0, 0, 0, 1);
@@ -344,14 +344,17 @@ function skoPost3(P, c, e, stage, B, a) {
   spnStand3(a, B, S, gw);
   _spAus.fill(1);
   // Schwanz
-  const hi = Math.max(0, P.curl), wach = Math.min(1, Math.max(0, P.ears)), sp = (Math.max(0, -P.curl) + 0.24 * wach + 0.45 * Math.max(0, P.glow)) * (1 - Math.min(1, hi)), V = bwKlemm(S.V.curl || 0, -15, 15);
+  const hi = Math.max(0, P.curl), wach = Math.min(1, Math.max(0, P.ears)), sp = (Math.max(0, -P.curl) + 0.24 * wach + 0.45 * Math.max(0, P.glow)) * (1 - Math.min(1, hi)), V = S.skV = (S.skV || 0) + (bwKlemm(S.V.curl || 0, -15, 15) - (S.skV || 0)) * (1 - Math.exp(-c.dt * 24));
+  // Ist sie wachsam, pendelt der Schwanz schneller. Der Takt zählt mit (Zeit mal Tempo spränge, sobald sich das Tempo ändert)
+  S.skT = (S.skT == null ? t * 0.62 : S.skT) + c.dt * (0.62 + 0.5 * wach);
+  S.skU = (S.skU == null ? t * 0.5 : S.skU) + c.dt * (0.5 + 0.4 * wach);
   let v0 = 0, r0 = 0;
   for (let n = 0; n < 6; n++) {
     const R = SKO_BOGEN3[n], q = n + 1;
     let w = R + (SKO_SPANN3[n] - R) * sp + (SKO_STICH3[n] - R) * hi;
-    w += (0.05 + 0.016 * n) * bwWehen(t * (0.62 + 0.5 * wach) - n * 0.3, 44) * ruhe + gg * (0.05 + 0.018 * n) * Math.cos(cyc * 2 - 0.55 * q) - 0.3 * S.lehn.x - 0.009 * n * V + 0.02 * c.atem;
+    w += (0.05 + 0.016 * n) * bwWehen(S.skT - n * 0.3, 44) * ruhe + gg * (0.05 + 0.018 * n) * Math.cos(cyc * 2 - 0.55 * q) - 0.3 * S.lehn.x - 0.009 * n * V + 0.02 * c.atem;
     if (rk > 0) w += (SKO_TOT3[n] - w) * rk + 0.16 * zuck * Math.sin(u * 17 - n * 0.6) * (n / 5) * wk;
-    const quer = ((0.055 + 0.02 * n) * bwWehen(t * (0.5 + 0.4 * wach) - n * 0.27, 31) * ruhe + gg * (0.085 + 0.024 * n) * Math.sin(cyc - 0.7 * q) - 0.05 * S.sw[Math.min(2, n >> 1)].x + 0.03 * wach * Math.sin(t * 10.5) * (n > 3 ? 1 : 0) * Math.max(0, bwWehen(t * 0.9, 52)) + 0.09 * S.lookY * hi - 0.1 * P.twist) * wk + seite * SKO_TOTS3[n] * rk;
+    const quer = ((0.055 + 0.02 * n) * bwWehen(S.skU - n * 0.27, 31) * ruhe + gg * (0.085 + 0.024 * n) * Math.sin(cyc - 0.7 * q) - 0.05 * S.sw[Math.min(2, n >> 1)].x + 0.03 * wach * Math.sin(t * 10.5) * (n > 3 ? 1 : 0) * Math.max(0, bwWehen(t * 0.9, 52)) + 0.09 * S.lookY * hi - 0.1 * P.twist) * wk + seite * SKO_TOTS3[n] * rk;
     B[SKO_SCHWANZKN3[n]].quaternion.setFromAxisAngle(_skX, w - v0 - R + r0).multiply(_skQ.setFromAxisAngle(_skU[n], quer));
     v0 = w;
     r0 = R;
@@ -385,7 +388,7 @@ function skoArme3(P, c, B, m, o) {
 }
 // Augenstiele: jeder schaut für sich umher, bei Treffern klappen sie weg
 function skoStiele3(P, c, e, B, sk, t, wk) {
-  const weg = Math.min(1, 3 * (c.corpse ? 0 : e.hitFlash || 0)) + (1 - wk) * 0.8 + 0.5 * Math.max(0, c.hit);
+  const wz = Math.min(1, 3 * (c.corpse ? 0 : e.hitFlash || 0)) + (1 - wk) * 0.8 + 0.5 * Math.max(0, c.hit), weg = c.S.stW = (c.S.stW || 0) + (wz - (c.S.stW || 0)) * (1 - Math.exp(-c.dt * 26));
   for (const sx of [1, -1]) B[sx > 0 ? sk.stielL : sk.stielR].rotation.set(-0.75 * weg + 0.24 * bwWehen(t * 0.7, 110 + sx * 4) * wk + 0.2 * c.S.lookX, 0, sx * (0.1 * bwWehen(t * 0.8, 120 + sx * 4) * wk - 0.35 * weg) - 0.25 * c.S.lookY * wk);
 }
 
@@ -487,7 +490,7 @@ function krbPost3(P, c, e, stage, B, a) {
   chest.rotation.set(0, 0, 0);
   chest.scale.set(1, 1, 1);
   const u = c.corpse ? c.now - e.start - def.tod.at : -1, k = u <= 0 ? 0 : Math.min(1, u / def.tod.dur), rk = bwStufe(0.12, 1, k), wk = 1 - rk, seite = e.flip ? -1 : 1, nach = u - def.tod.dur, hop = Math.min(1, Math.max(0, P.hover) * 5);
-  const zuck = c.corpse && u > 0 ? Math.exp(-1.9 * Math.max(0, nach)) * bwStufe(0, 0.1, u) : 0;
+  const zuck = c.corpse && u > 0 ? Math.exp(-1.9 * Math.max(0, nach)) * bwStufe(0, 0.1, u) : 0, leb = c.corpse ? Math.exp(-13 * Math.max(0, c.now - e.start)) : 1;
   // seitwärts laufen: der Panzer stellt sich quer zum Weg; vor dem Angriff dreht er sich wieder nach vorn
   if (!S.quer) { S.quer = bwWert(0); S.querS = Math.random() < 0.5 ? 1 : -1; }
   if (Math.abs(S.quer.x) < 0.06 && gw < 0.1 && !c.moving) S.querS = bwWehen(t * 0.9, 77) > 0 ? 1 : -1;
@@ -521,15 +524,15 @@ function krbPost3(P, c, e, stage, B, a) {
     }
     _spFest[n] = Math.max(0, f);
     _spAus[n] = 1 - 0.3 * bwStufe(0, 0.4, k);
-    _spHeb[n] = c.corpse ? 0 : 0.1 * ruhe * bwStufe(0.72, 0.98, bwWehen(t * 0.8, 20 + n * 7));
+    _spHeb[n] = 0.1 * leb * ruhe * bwStufe(0.72, 0.98, bwWehen(t * 0.8, 20 + n * 7));
     B[ub].quaternion.setFromAxisAngle(_b3Y, se).multiply(_spQ.setFromAxisAngle(n0, hu));
     B[lb].quaternion.setFromAxisAngle(n0, hm);
     B[pb].quaternion.setFromAxisAngle(n0, hp);
   }
-  if (k > 0 && k < 1) body.position.y += Math.min(0.3, spnHoch3(a, B));
+  if (k > 0 && k < 1) body.position.y += Math.min(0.3, spnHoch3(a, B)) * (1 - bwStufe(0.8, 1, k));
   // die Drehung des Panzers gehört zum Tritt (sonst rutschen die Füße)
   const d0 = S.gDr;
-  if (S.gFr > 0.3) S.gDr += bwKlemm((S.quer.v * S.gDuty) / S.gFr, -0.7, 0.7);
+  if (S.gFr > 0.3) S.gDr += bwKlemm((S.quer.v * S.gDuty) / S.gFr, -0.7, 0.7) * bwStufe(0.3, 1.3, S.gFr);
   spnStand3(a, B, S, gw);
   S.gDr = d0;
   _spAus.fill(1);
@@ -538,7 +541,7 @@ function krbPost3(P, c, e, stage, B, a) {
   for (const n of [BQ3.t1, BQ3.t2, BQ3.t3, BQ3.neck, BQ3.head]) B[n].rotation.set(0, 0, 0);
   // Mundwerkzeuge gehen auf und ab; in Ruhe pickt eine Schere abwechselnd Futter auf und führt es zum Mund
   B[BQ3.jaw].rotation.set(0.12 * Math.sin(t * 6) * (0.4 + 0.6 * Math.max(0, bwWehen(t * 0.5, 41))) * wk, 0, 0);
-  const pick = c.foe || c.corpse ? 0 : ruhe * bwStufe(0.1, 0.6, bwWehen(t * 0.35, 33)), ph = t * 1.5;
+  const pz = c.foe || c.corpse ? 0 : ruhe * bwStufe(0.1, 0.6, bwWehen(t * 0.35, 33)), pick = S.pick = (S.pick || 0) + (pz - (S.pick || 0)) * (1 - Math.exp(-c.dt * 9)), ph = t * 1.5;
   skoArme3(P, c, B, m, { t, ruhe, gg: gg * 0.6, cyc, wk, rk, zuck, u, tot: -0.42, heb: [0.34 * pick * Math.sin(ph) - 0.1 * pick, 0.34 * pick * Math.sin(ph + Math.PI) - 0.1 * pick] });
   if (C.stiel) skoStiele3(P, c, e, B, J.sk, t, wk);
 }

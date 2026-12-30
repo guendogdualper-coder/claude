@@ -486,12 +486,15 @@ class MkrSpur3 {
 }
 // Leib am Boden: Gelenke K.g … n − 1 und Schwanzspitze (Platz n) im Modellmaß. Im Kriechen auf der Spur, im Liegen lösen sich
 // die Glieder nach und nach in Schleifen (O: weite, lange Ausschlag und Wellenlänge der Schleifen). Auch für Nagas
+const MKR_BIEG3 = 1.5, MKR_DREH3 = 17;
 function mkrLeibAmBoden3(a, S, c, K, px, pz, O) {
   const h = a.heading, sc = a.group.scale.x || 1, dt = c.dt, g = K.g, n = K.n, m = n - g;
   let W = S.kr;
-  if (!W) W = S.kr = { spur: new MkrSpur3(), psi: new Float32Array(24), len: new Float32Array(24), D: new Float32Array(24), basis: h, folgt: false, geht: false, x: px, z: pz, neu: true, weg: Math.random() * 3, m: 0, v: 0, hand: Math.random() < 0.5 ? -1 : 1 };
+  if (!W) W = S.kr = { spur: new MkrSpur3(), psi: new Float32Array(24), len: new Float32Array(24), D: new Float32Array(24), X: new Float64Array(26), Z: new Float64Array(26), zug: new Float32Array(24), basis: h, folgt: false, geht: false, x: px, z: pz, neu: true, weg: Math.random() * 3, m: 0, v: 0, hand: Math.random() < 0.5 ? -1 : 1 };
   const d = Math.hypot(px - W.x, pz - W.z);
   if (d > 2.4) W.neu = true;
+  // Die Blickrichtung zählt nur von −π bis π: Springt sie um eine ganze Drehung, geht der Leib mit
+  if (Math.abs(W.psi[0] - h) > 4.4) { const u = Math.round((W.psi[0] - h) / MKR_TAU) * MKR_TAU; for (let k = 0; k < m; k++) W.psi[k] -= u; W.basis -= u; }
   const tempo = dt > 0 && !W.neu ? d / dt : 0;
   if (dt > 0) W.v += (tempo - W.v) * (1 - Math.exp(-dt * 9));
   const geht = !c.corpse && !c.frozen && !W.neu && W.v > (W.geht ? 0.16 : 0.34) * sc;
@@ -513,6 +516,7 @@ function mkrLeibAmBoden3(a, S, c, K, px, pz, O) {
   if (geht) {
     if (!W.geht) {
       // losgekrochen: die Spur beginnt mit der Lage, in der der Leib gerade liegt
+      W.zug.fill(0);
       const X = [wx], Z = [wz];
       for (let k = 0; k < m; k++) { X.push(X[k] - Math.sin(W.psi[k]) * W.len[k] * sc); Z.push(Z[k] - Math.cos(W.psi[k]) * W.len[k] * sc); }
       W.spur.leer();
@@ -522,12 +526,20 @@ function mkrLeibAmBoden3(a, S, c, K, px, pz, O) {
     if (l < 0 || Math.hypot(S2.x[l] - wx, S2.z[l] - wz) > 0.05 * sc) S2.dazu(wx, wz);
     _mkX[0] = wx; _mkZ[0] = wz;
     S2.folge(wx, wz, W.D, m, _mkX, _mkZ, 1);
-    let vor = W.basis + bwWinkel(h - W.basis);
+    // Jedes Glied hängt am vorigen wie ein Seil (W.X, W.Z: seine Lage im letzten Bild) und schwenkt dabei auf die Spur ein. Kehrt
+    // sie scharf um, läuft die Spur in sich zurück und hat dort keine Richtung: Das Seil legt sich von selbst in eine Schleife,
+    // und was weiter hinten liegt, bleibt liegen, bis es an der Reihe ist. zug: wie weit es zuletzt eingeschwenkt ist – es kommt
+    // erst nach und nach in Fahrt
+    const dm = MKR_DREH3 * dt, an = 2.4 * dt, auf = 1 + 30 * dt, wl = 1 - Math.exp(-dt * 24);
+    let X = wx, Z = wz;
     for (let k = 0; k < m; k++) {
-      const ex = _mkX[k] - _mkX[k + 1], ez = _mkZ[k] - _mkZ[k + 1];
-      vor += bwWinkel(Math.atan2(ex, ez) - vor);
-      W.psi[k] = vor;
-      W.len[k] = Math.hypot(ex, ez) / sc;
+      const l = K.l[g + k], ex = X - _mkX[k + 1], ez = Z - _mkZ[k + 1], d = Math.hypot(ex, ez) / (sc * l), r = Math.atan2(X - W.X[k + 1], Z - W.Z[k + 1]);
+      const g1 = Math.min(dm, auf * Math.abs(W.zug[k]) + an), q = bwKlemm(bwWinkel(Math.atan2(ex, ez) - r) * bwStufe(0.35, 0.8, d), -g1, g1), p = r + q;
+      W.zug[k] = q;
+      W.psi[k] = k ? W.psi[k - 1] + bwKlemm(bwWinkel(p - W.psi[k - 1]), -MKR_BIEG3, MKR_BIEG3) : W.psi[0] + bwWinkel(p - W.psi[0]);
+      W.len[k] += (bwKlemm(d, 0.8, 1.02) * l - W.len[k]) * wl;
+      X -= Math.sin(W.psi[k]) * W.len[k] * sc;
+      Z -= Math.cos(W.psi[k]) * W.len[k] * sc;
     }
     W.basis = W.psi[0] + bwWinkel(h - W.psi[0]);
   } else {
@@ -546,8 +558,11 @@ function mkrLeibAmBoden3(a, S, c, K, px, pz, O) {
   W.geht = geht;
   // Modellmaß: vom Kontaktpunkt nach hinten
   _mkX[g] = quer; _mkZ[g] = O.vorn;
+  W.X[0] = wx; W.Z[0] = wz;
   for (let k = 0; k < m; k++) {
     const p = W.psi[k] - h, l = W.len[k];
+    W.X[k + 1] = W.X[k] - Math.sin(W.psi[k]) * l * sc;
+    W.Z[k + 1] = W.Z[k] - Math.cos(W.psi[k]) * l * sc;
     _mkG[g + k] = p;
     _mkX[g + k + 1] = _mkX[g + k] - Math.sin(p) * l;
     _mkZ[g + k + 1] = _mkZ[g + k] - Math.cos(p) * l;
@@ -559,6 +574,19 @@ function mkrSchleife3(W, K, O, k, t, st) {
   const g = K.g, x = K.s[g + k] - K.s[g] + 0.5 * K.l[g + k], L = K.L - K.s[g], u = x / L;
   const am = O.weit * (0.45 + 0.55 * hautStufe3(0, 0.3, u)) * (1 - 0.25 * u);
   return st * (am * W.hand * Math.sin((MKR_TAU * x) / O.lang + 0.5) + 0.05 * Math.sin(t * 0.7 - k * 0.6)) + (O.kringel || 0) * W.hand * u * u;
+}
+// Blick gegen den Leib: Liegt das Ziel hinter ihr, wechselt der Hals irgendwann die Seite. Dann schwingt der Kopf herum, statt
+// in einem Bild umzuschlagen
+function mkrBlick3(S, w, grenze, dt) {
+  let z = bwKlemm(bwWinkel(w), -grenze, grenze);
+  if (S.zw != null) {
+    // knapp hinter dem Rücken bleibt er auf seiner Seite
+    if (z * S.zw < 0 && Math.abs(z) > grenze - 0.05 && Math.abs(bwWinkel(w)) > 2.75) z = -z;
+    if (Math.abs(z - S.zw) > 1.2) S.zo = (S.zo || 0) + S.zw - z;
+  }
+  S.zw = z;
+  if (S.zo) { S.zo *= Math.exp(-dt * 9); if (Math.abs(S.zo) < 0.002) S.zo = 0; }
+  return z + (S.zo || 0);
 }
 // Hülle für das Ausblenden am Bildrand: der Leib liegt hinter der Figur, wo sie herkam
 function mkrHuelle3(a, K, y, r) {
@@ -598,7 +626,7 @@ function mkrAnim3(a, e, dt, corpse) {
   O.weit = bwMisch(C.ruh[0], C.eng[0], eng) * (1 - 0.35 * fall); O.lang = bwMisch(C.ruh[1], C.eng[1], eng); O.rate = c.foe ? 1.35 : corpse ? 0.8 : 1; O.kringel = C.kringel || 0;
   const W = mkrLeibAmBoden3(a, S, c, K, px, pz, O), h = a.heading, gm = W.m;
   // im Sterben windet sie sich
-  if (corpse) { const u = now - e.start, q = (Math.exp(-u * 2.6) + 0.16 * Math.exp(-((u - 1.15) * (u - 1.15)) / 0.02)) * (u > 0 ? 1 : 0); for (let k = 0; k < n - g; k++) W.psi[k] += c.dt * 7 * q * Math.sin(now * 17 - k * 0.95); }
+  if (corpse) { const u = now - e.start, q = Math.exp(-u * 2.6) * bwStufe(0, 0.16, u) + 0.16 * Math.exp(-((u - 1.15) * (u - 1.15)) / 0.02); for (let k = 0; k < n - g; k++) W.psi[k] += c.dt * 7 * q * Math.sin(now * 17 - k * 0.95); }
   for (let j = g; j < n; j++) { _mkN[j] = 0; _mkY[j] = bwMisch(K.y[j], K.yr[j], fall * hautStufe3(1, 0.4, (K.s[j] - K.s[g]) / K.L)); }
   // Rassel: das Schwanzende hebt sich und schwirrt
   const ra = C.rassel ? Math.max(0, P.rassel) * (1 - 0.8 * gm) : 0;
@@ -611,7 +639,7 @@ function mkrAnim3(a, e, dt, corpse) {
     _mkG[n - 1] += 0.16 * ra * Math.sin(c.t * 88);
   }
   // --- Hals: von der Kontaktstelle nach oben, in der Ebene des Blicks ---
-  const kopfY = S.lookY * 0.9 + 0.7 * P.kopfG + (corpse ? 0 : 0.05 * bwWehen(zt * 0.9, 21)) + 0.0, gb = _mkG[g], ziel = gb + bwKlemm(bwWinkel(kopfY - gb), -2.4, 2.4);
+  const kopfY = S.lookY * 0.9 + 0.7 * P.kopfG + (corpse ? 0 : 0.05 * bwWehen(zt * 0.9, 21)) + 0.0, gb = _mkG[g], ziel = gb + mkrBlick3(S, kopfY - gb, 2.4, c.dt);
   const rise = Math.max(0, P.rise), st = bwKlemm(P.stoss, 0, 1.15), zit = c.beben * 0.02;
   for (let i = g - 1; i >= 0; i--) {
     const u = (g - i - 0.5) / g;
@@ -639,7 +667,7 @@ function mkrAnim3(a, e, dt, corpse) {
   // Zunge: zweimal rasch aus und ein, in Ruhe öfter
   S.zT = (S.zT == null ? 0.5 + Math.random() * 2 : S.zT) - c.dt;
   if (S.zT < -0.5) S.zT = (c.foe ? 1.6 : 0.8) + Math.random() * 2.4;
-  const zu = S.zT < 0 && !corpse && c.wind === 0 && c.hit === 0 && jaw < 0.3 ? Math.max(0, Math.sin((-S.zT / 0.5) * MKR_TAU)) : corpse && fall > 0.5 ? 0.8 : 0;
+  const zz = corpse ? 0.8 * bwStufe(0.5, 0.95, fall) : S.zT < 0 && c.wind === 0 && c.hit === 0 && jaw < 0.3 ? Math.max(0, Math.sin((-S.zT / 0.5) * MKR_TAU)) : 0, zu = S.zuA = (S.zuA || 0) + (zz - (S.zuA || 0)) * (1 - Math.exp(-c.dt * 34));
   B[K.zunge].scale.set(1, 1, 0.04 + 0.96 * zu);
   B[K.zunge].rotation.x = zu * (corpse ? 0.3 : 0.3 * Math.sin(c.t * 38));
   // --- Knochen setzen: jedes Gelenk halb zwischen den beiden Gliedern ---

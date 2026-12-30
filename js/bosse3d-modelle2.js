@@ -392,12 +392,12 @@ function bsOrbit3(h, a, e, t, th, def, n, R, kind) {
     const y = _b3P.y - 0.4 + Math.sin(t * 1.2 + i * 1.7) * 0.5;
     const x = _b3P.x + Math.cos(ang) * R, z = _b3P.z + Math.sin(ang) * R;
     if (kind === 'shard') {
-      const o = fx3Take(h, 'coneG');
+      const o = fx3Take(h, 'splitter');
       o.position.set(x, y, z);
-      o.scale.set(0.12, 0.42, 0.12);
+      o.scale.set(0.09, 0.42, 0.09);
       o.rotation.set(t * 1.3 + i, ang, 0.4);
       o.material.color.set(i % 2 ? th.core : th.mid);
-      o.material.opacity = 0.8;
+      o.material.opacity = 1;
     } else bsSprite3(h, x, y, z, kind === 'flame' ? 0.5 : 0.2, kind, i % 2 ? th.mid : th.core, 0.85);
     bsSprite3(h, x, y, z, 0.7, 'disc', th.mid, 0.2);
   }
@@ -684,12 +684,12 @@ BOSS3.nihilor = Object.assign({}, BS_KNIGHT_BOSS3, {
     bsPtA3(a, BOSS3.nihilor, 'core', _b3P);
     for (let i = 0; i < 5; i++) {
       const ang = t * 0.6 + (i / 5) * Math.PI * 2;
-      const o = fx3Take(h, 'coneG');
+      const o = fx3Take(h, 'splitter');
       o.position.set(_b3P.x + Math.cos(ang) * 1.7, _b3P.y - 0.3 + Math.sin(t + i * 1.3) * 0.6, _b3P.z + Math.sin(ang) * 1.7);
-      o.scale.set(0.14, 0.45, 0.14);
+      o.scale.set(0.1, 0.45, 0.1);
       o.rotation.set(t + i, ang, 0.5);
       o.material.color.set(i % 2 ? '#2a1a4a' : th.mid);
-      o.material.opacity = 0.85;
+      o.material.opacity = 1;
     }
     bsPtA3(a, BOSS3.nihilor, 'back', _b3P);
     for (let i = 0; i < 4; i++) {

@@ -49,5 +49,20 @@ Flughaut. Das Rechnen läuft in kleinen Häppchen, damit kein Bild ausfällt.
   (Entfernung für den Tiefflug), `G.eins` (Geste mit nur einem Flügel).
 - **Schwanzwurzel (seit 16.88)**: Der Schwanz folgte dem gekippten Leib in die falsche Richtung und löste sich beim Liegen ein Stück vom Körper.
 
+## Brüllen (seit 16.92)
+
+Vorher hielt der Drache beim Brüllen über eine Sekunde fast still. Jetzt läuft die Bewegung durch den ganzen Körper
+(`gdrAnim3`, Zustand `c.roar`, weiter 1,95 s lang):
+
+1. Er zieht den Kopf ein und holt Luft.
+2. Der Kopf schnellt mit offenem Maul nach vorn unten und steigt dann hoch.
+3. Dabei zieht er einen weiten Bogen: erst zur Seite der letzten Pranke (`G.pranke`), dann zur anderen. Hals (`D.halsG`),
+   Kopf (`D.kopfG`), Rumpf (`twist`, `roll`) und Schwanz (`curl`, gegenläufig) folgen nacheinander.
+4. Die Flügel öffnen sich weit und sinken langsam.
+
+Alle Zielwerte gehen über die Federn aus `drei-bewegung.js`, deshalb gibt es keine Sprünge am Anfang und am Ende. Das gilt
+für Aelvyr und alle Bosse mit diesem Körper (Ignar, Vulkhar, Urdrache, Ishra, Vorr, Brakkar, Kaelos, Vindrakor, Rissherr
+Kristall).
+
 ## Rechenzeit (PC)
 Modell 9–22 ms einmalig, in Häppchen von 4–10 ms. Bewegung 0,05–0,09 ms je Bild. Download +178 KB (gepackt).

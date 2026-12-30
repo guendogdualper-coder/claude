@@ -148,6 +148,48 @@ Bossleiste Platz hat; steht der Boss südlich oder ist er klein, bleibt die Kame
 und Drachenflug sind ausgenommen. Reicht das Schild über dem Kopf bis an die Bossleiste (`ui.bossZeig`), fällt es weg,
 denn Name und Leben stehen dort schon.
 
+### Kein Sprung (seit 16.92)
+
+Alle 111 Bosse und 207 Monster wurden durch Stehen, Gehen, Umdrehen, Anhalten, drei Schläge, Treffer, Einfrieren, alle
+Zauber und den Tod geführt. In jedem Bild wurde gemessen, ob ein Punkt der Haut in einem einzigen Bild weiter springt, als sein
+Schwung erklärt (ab 1,2 % der Körperhöhe). Eine allgemeine Glättung über alle Knochen war schlechter als die Ursachen zu
+beheben: Sie griff im normalen Gang ein und machte selbst Sprünge. Was hilft:
+
+1. **Phasen aufsummieren.** `sin(zeit * tempo)` springt, sobald sich das Tempo ändert. Richtig ist `S.takt += dt * tempo`.
+2. **Keine harten Schalter** wie `tot ? 0 : wert` oder `x > 0.3 ? … : 0`. Im Tod klingt das Leben aus:
+   `leb = Math.exp(-13 * (now - e.start))`, Schwellen werden zu `bwStufe(a, b, x)`.
+3. **Sturzhaltungen mischen** statt setzen: `alt * (1 - fall) + neu * fall`.
+4. **Weiches Knie.** Kurz vor dem gestreckten Bein läuft der Abstand Hüfte–Fuß mit `exp` aus, sonst schnappt das Knie beim
+   Beugen auf (`bwBein3`, `bsLegIK3`, `bsQuadIK3`, `spnStand3`).
+5. **Nicht durch das Gelenk hindurch.** Kommt ein Ziel zu nah an Schulter oder Hüfte, klappt das Glied um: Die Pranke der
+   Drachen führt um die Schulter herum, ein hoch angezogener Fuß bleibt darunter, der Ellbogen der Geister schwenkt höchstens
+   zügig herum (`geiArm3`).
+6. **Winkel und ganze Drehungen.** `a.heading` läuft von −π bis π und springt dort um 2π; wer Winkel dagegen merkt, zieht
+   die ganze Drehung nach (`mkrLeibAmBoden3`).
+7. **Tempo weich nehmen.** Neigungen, die direkt am Tempo hängen, nicken beim Anhalten in einem Bild. Erst glätten
+   (`G.vn`), dann neigen. Beim Sprung hebt der Leib ab, wenn die Bewegung nach vorn beginnt (`GDR_ABSTOSS3`).
+8. **Die eigene Figur behalten.** `dropActor` merkt sich, wem eine Figur gehörte (`wer3`); `syncCorpse3` holt genau diese.
+   Sonst bekam bei Flächenangriffen jeder Gefallene die Haltung eines anderen.
+
+Der Schrittsetzer `bwFuesse3` kennt dafür: `reich` (so weit darf ein Fuß zurückbleiben, dann setzt er schnell nach), ein
+einmal gewähltes Landeziel (`f.um`), eine weich nachgeführte Schwunggeschwindigkeit (`f.ur`) und hält einen Fuß erst ab
+`frei > 0.25` für gehoben. Der Leib der Schlangen und Nagas folgt in Weltlage wie ein Seil (`W.X`, `W.Z`): Jedes Glied zieht
+das nächste, höchstens 17 rad/s schnell und höchstens 1,5 rad gebogen.
+
+### Eis und Kristalle (seit 16.92)
+
+Eissplitter, Zacken und Kristalle waren additive Kegel ohne Schattierung. Auf hellem Grund sahen sie wie weiße
+Papierzacken aus. Jetzt gibt es in `drei-fx.js` zwei geschliffene Formen (`fx3KristallGeo`): `splitter` (an beiden Enden
+spitz, für alles, was fliegt) und `zacke` (breiter Fuß, wächst aus dem Boden). Jede der sechs Seiten hat eine eigene
+Helligkeit als Eckenfarbe. Maße wie der Kegel: Achse +y, Höhe 1, Radius 1.
+
+- Neu setzen mit `fx3Kristall(h, 'splitter' | 'zacke', farbe)`. Zum Verschwinden kleiner machen, nicht durchsichtig: nur
+  voll deckende Teile fasst `fxb3Solid` zu einem Aufruf zusammen.
+- Benutzt von `aelShard3`, `aelFxFall3`, `bsDebris3`, `bsFxFall3`, `bsFxErupt3`, `bsFxQuake3`, `bsOrbit3`, den Kristallen
+  des Endbosses, `shards3`, Blizzard, Eislanze, `mcrys3`, Frostfeldern und eingefrorenen Gegnern.
+- Eigene Formen anderer Dateien meldet man in `FX3_EIGEN` an; der Drache des Schamanen (`js/geisterdrache.js`) macht das
+  für Leib, Kopf und Unterkiefer (drei Zeichenaufrufe je Drache).
+
 ## Prüfen
 
 Vergleichstafeln (vorher/nachher, gleiche Bildnummern) entstehen mit dem Prüfstand im Notizordner der Sitzung

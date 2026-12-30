@@ -559,7 +559,7 @@ function groundLoot(at, name, count, icon, color, done) {
 }
 
 function vfxCorpse(m) {
-  const e = { type: 'corpse', typeId: m.typeId, v3: m.__v3, x: m.x, y: feetY(m), flip: m.facing < 0, dur: 0.55, rand3: m.__rand3 };
+  const e = { type: 'corpse', typeId: m.typeId, v3: m.__v3, x: m.x, y: feetY(m), flip: m.facing < 0, dur: 0.55, rand3: m.__rand3, k3: m.__k3 };
   // seit 14.68: Aelvyr stirbt langsam (Zusammensinken, Kristalle zerspringen; aelvyr.js)
   if (m.typeId === 'aelvyr' && typeof aelCorpse === 'function') aelCorpse(m, e);
   // seit 14.80: ebenso die Endbosse der Karten (eigene Todesanimation, bosse3d.js)

@@ -941,9 +941,9 @@ FX3_DRAW.nova3 = function (h, e) {
         const a = e.rot + (i / n) * Math.PI * 2 + Math.PI / 6;
         _m3a.set(x + Math.cos(a) * rf * 0.9, 0.04, z + Math.sin(a) * rf * 0.9);
         _m3b.set(Math.cos(a) * ca, sa, Math.sin(a) * ca);
-        const o = fx3Take(h, i % 2 ? 'coneG' : 'cone');
-        fx3Cone(o, _m3a, _m3b, len, i % 2 ? 0.07 : 0.09);
-        fx3Color(o, i % 2 ? E.core : E.main, fade * (i % 2 ? 0.95 : 1) * op);
+        const o = fx3Take(h, 'splitter');
+        fx3Cone(o, _m3a, _m3b, len * fade, i % 2 ? 0.07 : 0.09);
+        fx3Color(o, i % 2 ? '#dff6ff' : '#5a9cff', op);
       }
       if (!low && !lite) {
         for (let i = 0; i < 4; i++) {
@@ -1124,16 +1124,10 @@ FX3_DRAW.sigil3 = function (h, e) {
         const cx = xx + Math.cos(a) * d;
         const cz = zz + Math.sin(a) * d;
         const tilt = i ? 0.22 : 0;
-        const o = fx3Take(h, 'cone');
+        const o = fx3Kristall(h, 'zacke', i ? (i % 2 ? '#6aaaff' : '#a8dcff') : '#d4f0ff');
         o.position.set(cx, hh / 2 - 0.05, cz);
-        o.scale.set(0.3 * (i ? 0.85 : 1), hh, 0.3 * (i ? 0.85 : 1));
+        o.scale.set(0.27 * (i ? 0.85 : 1), hh, 0.27 * (i ? 0.85 : 1));
         o.rotation.set(Math.sin(a) * tilt, a, -Math.cos(a) * tilt);
-        fx3Color(o, E.main, 1);
-        const c = fx3Take(h, 'coneG');
-        c.position.set(cx, hh * 0.55 - 0.05, cz);
-        c.scale.set(0.16 * (i ? 0.85 : 1), hh * 1.08, 0.16 * (i ? 0.85 : 1));
-        c.rotation.copy(o.rotation);
-        fx3Color(c, E.core, 0.9);
       }
     }
     if (!low && T < (e.linger || 3)) {
@@ -1178,23 +1172,17 @@ FX3_DRAW.mcrys3 = function (h, e) {
   const s = up * (1 - gone);
   const x = e.x * U3;
   const z = e.y * U3;
+  let n = 0;
   for (const q of e.list) {
     const hh = q[2] * s;
     if (hh <= 0.01) continue;
     const cx = x + q[0] * U3;
     const cz = z + q[1] * U3;
-    const o = fx3Take(h, 'cone');
+    // jeder dritte Kristall in der zweiten Farbe (e.core)
+    const o = fx3Kristall(h, 'zacke', e.core && n++ % 3 === 1 ? e.core : e.color);
     o.position.set(cx, hh / 2 - 0.04, cz);
-    o.scale.set(q[3], hh, q[3]);
+    o.scale.set(q[3] * 0.9, hh, q[3] * 0.9);
     o.rotation.set(q[4], 0, q[5]);
-    fx3Color(o, e.color, 0.85);
-    if (e.core) {
-      const c = fx3Take(h, 'coneG');
-      c.position.set(cx, hh * 0.45 - 0.04, cz);
-      c.scale.set(q[3] * 0.5, hh * 0.85, q[3] * 0.5);
-      c.rotation.set(q[4], 0, q[5]);
-      fx3Color(c, e.core, 0.8);
-    }
   }
 };
 

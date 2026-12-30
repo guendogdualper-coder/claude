@@ -6807,6 +6807,7 @@ function disposeActor(a) {
 function dropActor(key, a) {
   V3.actors.remove(a.group);
   actors3.delete(key);
+  a.wer3 = key; // wem sie zuletzt gehörte (syncCorpse3)
   let list = pool3.get(a.modelKey);
   if (!list) pool3.set(a.modelKey, (list = []));
   if (list.length >= 16) {
@@ -9180,9 +9181,13 @@ function syncCorpse3(e) {
   // Vorrat (v3SyncActors legt sie dort ab, bevor die Gefallenen sie übernehmen); actorFor setzt die Richtung zurück
   if (e.h3 == null && !actors3.has(key)) {
     const list = pool3.get(e.__mk3);
+    // seit 16.92: die eigene Figur nach oben holen. Fallen mehrere Monster einer Art im selben Bild (Flächenangriff),
+    // bekam sonst jedes die Haltung eines anderen, und alle drehten sich mit einem Ruck
+    const i = list && e.k3 ? list.findIndex((b) => b.wer3 === e.k3) : -1;
+    if (i >= 0) list.push(list.splice(i, 1)[0]);
     const prev = list && list.length ? list[list.length - 1] : null;
     const gp = prev && prev.group.position;
-    if (gp && Math.abs(gp.x - e.x * U3) < 0.7 && Math.abs(gp.z - e.y * U3) < 0.7) e.h3 = prev.heading || 0;
+    if (i >= 0 || (gp && Math.abs(gp.x - e.x * U3) < 0.7 && Math.abs(gp.z - e.y * U3) < 0.7)) e.h3 = prev.heading || 0;
     else {
       // sonst: zur eigenen Figur gewandt (meist der Gegner, der es besiegt hat)
       const p = game.player;

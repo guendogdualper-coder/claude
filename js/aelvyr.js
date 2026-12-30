@@ -118,12 +118,13 @@ function aelSprite3(h, x, y, z, s, tex, color, op) {
   return o;
 }
 function aelShard3(h, x, y, z, s, len, rx, rz, color, op) {
-  const o = fx3Take(h, 'coneG');
+  // verblasst nicht, sondern wird kleiner: voll deckend werden alle Splitter in einem Aufruf gezeichnet (fxb3Solid)
+  const o = fx3Take(h, 'splitter'), k = Math.max(0.001, Math.min(1, op));
   o.position.set(x, y, z);
-  o.scale.set(s, len, s);
+  o.scale.set(s * k, len * k, s * k);
   o.rotation.set(rx, 0, rz);
   o.material.color.set(color);
-  o.material.opacity = op;
+  o.material.opacity = 1;
   return o;
 }
 function aelSeed3(f, key, n, make) {
@@ -233,13 +234,7 @@ function aelFxFall3(h, f, u) {
     const q = u / fall;
     const y = 0.2 + (1 - q * q) * 11;
     const ox = (1 - q * q) * 1.6;
-    aelShard3(h, x + ox, y + 0.9, z - ox * 0.4, 0.5, 2.0, Math.PI, 0.2, AEL3.glow, 0.95);
-    const o = fx3Take(h, 'cone');
-    o.position.set(x + ox, y + 0.9, z - ox * 0.4);
-    o.scale.set(0.32, 1.6, 0.32);
-    o.rotation.set(Math.PI, 0, 0.2);
-    o.material.color.set('#241c4a');
-    o.material.opacity = 1;
+    aelShard3(h, x + ox, y + 0.9, z - ox * 0.4, 0.36, 2.2, Math.PI, 0.2, AEL3.glow, 1);
     for (let i = 1; i <= 4; i++) aelSprite3(h, x + ox + i * 0.25, y + 1.6 + i * 0.9, z - ox * 0.4 - i * 0.1, 0.9 - i * 0.12, 'disc', i < 2 ? AEL3.glow : AEL3.glowV, 0.5 - i * 0.08);
     // Schatten wächst am Boden
     const sh = fx3Take(h, 'planeN');
@@ -256,7 +251,7 @@ function aelFxFall3(h, f, u) {
     aelShard3(h, x + Math.cos(q.a) * q.sp * tt, y, z + Math.sin(q.a) * q.sp * tt, q.s, q.l, tt * 10 + q.r, tt * 8, q.r > 3 ? AEL3.glow : AEL3.glowV, 1 - v);
   }
   // Rest des Kristalls steckt kurz im Boden und versinkt
-  if (v < 0.8) aelShard3(h, x, 0.4 - v * 0.5, z, 0.42 * (1 - v), 1.2 * (1 - v), 0.15, 0.1, AEL3.glow, 0.85 * (1 - v));
+  if (v < 0.8) aelShard3(h, x, 0.4 - v * 0.7, z, 0.34, 1.3, Math.PI + 0.15, 0.1, AEL3.glow, Math.min(1, 2.4 * (0.8 - v)));
   aelSprite3(h, x, 0.6, z, 2.4 * (1 - v * 0.5), 'disc', AEL3.glow, 0.35 * (1 - v));
 }
 // Flügelstoß / Landung: Staub und Splitter fliegen flach nach außen (eine Wolke, keine Linie am Boden)
@@ -286,7 +281,7 @@ function aelFxShatter3(h, f, u, k) {
   const a = f.a;
   if (!a || !a.bones) return;
   const kn = [GDR.chest, GDR.body, GDR.t[0], GDR.t[1], GDR.hals[0], GDR.hals[2]];
-  const sd = aelSeed3(f, 'sd', 26, (v, i) => ({ b: kn[i % 6], ox: (Math.random() - 0.5) * 0.4, oz: (Math.random() - 0.5) * 0.5, a: Math.random() * 6.3, sp: 1.5 + Math.random() * 4, up: 3 + Math.random() * 5, s: 0.08 + Math.random() * 0.16, l: 0.25 + Math.random() * 0.5, r: Math.random() * 6 }));
+  const sd = aelSeed3(f, 'sd', 26, (v, i) => ({ b: kn[i % 6], ox: (Math.random() - 0.5) * 0.4, oz: (Math.random() - 0.5) * 0.5, a: Math.random() * 6.3, sp: 1.5 + Math.random() * 4, up: 3 + Math.random() * 5, s: 0.05 + Math.random() * 0.1, l: 0.28 + Math.random() * 0.5, r: Math.random() * 6 }));
   if (!f.base) {
     // Ausgangspunkte einmal aus den Knochen (über dem Rücken)
     f.base = sd.map((q) => {
@@ -299,7 +294,7 @@ function aelFxShatter3(h, f, u, k) {
     const p = f.base[i];
     const y = p.y + q.up * u - 9 * u * u;
     if (y < 0.05) return;
-    aelShard3(h, p.x + Math.cos(q.a) * q.sp * u, y, p.z + Math.sin(q.a) * q.sp * u, q.s, q.l, u * 8 + q.r, u * 6, q.r > 3 ? AEL3.glow : AEL3.glowV, 1 - k);
+    aelShard3(h, p.x + Math.cos(q.a) * q.sp * u, y, p.z + Math.sin(q.a) * q.sp * u, q.s, q.l, u * 8 + q.r, u * 6, q.r > 3 ? AEL3.glow : AEL3.glowV, Math.min(1, 2.2 * (1 - k)));
     if (i % 2 === 0) aelSprite3(h, p.x + Math.cos(q.a) * q.sp * u * 0.8, Math.max(0.1, y + 0.2), p.z + Math.sin(q.a) * q.sp * u * 0.8, 0.3, 'spark', '#f2fdff', 0.8 * (1 - k));
   });
 }

@@ -326,40 +326,26 @@ function fx3Raid(h) {
     const rim = fx3Take(h, 'plane');
     fx3Ground(rim, c.x, feetY(c), 1.15, 0.04, 'ring', -t * 0.4);
     fx3Color(rim, col, 0.45 + 0.25 * Math.sin(t * 5 + c.id));
-    // Körper: zwei Kegel (oben lang, unten kurz), facettiert und fest, darüber eine leuchtende Hülle
-    _rb3c.set(col).lerp(_x3col.set('#dff4ff'), 0.6);
-    const top = fx3Take(h, 'cone');
-    top.position.set(x, lift + 0.55, z);
-    top.scale.set(0.34, 1.1, 0.34);
+    // Körper: ein geschliffener, schwebender Kristall (seit 16.92; vorher zwei Kegel mit Hülle), Treffer blitzen weiß
+    _rb3c.set(col).lerp(_x3col.set('#dff4ff'), 0.45 + 0.55 * hit);
+    const top = fx3Kristall(h, 'splitter', '#ffffff');
+    top.position.set(x, lift + 0.35, z);
+    top.scale.set(0.42, 1.55, 0.42);
     top.rotation.set(0, spin, 0);
     top.material.color.copy(_rb3c);
-    top.material.opacity = 1;
-    const bot = fx3Take(h, 'cone');
-    bot.position.set(x, lift - 0.2, z);
-    bot.scale.set(0.34, 0.4, 0.34);
-    bot.rotation.set(Math.PI, spin, 0);
-    bot.material.color.copy(_rb3c);
-    bot.material.opacity = 1;
-    for (const [o, y0, sy, flip] of [[fx3Take(h, 'coneG'), lift + 0.58, 1.25, 0], [fx3Take(h, 'coneG'), lift - 0.22, 0.48, Math.PI]]) {
-      o.position.set(x, y0, z);
-      o.scale.set(0.44, sy, 0.44);
-      o.rotation.set(flip, spin, 0);
-      fx3Color(o, hit > 0 ? '#ffffff' : col, 0.3 + 0.15 * Math.sin(t * 4 + c.id) + 0.5 * hit);
-    }
     // Herz und Hof
     const core = fx3Take(h, 'sprite');
     fx3Map(core, 'disc');
     core.position.set(x, lift + 0.3, z);
     core.scale.set(1.3, 1.3, 1);
-    fx3Color(core, col, 0.55 + 0.3 * hit);
+    fx3Color(core, col, 0.6 + 0.15 * Math.sin(t * 4 + c.id) + 0.3 * hit);
     // Splitter kreisen um den Kristall
     for (let i = 0; i < (low ? 2 : 4); i++) {
       const a = t * 1.6 + i * (Math.PI * 2 / (low ? 2 : 4)) + c.id;
-      const s = fx3Take(h, 'coneG');
+      const s = fx3Kristall(h, 'splitter', i % 2 ? '#dff4ff' : col);
       s.position.set(x + Math.cos(a) * 0.62, lift + 0.35 + 0.18 * Math.sin(t * 3 + i), z + Math.sin(a) * 0.62);
       s.scale.set(0.07, 0.24, 0.07);
       s.rotation.set(0.4 * Math.sin(a), a, 0);
-      fx3Color(s, '#dff4ff', 0.85);
     }
     // Strahl zum Boss: dicker farbiger Mantel, heller Kern, Lichtpulse laufen zum Boss
     if (!m.dead) {

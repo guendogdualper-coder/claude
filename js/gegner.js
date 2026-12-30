@@ -1499,7 +1499,7 @@ const monIndexFrist = () => (typeof ZUH !== 'undefined' && ZUH.size ? 60 : MON_I
 const MON_INDEX = { arr: null, len: -1, last: null, at: -99, gen: 0, gone: false, map: new Map(), list: [], stones: [], crystals: [], raids: [], big: [], inst: [], night: [], byId: new Map(), areas: [] };
 function monsterIndex() {
   const ms = game.monsters;
-  if (MON_INDEX.arr === ms && game.time - MON_INDEX.at < monIndexFrist() && game.time >= MON_INDEX.at && (MON_INDEX.len === ms.length || monIndexAdd(ms))) return MON_INDEX.map;
+  if (MON_INDEX.arr === ms && game.time - MON_INDEX.at < monIndexFrist() && game.time >= MON_INDEX.at && (MON_INDEX.len === ms.length ? (ms.length ? ms[ms.length - 1] : null) === MON_INDEX.last : monIndexAdd(ms))) return MON_INDEX.map;
   const map = new Map();
   const recs = new Map();
   const T = { stones: MON_INDEX.stones, crystals: MON_INDEX.crystals, raids: MON_INDEX.raids, big: [], inst: [], night: [] };

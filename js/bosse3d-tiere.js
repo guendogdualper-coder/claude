@@ -742,9 +742,9 @@ function bqoSeitenkopf3(A, b, K, C, sx, rig, o) {
 }
 // Seitenköpfe folgen dem mittleren mit Verzögerung und schauen sich zwischendurch selbst um; beim Biss schnappen sie nach
 function bqoDreikopf3(a, e, dt, corpse) {
-  const B = a.bones, H = B[BQ3.neck].rotation, K = B[BQ3.head].rotation, U = B[BQ3.jaw].rotation, now = game.time, Z = a.dk3 || (a.dk3 = [0, 1].map(() => ({ hx: 0, hy: 0, kx: 0, ky: 0, u: 0 }))), f = corpse ? 1 : 1 - Math.exp(-Math.min(0.1, dt || 0) * 7);
+  const B = a.bones, H = B[BQ3.neck].rotation, K = B[BQ3.head].rotation, U = B[BQ3.jaw].rotation, now = game.time, Z = a.dk3 || (a.dk3 = [0, 1].map(() => ({ hx: 0, hy: 0, kx: 0, ky: 0, u: 0 }))), f = 1 - Math.exp(-Math.min(0.1, dt || 0) * (corpse ? 13 : 7)), w = corpse ? Math.exp(-5 * (now - e.start)) : 1;
   for (let s = 0; s < 2; s++) {
-    const q = Z[s], sx = s ? -1 : 1, i = 23 + s * 3, t = now + s * 3.7 + 1.2, w = corpse ? 0 : 1, g = f * (s ? 0.75 : 1);
+    const q = Z[s], sx = s ? -1 : 1, i = 23 + s * 3, t = now + s * 3.7 + 1.2, g = f * (s ? 0.75 : 1);
     q.hx += (H.x - q.hx) * g; q.hy += (H.y - q.hy) * g; q.kx += (K.x - q.kx) * g; q.ky += (K.y - q.ky) * g; q.u += (U.x - q.u) * g;
     B[i].rotation.set(q.hx * 0.85 + w * 0.05 * bwWehen(t * 0.55, s + 3), q.hy * 0.6 + w * sx * 0.07 * bwWehen(t * 0.4, s + 9), w * 0.04 * bwWehen(t * 0.5, s + 5));
     B[i + 1].rotation.set(q.kx * 0.9 + w * 0.09 * bwWehen(t * 0.7, s + 13), q.ky * 0.5 + w * 0.24 * bwWehen(t * 0.33, s + 17), w * 0.08 * bwWehen(t * 0.45, s + 19));
@@ -1079,7 +1079,8 @@ function bqoRuessel3(a, e, dt, corpse) {
   // gedämpfte Feder: Ziel ist senkrecht nach unten, egal wie der Kopf steht
   F.vx += ((-kopf * 0.9 - F.x) * 38 - F.vx * 7) * h; F.x += F.vx * h;
   F.vy += ((-gier * 0.5 - F.y) * 30 - F.vy * 6) * h; F.y += F.vy * h;
-  const w = corpse ? 0.15 : 1, roll = corpse ? 0 : Math.min(1.1, u * 1.5);
+  // im Tod erlahmt er nach und nach, statt in einem Bild schlaff zu werden
+  const leb = corpse ? Math.exp(-5 * (now - e.start)) : 1, w = 0.15 + 0.85 * leb, roll = leb * Math.min(1.1, u * 1.5);
   for (let i = 0; i < 4; i++) {
     const s = i / 3;
     B[23 + i].rotation.set((i ? F.x * 0.22 + F.vx * 0.02 * i : F.x * 0.5) + w * 0.09 * bwWehen(now * 0.8 - i * 0.5, 3) * (0.5 + s) - roll * (i ? 0.75 : 0.35) - lie * [0.5, 0.45, 0.4, 0.1][i], F.y * (i ? 0.2 : 0.4), w * 0.1 * bwWehen(now * 0.6 - i * 0.55, 11) * (0.4 + s));

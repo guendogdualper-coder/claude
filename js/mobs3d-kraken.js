@@ -302,11 +302,13 @@ function krkPost3(P, c, e, stage, B, a) {
   body.position.y += 0.022 * bwWehen(t * 0.7, 2) * ruhe - 0.02 * hop - 0.29 * rk + (k >= 1 ? 0.018 * Math.exp(-5 * (u - def.tod.dur)) * Math.sin((u - def.tod.dur) * 11) : 0);
   body.position.x += 0.03 * bwWehen(t * 0.5, 8) * ruhe;
   // Wucht: beim Peitschen strecken sich die Arme und schlagen weit vorn auf
-  const vL = bwKlemm(S.V.legsUp || 0, -9, 9), vC = bwKlemm(S.V.clawUp || 0, -9, 9), wucht = c.sl && (S.kind === 'peitsche' || S.kind === 'maul') ? c.sl.hieb : 0;
+  // (das Tempo der Pose und die Wucht laufen weich nach, sonst schnappen die Spitzen)
+  const fw = 1 - Math.exp(-c.dt * 20), zi = (n, z) => (S[n] = (S[n] || 0) + (z - (S[n] || 0)) * fw), leb = c.corpse ? Math.exp(-13 * Math.max(0, c.now - e.start)) : 1;
+  const vL = zi('krL', bwKlemm(S.V.legsUp || 0, -9, 9)), vC = zi('krC', bwKlemm(S.V.clawUp || 0, -9, 9)), wucht = zi('krW', c.sl && (S.kind === 'peitsche' || S.kind === 'maul') ? c.sl.hieb : 0);
   for (let n = 0; n < 8; n++) {
     const { ub, lb, pb, sx, i, n0 } = G[n], v = i === 0 ? 1 : i === 1 ? 0.62 : 0, w = t * 1.25 + n * 1.9, wk = 1 - rk;
     // tastende Arme: heben sich langsam, einer nach dem anderen
-    const ta = c.corpse ? 0 : bwStufe(0.35, 0.95, bwWehen(t * 0.55, 3 + n * 6)) * ruhe * (1 - Math.min(1, frei)) * (i < 2 ? 1 : 0.6);
+    const ta = leb * bwStufe(0.35, 0.95, bwWehen(t * 0.55, 3 + n * 6)) * ruhe * (1 - Math.min(1, frei)) * (i < 2 ? 1 : 0.6);
     let hu = v * (0.62 * P.legsUp + 0.1 * rear) + 0.22 * ta, hm = v * 0.62 * P.legsUp + 0.28 * ta, hp = v * 0.42 * P.legsUp + 0.2 * ta, se = i < 2 ? sx * (-0.55 * P.curl * v + 0.14 * frei * v) + 0.12 * ta * Math.sin(t * 1.3 + n) : 0, rolle = 0.75 * v * frei + 0.35 * ta - 0.085 * v * vL;
     if (i === 0 && sx > 0) { hu += 0.6 * P.clawUp; hm += 0.6 * P.clawUp; hp += 0.35 * P.clawUp; se += 0.85 * P.clawS; rolle += 0.7 * Math.max(0, P.clawUp) - 0.08 * vC; }
     if (hop > 0) { hu -= 0.35 * hop; hm += 0.3 * hop; }

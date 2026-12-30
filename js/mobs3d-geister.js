@@ -744,6 +744,10 @@ function geiArm3(a, M, sx, g, w, gier, ell, fing, hang, hx, hz) {
   // Ellbogen: hängt nach unten und hinten, mit ell nach außen
   p.set(sx * (0.3 + 0.9 * ell), -0.8 + 0.62 * ell, -0.5 + 0.3 * ell);
   p.addScaledVector(n, -p.dot(n)).normalize();
+  // Der Ellbogen schwenkt nur zügig herum. Zeigt die Hand genau dorthin, wo er hin soll, schlüge er sonst von einem Bild zum
+  // nächsten auf die andere Seite
+  if (D.eb) { p.lerp(D.eb, Math.exp(-M.dt * 15)); p.addScaledVector(n, -p.dot(n)); if (p.lengthSq() < 1e-4) p.set(0, 0, -1).addScaledVector(n, n.z); p.normalize(); } else D.eb = new THREE.Vector3();
+  D.eb.copy(p);
   const x = (D.lu * D.lu - D.lf * D.lf + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, D.lu * D.lu - x * x));
   e.copy(n).multiplyScalar(x).addScaledVector(p, hh);
   v.copy(n).multiplyScalar(d).sub(e).normalize();
@@ -830,6 +834,7 @@ function geiAnim3(a, e, dt, corpse) {
   B[GEI.haar + 1].rotation.set(hr * (0.35 * hl * zug + 0.12 * weh * voll) + 0.11 * Math.sin(wt * 1.8 - 1), 0.2 * S.sw[1].x, 0.08 * w3 + (C.haar ? 0.12 * S.sw[1].x : 0));
   // --- Arme ---
   const M = a.geiM || (a.geiM = geiArmMass3(a)), g = _geiV[6], V = S.V, hs = 0.9 - 0.45 * leer, zi = zit * 1.4;
+  M.dt = c.dt;
   g.set(P.lx + 0.02 * bwWehen(zt * 0.9, 31) * voll + zi * Math.sin(c.t * 57), P.ly + 0.026 * bwWehen(zt * 0.8, 37) * voll, P.lz + 0.02 * bwWehen(zt * 0.7, 41) * voll - 0.05 * zug);
   const lx = M[1].S[0] + g.x, ly = g.y, lz = g.z;
   geiArm3(a, M, 1, g, P.lw + 0.08 * w1 * voll, P.lg, P.le, P.lf + 0.12 * bwWehen(zt * 1.7, 43) * voll, hs, bwKlemm(0.1 * (V.lz || 0) + 0.3 * zug, -0.7, 0.7) - 0.3 * S.lehn.x, bwKlemm(-0.1 * (V.lx || 0) + 0.08 * S.sw[0].x, -0.6, 0.6));

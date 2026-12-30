@@ -274,6 +274,8 @@ function gdrRuhe3(G, T, now, D, liste = GDR_EINLAGEN) {
     Object.assign(T, { crouch: 0.12 * h, wing: 0.2 * h, wingH: 0.15 * h });
   } else if (E.n === 'schwanz') Object.assign(T, { curl: 0.24 * Math.sin(u * 13) * h * E.s, tailUp: 0.1 * h });
 }
+// Abstoß zum Sprung: Der Leib schiebt sich schon über die Vorderbeine nach vorn, bevor die Füße den Boden verlassen
+const GDR_ABSTOSS3 = { vor: 0.3, crouch: 0.25 };
 
 // Zauberposen (u = Zeit seit der Ankündigung, d = Dauer bis zum Einschlag). Jede holt gegenläufig aus: erst zurück und
 // tief, dann gespannt halten, dann mit dem ganzen Leib hinein.
@@ -306,7 +308,7 @@ function gdrZauber3(kast, u, T, D) {
       else if (nach < 0.65) Object.assign(T, { rear: -0.06, clawUp: -0.2, crouch: 0.5, twist: -0.32, neckUp: -0.2, neckFwd: 0.65, jaw: 0.9, wing: 0.6, vor: 0.2 });
       break;
     case 'leap':
-      if (nach < 0) Object.assign(T, { crouch: 0.95 * an, vor: -0.2 * spann, neckUp: -0.35, neckFwd: -0.4 * spann, jaw: 0.35, wing: 0.55 * an + 0.45 * spann, wingH: 0.55 * spann, look: 0.6, tailUp: 0.25 * an });
+      if (nach < 0) Object.assign(T, { crouch: 0.95 * an, vor: -0.2 * spann, neckUp: -0.35, neckFwd: -0.4 * spann, jaw: 0.35, wing: 0.55 * an + 0.45 * spann, wingH: 0.55 * spann, look: 0.6, tailUp: 0.25 * an }, nach > -0.13 ? GDR_ABSTOSS3 : null);
       else if (nach < 0.3) Object.assign(T, { crouch: 0, legsUp: 0.9, neckUp: 0.1, neckFwd: 0.55, jaw: 1, wing: 1.05, flapAmp: 0.7, flapHz: 2, wingH: 0.1 });
       else if (nach < 0.95) Object.assign(T, { crouch: 0.85, neckUp: -0.3, neckFwd: 0.3, jaw: 0.7, wing: 0.95, wingH: 0.25 });
       break;
@@ -428,13 +430,17 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const G = gdrZustand3(a, e, c, px, pz);
   const V = S.V || (S.V = G.V);
   // Zusatzwerte neben den Posen
-  const D = { blick: null, kopfTief: 0, kopfX: 0, kopfG: 0, beben: 0, schuettel: 0, prankeH: 0, prankeS: 0, peitsche: 0 };
+  const D = { blick: null, kopfTief: 0, kopfX: 0, kopfG: 0, halsG: 0, beben: 0, schuettel: 0, prankeH: 0, prankeS: 0, peitsche: 0 };
 
   // --- Lage: dem echten Ort weich nach (anlaufen und auslaufen statt sofort volles Tempo) ---
-  const FX = bwFeder(15 / Math.pow(Math.max(0.6, sc), 0.45), 0.96).takt(dt);
+  // (im Sprung und beim Ansturm folgt er straff: Er nimmt in wenigen Bildern Fahrt auf, statt erst stehen zu bleiben und dann
+  // auf einen Schlag loszuschießen)
+  const kz = c.cast && (c.cast.kind === 'leap' || c.cast.kind === 'charge') ? now - c.cast.t0 - c.cast.d : -1;
+  const jagt = !corpse && (e.dash || (kz > -0.05 && kz < 0.6));
+  const FX = bwFeder(jagt ? 50 : 15 / Math.pow(Math.max(0.6, sc), 0.45), jagt ? 1 : 0.96).takt(dt);
   bwZieh(G.x, px, FX);
   bwZieh(G.z, pz, FX);
-  const lag = 0.32 + 0.12 * sc, ab = Math.hypot(G.x.x - px, G.z.x - pz);
+  const lag = jagt ? 3 : 0.32 + 0.12 * sc, ab = Math.hypot(G.x.x - px, G.z.x - pz);
   if (ab > lag) { G.x.x = px + (G.x.x - px) * (lag / ab); G.z.x = pz + (G.z.x - pz) * (lag / ab); }
   const tempo = corpse ? 0 : Math.hypot(G.x.v, G.z.v), vm = tempo / sc;
 
@@ -466,14 +472,17 @@ function gdrAnim3(a, e, dt, corpse, def) {
     T.roll = 0.05 * Math.sin(now * 2.1 + 0.6);
   } else if (c.shield) Object.assign(T, { rear: 0.18, neckUp: 0.95, jaw: 0.55, glow: 0.9, crouch: 0.2, wing: 1, wingH: 0.3 + 0.08 * Math.sin(now * 2.2), look: 0.7 });
   else if (c.roar < 1.95) {
-    // Brüllen: Luft holen (Hals zurück, Brust weit), dann Kopf vor und hoch, Flügel auf, Zittern
+    // Brüllen: tief Luft holen (Hals zum S zurück, Brust weit), dann schnellt der Kopf zum Gegner vor und zieht brüllend
+    // einen weiten Bogen: hinauf, zur einen und zur anderen Seite. Brust, Flügel und Schwanz gehen mit, nichts steht still
     const r = c.roar;
-    if (r < 0.42) Object.assign(T, { crouch: 0.45, rear: 0.05, neckUp: 0.1, neckFwd: -0.95, kopfX: 0.3, jaw: 0.12, wing: 0.4, look: 0.6, vor: -0.12, glow: 0.3 });
+    if (r < 0.42) Object.assign(T, { crouch: 0.45, rear: 0.05, neckUp: 0.1, neckFwd: -0.95, kopfX: 0.3, jaw: 0.12, wing: 0.4, wingS: 0.12, look: 0.6, vor: -0.14, glow: 0.3 });
     else {
-      const k = 1 - bwStufe(1.45, 1.95, r);
-      Object.assign(T, { rear: 0.44 * k, legsUp: 0.16 * k, neckUp: 1.25 * k, neckFwd: 0.35 * k, kopfX: -0.4 * k, jaw: r < 1.55 ? 1 : 0.15, wing: 0.35 + 0.7 * k, wingH: 0.5 * k, glow: 0.8 * k, look: 0.5, tailUp: 0.15 * k });
+      const w = bwKlemm((r - 0.42) / 1.1, 0, 1), k = 1 - bwStufe(1.45, 1.95, r);
+      const auf = bwStufe(0.06, 0.5, w) * (1 - 0.45 * bwStufe(0.6, 1, w)), q = G.pranke * Math.sin(Math.PI * 1.9 * w) * k;
+      Object.assign(T, { rear: (0.2 + 0.27 * auf) * k, legsUp: 0.16 * auf * k, vor: 0.16 * (1 - auf) * k, neckUp: (0.42 + 0.78 * auf) * k, neckFwd: (0.8 - 0.55 * auf) * k + 0.2 * (1 - k), kopfX: (0.1 - 0.4 * auf) * k, kopfZ: 0.15 * q, jaw: r < 1.55 ? 0.94 + 0.1 * Math.sin(r * 12) : 0.15, wing: 0.35 + 0.7 * k, wingH: (0.62 - 0.4 * w) * k, wingS: (0.12 - 0.35 * w) * k, flapAmp: 0.12 * k, flapHz: 1.5, twist: 0.09 * q, roll: 0.03 * q, glow: 0.8 * k, look: 0.5, tailUp: 0.18 * k, curl: -0.28 * q });
       D.beben = 0.8 * bwStufe(0.42, 0.6, r) * (1 - bwStufe(1.35, 1.6, r));
-      D.kopfG += 0.07 * Math.sin(r * 9) * k;
+      D.halsG = 0.46 * q;
+      D.kopfG += 0.18 * q;
     }
   } else {
     const lauf = bwStufe(0.15, 0.8, vm);
@@ -500,6 +509,11 @@ function gdrAnim3(a, e, dt, corpse, def) {
 
   // Eigenheiten der kleinen Drachen (mobs3d-drachen.js): Tiefflug, Hopser, Sprung
   if (def.ziel3 && !corpse) def.ziel3(T, D, G, c, { vm, tempo, wd, now, sc, e, a });
+  else if (corpse && G.kragen) {
+    // Kragen der Sonnenwyrm: fällt im Tod halb zusammen
+    bwZieh(G.kragen, 0.3, DRA_KRAGENF3.takt(dt));
+    draKragenLage3(a, G.kragen.x, 0);
+  }
 
   // --- Nahkampf ---
   const Z = _gdT;
@@ -536,7 +550,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   let hover = Math.max(0, P.hover) + (D.hoch || 0);
   if (kast && kast.kind === 'leap') {
     // Sprung: Abdruck kurz vorher, runder Bogen, tiefes Einfedern bei der Landung
-    const nach = now - kast.t0 - kast.d, k = (nach + 0.06) / 0.39;
+    const nach = now - kast.t0 - kast.d, k = (nach + 0.02) / 0.35;
     if (k > 0 && k < 1) hover += Math.pow(Math.sin(Math.PI * k), 1.35) * 2.4;
     if (nach > -0.12 && !G.sprung) { G.y.v += 4; G.sprung = 1; }
     if (k >= 1 && G.sprung === 1) { G.y.v -= 4; G.sprung = 2; }
@@ -573,7 +587,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
     }
   }
   const F = bwFuesse3(G, {
-    x: G.x.x, z: G.z.x, h, vx: G.x.v, vz: G.z.v, hv, sc, heim: R.heim, off: _gdOff, T: G.T, duty, geht, hub: (0.2 + 0.1 * lauf) * sc * lg * R.fuss, nah: GDR_NAH3, dur: 0.36 + 0.05 * Math.min(3, sc), schwelle: 0.15, eilig: Math.abs(hv) > 1.1 || Math.abs(Q.dreh) > 0.12 || !!(L && L.an)
+    x: G.x.x, z: G.z.x, h, vx: G.x.v, vz: G.z.v, hv, sc, heim: R.heim, off: _gdOff, T: G.T, duty, geht, hub: (0.2 + 0.1 * lauf) * sc * lg * R.fuss, nah: GDR_NAH3, reich: 0.78 * lg, dur: 0.36 + 0.05 * Math.min(3, sc), schwelle: 0.15, eilig: Math.abs(hv) > 1.1 || Math.abs(Q.dreh) > 0.12 || !!(L && L.an)
   }, dt, now);
   // Fußpunkte im Figurraum
   const fx = _gdFx, fz = _gdFz;
@@ -606,7 +620,9 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const atemR = (foe ? 0.42 : 0.24) + 0.25 * Math.min(1, vm / 2) + (c.roar < 3 ? 0.25 : 0);
   if (!corpse) G.atem += (dt * atemR) / Math.pow(Math.max(0.4, sc), 0.35);
   const ap = G.atem - Math.floor(G.atem);
-  const atem = corpse ? 0 : ap < 0.4 ? bwStufe(0, 0.4, ap) : 1 - bwStufe(0.4, 1, ap);
+  // im Tod klingen Atem, Kopfhaltung und Schwanzwelle aus, statt in einem Bild abzureißen
+  const leb = corpse ? Math.exp(-7 * Math.max(0, now - e.start)) : 1;
+  const atem = leb * (ap < 0.4 ? bwStufe(0, 0.4, ap) : 1 - bwStufe(0.4, 1, ap));
   const hoehe = bwZieh(G.y, -absenk - 0.3 * lg * W('crouch') - (KL ? KL.y : R.liegt) * W('lie') + 0.012 * atem * am, GDR_FB.takt(dt));
 
   const rear = W('rear'), twist = W('twist'), roll = W('roll'), beb = D.beben * 0.012 * Math.sin(now * 63);
@@ -615,7 +631,9 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const beckR = (F[3].sw ? 0.035 : 0) - (F[2].sw ? 0.035 : 0), brustR = (F[1].sw ? 0.03 : 0) - (F[0].sw ? 0.03 : 0);
   G.rb = (G.rb || 0) + (beckR * am - (G.rb || 0)) * Math.min(1, dt * 9);
   G.rv = (G.rv || 0) + (brustR * am - (G.rv || 0)) * Math.min(1, dt * 9);
-  const flugX = G.lw * (0.3 - 0.45 * Math.min(1, vm / 3));
+  // (Neigung im Flug folgt dem Tempo weich, sonst nickte er beim Landen in einem Bild)
+  G.vn = (G.vn || 0) + (Math.min(1, vm / 3) - (G.vn || 0)) * (1 - Math.exp(-dt * 8));
+  const flugX = G.lw * (0.3 - 0.45 * G.vn);
 
   // --- Flügelschlag: Phase, Leib hebt sich im Abschlag ---
   const amp = Math.max(0, P.flapAmp);
@@ -628,7 +646,9 @@ function gdrAnim3(a, e, dt, corpse, def) {
   bb.position.x += shi + kipp * 1.4;
   bb.position.y += hoehe - 0.12 * Math.max(0, rear) * am + hebe;
   bb.position.z += W('vor') - 0.1 * Math.max(0, rear) * am;
-  bb.quaternion.setFromEuler(_gdE.set(-0.6 * rear - flugX + liegX + 0.05 * W('crouch') - 0.25 * (G.y.v * 0.05), beckG, G.rb + roll * 0.6 - 0.03 * hv * Math.min(1, vm) - kipp + sch * 0.05 * Math.sin(sp - 2.2), 'YXZ'));
+  // Stöße (Landen, Hieb) wirken über einige Bilder, sonst kippte der Leib in einem einzigen Bild
+  G.yv = (G.yv || 0) + (G.y.v - (G.yv || 0)) * (1 - Math.exp(-dt * 20));
+  bb.quaternion.setFromEuler(_gdE.set(-0.6 * rear - flugX + liegX + 0.05 * W('crouch') - 0.25 * (G.yv * 0.05), beckG, G.rb + roll * 0.6 - 0.03 * hv * Math.min(1, vm) - kipp + sch * 0.05 * Math.sin(sp - 2.2), 'YXZ'));
   bl.quaternion.setFromEuler(_gdE.set(-0.16 * rear + 0.04 * W('crouch') + beb, (brustG - beckG) * 0.5 + (sv - shi) * 0.5, (G.rv - G.rb) * 0.5 + roll * 0.2, 'YXZ'));
   bc.quaternion.setFromEuler(_gdE.set(-0.14 * rear + 0.05 * W('crouch') - 0.02 * atem - beb, (brustG - beckG) * 0.5 + (sv - shi) * 0.5, (G.rv - G.rb) * 0.5 + roll * 0.2 + sch * 0.07 * Math.sin(sp - 1.2), 'YXZ'));
   // Brustkorb weitet sich beim Einatmen (eigener Knochen, sonst zöge er Hals und Beine mit)
@@ -652,36 +672,29 @@ function gdrAnim3(a, e, dt, corpse, def) {
     const U = B[b.u];
     if (b.v) {
       U.position.z += bwKlemm(zv[i], -0.6, 0.6) * 0.09 * am;
-      U.position.y += (f.sw ? -0.015 : 0.02) * am;
+      f.bh = (f.bh || 0) + ((f.sw ? -0.015 : 0.02) * am - (f.bh || 0)) * (1 - Math.exp(-dt * 11));
+      U.position.y += f.bh;
     }
     _gdH.copy(U.position).applyQuaternion(qE).add(b.v ? _gdM2 : bb.position);
     void el;
     let y = R.ballen[i] + f.hub / sc - hover / sc, x = fx[i], z = fz[i];
     let gier = bwWinkel(f.gier - h), heb = 0, zeh = 0, fz2 = 0;
+    // Ferse löst sich, wenn der Leib über den Fuß hinaus ist
+    const ferse = bwKlemm((_gdH.z - m.H.z + m.F.z - z - 0.06) * 1.25, 0, 0.75) * am;
     if (f.sw) {
       const u = f.u;
       heb = 0.85 * bwStufe(0, 0.3, u) * (1 - bwStufe(0.45, 0.92, u)) - 0.16 * bwStufe(0.6, 0.85, u) * (1 - bwStufe(0.9, 1, u));
       zeh = 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.15));
-      heb += (1 - bwStufe(0, 0.35, u)) * (f.ab || 0);
-    } else {
-      // Ferse löst sich, wenn der Leib über den Fuß hinaus ist
-      const zur = (_gdH.z - m.H.z + m.F.z - z);
-      heb = bwKlemm((zur - 0.06) * 1.25, 0, 0.75) * am;
-      f.ab = heb;
-    }
+      heb += (1 - bwStufe(0, 0.35, u)) * (f.ab || 0) + bwStufe(0.75, 1, u) * ferse;
+    } else { heb = ferse; f.ab = heb; }
     let aussen = b.s * splay * (b.v ? -0.55 : 0.6);
     if (f.frei > 0.002) {
       // Fuß frei: hängen (Flug), angehobene Pranken, Hieb oder liegen
-      const k = f.frei;
-      let lx, ly, lz, lh = 0.7, lg = 0;
-      if (corpse && liegt > 0.05 && luft < 0.2) {
-        // die Beine rutschen weg: je Paar eins lang gestreckt (vorn nach vorn, hinten nach hinten), das andere angewinkelt
-        const lang = b.s * (G.pranke > 0 ? 1 : -1) < 0, Q = b.v ? (lang ? GDR_LIEGB3.vl : GDR_LIEGB3.vk) : lang ? GDR_LIEGB3.hl : GDR_LIEGB3.hk;
-        lx = b.s * (Math.abs(m.H.x) + Q[0] * R.lg); ly = Q[1]; lz = m.H.z + Q[2] * R.lg;
-        lh = Q[3]; zeh = Q[4]; lg = b.s * Q[5];
-        aussen = bwMisch(aussen, b.s * Q[6], k);
-        x = bwMisch(x, lx, k); y = bwMisch(y, ly, k); z = bwMisch(z, lz, k);
-      } else {
+      const k = f.frei, zeh0 = zeh;
+      let lh = 0.7, lg = 0;
+      // im Sturz gleiten die Beine weich aus der freien Haltung in die Lage am Boden (kein Umschalten mitten in der Bewegung)
+      const wL = corpse ? bwStufe(0.04, 0.62, liegt) * (1 - bwStufe(0.1, 0.5, luft)) : 0;
+      if (wL < 1) {
         const pend = 0.05 * Math.sin(now * 2.6 + i * 1.9) + 0.04 * Math.sin((fu + i * 0.13) * Math.PI * 2) * amp;
         if (b.v) _gdV.set(b.s * 0.05, -0.6 + 0.2 * hoch, 0.1 + 0.42 * hoch + pend).multiplyScalar(R.lg); else _gdV.set(b.s * 0.1, -0.74, -0.36 + pend).multiplyScalar(R.lg);
         lh = b.v ? 0.75 + 0.35 * hoch : 1.15;
@@ -713,18 +726,41 @@ function gdrAnim3(a, e, dt, corpse, def) {
           aussen += b.s * (q.a || 0) * q.k;
         }
         _gdV.applyQuaternion(qE).add(_gdH);
-        if (luft < 0.3 && _gdV.y < R.ballen[i]) _gdV.y = R.ballen[i];
-        x = bwMisch(x, _gdV.x, k); y = bwMisch(y, _gdV.y, k); z = bwMisch(z, _gdV.z, k);
+        // nie tiefer als der Boden (liegt beim Schweben um hover unter der Figur)
+        const bod = R.ballen[i] - hover / sc;
+        if (_gdV.y < bod) _gdV.y = bod;
+      }
+      if (wL > 0) {
+        // die Beine rutschen weg: je Paar eins lang gestreckt (vorn nach vorn, hinten nach hinten), das andere angewinkelt
+        const lang = b.s * (G.pranke > 0 ? 1 : -1) < 0, Q = b.v ? (lang ? GDR_LIEGB3.vl : GDR_LIEGB3.vk) : lang ? GDR_LIEGB3.hl : GDR_LIEGB3.hk;
+        _gdW.set(b.s * (Math.abs(m.H.x) + Q[0] * R.lg), Q[1], m.H.z + Q[2] * R.lg);
+        if (wL < 1) _gdV.lerp(_gdW, wL); else _gdV.copy(_gdW);
+        lh = bwMisch(lh, Q[3], wL); zeh = bwMisch(zeh, Q[4], wL); lg = bwMisch(lg, b.s * Q[5], wL);
+        aussen = bwMisch(aussen, b.s * Q[6], k * wL);
+      }
+      x = bwMisch(x, _gdV.x, k); y = bwMisch(y, _gdV.y, k); z = bwMisch(z, _gdV.z, k);
+      if (b.v && wL < 1) {
+        // Hebt er die Pranke, führt der Weg vorn um die Schulter herum, nicht durch sie hindurch (sonst schlägt der Ellbogen um)
+        const nah = 1 - Math.hypot(x - _gdH.x, y - _gdH.y, z - _gdH.z) / (0.62 * R.lg);
+        if (nah > 0) { z += 0.8 * nah * R.lg * k * (1 - wL); x += b.s * 0.25 * nah * R.lg * k * (1 - wL); }
       }
       heb = bwMisch(heb, lh, k);
       gier = bwMisch(gier, lg + (beckG + brustG) * 0.5, k);
-      zeh *= f.sw ? 1 : k;
+      zeh = bwMisch(zeh0, zeh, k);
     }
     _gdF.set(x, y, z);
     _gdA.setFromEuler(_gdE.set(heb, gier, fz2, 'YXZ'));
+    if (f.sw || f.frei > 0) {
+      // Ein hoch angezogener Fuß bleibt unter dem Schulter- oder Hüftgelenk: Bei kurzen Beinen käme er sonst mitten hindurch, und
+      // das ganze Bein schlüge um
+      _gdV.copy(m.fuss).applyQuaternion(_gdA).add(_gdF).sub(_gdH);
+      const nah = 0.5 * (m.l1 + m.l2) - _gdV.length();
+      if (nah > 0) _gdF.y = y = Math.max(R.ballen[i] - hover / sc, y - 1.5 * nah * (1 - bwStufe(0, 0.3, liegt)));
+    }
     // Zehen bleiben flach, solange der Fuß steht
     // (und hängen beim Heben nur so weit herab, dass die Krallen nicht in den Boden tauchen)
-    if (!KL || f.frei < 0.3) zeh = Math.min(f.frei > 0.3 || f.sw ? heb * 0.65 + zeh : zeh, Math.asin(bwKlemm((y + hover / sc - 0.03) / R.zeh[i], 0, 1)) + 0.02);
+    const hz = Math.max(f.sw ? bwStufe(0, 0.2, f.u) * (1 - bwStufe(0.7, 1, f.u)) : 0, bwStufe(0.12, 0.45, f.frei)), zg3 = zeh + 0.65 * heb * hz, zk = Math.min(zg3, Math.asin(bwKlemm((y + hover / sc - 0.03) / R.zeh[i], 0, 1)) + 0.02);
+    zeh = KL ? bwMisch(zk, zeh, bwStufe(0.1, 0.5, f.frei)) : zk;
     _gdB.setFromEuler(_gdE.set(zeh, gier, 0, 'YXZ'));
     bwBein3(m, U, B[b.l], B[b.f], B[b.z], _gdH, qE, _gdF, _gdA, _gdB, aussen);
   }
@@ -749,7 +785,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
     zg = z.g * look + (geht ? bwKlemm(hv * 0.35, -0.5, 0.5) : 0);
     zp = z.p * look;
   }
-  zg -= brustG * 0.8;
+  zg += D.halsG - brustG * 0.8;
   const ng = bwZieh(G.ng, zg * 0.66, GDR_FN.takt(dt));
   // Zucken bei harten Treffern (höchstens alle 1,1 s)
   const bz = e.hitFlash || 0;
@@ -772,7 +808,8 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const NU = [-0.17, -0.17, -0.1, -0.01, 0.07], NV = [0.37, 0.3, 0.1, -0.12, -0.24], NR = [-0.34, -0.3, 0.04, 0.27, 0.22], NG = [0.16, 0.2, 0.24, 0.22, 0.18], NA = [0.28, 0.24, 0.16, 0.1, 0.05];
   const droop = P.droop;
   // Nicken im Gang: der Kopf hält still, der Hals gleicht aus
-  const nick = geht ? 0.03 * Math.sin(G.cyc * Math.PI * 4 + 0.8) : 0;
+  G.nk = (G.nk || 0) + ((geht ? 0.03 : 0) - (G.nk || 0)) * (1 - Math.exp(-dt * 8));
+  const nick = G.nk * Math.sin(G.cyc * Math.PI * 4 + 0.8);
   for (let i = 0; i < 5; i++) {
     const [ou, ov, og] = G.hals[i];
     vu = bwZieh(ou, vu, Fh);
@@ -795,7 +832,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const kg = bwZieh(G.kg, bwKlemm(zg - sumY * 0.9 + D.kopfG, -0.75, 0.75), (def.kopfF || GDR_FK).takt(dt));
   const kp = bwZieh(G.kp, zp + D.kopfX, def.kopfF || GDR_FK);
   const KB = B[GDR.head];
-  KB.quaternion.setFromEuler(_gdE.set(bwKlemm(W('kopfX') + kp - (corpse ? 0 : sumX * 0.86) - 0.04 * atem + beb * 2.2, -1.35, 1.35), kg + sch * 0.2 * Math.sin(sp), W('kopfZ') - 0.18 * kg + sch * 0.3 * Math.sin(sp + 0.5), 'YXZ'));
+  KB.quaternion.setFromEuler(_gdE.set(bwKlemm(W('kopfX') + kp - leb * sumX * 0.86 - 0.04 * atem + beb * 2.2, -1.35, 1.35), kg + sch * 0.2 * Math.sin(sp), W('kopfZ') - 0.18 * kg + sch * 0.3 * Math.sin(sp + 0.5), 'YXZ'));
   if (HL) KB.quaternion.slerp(_gdZ.copy(_gdI).conjugate().multiply(HL[5]), kLieg);
   B[GDR.jaw].rotation.x = 0.6 * bwKlemm(W('jaw') + 0.035 * (1 - atem), 0, 1.12) + (D.beben > 0.2 ? 0.02 * Math.sin(now * 47) : 0);
 
@@ -804,7 +841,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const FG = D.peitsche > 0.25 ? GDR_SWZ3S : GDR_SWZ3;
   let vorG = h + beckG, vorP = 0, ty = bb.position.y + hover / sc;
   let lastP = _gdBeckX(bb.quaternion);
-  const wA = geht ? 0.085 + 0.03 * lauf : corpse ? 0 : 0.05;
+  const wA = G.wA = (G.wA || 0) + ((geht ? 0.085 + 0.03 * lauf : corpse ? 0 : 0.05) - (G.wA || 0)) * (1 - Math.exp(-dt * 10));
   const wP = geht ? G.cyc * Math.PI * 2 : now * 1.15 + G.saat;
   for (let i = 0; i < 6; i++) {
     const [og, op] = G.swz[i];
@@ -815,7 +852,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
     const y = 0.75 * Math.tanh(bwWinkel(g - vorG) / 0.75);
     g = vorG + y;
     // Höhe: hängt an der Welt, nicht am Becken; nie durch den Boden
-    let p = bwZieh(op, tu * (i < 3 ? 0.5 : 0.18) - 0.06 * G.y.v * (i + 1) * 0.12 - G.lw * 0.1 * (i < 2 ? 1 : 0.3) - (corpse ? P.lie * [0.16, 0.1, 0.04, 0, 0, 0][i] : 0) + vorP * 0.35, GDR_SWZ3P[i].takt(dt));
+    let p = bwZieh(op, tu * (i < 3 ? 0.5 : 0.18) - 0.06 * G.yv * (i + 1) * 0.12 - G.lw * 0.1 * (i < 2 ? 1 : 0.3) - (corpse ? P.lie * [0.16, 0.1, 0.04, 0, 0, 0][i] : 0) + vorP * 0.35, GDR_SWZ3P[i].takt(dt));
     const s0 = R.sk[GDR.t[i]], s1 = i < 5 ? R.sk[GDR.t[i + 1]] : R.spitze;
     const dy = s1.y - s0.y, dz = s0.z - s1.z, min = KL ? Math.max(KL.rute[i], KL.rute[Math.min(5, i + 1)]) : 0.1 + 0.02 * (5 - i);
     if (i === 0) ty += (s0.y - R.sk[1].y) * Math.cos(lastP) - (s0.z - R.sk[1].z) * Math.sin(lastP);
@@ -867,7 +904,7 @@ function gdrFluegel3(B, R, G, W, dt, amp, u, atem, sch, hv, droop, KL, liegt) {
   const auf = W('wingH') + (0.42 * amp + 0.35 * Math.max(0, W('rear'))) * (1 - G.luft), vorn = W('wingS');
   const offen = bwKlemm(oo[1], 0, 1);
   // angelegt wippen die Schwingen mit dem Leib
-  const wipp = -0.045 * G.y.v * (1 - 0.5 * offen) + 0.012 * atem + 0.05 * sch;
+  const wipp = -0.045 * G.yv * (1 - 0.5 * offen) + 0.012 * atem + 0.05 * sch;
   const p0 = gdrSchlagPos(u), p1 = gdrSchlagPos(u - 0.07), p2 = gdrSchlagPos(u - 0.14), p3 = gdrSchlagPos(u - 0.21);
   const A = amp * 0.6;
   const t0 = auf + 0.14 * amp + A * p0 + wipp, t1 = t0 * 0.35 + A * 0.75 * p1 + auf * 0.45 + 0.08 * amp + wipp, t2 = t1 * 0.4 + A * 0.75 * p2 + auf * 0.4, t3 = t2 * 0.55 + A * 0.62 * p3 + auf * 0.2 - 0.22 * droop * offen;

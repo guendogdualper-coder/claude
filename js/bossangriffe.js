@@ -954,13 +954,11 @@ if (typeof FX3_DRAW !== 'undefined') {
       const px = x0 + Math.cos(s) * d;
       const pz = z0 + Math.sin(s) * d;
       if (e.kind === 'frost') {
-        const o = fx3Take(h, 'coneG');
-        const hh = 0.5 + 0.5 * ((s * 31) % 1);
+        const o = fx3Kristall(h, 'zacke', i % 2 ? '#e4f6ff' : th.debCol[0]);
+        const hh = Math.max(0.01, (0.5 + 0.5 * ((s * 31) % 1)) * a);
         o.position.set(px, hh * 0.5, pz);
         o.scale.set(0.16, hh, 0.16);
         o.rotation.set(0.25 * Math.sin(s), 0, 0.25 * Math.cos(s));
-        o.material.color.set(i % 2 ? '#ffffff' : th.debCol[0]);
-        o.material.opacity = 0.85 * a;
       } else if (e.kind === 'glut' || e.kind === 'feuer') {
         const f = 0.6 + 0.4 * Math.sin(game.time * 9 + s * 3);
         bsSprite3(h, px, 0.35 + 0.25 * f, pz, 0.9 * f, 'flame', i % 2 ? th.mid : th.core, 0.75 * a);
@@ -1068,12 +1066,10 @@ if (typeof FX3_DRAW !== 'undefined') {
       o.material.opacity = 0.45 * fade;
       for (let i = 0; i < 5; i++) {
         const a = i * 1.26;
-        const c = fx3Take(h, 'coneG');
-        c.position.set(x + Math.cos(a) * 0.5, 0.35, z + Math.sin(a) * 0.5);
-        c.scale.set(0.14, 0.7, 0.14);
+        const c = fx3Kristall(h, 'zacke', i % 2 ? '#a8dcff' : '#e4f6ff'), hh = Math.max(0.01, 0.7 * fade);
+        c.position.set(x + Math.cos(a) * 0.5, hh * 0.5, z + Math.sin(a) * 0.5);
+        c.scale.set(0.14, hh, 0.14);
         c.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4);
-        c.material.color.set('#e8f8ff');
-        c.material.opacity = 0.85 * fade;
       }
       return;
     }

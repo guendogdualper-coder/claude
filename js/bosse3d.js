@@ -183,7 +183,18 @@ function bsBipRig3(J) {
 function bsHalb3(a) {
   const m = a.model;
   if (m.halbB === undefined) m.halbB = m.rig.map((r, i) => (r.halb ? [i, r.halb] : null)).filter(Boolean);
-  for (const [i, j] of m.halbB) if (a.bones[i]) a.bones[i].quaternion.identity().slerp(a.bones[j].quaternion, 0.5);
+  const V = a.hbV || (a.hbV = []);
+  for (let n = 0; n < m.halbB.length; n++) {
+    const i = m.halbB[n][0], q = a.bones[m.halbB[n][1]].quaternion;
+    if (!a.bones[i]) continue;
+    // Hebt sich der Arm über einen halben Kreis hinaus, bleibt die halbe Drehung auf ihrer Seite (auf dem kürzesten Weg
+    // schlüge sie in einem Bild um 180° um)
+    let L = V[n], v = q.w < 0 ? -1 : 1;
+    if (!L) L = V[n] = [0, 0, 0, 0];
+    else { const u = q._x * L[0] + q._y * L[1] + q._z * L[2] + q._w * L[3] < 0 ? -1 : 1; if (q._w * u > -0.45) v = u; }
+    L[0] = q._x * v; L[1] = q._y * v; L[2] = q._z * v; L[3] = q._w * v;
+    a.bones[i].quaternion.set(L[0], L[1], L[2], L[3] + 1).normalize();
+  }
 }
 // Leib und Glieder eines Zweibeiners (weich gewichtet). o: rows (Leib), arm [r Schulter, Mitte, Ellbogen, Mitte,
 // Handgelenk], leg [r Hüfte, Mitte, Knie, Mitte, Knöchel], top/shade wie bei allen Teilen
@@ -579,8 +590,9 @@ function bsBipFall3(c, e, a) {
 // Bein per IK: Hüfte → Fuß (dz vor, dy nach unten), Fuß bleibt waagerecht
 function bsLegIK3(th, sh, ft, L1, L2, dz, dy) {
   let D = hyp(dz, dy);
-  const mx = (L1 + L2) * 0.999;
-  if (D > mx) { dz *= mx / D; dy *= mx / D; D = mx; }
+  // kurz vor dem gestreckten Bein läuft das Knie weich aus, sonst schnappt es beim Beugen auf (seit 16.92)
+  const mx = (L1 + L2) * 0.999, we = 0.02 * mx;
+  if (D > mx - we) { const k = (mx - we * Math.exp((mx - we - D) / we)) / D; dz *= k; dy *= k; D *= k; }
   const phi = Math.atan2(dz, -dy);
   const al = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D || 1))));
   const kn = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2))));
@@ -1357,12 +1369,14 @@ function bsQuadIK3(a, S, gw, fest, lie = 0) {
     let ty = ly - g.y0, tz = lz - g.z0;
     const Lu = g.Lu, Ll = g.Ll;
     let D = Math.hypot(ty, tz);
-    const Dm = (Lu + Ll) * 0.998, Dn = Math.abs(Lu - Ll) + 0.02;
-    if (D > Dm || D < Dn) {
-      const f = (D > Dm ? Dm : Dn) / Math.max(1e-6, D);
+    // kurz vor dem gestreckten Bein läuft das Knie weich aus, sonst schnappt es beim Beugen auf (seit 16.92)
+    const Dm = (Lu + Ll) * 0.998, Dn = Math.abs(Lu - Ll) + 0.02, we = 0.04 * Dm;
+    const Dz = D > Dm - we ? Dm - we * Math.exp((Dm - we - D) / we) : Math.max(D, Dn);
+    if (Dz !== D) {
+      const f = Dz / Math.max(1e-6, D);
       ty *= f;
       tz *= f;
-      D = D > Dm ? Dm : Dn;
+      D = Dz;
     }
     const pd = Math.atan2(tz, -ty);
     const pu = pd + g.bend * Math.acos(Math.max(-1, Math.min(1, (Lu * Lu + D * D - Ll * Ll) / (2 * Lu * D))));
@@ -1762,7 +1776,8 @@ function bsNagaAnim3(a, e, dt, corpse) {
   } else if (c.moving) Object.assign(T, { lean: e.dash ? 0.5 : 0.25, rise: -0.1, hood: 0.1 });
   else {
     // sie steht nie still: der Oberkörper wiegt sich wie bei einer Kobra, im Kampf höher und schneller
-    const w1 = bwWehen(zt * (c.foe ? 1.5 : 0.8), 1), w2 = bwWehen(zt * (c.foe ? 1.2 : 0.65), 4), w3 = bwWehen(zt * 0.9, 9);
+    S.wzT = (S.wzT == null ? zt : S.wzT) + c.dt * (c.foe ? 1.5 : 0.8);
+    const w1 = bwWehen(S.wzT, 1), w2 = bwWehen(S.wzT * 0.8, 4), w3 = bwWehen(zt * 0.9, 9);
     if (c.foe) Object.assign(T, { rise: 0.22 + 0.12 * w1, lean: 0.12 + 0.1 * w2, hood: 0.9 + 0.15 * w3, aLz: 0.45, aRz: 0.45, aLx: -0.6, aRx: -0.6, side: 0.16 * w3, twist: 0.12 * w2 });
     else Object.assign(T, { rise: 0.05 + 0.1 * w1, side: 0.14 * w2, twist: 0.1 * w3 });
     T.aLx += 0.1 * w2;
@@ -2055,12 +2070,13 @@ function bsSmoke3(h, x, y, z, s, color, op) {
 function bsDebris3(h, th, x, y, z, s, spin, i, op = 1) {
   const col = th.debCol[i % th.debCol.length];
   if (th.deb === 'ice') {
-    const o = fx3Take(h, 'coneG');
+    const o = fx3Take(h, 'splitter');
     o.position.set(x, y, z);
-    o.scale.set(s * 0.45, s * 1.6, s * 0.45);
+    const g = s * Math.max(0.001, Math.min(1, 1.3 * op));
+    o.scale.set(g * 0.34, g * 1.6, g * 0.34);
     o.rotation.set(spin, 0, spin * 0.7);
     o.material.color.set(col);
-    o.material.opacity = 0.9 * op;
+    o.material.opacity = 1;
   } else if (th.deb === 'bone') {
     const o = fx3Take(h, 'bone');
     o.position.set(x, y, z);
@@ -2241,12 +2257,12 @@ function bsFxQuake3(h, f, u, k, th, full, fade) {
     const px = x0 + ux * d - uz * q.o, pz = z0 + uz * d + ux * q.o;
     const hgt = (1.5 + 1.1 * q.s) * up;
     if (th.deb === 'ice' || th.deb === 'bone') {
-      const o = fx3Take(h, th.deb === 'ice' ? 'coneG' : 'cone');
+      const o = fx3Take(h, th.deb === 'ice' ? 'zacke' : 'cone');
       o.position.set(px, hgt * 0.5 - 0.1, pz);
       o.scale.set(0.35 * q.s, Math.max(0.01, hgt), 0.35 * q.s);
-      o.rotation.set(q.t, 0, q.t * 0.7);
+      o.rotation.set(q.t, th.deb === 'ice' ? q.r : 0, q.t * 0.7);
       o.material.color.set(th.debCol[i % 2]);
-      o.material.opacity = th.deb === 'ice' ? 0.85 : 1;
+      o.material.opacity = 1;
     } else {
       const o = fx3Take(h, 'rockcol');
       o.position.set(px, hgt * 0.5 - 0.15, pz);
@@ -2279,20 +2295,12 @@ function bsFxFall3(h, f, u, th) {
         bsBolt3(h, _b3P, _b3P2, th, 0.08, 1, 10);
       }
     } else if (th.proj === 'ice' || th.proj === 'spear') {
-      const o = fx3Take(h, 'coneG');
+      const eis = th.proj === 'ice', o = fx3Take(h, eis ? 'splitter' : 'coneG');
       o.position.set(px, py, pz);
-      o.scale.set(0.45, 2.4, 0.45);
+      o.scale.set(eis ? 0.38 : 0.45, 2.4, eis ? 0.38 : 0.45);
       o.rotation.set(Math.PI, 0, 0.18);
-      o.material.color.set(th.proj === 'ice' ? th.debCol[0] : th.mid);
-      o.material.opacity = 0.95;
-      if (th.proj === 'ice') {
-        const c2 = fx3Take(h, 'cone');
-        c2.position.set(px, py + 0.2, pz);
-        c2.scale.set(0.3, 1.8, 0.3);
-        c2.rotation.set(Math.PI, 0, 0.18);
-        c2.material.color.set('#e8f8ff');
-        c2.material.opacity = 0.9;
-      }
+      o.material.color.set(eis ? th.debCol[0] : th.mid);
+      o.material.opacity = eis ? 1 : 0.95;
       for (let i = 1; i <= 4; i++) bsSprite3(h, px + i * 0.32, py + 1.2 + i * 0.95, pz - i * 0.12, 0.9 - i * 0.12, 'disc', i < 2 ? th.core : th.mid, 0.5 - i * 0.08);
     } else if (th.proj === 'skull') {
       const o = fx3Take(h, 'skull');
@@ -2439,12 +2447,12 @@ function bsFxErupt3(h, f, u, k, th) {
       o.material.opacity = 0.85 * (1 - Math.max(0, v - 0.7) / 0.3);
       if (v > 0.5) bsSmoke3(h, px, 0.4 + v, pz, 0.8 + v, th.mid, 0.3 * (1 - v));
     } else if (th.deb === 'ice' || th.deb === 'bone') {
-      const o = fx3Take(h, th.deb === 'ice' ? 'coneG' : 'cone');
+      const o = fx3Take(h, th.deb === 'ice' ? 'zacke' : 'cone');
       o.position.set(px, hgt * 0.5 - 0.1, pz);
       o.scale.set(0.38 * q.s, Math.max(0.01, hgt), 0.38 * q.s);
-      o.rotation.set(q.t, 0, q.t * 0.8);
+      o.rotation.set(q.t, th.deb === 'ice' ? q.a : 0, q.t * 0.8);
       o.material.color.set(th.debCol[i % 2]);
-      o.material.opacity = th.deb === 'ice' ? 0.88 : 1;
+      o.material.opacity = 1;
     } else {
       const o = fx3Take(h, 'rockcol');
       o.position.set(px, hgt * 0.5 - 0.15, pz);
