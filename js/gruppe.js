@@ -9,7 +9,8 @@
 // hohe Figuren niedrige über die geteilte Erfahrung in kurzer Zeit hoch
 // resync (seit 15.43): so oft schickt der Anführer den Stand der Gruppe erneut an alle (siehe partyTick)
 // max (seit 15.46): 5 auf den normalen Karten (vorher 8); Instanzen haben eigene Grenzen, der Turm zeigt bis zu 10 Mitspieler
-const PARTY = { max: 5, bonus: 0.1, dropAfter: 10, levelGap: 15, resync: 5 };
+// keep und grace (seit 16.94): so lange (s) hält die Gruppe, während sich alle neu verbinden, bzw. fällt danach niemand heraus
+const PARTY = { max: 5, bonus: 0.1, dropAfter: 10, levelGap: 15, resync: 5, keep: 45, grace: 20 };
 const PARTY_MODES = {
   gleich: { label: 'Gleich verteilen', text: 'Jeder in der Nähe bekommt seine EP plus 10 % je weiterem Mitglied.' },
   stufe: { label: 'Höhere Stufe bekommt mehr', text: 'Die EP der Gruppe werden nach Stufe aufgeteilt: Wer höher ist, bekommt mehr.' }
@@ -149,7 +150,7 @@ function partyDungeonCall(k) {
     netSocial(x.pid, { k: 'pd', n: partyMe(), dg: k });
     n++;
   }
-  if (n) ui.log(`Deine Gruppe ist eingeladen, mit in die ${DUNGEONS[k].name} zu kommen.`, 'info');
+  if (n) ui.log(`Deine Gruppe ist eingeladen mitzukommen: ${DUNGEONS[k].name}.`, 'info');
 }
 
 // Öffnet sich bei einem Mitglied ein Dungeon-Riss, sehen ihn alle in der Gruppe auf Karte und Boden
@@ -219,7 +220,7 @@ function onParty(pid, d) {
       const k = Number(d.dg);
       if (!game.party || !game.party.members.includes(name) || !DUNGEONS[k] || !game.world.dungeons[k]) break;
       const low = p.level < DUNGEONS[k].minLevel ? ` <small>(eigentlich ab Stufe ${DUNGEONS[k].minLevel})</small>` : '';
-      inviteToast(`<b>${escapeHtml(name)}</b> geht in die ${DUNGEONS[k].name}. Mitkommen?${low}`, () => {
+      inviteToast(`<b>${escapeHtml(name)}</b> betritt einen Dungeon: ${DUNGEONS[k].name}. Mitkommen?${low}`, () => {
         if (p.dead) return;
         enterDungeon(k, true);
       }, null);
@@ -231,7 +232,7 @@ function onParty(pid, d) {
       if (game.world.npcs.some((n) => n.id === 'riss' && hyp(n.x - d.x, n.y - d.y) < 40)) break;
       const life = Math.max(10, Math.min(RIFT.life, Number(d.life) || RIFT.life));
       game.world.npcs.push({ id: 'riss', name: 'Dungeon-Riss', x: d.x, y: d.y, r: 11, dungeon: k, until: game.time + life, born: game.time, shared: true });
-      ui.log(`Bei ${name} hat sich ein Riss in die ${DUNGEONS[k].name} geöffnet – er ist auf deiner Karte markiert.`, 'level');
+      ui.log(`Bei ${name} hat sich ein Dungeon-Riss geöffnet: ${DUNGEONS[k].name}. Er ist auf deiner Karte markiert.`, 'level');
       break;
     }
     case 'pl':
@@ -290,16 +291,42 @@ function partyPresenceCheck() {
 // übernimmt das erste noch anwesende Mitglied
 let partyTickAt = 0;
 let partyResyncAt = 0;
+let partyLastAt = 0; // echte Zeit (ms) des letzten Takts
+let partyOffAt = 0; // seit wann ohne Kanal, 0 = verbunden
+let partyGraceTill = 0; // bis dahin (Spielzeit) fällt niemand heraus
+// Mitglied da und noch in einer Gruppe? Wer kurz weg war und ohne Gruppe zurückkam, stand sonst für immer in der Liste
+// (jedes Gerät schickt den Anführer seiner Gruppe mit, seit 14.72)
+function partyStillIn(n) {
+  const x = partyMember(n);
+  return !!x && (!!x.me || !x.rp.last || !!x.rp.last.pg);
+}
 function partyTick() {
+  const real = performance.now();
+  const before = partyLastAt || real;
+  partyLastAt = real;
   if (!game.party) {
+    partyOffAt = 0;
     // ohne Gruppe: Anzeige nur für Mitstreiter einer großen Instanz (oder um sie wieder zu leeren)
     if (partyHudKey || partyExtras().length) partyHud();
     return;
   }
   if (!netOnline()) {
+    // Wechselt der Host, verbinden sich alle neu: Die Gruppe bleibt solange bestehen (seit 16.94). Vorher löste sie sich
+    // dabei für alle auf, mitten im Dungeon. (Stand das Spiel im Hintergrund, zählt die Zeit seit dem letzten Bild.)
+    if (!partyOffAt) partyOffAt = before;
+    if (net.mode === 'joining' && real - partyOffAt < PARTY.keep * 1000) {
+      partyHud();
+      return;
+    }
+    partyOffAt = 0;
     game.party = null;
     partyRefresh();
     return;
+  }
+  if (partyOffAt) {
+    partyOffAt = 0;
+    partyGraceTill = game.time + PARTY.grace;
+    game.party.missing = {};
   }
   partyHud();
   if (game.time - partyTickAt < 1) return;
@@ -318,9 +345,10 @@ function partyTick() {
   }
   party.missing = party.missing || {};
   for (const n of party.members) {
-    if (partyMember(n)) delete party.missing[n];
+    if (partyStillIn(n)) delete party.missing[n];
     else party.missing[n] = party.missing[n] || game.time;
   }
+  if (game.time < partyGraceTill && partyGraceTill - game.time <= PARTY.grace) return;
   const lost = party.members.filter((n) => party.missing[n] && game.time - party.missing[n] > PARTY.dropAfter);
   if (!lost.length) return;
   // Es räumt auf, wer Anführer ist – oder, wenn der weg ist, das erste noch anwesende Mitglied

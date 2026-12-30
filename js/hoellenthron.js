@@ -361,6 +361,9 @@ function htWatch() {
     return;
   }
   const r = htRest();
+  // Mitspieler: die Monster der Instanz kommen vom Host erst kurz nach dem Betreten (seit 16.94 so lange warten; vorher
+  // fehlte dort die Ansage, und kurz stand „Abaddor ist erwacht!“ da)
+  if (!(r.stonesAll + r.guardsAll) && net.mode === 'client') return;
   const sealed = r.stones + r.guards > 0;
   if (!htState.inside) {
     htState.inside = true;

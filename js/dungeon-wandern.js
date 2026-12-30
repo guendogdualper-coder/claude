@@ -94,7 +94,7 @@ function updateDungeonEntrances(force) {
     w.dungeons[k].entrance = { x: nx, y: ny + 0.8 * TILE };
     // während des Spiels: Bescheid geben, wenn der Eingang auf der eigenen Karte liegt
     if (!first && here && mapOfTile(s.x, s.y) === here && typeof ui !== 'undefined' && ui.log) {
-      ui.log(`Der Eingang der ${w.dungeons[k].def.name} hat sich verlagert – die Karte zeigt, wo er jetzt ist.`, 'info');
+      ui.log(`Ein Dungeon-Eingang hat sich verlagert: ${w.dungeons[k].def.name}. Die Karte zeigt, wo er jetzt ist.`, 'info');
     }
   }
 }

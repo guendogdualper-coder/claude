@@ -197,6 +197,28 @@ function angBegin(mapId, k) {
   };
   angHost.maps.set(mapId, A);
 }
+// Der Host ist gegangen (seit 16.94): Wer die Welt jetzt rechnet (netWeltWeiter, netz.js), führt auch den laufenden Angriff
+// weiter – Stand aus den Meldungen des alten Hosts, Angreifer sind alle, die vor dem Tor stehen. Vorher blieben sie dort
+// ohne Führung stehen, und der Kampf endete nach 30 s ohne Belohnung.
+function angUebernahme() {
+  const L = angLocal;
+  if (!L || L.done || angHost.maps.has(L.map)) return;
+  const now = angClock();
+  const mons = angFoes(L).filter((m) => !m.stone && !(typeof nightMob === 'function' && nightMob(m)));
+  const chef = mons.find((m) => m.type && m.type.boss) || null;
+  for (const m of mons) { m.angK = L.k; m.angMap = L.map; }
+  if (chef) Object.assign(chef, { angLeader: true, bossCd: 4, summoned: 0 });
+  const A = {
+    k: L.k, map: L.map, T: L.T, gate: L.gate, L: L.lv, P: L.P, ph: L.ph, wave: L.w, waves: L.W, until: now + ANGRIFF.pause,
+    queue: [], mons: new Set(mons), leader: chef, gt: L.gt, gateAt: now + ANGRIFF.gate.every, startAt: L.startAt, ok: false, endAt: 0, tellAt: 0, dirty: true, waveAt: now,
+    pool: angPool(L.map, L.lv), guards: angGuardsPlace(L.gate).map((at) => ({ x: at.x, y: at.y, homeX: at.x, homeY: at.y, facing: 1, moving: false, hitAt: Math.random(), r: 11 })),
+    lastAt: now, emptyAt: now
+  };
+  angHost.done.add(L.k + ':' + L.map);
+  angHost.maps.set(L.map, A);
+  // der Anführer war noch gar nicht zu sehen: er kommt neu
+  if (A.ph === 'l' && !chef && !L.leaderSeen) angStartLeader(A);
+}
 function angSpawnOne(A, typeId, role) {
   const at = A.gate.spawn;
   const pos = spotNear(at, role === 'leader' ? 20 : 90);
@@ -277,7 +299,10 @@ function angStateMsg(A) {
   return { k: 'ags', m: A.map, a: A.k, ph: A.ph, w: A.wave, W: A.waves, n: alive, gt: Math.max(0, Math.round(A.gt)), lv: A.L, P: A.P, lh: L && !L.dead ? Math.round((L.hp / L.maxHp) * 100) / 100 : 0 };
 }
 function angTickHost() {
-  if (net.mode === 'client') return;
+  if (net.mode === 'client') {
+    if (angHost.maps.size) angHost.maps.clear(); // die Angriffe führt jetzt der Host (seit 16.94)
+    return;
+  }
   const now = angClock();
   // neuer Angriff: auf jeder Karte, auf der gerade jemand ist (einmal je Angriff und Karte)
   if (now >= angHost.checkAt) {

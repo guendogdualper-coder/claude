@@ -1063,6 +1063,9 @@ function instWatch() {
   if (game.time < instState.at) return;
   instState.at = game.time + 0.5;
   const sc = instScan();
+  // Mitspieler: der Host schickt die Monster der Instanz erst beim Betreten – so lange nichts behaupten (seit 16.94;
+  // vorher hieß es dort sofort „… ist erwacht“, obwohl alle Wächter noch lebten)
+  if (!sc.all.get(def) && net.mode === 'client') return;
   const all = sc.all.get(def) || def.minis.length;
   const alive = sc.alive.get(def) || 0;
   const boss = game.monsters.find((m) => m.typeId === def.boss);
@@ -1117,6 +1120,11 @@ function instResetCheck() {
     if (game.time - last > (instFree() ? 60 : INST.resetAfter)) instReset(k);
     instState.seen.set(k, game.time);
   }
+}
+// Kanal übernommen (netTakeOverWorld, seit 16.94): Der neue Host weiß nicht, wie lange eine Instanz leer war. Alle gelten als
+// eben besucht – sonst begänne sie unter den Füßen der Gruppe von vorn
+function instUebernahme() {
+  DUNGEONS.forEach((d, k) => { if (d.inst60) instState.seen.set(k, game.time); });
 }
 function instReset(k) {
   let n = 0;

@@ -134,3 +134,16 @@ PvP-Mehrspielertests), eigene Browser-Kontexte je Spieler; Skripte in `scratchpa
   neu bei und nimmt die Einladung an; A läuft hin und her. Neue Positionen von A bei B in 10 s: **2** (14.71) → **18**
   (14.72). „nicht im Kanal“ trat in diesem Ablauf in beiden Ständen nicht auf (0 von 40 Proben).
 
+
+## Gruppe und Hostwechsel (seit 16.94)
+
+Geht der Host, verbinden sich alle neu. `partyTick` löste die Gruppe dabei sofort auf, weil für ein paar Sekunden niemand im
+Kanal war – mitten im Dungeon, für alle. Jetzt:
+
+- Solange das Gerät einen neuen Host sucht (`net.mode === 'joining'`), bleibt die Gruppe bestehen, höchstens `PARTY.keep`
+  (45 s). War das Spiel im Hintergrund, zählt die Zeit seit dem letzten Bild. Wer den Kanal selbst verlässt, ist wie bisher
+  sofort ohne Gruppe.
+- Nach dem Verbinden fällt `PARTY.grace` (20 s) lang niemand heraus. Danach gilt wieder `dropAfter`: Fehlt der Anführer,
+  übernimmt das erste noch anwesende Mitglied.
+- Ein Mitglied, das zwar da ist, aber keine Gruppe mehr hat (kein `pg` im Spielerzustand, zum Beispiel nach einem Neuladen),
+  zählt als fehlend. Vorher blieb es für immer in der Liste.

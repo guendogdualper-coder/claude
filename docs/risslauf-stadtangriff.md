@@ -238,6 +238,9 @@ begehbarem Platz davor).
   auf der Karte: `ags` Zustand (alle 2 s und bei Änderungen), `agl` Anführer, `agw` Welle geschafft, `age` Ende. Nur
   beim Mitspieler und nur vom Host angenommen, alle Felder geprüft (`angClean`; die Stufe wird auf die Stufen der Karte
   begrenzt). Das Tor kommt nie aus der Nachricht, sondern aus der eigenen Rechnung.
+- **Der Host geht mitten im Angriff (seit 16.94):** `angUebernahme` baut den Angriff aus dem letzten gemeldeten Stand und den
+  Angreifern vor dem Tor neu auf; er läuft mit derselben Welle weiter, und der eigene Beitrag bleibt gezählt. Vorher standen
+  die Angreifer herrenlos vor dem Tor, und nach 30 s war der Angriff ohne Belohnung vorbei.
 - **Ältere Hosts:** Kommt 40 s nach dem Beginn nichts, steht bei Spielern an der Stadt im System-Chat ein Hinweis.
 - **Zum Testen:** `ANGRIFF.testShift` verschiebt die Uhr (ms), z. B. so, dass der nächste Angriff in wenigen Sekunden
   beginnt: `ANGRIFF.testShift = angStartOf(angIndexAt(Date.now()) + 1) - Date.now() - 5000`.

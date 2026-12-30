@@ -338,6 +338,7 @@ function netMigrate() {
   net.hostConn = null;
   for (const rp of net.players.values()) rp.gone = true;
   net.players.clear();
+  netWeltWeiter();
   ui.chat('', 'Der Host ist gegangen, der Kanal wird übernommen …');
   ui.updateNetBadge();
   // seit 13.33: der Welt-Wächter übernimmt zuerst; Spieler warten, wenn es im Kanal einen Wächter gibt, etwas länger
@@ -392,6 +393,41 @@ function netTakeHandover() {
   }, 900);
 }
 
+// Ab jetzt rechnet dieses Gerät die Welt: beim Hostwechsel (netTakeOverWorld) und seit 16.94 schon, sobald der Host weg ist
+// (netMigrate) – bis der neue feststeht, rechnet jedes Gerät seine Welt selbst.
+// - Besiegte behalten ihre volle Wartezeit (seit 13.8). Vor 16.94 galt das erst nach dem Wechsel: Bosse und Wächter, deren
+//   Wartezeit nur der alte Host kannte, standen in den Sekunden davor sofort wieder auf.
+// - Angeschlagene kämpfen weiter (seit 16.94): Wer in der Nähe steht, bleibt das Ziel, sonst haben sie 20 s Geduld. Vorher
+//   galten sie als unbeteiligt, und ein Boss mit 45 % Leben war im nächsten Bild wieder heil.
+// - Instanzen und ein laufender Stadt-Angriff gehen weiter (seit 16.94, instanzen.js und stadtangriff.js).
+function netWeltWeiter() {
+  const p = game.player;
+  for (const m of game.monsters) {
+    if (m.dead) {
+      if (!(m.respawnAt > game.time)) m.respawnAt = game.time + monsterRespawnDelay(m);
+      continue;
+    }
+    if (m.isStone || !(m.hp < m.maxHp) || m.struckAt > game.time - 8) continue;
+    m.struckAt = game.time + 12;
+    if (m.state === 'idle' && p && !p.dead && dist(m, p) < 620) { m.state = 'chase'; m.target = p; }
+  }
+  if (typeof instUebernahme === 'function') instUebernahme();
+  if (typeof angUebernahme === 'function') angUebernahme();
+}
+
+// Hallen von Prüfungsarena, Boss-Ansturm, Risslauf und Turm (seit 16.94): Kein Lauf übersteht den Wechsel des Hosts. Die
+// Monster darin gehörten dann niemandem mehr und standen beim nächsten Lauf mit in der Halle (25 statt 10 in Welle 1).
+// Läufe, die dieses Gerät selbst führt (kurz in einer anderen App gewesen), bleiben unberührt: ihr Fach ist belegt
+function netHallenRaeumen() {
+  if (typeof arenaHost === 'undefined' || typeof rlHost === 'undefined' || typeof turmHost === 'undefined') return;
+  const frei = (H, s) => s >= 0 && !H.slots[s];
+  const weg = (m) => m.respawn === false && !m.isStone &&
+    (frei(arenaHost, arenaSlotAt(m.homeX ?? m.x, m.homeY ?? m.y)) || frei(rlHost, rlMonSlot(m)) || frei(turmHost, turmMonSlot(m)));
+  if (game.monsters.some(weg)) game.monsters = game.monsters.filter((m) => !weg(m));
+  // der eigene Lauf als Mitspieler endet gleich, statt in der leeren Halle die Schonfrist abzuwarten
+  for (const r of [game.arenaRun, game.turmRun]) if (r && r.mode === 'client') r.modeOff = -1e9;
+}
+
 // Wer den Kanal übernimmt, führt die Welt weiter, die er gerade sieht
 function netTakeOverWorld() {
   // als Mitspieler kannte man nur einige Bereiche (seit 11.4): die übrigen frisch bevölkern
@@ -403,16 +439,17 @@ function netTakeOverWorld() {
     game.monsters = game.monsters.filter((m) => !have.has(monArea(m))).concat(keep);
   }
   net.areas = null;
+  netHallenRaeumen();
   let max = 0;
   for (const m of game.monsters) {
     max = Math.max(max, m.id);
-    // seit 13.8: besiegte Monster behalten ihre volle Wartezeit (vorher standen nach einem Hostwechsel alle Toten,
-    // auch Seelensteine und Bosse, schon nach 10–25 s wieder auf)
-    if (m.dead) m.respawnAt = game.time + monsterRespawnDelay(m);
     if (m.type && m.type.boss && m.bossCd == null) { m.bossCd = 4; m.summoned = 0; }
-    if (!m.isStone && m.state !== 'idle') { m.state = 'return'; m.target = null; }
+    // wer einen anderen Spieler verfolgte (der sich erst neu verbindet), geht heim; Kämpfe mit einem selbst gehen weiter (seit 16.94)
+    const t = m.target;
+    if (!m.isStone && m.state !== 'idle' && !(t && !t.dead && (t === game.player || game.allies.includes(t)))) { m.state = 'return'; m.target = null; }
   }
   nextMonsterId = Math.max(nextMonsterId, max + 1);
+  netWeltWeiter();
   net.mons.clear();
   for (const rp of net.players.values()) rp.gone = true;
   net.players.clear();
@@ -587,9 +624,12 @@ function netDropPlayer(id, quiet) {
 const monArea = (m) => (m.area != null ? m.area : (m.area = areaKey(m.homeX ?? m.x, m.homeY ?? m.y)));
 // Monster für einen Mitspieler: seit 11.4 nur die eines Bereichs (seine Map oder sein Dungeon) statt aller
 // 5.000 Monster der Welt (über 300 KB, über den Notweg viele Sekunden); andere Bereiche holt er beim Betreten nach
+// seit 16.94 am Ende zwei Angaben, die nur der Host kennt und die der nächste Host braucht (netBuildMonster):
+// Gruppe und Wiederkehr eines Monsters, bei Steinen ihr Ring im Gebiet und (fester Platz) ihre Wiederkehr
 function netWorldList(area = null) {
   return game.monsters.filter((m) => area == null || monArea(m) === area).map((m) => [m.id, m.isStone ? '#stone' : m.typeId, m.level, Math.round(m.x), Math.round(m.y),
-    Math.round(m.homeX), Math.round(m.homeY), Math.ceil(m.hp), m.maxHp, m.dead ? 1 : 0, m.respawn ? 1 : 0, ZONES.indexOf(m.zone)]);
+    Math.round(m.homeX), Math.round(m.homeY), Math.ceil(m.hp), m.maxHp, m.dead ? 1 : 0, m.respawn ? 1 : 0, ZONES.indexOf(m.zone),
+    ...(m.isStone ? [m.ring || 0, m.fixedSpot ? m.stoneRespawn || 1 : 0] : [m.groupId || 0, m.respawnDelay || 0])]);
 }
 
 // Treffer eines Mitspielers: Zustände übernehmen, Schaden anrechnen
@@ -983,7 +1023,7 @@ function netOnClientData(d) {
 
 // Monster aus der Liste des Hosts nachbauen
 function netBuildMonster(e) {
-  const [id, type, level, x, y, hx, hy, hp, maxHp, dead, respawn, zi] = e;
+  const [id, type, level, x, y, hx, hy, hp, maxHp, dead, respawn, zi, gr, rd] = e;
   const zone = ZONES[zi] || zoneAt(x, y);
   let m;
   if (type === '#stone') {
@@ -1001,6 +1041,19 @@ function netBuildMonster(e) {
   Object.assign(m, { id, x, y, tx: x, ty: y, homeX: hx, homeY: hy, hp, maxHp, dead: !!dead, zone, respawn: !!respawn });
   // falls dieser Spieler später den Kanal übernimmt
   if (m.type && m.type.dungeon) m.respawnDelay = m.type.boss ? BOSS_RESPAWN : DUNGEON_RESPAWN;
+  // seit 16.94 mit den Angaben des alten Hosts (netWorldList): vorher kamen nach einem Hostwechsel die Wächter und Monster
+  // einer Instanz schon nach 1,5 bis 10 Minuten wieder statt nach einer Stunde, Gruppen halfen sich nicht mehr, und Steine
+  // in Dungeons standen danach irgendwo
+  const paar = (v) => (netPair(v) && v.every((n) => Number.isFinite(n) && n >= 0) ? [v[0], v[1]] : null);
+  if (m.isStone) {
+    m.ring = paar(gr) || m.ring;
+    if (rd) m.fixedSpot = true;
+    m.stoneRespawn = paar(rd) || undefined;
+  } else {
+    if (Number.isFinite(gr) && gr > 0) m.groupId = gr;
+    if (Number.isFinite(rd) && rd > 0) m.respawnDelay = rd;
+  }
+  if (m.respawn && zone && zone.dungeon && zone.dungeon.inst60) m.instK = DUNGEONS.indexOf(zone.dungeon);
   if (m.type && m.type.boss) { m.bossCd = 4; m.summoned = 0; }
   return m;
 }

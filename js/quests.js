@@ -375,7 +375,7 @@ function updateRifts() {
     w.npcs.push({ id: 'riss', name: 'Dungeon-Riss', x, y, r: 11, dungeon: k, until: game.time + RIFT.life, born: game.time });
     partyShareRift(x, y, k, RIFT.life);
     ui.banner('Ein Dungeon-Riss öffnet sich!', `${DUNGEONS[k].name} · 5 Minuten offen`);
-    ui.log(`Ganz in deiner Nähe flackert ein Riss in die ${DUNGEONS[k].name}. Er ist auf der Karte markiert.`, 'level');
+    ui.log(`Ganz in deiner Nähe flackert ein Dungeon-Riss: ${DUNGEONS[k].name}. Er ist auf der Karte markiert.`, 'level');
     addEffect({ type: 'ring', x, y: y + 9, r: 70, dur: 0.8, color: DUNGEONS[k].portal, width: 10, grow: true });
     shakeScreen(3);
     return;
@@ -1312,7 +1312,7 @@ Object.assign(ui, {
       const state = alive2 && alive2.dead ? `ist besiegt und kehrt in ${Math.max(1, Math.ceil((alive2.respawnAt - game.time) / 60))} Min. zurück.` : 'wartet in seiner Halle.';
       const party = game.party ? game.party.members.length : 1;
       body.innerHTML = `<p class="quest-step raid-step">Endboss dieser Map · Stufe ${boss.level} · für 5 Spieler</p><h3>${boss.name}</h3>` +
-        `<p>Ein riesiger Gegner in der ${dg.def.name}. Er ${state}</p>` +
+        `<p>${dg.def.name}: Hier haust ein riesiger Gegner. Er ${state}</p>` +
         '<ul class="raid-roles"><li><b>Tank</b> hält den Boss und fängt den Tank-Schlag (rotes Zeichen über dem Kopf).</li>' +
         '<li><b>Heiler</b> hält alle am Leben (Schamane: Heilung).</li><li><b>Schaden</b> (2–3 Spieler) bringen ihn zu Fall.</li></ul>' +
         '<p class="hint-text">Mechaniken: rote Kreise am Boden = gleich schlägt es dort ein, raus da! Meteore fallen auf jeden Spieler. Der Linienangriff fährt zum Ziel. Bei der Nova ist nur der grüne Kreis direkt am Boss sicher. Er springt auf einzelne Spieler (Zeichen über dem Kopf) und rast im Sturmangriff quer durch die Halle. Alle 20 s ruft er kleine Helfer – die lassen oft Tränke, Splitter oder Verstärkungen fallen. Bei 70 % und 35 % Leben schreit er und wird schneller, unter 20 % gerät er in Raserei. Ohne Kampf heilt er sich voll.</p>' +
@@ -1328,7 +1328,7 @@ Object.assign(ui, {
     }
     const rift = npc.id === 'riss';
     const left = rift ? Math.max(0, Math.ceil(npc.until - game.time)) : 0;
-    body.innerHTML = (rift ? `<p class="quest-step">Dungeon-Riss · schließt sich in ${formatBuffTime(left)}</p><p>Ein flackernder Riss in der Luft. Er führt direkt in die ${dg.def.name}. Allein schließt er sich, sobald du hindurchgehst; in einer Gruppe bleibt er offen, bis seine Zeit um ist.</p>` : '') +
+    body.innerHTML = (rift ? `<p class="quest-step">Dungeon-Riss · schließt sich in ${formatBuffTime(left)}</p><p>Ein flackernder Riss in der Luft. Er führt direkt in den Dungeon „${dg.def.name}“. Allein schließt er sich, sobald du hindurchgehst; in einer Gruppe bleibt er offen, bis seine Zeit um ist.</p>` : '') +
       `<p class="quest-step">Dungeon · ab Stufe ${dg.def.minLevel}</p><h3>${dg.def.name}</h3>` +
       `<p>Drei Räume voller Monster: <span>${mobs}.</span> <span>Am Ende ${boss.name} (Stufe ${boss.level}), der ${bossInfo}.</span></p>` +
       '<p class="hint-text">Bosse kündigen ihren Stampfer mit einem roten Kreis am Boden an: Raus da! Bei zwei Dritteln und einem Drittel Leben rufen sie Verstärkung. Beute: zwei Teile Ausrüstung +1 bis +4, Fertigkeitsbücher, Schmiede-Teile und viel Gold.</p>' +
