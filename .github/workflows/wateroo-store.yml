@@ -16,6 +16,7 @@ on:
       - 'store/APP_STORE.md'
       - 'store/asc_store.py'
       - 'store/review_contact.enc.json'
+      - 'store/submit_for_review'
       - '.github/workflows/wateroo-store.yml'
   workflow_dispatch:
     inputs:

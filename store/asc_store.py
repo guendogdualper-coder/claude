@@ -117,6 +117,8 @@ if not b['data']:
     sys.exit(1)
 APP = b['data'][0]['id']
 print('App', APP, b['data'][0]['attributes']['name'])
+print('  App-Felder:', json.dumps(b['data'][0]['attributes'], ensure_ascii=False)[:1500])
+print('  App-Beziehungen:', sorted(b['data'][0].get('relationships', {})))
 
 ok(*api('PATCH', f'/apps/{APP}', {'data': {'type': 'apps', 'id': APP, 'attributes': {
     'contentRightsDeclaration': 'DOES_NOT_USE_THIRD_PARTY_CONTENT'}}}), 'Inhaltsrechte')
@@ -311,6 +313,34 @@ else:
     ok(*api('PATCH', f'/appStoreVersions/{VER}/relationships/build',
             {'data': {'type': 'builds', 'id': build['id']}}), 'Build zuordnen')
     print('  Build', build['attributes']['version'])
+
+# ---------------------------------------------------------------------------
+# Submit for review when store/submit_for_review names this version.
+flag = STORE / 'submit_for_review'
+version_string = editable[0]['attributes']['versionString']
+if flag.exists() and flag.read_text().strip() == version_string and not problems:
+    step(f'Zur Prüfung einreichen ({version_string})')
+    subs = get_all(f'/reviewSubmissions?filter[app]={APP}&filter[platform]=IOS')
+    busy = [x for x in subs if x['attributes'].get('state') in ('WAITING_FOR_REVIEW', 'IN_REVIEW')]
+    if busy:
+        print('  schon eingereicht:', busy[0]['attributes'].get('state'))
+    else:
+        open_sub = next((x for x in subs if x['attributes'].get('state') in ('READY_FOR_REVIEW', 'UNRESOLVED_ISSUES')), None)
+        if open_sub is None:
+            s, b = api('POST', '/reviewSubmissions', {'data': {'type': 'reviewSubmissions',
+                       'attributes': {'platform': 'IOS'},
+                       'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})
+            open_sub = b['data'] if ok(s, b, 'Einreichung anlegen') else None
+        if open_sub:
+            sid = open_sub['id']
+            items = get_all(f'/reviewSubmissions/{sid}/items')
+            if not items:
+                ok(*api('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {
+                    'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
+                    'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': VER}}}}}), 'Version zur Einreichung')
+            if not problems and ok(*api('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions',
+                                    'id': sid, 'attributes': {'submitted': True}}}), 'Einreichen'):
+                print('  eingereicht – Apple prüft jetzt')
 
 # ---------------------------------------------------------------------------
 print('\n=== Fertig' + (f' mit {len(problems)} Problem(en):' if problems else ' ohne Probleme.'))
