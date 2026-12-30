@@ -221,7 +221,7 @@ function angUebernahme() {
 }
 function angSpawnOne(A, typeId, role) {
   const at = A.gate.spawn;
-  const pos = spotNear(at, role === 'leader' ? 20 : 90);
+  const pos = spotNear(at, role === 'leader' ? 20 : 90, monBody(typeId));
   const t = MONSTER_TYPES[typeId];
   if (!t) return null;
   const m = createMonster(typeId, pos.x, pos.y, { level: A.L, respawn: false, zone: zoneAt(pos.x, pos.y) });

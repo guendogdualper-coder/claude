@@ -79,7 +79,7 @@ function htPopulate(dg, zone, groupId) {
   const spot = (r, fx, fy) => (typeof instFreeSpot === 'function' ? instFreeSpot(r, fx, fy) : { x: (r.x + r.w * fx) * TILE, y: (r.y + r.h * fy) * TILE });
   const pack = (typeId, c, n, level) => {
     for (let j = 0; j < n; j++) {
-      const pos = spotNear(c, 50);
+      const pos = spotNear(c, 50, monBody(typeId));
       const m = createMonster(typeId, pos.x, pos.y, { groupId, zone, level });
       m.respawnDelay = HT.respawn.mob;
       game.monsters.push(m);

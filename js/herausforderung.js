@@ -586,7 +586,7 @@ function arenaSpawnOne(s, S, e, fighters) {
   const list = far.length ? far : spots;
   S.spotK = (S.spotK + 3) % 997;
   const at = list[S.spotK % list.length];
-  const pos = spotNear(at, e.role === 'boss' ? 10 : 30);
+  const pos = spotNear(at, e.role === 'boss' ? 10 : 30, monBody(e.type));
   const m = createMonster(e.type, pos.x, pos.y, { level: W.ml, respawn: false, zone: ARENA_ZONE });
   m.arenaSlot = s;
   arenaTune(m, W, e.role);

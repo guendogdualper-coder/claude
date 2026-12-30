@@ -765,7 +765,7 @@ function rlRoomSpot(r, fx, fy) {
 }
 function rlSpawn(S, s, typeId, art, at, gid, pts) {
   const T = RL_THEMEN[S.theme];
-  const pos = art === 'boss' ? at : spotNear(at, art === 'elite' ? 20 : 44);
+  const pos = art === 'boss' ? at : spotNear(at, art === 'elite' ? 20 : 44, monBody(typeId));
   const m = createMonster(typeId, pos.x, pos.y, { level: RISSLAUF.level, respawn: false, zone: T.zone, groupId: gid });
   m.rlSlot = s;
   m.rlPts = pts;

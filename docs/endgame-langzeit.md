@@ -101,6 +101,11 @@ Zeiten.
 - **Ablauf:** Ansage 5 und 1 Minute vorher (ab Stufe 75), Zeile in der Auftragsliste ab 15 Minuten vorher; antippen
   zeigt den goldenen Pfeil (`guideTarget` kennt dafür Einträge mit festem Ort `e.at`: erst zum Weltentor, auf der Karte
   zum Boss). Der Boss steht 15 Minuten an einem festen Platz im ersten Jagdgebiet der Karte, danach zieht er sich zurück.
+- **Platz (seit 16.98):** `wbSpot(map)` nimmt vom rechnerischen Punkt (halber Ring, feste Richtung je Karte) aus die nächste
+  Lichtung: `WB.frei` = 7 Kacheln ringsum ohne Fels, Wasser, Baum, feste Deko und Stadt, ganz auf der eigenen Karte. Der Platz
+  hängt nur an der Welt, jedes Gerät findet denselben (gemerkt in `WB_PLATZ`, Suche unter 5 ms): Kristallabgrund 266,791 ·
+  Seelenhain 23,460 · Nebelküste 234,1331 · Himmelsterrassen 645,1463. Vorher galt der Punkt ungeprüft: Varnhal stand immer
+  im Gestein, die anderen drei steckten in 21–36 % der Fälle mit einer Ecke fest.
 - **Kampf:** Stufe 80, `hpMul` 600–680 (≈ 1,7 × ein Lv-78-Endboss), `atkMul` 3,2–3,35, Stampfer, Salven und
   Verstärkung wie die Dungeon-Bosse. Leben ab dem vierten Spieler auf der Karte beim Erscheinen je +25 %. Kein
   Bodenring unter dem Boss (Wunsch: keine Ringe/Runen als Effekt).

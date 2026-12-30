@@ -1357,7 +1357,7 @@ function gbCalled(p) {
 // Helfer ohne Bodenring (Lichtsäule), Zahl nach den Kämpfern
 function gbAdds(m, k, down) {
   for (let i = 0; i < k; i++) {
-    const pos = spotNear(m, 220);
+    const pos = spotNear(m, 220, monBody('eidwache'));
     const add = createMonster('eidwache', pos.x, pos.y, { respawn: false, zone: m.zone, level: Math.max(1, m.level - down) });
     add.raidAdd = true;
     add.hp = add.maxHp = Math.round(add.maxHp * 0.7);

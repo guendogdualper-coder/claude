@@ -9,7 +9,8 @@ const WB = {
   every: 3 * 3600e3, offset: 30 * 60e3, dur: 15 * 60e3, warn: 5 * 60e3,
   maps: [10, 17, 18, 19],
   types: { 10: 'wb_kristall', 17: 'wb_hain', 18: 'wb_riff', 19: 'wb_sonne' },
-  minLevel: 75, hpPerPlayer: 0.25, legendary: 0.25, ep: 0.6
+  minLevel: 75, hpPerPlayer: 0.25, legendary: 0.25, ep: 0.6,
+  frei: 7 // so viele freie Kacheln braucht sein Platz ringsum (wbPlatzSuchen)
 };
 // 2D-Bild: das ihres Vorbilds (die Lv-80-Karten legen ihre Bilder erst nach figuren.js an, karte80.js/karte82.js)
 if (typeof MONSTER_ART !== 'undefined') for (const id of Object.values(WB.types)) {
@@ -38,8 +39,18 @@ function wbNext(now = Date.now()) {
   const e = wbEvent(now);
   return now < e.end ? e : wbEvent(e.start + WB.every);
 }
-// fester Platz auf der Karte: im ersten Jagdgebiet, auf halbem Weg durch den Ring, in eine feste Richtung je Karte
+// fester Platz auf der Karte: im ersten Jagdgebiet, auf halbem Weg durch den Ring, in eine feste Richtung je Karte –
+// seit 16.98 von dort aus die nächste Lichtung (WB.frei). Vorher stand Varnhal im Kristallabgrund elf Kacheln tief im
+// Gestein: Nahkämpfer kamen nicht hin, und er konnte sich nicht bewegen; die anderen drei steckten oft mit einer Ecke fest.
+// Der Platz hängt nur an der Welt, auf jedem Gerät ist es derselbe (Pfeil und Karte zeigen ihn auch ohne Netz)
+const WB_PLATZ = { world: null, spots: {} };
 function wbSpot(map) {
+  if (!game.world) return null;
+  if (WB_PLATZ.world !== game.world) { WB_PLATZ.world = game.world; WB_PLATZ.spots = {}; }
+  if (!(map in WB_PLATZ.spots)) WB_PLATZ.spots[map] = wbPlatzSuchen(map);
+  return WB_PLATZ.spots[map];
+}
+function wbPlatzSuchen(map) {
   const wm = WORLD_MAPS.find((m) => m.id === map);
   const z = ZONES.find((x) => x.map === map && x.groups && x.groups.length && !x.safe && !x.dungeon);
   if (!wm || !z) return null;
@@ -48,6 +59,25 @@ function wbSpot(map) {
   const pad = 6;
   const x = Math.max(wm.region[0] + pad, Math.min(wm.region[0] + wm.region[2] - pad, wm.cx + Math.cos(a) * r));
   const y = Math.max(wm.region[1] + pad, Math.min(wm.region[1] + wm.region[3] - pad, wm.cy + Math.sin(a) * r));
+  // ist im Quadrat von n Kacheln um (tx, ty) alles frei? (kein Fels, Wasser, Baum, keine feste Deko, nicht in der Stadt)
+  const frei = (tx, ty, n) => {
+    if (tileBlocked(tx, ty) || mapOfTile(tx - n, ty - n) !== wm || mapOfTile(tx + n, ty + n) !== wm) return false;
+    for (let b = ty - n; b <= ty + n; b++) for (let a = tx - n; a <= tx + n; a++) {
+      if (tileBlocked(a, b) || SOLID_DECO_R[game.world.deco[tileIndex(a, b)]] || inVillage((a + 0.5) * TILE, (b + 0.5) * TILE)) return false;
+    }
+    return true;
+  };
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  for (const n of [WB.frei, 5, 3, 2]) {
+    for (let d = 0; d <= 60; d++) {
+      for (let q = -d; q <= d; q++) {
+        for (const [tx, ty] of [[x0 + q, y0 - d], [x0 + q, y0 + d], [x0 - d, y0 + q], [x0 + d, y0 + q]]) {
+          if (frei(tx, ty, n)) return { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, zone: z };
+        }
+      }
+    }
+  }
   return { x: x * TILE, y: y * TILE, zone: z };
 }
 const wbMapName = (map) => (WORLD_MAPS.find((m) => m.id === map) || {}).name || '';
@@ -69,7 +99,7 @@ function wbPlayersOn(map) {
 function wbSpawn(e) {
   const at = wbSpot(e.map);
   if (!at || wbAlive(e.type)) return;
-  const pos = spotNear(at, 3 * TILE);
+  const pos = spotNear(at, 3 * TILE, monBody(e.type));
   const m = createMonster(e.type, pos.x, pos.y, { respawn: false, zone: at.zone });
   const n = wbPlayersOn(e.map);
   const k = 1 + Math.max(0, n - 3) * WB.hpPerPlayer;

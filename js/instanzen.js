@@ -245,7 +245,7 @@ function instPopulate(dg, zone, groupId) {
   const pack = (r, typeId, fx, fy, n, level) => {
     const c = instFreeSpot(r, fx, fy);
     for (let j = 0; j < n; j++) {
-      const pos = spotNear(c, 44);
+      const pos = spotNear(c, 44, monBody(typeId));
       add(createMonster(typeId, pos.x, pos.y, { groupId, zone, level }));
     }
     groupId++;
@@ -280,7 +280,7 @@ function instPopulate(dg, zone, groupId) {
     const c = instFreeSpot(r, 0.5, 0.5);
     add(createMonster(id, c.x, c.y, { zone, groupId }));
     for (let j = 0; j < 2; j++) {
-      const pos = spotNear({ x: c.x + (j ? 70 : -70), y: c.y + 40 }, 30);
+      const pos = spotNear({ x: c.x + (j ? 70 : -70), y: c.y + 40 }, 30, monBody(MONSTER_TYPES[id].boss.summon));
       add(createMonster(MONSTER_TYPES[id].boss.summon, pos.x, pos.y, { groupId, zone, level: instMobLevel(def) + 1 }));
     }
     groupId++;
@@ -561,7 +561,7 @@ function instRoar(m, phase) {
   raidRoarFx(m, phase);
   const n = m.type.inst.final ? 2 + phase : 2;
   for (let k = 0; k < n; k++) {
-    const pos = spotNear(m, 150);
+    const pos = spotNear(m, 150, monBody(b.summon));
     const add = createMonster(b.summon, pos.x, pos.y, { respawn: false, zone: m.zone, level: m.level - 2 });
     add.homeX = m.homeX;
     add.homeY = m.homeY;

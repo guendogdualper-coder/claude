@@ -914,7 +914,7 @@ function turmTune(m, S, art) {
   m.inDungeon = true;
 }
 function turmSpawn(S, s, typeId, art, at, fighters) {
-  const pos = art === 'boss' ? at : spotNear(at, 44);
+  const pos = art === 'boss' ? at : spotNear(at, 44, monBody(typeId));
   const m = createMonster(typeId, pos.x, pos.y, { level: TURM.level, respawn: false, zone: TURM_ZONE });
   m.turmSlot = s;
   turmTune(m, S, art);

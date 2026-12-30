@@ -144,7 +144,7 @@ function topUpNightMonsters() {
         const size = randInt(2, 3);
         const groupId = dayNight.nextGroup++;
         for (let k = 0; k < size; k++) {
-          const pos = spotNear(center, 46);
+          const pos = spotNear(center, 46, monBody(typeId));
           const m = createMonster(typeId, pos.x, pos.y, { groupId, zone, respawn: false });
           m.night = true;
           game.monsters.push(m);

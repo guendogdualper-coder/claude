@@ -84,7 +84,7 @@ function populateWorld() {
         if (!center) continue;
         const size = randInt(Math.max(2, zone.groupSize[0] - 1), Math.max(2, zone.groupSize[1] - 1));
         for (let k = 0; k < size; k++) {
-          const pos = spotNear(center, 46);
+          const pos = spotNear(center, 46, monBody(typeId));
           game.monsters.push(createMonster(typeId, pos.x, pos.y, { groupId, zone }));
         }
         groupId++;
@@ -158,7 +158,7 @@ function populateDungeons(groupId) {
     const pack = (r, typeId, fx, n) => {
       const c = { x: (r.x + r.w * fx) * TILE, y: (r.y + r.h * 0.5) * TILE };
       for (let j = 0; j < n; j++) {
-        const pos = spotNear(c, 50);
+        const pos = spotNear(c, 50, monBody(typeId));
         const m = createMonster(typeId, pos.x, pos.y, { groupId, zone });
         m.respawnDelay = DUNGEON_RESPAWN;
         game.monsters.push(m);
@@ -229,7 +229,7 @@ function updateBoss(m, dt) {
   if (m.hp < m.maxHp * step) {
     m.summoned++;
     for (let k = 0; k < 3; k++) {
-      const pos = spotNear(m, 80);
+      const pos = spotNear(m, 80, monBody(b.summon));
       const add = createMonster(b.summon, pos.x, pos.y, { respawn: false, zone: m.zone });
       add.homeX = m.homeX;
       add.homeY = m.homeY;
@@ -523,7 +523,7 @@ function raidResolve(m, kind, circles, inner, atk = m.atk, lvl = m.level) {
 function raidMinions(m, n) {
   const b = m.type.boss;
   for (let k = 0; k < n; k++) {
-    const pos = spotNear(m, 260);
+    const pos = spotNear(m, 260, monBody(b.summon));
     const add = createMonster(b.summon, pos.x, pos.y, { respawn: false, zone: m.zone, level: m.level - 6 });
     add.raidAdd = true;
     add.hp = add.maxHp = Math.round(add.maxHp * 0.6);
@@ -572,7 +572,7 @@ function raidRoar(m, phase) {
   const b = m.type.boss;
   raidRoarFx(m, phase);
   for (let k = 0; k < 3 + phase; k++) {
-    const pos = spotNear(m, 160);
+    const pos = spotNear(m, 160, monBody(b.summon));
     const add = createMonster(b.summon, pos.x, pos.y, { respawn: false, zone: m.zone, level: m.level - 4 });
     add.homeX = m.homeX;
     add.homeY = m.homeY;
@@ -584,14 +584,18 @@ function raidRoar(m, phase) {
   if (net.mode === 'host') netBroadcast({ t: 'roar', id: m.id, ph: phase });
 }
 
-function spotNear(c, radius) {
+// r: halbe Breite, die frei sein muss – seit 16.98 je nach Körper (monBody). Vorher galt für alle 8 px: große Monster erschienen
+// mit einer Ecke im Fels oder Wasser und kamen erst nach einigen Sekunden von der Stelle
+function spotNear(c, radius, r = 8) {
   for (let tries = 0; tries < 20; tries++) {
     const x = c.x + (Math.random() - 0.5) * 2 * radius;
     const y = c.y + (Math.random() - 0.5) * 2 * radius;
-    if (canStand(x, y, 8, true)) return { x, y };
+    if (canStand(x, y, r, true)) return { x, y };
   }
-  return { x: c.x, y: c.y };
+  return r > 8 ? spotNear(c, radius) : { x: c.x, y: c.y };
 }
+// halbe Breite eines Monsters beim Laufen (wie moveEntity: 0,7 × Größe)
+const monBody = (typeId) => Math.max(8, ((MONSTER_TYPES[typeId] || {}).size || 0) * 0.7);
 
 function reviveMonster(m) {
   m.windup = 0;
@@ -674,7 +678,7 @@ function checkStoneWaves(stone) {
     const count = Math.min(randInt(2, 3), STONE_MINIONS_MAX - alive);
     for (let k = 0; k < count; k++) {
       const typeId = types[randInt(0, types.length - 1)];
-      const pos = spotNear(stone, 70);
+      const pos = spotNear(stone, 70, monBody(typeId));
       const m = createMonster(typeId, pos.x, pos.y, { respawn: false, zone, level: stone.level });
       m.stone = stone;
       m.homeX = stone.x;
