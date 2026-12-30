@@ -6645,4 +6645,7 @@
 "Das Passwort darf höchstens {0} Zeichen haben.": "Het wachtwoord mag maximaal {0} tekens hebben.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Het wachtwoord mag geen spaties bevatten.",
 "Die Antworten gibt es bisher nur auf Englisch": "De antwoorden zijn voorlopig alleen in het Engels",
+"Taste Q": "Toets Q",
+"Taste E": "Toets E",
+"Taste {a}": "Toets {a}",
 };

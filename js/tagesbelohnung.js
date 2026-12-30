@@ -329,7 +329,7 @@ function dailyGrant(p, r) {
     if (addToBag(item)) {
       parts.push(itemFullName(item));
       loot(itemFullName(item), 1, itemIconUrl(item), itemColor(item));
-    }
+    } else if (tascheVoll(item, true)) parts.push(itemFullName(item));
   }
   for (const [id, n] of Object.entries(r.mats || {})) {
     if (!matDef(id)) continue;

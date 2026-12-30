@@ -46,7 +46,11 @@ function rgKey(id) {
 }
 // Platzhalter {n:rolle} und {k:aktion} füllen
 function rgFill(html) {
-  return String(html || '').replace(/\{n:([a-z]+)\}/g, (_, id) => rgName(id)).replace(/\{k:([a-zA-Z0-9]+)\}/g, (_, id) => rgKey(id));
+  const s = String(html || '').replace(/\{n:([a-z]+)\}/g, (_, id) => rgName(id)).replace(/\{k:([a-zA-Z0-9]+)\}/g, (_, id) => rgKey(id));
+  // am Handy gibt es keine Tasten: „(Taste C)“ fällt weg, „(Taste T oder Knopf …)“ behält den Knopf (seit 16.96)
+  if (!input.touchUi) return s;
+  return s.replace(/ \((?:Taste )?<kbd>[^<]*<\/kbd>(?: key)?\)/g, '').replace(/\((?:Taste )?<kbd>[^<]*<\/kbd>(?: key)? (?:oder|or the|or) /g, '(')
+    .replace(/ (?:oder|or the|or) (?:Taste )?<kbd>[^<]*<\/kbd>(?: key)?(?=[.,;:])/g, '');
 }
 const rgEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 

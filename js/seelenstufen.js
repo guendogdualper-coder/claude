@@ -96,7 +96,7 @@ function seeleGain(amount) {
   if (!up) return;
   vfxLevelUp(p);
   snd.player('levelup', { vol: 0.5, rev: 0.6, variants: 1 });
-  ui.banner('Seelenstufe ' + s.lv, s.lv >= SEELE.max ? 'Die höchste Seelenstufe!' : 'Ein neuer Seelenpunkt – Charakterfenster (C) · Seele');
+  ui.banner('Seelenstufe ' + s.lv, s.lv >= SEELE.max ? 'Die höchste Seelenstufe!' : `Ein neuer Seelenpunkt – Charakterfenster${keyHint('char')} · Seele`);
   ui.log(`Seelenstufe ${s.lv}! Du hast ${up > 1 ? up + ' neue Seelenpunkte' : 'einen neuen Seelenpunkt'}. Verteile ${up > 1 ? 'sie' : 'ihn'} im Charakterfenster unter „Seele“.`, 'level');
   if (typeof ui.renderCharPanel === 'function' && $('panelChar') && !$('panelChar').hidden) ui.renderCharPanel();
   saveGame();

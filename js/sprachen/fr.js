@@ -6656,4 +6656,7 @@
 "Das Passwort darf keine Leerzeichen enthalten.": "Le mot de passe ne doit pas contenir d'espaces.",
 "Arena": "Arène",
 "Die Antworten gibt es bisher nur auf Englisch": "Les réponses n'existent pour l'instant qu'en anglais",
+"Taste Q": "Touche Q",
+"Taste E": "Touche E",
+"Taste {a}": "Touche {a}",
 };

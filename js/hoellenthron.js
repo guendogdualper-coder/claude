@@ -336,7 +336,7 @@ function htGuardLoot(m) {
   if (addToBag(item)) {
     ui.loot(itemFullName(item), 1, itemIconUrl(item), itemColor(item));
     announceRarity(item);
-  } else ui.log('Dein Inventar ist voll. ' + itemFullName(item) + ' ist verloren.', 'warn');
+  } else tascheVoll(item, true);
   ui.banner(`${m.name} ist gefallen!`, rarityOf(item) >= 4 ? 'Ein legendäres Teil!' : 'Ein episches Teil!');
 }
 

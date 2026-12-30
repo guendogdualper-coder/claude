@@ -161,7 +161,7 @@ function gfCreate(a, note, ml) {
     ml: Math.max(minL, 1), auto: true, roles: {}, made: gfNow(), autoFor: ''
   };
   gf.mine.roles[p.name] = gfMyRole();
-  ui.log(`Dein Eintrag für ${act.name} steht im Gruppenfinder.${netOnline() ? '' : ' Im Kanal sehen ihn die anderen Spieler (Server-Knopf N).'}`, 'level');
+  ui.log(`Dein Eintrag für ${act.name} steht im Gruppenfinder.${netOnline() ? '' : ` Im Kanal sehen ihn die anderen Spieler: ${serverWeg()}.`}`, 'level');
   gfBroadcast();
   gfRender(true);
 }
@@ -676,7 +676,7 @@ function gfMineHtml() {
       `<label class="gf-auto"><input type="checkbox" id="gfAuto"${gf.mine.auto ? ' checked' : ''}> Anfragen automatisch annehmen</label>` +
       `<div class="gf-actions"><button type="button" class="btn btn-primary" id="gfGoBtn"${n < 2 || gf.check ? ' disabled' : ''}>Los – Bereitschaft prüfen</button>` +
       `<button type="button" class="btn btn-ghost" id="gfCancelBtn">Eintrag zurückziehen</button></div>` +
-      (n < 2 ? `<p class="hint-text">${online ? 'Warte auf Mitspieler – sobald die Gruppe voll ist, startet die Bereitschaftsabfrage von selbst. „Los“ geht ab 2 Spielern.' : 'Allein vorbereitet: Im Kanal (Server-Knopf N → ERFOO → Kanal 1 oder 2) sehen die anderen deinen Eintrag.'}</p>` : '') +
+      (n < 2 ? `<p class="hint-text">${online ? 'Warte auf Mitspieler – sobald die Gruppe voll ist, startet die Bereitschaftsabfrage von selbst. „Los“ geht ab 2 Spielern.' : `Allein vorbereitet: Erst im Kanal sehen die anderen deinen Eintrag: ${serverWeg()} → ERFOO → Kanal 1 oder 2.`}</p>` : '') +
       '</div>';
   }
   const jl = gfJoinedListing();
@@ -743,7 +743,7 @@ function gfListHtml() {
   const cat = GF_CATS.find((c) => c.id === gf.cat);
   if (cat && cat.soon) return html + `<p class="gf-soon">${escapeHtml(cat.soon)}</p>`;
   if (!netOnline()) {
-    return html + '<p class="hint-text gf-empty">Offene Gruppen gibt es im Kanal: Server-Knopf (N) → ERFOO → Kanal 1 oder 2. Deinen eigenen Eintrag kannst du schon jetzt vorbereiten.</p>';
+    return html + `<p class="hint-text gf-empty">Offene Gruppen gibt es im Kanal: ${serverWeg()} → ERFOO → Kanal 1 oder 2. Deinen eigenen Eintrag kannst du schon jetzt vorbereiten.</p>`;
   }
   const own = game.party ? game.party.leader : p.name;
   const list = [...gf.listings.values()].filter((l) => l.lead !== own && l.m.length < l.sz && (gf.cat === 'alle' || (gfAct(l.a) || {}).cat === gf.cat))

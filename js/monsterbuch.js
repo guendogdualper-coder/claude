@@ -199,7 +199,7 @@ function mbuchCss() {
   const st = document.createElement('style');
   st.id = 'mbuchCss';
   st.textContent =
-    '.mb-kopf{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:2px 0 6px}.mb-kopf b{font:700 18px/1.2 system-ui,sans-serif;color:#ffd96a}' +
+    '.mb-kopf{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:2px 0 6px}.mb-kopf b{font:400 18px/1.2 var(--font-display);color:#ffd96a}' +
     '.mb-kopf span{font-size:12px;color:#c9c0ae}.mb-regel{margin:0 0 8px;font-size:12px;line-height:1.45;color:#b8ae9a}.mb-regel span{display:block}' +
     '.mb-kaps{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.mb-kaps button{font-size:12px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.14);' +
     'background:rgba(255,255,255,.04);color:#d8cfbf;cursor:pointer}.mb-kaps button.on{border-color:rgba(255,211,77,.6);background:rgba(255,211,77,.12);color:#ffe7a0}' +

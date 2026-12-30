@@ -850,6 +850,55 @@ function addToBag(item) {
   return true;
 }
 
+// --- Volle Tasche: Wertvolles wird aufgehoben (seit 16.96) --------------------------------------------------------
+// Bis 16.95 war bei voller Tasche jedes Teil verloren – auch das legendäre aus einer Instanz, der Wochentruhe oder einer
+// Quest. Jetzt hebt das Spiel epische und legendäre Teile und jede feste Belohnung (Quests, Truhen, große Bosse) auf:
+// p.aufgehoben, höchstens AUFHEBEN_MAX. Sobald Platz ist, kommen sie von selbst in die Tasche. Gewöhnliche Beute bleibt
+// wie bisher liegen.
+const AUFHEBEN_MAX = 40;
+// Kein Platz für dieses Teil: aufheben (true) oder verloren (false); wichtig = feste Belohnung, egal wie selten
+function tascheVoll(item, wichtig) {
+  const p = game.player;
+  if (!Array.isArray(p.aufgehoben)) p.aufgehoben = [];
+  if ((wichtig || rarityOf(item) >= 3) && p.aufgehoben.length < AUFHEBEN_MAX) {
+    delete item.bagPos;
+    p.aufgehoben.push(item);
+    ui.log(`Deine Tasche ist voll. ${itemFullName(item)} wird für dich aufgehoben, bis Platz ist.`, 'warn');
+    return true;
+  }
+  ui.log('Dein Inventar ist voll. ' + itemFullName(item) + ' ist verloren.', 'warn');
+  return false;
+}
+// Aufgehobenes in die Tasche legen, sobald Platz ist – nicht mitten im Handel (dort sind die freien Plätze verplant)
+function aufgehobenGeben() {
+  const p = typeof game !== 'undefined' ? game.player : null; // der Takt läuft schon, während das Spiel noch lädt
+  if (!p || !game.running || game.trade || !Array.isArray(p.aufgehoben) || !p.aufgehoben.length) return;
+  let n = 0;
+  while (p.aufgehoben.length && n < 4) {
+    const it = p.aufgehoben[0];
+    const buch = isBook(it);
+    if (it && !(buch ? addBookItem(p, it.book, it.count || 1) : addToBag(it))) break;
+    p.aufgehoben.shift();
+    n++;
+    if (!it) continue;
+    const name = buch ? 'Fertigkeitsbuch: ' + skillEntry(it.book).sk.name : itemFullName(it);
+    ui.log(`Aufgehoben · ${name} · liegt jetzt in deiner Tasche`, 'level');
+    ui.loot(name, buch ? it.count || 1 : 1, buch ? bookIconUrl(it.book) : itemIconUrl(it), buch ? '#c58cff' : itemColor(it));
+    if (!buch && rarityOf(it) >= 3) announceRarity(it);
+  }
+  if (!n) return;
+  saveGame();
+  const inv = document.getElementById('panelInv');
+  if (inv && !inv.hidden && !gear.dnd) gear.renderInventory();
+}
+setInterval(() => { try { aufgehobenGeben(); } catch (err) { console.error('Aufgehobenes:', err); } }, 1500);
+// Zeile in der Tasche: wie viele Teile gerade aufgehoben werden
+function aufgehobenHtml(p) {
+  const n = Array.isArray(p.aufgehoben) ? p.aufgehoben.length : 0;
+  if (!n) return '';
+  return `<p class="bag-auf"><b>${n}</b> <span>${n === 1 ? 'Teil wird für dich aufgehoben – es kommt von selbst, sobald Platz ist.' : 'Teile werden für dich aufgehoben – sie kommen von selbst, sobald Platz ist.'}</span></p>`;
+}
+
 // --- Fertigkeitsbücher --------------------------------------------------------------------
 // Jedes Buch gehört zu genau einer Fertigkeit, aus allen Klassen und Wegen. Bücher fremder Klassen
 // (aus dem Handel) verkauft oder tauscht man. In der Tasche liegen Bücher gestapelt: { book: 'schwertaura', count: 3 }
@@ -945,7 +994,17 @@ function addBooks(n, from, pool) {
     const id = mine ? mine[Math.floor(Math.random() * mine.length)] : ids[Math.floor(Math.random() * ids.length)];
     const sk = skillEntry(id).sk;
     if (!addBookItem(p, id, 1)) {
-      ui.log(`Deine Tasche ist voll: Fertigkeitsbuch „${sk.name}“ bleibt liegen.`, 'warn');
+      // seit 16.96: Bücher als Belohnung (Quest, ohne Monster from) werden aufgehoben
+      if (!Array.isArray(p.aufgehoben)) p.aufgehoben = [];
+      const da = p.aufgehoben.find((x) => x && x.book === id && x.count < BOOK_STACK);
+      if (from || (!da && p.aufgehoben.length >= AUFHEBEN_MAX)) {
+        ui.log(`Deine Tasche ist voll: Fertigkeitsbuch „${sk.name}“ bleibt liegen.`, 'warn');
+        continue;
+      }
+      if (da) da.count++;
+      else p.aufgehoben.push({ book: id, count: 1, uid: newUid() });
+      ui.log(`Deine Tasche ist voll. Das Fertigkeitsbuch „${sk.name}“ wird für dich aufgehoben, bis Platz ist.`, 'warn');
+      got.push(sk.name);
       continue;
     }
     got.push(sk.name);
@@ -1154,9 +1213,7 @@ function rollLoot(m) {
       later(0.2, () => vfxLootFly(m, itemIconCanvas(item)));
       const c = bodyCenter(m);
       particles(c.x, c.y, { count: 14, color: [itemColor(item), '#ffffff'], angle: -Math.PI / 2, spread: 0.8, speed: [60, 150], life: [0.5, 0.9], size: [2, 3.5] });
-    } else {
-      ui.log('Dein Inventar ist voll. ' + itemFullName(item) + ' ist verloren.', 'warn');
-    }
+    } else tascheVoll(item);
   }
 }
 
@@ -1183,7 +1240,7 @@ function raidLoot(m) {
   if (addToBag(item)) {
     ui.loot(itemFullName(item), 1, itemIconUrl(item), itemColor(item));
     announceRarity(item);
-  } else ui.log('Dein Inventar ist voll. ' + itemFullName(item) + ' ist verloren.', 'warn');
+  } else tascheVoll(item, true);
   if (b.mat) addMobMat(b.mat, dropCount(randInt(8, 12)), m);
   // seit 14.6 keine Boni-Materialien mehr (die gibt es nur aus Seelensteinen), dafür Seelensplitter
   giveSplinters(randInt(15, 25));
@@ -1246,9 +1303,7 @@ function bossLoot(m) {
       ui.loot(itemFullName(item), 1, itemIconUrl(item), itemColor(item));
       announceRarity(item);
       later(0.2 + k * 0.25, () => vfxLootFly(m, itemIconCanvas(item)));
-    } else {
-      ui.log('Dein Inventar ist voll. ' + itemFullName(item) + ' ist verloren.', 'warn');
-    }
+    } else tascheVoll(item);
   }
   if (b.mat) addMobMat(b.mat, dropCount(randInt(3, 5)), m);
   // seit 14.6 keine Boni-Materialien mehr (nur aus Seelensteinen), dafür Seelensplitter
@@ -1264,6 +1319,13 @@ function bossLoot(m) {
   particles(m.x, feetY(m) - 30, { count: 60, color: [b.color, '#ffffff', '#ffd34d'], speed: [80, 300], life: [0.5, 1.1], size: [2, 5], drag: 2 });
   if (!own3) flashScreen(b.color, 0.35);
   shakeScreen(10);
+}
+
+// Muss die Nebenhand (Schild, Köcher, zweite Waffe) weg, wenn diese Waffe in die Haupthand kommt?
+function nebenhandMussWeg(p, item, off) {
+  const sch = p.equipment.schild;
+  if (off || !sch || item.slot !== 'waffe') return false;
+  return item.kind === 'bow' ? !isQuiver(sch) : !!(WEAPON_KINDS[item.kind]?.twoHanded || isQuiver(sch));
 }
 
 // hand 'off': eine zweite Waffe in die Nebenhand (Beidhändigkeit, Titanengriff, Dolch des Ninjas);
@@ -1302,6 +1364,15 @@ function equipFromBag(index, hand) {
   }
   const slot = off ? 'schild' : equipSlotOf(item);
   const old = p.equipment[slot];
+  // seit 16.96: Muss dafür Schild, Köcher oder Nebenhand in die Tasche, braucht es dort einen Platz – sonst blieben beide
+  // angelegt (Zweihänder mit Schild). Ohne altes Teil wird der Platz der neuen Waffe frei (nur auf einer offenen Seite).
+  if (nebenhandMussWeg(p, item, off)) {
+    const frei = bagFree(p) + (!old && !bagSlotLocked(bagSlotOf(p, index)) ? 1 : 0);
+    if (frei <= 0) {
+      gear.message(`Deine Tasche ist voll. Mach zuerst einen Platz für ${itemName(p.equipment.schild)} frei.`, 'warn');
+      return false;
+    }
+  }
   p.inventory.splice(index, 1);
   // das abgelegte Teil übernimmt den Platz in der Tasche (seit 14.20)
   // seit 14.84: liegt das neue Teil auf einer gesperrten Seite (III/IV), rückt das alte lieber auf einen freien Platz
@@ -1310,7 +1381,7 @@ function equipFromBag(index, hand) {
   delete item.bagPos;
   p.equipment[slot] = item;
   const bow = item.slot === 'waffe' && !off && item.kind === 'bow';
-  if (item.slot === 'waffe' && !off && p.equipment.schild && (bow ? !isQuiver(p.equipment.schild) : WEAPON_KINDS[item.kind]?.twoHanded || isQuiver(p.equipment.schild))) {
+  if (nebenhandMussWeg(p, item, off)) {
     const shield = p.equipment.schild;
     if (addToBag(shield)) {
       p.equipment.schild = null;
@@ -2400,7 +2471,7 @@ const gear = {
       `<section class="inv-equip"><h3>Angelegt</h3><div class="equip-doll"><canvas id="invDoll" class="doll"></canvas><div class="equip-grid">${equip}</div></div>` +
       `<p class="inv-sum">Angriff ${s.atk} · Verteidigung ${s.def}<br>Leben ${s.maxHp} · Mana ${s.maxMp}</p></section>` +
       `<section class="inv-bag${this.multi ? ' picking' : ''}"><h3>Tasche <small>${bagCapText(p)}</small><span class="bag-tabs">${tabs}</span></h3>` +
-      sellBar + (locked && typeof sozialHinweisHtml === 'function' ? sozialHinweisHtml() : '') + `<div class="bag-grid">${bag}</div>` +
+      sellBar + aufgehobenHtml(p) + (locked && typeof sozialHinweisHtml === 'function' ? sozialHinweisHtml() : '') + `<div class="bag-grid">${bag}</div>` +
       // Vorräte (seit 11.0): Tränke jeder Größe und Segensschriftrollen, antippen zum Trinken oder Verkaufen
       `<h4 class="sup-head">Vorräte <small>Tränke, Schriftrollen, Pfeile, Erfahrungsring und Schmiede-Teile – antippen zum Benutzen</small></h4>` +
       `<div class="sup-grid">${this.supplyList().map((x) => this.supplyTile(x, !!(this.multiSup && this.multiSup.has(x.key)))).join('') || '<small class="hint-text">Keine Tränke dabei. Die Händlerin verkauft welche.</small>'}</div>` +
@@ -2909,7 +2980,7 @@ const gear = {
     const sell = (n, label) => `<button type="button" class="mini-btn btn-sell" data-psell="${n}" ${off}>${label} · ${(each * n).toLocaleString('de-DE')} Gold</button>`;
     el.innerHTML = `<div class="item-detail"><img src="${potionIconUrl(x.kind, x.sz.id)}" alt="">` +
       `<div class="item-info"><strong style="color:${info.color}">${info.name} ${x.sz.id} × ${x.n}</strong>` +
-      `<small>${info.kind} (${x.sz.name}) · Taste ${x.kind === 'hp' ? 'Q' : 'E'} trinkt automatisch die passende Größe</small>` +
+      `<small>${info.kind} (${x.sz.name}) · ${input.touchUi ? 'der Trankknopf nimmt' : `Taste ${keyLabel(actionKey(x.kind === 'hp' ? 'potHp' : 'potMp'))} trinkt`} automatisch die passende Größe</small>` +
       `<span>+${amt.toLocaleString('de-DE')} ${x.kind === 'hp' ? 'Leben' : 'Mana'} · Händlerin zahlt ${each.toLocaleString('de-DE')} Gold je Trank</span>` +
       (trader ? '' : '<small class="hint-text">Verkaufen geht nur bei einem Händler.</small>') + `</div>` +
       `<div class="item-actions"><button type="button" class="mini-btn" data-pdrink>Jetzt trinken</button>` +

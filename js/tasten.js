@@ -41,6 +41,10 @@ const KEY_FIXED = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown
 
 // „ (F)“ hinter einem Hinweis: die eingestellte Taste, am Handy nichts (seit 16.95)
 const keyHint = (id) => (input.touchUi ? '' : ` (${keyLabel(actionKey(id))})`);
+// „ oder Taste R“ hinter dem Namen eines Knopfes: am Handy nichts (seit 16.96)
+const keyOder = (id) => (input.touchUi ? '' : ` oder Taste ${keyLabel(actionKey(id))}`);
+// Wo man den Kanal wechselt: am PC der Server-Knopf mit seiner Taste, am Handy im Menü (seit 16.96)
+const serverWeg = () => (input.touchUi ? 'Menü → Server' : 'Server-Knopf' + keyHint('net'));
 function actionKey(id) {
   const own = opts.keys && opts.keys[id];
   if (own !== undefined) return own;

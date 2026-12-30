@@ -876,7 +876,8 @@ function pvpOnUpdate(d) {
   if (d.tw) {
     const was = M.tower.owner;
     M.tower = { pct: +d.tw[0] || 0, owner: d.tw[1] || '', a: d.tw[2] | 0, b: d.tw[3] | 0 };
-    if (M.tower.owner && was && M.tower.owner !== was) ui.banner('Der Turm wechselt', `Team ${PVP_TEAM[M.tower.owner].name} lädt ihn auf`);
+    // (in der Grenzschlacht ist der Turm eine Fahne: Dort meldet gilden-inhalte.js „Fahne erobert“)
+    if (M.tower.owner && was && M.tower.owner !== was && !M.gsx) ui.banner('Der Turm wechselt', `Team ${PVP_TEAM[M.tower.owner].name} lädt ihn auf`);
   }
 }
 function pvpOnEnd(d) {

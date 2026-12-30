@@ -576,7 +576,7 @@ function partyPanelHtml() {
     html += `<h3>Einladen <small>· Spieler im Kanal</small></h3>` + (online
       ? (inv.map(([pid, rp]) => `<div class="soc-row"><span class="soc-dot on"></span><div class="soc-info"><strong>${escapeHtml(rp.name)}</strong><small>${social.classLine(rp.classId, rp.level)}</small></div>` +
         `<button type="button" class="mini-btn primary" data-pinvite="${escapeHtml(pid)}">In Gruppe einladen</button></div>`).join('') || '<p class="hint-text">Niemand im Kanal, den du einladen kannst.</p>')
-      : '<p class="hint-text">Gruppen gibt es im Kanal: Server-Knopf (N) → ERFOO → Kanal 1 oder 2.</p>');
+      : `<p class="hint-text">Gruppen gibt es im Kanal: ${serverWeg()} → ERFOO → Kanal 1 oder 2.</p>`);
   }
   return html;
 }

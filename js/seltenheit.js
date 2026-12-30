@@ -149,12 +149,10 @@ function rollRarityItem(level, rarity, cls, slot) {
   return applyRarity(item, rarity, rarity >= 3 ? 4 : 0, rarity >= 3 ? RARITY_DROPS.instanceEpic.rollBest || 1 : 1);
 }
 
-// Ein Teil in die Tasche legen und ankündigen (Beuteanzeige, Chat, Strahl); false bei voller Tasche
+// Ein Teil in die Tasche legen und ankündigen (Beuteanzeige, Chat, Strahl). Bei voller Tasche wird es aufgehoben (seit
+// 16.96, tascheVoll in ausruestung.js) und später angekündigt; false nur, wenn auch dort kein Platz mehr ist
 function giveRarityItem(item, m) {
-  if (!addToBag(item)) {
-    ui.log('Dein Inventar ist voll. ' + itemFullName(item) + ' ist verloren.', 'warn');
-    return false;
-  }
+  if (!addToBag(item)) return tascheVoll(item, true);
   ui.loot(itemFullName(item), 1, itemIconUrl(item), itemColor(item));
   announceRarity(item);
   return true;

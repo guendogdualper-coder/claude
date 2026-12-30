@@ -45,7 +45,7 @@ const RATGEBER_WISSEN = [
   {
     c: 'start', p: 3, q: 'Wo bekomme ich die Hauptquest?',
     a: 'Beim Ältesten: in Kazehana <b>{n:aeltester}</b>, auf den anderen Maps der Lagerälteste. Ein goldenes „!“ heißt neuer Auftrag, ein goldenes „?“ heißt abgeben. ' +
-      'Den laufenden Auftrag siehst du oben rechts unter der Karte, alle Quests mit Taste {k:quests}.',
+      'Den laufenden Auftrag siehst du oben rechts unter der Karte, alle Quests im Questfenster (Taste {k:quests}).',
     k: 'hauptquest hauptmission auftrag kapitel aeltester quest mission story geschichte'
   },
   {
@@ -55,7 +55,7 @@ const RATGEBER_WISSEN = [
   },
   {
     c: 'start', q: 'Wo bekomme ich Tränke?',
-    a: 'Bei <b>{n:haendler}</b>. Lebenstränke (Drachenblut) trinkst du mit {k:potHp}, Manatränke (Mondtau) mit {k:potMp}. Es gibt sie in vier Größen: S, M ab Stufe 10, XL ab 25 und XXL ab 55 (die frühere Größe L wurde zu XL). ' +
+    a: 'Bei <b>{n:haendler}</b>. Lebenstränke (Drachenblut) trinkst du mit dem roten Knopf (Taste {k:potHp}), Manatränke (Mondtau) mit dem blauen (Taste {k:potMp}). Es gibt sie in vier Größen: S, M ab Stufe 10, XL ab 25 und XXL ab 55 (die frühere Größe L wurde zu XL). ' +
       'Die Taste nimmt von selbst die kleinste Größe, die das Fehlende auffüllt. Monster und Seelensteine lassen auch Tränke fallen.',
     k: 'trank traenke heilen heilung leben mana potion drachenblut mondtau kaufen haendlerin'
   },
@@ -423,7 +423,7 @@ const RATGEBER_WISSEN = [
   {
     c: 'sinn', p: 3, q: 'Was sind Seelenstufen?',
     a: 'Ab Stufe 80 geht keine Erfahrung mehr verloren: Sie füllt deine <b>Seelenstufen</b> (höchstens 100, unten in der Erfahrungsleiste mit ★). ' +
-      'Jede Seelenstufe gibt einen Punkt, den du im Charakterfenster (C) auf der Seite <b>„Seele“</b> verteilst – auf zehn Seelenwerte mit je höchstens 10 Punkten. ' +
+      'Jede Seelenstufe gibt einen Punkt, den du im Charakterfenster (Taste {k:char}) auf der Seite <b>„Seele“</b> verteilst – auf zehn Seelenwerte mit je höchstens 10 Punkten. ' +
       'Drei davon stärken den Kampf ein wenig (Kraft, Ausdauer, Härte – zusammen höchstens +8 %), sieben machen das Grinden angenehmer: mehr Gold, Beute, Seelensplitter, Seelen-Erfahrung, Trankwirkung, Reittempo und billigerer Schmied. ' +
       'Jede Seelenstufe braucht mehr Erfahrung als die davor. Neu verteilen kostet 500.000 Gold, jedes weitere Mal das Doppelte.',
     k: 'seelenstufe seelenstufen seele punkte stufe 80 erfahrung weiter paragon kraft ausdauer härte gier glück sammler gelehrter heilkunde reiter schmiedekunst verteilen'
@@ -438,7 +438,7 @@ const RATGEBER_WISSEN = [
     c: 'quests', p: 4, q: 'Gibt es Tages- und Wochenaufträge?',
     a: 'Ja, ab Stufe 80. Jeden Tag bekommst du drei <b>Tagesaufträge</b> (z. B. Monster ab Stufe 75 besiegen, Seelensteine zerstören, Elite-Gegner, einen Instanzboss oder Gold von Monstern sammeln) und jede Woche (Montag bis Sonntag) drei <b>Wochenaufträge</b> ' +
       '(15 Tagesaufträge, 3 Weltbosse, 5 große Bosse ab Stufe 75). Der Fortschritt zählt überall, die Belohnung kommt <b>sofort</b> – ohne Abgabe. ' +
-      'Alle drei eines Tages geben zusätzlich die <b>Tagestruhe</b>, alle drei einer Woche die <b>Wochentruhe</b> mit einem Ausrüstungsteil (mit Glück legendär). Du findest sie im Questfenster (L) und rechts in der Auftragsliste.',
+      'Alle drei eines Tages geben zusätzlich die <b>Tagestruhe</b>, alle drei einer Woche die <b>Wochentruhe</b> mit einem Ausrüstungsteil (mit Glück legendär). Du findest sie im Questfenster (Taste {k:quests}) und rechts in der Auftragsliste.',
     k: 'tagesauftrag tagesaufträge wochenauftrag wochenaufträge daily weekly täglich wöchentlich truhe stufe 80 aufgaben'
   },
   {
@@ -452,13 +452,13 @@ const RATGEBER_WISSEN = [
   {
     c: 'sinn', p: 3, q: 'Wann gibt es doppelte Erfahrung?',
     a: 'Am <b>ersten und dritten Wochenende</b> jedes Monats (der Samstag liegt am 1.–7. oder 15.–21.) von Freitag 18 Uhr bis Sonntag 24 Uhr: doppelte Erfahrung für alle Charaktere, auf Stufe 80 doppelte Seelen-Erfahrung. ' +
-      'Oben links in der Leiste steht dann ein Stern mit der Restzeit; das nächste Wochenende steht im Charakterfenster (C) auf der Seite „Ereignisse“.',
+      'Oben links in der Leiste steht dann ein Stern mit der Restzeit; das nächste Wochenende steht im Charakterfenster (Taste {k:char}) auf der Seite „Ereignisse“.',
     k: 'doppel ep doppelte erfahrung wochenende event xp bonus wann'
   },
   {
     c: 'sinn', p: 3, q: 'Was ist das Winterfest?',
     a: 'Vom <b>1. Dezember bis 6. Januar</b>. Monster lassen manchmal eine <b>Schneeflocke</b> fallen, Bosse fünf, Seelensteine drei (nur Gegner höchstens 10 Stufen unter dir). ' +
-      'Jeden Tag holst du dir im Charakterfenster (C) unter „Ereignisse“ ein Festgeschenk mit 10 Schneeflocken. Dort tauschst du sie gegen Gold, Seelensplitter und Erfahrungsringe, ab Stufe 75 auch gegen Ätherkerne und Juwelen. ' +
+      'Jeden Tag holst du dir im Charakterfenster (Taste {k:char}) unter „Ereignisse“ ein Festgeschenk mit 10 Schneeflocken. Dort tauschst du sie gegen Gold, Seelensplitter und Erfahrungsringe, ab Stufe 75 auch gegen Ätherkerne und Juwelen. ' +
       'Wer 1.000 Schneeflocken sammelt, bekommt den Titel „Winterherz“.',
     k: 'winterfest winter fest schneeflocke schneeflocken geschenk festgeschenk dezember tausch'
   },
@@ -477,7 +477,7 @@ const RATGEBER_WISSEN = [
   // Paket 2 (seit 15.76): Erfolge, Schwierigkeit, Pech-Schutz, Juwelen, Aufstieg
   {
     c: 'sinn', p: 3, q: 'Was sind Erfolge und Titel?',
-    a: 'Im Charakterfenster (C) auf der Seite <b>„Erfolge“</b> stehen 37 Ziele – von „Erreiche Stufe 10“ bis „Besiege 50 Weltbosse“. Jeder Erfolg bringt Erfolgspunkte, besondere einen <b>Titel</b>. ' +
+    a: 'Im Charakterfenster (Taste {k:char}) auf der Seite <b>„Erfolge“</b> stehen 37 Ziele – von „Erreiche Stufe 10“ bis „Besiege 50 Weltbosse“. Jeder Erfolg bringt Erfolgspunkte, besondere einen <b>Titel</b>. ' +
       'Den Titel wählst du oben auf der Seite; er steht dann über deinem Kopf vor dem Gildennamen, auch für alle anderen Spieler.',
     k: 'erfolge erfolg titel achievements punkte erfolgspunkte name über kopf'
   },
@@ -543,7 +543,7 @@ const RATGEBER_WISSEN = [
   {
     c: 'ausruestung', q: 'Woher bekomme ich Monster-Teile für den Schmied?',
     a: () => `Jedes Monster lässt mit ${(typeof MOB_MAT_CHANCE !== 'undefined') ? rgPct(MOB_MAT_CHANCE) : '5 %'} sein eigenes Teil fallen (z. B. Hundezahn oder Wolfspelz), mehr, wenn ein Wanderer genau dieses Teil sammeln lässt. Seelensteine geben Teile der Monster ihres Gebiets. ` +
-      `Welches Teil gebraucht wird und wo es herkommt (📍), zeigt dir der Schmied. Deine Teile siehst du mit Taste ${rgKey('mats')}.`,
+      `Welches Teil gebraucht wird und wo es herkommt (📍), zeigt dir der Schmied. Deine Teile siehst du im Fenster Aufwertungsteile (Taste ${rgKey('mats')}).`,
     k: 'monster teile material hundezahn wolfspelz schmied farmen aufwertungsteile'
   },
   {
@@ -629,8 +629,8 @@ const RATGEBER_WISSEN = [
   },
   {
     c: 'ausruestung', q: 'Meine Tasche ist voll – was tun?',
-    a: () => `Die Tasche hat ${(typeof BAG_PAGES !== 'undefined') ? `${BAG_PAGES} Seiten mit je ${BAG_PAGE}` : '120'} Plätzen. Verkauf, was du nicht brauchst, nutz „Sortieren“ und leg Schätze ins Lager bei {n:lager}.`,
-    k: 'tasche voll inventar platz plaetze sortieren aufraeumen'
+    a: () => `Die Tasche hat ${(typeof BAG_PAGES !== 'undefined') ? `${BAG_PAGES} Seiten mit je ${BAG_PAGE}` : '120'} Plätzen. Verkauf, was du nicht brauchst, nutz „Sortieren“ und leg Schätze ins Lager bei {n:lager}. Epische und legendäre Teile und Belohnungen gehen nicht verloren: Sie werden aufgehoben und kommen von selbst, sobald Platz ist.`,
+    k: 'tasche voll inventar platz plaetze sortieren aufraeumen aufgehoben verloren'
   },
   {
     // seit 14.84: Seite III und IV (sozial-freischalten.js)

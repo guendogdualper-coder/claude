@@ -50,8 +50,8 @@ Jede Tierstufe über 1 bringt +2,5 % (Stufe 20: × 1,475).
   dazu zählen Endboss-Teile legendärer Stücke und Teile, die schon +20 sind. Braucht die Ausrüstung noch keine, kommen
   die Teile der Gegenstandsstufe zur eigenen Stufe. Die Schattenseite bekommt ihre eigenen Teile (`addMobMat` mit
   `matForSide`).
-- **Ei:** Es schlüpft ein normales Haustier, das man noch nicht hat. Mini-Bosse gibt es nur bei ihrem Boss. Es erscheint
-  das Banner „Neues Haustier!“. Hat man alle normalen Tiere, gibt das Ei 400 Erfahrung für das Tier.
+- **Ei:** Es schlüpft ein normales Haustier, das man noch nicht hat. Mini-Bosse gibt es nur bei ihrem Boss,
+  das Sonnenlöwenjunge nur von den vier Lagern (seit 16.96, `docs/ruf-lager.md`). Es erscheint das Banner „Neues Haustier!“. Hat man alle normalen Tiere, gibt das Ei 400 Erfahrung für das Tier.
 - **Erfahrung** geht an das Tier, das unterwegs war, auch wenn ein anderes gerufen ist. Steigt es auf, kommt das
   gewohnte Banner.
 

@@ -13,7 +13,8 @@
 //    (ohne vorher ins Spiel zu müssen). Wichtig für Charaktere, die gar nicht mehr hineinkommen.
 // 3. Robustes Betreten: wirft startGame einen Fehler, wirft danach jedes Bild einen Fehler (Spiel steht) oder hängt das
 //    Ladebild ungewöhnlich lange, wird der Charakter einmal von selbst repariert und neu betreten. Klappt auch das nicht,
-//    erscheint eine Meldung mit kurzem Fehlertext (fürs Bildschirmfoto) – nie ein stummes Hängen.
+//    erscheint eine Meldung mit kurzem Fehlertext (fürs Bildschirmfoto) – nie ein stummes Hängen. Am Ladebild zählt nur
+//    die Zeit, in der man es sieht (seit 16.96): Wer beim Laden kurz die App wechselt, steht danach am selben Ort.
 // 4. Einstellungen → Figur und Spiel: „Feststecken? In die Stadt zurück“ – 5 s Countdown (bricht bei Schaden ab),
 //    danach in die sichere Stadt; Turm und Arena werden vorher über ihre eigenen Verlassen-Funktionen beendet
 //    (turmStop, arenaStop). Im Duell und in der Turnierarena nicht möglich. Danach 10 Minuten Abklingzeit (p.rettenAt).
@@ -152,7 +153,7 @@ function rettenReparieren(raw) {
   for (const k of ['materials', 'upmats', 'potions', 'attrs', 'daily', 'quests', 'pvp', 'arena', 'instLock', 'ratgeber', 'look', 'guild']) {
     if (s[k] != null && !rtObj(s[k])) { delete s[k]; fix.data.push(k); }
   }
-  for (const k of ['friends', 'fundsachen']) if (s[k] != null && !Array.isArray(s[k])) { delete s[k]; fix.data.push(k); }
+  for (const k of ['friends', 'fundsachen', 'aufgehoben']) if (s[k] != null && !Array.isArray(s[k])) { delete s[k]; fix.data.push(k); }
   if (s.arrows != null && !rtObj(s.arrows) && !Array.isArray(s.arrows)) { delete s.arrows; fix.data.push('arrows'); }
   if (s.quick != null && !Array.isArray(s.quick)) delete s.quick;
   for (const k of ['materials', 'upmats', 'potions']) {
@@ -163,7 +164,10 @@ function rettenReparieren(raw) {
   if (rtObj(s.quests) && s.quests.stable != null && !rtObj(s.quests.stable)) delete s.quests.stable;
   if (rtObj(s.look)) {
     const def = (typeof DEFAULT_LOOKS !== 'undefined' && DEFAULT_LOOKS[s.classId]) || {};
-    for (const [k, v] of Object.entries(s.look)) if (!(Number.isInteger(v) && v >= 0 && v <= 40)) { if (def[k] != null) s.look[k] = def[k]; else delete s.look[k]; }
+    for (const [k, v] of Object.entries(s.look)) {
+      if (k === 'gr' && typeof LOOK_SIZE !== 'undefined' && rtNum(v)) { s.look.gr = lookSizePct(s.look); continue; } // Körpergröße in Prozent (seit 16.96 bleibt sie)
+      if (!(Number.isInteger(v) && v >= 0 && v <= 40)) { if (def[k] != null) s.look[k] = def[k]; else delete s.look[k]; }
+    }
   }
   if (rtObj(s.instLock)) for (const [k, v] of Object.entries(s.instLock)) if (!(rtNum(v) || (rtObj(v) && rtNum(v.until)))) delete s.instLock[k];
   if (s.horseTier != null) s.horseTier = rtInt(s.horseTier, 0, 3, s.horse ? 1 : 0);
@@ -178,6 +182,11 @@ function rettenReparieren(raw) {
   };
   const bag = [];
   for (const it of inv) keep(it, bag);
+  if (Array.isArray(s.aufgehoben)) { // seit 16.96
+    const auf = [];
+    for (const it of s.aufgehoben) keep(it, auf);
+    s.aufgehoben = auf;
+  }
   if (s.equipment != null) {
     if (!rtObj(s.equipment)) { fix.data.push('Ausrüstung'); s.equipment = null; } else {
       const eq = {};
@@ -410,11 +419,18 @@ if (typeof startGame === 'function') {
 }
 function rettenWache(E) {
   if (RETTEN.enter !== E || E.done) { clearInterval(RETTEN.timer); return; }
-  const age = performance.now() - E.t0;
+  // Nur die Zeit zählt, in der das Bild läuft (seit 16.96): Im Hintergrund und am gesperrten Handy steht das Ladebild. Bis
+  // 16.95 galt es dann nach 45 s als hängend, und die Figur stand nach der Rückkehr „gerettet“ in der Stadt.
+  const jetzt = performance.now();
+  const seit = jetzt - (E.takt || E.t0);
+  E.takt = jetzt;
+  const da = !document.hidden && seit < 5000;
+  if (da) E.age = (E.age || 0) + seit;
   if (E.errs >= RETTEN.frozenErrs) return rettenBetretenFehler(E, E.last, 'bild');
   const loading = typeof MAPLOAD !== 'undefined' && MAPLOAD.on;
-  if (loading && age > RETTEN.loadMaxMs) return rettenBetretenFehler(E, new Error('Ladebild hängt seit ' + Math.round(age / 1000) + ' s'), 'laden');
-  if (age > RETTEN.watchMs && !loading) {
+  E.laden = loading ? (E.laden || 0) + (da ? seit : 0) : 0;
+  if (E.laden > RETTEN.loadMaxMs) return rettenBetretenFehler(E, new Error('Ladebild hängt seit ' + Math.round(E.laden / 1000) + ' s'), 'laden');
+  if ((E.age || 0) > RETTEN.watchMs && !loading) {
     E.done = true;
     clearInterval(RETTEN.timer);
   }

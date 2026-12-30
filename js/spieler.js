@@ -169,7 +169,7 @@ function barEntryName(p, v) {
 
 // Diese Felder landen im Spielstand
 const SAVE_FIELDS = ['name', 'classId', 'path', 'level', 'xp', 'gold', 'skillPoints', 'skillLevels', 'potions',
-  'splinters', 'kills', 'stones', 'deaths', 'hp', 'mp', 'x', 'y', 'playTime', 'equipment', 'inventory', 'scrolls', 'itemsVersion', 'attrs', 'statPoints', 'materials', 'worldVersion', 'quests', 'upmats', 'books', 'skillOrder', 'horse', 'riding', 'dualWield', 'titanGrip', 'dagger2', 'quiverGiven', 'goldGift', 'pathSkills', 'ultCd', 'friends', 'guild', 'look', 'daily', 'horseTier', 'resets', 'storage', 'quick', 'quickSet', 'arrows', 'arrowPick', 'bowPathGift',
+  'splinters', 'kills', 'stones', 'deaths', 'hp', 'mp', 'x', 'y', 'playTime', 'equipment', 'inventory', 'aufgehoben', 'scrolls', 'itemsVersion', 'attrs', 'statPoints', 'materials', 'worldVersion', 'quests', 'upmats', 'books', 'skillOrder', 'horse', 'riding', 'dualWield', 'titanGrip', 'dagger2', 'quiverGiven', 'goldGift', 'pathSkills', 'ultCd', 'friends', 'guild', 'look', 'daily', 'horseTier', 'resets', 'storage', 'quick', 'quickSet', 'arrows', 'arrowPick', 'bowPathGift',
   // seit 13.86: Turnierarena (turnierarena.js) – Rangpunkte, Siege, Niederlagen, offener Rangkampf
   'pvp',
   // seit 14.1: Stand des Rang-Aufstiegs (Bücher, Schriftrollen, Seelensteine) für den einmaligen Hinweis
@@ -269,6 +269,8 @@ function makePlayer(save) {
   // Ältere Spielstände ohne Ausrüstung bekommen die Startausrüstung
   p.equipment = { ...starterEquipment(save.classId), helm: null, schultern: null, umhang: null, schild: null, schuhe: null, guertel: null, ...(save.equipment || starterEquipment(save.classId)) };
   p.inventory = Array.isArray(save.inventory) ? save.inventory : [];
+  // seit 16.96: Aufgehobenes bei voller Tasche (tascheVoll, ausruestung.js)
+  p.aufgehoben = Array.isArray(save.aufgehoben) ? save.aufgehoben.filter((it) => it && typeof it === 'object') : [];
   // Lager (seit 9.1): erst nach dem Kauf vorhanden
   p.storage = save.storage && save.storage.open && Array.isArray(save.storage.items) ? save.storage : null;
   // 10.3: Bücherstapel (und sehr alte Gegenstände) ohne Kennung bekommen eine, sonst lassen sie sich nicht handeln

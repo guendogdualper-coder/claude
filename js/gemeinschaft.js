@@ -115,7 +115,7 @@ function onSocial(pid, d) {
       return;
     }
     social.addPending({ type: 'friend', pid, name, c: socialCls(d.c), l: socialLvl(d.l) });
-    ui.log(`${name} möchte dein Freund sein. Öffne Freunde & Gilde (G).`, 'level');
+    ui.log(`${name} möchte dein Freund sein. Öffne Freunde & Gilde${keyHint('social')}.`, 'level');
   } else if (d.k === 'fa') {
     // seit 15.84: nur auf eine eigene offene Anfrage an diesen Spieler
     if (!SOCIAL_ASKED.fr.delete(pid)) return;
@@ -126,7 +126,7 @@ function onSocial(pid, d) {
     const g = guildInviteClean(d.g, name);
     if (!g) return;
     social.addPending({ type: 'guild', pid, name, g });
-    ui.log(`${name} lädt dich in die Gilde „${g.name}“ ein. Öffne Freunde & Gilde (G).`, 'level');
+    ui.log(`${name} lädt dich in die Gilde „${g.name}“ ein. Öffne Freunde & Gilde${keyHint('social')}.`, 'level');
   } else if (d.k === 'ga') {
     if (!p.guild) return;
     // seit 15.84: nur auf eine eigene Einladung an diesen Spieler; höchstens GUILD.maxMembers
@@ -425,7 +425,7 @@ const social = {
           `<button type="button" class="mini-btn" data-unfriend="${escapeHtml(f.n)}">Entfernen</button></div>`;
       }).join('');
       html = `<h3>Im Kanal ${online ? `<small>· ${serverName(net.server)} Kanal ${net.channel}</small>` : ''}</h3>` +
-        (online ? (chan || '<p class="hint-text">Gerade ist niemand außer dir im Kanal.</p>') : '<p class="hint-text">Du spielst allein. Freunde findest du im Kanal: Server-Knopf (N) → ERFOO → Kanal 1 oder 2.</p>') +
+        (online ? (chan || '<p class="hint-text">Gerade ist niemand außer dir im Kanal.</p>') : `<p class="hint-text">Du spielst allein. Freunde findest du im Kanal: ${serverWeg()} → ERFOO → Kanal 1 oder 2.</p>`) +
         `<h3>Deine Freunde</h3>` + (friends || '<p class="hint-text">Noch keine Freunde. Tippe bei einem Spieler im Kanal auf „Als Freund“.</p>');
     } else if (!p.guild) {
       const lowLevel = p.level < GUILD.level;
@@ -453,7 +453,7 @@ const social = {
         `<small>Anführer: ${escapeHtml(g.leader)} · ${g.members.length} Mitglied${g.members.length === 1 ? '' : 'er'}</small></div>` +
         `<button type="button" class="mini-btn ${leaving ? 'danger' : ''}" id="btnLeave">${leaving ? (g.members.length > 1 ? 'Wirklich verlassen?' : 'Wirklich auflösen?') : (g.members.length > 1 ? 'Verlassen' : 'Auflösen')}</button></div>` +
         `<h3>Mitglieder</h3>${members}` +
-        (lead ? `<h3>Einladen <small>· Spieler im Kanal</small></h3>` + (online ? (invites || '<p class="hint-text">Niemand im Kanal, den du einladen kannst.</p>') : '<p class="hint-text">Einladen geht im Kanal: Server-Knopf (N).</p>') : '');
+        (lead ? `<h3>Einladen <small>· Spieler im Kanal</small></h3>` + (online ? (invites || '<p class="hint-text">Niemand im Kanal, den du einladen kannst.</p>') : `<p class="hint-text">Einladen geht im Kanal: ${serverWeg()}.</p>`) : '');
     }
     body.innerHTML = pend + tabs + '<p id="socialMsg" class="gear-msg"></p>' + html;
     partyPanelBind(body);

@@ -1463,7 +1463,7 @@ function gbOnNotice(pid, d) {
   gb.alert = { at: Date.now(), until: Date.now() + GB.dur, by };
   if (ghSlotAt(p.x, p.y) < 0) {
     ui.banner('Gildenboss gerufen!', `${by} · Gildenhalle`);
-    ui.log(`Gildenboss · ${by} · ruft den Eidwächter in eurer Gildenhalle · Gildenfenster (G) → Zur Gildenhalle`, 'level');
+    ui.log(`Gildenboss · ${by} · ruft den Eidwächter in eurer Gildenhalle · Gildenfenster${keyHint('social')} → Zur Gildenhalle`, 'level');
   }
   if (ui.renderQuestTrack) ui.renderQuestTrack();
 }
@@ -1543,7 +1543,7 @@ function gbTrackRows() {
   const p = game.player;
   const A = gb.alert;
   if (!p || !p.guild || !A || Date.now() > A.until || ghSlotAt(p.x, p.y) >= 0 || gxState(p).kw >= gxWoche()) return [];
-  return [{ key: 'gildenboss', title: 'Gildenboss · ' + MONSTER_TYPES.gildenboss.name, goal: 'Gildenfenster (G) → Zur Gildenhalle', have: 0, need: 1, where: 'Gildenhalle', giver: '' }];
+  return [{ key: 'gildenboss', title: 'Gildenboss · ' + MONSTER_TYPES.gildenboss.name, goal: `Gildenfenster${keyHint('social')} → Zur Gildenhalle`, have: 0, need: 1, where: 'Gildenhalle', giver: '' }];
 }
 
 // ======================================================================================================================
@@ -1603,7 +1603,7 @@ function gsTick() {
       ui.log(`${title} · ${text}`, 'level');
     };
     if (!E.on && left > 0 && left <= GS.warn) say(E.i + 'w', 'Grenzschlacht in ' + Math.ceil(left / 60000) + ' Min.', 'Licht gegen Schatten');
-    if (E.on && now < E.end - GS.lastJoin) say(E.i + 'go', 'Grenzschlacht!', `Licht gegen Schatten · bis ${gsClock(E.end)} · Ereignisse (C)`);
+    if (E.on && now < E.end - GS.lastJoin) say(E.i + 'go', 'Grenzschlacht!', `Licht gegen Schatten · bis ${gsClock(E.end)} · Ereignisse${keyHint('char')}`);
   }
   const key = (E.on || left <= GS.show) ? Math.floor(now / 60000) + '|' + E.on : '';
   if (key !== gsRun.trackKey) {
@@ -1623,7 +1623,7 @@ function gsBlock(p, E) {
   if (now > E.end - GS.lastJoin) return 'Die Grenzschlacht endet gleich – die nächste kommt bald.';
   if (game.pvpMatch) return 'Du kämpfst gerade schon.';
   if (p.dead) return 'Erst wieder auf die Beine kommen.';
-  if (game.arenaRun || game.duel || game.turmRun) return 'Erst den laufenden Kampf beenden.';
+  if (game.arenaRun || game.duel || game.turmRun || game.rlRun) return 'Erst den laufenden Kampf beenden.';
   return '';
 }
 function gsJoin() {
@@ -1636,9 +1636,9 @@ function gsJoin() {
   }
   abot.pauseUntil = 0;
   gsRun.pending = E;
-  // abotStart meldet „Turmschlacht mit Bots.“ – in der Grenzschlacht nicht
+  // „Turmschlacht mit Bots.“ und „Du kämpfst für Team Rot.“ kommen aus der Turnierarena – hier geht es um Licht und Schatten
   const log = ui.log;
-  ui.log = function (t, ty) { if (t === 'Turmschlacht mit Bots.') return; return log.call(this, t, ty); };
+  ui.log = function (t, ty) { if (typeof t === 'string' && (t === 'Turmschlacht mit Bots.' || /^Du kämpfst für Team /.test(t))) return; return log.call(this, t, ty); };
   let ok = false;
   try {
     ok = abotStart('f4');

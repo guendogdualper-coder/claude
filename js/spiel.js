@@ -1,6 +1,6 @@
 // Spielzustand und Hauptschleife. Diese Datei wird als letzte geladen und startet alles.
 
-const GAME_VERSION = '16.95';
+const GAME_VERSION = '16.96';
 
 const game = {
   world: null,
@@ -89,7 +89,9 @@ function startGame(save, slot) {
   // seit 13.75: nach dem Start mehrmals die Bildschirmgröße nachmessen (iOS meldet sie anfangs oft zu klein)
   if (typeof resizeSoon === 'function') resizeSoon();
   if (game.player.level === 1 && game.player.xp === 0) {
-    ui.log(`Als ${c.name} nutzt du Taste ${keyLabel(actionKey('skill1'))} für ${classSkills(game.player)[0].name}. Jage zuerst Wilde Hunde vor dem Dorf.`, 'info');
+    const erste = classSkills(game.player)[0].name;
+    ui.log((input.touchUi ? `Als ${c.name} ist ${erste} deine erste Fertigkeit: Tippe auf ihren Knopf.` : `Als ${c.name} nutzt du Taste ${keyLabel(actionKey('skill1'))} für ${erste}.`) +
+      ' Jage zuerst Wilde Hunde vor dem Dorf.', 'info');
   }
 }
 

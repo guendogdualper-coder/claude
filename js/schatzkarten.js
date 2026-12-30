@@ -641,7 +641,7 @@ function schatzCss() {
   const st = document.createElement('style');
   st.id = 'schatzCss';
   st.textContent =
-    '.sk-kopf{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:2px 0 6px}.sk-kopf b{font:700 18px/1.2 system-ui,sans-serif;color:#ffd96a}' +
+    '.sk-kopf{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:2px 0 6px}.sk-kopf b{font:400 18px/1.2 var(--font-display);color:#ffd96a}' +
     '.sk-kopf span{font-size:12px;color:#c9c0ae}.sk-regel{margin:0 0 8px;font-size:12px;line-height:1.45;color:#b8ae9a}.sk-regel span{display:block}' +
     '.sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}' +
     '.sk-k{padding:8px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(232,201,138,.22);font-size:12px;color:#c9c0ae}' +

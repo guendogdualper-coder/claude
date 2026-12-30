@@ -54,7 +54,7 @@
       q: "Where do I get the main quest?",
       k: "main quest mission story chapter elder quest task",
       a: "From the elder: <b>{n:aeltester}</b> in Kazehana, the Camp Elder on the other maps. A golden “!” means a new quest, a golden “?” means you can turn it in. " +
-        "Your current quest is shown at the top right below the map, and all quests with the {k:quests} key."
+        "Your current quest is shown at the top right below the map, and all quests in the quest window ({k:quests} key)."
     },
     'Was zeigt der goldene Pfeil an meiner Figur?': {
       q: "What does the golden arrow next to my character show?",
@@ -64,7 +64,7 @@
     'Wo bekomme ich Tränke?': {
       q: "Where do I get potions?",
       k: "potion potions heal healing hp health mana dragon blood moon dew buy merchant heal myself",
-      a: "From <b>{n:haendler}</b>. Drink HP potions (Dragon Blood) with {k:potHp} and mana potions (Moon Dew) with {k:potMp}. They come in four sizes: S, M from level 10, XL from 25 and XXL from 55 (the old size L became XL). " +
+      a: "From <b>{n:haendler}</b>. Drink HP potions (Dragon Blood) with the red button ({k:potHp} key) and mana potions (Moon Dew) with the blue one ({k:potMp} key). They come in four sizes: S, M from level 10, XL from 25 and XXL from 55 (the old size L became XL). " +
         "The key automatically uses the smallest size that fills up what is missing. Monsters and Soulstones drop potions too."
     },
     'Ich bin gestorben – was nun?': {
@@ -551,7 +551,7 @@
       q: "Where do I get monster parts for the Blacksmith?",
       k: "monster parts material dog tooth wolf pelt blacksmith farm upgrade parts",
       a: () => `Every monster drops its own part with a chance of ${p(MOB_MAT_CHANCE)} (Dog Tooth or Wolf Pelt, for example), more often while a Wanderer has you collect exactly this part. Soulstones give parts of the monsters in their area. ` +
-        "The Blacksmith shows you which part is needed and where it comes from (📍). You can see your parts with the {k:mats} key."
+        "The Blacksmith shows you which part is needed and where it comes from (📍). You can see your parts in the Upgrade Parts window ({k:mats} key)."
     },
     'Welche Seltenheiten gibt es?': {
       q: "What rarities are there?",
@@ -629,8 +629,8 @@
     },
     'Meine Tasche ist voll – was tun?': {
       q: "My bag is full – what can I do?",
-      k: "bag full inventory space slots sort clean up",
-      a: () => `Your bag has ${BAG_PAGES} pages with ${BAG_PAGE} slots each. Sell what you don't need, use “Sort” and put your treasures into the storage at {n:lager}.`
+      k: "bag full inventory space slots sort clean up kept lost",
+      a: () => `Your bag has ${BAG_PAGES} pages with ${BAG_PAGE} slots each. Sell what you don't need, use “Sort” and put your treasures into the storage at {n:lager}. Epic and legendary items and rewards are not lost: they are kept for you and move into your bag as soon as there is room.`
     },
     'Warum sind Seite III und IV meiner Tasche gesperrt?': {
       q: "Why are pages III and IV of my bag locked?",

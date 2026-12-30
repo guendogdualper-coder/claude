@@ -3141,7 +3141,7 @@ function begCharHtml(p) {
     h += '<p class="hint-text">Du bist in einem Gruppeninhalt – rufe hier Begleiter dazu.</p>' + begOffer(C).html +
       `<div class="beg-acts"><button type="button" class="btn btn-primary" data-beghere ${begOffer(C).ok ? '' : 'disabled'}>Mit Begleitern auffüllen</button></div>`;
   } else {
-    h += '<p class="hint-text">Gerade keine. Anheuern kannst du am Eingang eines Dungeons, einer Endboss-Halle, einer Instanz, des Höllenthrons und des Turms, drinnen am Steinkreis des Ausgangs oder im Gruppenfinder (J).</p>';
+    h += `<p class="hint-text">Gerade keine. Anheuern kannst du am Eingang eines Dungeons, einer Endboss-Halle, einer Instanz, des Höllenthrons und des Turms, drinnen am Steinkreis des Ausgangs oder im Gruppenfinder${keyHint('gf')}.</p>`;
   }
   h += '</section><section class="beg-box"><h3>Rollen</h3>' + begChooserHtml(BEG_CONTENT_5) +
     '<p class="hint-text">Aufgefüllt wird immer bis zur Gruppengröße: 4 Begleiter in Dungeons, Endboss-Hallen, Instanzen und im Turm, 6 im Höllenthron. Fehlende Plätze werden Schaden.</p></section>';
@@ -3243,7 +3243,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
     {
       c: 'dungeons', p: 1, q: 'Kann ich Dungeons, Instanzen und den Turm allein spielen?',
       a: 'Ja – mit <b>Begleitern</b>. Das sind KI-Mitstreiter, die deine Gruppe auffüllen: am Eingang „Mit Begleitern betreten“, ' +
-        'drinnen am Steinkreis des Ausgangs „Mit Begleitern auffüllen“, am Turm „Mit Begleitern beginnen“ oder im Gruppenfinder (J) „Mit Begleitern los“. ' +
+        'drinnen am Steinkreis des Ausgangs „Mit Begleitern auffüllen“, am Turm „Mit Begleitern beginnen“ oder im Gruppenfinder (Taste {k:gf}) „Mit Begleitern los“. ' +
         'Rollen wählst du selbst oder automatisch passend zu deiner Rolle: Der Tank geht vor und hält die Monster, der Heiler heilt aus der hinteren Reihe ' +
         '(grüner Lichtstrahl, grüne Zahl), Schaden greift mit an – Fernkämpfer auf Abstand, Nahkämpfer ganz nah. Sie greifen nahe Monster von selbst an, ' +
         'auch wenn du still stehst, und kehren danach in ihre lockere Aufstellung um dich zurück. Das Zeichen über dem Kopf zeigt die Rolle ' +

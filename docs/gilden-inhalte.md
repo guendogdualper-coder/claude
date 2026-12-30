@@ -167,12 +167,14 @@ Ein zweiter Sieg in derselben Woche (z. B. in einem anderen Kanal gerufen) bring
 - **Termine:** jeden Tag 18:00 und 20:00 Uhr Weltzeit für 30 Minuten (in Deutschland 19 und 21 Uhr, im Sommer 20 und
   22 Uhr; `gsEvent` rechnet nur aus der Uhrzeit). Ab Stufe 50. Ansage 5 Minuten vorher und zu Beginn, Zeile in der
   Auftragsliste ab 15 Minuten vorher (antippen öffnet die Seite „Ereignisse“). Beitreten bis 3 Minuten vor dem Ende.
-- **Beitreten:** Charakter (C) → Ereignisse, beim Turniermeister oder im Gildenfenster.
+- **Beitreten:** Charakterfenster → Ereignisse, beim Turniermeister oder im Gildenfenster.
 - **Ablauf:** der Bot-Kampf der Turnierarena (`abotStart('f4')`, arena-bots.js) auf der Turmwiese – ganz auf dem
   eigenen Gerät; echte Spieler kommen wie dort nie hinein. Die eigene Seite (Licht oder Schatten) gegen die andere, je
   vier Kämpfer, Bots füllen auf (Klassen gemischt, Stärke wie die eigene Figur). Für die Dauer der Schlacht heißen die
   Teams „Licht“/„Schatten“ (Farben aus den Seiten) und die Art „Grenzschlacht“ (`PVP_TEAM`, `PVP_MODES.f4` werden danach
-  zurückgestellt).
+  zurückgestellt). Die Meldungen der Turnierarena („Du kämpfst für Team Rot.“, „Der Turm wechselt“) kommen hier seit 16.96
+  nicht mehr. Wer im Duell, in der Arena, im Turm oder in einem Riss steckt, kann nicht beitreten (`gsBlock`); bis 16.95
+  ging ein laufender Riss dabei verloren.
 - **Fahnen:** Nordfahne (15 Kacheln nördlich der Mitte), Fahnenturm (der Turm in der Mitte, sein Kristall zeigt den
   Stand) und Südfahne, Halbmesser 4 bzw. 5 Kacheln. Steht nur eine Seite an einer Fahne, holt sie sie (allein 10 s von
   neutral auf voll, jeder weitere +25 %); stehen beide da, passiert nichts; steht keiner da, geht sie langsam auf den

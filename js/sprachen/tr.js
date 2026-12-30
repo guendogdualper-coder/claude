@@ -6651,4 +6651,7 @@
 "Das Passwort darf höchstens {0} Zeichen haben.": "Şifre en fazla {0} karakter olabilir.",
 "Das Passwort darf keine Leerzeichen enthalten.": "Şifre boşluk içeremez.",
 "Die Antworten gibt es bisher nur auf Englisch": "Yanıtlar şimdilik yalnızca İngilizce",
+"Taste Q": "Tuş Q",
+"Taste E": "Tuş E",
+"Taste {a}": "Tuş {a}",
 };

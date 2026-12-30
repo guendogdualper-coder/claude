@@ -150,8 +150,9 @@ function hexpBeute(p, e) {
     R.juwel = arten[Math.floor(w[8] * arten.length)] + (w[11] < 0.25 ? '2' : '1');
   }
   if (w[9] < HEXP.ei[i] * (art === 'ei' ? 2 : 1)) {
-    // ein Tier, das man noch nicht hat (keine Mini-Bosse); hat man alle, wird aus dem Ei Erfahrung für das Tier
-    const frei = HAUSTIERE.filter((T) => T.art !== 'mini' && !T.start && !hstHat(p, T.id));
+    // ein Tier, das man noch nicht hat (keine Mini-Bosse und seit 16.96 nicht das Geschenk der vier Lager, ruf.js); hat
+    // man alle, wird aus dem Ei Erfahrung für das Tier
+    const frei = HAUSTIERE.filter((T) => T.art !== 'mini' && !T.start && !(T.fund && T.fund.art === 'ruf') && !hstHat(p, T.id));
     if (frei.length) R.ei = frei[Math.floor(w[10] * frei.length)].id;
     else R.eiEp = HEXP.eiEp;
   }

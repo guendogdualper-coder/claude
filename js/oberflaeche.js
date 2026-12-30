@@ -935,7 +935,7 @@ const ui = {
     $('chatBar').hidden = false;
     const inp = $('chatInput');
     inp.disabled = !online;
-    if (!online) inp.placeholder = IS_PC ? 'Chat gibt es im Kanal – Server wählen (N). Esc schließt.' : 'Chat gibt es im Kanal – Server wählen.';
+    if (!online) inp.placeholder = IS_PC ? `Chat gibt es im Kanal – Server wählen${keyHint('net')}. Esc schließt.` : 'Chat gibt es im Kanal – Server wählen.';
     else this.setChatChan(this.chatChan);
     $('chatBox').classList.add('open');
     this.chatOpen = true;
@@ -2449,7 +2449,7 @@ function skillListHtml(skills, p) {
 function ultHtml(u, p) {
   if (!u) return '';
   const meta = p && p.level >= u.unlock
-    ? (p.ultCd > 0 ? `bereit in ${formatBuffTime(Math.ceil(p.ultCd))}` : '<b class="up">bereit</b>') + '<br>Taste 6'
+    ? (p.ultCd > 0 ? `bereit in ${formatBuffTime(Math.ceil(p.ultCd))}` : '<b class="up">bereit</b>') + (input.touchUi ? '' : '<br>Taste ' + keyLabel(actionKey('ult')))
     : `ab Stufe ${u.unlock}`;
   return `<ul class="skill-list ult-list"><li><img class="icon" src="${skillIconUrl(u)}" alt="${u.short}">` +
     `<span class="info"><strong>Ultimativ: ${u.name}</strong><span>${u.text}</span><span class="sk-stats">${ultStatsText(u)} · Abklingzeit ${ULT_COOLDOWN} s · kein Mana</span></span>` +

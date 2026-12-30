@@ -1716,6 +1716,9 @@ kbd {
 .bag-tab.on { background: linear-gradient(#5a4628, #2e2416); color: #ffe9a8; border-color: var(--brass); }
 .multi-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; font-size: 12px; }
 .multi-bar .hint-text { font-size: 11px; }
+/* seit 16.96: volle Tasche – so viele wertvolle Teile werden gerade aufgehoben */
+.inv-bag .bag-auf { margin: 0 0 8px; padding: 4px 9px; border: 1px solid rgba(255, 211, 77, 0.35); border-radius: 8px; background: rgba(255, 211, 77, 0.09); color: #f0dcae; font-size: 12px; line-height: 1.35; }
+.inv-bag .bag-auf b { color: #ffd34d; }
 .inv-bag.picking .item-tile:not(.empty) { opacity: 0.75; }
 .inv-bag.picking .item-tile[data-picked] { opacity: 1; outline: 2px solid #ff8a5a; outline-offset: 1px; }
 .inv-bag.picking .item-tile[data-picked]::after {

@@ -496,8 +496,7 @@ function giveReward(reward, xp, big = false) {
   for (const [slot, tier, plus] of reward.items || []) {
     // seit 14.21: Waffen passend zum eigenen Weg (vorher immer die erste Waffenart der Klasse)
     const item = makeItem(slot, tier, plus, p.classId, slot === 'waffe' ? questWeaponKind(p) : null);
-    if (addToBag(item)) parts.push(itemFullName(item));
-    else ui.log(`Dein Inventar ist voll: ${itemFullName(item)} ist verloren.`, 'warn');
+    if (addToBag(item) || tascheVoll(item, true)) parts.push(itemFullName(item)); // seit 16.96 geht keine Belohnung verloren
   }
   // seit 14.21: Ausrüstung für die eigene Klasse (immer oder mit Chance, QUEST_GEAR)
   if (reward.gear && Math.random() < (QUEST_GEAR[reward.gear] || {}).chance) {
@@ -505,7 +504,7 @@ function giveReward(reward, xp, big = false) {
     if (addToBag(item)) {
       parts.push(itemFullName(item));
       ui.loot(itemFullName(item), 1, itemIconUrl(item), itemColor(item));
-    } else ui.log(`Dein Inventar ist voll: ${itemFullName(item)} ist verloren.`, 'warn');
+    } else if (tascheVoll(item, true)) parts.push(itemFullName(item));
   }
   ui.log('Belohnung: ' + parts.join(', ') + '.', 'level');
   if (big) vfxLevelUp(p);
@@ -529,7 +528,7 @@ function rewardHtml(reward, xp) {
   if (reward.potions) li.push(questPotionHtml(reward.potions, true));
   if (reward.scrolls) li.push(`${reward.scrolls} × ${BLESSING.name}`);
   if (reward.splinters) li.push(`<img class="mini-icon" src="${lootIconUrl('splinter')}" alt=""> ${reward.splinters} × Seelensplitter`);
-  if (reward.horse) li.push(`<b class="reward-horse">Ein eigenes Reitpferd</b> (+${Math.round(HORSES[1].speed * 100)} % Lauftempo, Taste R oder Pferdeknopf)`);
+  if (reward.horse) li.push(`<b class="reward-horse">Ein eigenes Reitpferd</b> (+${Math.round(HORSES[1].speed * 100)} % Lauftempo, Pferdeknopf${keyOder('ride')})`);
   if (reward.books) li.push(`<img class="mini-icon" src="${lootIconUrl('book')}" alt=""> ${reward.books} × Fertigkeitsbuch zu deinen Fertigkeiten`);
   for (const [id, n] of Object.entries(reward.mats || {})) {
     li.push(`<img class="mini-icon" src="${materialIconUrl(id)}" alt=""> ${n} × ${MATERIALS.find((m) => m.id === id).name}`);
@@ -1119,7 +1118,7 @@ Object.assign(ui, {
         if (tier >= 2) {
           html = '<p>„Dein Kriegsross ist gesattelt und gepanzert. Kein Pferd im Land ist schneller.“</p>';
         } else {
-          html = '<p>„Dein Reitpferd ist gut genährt und wartet auf dich. Steig mit dem Pferdeknopf oder Taste R auf.“</p>' +
+          html = `<p>„Dein Reitpferd ist gut genährt und wartet auf dich. Steig mit dem Pferdeknopf${keyOder('ride')} auf.“</p>` +
             `<h3>Kriegsross · ab Stufe ${war.level}</h3><p>„Ein Rappe aus meiner besten Zucht, in Rossharnisch mit Stirndorn und roter Schabracke. ` +
             `Er legt ${Math.round(war.speed * 100)} % auf dein Lauftempo zu Fuß drauf.“</p>` +
             `<p class="hint-text">Reitpferd +${Math.round(HORSES[1].speed * 100)} % → ${war.name} +${Math.round(war.speed * 100)} %</p>` +
@@ -1172,7 +1171,7 @@ Object.assign(ui, {
       p.gold -= war.price;
       p.horseTier = 2;
       game.stats = playerStats(p);
-      ui.banner('Ein Kriegsross!', `+${Math.round(war.speed * 100)} % Lauftempo – Pferdeknopf oder Taste R`);
+      ui.banner('Ein Kriegsross!', `+${Math.round(war.speed * 100)} % Lauftempo – Pferdeknopf${keyOder('ride')}`);
       ui.log(`Du hast ein Kriegsross gekauft (${war.price.toLocaleString('de-DE')} Gold). Es gibt +${Math.round(war.speed * 100)} % Lauftempo.`, 'level');
       ui.updateHorseButton();
       vfxLevelUp(p);
@@ -1190,7 +1189,7 @@ Object.assign(ui, {
       p.dragonColorLocked = true;
       this.dragonConfirm = null;
       game.stats = playerStats(p);
-      ui.banner('Eine Glutschwinge!', `+${Math.round(drg.speed * 100)} % Lauftempo · fliegt über Bäume und Wasser – Pferdeknopf oder Taste R`);
+      ui.banner('Eine Glutschwinge!', `+${Math.round(drg.speed * 100)} % Lauftempo · fliegt über Bäume und Wasser – Pferdeknopf${keyOder('ride')}`);
       ui.log(`Du hast eine Glutschwinge gekauft (${drg.price.toLocaleString('de-DE')} Gold). Sie gibt +${Math.round(drg.speed * 100)} % Lauftempo und fliegt über Bäume, Felsen und Wasser.`, 'level');
       ui.updateHorseButton();
       vfxLevelUp(p);
@@ -1244,7 +1243,7 @@ Object.assign(ui, {
         p.gold -= price;
         giveReward(STABLE_QUEST.reward, xp);
         st.state = 'finished';
-        ui.banner('Ein eigenes Pferd!', 'Pferdeknopf oder Taste R zum Aufsteigen');
+        ui.banner('Ein eigenes Pferd!', `Pferdeknopf${keyOder('ride')} zum Aufsteigen`);
         ui.updateHorseButton();
       }
       saveGame();

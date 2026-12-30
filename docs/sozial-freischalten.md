@@ -55,6 +55,15 @@ TikTok **und** Instagram folgt – dann für alle Charaktere des Kontos.
   Ablegen (`unequip`, Rechtsklick, Ziehen aufs Raster).
 - Ist Seite I+II voll, kommen die vorhandenen Meldungen („Deine Tasche ist voll …“, „Kein Platz im Inventar.“,
   „Dein Inventar ist voll. … ist verloren.“).
+- **Volle Tasche: Wertvolles wird aufgehoben (seit 16.96).** Bis 16.95 war bei voller Tasche jedes Teil verloren, auch das
+  legendäre aus einer Instanz, der Wochentruhe oder einer Quest. Jetzt ruft jede Beutestelle bei vollem Raster
+  `tascheVoll(item, wichtig)` (`js/ausruestung.js`): Teile ab episch und feste Belohnungen (`wichtig`: Quests, Truhen,
+  Endbosse, Höllenthron, Tagesbelohnung, Bücher als Belohnung) kommen nach `p.aufgehoben` (höchstens `AUFHEBEN_MAX` = 40),
+  gewöhnliche Beute bleibt wie bisher liegen. `aufgehobenGeben` legt alle 1,5 s bis zu vier Teile in die Tasche, sobald
+  Platz ist – nicht mitten im Handel. In der Tasche steht oben, wie viele warten (`aufgehobenHtml`). Die Reparatur
+  (`rettenReparieren`) prüft Aufgehobenes wie die Tasche.
+- **Zweihänder bei voller Tasche (seit 16.96):** Muss für eine neue Waffe der Schild, Köcher oder die zweite Waffe weichen
+  (`nebenhandMussWeg`) und ist kein Platz frei, lehnt `equipFromBag` ab. Vorher blieben beide angelegt.
 - Was schon auf III/IV liegt (alte Spielstände): Seite lässt sich öffnen, Teile ansehen, anlegen, verkaufen
   (auch „Mehrere verkaufen“), einlagern und auf einen freien Platz von Seite I/II ziehen. Abgelehnt wird: etwas auf
   III/IV ziehen (Platz oder Reiter) und ein Tausch, der ein Teil von I/II nach III/IV schieben würde.

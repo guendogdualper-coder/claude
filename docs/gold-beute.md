@@ -101,6 +101,8 @@ Das Ergebnis: Farmen bringt jetzt spürbar Gold, etwa 1,8- bis 2-mal so viel wie
   - Beispiel: Zu zweit bekommt jeder 55 % des Kills.
   - Je Kopf und Stunde bringt eine Gruppe damit etwa so viel wie allein, plus ein kleiner Bonus fürs Zusammenspielen.
 - Feste Bossbeute (Gold aus `bossLoot`, `raidLoot` und Instanzen) bekommt weiter jeder voll, wie bisher.
+- Volle Tasche: Epische und legendäre Teile und feste Belohnungen werden seit 16.96 aufgehoben, siehe
+  `docs/sozial-freischalten.md` („Wertvolles wird aufgehoben“).
 
 ## Dateien
 

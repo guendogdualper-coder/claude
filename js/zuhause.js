@@ -2028,7 +2028,7 @@ function zhBesuchHtml(p) {
   return '<section class="zh-karte zh-besuch"><h3>Besuch</h3>' +
     '<p>Lade deine Gruppe zu dir nach Hause ein. Wer annimmt, kommt auf dein Land und sieht alles, was du gebaut hast. ' +
     'Angeln und kochen dürfen Gäste auch – bauen, säen und ernten kannst nur du.</p>' +
-    '<p class="hint-text">Freunde lädst du in der Freundesliste ein (Taste G → Freunde → Einladen), auch ohne Gruppe.</p>' +
+    `<p class="hint-text">Freunde lädst du in der Freundesliste ein (${input.touchUi ? 'Menü → Freunde &amp; Gilde' : 'Taste ' + keyLabel(actionKey('social'))} → Freunde → Einladen), auch ohne Gruppe.</p>` +
     (gaeste.length ? `<p class="zh-zeile"><span>Gerade zu Besuch</span> <b>${gaeste.map(zhEsc).join(', ')}</b></p>` : '') +
     teil +
     `<p class="zh-zeile"><span>Besuch empfangen</span> <b>${Z.wirt}</b> · <span>selbst zu Gast</span> <b>${Z.gast}</b></p>` +
@@ -2049,7 +2049,7 @@ if (typeof RATGEBER_WISSEN !== 'undefined') {
       '<b>Gruppe einladen</b>: Du gehst nach Hause, und die anderen bekommen eine Einladung. Wer annimmt, kommt auf dein Land ' +
       'und sieht alles, was du gebaut hast. Gäste dürfen in deinem Teich angeln und an deiner Kochstelle kochen; bauen, säen und ' +
       'ernten kannst nur du. Zurück geht es für alle durch das Hoftor oder mit „Verlassen“ – ' +
-      'genau dorthin, wo jede und jeder losgegangen ist. Freunde lädst du auch ohne Gruppe ein: Freundesliste (Taste G) → ' +
+      'genau dorthin, wo jede und jeder losgegangen ist. Freunde lädst du auch ohne Gruppe ein: Freundesliste (Taste {k:social}) → ' +
       '<b>Einladen</b> neben einem Freund, der im Kanal ist. Nach Hause reist du am schnellsten mit dem Haus-Knopf unten an der Karte.',
     k: 'besuch besuchen einladen einladung gast gäste gruppe zuhause zeigen freunde mitnehmen'
   });
