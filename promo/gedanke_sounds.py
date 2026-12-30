@@ -8,7 +8,7 @@ on real sounds so it doesn't sound like a synthesizer):
   - everything goes through a small stereo room reverb
 
 Cues match the picture:
-  1.20  drop falls into water        4.20  notification
+  1.20  drop falls into water        4.15  reminder: phone vibrates, chime (twice)
   5.60  tap on the notification      8.90  tap "Continue"
   10.0  tap +250 ml, 10.15–11.0 pour 12.25 camera shutter
   12.6–13.2 marks set                14.35 logo
@@ -184,6 +184,15 @@ def pour(dur=0.9):
     return out
 
 
+def vibrate(dur=0.3):
+    """Phone vibrating on a table: a low motor hum that rattles."""
+    t = t_axis(dur)
+    hum = np.sin(2 * np.pi * 165 * t) + 0.5 * np.sin(2 * np.pi * 330 * t + 1)
+    rattle = bp(rng.standard_normal(len(t)), 120, 900) * (0.6 + 0.4 * np.sin(2 * np.pi * 27 * t))
+    env = np.minimum(1, t / 0.02) * np.minimum(1, (dur - t) / 0.03)
+    return (hum * 0.5 + rattle * 0.35) * env * 0.35
+
+
 def tick(gain=1.0):
     """Finger on glass: a tiny, soft click."""
     t = t_axis(0.03)
@@ -241,8 +250,12 @@ place(drop(1.0), 1.2, 0.9, 0.0, wet=0.35)                  # the drop
 for at, s, pan in ((1.52, 0.45, -0.3), (1.61, 0.4, 0.35), (1.74, 0.5, 0.1), (1.83, 0.42, -0.15)):
     place(drop(s), at, 0.22, pan, wet=0.35)                # little splash drops falling back
 place(air(0.8, 0.035), 3.0, 1.0, 0.0, wet=0.2)             # into the phone
-place(mallet(1318.5, 1.6, 0.22), 4.2, 1.0, 0.1, wet=0.3)  # notification, two soft notes
-place(mallet(1975.5, 1.8, 0.16), 4.33, 1.0, 0.1, wet=0.3)
+# reminder: the phone vibrates twice and a clear three-note chime rings twice
+for at in (4.15, 4.7):
+    place(vibrate(0.3), at, 1.0, 0.0, wet=0.12)
+for rep, at0 in enumerate((4.2, 4.75)):
+    for i, f in enumerate((1046.5, 1318.5, 1568.0)):
+        place(mallet(f, 1.4, 0.24 - 0.04 * rep), at0 + i * 0.11, 1.0, 0.1, wet=0.3)
 place(tick(), 5.6, 1.0, 0.0, wet=0.1)
 place(air(0.5, 0.025), 5.75, 1.0, 0.0)
 place(tick(), 8.9, 1.0, 0.0, wet=0.1)

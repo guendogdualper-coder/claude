@@ -7,7 +7,7 @@ Shorts und den WhatsApp-Status.
 | Zeit | Bild |
 |---|---|
 | 0–5,4 s | Ein Tropfen fällt ins Wasser: „Für dich ist Wasser ein Griff zum Hahn. Für viele ist es ein Weg von Stunden.“ |
-| 5,4–7,8 s | Sperrbildschirm, Benachrichtigung „Dein Gedanke des Tages“ |
+| 5,4–7,8 s | Bildschirm geht an, Handy vibriert: Erinnerung „Zeit, Wasser zu trinken!“ |
 | 7,8–11 s | Der Gedanke des Tages in der App |
 | 11–14 s | Heute: +250 ml, das Glas füllt sich |
 | 14–16 s | Glas per Foto mit Bankkarte messen: „Etwa 620 ml“ |
