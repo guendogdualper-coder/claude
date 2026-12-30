@@ -3031,7 +3031,7 @@ function begGfGo(act, C, roles) {
   }
   begArm(C, roles);
   ui.closePanels();
-  if (p.riding && typeof toggleRide === 'function') toggleRide();
+  if (p.riding && typeof toggleRide === 'function') toggleRide(false, true);
   if (act.id === 'turm' || typeof act.go === 'function') {
     act.go(act);
     return;
@@ -3106,7 +3106,7 @@ function begTurmGo(act) {
   const p = game.player;
   const n = game.world && game.world.npcs.find((x) => x.id === 'turm');
   if (!n || !p) return;
-  if (p.riding && typeof toggleRide === 'function') toggleRide();
+  if (p.riding && typeof toggleRide === 'function') toggleRide(false, true);
   moveThrough({ x: n.x, y: n.y + 34 }, typeof TURM !== 'undefined' ? TURM.glut : '#ff6a2a');
   if (beg.want && beg.want.key === 'turm') {
     turmEnter({ open: false });

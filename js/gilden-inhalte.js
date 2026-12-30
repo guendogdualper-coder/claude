@@ -837,7 +837,9 @@ if (typeof mapAreaAt === 'function') {
 // Rückweg aus der Halle: dorthin, wo man hereinkam, sonst in die Stadt der eigenen Seite
 function ghReturnSpot(p) {
   const r = p && p.gx && p.gx.ret;
-  if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && ghSlotAt(r.x, r.y) < 0 && typeof canStand === 'function' && canStand(r.x, r.y, 11, false)) return { x: r.x, y: r.y };
+  // seit 16.97 die nächste freie Stelle statt der Stadt, wenn man vom Drachen aus über Wasser oder Wald hineinging
+  const q = r && Number.isFinite(r.x) && Number.isFinite(r.y) && ghSlotAt(r.x, r.y) < 0 && typeof canStand === 'function' && freieStelle(r.x, r.y);
+  if (q) return q;
   const f = typeof factionOf === 'function' ? factionOf(p) : 'licht';
   const home = typeof factionHomeMap === 'function' ? factionHomeMap(f, p ? p.level : 1) : 1;
   return typeof mapSpawnSpot === 'function' ? mapSpawnSpot(home) : { x: CENTER_X * TILE, y: (CENTER_Y + 1) * TILE };
@@ -2404,7 +2406,7 @@ function gxCss() {
     '.gx-box h4{margin:0 0 4px;font-size:14px;color:#e8e0d0}' +
     '.gx-stufe{border-color:color-mix(in srgb,var(--gxc) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gxd) 70%,transparent),rgba(255,255,255,.03))}' +
     '.gx-lv{display:flex;gap:10px;align-items:center}.gx-num{flex:none;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;' +
-    'font:800 22px/1 system-ui,sans-serif;color:#fff6e0;background:var(--gxc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.3);text-shadow:0 1px 2px rgba(0,0,0,.5)}' +
+    'font:800 22px/1 var(--font-body);color:#fff6e0;background:var(--gxc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.3);text-shadow:0 1px 2px rgba(0,0,0,.5)}' +
     '.gx-lvt{flex:1;display:grid;gap:3px;min-width:0}.gx-lvt b{font-size:15px;color:#fff2cf}.gx-lvt small{opacity:.8;font-size:12px}' +
     '.gx-bar{display:block;height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden}.gx-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gxc),#ffe7a0)}' +
     '.gx-row,.gx-next,.gx-mine{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:3px 6px;align-items:baseline;font-size:12.5px}.gx-row b,.gx-next b{color:#ffe7a0}' +
@@ -2415,20 +2417,20 @@ function gxCss() {
     '.gx-btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.gx-btns .btn{padding:5px 12px;font-size:13px}' +
     '.gx-boss{border-color:rgba(95,224,200,.35)}.gx-gs{border-color:rgba(255,211,106,.3)}' +
     '#gxHall{position:fixed;z-index:5;min-width:200px;max-width:min(320px,calc(100vw - 16px));padding:6px 10px 8px;border-radius:12px;color:#eef8f6;' +
-    'background:linear-gradient(180deg,rgba(18,40,40,.92),rgba(10,20,22,.9));border:1px solid rgba(127,232,208,.5);box-shadow:0 4px 14px rgba(0,0,0,.5);font:600 12.5px/1.3 system-ui,sans-serif;text-shadow:0 1px 2px #000}' +
-    '#gxHall .gxh-t{display:flex;gap:6px;align-items:baseline}#gxHall .gxh-t b{color:#7fe8d0;font-size:13.5px}#gxHall .gxh-g{color:#ffe7a0}' +
+    'background:linear-gradient(180deg,rgba(18,40,40,.92),rgba(10,20,22,.9));border:1px solid rgba(127,232,208,.5);box-shadow:0 4px 14px rgba(0,0,0,.5);font:600 13.5px/1.3 var(--font-body);text-shadow:0 1px 2px #000}' +
+    '#gxHall .gxh-t{display:flex;gap:6px;align-items:baseline}#gxHall .gxh-t b{color:#7fe8d0;font-size:14.5px}#gxHall .gxh-g{color:#ffe7a0}' +
     '#gxHall .gxh-l{margin:3px 0 6px;opacity:.92}#gxHall .gxh-l b{color:#ffe7a0}#gxHall .gxh-b{display:flex;gap:6px;flex-wrap:wrap}' +
-    '#gxHall button{cursor:pointer;font:700 12px system-ui,sans-serif;color:#fff;background:#24484a;border:1px solid #6ad8c4;border-radius:8px;padding:4px 10px}' +
+    '#gxHall button{cursor:pointer;font:700 13px var(--font-body);color:#fff;background:#24484a;border:1px solid #6ad8c4;border-radius:8px;padding:4px 10px}' +
     '#gxHall button.gxh-ruf{background:linear-gradient(180deg,#2f8a7c,#1d5c54);border-color:#9ff4e2}' +
     '#pvpHud.gs-hud .gs-pts{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center}#pvpHud.gs-hud .gs-p{font-weight:800}' +
     '#pvpHud.gs-hud .gs-pb{display:block;height:8px;min-width:60px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}#pvpHud.gs-hud .gs-pb i{display:block;height:100%}' +
     '#pvpHud.gs-hud .gs-pts b{font-variant-numeric:tabular-nums;min-width:28px;text-align:right}' +
     '#pvpHud.gs-hud .gs-fl{display:inline-flex;gap:4px;align-items:center}#pvpHud.gs-hud .gs-fl small{opacity:.7;margin-left:4px}' +
     '#pvpHud.gs-hud .gs-f{position:relative;display:inline-block;width:18px;height:18px;border-radius:4px;border:2px solid #9a9aa8;background:rgba(0,0,0,.35);overflow:hidden;vertical-align:middle}' +
-    '#pvpHud.gs-hud .gs-f i{position:absolute;left:0;right:0;bottom:0;opacity:.85}#pvpHud.gs-hud .gs-f em{position:relative;display:block;text-align:center;font:800 10px/14px system-ui,sans-serif;font-style:normal;color:#fff}' +
+    '#pvpHud.gs-hud .gs-f i{position:absolute;left:0;right:0;bottom:0;opacity:.85}#pvpHud.gs-hud .gs-f em{position:relative;display:block;text-align:center;font:800 10.5px/14px var(--font-body);font-style:normal;color:#fff}' +
     '#pvpHud.gs-hud .gs-f.kampf{animation:gsKampf .6s infinite alternate}@keyframes gsKampf{from{filter:brightness(1)}to{filter:brightness(1.7)}}' +
     '#pvpHud.touch.gs-hud .gs-f{width:15px;height:15px}#pvpHud.touch.gs-hud .gs-f em{font-size:9px;line-height:11px}' +
-    '#pvpSum.gs-sum .gs-end{display:flex;justify-content:center;align-items:baseline;gap:10px;font:800 16px/1.2 system-ui,sans-serif;margin:2px 0 8px}#pvpSum.gs-sum .gs-end b{font-size:24px}#pvpSum.gs-sum .gs-end i{opacity:.6;font-style:normal}' +
+    '#pvpSum.gs-sum .gs-end{display:flex;justify-content:center;align-items:baseline;gap:10px;font:800 17px/1.2 var(--font-body);margin:2px 0 8px}#pvpSum.gs-sum .gs-end b{font-size:24px}#pvpSum.gs-sum .gs-end i{opacity:.6;font-style:normal}' +
     '#pvpSum.gs-sum .gs-lohn{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:2px 0 4px;font-size:13px}#pvpSum.gs-sum .gs-lohn b{color:#ffe7a0}#pvpSum.gs-sum .gs-lohn img{width:16px;height:16px;vertical-align:-3px}' +
     '#pvpSum.gs-sum .gs-none{color:#ffd0a0}#pvpSum.gs-sum .gs-rt{margin:8px 0 2px;font-weight:800;color:#ffe7a0;text-align:center}' +
     '#pvpSum.gs-sum table.gs-rang td,#pvpSum.gs-sum table.gs-rang th{padding:2px 6px}' +

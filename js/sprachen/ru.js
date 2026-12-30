@@ -915,6 +915,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Испытание конюшего: падёшь ещё раз – и оно провалено",
 "Du hast einen Fertigkeitspunkt erhalten": "Ты получил очко умений",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Здесь дракон не может снизиться – сначала лети над открытой землёй",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Здесь дракон не может приземлиться – сначала лети над открытой землёй",
+"Kein Platz zum Landen": "Нет места для посадки",
 "Sonst schreib uns eine E-Mail": "Иначе напиши нам письмо",
 "In einer Minute wird es Tag": "Через минуту наступит день",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Через минуту опустится ночь – готовьтесь к ночной охоте",

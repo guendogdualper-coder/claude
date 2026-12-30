@@ -427,7 +427,7 @@ function hexpCss() {
     '.hexp-info b{font-size:13px;color:#f0e6cc}.hexp-info small{font-size:11px;opacity:.8}.hexp-k .hst-bar{max-width:none}' +
     '.hexp-k.leer,.hexp-k.zu{border-style:dashed;background:rgba(255,255,255,.02)}.hexp-k.zu{opacity:.6}' +
     '.hexp-plus{display:grid;place-items:center;width:56px;height:56px;flex:none;box-sizing:border-box;border-radius:50%;' +
-    'border:2px dashed rgba(201,163,90,.5);font:700 26px/1 system-ui,sans-serif;color:rgba(201,163,90,.8)}' +
+    'border:2px dashed rgba(201,163,90,.5);font:700 26px/1 var(--font-body);color:rgba(201,163,90,.8)}' +
     '.hexp-k.zu .hexp-plus{border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.35)}' +
     '.hexp .mini-btn.btn-primary,.hexp-status~.mini-btn.btn-primary{background:linear-gradient(#d2ae66,#a9833d);color:#1b130a;border-color:#e5c582}' +
     '.hexp-k .mini-btn.scharf{border-color:rgba(255,120,90,.6);color:#ffb09a;background:rgba(255,90,60,.1)}' +

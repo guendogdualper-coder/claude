@@ -144,9 +144,16 @@ Vorher/Nachher-Gegenüberstellung der Flügel liegen bei den Vorschaubildern.
     kann man nicht aufsteigen („Hier kann dein Drache nicht fliegen“).
   - Wer reitend dorthin kommt, landet im nächsten Bild von selbst (`dragonRideTick`, aufgerufen in
     `updatePlayer`).
-- **Landen:** Wer über Wasser, Bäumen oder Lava absteigt, wird zur nächsten freien Kachel versetzt (`landingSpot`:
-  Ring um Ring, höchstens 24 Kacheln, sonst Lager bzw. Stadt). Das gilt auch, wenn man durch einen Angriff oder
-  eine Fertigkeit absteigt (wie beim Pferd).
+- **Landen:** Wer über Wasser, Bäumen oder Lava absteigt, wird zur nächsten freien Kachel derselben Karte versetzt
+  (`landingSpot`/`freieStelle`: Ring um Ring). Das gilt auch, wenn man durch einen Angriff oder eine Fertigkeit absteigt
+  (wie beim Pferd).
+  - Seit 16.97 höchstens 8 Kacheln weit (`LANDE_WEIT`). Mitten über Meer, Schlucht oder dichtem Wald bleibt man im
+    Sattel („Kein Platz zum Landen“), Angriff und Fertigkeit fallen dann aus. Vorher stand man bis zu 24 Kacheln weiter,
+    auf der Nachbarkarte oder in der Stadt.
+  - Vor einem Ortswechsel (Dungeon, Turm, Riss, Gruppenfinder) steigt man immer ab: `toggleRide(false, true)`.
+  - Rückwege aus Arena, Turnier, Riss, Gildenhalle und Zuhause führen über `freieStelle` auf festen Boden, auch wenn man
+    vom Drachen aus über dem Meer losging.
+  - Auf dem Ritt zum Turm (Anweg) zählen Angriff, Fertigkeiten und Pferdeknopf nicht.
 - **Kampf:** wie beim Pferd. Nicht aufsitzen bis 3 s nach dem letzten Kampf, wer angreift oder eine Fertigkeit
   nutzt, steigt ab.
 - **3D** (drei-figuren.js → `rideDragon3`/`dragonLand3` in drei-drache.js):

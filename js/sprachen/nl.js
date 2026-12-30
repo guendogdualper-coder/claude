@@ -3201,6 +3201,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Proef van de stalmeester: val je nog één keer, dan is hij mislukt",
 "Du hast einen Fertigkeitspunkt erhalten": "Je hebt een vaardigheidspunt gekregen",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Hier kan de draak niet dalen – vlieg eerst boven vrije grond",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Hier kan de draak niet landen – vlieg eerst boven vrije grond",
+"Kein Platz zum Landen": "Geen plek om te landen",
 "Sonst schreib uns eine E-Mail": "Anders stuur ons een e-mail",
 "In einer Minute wird es Tag": "Over een minuut wordt het dag",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Over een minuut valt de nacht – maak je klaar voor nachtjachten",

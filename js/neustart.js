@@ -133,6 +133,13 @@ function pwDialog(altBekannt) {
     go.disabled = !!pwFehler(p) || p !== neu2.value || (alt && !alt.value);
   };
   [alt, neu, neu2].forEach((x) => x && x.addEventListener('input', check));
+  // Enter bzw. „Öffnen“ auf der Handy-Tastatur: ein Feld weiter, im letzten speichern (seit 16.97)
+  [alt, neu, neu2].filter(Boolean).forEach((x, i, l) => x.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    if (!go.disabled) go.click();
+    else if (l[i + 1]) l[i + 1].focus();
+  }));
   (alt || neu).focus();
   go.addEventListener('click', async () => {
     if (go.disabled) return;

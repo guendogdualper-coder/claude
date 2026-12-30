@@ -962,14 +962,15 @@ function dragonSkyOk(p) {
   if (typeof pvpActive === 'function' && pvpActive()) return false;
   return true;
 }
-// Nächste Stelle, an der man zu Fuß stehen kann (zum Landen über Wasser, Bäumen oder Lava): Ring um Ring um die
-// eigene Kachel, die nächste freie Kachelmitte gewinnt. Fallback: das Lager bzw. die Stadt der Karte.
-function landingSpot(p) {
-  const r = (p.r || 11) * 0.7;
-  if (canStand(p.x, p.y, r, false)) return null;
-  const tx0 = Math.floor(p.x / TILE);
-  const ty0 = Math.floor(p.y / TILE);
-  for (let ring = 1; ring <= 24; ring++) {
+// Nächste Stelle, an der man zu Fuß stehen kann: (x, y) selbst oder Ring um Ring die nächste freie Kachelmitte, höchstens
+// `weit` Kacheln entfernt, sonst null. Seit 16.97 immer auf derselben Karte (am Kartenrand landete der Drache sonst auf
+// der Nachbarkarte) und auch für die Rückwege aus Arena, Riss, Gildenhalle und Zuhause.
+function freieStelle(x0, y0, r = 7.7, weit = 24) {
+  if (canStand(x0, y0, r, false)) return { x: x0, y: y0 };
+  const tx0 = Math.floor(x0 / TILE);
+  const ty0 = Math.floor(y0 / TILE);
+  const wm = mapOfTile(tx0, ty0);
+  for (let ring = 1; ring <= weit; ring++) {
     let best = null;
     let bd = Infinity;
     for (let dy = -ring; dy <= ring; dy++) {
@@ -977,8 +978,8 @@ function landingSpot(p) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
         const x = (tx0 + dx + 0.5) * TILE;
         const y = (ty0 + dy + 0.5) * TILE;
-        if (!canStand(x, y, r, false)) continue;
-        const d = hyp(x - p.x, y - p.y);
+        if (!canStand(x, y, r, false) || mapOfTile(tx0 + dx, ty0 + dy) !== wm) continue;
+        const d = hyp(x - x0, y - y0);
         if (d < bd) {
           bd = d;
           best = { x, y };
@@ -987,7 +988,25 @@ function landingSpot(p) {
     }
     if (best) return best;
   }
-  return villageSpawn(p);
+  return null;
+}
+// Landen über Wasser, Bäumen oder Lava: null, wenn man hier schon stehen kann. Fallback: das Lager bzw. die Stadt der Karte.
+function landingSpot(p) {
+  const r = (p.r || 11) * 0.7;
+  if (canStand(p.x, p.y, r, false)) return null;
+  return freieStelle(p.x, p.y, r) || villageSpawn(p);
+}
+// So weit darf Absteigen die Figur höchstens versetzen (Kacheln, seit 16.97). Mitten über Meer, Abgrund oder dichtem Wald
+// bleibt man im Sattel – vorher stand man nach einem Angriff bis zu 24 Kacheln weiter oder gleich in der Stadt.
+const LANDE_WEIT = 8;
+function landenGeht(p) {
+  if (freieStelle(p.x, p.y, (p.r || 11) * 0.7, LANDE_WEIT)) return true;
+  if (!(game.time - (p.__noLandAt || -99) < 2.5)) {
+    p.__noLandAt = game.time;
+    addText(p.x, p.y - 34, 'Kein Platz zum Landen', 'info');
+    ui.log('Hier kann der Drache nicht landen – erst über freien Boden fliegen.', 'warn');
+  }
+  return false;
 }
 // Nach dem Landen auf einer blockierten Stelle (Wasser, Baum, Lava …) zur nächsten freien Stelle versetzen
 function landSafely(p) {
@@ -998,7 +1017,8 @@ function landSafely(p) {
   if (typeof input !== 'undefined') input.walkTo = null;
   return true;
 }
-function toggleRide(on) {
+// on: true/false oder leer = wechseln; sicher: auf jeden Fall absteigen (vor einem Ortswechsel, z. B. in einen Dungeon)
+function toggleRide(on, sicher) {
   const p = game.player;
   if (!p || p.dead || !p.horse) {
     if (p && !p.horse) ui.log('Du hast noch kein Pferd. Jeder Stallmeister (Jun in Kazehana und in jedem Lager) hat eine Prüfung für dich (ab Stufe 20).', 'warn');
@@ -1011,6 +1031,7 @@ function toggleRide(on) {
     return;
   }
   const dragon = hasDragon(p);
+  if (!next && !sicher && dragon && p.flying && !landenGeht(p)) return;
   // seit 14.27: wo der Drache nicht fliegen darf (Dungeon, Instanz, Arena, Duell), ritt man das Kriegsross;
   // seit 14.32 läuft dort der Drache selbst am Boden (Tempo wie das Kriegsross)
   const ground = next && dragon && !dragonSkyOk(p);

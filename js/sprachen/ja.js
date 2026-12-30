@@ -915,6 +915,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "厩舎長の試練：もう一度倒れたら失敗",
 "Du hast einen Fertigkeitspunkt erhalten": "スキルポイントを獲得した",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "ここではドラゴンは降下できない – まず開けた地面の上へ",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "ここではドラゴンは着地できない – まず開けた地面の上へ",
+"Kein Platz zum Landen": "着地する場所がない",
 "Sonst schreib uns eine E-Mail": "それ以外はメールでご連絡ください",
 "In einer Minute wird es Tag": "1分後に夜が明ける",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "1分後に夜が来る – 夜狩りの準備を",

@@ -977,7 +977,10 @@ function tryBasicAttack() {
   if (inVillage(p.x, p.y) && !duelFighting()) return false; // im Dorf wird nicht gekämpft (außer im Duell)
   // Bogen (seit 13.67): ohne Pfeile kein Schuss (Hinweis und roter Pfeilzähler, fernninja.js)
   if (basic.style === 'arrow' && typeof bowCanShoot === 'function' && !bowCanShoot(p, 1)) return false;
-  if (p.riding) toggleRide(false);
+  if (p.riding) {
+    toggleRide(false);
+    if (p.riding) return false; // über dem Meer kein Platz zum Landen (seit 16.97)
+  }
   // Angreifen geht immer: mit Gegner in Reichweite auf ihn, sonst ein Schlag oder Schuss
   // in Blickrichtung (später auch für Kämpfe gegen andere Spieler)
   const target = pickTarget(basic.range);
@@ -1225,7 +1228,10 @@ function useSkill(i) {
     else startAim(i, sk);
     return;
   }
-  if (p.riding) toggleRide(false);
+  if (p.riding) {
+    toggleRide(false);
+    if (p.riding) return; // über dem Meer kein Platz zum Landen (seit 16.97)
+  }
   const lvl = p.skillLevels[i];
   const rank = skillRank(lvl);
   // Angriff aus der Tarnung: alle Treffer dieser Fertigkeit × nextHitMul (seit 13.85 ×2) (Buffs wie die Tarnung selbst zählen nicht)

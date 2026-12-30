@@ -3230,6 +3230,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Próba koniuszego: jeśli padniesz jeszcze raz, przepadnie",
 "Du hast einen Fertigkeitspunkt erhalten": "Otrzymałeś punkt umiejętności",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Tu smok nie może opaść – najpierw leć nad wolnym terenem",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Tu smok nie może wylądować – najpierw leć nad wolnym terenem",
+"Kein Platz zum Landen": "Brak miejsca do lądowania",
 "Sonst schreib uns eine E-Mail": "W przeciwnym razie napisz do nas e-mail",
 "In einer Minute wird es Tag": "Za minutę nastanie dzień",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Za minutę zapadnie noc – szykujcie się do nocnych łowów",

@@ -1033,7 +1033,8 @@
       a: "Almost everywhere out in the world – only walls and palisades, houses, pillars and the rocky edge of a map stop it. " +
         "In dungeons, instances, the Trial Arena, the Tournament Arena and in duels it doesn't fly: there it walks with you on the ground, as fast as a Warhorse, " +
         "and walls, pillars, doors, water and lava stop it like anyone on foot. If you fly up to one of them, you land first. " +
-        "If you dismount above water or trees, you land on the nearest free spot. As with a horse, attacking or using a skill makes you dismount."
+        "If you dismount above water or trees, you land on the nearest free spot. Far out over the sea, a gorge or dense forest there is no room to land, so you stay in the saddle. " +
+        "As with a horse, attacking or using a skill makes you dismount."
     },
     'Wie fliege ich mit dem Drachen höher?': {
       q: "How do I fly higher with the dragon?",

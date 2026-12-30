@@ -99,7 +99,7 @@ function umzugFragen(data) {
   box.setAttribute('aria-modal', 'true');
   box.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px';
   const card = document.createElement('div');
-  card.style.cssText = 'background:#1d1810;color:#f3e3b5;border:1px solid #c9a24a;border-radius:10px;padding:14px 16px;font:14px system-ui,sans-serif;' +
+  card.style.cssText = 'background:#1d1810;color:#f3e3b5;border:1px solid #c9a24a;border-radius:10px;padding:14px 16px;font:15px var(--font-body);' +
     'max-width:min(460px,calc(100vw - 32px));box-shadow:0 4px 18px rgba(0,0,0,.6)';
   const h = document.createElement('h3');
   h.style.cssText = 'margin:0 0 8px;font-size:17px';
@@ -174,7 +174,7 @@ function umzugHinweis() {
   const box = document.createElement('div');
   box.id = 'umzugHinweis';
   box.style.cssText = 'position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;' +
-    'background:#1d1810;color:#f3e3b5;border:1px solid #c9a24a;border-radius:10px;padding:10px 12px;font:14px system-ui,sans-serif;' +
+    'background:#1d1810;color:#f3e3b5;border:1px solid #c9a24a;border-radius:10px;padding:10px 12px;font:15px var(--font-body);' +
     'box-shadow:0 4px 18px rgba(0,0,0,.6);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center';
   box.innerHTML = '<span>Neue Adresse: <b>seelenstein.online</b> – Spielstände ziehen mit.</span>' +
     '<button id="umzugGo" style="background:#c9a24a;color:#1d1810;border:0;border-radius:6px;padding:6px 10px;font-weight:700">Umziehen</button>' +

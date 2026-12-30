@@ -273,7 +273,7 @@ function zumCss() {
   const s = document.createElement('style');
   s.textContent = `
 body.zum-an.zum-pc #hud{visibility:visible!important;opacity:.28}
-#zumLeiste{position:fixed;z-index:62;left:0;top:0;display:flex;align-items:center;gap:10px;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:none;font:600 14px/1.25 var(--font-ui,system-ui,sans-serif);color:#f6ecd2}
+#zumLeiste{position:fixed;z-index:62;left:0;top:0;display:flex;align-items:center;gap:10px;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:none;font:600 15px/1.25 var(--font-body);color:#f6ecd2}
 #zumLeiste[hidden]{display:none}
 #zumLeiste .t{padding:8px 15px;border-radius:13px;background:linear-gradient(#2b3a22f2,#1b2717f2);border:1px solid #d6b25e80;box-shadow:0 4px 14px #0007;text-align:center;white-space:nowrap}
 #zumLeiste .t b{display:block;color:#ffe08a;font-size:15px}
@@ -290,7 +290,7 @@ body.zum-an.zum-pc #hud{visibility:visible!important;opacity:.28}
 #zumLeiste.wackel{animation:zumWackel .34s}
 #zumLeiste.touch{display:block;width:0;height:0}
 #zumLeiste.touch[hidden]{display:none}
-#zumLeiste.touch .t{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 14px;font-size:13px}
+#zumLeiste.touch .t{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 14px;font-size:14px}
 #zumLeiste.touch .k{position:absolute;transform:translateX(-50%);transition:opacity .12s}
 #zumLeiste.touch .k button{width:52px;height:52px}
 #zumLeiste.touch.zieht .k{opacity:0;pointer-events:none}

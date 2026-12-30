@@ -372,7 +372,7 @@
     '.push-tag{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0 0}' +
     '.push-frage{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}' +
     '.push-frage>div{max-width:440px;background:#1d1810;color:#f3e3b5;border:1px solid #c9a24a;border-radius:12px;padding:16px 18px;' +
-    'box-shadow:0 8px 30px rgba(0,0,0,.6);font:15px/1.45 system-ui,sans-serif}' +
+    'box-shadow:0 8px 30px rgba(0,0,0,.6);font:16px/1.45 var(--font-body)}' +
     '.push-frage h3{margin:0 0 6px;font-size:18px;color:#f1d58a}' +
     '.push-knoepfe{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}';
   (document.head || document.documentElement).appendChild(css);

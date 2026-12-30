@@ -16,7 +16,10 @@ Regeln der Werbepause:
 - Die Belohnung gibt es nur nach dem vollen Zähler (30 s). ✕ fragt nach; „Abbrechen“ heißt: keine Verdopplung.
 - Der Zähler hält an, solange die Seite nicht sichtbar ist (App im Hintergrund, anderer Tab) oder die Abbruch-Frage offen ist.
 - Spielklänge und Musik sind währenddessen stumm und kommen danach in der eingestellten Lautstärke zurück.
-- Tasten gehen nicht ans Spiel (Escape = Abbruch-Frage, Enter = Belohnung abholen, wenn fertig).
+- Tasten gehen nicht ans Spiel (Escape = Abbruch-Frage, Enter = Belohnung abholen, wenn fertig). Die Pause bekommt den Fokus;
+  Enter, Leertaste und Tab erreichen nie einen Knopf dahinter (seit 16.97 – vorher brach Enter die Werbung ab).
+- Mitten im Kampf (letzte 6 s, Duell, Turnierarena) startet keine Werbung. Solange sie läuft, trifft einen draußen nichts
+  (`p.protectUntil`, höchstens Werbedauer + 3 s; seit 16.97 – vorher konnte man dahinter fallen).
 - Der Platz in der Tasche wird **vor** der Werbung geprüft. Eine gesehene Werbung bleibt bis Mitternacht gezählt
   (`p.daily.ad`), falls die Tasche danach doch voll war – dann reicht ein Tipp auf „Doppelt abholen“ / „Verdopplung abholen“.
 

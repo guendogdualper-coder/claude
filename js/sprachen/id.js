@@ -915,6 +915,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Ujian kepala istal: jika kamu tumbang sekali lagi, ujian gagal",
 "Du hast einen Fertigkeitspunkt erhalten": "Kamu mendapat satu poin skill",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Naga tidak bisa turun di sini – terbanglah dulu di atas tanah lapang",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Naga tidak bisa mendarat di sini – terbanglah dulu di atas tanah lapang",
+"Kein Platz zum Landen": "Tidak ada tempat mendarat",
 "Sonst schreib uns eine E-Mail": "Jika tidak, kirimi kami e-mail",
 "In einer Minute wird es Tag": "Satu menit lagi pagi tiba",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Satu menit lagi malam tiba – bersiaplah untuk perburuan malam",

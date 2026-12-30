@@ -179,6 +179,10 @@ function werbungEigen(grund) {
       '<button type="button" class="btn btn-ghost" data-w="abbrechen">Abbrechen</button></div></div>' +
       '</div>';
     document.body.appendChild(box);
+    // Tastatur in die Werbung holen: sonst löste Enter oder die Leertaste den Knopf „Werbung ansehen“ dahinter noch einmal aus (seit 16.97)
+    box.tabIndex = -1;
+    box.style.outline = 'none';
+    try { box.focus({ preventScroll: true }); } catch (e) { /* egal */ }
     const q = (s) => box.querySelector(s);
     const zaehler = q('.werbung-zaehler');
     const leiste = q('.werbung-leiste i');
@@ -284,6 +288,11 @@ function werbungEigen(grund) {
       // Enter holt die Belohnung ab – außer auf einem Link oder Knopf der Werbung (der bekommt sein Enter selbst)
       const auf = e.target && e.target.closest ? e.target.closest('#werbungPause a, #werbungPause button:not(.werbung-fertig)') : null;
       if (e.key === 'Enter' && rest <= 0 && !auf) { e.preventDefault(); e.stopPropagation(); aufraeumen(true); return; }
+      // seit 16.97: Enter, Leertaste und Tab nie auf Knöpfe hinter der Werbung
+      if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Tab') && !box.contains(e.target)) {
+        e.preventDefault();
+        try { box.focus({ preventScroll: true }); } catch (x) { /* egal */ }
+      }
       // Tasten nicht ans Spiel weitergeben, solange die Werbung läuft
       e.stopPropagation();
     };

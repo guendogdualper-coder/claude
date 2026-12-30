@@ -118,7 +118,9 @@ function zhLesen(p) {
 // Rückweg: dorthin, wo man losging, sonst in die Stadt der eigenen Seite
 function zhReturnSpot(p) {
   const r = p && p.zuhause && p.zuhause.ret;
-  if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && zhSlotAt(r.x, r.y) < 0 && typeof canStand === 'function' && canStand(r.x, r.y, 11, false)) return { x: r.x, y: r.y };
+  // seit 16.97 die nächste freie Stelle statt der Stadt, wenn man vom Drachen aus über Wasser oder Wald heimkehrte
+  const q = r && Number.isFinite(r.x) && Number.isFinite(r.y) && zhSlotAt(r.x, r.y) < 0 && typeof canStand === 'function' && freieStelle(r.x, r.y);
+  if (q) return q;
   const f = typeof factionOf === 'function' ? factionOf(p) : 'licht';
   const home = typeof factionHomeMap === 'function' ? factionHomeMap(f, p ? p.level : 1) : 1;
   return typeof mapSpawnSpot === 'function' ? mapSpawnSpot(home) : { x: CENTER_X * TILE, y: (CENTER_Y + 1) * TILE };

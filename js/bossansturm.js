@@ -618,7 +618,7 @@ function baHudCss() {
   if (document.getElementById('baHudCss')) return;
   const st = document.createElement('style');
   st.id = 'baHudCss';
-  st.textContent = '#arenaHud .ba-uhr{font:900 22px/1 system-ui,sans-serif;color:#fff;letter-spacing:1px;font-variant-numeric:tabular-nums}' +
+  st.textContent = '#arenaHud .ba-uhr{font:900 22px/1 var(--font-body);color:#fff;letter-spacing:1px;font-variant-numeric:tabular-nums}' +
     '#arenaHud .ba-nm{color:#ffd8a8;white-space:normal}#arenaHud .ba-best{opacity:.8}';
   document.head.appendChild(st);
 }

@@ -915,6 +915,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "마구간지기의 시험: 한 번 더 쓰러지면 실패합니다",
 "Du hast einen Fertigkeitspunkt erhalten": "스킬 포인트를 얻었습니다",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "여기서는 용이 내려갈 수 없습니다 – 먼저 빈 땅 위로 날아가세요",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "여기서는 용이 착지할 수 없습니다 – 먼저 빈 땅 위로 날아가세요",
+"Kein Platz zum Landen": "착지할 곳이 없습니다",
 "Sonst schreib uns eine E-Mail": "그 외에는 이메일을 보내 주세요",
 "In einer Minute wird es Tag": "1분 뒤 날이 밝습니다",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "1분 뒤 밤이 됩니다 – 밤 사냥을 준비하세요",

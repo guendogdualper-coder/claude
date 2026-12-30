@@ -787,7 +787,9 @@ function pvpRosterIn(M, r) {
 // im Turnier nicht ins Spiel und wurde als „gerettet“ in die Stadt gestellt)
 function pvpReturnSpot(p = game.player) {
   const r = p && pvpSave(p).ret;
-  if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && pvpSlotAt(r.x, r.y) < 0 && (typeof arenaSlotAt !== 'function' || arenaSlotAt(r.x, r.y) < 0)) return { x: r.x, y: r.y };
+  // seit 16.97 auf freien Boden: wer beim Beginn auf dem Drachen über dem Meer flog, stand danach im Wasser
+  const q = r && Number.isFinite(r.x) && Number.isFinite(r.y) && pvpSlotAt(r.x, r.y) < 0 && (typeof arenaSlotAt !== 'function' || arenaSlotAt(r.x, r.y) < 0) && freieStelle(r.x, r.y);
+  if (q) return q;
   return { x: CENTER_X * TILE, y: (CENTER_Y + 1) * TILE };
 }
 // Ortswechsel mit Lichtsäule (wie moveThrough, aber ohne Ring am Boden)
@@ -1259,21 +1261,22 @@ function pvpCss() {
   st.textContent =
     '#pvpHud{position:fixed;left:8px;top:90px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;color:#eef4ff;text-shadow:0 1px 2px #000;white-space:nowrap;' +
     'background:rgba(14,20,34,.8);border:1px solid rgba(150,190,255,.5);box-shadow:0 2px 8px rgba(0,0,0,.4)}' +
-    '#pvpHud.pc{gap:4px 10px;padding:5px 7px 5px 11px;border-radius:12px;font:600 12.5px/1.25 system-ui,sans-serif;max-width:min(680px,calc(100vw - 16px));pointer-events:none}' +
-    '#pvpHud.touch{gap:2px 6px;padding:2px 3px 2px 9px;border-radius:13px;font:600 11px/1.2 system-ui,sans-serif;max-width:min(320px,48vw);pointer-events:auto}' +
+    '#pvpHud.pc{gap:4px 10px;padding:5px 7px 5px 11px;border-radius:12px;font:600 13.5px/1.25 var(--font-body);max-width:min(680px,calc(100vw - 16px));pointer-events:none}' +
+    // right/bottom: die allgemeine Klasse .touch (style.css) zieht sonst jeden Kasten über das ganze Bild (seit 16.97)
+    '#pvpHud.touch{right:auto;bottom:auto;gap:2px 6px;padding:2px 3px 2px 9px;border-radius:13px;font:600 12px/1.2 var(--font-body);max-width:min(320px,48vw);pointer-events:auto}' +
     '#pvpHud .md{color:#ffd98a;font-weight:800}#pvpHud .ta{color:#7ab8ff}#pvpHud .tb{color:#ff8a7a}#pvpHud .tw{color:#e8e0ff}' +
     '#pvpHud .info{color:#ffe0a0}#pvpHud .bars{display:inline-flex;gap:2px;vertical-align:middle;margin:0 3px}' +
     '#pvpHud .pb{display:inline-block;width:16px;height:6px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden;vertical-align:middle}' +
     '#pvpHud .pb.me{outline:1px solid #fff}#pvpHud .pb i{display:block;height:100%}#pvpHud .pb.dead{background:rgba(120,120,120,.35)}' +
     '#pvpHud .twb{display:inline-block;width:46px;height:7px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;vertical-align:middle;margin-left:3px}' +
     '#pvpHud .twb i{display:block;height:100%}' +
-    '#pvpHud button{pointer-events:auto;cursor:pointer;font:700 12px system-ui,sans-serif;color:#fff;background:#2a3a6a;border:1px solid #6a8ad8;border-radius:8px;padding:3px 9px}' +
+    '#pvpHud button{pointer-events:auto;cursor:pointer;font:700 13px var(--font-body);color:#fff;background:#2a3a6a;border:1px solid #6a8ad8;border-radius:8px;padding:3px 9px}' +
     '#pvpHud.touch button{font-size:11px;border-radius:10px}#pvpHud button.x{width:22px;height:20px;padding:0;line-height:18px}' +
     '#pvpHud .det{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:2px 0 3px;white-space:normal}' +
     // seit 13.89: am PC eine Karte mit Kopfzeile, Teams, Turmbalken, Wiedereinstieg mit Fortschritt und Knopf
     '#pvpHud.pc{display:block;width:300px;padding:0;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,rgba(26,34,58,.92),rgba(12,16,28,.9));border:1px solid rgba(160,190,255,.45);box-shadow:0 4px 16px rgba(0,0,0,.5)}' +
     '#pvpHud.pc .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 11px;background:rgba(255,217,138,.1);border-bottom:1px solid rgba(255,217,138,.25)}' +
-    '#pvpHud.pc .hd .md{font-size:13px;letter-spacing:.2px}#pvpHud.pc .hd .tm{font:800 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff}' +
+    '#pvpHud.pc .hd .md{font-size:14.5px;letter-spacing:.2px}#pvpHud.pc .hd .tm{font:800 15px/1 var(--font-body);font-variant-numeric:tabular-nums;color:#fff}' +
     '#pvpHud.pc .bd{padding:7px 11px 9px;display:grid;gap:6px}' +
     '#pvpHud.pc .tm2{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 8px}#pvpHud.pc .tm2 .nm{font-weight:800}' +
     '#pvpHud.pc .tm2 .bars{margin:0;gap:3px}#pvpHud.pc .pb{width:auto;flex:1;min-width:20px;height:8px;border-radius:3px}#pvpHud.pc .tm2 .bars{display:flex}' +
@@ -1281,16 +1284,16 @@ function pvpCss() {
     '#pvpHud.pc .twr small{font-weight:600;opacity:.85}' +
     '#pvpHud.pc .rsp{padding:6px 8px;border-radius:8px;background:rgba(255,200,90,.12);border:1px solid rgba(255,200,90,.35);color:#ffe0a0;font-weight:700;text-align:center}' +
     '#pvpHud.pc .rsp .rb{height:5px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#pvpHud.pc .rsp .rb i{display:block;height:100%;background:#ffc85a;transition:width .3s linear}' +
-    '#pvpHud.pc .rsp b{font-size:16px}#pvpHud.pc .ft{display:flex;align-items:center;justify-content:flex-end;gap:8px}#pvpHud.pc .ft .info{flex:1;white-space:normal;font-size:11.5px}#pvpHud.pc .ft .kd{flex:1;font-size:11.5px;opacity:.9}' +
+    '#pvpHud.pc .rsp b{font-size:16px}#pvpHud.pc .ft{display:flex;align-items:center;justify-content:flex-end;gap:8px}#pvpHud.pc .ft .info{flex:1;white-space:normal;font-size:12.5px}#pvpHud.pc .ft .kd{flex:1;font-size:12.5px;opacity:.9}' +
     '#pvpHud.pc button{padding:4px 12px;background:rgba(60,80,140,.6);border-color:rgba(140,170,255,.6)}#pvpHud.pc button:hover{background:rgba(80,110,190,.8)}' +
-    '#pvpScore{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000;text-align:center;font:600 12px/1.2 system-ui,sans-serif}' +
+    '#pvpScore{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000;text-align:center;font:600 13px/1.2 var(--font-body)}' +
     '#pvpScore .sc{display:inline-flex;align-items:stretch;border-radius:10px;overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25)}' +
-    '#pvpScore .t{display:flex;align-items:center;gap:8px;padding:4px 12px;font-weight:800;font-size:13px}' +
-    '#pvpScore .t b{font:900 24px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:30px}' +
+    '#pvpScore .t{display:flex;align-items:center;gap:8px;padding:4px 12px;font-weight:800;font-size:14px}' +
+    '#pvpScore .t b{font:900 24px/1 var(--font-body);font-variant-numeric:tabular-nums;min-width:30px}' +
     '#pvpScore .tA{background:linear-gradient(90deg,rgba(30,58,106,.95),rgba(74,154,255,.85))}#pvpScore .tA b{text-align:right}' +
     '#pvpScore .tB{background:linear-gradient(90deg,rgba(255,90,74,.85),rgba(106,30,26,.95))}#pvpScore .tB b{text-align:left}' +
     '#pvpScore .mid{display:flex;flex-direction:column;justify-content:center;padding:3px 10px;background:rgba(12,16,28,.92);min-width:62px}' +
-    '#pvpScore .mid .clk{font:800 15px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}#pvpScore .mid small{font-size:10px;opacity:.75;margin-top:2px}' +
+    '#pvpScore .mid .clk{font:800 16px/1 var(--font-body);font-variant-numeric:tabular-nums}#pvpScore .mid small{font-size:11px;opacity:.75;margin-top:2px}' +
     '#pvpScore .t.me{box-shadow:inset 0 -3px 0 #fff}' +
     '#pvpScore .twl{width:min(260px,60vw);height:6px;margin:5px auto 0;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.2)}#pvpScore .twl i{display:block;height:100%}' +
     '#pvpScore .cap{margin-top:3px;font-size:11px;opacity:.9}' +

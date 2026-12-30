@@ -5967,7 +5967,7 @@ const octa3 = () => geo3('octa1', () => new THREE.OctahedronGeometry(1, 0));
 // Kantige Felsbrocken: Ikosaeder ohne Glättung, Ecken verschoben, unten abgeschnitten
 function scRock3(v) {
   return geo3('frock' + v, () => {
-    const g = new THREE.IcosahedronGeometry(1, 0).toNonIndexed();
+    const g = new THREE.IcosahedronGeometry(1, 0);
     const P = g.attributes.position;
     const rnd = mulberry32(53 + v * 29);
     const moved = new Map();

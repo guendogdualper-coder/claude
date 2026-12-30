@@ -3239,6 +3239,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Prova do mestre do estábulo: se caíres mais uma vez, falhou",
 "Du hast einen Fertigkeitspunkt erhalten": "Recebeste um ponto de habilidade",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Aqui o dragão não pode descer – voa primeiro sobre chão livre",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Aqui o dragão não pode pousar – voa primeiro sobre chão livre",
+"Kein Platz zum Landen": "Sem espaço para pousar",
 "Sonst schreib uns eine E-Mail": "Caso contrário, envia-nos um e-mail",
 "In einer Minute wird es Tag": "Dentro de um minuto amanhece",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Dentro de um minuto cai a noite – preparem as caçadas noturnas",

@@ -108,7 +108,10 @@ function useUltimate() {
     else startAim(ULT_BAR, u);
     return;
   }
-  if (p.riding) toggleRide(false);
+  if (p.riding) {
+    toggleRide(false);
+    if (p.riding) return; // über dem Meer kein Platz zum Landen (seit 16.97)
+  }
   // aus der Tarnung (seit 13.39): auch die Ulti trifft mit allen Treffern × nextHitMul (seit 13.85 ×2)
   const sMul = typeof stealthCastBegin === 'function' ? stealthCastBegin(p) : 1;
   if (ULT_RUN[u.id](p, u, ultPower(p) * sMul) === false) {

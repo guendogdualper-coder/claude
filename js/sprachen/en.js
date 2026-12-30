@@ -5506,6 +5506,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Stablemaster's trial: if you fall once more, it has failed",
 "Du hast einen Fertigkeitspunkt erhalten": "You received a skill point",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "The dragon can't descend here – fly over open ground first",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "The dragon can't land here – fly over open ground first",
+"Kein Platz zum Landen": "No room to land",
 "Sonst schreib uns eine E-Mail": "Otherwise send us an e-mail",
 "In einer Minute wird es Tag": "Day breaks in one minute",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Night falls in one minute – get ready for night hunts",

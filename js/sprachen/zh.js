@@ -915,6 +915,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "马厩总管的试炼：再倒下一次就失败了",
 "Du hast einen Fertigkeitspunkt erhalten": "你获得了一个技能点",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "龙无法在此降落——请先飞到空旷地面上空",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "龙无法在此着陆——请先飞到空旷地面上空",
+"Kein Platz zum Landen": "没有着陆的空间",
 "Sonst schreib uns eine E-Mail": "否则请给我们发邮件",
 "In einer Minute wird es Tag": "一分钟后天亮",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "一分钟后入夜——准备好夜猎",

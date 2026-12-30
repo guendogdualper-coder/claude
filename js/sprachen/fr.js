@@ -3235,6 +3235,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Épreuve du maître d'écurie : si tu tombes encore une fois, elle est échouée",
 "Du hast einen Fertigkeitspunkt erhalten": "Tu as reçu un point de compétence",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Le dragon ne peut pas descendre ici – survole d'abord un sol dégagé",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Le dragon ne peut pas se poser ici – survole d'abord un sol dégagé",
+"Kein Platz zum Landen": "Pas de place pour se poser",
 "Sonst schreib uns eine E-Mail": "Sinon, écris-nous un e-mail",
 "In einer Minute wird es Tag": "Le jour se lève dans une minute",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "La nuit tombe dans une minute – préparez les chasses nocturnes",

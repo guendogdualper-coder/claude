@@ -308,8 +308,18 @@ function dailyWatchAd() {
     if (!$('panelDaily').hidden) renderDaily();
   };
   if (st.adSeen) { finish(); return; }
+  // seit 16.97: nicht mitten im Kampf (die Werbung verdeckt das ganze Bild), und solange sie läuft, trifft einen draußen
+  // nichts – vorher konnte man dabei fallen, ohne es zu sehen
+  if (game.duel || (typeof pvpActive === 'function' && pvpActive()) || game.time - (p.lastCombat || -99) < 6) {
+    dailyMsg = 'Nicht mitten im Kampf.';
+    ui.log(dailyMsg, 'warn');
+    renderDaily();
+    return;
+  }
+  p.protectUntil = Math.max(p.protectUntil || 0, game.time + WERBUNG.dauer + REVIVE_PROTECT);
   werbungZeigen('tagesbelohnung').then((ok) => {
     if (game.player !== p) return;
+    p.protectUntil = Math.min(p.protectUntil || 0, game.time + REVIVE_PROTECT);
     if (!ok) {
       ui.log('Werbung abgebrochen – keine Verdopplung.', 'warn');
       if (!$('panelDaily').hidden) renderDaily();
@@ -379,6 +389,9 @@ function renderDaily() {
   const p = game.player;
   if (!p) return;
   const st = dailyState(p);
+  // Hinweis nur einmal zeigen: beim nächsten Öffnen stimmt er oft nicht mehr (Platz geschaffen, Kampf vorbei; seit 16.97)
+  const msg = dailyMsg;
+  dailyMsg = '';
   const adOk = typeof werbungZeigen === 'function' && typeof WERBUNG !== 'undefined';
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const tiles = DAILY_DAYS.map((d, i) => {
@@ -412,7 +425,7 @@ function renderDaily() {
     `<p>Jeden Tag einmal abholen. Sieben Tage in Folge geben immer bessere Belohnungen – wer einen Tag auslässt, fängt wieder bei Tag 1 an.</p>` +
     `<p class="daily-band">Passend zu deiner Stufe: Belohnungen für <b>${dailyBandText(dailyBand(p.level))}</b>. Tippe auf eine Zeile für Einzelheiten.</p>` +
     `<div class="daily-grid">${tiles}</div>` +
-    (dailyMsg && !st.doubled ? `<p class="daily-msg">${dailyMsg}</p>` : '') + foot;
+    (msg && !st.doubled ? `<p class="daily-msg">${msg}</p>` : '') + foot;
   const b = $('btnDailyClaim');
   if (b) b.addEventListener('click', () => { claimDaily(); renderDaily(); });
   const ad = $('btnDailyAd');

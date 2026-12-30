@@ -3233,6 +3233,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Prueba del caballerizo: si caes una vez más, habrás fracasado",
 "Du hast einen Fertigkeitspunkt erhalten": "Has recibido un punto de habilidad",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Aquí el dragón no puede descender – vuela primero sobre suelo libre",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Aquí el dragón no puede aterrizar – vuela primero sobre suelo libre",
+"Kein Platz zum Landen": "Sin sitio para aterrizar",
 "Sonst schreib uns eine E-Mail": "Si no, escríbenos un correo",
 "In einer Minute wird es Tag": "En un minuto amanecerá",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "En un minuto cae la noche – preparad las cacerías nocturnas",

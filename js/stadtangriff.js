@@ -806,14 +806,14 @@ function angCss() {
   st.textContent =
     '#angHud{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:5;pointer-events:none;min-width:230px;max-width:min(340px,calc(100vw - 32px));' +
     'padding:6px 12px 8px;border-radius:12px;background:linear-gradient(180deg,rgba(60,34,14,.92),rgba(26,14,8,.9));border:1px solid rgba(255,176,74,.6);' +
-    'box-shadow:0 4px 14px rgba(0,0,0,.45);color:#ffe8cc;text-shadow:0 1px 2px #000;font:600 12.5px/1.3 system-ui,sans-serif;text-align:center}' +
-    '#angHud b{color:#ffc86a;font-size:13.5px}#angHud .row{display:flex;justify-content:space-between;gap:10px;margin-top:3px}' +
+    'box-shadow:0 4px 14px rgba(0,0,0,.45);color:#ffe8cc;text-shadow:0 1px 2px #000;font:600 13.5px/1.3 var(--font-body);text-align:center}' +
+    '#angHud b{color:#ffc86a;font-size:14.5px}#angHud .row{display:flex;justify-content:space-between;gap:10px;margin-top:3px}' +
     '#angHud .bar{height:6px;margin-top:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#angHud .bar i{display:block;height:100%;transition:width .3s;background:linear-gradient(90deg,#8a5a2a,#ffc86a)}' +
     '#angHud .bar.ld i{background:linear-gradient(90deg,#c8402f,#ff9a5a)}' +
     // Handy (seit 16.93): schmal links unter der Lebensanzeige wie Riss, Turm und Arena (angHudPlace); vorher lag der
     // Kasten mitten im Bild direkt unter der eigenen Figur
-    '#angHud.touch{left:8px;top:90px;right:auto;bottom:auto;transform:none;min-width:0;max-width:min(300px,46vw);padding:3px 9px 5px;font-size:11px;text-align:left}' +
-    '#angHud.touch b{font-size:11.5px}#angHud.touch .row{margin-top:1px}#angHud.touch .bar{height:4px;margin-top:3px}' +
+    '#angHud.touch{left:8px;top:90px;right:auto;bottom:auto;transform:none;min-width:0;max-width:min(300px,46vw);padding:3px 9px 5px;font-size:12px;text-align:left}' +
+    '#angHud.touch b{font-size:12.5px}#angHud.touch .row{margin-top:1px}#angHud.touch .bar{height:4px;margin-top:3px}' +
     'body.has-boss #angHud:not(.touch){top:96px}' +
     '#angSum{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.92);opacity:0;z-index:60;min-width:240px;max-width:min(340px,calc(100vw - 32px));padding:14px 16px 12px;border-radius:12px;' +
     'background:rgba(30,18,10,.94);border:1px solid rgba(255,176,74,.6);box-shadow:0 6px 24px rgba(0,0,0,.55);color:#f6e6d0;font-size:14px;transition:opacity .25s,transform .25s;pointer-events:auto}' +

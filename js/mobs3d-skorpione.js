@@ -253,7 +253,7 @@ function skoKopf3(A, id, J, C, L) {
   if (C.ohneKiefer) return;
   for (const sx of [1, -1]) {
     const g = C.schereTop || C.panzTop, p = (x, h, z) => [sx * x, y + h, z];
-    bkoZug3(A, id + ':kiefer' + sx, [p(0.05, 0.0, 0.47), p(0.058, 0.004, 0.545), p(0.056, -0.006, 0.6), p(0.044, -0.022, 0.64)], [0.04, 0.05, 0.038, 0.006], fern ? 8 : 8, fern ? 9 : 9, { col: (v) => (v < 0.55 ? g : mixColor(g, C.spitze || C.panzD, (v - 0.55) / 0.3)), gew: () => [[BQ3.jaw, 1]], haut: 0.3, shine: 0.5, noShadow: true, zu: 1 });
+    bkoZug3(A, id + ':kiefer' + sx, [p(0.05, 0.0, 0.47), p(0.058, 0.004, 0.545), p(0.056, -0.006, 0.6), p(0.044, -0.022, 0.64)], [0.04, 0.05, 0.038, 0.006], fern ? 8 : 8, fern ? 9 : 9, { col: (v) => (v < 0.55 ? g : mixColor(g, C.spitze || C.panzD, Math.min(1, (v - 0.55) / 0.3))), gew: () => [[BQ3.jaw, 1]], haut: 0.3, shine: 0.5, noShadow: true, zu: 1 });
     if (!fern) bkoZug3(A, id + ':kiefer2' + sx, [p(0.082, -0.01, 0.55), p(0.09, -0.018, 0.6), p(0.07, -0.03, 0.645)], [0.022, 0.019, 0.004], 5, 7, { col: (v) => (v < 0.4 ? g : C.spitze || C.panzD), gew: () => [[BQ3.jaw, 1]], haut: 0, shine: 0.6, noShadow: true, zu: 1 });
   }
 }

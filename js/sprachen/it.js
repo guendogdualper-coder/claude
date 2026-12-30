@@ -3231,6 +3231,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Prova del maestro di stalla: se cadi un'altra volta, è fallita",
 "Du hast einen Fertigkeitspunkt erhalten": "Hai ricevuto un punto abilità",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Qui il drago non può scendere – vola prima su terreno libero",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Qui il drago non può atterrare – vola prima su terreno libero",
+"Kein Platz zum Landen": "Nessuno spazio per atterrare",
 "Sonst schreib uns eine E-Mail": "Altrimenti scrivici un'e-mail",
 "In einer Minute wird es Tag": "Tra un minuto si fa giorno",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Tra un minuto cala la notte – preparatevi alle cacce notturne",

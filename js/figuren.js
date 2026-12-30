@@ -26,7 +26,8 @@ const POSE_FRAME = 4;
 function mixColor(a, b, t) {
   const pa = parseInt(a.slice(1), 16);
   const pb = parseInt(b.slice(1), 16);
-  const ch = (shift) => Math.round(((pa >> shift) & 255) * (1 - t) + ((pb >> shift) & 255) * t);
+  // seit 16.97 in 0…255 gehalten: geht t etwas über den Rand (Verläufe), kam sonst eine kaputte Farbe heraus
+  const ch = (shift) => Math.max(0, Math.min(255, Math.round(((pa >> shift) & 255) * (1 - t) + ((pb >> shift) & 255) * t)));
   return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
 }
 const darker = (c, t = 0.3) => mixColor(c, '#000000', t);

@@ -1406,7 +1406,7 @@ function turmEnter(o) {
     ui.log('Erst die Arena bzw. das Duell beenden.', 'warn');
     return;
   }
-  if (p.riding && typeof toggleRide === 'function') toggleRide();
+  if (p.riding && typeof toggleRide === 'function') toggleRide(false, true);
   const pm = game.party && game.party.members ? game.party.members.slice(0, 8) : undefined;
   game.turmRun = { p, slot: -1, id: 0, mode: turmModeOf(), st: null, until: 0, mechUntil: 0, stunUntil: 0, respawnAt: 0, askAt: game.time, lastMsgAt: game.time, t0: null,
     cleared: 0, won: false, gold: 0, mobGold: 0, kills: 0, loot: new Map(), outSince: null, modeOff: null, gateAt: 0, fxAt: 0, time: 0 };
@@ -2109,19 +2109,19 @@ function turmHudCss() {
   st.id = 'turmCss';
   st.textContent =
     '#turmHud{position:fixed;left:8px;top:90px;z-index:5;pointer-events:none;color:#ffe2cc;text-shadow:0 1px 2px #000}' +
-    '#turmHud.tu-pc{width:292px;border-radius:12px;overflow:hidden;font:600 12.5px/1.3 system-ui,sans-serif;' +
+    '#turmHud.tu-pc{width:292px;border-radius:12px;overflow:hidden;font:600 13.5px/1.3 var(--font-body);' +
     'background:linear-gradient(180deg,rgba(52,22,16,.94),rgba(20,10,10,.92));border:1px solid rgba(255,122,58,.55);box-shadow:0 4px 16px rgba(0,0,0,.5)}' +
     '#turmHud .hd{display:flex;align-items:center;justify-content:space-between;padding:6px 11px;background:rgba(255,106,42,.14);border-bottom:1px solid rgba(255,122,58,.3)}' +
-    '#turmHud .hd b{color:#ff9a5a;font-size:13px}#turmHud .hd .wv{font:900 15px/1 system-ui,sans-serif;color:#fff}' +
+    '#turmHud .hd b{color:#ff9a5a;font-size:14.5px}#turmHud .hd .wv{font:900 16px/1 var(--font-body);color:#fff}' +
     '#turmHud .bd{display:grid;gap:6px;padding:7px 11px 9px}#turmHud .row{display:flex;align-items:center;justify-content:space-between;gap:8px}' +
-    '#turmHud .zl{color:#ffe0b0;font-size:13.5px;font-weight:700}' +
+    '#turmHud .zl{color:#ffe0b0;font-size:14.5px;font-weight:700}' +
     '#turmHud .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}#turmHud .bar i{display:block;height:100%;transition:width .3s;background:linear-gradient(90deg,#b8401e,#ffb04a)}' +
     '#turmHud .nx{padding:5px 8px;border-radius:8px;background:rgba(255,140,60,.1);border:1px solid rgba(255,140,60,.32);color:#ffd8b8;text-align:center}' +
     '#turmHud .nx{font-weight:700}#turmHud .nx.ke{background:rgba(143,227,106,.12);border-color:rgba(143,227,106,.5);color:#dcffc8}' +
-    '#turmHud button{pointer-events:auto;cursor:pointer;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(122,42,26,.85);border:1px solid #c86a4a;border-radius:8px;padding:4px 12px}' +
+    '#turmHud button{pointer-events:auto;cursor:pointer;font:700 13px var(--font-body);color:#fff;background:rgba(122,42,26,.85);border:1px solid #c86a4a;border-radius:8px;padding:4px 12px}' +
     '#turmHud button:hover{background:#9a3a26}#turmHud small{opacity:.8;font-weight:600}' +
     '#turmHud.tu-t{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;max-width:min(320px,48vw);padding:2px 3px 2px 9px;border-radius:13px;white-space:nowrap;' +
-    'font:600 11px/1.2 system-ui,sans-serif;background:rgba(34,14,10,.8);border:1px solid rgba(255,122,58,.55);box-shadow:0 2px 8px rgba(0,0,0,.4)}' +
+    'font:600 12px/1.2 var(--font-body);background:rgba(34,14,10,.8);border:1px solid rgba(255,122,58,.55);box-shadow:0 2px 8px rgba(0,0,0,.4)}' +
     '#turmHud.tu-t [data-a="e"]{color:#ff9a5a;font-weight:800}#turmHud.tu-t [data-a="m"]{color:#c8ffb0}' +
     '#turmHud.tu-t button{width:22px;height:20px;padding:0;line-height:18px;border-radius:10px;font-size:11px}' +
     '#turmHud.tu-t [data-a="d"]{flex-basis:100%;display:none;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:2px 0 3px;white-space:normal}' +

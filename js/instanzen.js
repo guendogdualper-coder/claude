@@ -1044,7 +1044,7 @@ function instWatch() {
     const el = document.createElement('div');
     el.id = 'instTrack';
     el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 54px);transform:translateX(-50%);z-index:30;pointer-events:none;' +
-      'padding:5px 12px;border-radius:10px;background:rgba(14,10,30,.72);border:1px solid rgba(176,108,255,.6);color:#eadcff;font:600 12px/1.3 system-ui,sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap';
+      'padding:5px 12px;border-radius:10px;background:rgba(14,10,30,.72);border:1px solid rgba(176,108,255,.6);color:#eadcff;font:600 13px/1.3 var(--font-body);text-shadow:0 1px 2px #000;white-space:nowrap';
     el.hidden = true;
     document.body.appendChild(el);
     instState.el = el;
@@ -1236,7 +1236,7 @@ function instGfGo(act) {
   const def = DUNGEONS[k];
   const dg = game.world.dungeons[k];
   const p = game.player;
-  if (p.riding && typeof toggleRide === 'function') toggleRide();
+  if (p.riding && typeof toggleRide === 'function') toggleRide(false, true);
   const err = enterDungeon(k, true);
   if (!err) return;
   ui.log(`Gruppenfinder: ${err}`, 'warn');

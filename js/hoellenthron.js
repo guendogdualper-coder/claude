@@ -352,7 +352,7 @@ function htWatch() {
     const el = document.createElement('div');
     el.id = 'htTrack';
     el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 54px);transform:translateX(-50%);z-index:30;pointer-events:none;' +
-      'padding:5px 12px;border-radius:10px;background:rgba(30,6,8,.72);border:1px solid rgba(255,90,40,.6);color:#ffd9c0;font:600 12px/1.3 system-ui,sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap';
+      'padding:5px 12px;border-radius:10px;background:rgba(30,6,8,.72);border:1px solid rgba(255,90,40,.6);color:#ffd9c0;font:600 13px/1.3 var(--font-body);text-shadow:0 1px 2px #000;white-space:nowrap';
     el.hidden = true;
     document.body.appendChild(el);
     htState.el = el;

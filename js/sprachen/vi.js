@@ -915,6 +915,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Thử thách của chủ chuồng: ngã thêm lần nữa là thất bại",
 "Du hast einen Fertigkeitspunkt erhalten": "Bạn nhận được một điểm kỹ năng",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Rồng không thể hạ xuống ở đây – hãy bay qua vùng đất trống trước",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Rồng không thể hạ cánh ở đây – hãy bay qua vùng đất trống trước",
+"Kein Platz zum Landen": "Không có chỗ hạ cánh",
 "Sonst schreib uns eine E-Mail": "Nếu không, hãy gửi e-mail cho chúng tôi",
 "In einer Minute wird es Tag": "Một phút nữa trời sẽ sáng",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Một phút nữa màn đêm buông xuống – chuẩn bị săn đêm",

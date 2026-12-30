@@ -168,7 +168,7 @@ function erfCss() {
   if (document.getElementById('erfCss')) return;
   const st = document.createElement('style');
   st.id = 'erfCss';
-  st.textContent = '.erf-kopf{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}.erf-pkt{font:700 22px/1 system-ui,sans-serif;color:#ffd96a}' +
+  st.textContent = '.erf-kopf{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}.erf-pkt{font:700 22px/1 var(--font-body);color:#ffd96a}' +
     '.erf-pkt small{font-size:12px;color:#c9b88a;margin-left:4px}.erf-titel{flex:1;min-width:200px;font-size:12px;color:#d8cfbf}.erf-titel select{margin-left:6px;max-width:220px}' +
     '.erf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-bottom:8px}' +
     '.erf-e{padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:12px;color:#c9c0ae}' +

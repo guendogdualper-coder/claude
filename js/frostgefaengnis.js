@@ -255,7 +255,7 @@ function prisonGeo(kind) {
     const pts = [[0, 0], [0.66, 0], [0.82, 0.08], [0.74, 0.68], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y));
     g = new THREE.LatheGeometry(pts, 6).toNonIndexed();
   } else {
-    g = new THREE.OctahedronGeometry(1, 0).toNonIndexed();
+    g = new THREE.OctahedronGeometry(1, 0);
   }
   g.computeVertexNormals();
   PRISON_GEO[kind] = g;

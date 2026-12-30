@@ -376,7 +376,7 @@ function gfGo(act) {
   }
   const dg = game.world.dungeons[act.dungeon];
   if (!dg || !dg.entrance) return;
-  if (p.riding && typeof toggleRide === 'function') toggleRide();
+  if (p.riding && typeof toggleRide === 'function') toggleRide(false, true);
   moveThrough(typeof dungeonEntranceFor === 'function' ? dungeonEntranceFor(dg) : dg.entrance, dg.def.portal || '#9fd0ff');
   ui.banner(act.name, 'Eingang erreicht – geht gemeinsam hinein');
   ui.log(`Gruppenfinder: Ihr steht am Eingang: ${act.name}. ${input.touchUi ? 'Tippt auf „Betreten“, um hineinzugehen.' : `Sprecht mit dem Portal${keyHint('interact')}, um hineinzugehen.`}`, 'level');

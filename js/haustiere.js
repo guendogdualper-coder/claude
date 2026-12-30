@@ -1890,7 +1890,7 @@ function hstCss() {
     '.hst-stufe{font-size:12px;color:#ffe9b0;font-weight:700}.hst-stufe small{font-weight:400;color:#c9b88a}' +
     '.hst-bar{position:relative;display:block;width:100%;max-width:150px;height:13px;border-radius:7px;background:rgba(0,0,0,.45);border:1px solid rgba(159,224,143,.35);overflow:hidden}' +
     '.hst-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#4a8a3a,#9fe08f)}.hst-bar.voll i{background:linear-gradient(90deg,#b8902a,#ffd96a)}' +
-    '.hst-bar em{position:relative;display:block;text-align:center;font:600 9.5px/13px system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #000}' +
+    '.hst-bar em{position:relative;display:block;text-align:center;font:600 10px/13px var(--font-body);font-style:normal;color:#fff;text-shadow:0 1px 2px #000}' +
     '.hst-bonus{font-size:11.5px;color:#d6efc4}.hst-karte .hst-bonus b{font-size:12px;color:#9fe08f}' +
     '.hst-karte .hst-mehr{font-size:10.5px;opacity:.85}.hst-karte .hst-mehr b{font-size:10.5px;color:#cfe8b8}.hst-pvp{color:#ff9a8a}' +
     // „Rufen“: .mini-btn (später in style.css) überschrieb den goldenen Grund von .btn-primary – dunkle Schrift auf dunklem Knopf
@@ -1902,7 +1902,7 @@ function hstCss() {
     'background:radial-gradient(circle at 50% 40%,rgba(255,236,190,.14),rgba(0,0,0,.4) 72%);box-shadow:0 0 0 1px #120c08,inset 0 0 8px rgba(0,0,0,.6)}' +
     '.hst-karte .hst-rund img{display:block;width:100%;height:100%;object-fit:contain}.hst-karte.fehlt .hst-rund{border-color:#5a4c3a}' +
     '.hst-lv{position:absolute;right:-5px;bottom:-4px;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;' +
-    'display:grid;place-items:center;font:800 11.5px/1 var(--font-body,system-ui),sans-serif;font-style:normal;color:#1b130a;' +
+    'display:grid;place-items:center;font:800 12.5px/1 var(--font-body);font-style:normal;color:#1b130a;' +
     'background:linear-gradient(#f2d48a,#b8913f);border:1px solid #3a2608;box-shadow:0 1px 3px rgba(0,0,0,.55)}' +
     '.hst-glueck{color:#d8c8f0}.hst-karte .hst-glueck b{font-size:11px;color:#e8dcff}.hst-pvpnur{font-size:10px;opacity:.8}' +
     '.hst-gruppe{margin:12px 0 6px;font-size:13px;color:#ffd96a}.hst-karte.mini{border-color:rgba(255,200,110,.25)}' +

@@ -3228,6 +3228,8 @@
 "Prüfung des Stallmeisters: Fällst du noch einmal, ist sie gescheitert": "Seyis ustasının sınavı: bir kez daha düşersen başarısız olur",
 "Du hast einen Fertigkeitspunkt erhalten": "Bir yetenek puanı aldın",
 "Hier kann der Drache nicht sinken – erst über freien Boden fliegen": "Ejder burada alçalamaz – önce açık zeminin üstüne uç",
+"Hier kann der Drache nicht landen – erst über freien Boden fliegen": "Ejder buraya inemez – önce açık zeminin üstüne uç",
+"Kein Platz zum Landen": "İnecek yer yok",
 "Sonst schreib uns eine E-Mail": "Yoksa bize e-posta yaz",
 "In einer Minute wird es Tag": "Bir dakika içinde gün doğacak",
 "In einer Minute bricht die Nacht herein – Nachtjagden bereit machen": "Bir dakika içinde gece çöküyor – gece avlarına hazırlan",

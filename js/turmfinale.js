@@ -385,6 +385,15 @@ if (typeof dragonSkyOk === 'function') {
     return _tfSkyOk(p);
   };
 }
+// und man bleibt im Sattel: Angriff, Fertigkeiten und der Pferdeknopf zählen auf dem Anweg nicht (seit 16.97 – vorher stieg man
+// mitten im Ritt ab und glitt zu Fuß zum Tor)
+if (typeof toggleRide === 'function') {
+  const _tfToggleRide = toggleRide;
+  toggleRide = function (on, sicher) {
+    if (!sicher && game.turmRun && game.turmRun.anweg) return;
+    _tfToggleRide(on, sicher);
+  };
+}
 
 // --- Anzeige: Film-Balken auf dem Anweg, Countdown nach dem Sieg ---------------------------------------------------------
 function tfCss() {

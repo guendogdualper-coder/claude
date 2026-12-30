@@ -873,13 +873,13 @@ function arenaInviteCss() {
   st.textContent = '#arenaInv{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.94);opacity:0;z-index:70;' +
     'width:min(360px,calc(100vw - 32px));padding:14px 16px 14px;border-radius:14px;box-sizing:border-box;' +
     'background:linear-gradient(180deg,rgba(64,36,16,.96),rgba(26,14,6,.95));border:2px solid #ffc86a;box-shadow:0 8px 30px rgba(0,0,0,.6),0 0 24px rgba(255,170,60,.35);' +
-    'color:#f3e6cf;font:15px/1.4 system-ui,sans-serif;transition:opacity .2s,transform .2s;pointer-events:auto}' +
+    'color:#f3e6cf;font:16px/1.4 var(--font-body);transition:opacity .2s,transform .2s;pointer-events:auto}' +
     '#arenaInv.on{opacity:1;transform:translate(-50%,0) scale(1)}' +
     '#arenaInv h3{margin:0 0 6px;font-size:18px;color:#ffc86a}#arenaInv p{margin:0 0 10px}' +
     '#arenaInv .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden;margin:4px 0 4px}' +
     '#arenaInv .bar i{display:block;height:100%;background:linear-gradient(90deg,#c8642a,#ffc86a);transition:width .25s linear}' +
     '#arenaInv small{display:block;opacity:.85;margin-bottom:10px}#arenaInv .row{display:flex;gap:10px}' +
-    '#arenaInv button{flex:1;min-height:44px;border-radius:10px;font:700 16px system-ui,sans-serif;cursor:pointer;border:1px solid #c86a4a;color:#fff;background:rgba(122,42,26,.85)}' +
+    '#arenaInv button{flex:1;min-height:44px;border-radius:10px;font:700 17px var(--font-body);cursor:pointer;border:1px solid #c86a4a;color:#fff;background:rgba(122,42,26,.85)}' +
     '#arenaInv button.yes{background:#3f8a2e;border-color:#8ad06a}';
   document.head.appendChild(st);
 }
@@ -1080,7 +1080,9 @@ function arenaSummary(run, lost, best) {
 // p: beim Laden eines Spielstands gibt es game.player noch nicht (seit 16.95, wie pvpReturnSpot)
 function arenaReturn(p = game.player) {
   const r = p && arenaSave(p).ret;
-  if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && arenaSlotAt(r.x, r.y) < 0) return { x: r.x, y: r.y };
+  // seit 16.97 auf freien Boden: wer auf dem Drachen über dem Meer eingeladen wurde, stand danach im Wasser
+  const q = r && Number.isFinite(r.x) && Number.isFinite(r.y) && arenaSlotAt(r.x, r.y) < 0 && freieStelle(r.x, r.y);
+  if (q) return q;
   return { x: CENTER_X * TILE, y: (CENTER_Y + 1) * TILE };
 }
 // Nachrichten zum Lauf (vom Host bzw. aus der eigenen Hallenführung)
@@ -1601,9 +1603,9 @@ function arenaHudBuild() {
   el.style.cssText = 'position:fixed;left:8px;top:90px;z-index:5;max-width:' + (touch ? 'min(300px, 46vw)' : 'min(640px, calc(100vw - 16px))') + ';' +
     'display:flex;flex-wrap:wrap;align-items:center;color:#ffe9c2;text-shadow:0 1px 2px #000;white-space:nowrap;' +
     'background:rgba(30,18,8,.78);border:1px solid rgba(255,200,106,.55);box-shadow:0 2px 8px rgba(0,0,0,.4);' +
-    (touch ? 'gap:2px 6px;padding:2px 3px 2px 9px;border-radius:13px;font:600 11px/1.2 system-ui,sans-serif;pointer-events:none;'
-      : 'gap:4px 9px;padding:5px 7px 5px 11px;border-radius:12px;font:600 12.5px/1.25 system-ui,sans-serif;pointer-events:none;');
-  const btn = (a, txt, css) => `<button type="button" data-a="${a}" style="pointer-events:auto;cursor:pointer;font:700 ${touch ? 11 : 12}px system-ui,sans-serif;color:#fff;background:#7a2a1a;border:1px solid #c86a4a;border-radius:${touch ? 10 : 8}px;${css}">${txt}</button>`;
+    (touch ? 'gap:2px 6px;padding:2px 3px 2px 9px;border-radius:13px;font:600 12px/1.2 var(--font-body);pointer-events:none;'
+      : 'gap:4px 9px;padding:5px 7px 5px 11px;border-radius:12px;font:600 13.5px/1.25 var(--font-body);pointer-events:none;');
+  const btn = (a, txt, css) => `<button type="button" data-a="${a}" style="pointer-events:auto;cursor:pointer;font:700 ${touch ? 12 : 13}px var(--font-body);color:#fff;background:#7a2a1a;border:1px solid #c86a4a;border-radius:${touch ? 10 : 8}px;${css}">${txt}</button>`;
   if (touch) {
     el.innerHTML = '<span data-a="w" style="color:#ffc86a;font-weight:800"></span><span data-a="l"></span>' +
       '<span data-a="h" style="color:#ff6a5a;letter-spacing:.5px"></span><span data-a="g" style="color:#ffd96a"></span>' +
@@ -1724,17 +1726,17 @@ function arenaPcCss() {
   const st = document.createElement('style');
   st.id = 'arenaPcCss';
   st.textContent =
-    '#arenaHud.ar-pc{width:290px;border-radius:12px;overflow:hidden;color:#ffe9c2;text-shadow:0 1px 2px #000;font:600 12.5px/1.3 system-ui,sans-serif;' +
+    '#arenaHud.ar-pc{width:290px;border-radius:12px;overflow:hidden;color:#ffe9c2;text-shadow:0 1px 2px #000;font:600 13.5px/1.3 var(--font-body);' +
     'background:linear-gradient(180deg,rgba(58,34,16,.93),rgba(24,14,6,.9));border:1px solid rgba(255,200,106,.55);box-shadow:0 4px 16px rgba(0,0,0,.5)}' +
     '#arenaHud .hd{display:flex;align-items:center;justify-content:space-between;padding:6px 11px;background:rgba(255,200,106,.12);border-bottom:1px solid rgba(255,200,106,.3)}' +
-    '#arenaHud .hd b{color:#ffc86a;font-size:13px}#arenaHud .hd .wv{font:900 16px/1 system-ui,sans-serif;color:#fff}' +
+    '#arenaHud .hd b{color:#ffc86a;font-size:14.5px}#arenaHud .hd .wv{font:900 17px/1 var(--font-body);color:#fff}' +
     '#arenaHud .bd{display:grid;gap:6px;padding:7px 11px 9px}' +
     '#arenaHud .row{display:flex;align-items:center;justify-content:space-between;gap:8px}' +
     '#arenaHud .bar{height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}#arenaHud .bar i{display:block;height:100%;transition:width .3s}' +
     '#arenaHud .hearts{color:#ff5a4a;font-size:15px;letter-spacing:2px}#arenaHud .gold{color:#ffd96a;font-weight:800}' +
     '#arenaHud .nx{padding:5px 8px;border-radius:8px;background:rgba(255,200,90,.1);border:1px solid rgba(255,200,90,.3);color:#ffe0a0;text-align:center}' +
     '#arenaHud .nx .bar{height:5px;margin-top:4px}#arenaHud .nx b{font-size:15px}' +
-    '#arenaHud button{pointer-events:auto;cursor:pointer;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(122,42,26,.85);border:1px solid #c86a4a;border-radius:8px;padding:4px 12px}' +
+    '#arenaHud button{pointer-events:auto;cursor:pointer;font:700 13px var(--font-body);color:#fff;background:rgba(122,42,26,.85);border:1px solid #c86a4a;border-radius:8px;padding:4px 12px}' +
     '#arenaHud button:hover{background:#9a3a26}#arenaHud small{opacity:.8;font-weight:600}';
   document.head.appendChild(st);
 }

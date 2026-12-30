@@ -221,13 +221,13 @@ function seeleCss() {
   st.id = 'seeleCss';
   st.textContent =
     '.seele-kopf{display:flex;gap:12px;align-items:center;margin:4px 0 10px;flex-wrap:wrap}' +
-    '.seele-stern{font:700 26px/1 system-ui,sans-serif;color:#ffd96a;text-shadow:0 0 12px rgba(255,200,80,.55);white-space:nowrap}' +
+    '.seele-stern{font:700 26px/1 var(--font-body);color:#ffd96a;text-shadow:0 0 12px rgba(255,200,80,.55);white-space:nowrap}' +
     '.seele-stern small{font-size:13px;color:#c9b88a;margin-left:3px}' +
     '.seele-info{flex:1;min-width:180px;font-size:12px;color:#d8cfbf}' +
     '.seele-info b{display:block;font-size:14px;color:#ffe9b0;margin-bottom:2px}' +
     '.seele-bar{position:relative;height:14px;margin-top:6px;border-radius:7px;background:rgba(0,0,0,.45);border:1px solid rgba(255,211,77,.35);overflow:hidden}' +
     '.seele-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a5cff,#ffd34d)}' +
-    '.seele-bar em{position:relative;display:block;text-align:center;font:600 10px/14px system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #000}' +
+    '.seele-bar em{position:relative;display:block;text-align:center;font:600 10.5px/14px var(--font-body);font-style:normal;color:#fff;text-shadow:0 1px 2px #000}' +
     '.seele-frei{font-size:12px;color:#d8cfbf;text-align:center}.seele-frei b{display:block;font-size:22px;color:#7dffa8}' +
     '.seele h3 small{font-weight:400;font-size:11px;color:#b9ad95;margin-left:6px}' +
     '.seele-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:8px}' +
