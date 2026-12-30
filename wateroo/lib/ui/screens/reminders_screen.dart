@@ -139,6 +139,27 @@ class RemindersScreen extends StatelessWidget {
             ],
           ),
           GroupFooter(l.pauseWhenFullSub),
+          const SizedBox(height: 24),
+          Group(
+            children: [
+              SwitchListTile.adaptive(
+                title: Text(l.thoughtSetting, style: body(17)),
+                value: state.dailyThought,
+                activeTrackColor: WColors.switchOn,
+                onChanged: (on) async {
+                  if (!on) return state.setDailyThought(false);
+                  final messenger = ScaffoldMessenger.of(context);
+                  final blocked = l.notificationsBlocked;
+                  final allowed = await AppScope.permissionOf(context)();
+                  await state.setDailyThought(true);
+                  if (!allowed) {
+                    messenger.showSnackBar(SnackBar(content: Text(blocked)));
+                  }
+                },
+              ),
+            ],
+          ),
+          GroupFooter(l.thoughtSettingSub(context.hour(s.fromHour))),
         ],
       ),
     );

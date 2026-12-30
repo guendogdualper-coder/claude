@@ -690,4 +690,28 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get increaseSize => '10 ml artır';
+
+  @override
+  String get thoughtTitle => 'Günün düşüncesi';
+
+  @override
+  String get thoughtContinue => 'Devam';
+
+  @override
+  String get thoughtNotificationTitle => 'Bugünün düşüncesi';
+
+  @override
+  String get thoughtChannelName => 'Günün düşüncesi';
+
+  @override
+  String get thoughtChannelDescription =>
+      'Her sabah su ve şükran üzerine kısa bir düşünce';
+
+  @override
+  String get thoughtSetting => 'Günün düşüncesi';
+
+  @override
+  String thoughtSettingSub(String time) {
+    return 'Her sabah (saat $time) su ve şükran üzerine kısa bir düşünce. Wateroo’yu gün içinde ilk açtığında da görünür.';
+  }
 }

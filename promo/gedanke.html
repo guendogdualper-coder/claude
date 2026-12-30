@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wateroo – Gedanke des Tages (Werbevideo)</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url("../wateroo/assets/fonts/Inter-400.ttf"); }
+  @font-face { font-family: Inter; font-weight: 500; src: url("../wateroo/assets/fonts/Inter-500.ttf"); }
+  @font-face { font-family: Inter; font-weight: 600; src: url("../wateroo/assets/fonts/Inter-600.ttf"); }
+  @font-face { font-family: Inter; font-weight: 700; src: url("../wateroo/assets/fonts/Inter-700.ttf"); }
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Wateroo 16-second promo in the clean app design. render(t) draws second t.
+// Language: ?lang=de (default) or ?lang=en.
+//   0.0–3.6   a drop falls into water; "For you a turn of the tap / for many a walk of hours"
+//   3.6–6.0   lock screen: notification "Your thought for today"
+//   6.0–9.2   the thought of the day in the app
+//   9.2–12.2  Today: +250 ml, the glass fills
+//   12.2–14.2 measuring a glass by photo with a bank card
+//   14.2–16   end card
+const W = 1080, H = 1920;
+const ctx = document.getElementById('c').getContext('2d');
+const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';
+const TXT = {
+  de: {
+    open1: 'Für dich ist Wasser\nein Griff zum Hahn.',
+    open2: 'Für viele ist es\nein Weg von Stunden.',
+    cap: ['Jeden Morgen ein Gedanke.', 'Kurz innehalten.', 'Glas für Glas.', 'Dein Glas, per Foto gemessen.'],
+    lockDate: 'Freitag, 1. Januar', now: 'jetzt',
+    notifTitle: 'Dein Gedanke des Tages',
+    thought: 'Irgendwo ist eine Wolke tagelang gereist, damit dieses Glas heute deine Hand erreicht.',
+    thoughtTitle: 'Gedanke des Tages', date: 'Freitag, 1. Januar 2027', cont: 'Weiter',
+    hello: 'Guten Morgen', today: 'Heute', streak: '5 Tage in Folge', level: 'Level 4',
+    of: (g, p) => `von ${g} ml · ${p} %`, next: 'Nächste Erinnerung: 11:00', add: 'Getränk eintragen',
+    tabs: ['Heute', 'Erinnerungen', 'Erfolge'], num: (n) => n.toLocaleString('de-DE'),
+    measure: 'Glas messen', fits: 'Passt hinein', about: 'Etwa', save: 'Glas speichern',
+    tagline: 'Trink. Halte inne. Sei dankbar.', small: 'Keine Werbung · Kein Tracking · Für iPhone',
+  },
+  en: {
+    open1: 'For you, water is\na turn of the tap.',
+    open2: 'For many, it is\na walk of hours.',
+    cap: ['A thought every morning.', 'A moment to pause.', 'Glass by glass.', 'Your glass, measured by photo.'],
+    lockDate: 'Friday, January 1', now: 'now',
+    notifTitle: 'Your thought for today',
+    thought: 'Somewhere a cloud travelled for days so this glass could reach your hand today.',
+    thoughtTitle: 'Thought for today', date: 'Friday, January 1, 2027', cont: 'Continue',
+    hello: 'Good morning', today: 'Today', streak: '5-day streak', level: 'Level 4',
+    of: (g, p) => `of ${g} ml · ${p}%`, next: 'Next reminder: 11:00 AM', add: 'Add a drink',
+    tabs: ['Today', 'Reminders', 'Rewards'], num: (n) => n.toLocaleString('en-US'),
+    measure: 'Measure glass', fits: 'It holds', about: 'About', save: 'Save glass',
+    tagline: 'Drink. Pause. Be grateful.', small: 'No ads · No tracking · For iPhone',
+  },
+}[lang];
+document.documentElement.lang = lang;
+
+const C = {
+  ground: '#F2F2F7', card: '#FFFFFF', label: '#1C1C1E', secondary: '#6C6C70', tertiary: '#8E8E93',
+  fill: '#EDEDF0', accent: '#0071E3', accentTint: '#E6F0FC', water: '#3CC8F0', sparkle: '#FFC300',
+  orange: '#FF9500',
+};
+
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = (k) => k * k * (3 - 2 * k);
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+const easeOutBack = (k) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+const font = (size, weight = 400) => `${weight} ${size}px Inter`;
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function text(str, x, y, f, color, align = 'left', spacing = 0) {
+  ctx.font = f; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.letterSpacing = spacing + 'px'; ctx.fillText(str, x, y); ctx.letterSpacing = '0px';
+}
+// Display style like the app: Inter 700, tight letter spacing.
+function display(str, x, y, size, color = C.label, align = 'left') { text(str, x, y, font(size, 700), color, align, -0.022 * size); }
+function wrap(str, f, maxW, spacing = 0) {
+  ctx.font = f; ctx.letterSpacing = spacing + 'px';
+  const lines = []; let line = '';
+  for (const word of str.split(' ')) {
+    const tryLine = line ? line + ' ' + word : word;
+    if (ctx.measureText(tryLine).width > maxW && line) { lines.push(line); line = word; } else line = tryLine;
+  }
+  if (line) lines.push(line);
+  ctx.letterSpacing = '0px';
+  return lines;
+}
+function drop(x, y, s, color) { // water-drop shape, tip up, (x,y) = centre of the round part
+  ctx.beginPath(); ctx.moveTo(x, y - 1.9 * s);
+  ctx.bezierCurveTo(x + 0.35 * s, y - 1.2 * s, x + s, y - 0.6 * s, x + s, y);
+  ctx.arc(x, y, s, 0, Math.PI); ctx.bezierCurveTo(x - s, y - 0.6 * s, x - 0.35 * s, y - 1.2 * s, x, y - 1.9 * s);
+  ctx.fillStyle = color; ctx.fill();
+}
+function sparkles(list, k, lw) {
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha *= clamp(k * 2) * (1 - seg(k, 0.7, 1)); ctx.strokeStyle = C.sparkle; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  for (const [x, y, r0] of list) { const r = r0 * easeOutBack(clamp(k * 1.6));
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke(); }
+  ctx.restore();
+}
+// The Wateroo glass as drawn in the app: dark outline, blue water, two marks.
+function appGlass(x, y, size, fill, wave) {
+  const s = size / 100;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const path = () => { ctx.beginPath(); ctx.moveTo(30, 22); ctx.lineTo(70, 22); ctx.lineTo(64, 80);
+    ctx.quadraticCurveTo(63.6, 84, 59.6, 84); ctx.lineTo(40.4, 84); ctx.quadraticCurveTo(36.4, 84, 36, 80); ctx.closePath(); };
+  if (fill > 0.01) {
+    const yy = 80 - Math.min(fill, 1) * 54;
+    ctx.save(); path(); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(20, yy);
+    for (let i = 20; i <= 80; i += 2) ctx.lineTo(i, yy + Math.sin(i / 7 + wave) * 1.6);
+    ctx.lineTo(80, 95); ctx.lineTo(20, 95); ctx.closePath(); ctx.fillStyle = C.water; ctx.fill(); ctx.restore();
+  }
+  path(); ctx.strokeStyle = C.label; ctx.lineWidth = 3.4; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineWidth = 2.2;
+  for (const [yy] of [[31], [39.5]]) { ctx.strokeStyle = (80 - fill * 54) < yy ? 'rgba(28,28,30,0.55)' : 'rgba(28,28,30,0.55)'; ctx.beginPath(); ctx.moveTo(58, yy); ctx.lineTo(64, yy); ctx.stroke(); }
+  ctx.restore();
+}
+const icon = new Image();
+icon.src = '../wateroo/assets/branding/icon.png';
+
+// ---------- phone ----------
+const S = 1.7;                     // points → pixels
+const PW = 390, PH = 844;          // screen in points
+const PX = 540 - (PW * S) / 2, PY = 320;
+function phone(t, drawScreen, lift = 0) {
+  ctx.save();
+  ctx.translate(0, lift);
+  // shadow + body
+  ctx.save(); ctx.shadowColor = 'rgba(14,42,71,0.22)'; ctx.shadowBlur = 80; ctx.shadowOffsetY = 30;
+  rr(PX - 13 * S, PY - 13 * S, (PW + 26) * S, (PH + 26) * S, 62 * S); ctx.fillStyle = '#1C1C1E'; ctx.fill(); ctx.restore();
+  rr(PX - 11 * S, PY - 11 * S, (PW + 22) * S, (PH + 22) * S, 60 * S); ctx.strokeStyle = '#3A3A3C'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.save(); rr(PX, PY, PW * S, PH * S, 50 * S); ctx.clip();
+  ctx.translate(PX, PY); ctx.scale(S, S);
+  drawScreen(t);
+  ctx.restore();
+  // dynamic island
+  rr(540 - 62 * S, PY + 11 * S, 124 * S, 36 * S, 18 * S); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.restore();
+}
+function statusBar(dark = true) {
+  const c = dark ? C.label : '#FFFFFF';
+  if (dark) text('8:01', 48, 35, font(16, 600), c, 'center');
+  for (let i = 0; i < 4; i++) { rr(300 + i * 5, 31 - 3 - i * 2.2, 3.2, 3 + i * 2.2, 1); ctx.fillStyle = c; ctx.fill(); }
+  rr(330, 23, 25, 12, 3.5); ctx.strokeStyle = c; ctx.globalAlpha *= 0.5; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha /= 0.5;
+  rr(332, 25, 18, 8, 2); ctx.fillStyle = c; ctx.fill();
+}
+function touch(x, y, t, at) { // finger tap marker (in points)
+  const k = seg(t, at - 0.18, at + 0.35);
+  if (k <= 0 || k >= 1) return;
+  const a = k < 0.35 ? k / 0.35 : 1 - (k - 0.35) / 0.65;
+  ctx.save(); ctx.globalAlpha *= a * 0.9;
+  ctx.beginPath(); ctx.arc(x, y, 24 - 6 * smooth(clamp(k / 0.35)), 0, 7); ctx.fillStyle = 'rgba(60,60,67,0.28)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, 24 + 26 * clamp((k - 0.35) / 0.65), 0, 7); ctx.strokeStyle = 'rgba(60,60,67,0.25)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- screens ----------
+function lockScreen(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, PH);
+  g.addColorStop(0, '#0B5E99'); g.addColorStop(0.55, '#2C9AD6'); g.addColorStop(1, '#8FD3F2');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  // soft light waves
+  ctx.save(); ctx.globalAlpha = 0.12; ctx.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.moveTo(0, 600 + i * 70);
+    for (let x = 0; x <= PW; x += 10) ctx.lineTo(x, 600 + i * 70 + Math.sin(x / 60 + i + t * 0.8) * 14);
+    ctx.lineTo(PW, PH); ctx.lineTo(0, PH); ctx.fill();
+  }
+  ctx.restore();
+  statusBar(false);
+  text(TXT.lockDate, PW / 2, 108, font(20, 600), 'rgba(255,255,255,0.9)', 'center');
+  text('8:00', PW / 2, 200, font(96, 600), '#FFFFFF', 'center', -2);
+  // the notification
+  const k = easeOut(seg(t, 4.15, 4.6));
+  if (k > 0) {
+    ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, -30 * (1 - k));
+    const lines = wrap(TXT.thought, font(15, 400), 300);
+    const h = 78 + lines.length * 20;
+    const press = 1 - 0.03 * Math.sin(Math.PI * seg(t, 5.45, 5.75));
+    ctx.translate(PW / 2, 250 + h / 2); ctx.scale(press, press); ctx.translate(-PW / 2, -(250 + h / 2));
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.18)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
+    rr(12, 250, PW - 24, h, 24); ctx.fillStyle = 'rgba(245,247,250,0.93)'; ctx.fill(); ctx.restore();
+    if (icon.complete) { ctx.save(); rr(26, 266, 38, 38, 9); ctx.clip(); ctx.drawImage(icon, 26, 266, 38, 38); ctx.restore(); }
+    text('Wateroo', 76, 281, font(15, 600), C.label);
+    text(TXT.now, PW - 30, 281, font(13, 400), C.tertiary, 'right');
+    text(TXT.notifTitle, 76, 301, font(15, 600), C.label);
+    lines.forEach((l, i) => text(l, 76, 322 + i * 20, font(15, 400), C.label));
+    ctx.restore();
+  }
+  touch(PW / 2, 320, t, 5.6);
+}
+
+function thoughtScreen(t) {
+  ctx.fillStyle = C.card; ctx.fillRect(0, 0, PW, PH);
+  statusBar(true);
+  text(TXT.thoughtTitle, PW / 2, 118, font(15, 600), C.accent, 'center');
+  text(TXT.date, PW / 2, 140, font(14, 400), C.secondary, 'center');
+  const pop = easeOutBack(seg(t, 6.25, 6.75));
+  ctx.save(); ctx.translate(PW / 2, 232); ctx.scale(pop, pop);
+  ctx.beginPath(); ctx.arc(0, 0, 32, 0, 7); ctx.fillStyle = C.accentTint; ctx.fill();
+  drop(0, 5, 10, C.water); ctx.restore();
+  const f = font(28, 600);
+  const lines = wrap(TXT.thought, f, 330, -0.6);
+  const y0 = 330;
+  lines.forEach((l, i) => {
+    const a = smooth(seg(t, 6.55 + i * 0.32, 7.15 + i * 0.32));
+    ctx.save(); ctx.globalAlpha *= a;
+    text(l, PW / 2, y0 + i * 37 + 8 * (1 - a), f, C.label, 'center', -0.6);
+    ctx.restore();
+  });
+  const press = 1 - 0.04 * Math.sin(Math.PI * seg(t, 8.75, 9.05));
+  ctx.save(); ctx.translate(PW / 2, 744); ctx.scale(press, press);
+  rr(-PW / 2 + 28, -26, PW - 56, 52, 14); ctx.fillStyle = C.accent; ctx.fill();
+  text(TXT.cont, 0, 6, font(17, 600), '#FFFFFF', 'center');
+  ctx.restore();
+  touch(PW / 2, 744, t, 8.9);
+}
+
+function todayScreen(t) {
+  ctx.fillStyle = C.ground; ctx.fillRect(0, 0, PW, PH);
+  statusBar(true);
+  text(TXT.hello, 20, 78, font(15, 500), C.secondary);
+  display(TXT.today, 20, 116, 34);
+  // gear
+  ctx.save(); ctx.translate(PW - 34, 104); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.stroke();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); ctx.lineTo(Math.cos(a) * 11.5, Math.sin(a) * 11.5); ctx.stroke(); }
+  ctx.restore();
+  // main card
+  rr(16, 140, PW - 32, 404, 20); ctx.fillStyle = C.card; ctx.fill();
+  ctx.beginPath(); ctx.arc(42, 170, 6, 0, 7); ctx.fillStyle = C.orange; ctx.fill();
+  text(TXT.streak, 56, 176, font(14, 500), C.secondary);
+  rr(PW - 128, 154, 96, 32, 16); ctx.fillStyle = C.accentTint; ctx.fill();
+  text('★ ' + TXT.level, PW - 80, 175, font(14, 600), C.accent, 'center');
+  const fillK = easeOut(seg(t, 10.15, 11.0));
+  const ml = Math.round(lerp(1000, 1250, fillK) / 10) * 10;
+  appGlass(PW / 2 - 100, 160, 200, ml / 2000, t * 3);
+  display(TXT.num(ml) + ' ml', PW / 2, 412, 46, C.label, 'center');
+  text(TXT.of(TXT.num(2000), Math.round(ml / 20)), PW / 2, 442, font(16, 400), C.secondary, 'center');
+  rr(44, 462, PW - 88, 5, 2.5); ctx.fillStyle = C.fill; ctx.fill();
+  rr(44, 462, (PW - 88) * ml / 2000, 5, 2.5); ctx.fillStyle = C.water; ctx.fill();
+  text(TXT.next, PW / 2, 500, font(13, 400), C.secondary, 'center');
+  sparkles([[PW / 2 - 70, 210, 8], [PW / 2 + 74, 196, 10], [PW / 2 + 86, 260, 6]], seg(t, 10.9, 11.7), 2.4);
+  // add a drink
+  display(TXT.add, 20, 590, 22);
+  ['+150 ml', '+250 ml', '+500 ml'].forEach((label, i) => {
+    const w = (PW - 40 - 16) / 3, x = 20 + i * (w + 8);
+    const press = i === 1 ? 1 - 0.06 * Math.sin(Math.PI * seg(t, 9.85, 10.15)) : 1;
+    ctx.save(); ctx.translate(x + w / 2, 637); ctx.scale(press, press);
+    rr(-w / 2, -27, w, 54, 14); ctx.fillStyle = C.card; ctx.fill();
+    text(label, 0, 6, font(17, 600), C.accent, 'center');
+    ctx.restore();
+  });
+  touch(PW / 2, 637, t, 10.0);
+  // floating +250
+  const fk = seg(t, 10.05, 10.9);
+  if (fk > 0 && fk < 1) { ctx.save(); ctx.globalAlpha *= 1 - fk; text('+250 ml', PW / 2, 600 - 60 * easeOut(fk), font(18, 700), C.accent, 'center'); ctx.restore(); }
+  // tab bar
+  ctx.fillStyle = C.card; ctx.fillRect(0, PH - 84, PW, 84);
+  TXT.tabs.forEach((l, i) => {
+    const x = PW / 6 + i * PW / 3, c = i === 0 ? C.accent : C.secondary;
+    if (i === 0) drop(x, PH - 52, 7, c);
+    else if (i === 1) { ctx.beginPath(); ctx.arc(x, PH - 54, 7, Math.PI, 0); ctx.lineTo(x + 8, PH - 46); ctx.lineTo(x - 8, PH - 46); ctx.closePath(); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke(); }
+    else text('☆', x, PH - 44, font(20, 400), c, 'center');
+    text(l, x, PH - 24, font(11, 500), c, 'center');
+  });
+}
+
+function measureScreen(t) {
+  ctx.fillStyle = C.ground; ctx.fillRect(0, 0, PW, PH);
+  statusBar(true);
+  text(TXT.measure, PW / 2, 86, font(17, 600), C.label, 'center');
+  ctx.save(); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(34, 80); ctx.lineTo(24, 80); ctx.moveTo(30, 74); ctx.lineTo(24, 80); ctx.lineTo(30, 86); ctx.stroke(); ctx.restore();
+  // the "photo"
+  const px = 16, py = 112, pw = PW - 32, ph = 470;
+  ctx.save(); rr(px, py, pw, ph, 20); ctx.clip();
+  let g = ctx.createLinearGradient(0, py, 0, py + ph);
+  g.addColorStop(0, '#E9E4DC'); g.addColorStop(0.68, '#DDD5C9'); g.addColorStop(0.69, '#C9B49A'); g.addColorStop(1, '#B89F82');
+  ctx.fillStyle = g; ctx.fillRect(px, py, pw, ph);
+  // glass in the photo
+  const gx = 150, top = 190, bot = 430, tw = 62, bw = 46;
+  ctx.beginPath(); ctx.moveTo(gx - tw, top); ctx.lineTo(gx + tw, top); ctx.lineTo(gx + bw, bot); ctx.lineTo(gx - bw, bot); ctx.closePath();
+  g = ctx.createLinearGradient(gx - tw, 0, gx + tw, 0);
+  g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(0.25, 'rgba(255,255,255,0.15)'); g.addColorStop(0.75, 'rgba(255,255,255,0.2)'); g.addColorStop(1, 'rgba(255,255,255,0.6)');
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(120,130,140,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(gx, top, tw, 7, 0, 0, 7); ctx.strokeStyle = 'rgba(120,130,140,0.55)'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(gx - tw + 12, top + 18, 5, 180);
+  // upright bank card
+  const cx = 268, cw = 64, cbot = 430, ctop = cbot - 101;
+  g = ctx.createLinearGradient(cx, ctop, cx + cw, cbot); g.addColorStop(0, '#2F7DE1'); g.addColorStop(1, '#0B4FA8');
+  rr(cx, ctop, cw, cbot - ctop, 6); ctx.fillStyle = g; ctx.fill();
+  rr(cx + 12, ctop + 18, 16, 12, 2.5); ctx.fillStyle = '#F2C84B'; ctx.fill();
+  ctx.restore();
+  // flash when the photo is taken
+  const flash = 1 - seg(t, 12.25, 12.6);
+  if (flash < 1 && flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, PW, PH); }
+  // marks
+  const dot = (x, y, at) => {
+    const k = easeOutBack(seg(t, at, at + 0.25)); if (k <= 0) return;
+    ctx.beginPath(); ctx.arc(x, y, 9 * k, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = C.accent; ctx.stroke();
+  };
+  const line = (x1, y1, x2, y2, at) => {
+    const k = smooth(seg(t, at, at + 0.25)); if (k <= 0) return;
+    ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(lerp(x1, x2, k), lerp(y1, y2, k)); ctx.stroke(); ctx.restore();
+  };
+  line(cx + cw + 12, ctop, cx + cw + 12, cbot, 12.75);
+  dot(cx + cw + 12, ctop, 12.6); dot(cx + cw + 12, cbot, 12.7);
+  line(gx - tw, top, gx + tw, top, 13.05); line(gx - bw, bot, gx + bw, bot, 13.2);
+  dot(gx - tw, top, 12.95); dot(gx + tw, top, 13.0); dot(gx - bw, bot, 13.1); dot(gx + bw, bot, 13.15);
+  // result card
+  const k = easeOut(seg(t, 13.35, 13.75));
+  if (k > 0) {
+    ctx.save(); ctx.translate(0, 60 * (1 - k)); ctx.globalAlpha *= k;
+    rr(16, 600, PW - 32, 200, 20); ctx.fillStyle = C.card; ctx.fill();
+    text(TXT.fits, PW / 2, 638, font(15, 500), C.secondary, 'center');
+    const n = Math.round(lerp(300, 620, easeOut(seg(t, 13.4, 13.9))) / 10) * 10;
+    display(`${TXT.about} ${n} ml`, PW / 2, 692, 40, C.label, 'center');
+    rr(36, 724, PW - 72, 52, 14); ctx.fillStyle = C.accent; ctx.fill();
+    text(TXT.save, PW / 2, 756, font(17, 600), '#FFFFFF', 'center');
+    ctx.restore();
+  }
+}
+
+// ---------- scenes ----------
+function opening(t) {
+  let g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.6, '#EEF6FB'); g.addColorStop(1, '#DCEFF9');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const sy = 1240;
+  g = ctx.createLinearGradient(0, sy, 0, H);
+  g.addColorStop(0, '#BFE5F6'); g.addColorStop(1, '#6CC3EA');
+  ctx.beginPath(); ctx.moveTo(0, sy);
+  for (let x = 0; x <= W; x += 20) {
+    let y = sy + Math.sin(x / 90 + t * 1.3) * 3;
+    const d = Math.abs(x - 540), r = (t - 1.2) * 420;
+    if (t > 1.2) y += Math.sin((d - r) / 40) * 14 * Math.exp(-Math.abs(d - r) / 120) * Math.exp(-(t - 1.2) * 0.9);
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  // falling drop
+  if (t < 1.2) { const k = seg(t, 0.15, 1.2); drop(540, lerp(-80, sy - 22, k * k), 22, C.water); }
+  // ripples
+  for (let i = 0; i < 3; i++) {
+    const k = seg(t, 1.2 + i * 0.28, 3.4 + i * 0.28);
+    if (k <= 0 || k >= 1) continue;
+    ctx.beginPath(); ctx.ellipse(540, sy + 10, 40 + 460 * easeOut(k), (40 + 460 * easeOut(k)) * 0.12, 0, 0, 7);
+    ctx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - k)})`; ctx.lineWidth = 4; ctx.stroke();
+  }
+  // splash droplets
+  const sk = seg(t, 1.2, 1.75);
+  if (sk > 0 && sk < 1) for (const [vx, vy] of [[-170, -520], [150, -560], [-60, -700], [80, -640]]) {
+    const tt = sk * 0.55; drop(540 + vx * tt, sy + vy * tt + 0.5 * 2400 * tt * tt, 7 * (1 - sk * 0.5), C.water);
+  }
+  const f = font(64, 700);
+  [[TXT.open1, 1.6, C.label], [TXT.open2, 2.35, '#0B6FB0']].forEach(([s, at, color], n) => {
+    const a = smooth(seg(t, at, at + 0.6));
+    const lines = s.split('\n');
+    ctx.save(); ctx.globalAlpha *= a;
+    lines.forEach((l, i) => text(l, 540, 560 + n * 230 + i * 80 + 14 * (1 - a), f, color, 'center', -1.4));
+    ctx.restore();
+  });
+}
+
+function caption(t) {
+  const caps = [[3.7, 5.9], [6.1, 9.1], [9.3, 12.1], [12.3, 14.1]];
+  caps.forEach(([a, b], i) => {
+    const k = smooth(seg(t, a, a + 0.4)) * (1 - smooth(seg(t, b - 0.3, b)));
+    if (k <= 0) return;
+    ctx.save(); ctx.globalAlpha *= k;
+    display(TXT.cap[i], 540, 200 + 16 * (1 - k), 58, C.label, 'center');
+    ctx.restore();
+  });
+}
+
+function appScene(t) {
+  let g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#E6F2FA');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  caption(t);
+  const lift = 40 * (1 - easeOut(seg(t, 3.4, 4.1)));
+  phone(t, (t2) => {
+    const screens = [[lockScreen, -1, 6.0], [thoughtScreen, 5.8, 9.25], [todayScreen, 9.05, 12.3], [measureScreen, 12.1, 99]];
+    for (const [fn, a, b] of screens) {
+      if (t2 < a || t2 > b) continue;
+      const k = smooth(seg(t2, a, a + 0.25));
+      ctx.save(); ctx.globalAlpha = k;
+      if (k < 1) { ctx.translate(PW / 2, PH / 2); const s = 0.96 + 0.04 * k; ctx.scale(s, s); ctx.translate(-PW / 2, -PH / 2); }
+      fn(t2); ctx.restore();
+    }
+  }, lift);
+}
+
+function endCard(t) {
+  ctx.fillStyle = C.ground; ctx.fillRect(0, 0, W, H);
+  const pop = easeOutBack(seg(t, 14.35, 14.85));
+  const size = 300 * pop;
+  if (size > 1 && icon.complete) {
+    ctx.save(); ctx.shadowColor = 'rgba(14,42,71,0.25)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18;
+    rr(540 - size / 2, 700 - size / 2, size, size, size * 0.225); ctx.fillStyle = '#0E2A47'; ctx.fill(); ctx.restore();
+    ctx.save(); rr(540 - size / 2, 700 - size / 2, size, size, size * 0.225); ctx.clip();
+    ctx.drawImage(icon, 540 - size / 2, 700 - size / 2, size, size); ctx.restore();
+  }
+  const a = smooth(seg(t, 14.65, 15.05));
+  ctx.save(); ctx.globalAlpha = a;
+  display('Wateroo', 540, 1010 + 20 * (1 - a), 140, C.label, 'center');
+  ctx.globalAlpha = smooth(seg(t, 14.9, 15.3));
+  text(TXT.tagline, 540, 1110, font(50, 500), C.secondary, 'center');
+  ctx.globalAlpha = smooth(seg(t, 15.15, 15.5));
+  text(TXT.small, 540, 1290, font(36, 600), C.accent, 'center');
+  ctx.restore();
+}
+
+// ---------- timeline ----------
+window.render = function (t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
+  if (t < 3.3) opening(t);
+  else if (t < 3.8) { opening(t); ctx.globalAlpha = smooth(seg(t, 3.3, 3.8)); appScene(t); ctx.globalAlpha = 1; }
+  else if (t < 14.1) appScene(t);
+  else if (t < 14.4) { appScene(t); ctx.globalAlpha = smooth(seg(t, 14.1, 14.4)); endCard(t); ctx.globalAlpha = 1; }
+  else endCard(t);
+};
+window.ready = (async () => {
+  await Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(`${w} 20px Inter`)));
+  await icon.decode();
+  window.render(0);
+  return true;
+})();
+</script>
+</body>
+</html>

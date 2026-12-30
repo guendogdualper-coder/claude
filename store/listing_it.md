@@ -36,6 +36,9 @@ LA MOTIVAZIONE NON MANCA
 • Sblocca badge come Di buon’ora e Serie di 7 giorni
 • Colleziona un nuovo bigliettino ogni giorno in cui riempi il bicchiere
 
+UN PENSIERO PER OGNI GIORNO
+Ogni mattina Wateroo ti accoglie con un breve pensiero sull’acqua e sulla gratitudine, diverso per ogni giorno dell’anno. Un piccolo momento per fermarti prima che la giornata cominci.
+
 PRIVACY AL PRIMO POSTO
 Niente account, niente pubblicità, niente tracciamento. Tutti i tuoi dati restano sul tuo telefono.
 

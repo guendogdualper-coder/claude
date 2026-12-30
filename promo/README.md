@@ -1,4 +1,32 @@
-# Wateroo Werbevideo
+# Wateroo Werbevideo „Gedanke des Tages“
+
+`wateroo-gedanke-de.mp4` und `wateroo-gedanke-en.mp4`: 16 Sekunden, Hochformat
+1080×1920, 30 fps, ohne Stimme. Passt für Instagram Reels, TikTok, YouTube
+Shorts und den WhatsApp-Status.
+
+| Zeit | Bild |
+|---|---|
+| 0–3,6 s | Ein Tropfen fällt ins Wasser: „Für dich ist Wasser ein Griff zum Hahn. Für viele ist es ein Weg von Stunden.“ |
+| 3,6–6 s | Sperrbildschirm, Benachrichtigung „Dein Gedanke des Tages“ |
+| 6–9,2 s | Der Gedanke des Tages in der App |
+| 9,2–12,2 s | Heute: +250 ml, das Glas füllt sich |
+| 12,2–14,2 s | Glas per Foto mit Bankkarte messen: „Etwa 620 ml“ |
+| 14,2–16 s | Logo, „Trink. Halte inne. Sei dankbar.“ |
+
+Ton: ruhige Klavier- und Flächenklänge, Tropfen, Benachrichtigung, Tippen,
+Blubbern, Kameraauslöser. Alles selbst gezeichnet und selbst erzeugt.
+
+```bash
+cd promo
+python3 gedanke_sounds.py audio.wav
+SCENE=gedanke.html SECONDS=16 QUERY='?lang=de' node render.js frames 30
+ffmpeg -framerate 30 -i frames/%04d.png -i audio.wav -c:v libx264 -crf 18 \
+  -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart wateroo-gedanke-de.mp4
+```
+
+Für Englisch `QUERY='?lang=en'`. Die Texte stehen oben in `gedanke.html` (`TXT`).
+
+# Älteres Video
 
 `wateroo-promo.mp4`: 10 Sekunden, Hochformat 1080×1920, 30 fps. Ohne Stimme,
 nur mit Geräuschen. Passt für Instagram Reels, TikTok, YouTube Shorts und den

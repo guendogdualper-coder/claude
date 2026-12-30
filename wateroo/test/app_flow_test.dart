@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wateroo/l10n/app_localizations.dart';
 import 'package:wateroo/main.dart';
+
+import 'helpers.dart';
+
 import 'package:wateroo/state/app_state.dart';
 
 void setPhone(WidgetTester tester, {Size size = const Size(390, 844)}) {
@@ -86,7 +89,7 @@ void main() {
     expect(find.text('1,000 ml'), findsOneWidget);
     expect(find.text('Every 30 min, 8:00 AM – 10:00 PM'), findsOneWidget);
     await tester.tap(find.text('Start my first glass'));
-    await tester.pumpAndSettle();
+    await closeThought(tester);
 
     expect(state.onboarded, isTrue);
     expect(state.name, 'Alex');
@@ -147,6 +150,7 @@ void main() {
         requestPermission: () async => allow,
       ),
     );
+    await closeThought(tester);
     await tester.tap(find.text('Reminders').last);
     await tester.pumpAndSettle();
 
@@ -191,6 +195,7 @@ void main() {
         requestPermission: () async => true,
       ),
     );
+    await closeThought(tester);
     expect(find.text('Good afternoon, Alexandra-Marie'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Settings'));
@@ -261,6 +266,9 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        // The thought of the day comes first and must fit, too.
+        expect(find.text(l.thoughtTitle), findsOneWidget);
+        await closeThought(tester);
         expect(find.text(l.todayTitle), findsWidgets);
 
         // Fill the glass: celebration with level-up and note #4

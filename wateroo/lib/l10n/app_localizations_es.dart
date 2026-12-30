@@ -691,4 +691,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get increaseSize => '10 ml más';
+
+  @override
+  String get thoughtTitle => 'Pensamiento del día';
+
+  @override
+  String get thoughtContinue => 'Continuar';
+
+  @override
+  String get thoughtNotificationTitle => 'Tu pensamiento del día';
+
+  @override
+  String get thoughtChannelName => 'Pensamiento del día';
+
+  @override
+  String get thoughtChannelDescription =>
+      'Cada mañana, un breve pensamiento sobre el agua y la gratitud';
+
+  @override
+  String get thoughtSetting => 'Pensamiento del día';
+
+  @override
+  String thoughtSettingSub(String time) {
+    return 'Cada mañana a las $time: un breve pensamiento sobre el agua y la gratitud. También aparece la primera vez que abres Wateroo cada día.';
+  }
 }

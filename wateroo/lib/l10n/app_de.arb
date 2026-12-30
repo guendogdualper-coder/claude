@@ -186,5 +186,12 @@
   "retake": "Neues Foto",
   "photoFailed": "Das Foto konnte nicht geladen werden. Bitte versuch ein anderes.",
   "decreaseSize": "10 ml weniger",
-  "increaseSize": "10 ml mehr"
+  "increaseSize": "10 ml mehr",
+  "thoughtTitle": "Gedanke des Tages",
+  "thoughtContinue": "Weiter",
+  "thoughtNotificationTitle": "Dein Gedanke des Tages",
+  "thoughtChannelName": "Gedanke des Tages",
+  "thoughtChannelDescription": "Jeden Morgen ein kurzer Gedanke über Wasser und Dankbarkeit",
+  "thoughtSetting": "Gedanke des Tages",
+  "thoughtSettingSub": "Jeden Morgen um {time}: ein kurzer Gedanke über Wasser und Dankbarkeit. Er erscheint auch, wenn du Wateroo am Tag zum ersten Mal öffnest."
 }

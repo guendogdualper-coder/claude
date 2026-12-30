@@ -36,6 +36,9 @@ MANTÉN LA MOTIVACIÓN
 • Desbloquea insignias como Al alba y Racha de 7 días
 • Colecciona una nueva notita cada día que llenes tu vaso
 
+UN PENSAMIENTO PARA CADA DÍA
+Cada mañana Wateroo te recibe con un breve pensamiento sobre el agua y la gratitud, uno distinto cada día del año. Un pequeño momento para detenerte antes de empezar el día.
+
 PRIVACIDAD DE SERIE
 Sin cuenta, sin anuncios, sin rastreo. Todos tus datos se quedan en tu teléfono.
 

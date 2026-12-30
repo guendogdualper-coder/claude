@@ -497,5 +497,19 @@
   "retake": "New photo",
   "photoFailed": "The photo couldn't be loaded. Please try another one.",
   "decreaseSize": "10 ml less",
-  "increaseSize": "10 ml more"
+  "increaseSize": "10 ml more",
+  "thoughtTitle": "Thought for today",
+  "thoughtContinue": "Continue",
+  "thoughtNotificationTitle": "Your thought for today",
+  "thoughtChannelName": "Thought of the day",
+  "thoughtChannelDescription": "A short thought about water and gratitude every morning",
+  "thoughtSetting": "Thought of the day",
+  "thoughtSettingSub": "Every morning at {time}: a short thought about water and gratitude. It also appears when you first open Wateroo each day.",
+  "@thoughtSettingSub": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

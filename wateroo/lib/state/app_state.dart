@@ -17,6 +17,8 @@ abstract class ReminderScheduler {
     required bool goalReachedToday,
     required DateTime now,
     required String name,
+    required bool dailyThought,
+    required bool thoughtSeenToday,
   });
 
   Future<void> cancelAll();
@@ -96,6 +98,8 @@ class AppState extends ChangeNotifier {
   int _totalXp = 0;
   final Map<String, String> _badges = {}; // badge id -> day key
   final List<SavedGlass> _glasses = [];
+  bool _dailyThought = true;
+  String? _thoughtSeenDay;
   _UndoEntry? _lastDrink;
   late String _shownDay;
 
@@ -123,6 +127,13 @@ class AppState extends ChangeNotifier {
   Map<String, String> get unlockedBadges => Map.unmodifiable(_badges);
 
   /// Daily notes unlocked so far: one per day the glass was filled.
+  /// Whether a "thought of the day" notification comes every morning.
+  bool get dailyThought => _dailyThought;
+
+  /// The thought of the day still has to be shown today (once per day,
+  /// when the app is opened).
+  bool get thoughtDue => _onboarded && _thoughtSeenDay != todayKey;
+
   /// The user's saved glasses, newest last.
   List<SavedGlass> get glasses => List.unmodifiable(_glasses);
 
@@ -180,6 +191,18 @@ class AppState extends ChangeNotifier {
     _glasses.add(
       SavedGlass(id: id(), name: name.trim(), ml: ml.clamp(50, 3000)),
     );
+    await _commit();
+  }
+
+  Future<void> setDailyThought(bool on) async {
+    _dailyThought = on;
+    await _commit();
+  }
+
+  /// The thought of the day was read; it isn't shown again until tomorrow.
+  Future<void> markThoughtSeen() async {
+    if (_thoughtSeenDay == todayKey) return;
+    _thoughtSeenDay = todayKey;
     await _commit();
   }
 
@@ -273,6 +296,8 @@ class AppState extends ChangeNotifier {
     _totalXp = 0;
     _badges.clear();
     _glasses.clear();
+    _dailyThought = true;
+    _thoughtSeenDay = null;
     _lastDrink = null;
     await _prefs.remove(_storageKey);
     try {
@@ -330,6 +355,8 @@ class AppState extends ChangeNotifier {
       _glasses.addAll(
         (j['glasses'] as List? ?? const []).map(SavedGlass.fromJson).nonNulls,
       );
+      _dailyThought = j['dailyThought'] as bool? ?? true;
+      _thoughtSeenDay = j['thoughtSeen'] as String?;
     } catch (e) {
       debugPrint('Wateroo: could not read saved state ($e). Starting fresh.');
     }
@@ -349,6 +376,8 @@ class AppState extends ChangeNotifier {
         'totalXp': _totalXp,
         'badges': _badges,
         'glasses': [for (final g in _glasses) g.toJson()],
+        'dailyThought': _dailyThought,
+        'thoughtSeen': ?_thoughtSeenDay,
       }),
     );
     // Planning notifications can take a moment; the UI doesn't wait for it.
@@ -363,6 +392,8 @@ class AppState extends ChangeNotifier {
         goalReachedToday: goalReachedToday,
         now: now,
         name: _name,
+        dailyThought: _dailyThought,
+        thoughtSeenToday: _thoughtSeenDay == todayKey,
       );
     } catch (e) {
       debugPrint('Wateroo: could not schedule reminders ($e).');

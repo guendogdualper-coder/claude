@@ -36,6 +36,9 @@ BLEIB MOTIVIERT
 • Schalte Abzeichen wie Frühaufsteher und 7-Tage-Serie frei
 • Sammle jeden Tag, an dem du dein Glas füllst, eine neue kleine Notiz
 
+EIN GEDANKE FÜR JEDEN TAG
+Jeden Morgen begrüßt dich Wateroo mit einem kurzen Gedanken über Wasser und Dankbarkeit – an jedem Tag des Jahres ein anderer. Ein kleiner Moment zum Innehalten, bevor der Tag beginnt.
+
 PRIVAT VON ANFANG AN
 Kein Konto, keine Werbung, kein Tracking. Alle deine Daten bleiben auf deinem Handy.
 

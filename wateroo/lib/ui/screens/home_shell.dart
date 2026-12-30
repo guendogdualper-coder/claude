@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_scope.dart';
 import '../texts.dart';
+import 'daily_thought.dart';
 import 'reminders_screen.dart';
 import 'rewards_screen.dart';
 import 'today_screen.dart';
@@ -15,10 +17,23 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  bool _thoughtOpen = false;
+
+  /// Once a day, the first time the app is opened: the thought of the day.
+  void _maybeShowThought() {
+    if (_thoughtOpen || !AppScope.stateOf(context).thoughtDue) return;
+    _thoughtOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await showDailyThought(context);
+      _thoughtOpen = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
+    _maybeShowThought();
     return PopScope(
       // Android back from another tab returns to Today before leaving.
       canPop: _tab == 0,

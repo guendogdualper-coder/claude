@@ -186,5 +186,12 @@
   "retake": "Nouvelle photo",
   "photoFailed": "Impossible de charger la photo. Essaie avec une autre.",
   "decreaseSize": "10 ml de moins",
-  "increaseSize": "10 ml de plus"
+  "increaseSize": "10 ml de plus",
+  "thoughtTitle": "Pensée du jour",
+  "thoughtContinue": "Continuer",
+  "thoughtNotificationTitle": "Ta pensée du jour",
+  "thoughtChannelName": "Pensée du jour",
+  "thoughtChannelDescription": "Chaque matin, une courte pensée sur l’eau et la gratitude",
+  "thoughtSetting": "Pensée du jour",
+  "thoughtSettingSub": "Chaque matin à {time} : une courte pensée sur l’eau et la gratitude. Elle s’affiche aussi la première fois que tu ouvres Wateroo dans la journée."
 }

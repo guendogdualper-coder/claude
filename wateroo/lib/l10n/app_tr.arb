@@ -186,5 +186,12 @@
   "retake": "Yeni fotoğraf",
   "photoFailed": "Fotoğraf yüklenemedi. Lütfen başka bir tane dene.",
   "decreaseSize": "10 ml azalt",
-  "increaseSize": "10 ml artır"
+  "increaseSize": "10 ml artır",
+  "thoughtTitle": "Günün düşüncesi",
+  "thoughtContinue": "Devam",
+  "thoughtNotificationTitle": "Bugünün düşüncesi",
+  "thoughtChannelName": "Günün düşüncesi",
+  "thoughtChannelDescription": "Her sabah su ve şükran üzerine kısa bir düşünce",
+  "thoughtSetting": "Günün düşüncesi",
+  "thoughtSettingSub": "Her sabah (saat {time}) su ve şükran üzerine kısa bir düşünce. Wateroo’yu gün içinde ilk açtığında da görünür."
 }

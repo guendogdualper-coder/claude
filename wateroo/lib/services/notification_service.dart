@@ -8,7 +8,9 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../content/thoughts.dart';
 import '../l10n/app_localizations.dart';
+import '../logic/daily_thought.dart';
 import '../logic/dates.dart';
 import '../logic/reminders.dart';
 import '../state/app_state.dart';
@@ -92,6 +94,8 @@ class NotificationService implements ReminderScheduler {
     required bool goalReachedToday,
     required DateTime now,
     required String name,
+    required bool dailyThought,
+    required bool thoughtSeenToday,
   }) async {
     if (!_ready) return;
     final l = _texts();
@@ -102,6 +106,8 @@ class NotificationService implements ReminderScheduler {
       dayKey(now),
       name,
       l.localeName,
+      dailyThought,
+      thoughtSeenToday,
     ]);
     if (plan == _lastPlan) return;
     _lastPlan = plan;
@@ -119,11 +125,47 @@ class NotificationService implements ReminderScheduler {
     );
     final texts = messages(l, name);
     await _plugin.cancelAllPendingNotifications();
+
+    // The thought of the day: one notification per morning at the start of
+    // the active hours, for today (unless already read) and the next 2 days.
+    final thoughtTimes = <DateTime>[];
+    if (dailyThought) {
+      final thoughts = thoughtsFor(l.localeName);
+      for (var d = 0; d < 3; d++) {
+        final t = DateTime(now.year, now.month, now.day + d, settings.fromHour);
+        if (!t.isAfter(now) || (d == 0 && thoughtSeenToday)) continue;
+        thoughtTimes.add(t);
+        final thought = thoughts[thoughtIndexFor(t, thoughts.length)];
+        await _plugin.zonedSchedule(
+          id: 100 + d,
+          title: l.thoughtNotificationTitle,
+          body: thought,
+          scheduledDate: tz.TZDateTime.from(t, tz.local),
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              'thoughts',
+              l.thoughtChannelName,
+              channelDescription: l.thoughtChannelDescription,
+              icon: '@drawable/ic_stat_wateroo',
+              color: const Color(0xFF1F8FD1),
+              importance: Importance.defaultImportance,
+              // Long thoughts are shown in full when expanded.
+              styleInformation: BigTextStyleInformation(thought),
+            ),
+            iOS: const DarwinNotificationDetails(),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      }
+    }
+
+    // A drink reminder at the very same minute would arrive as a second
+    // buzz; the thought takes its place.
     final times = upcomingReminders(
       now,
       settings,
       goalReachedToday: goalReachedToday,
-    );
+    ).where((t) => !thoughtTimes.contains(t)).toList();
     for (var i = 0; i < times.length; i++) {
       await _plugin.zonedSchedule(
         id: i + 1,

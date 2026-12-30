@@ -36,6 +36,9 @@ MOTIVAÇÃO EM DIA
 • Desbloqueie medalhas como Logo cedo e Sequência de 7 dias
 • Colecione um novo recadinho a cada dia de copo cheio
 
+UM PENSAMENTO PARA CADA DIA
+Toda manhã o Wateroo recebe você com um breve pensamento sobre a água e a gratidão, um diferente para cada dia do ano. Um pequeno momento para parar antes de o dia começar.
+
 PRIVACIDADE EM PRIMEIRO LUGAR
 Sem conta, sem anúncios, sem rastreamento. Todos os seus dados ficam no seu celular.
 

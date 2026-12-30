@@ -36,6 +36,9 @@ MOTİVASYONUNU KORU
 • Erkenci Kuş ve 7 Günlük Seri gibi rozetlerin kilidini aç
 • Bardağını doldurduğun her gün yeni bir küçük not topla
 
+HER GÜNE BİR DÜŞÜNCE
+Wateroo seni her sabah su ve şükran üzerine kısa bir düşünceyle karşılar – yılın her günü farklı bir tane. Gün başlamadan önce durup düşünmek için küçük bir an.
+
 GİZLİLİK ÖN PLANDA
 Hesap yok, reklam yok, takip yok. Tüm verilerin telefonunda kalır.
 

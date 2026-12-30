@@ -1229,6 +1229,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'10 ml more'**
   String get increaseSize;
+
+  /// No description provided for @thoughtTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thought for today'**
+  String get thoughtTitle;
+
+  /// No description provided for @thoughtContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get thoughtContinue;
+
+  /// No description provided for @thoughtNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your thought for today'**
+  String get thoughtNotificationTitle;
+
+  /// No description provided for @thoughtChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Thought of the day'**
+  String get thoughtChannelName;
+
+  /// No description provided for @thoughtChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A short thought about water and gratitude every morning'**
+  String get thoughtChannelDescription;
+
+  /// No description provided for @thoughtSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Thought of the day'**
+  String get thoughtSetting;
+
+  /// No description provided for @thoughtSettingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Every morning at {time}: a short thought about water and gratitude. It also appears when you first open Wateroo each day.'**
+  String thoughtSettingSub(String time);
 }
 
 class _AppLocalizationsDelegate

@@ -15,6 +15,8 @@ class FakeScheduler implements ReminderScheduler {
     required bool goalReachedToday,
     required DateTime now,
     required String name,
+    required bool dailyThought,
+    required bool thoughtSeenToday,
   }) async {
     calls++;
     lastGoalReached = goalReachedToday;

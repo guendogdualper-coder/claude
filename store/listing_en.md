@@ -36,6 +36,9 @@ STAY MOTIVATED
 • Unlock badges like Early Bird and 7-Day Streak
 • Collect a new little note every day you fill your glass
 
+A THOUGHT FOR EACH DAY
+Every morning Wateroo greets you with a short thought about water and gratitude – a different one every day of the year. A small moment to pause before the day begins.
+
 PRIVATE BY DESIGN
 No account, no ads, no tracking. All your data stays on your phone.
 

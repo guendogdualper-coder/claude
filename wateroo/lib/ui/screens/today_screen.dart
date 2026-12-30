@@ -7,6 +7,7 @@ import '../app_scope.dart';
 import '../texts.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
+import 'daily_thought.dart';
 import 'glasses.dart';
 import 'settings_screen.dart';
 
@@ -188,6 +189,8 @@ class TodayScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 24),
+          const ThoughtCard(),
         ],
       ),
     );

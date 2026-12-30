@@ -36,6 +36,9 @@ LA MOTIVATION AU RENDEZ-VOUS
 • Débloque des badges comme Lève-tôt et Série de 7 jours
 • Collectionne un nouveau petit mot chaque jour où tu remplis ton verre
 
+UNE PENSÉE POUR CHAQUE JOUR
+Chaque matin, Wateroo t’accueille avec une courte pensée sur l’eau et la gratitude – une différente chaque jour de l’année. Un petit moment pour t’arrêter avant que la journée commence.
+
 TES DONNÉES RESTENT CHEZ TOI
 Pas de compte, pas de pub, pas de pistage. Toutes tes données restent sur ton téléphone.
 

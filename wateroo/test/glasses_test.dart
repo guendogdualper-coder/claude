@@ -8,6 +8,8 @@ import 'package:wateroo/logic/reminders.dart';
 import 'package:wateroo/main.dart';
 import 'package:wateroo/state/app_state.dart';
 
+import 'helpers.dart';
+
 /// A plain 400 × 300 PNG standing in for a camera photo.
 final testPhoto = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAZAAAAEsCAIAAABi1XKVAAAC9UlEQVR42u3UoREAMAgAsdL950QjkcwBl4zw4iOrH8AGXwLAsAAMCzAsAMMCMCzAsAAMC8CwAMMCMCwAwwIMC8CwAAwLMCwAwwIwLMCwAAwLwLAAwwIwLADDAgwLwLAADAswLADDAgwLwLAADAswLADDAjAswLAADAvAsADDAjAsAMMCDAvAsAAMCzAsAMMCMCzAsAAMC8CwAMMCMCwAwwIMC8CwAAwLMCwAwwIMC8CwAAwLMCwAwwIwLMCwAAwLwLAAwwIwLADDAgwLwLAADAswLADDAjAswLAADAvAsADDAjAsAMMCDAvAsAAMCzAsAMMCDAvAsAAMCzAsAMMCMCzAsAAMC8CwAMMCMCwAwwIMC8CwAAwLMCwAwwIwLMCwAAwLwLAAwwIwLADDAgwLwLAADAswLADDAgwLwLAADAswLADDAjAswLAADAvAsADDAjAsAMMCDAvAsAAMCzAsAMMCMCzAsAAMC8CwAMMCMCwAwwIMC8CwAAwLMCwAwwIMC8CwAAwLMCwAwwIwLMCwAAwLwLAAwwIwLADDAgwLwLAADAswLADDAjAswLAADAvAsADDAjAsAMMCDAvAsAAMCzAsAMMCDAvAsAAMCzAsAMMCMCzAsAAMC8CwAMMCMCwAwwIMC8CwAAwLMCwAwwIwLMCwAAwLwLAAwwIwLADDAgwLwLAADAswLADDAgwLwLAADAswLADDAjAswLAADAvAsADDAjAsAMMCDAvAsAAMCzAsAMMCMCzAsAAMC8CwAMMCMCwAwwIMC8CwAAwLMCwAwwIMC8CwAAwLMCwAwwIwLMCwAAwLwLAAwwIwLADDAgwLwLAADAswLADDAjAswLAADAvAsADDAjAsAMMCDAvAsADDkgAwLADDAgwLwLAADAswLADDAjAswLAADAvAsADDAjAsAMMCDAvAsAAMCzAsAMMCMCzAsAAMC8CwAMMCMCwAwwIMC8CwAMMCMCwAwwIMC8CwAAwLMCwAwwIwLMCwAAwLwLCAywZ1gwUmvzUNBwAAAABJRU5ErkJggg==',
@@ -129,6 +131,7 @@ void main() {
         },
       ),
     );
+    await closeThought(tester);
 
     await tester.scrollUntilVisible(find.text('Add glass'), 200);
     await tester.tap(find.text('Add glass'));
@@ -198,6 +201,7 @@ void main() {
         requestPermission: () async => true,
       ),
     );
+    await closeThought(tester);
     await tester.scrollUntilVisible(find.text('Glas hinzufügen'), 200);
     await tester.tap(find.text('Glas hinzufügen'));
     await tester.pumpAndSettle();
