@@ -158,6 +158,9 @@ Wateroo works fully offline and needs no account. To see all features: enter a
 name (optional), pick a goal, allow notifications, then tap +500 ml a few times
 to fill the glass and unlock a badge and a note.
 
+Once a day, the first time the app is opened, a short "thought of the day"
+about water and gratitude is shown; tap Continue to reach the main screen.
+
 Camera: under "Today → My glasses → Add glass → Measure with camera" the user
 takes a photo of a glass with a bank card next to it as a size reference and
 marks both on the photo; the app calculates the volume on the device. The photo
