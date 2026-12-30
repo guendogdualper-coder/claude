@@ -3,7 +3,7 @@
 <!-- Les limites de caractères sont indiquées entre crochets. Respecte-les lors de la traduction. -->
 
 ## Nom de l’app [max 30]
-Wateroo : Rappel pour boire
+Wateroo
 
 ## Sous-titre – App Store [max 30]
 Bois de l’eau, monte en niveau
@@ -15,7 +15,7 @@ Rappels pour boire de l’eau, un verre qui se remplit, des séries et des badge
 Un verre qui se remplit quand tu bois, des rappels en douceur et une petite récompense quand il est plein. Nouveau : Mes verres, mesurés avec la caméra.
 
 ## Mots-clés – App Store [max 100, séparés par des virgules, sans espaces]
-eau,hydratation,boisson,rappel,suivi,habitude,verre,objectif,santé,série,motivation,soif,hydrater
+boire,eau,hydratation,boisson,rappel,suivi,habitude,verre,objectif,santé,série,motivation,hydrater
 
 ## Description [max 4000]
 Boire assez d’eau, ça s’oublie vite. Wateroo rend ça simple – et un peu amusant.

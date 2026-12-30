@@ -118,6 +118,29 @@ if not b['data']:
 APP = b['data'][0]['id']
 print('App', APP, b['data'][0]['attributes']['name'])
 
+# ---------------------------------------------------------------------------
+# A version that waits for review is locked. To change the page, take it back
+# out of the queue first (it is submitted again at the end, see submit_for_review).
+step('Laufende Einreichung')
+subs = get_all(f'/reviewSubmissions?filter[app]={APP}&filter[platform]=IOS')
+if any(x['attributes'].get('state') == 'IN_REVIEW' for x in subs):
+    print('::error::Apple prüft die App gerade – Änderungen gehen erst nach der Prüfung.')
+    sys.exit(1)
+waiting = [x for x in subs if x['attributes'].get('state') == 'WAITING_FOR_REVIEW']
+for x in waiting:
+    ok(*api('PATCH', f'/reviewSubmissions/{x["id"]}', {'data': {'type': 'reviewSubmissions', 'id': x['id'],
+       'attributes': {'canceled': True}}}), 'Einreichung zurückziehen')
+    print('  Einreichung zurückgezogen, um Änderungen einzutragen')
+if waiting:
+    import time
+    for _ in range(40):  # wait until the version can be edited again
+        vs = get_all(f'/apps/{APP}/appStoreVersions?filter[platform]=IOS')
+        if any(v['attributes'].get('appStoreState') in ('DEVELOPER_REJECTED', 'PREPARE_FOR_SUBMISSION') for v in vs):
+            break
+        time.sleep(6)
+else:
+    print('  keine wartende Einreichung')
+
 ok(*api('PATCH', f'/apps/{APP}', {'data': {'type': 'apps', 'id': APP, 'attributes': {
     'contentRightsDeclaration': 'DOES_NOT_USE_THIRD_PARTY_CONTENT'}}}), 'Inhaltsrechte')
 

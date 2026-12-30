@@ -3,7 +3,7 @@
 <!-- Los límites de caracteres están entre corchetes. Respétalos al traducir. -->
 
 ## Nombre de la app [máx. 30]
-Wateroo: Recordatorio de agua
+Wateroo
 
 ## Subtítulo – App Store [máx. 30]
 Bebe agua y sube de nivel
@@ -15,7 +15,7 @@ Avisos para beber agua, un vaso que se llena al beber, rachas e insignias.
 Un vaso que se llena al beber, avisos suaves y una pequeña recompensa cada vez que está lleno. Nuevo: Mis vasos – mide cualquier vaso con la cámara.
 
 ## Palabras clave – App Store [máx. 100, separadas por comas, sin espacios]
-beber,tomar,hidratación,hidratarse,hábito,vaso,botella,meta,diario,racha,salud,litros,contador
+agua,recordatorio,beber,hidratación,hidratarse,hábito,vaso,botella,meta,diario,racha,salud
 
 ## Descripción [máx. 4000]
 Es fácil olvidarse de beber suficiente agua. Wateroo lo hace sencillo, y hasta un poco divertido.

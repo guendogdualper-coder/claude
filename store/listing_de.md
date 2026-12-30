@@ -3,7 +3,7 @@
 <!-- Zeichenlimits stehen in Klammern. Beim Übersetzen einhalten. -->
 
 ## App-Name [max 30]
-Wateroo: Trinkerinnerung
+Wateroo
 
 ## Untertitel – App Store [max 30]
 Wasser trinken, aufleveln
@@ -15,7 +15,7 @@ Trinkerinnerungen, ein Glas, das sich beim Trinken füllt, Serien und Abzeichen.
 Ein Glas, das sich beim Trinken füllt, sanfte Erinnerungen und eine kleine Belohnung, wenn es voll ist. Neu: Meine Gläser – jedes Glas per Kamera ausmessen.
 
 ## Keywords – App Store [max 100, kommagetrennt, ohne Leerzeichen]
-erinnerung,trinkmenge,tracker,wasserzähler,gewohnheit,tagesziel,gesundheit,hydration,motivation
+trinkerinnerung,trinkmenge,tracker,wasserzähler,gewohnheit,tagesziel,gesundheit,hydration,motivation
 
 ## Beschreibung [max 4000]
 Genug Wasser zu trinken, vergisst man leicht. Wateroo macht es einfach – und ein bisschen lustig.

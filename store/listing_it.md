@@ -3,7 +3,7 @@
 <!-- I limiti di caratteri sono indicati tra parentesi quadre. Rispettali nella traduzione. -->
 
 ## Nome dell’app [max 30]
-Wateroo: Promemoria acqua
+Wateroo
 
 ## Sottotitolo – App Store [max 30]
 Bevi acqua, sali di livello
@@ -15,7 +15,7 @@ Promemoria per bere acqua, un bicchiere che si riempie, serie e badge.
 Un bicchiere che si riempie mentre bevi, promemoria gentili e una piccola ricompensa quando è pieno. Novità: I miei bicchieri, misurati con la fotocamera.
 
 ## Parole chiave – App Store [max 100, separate da virgole, senza spazi]
-bere,idratazione,bicchiere,bottiglia,tracker,abitudine,obiettivo,salute,serie,motivazione,sete,litri
+acqua,promemoria,bere,idratazione,bicchiere,bottiglia,tracker,abitudine,obiettivo,salute,motivazione
 
 ## Descrizione [max 4000]
 Bere abbastanza acqua è facile da dimenticare. Wateroo te lo rende semplice – e anche un po’ divertente.

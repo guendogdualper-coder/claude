@@ -3,7 +3,7 @@
 <!-- Os limites de caracteres estão entre colchetes. Respeite-os ao traduzir. -->
 
 ## Nome do app [máx. 30]
-Wateroo: Lembrete de Água
+Wateroo
 
 ## Subtítulo – App Store [máx. 30]
 Beba água e suba de nível
@@ -15,7 +15,7 @@ Lembretes de água, um copo que enche quando você bebe, sequências e medalhas.
 Um copo que enche enquanto você bebe, lembretes gentis e uma pequena recompensa quando ele fica cheio. Novo: Meus copos – meça qualquer copo com a câmera.
 
 ## Palavras-chave – App Store [máx. 100, separadas por vírgula, sem espaços]
-beber,tomar,hidratação,hidratar,hábito,copo,garrafa,meta,diário,sequência,saúde,contador
+água,lembrete,beber,hidratação,hidratar,hábito,copo,garrafa,meta,diário,sequência,saúde
 
 ## Descrição [máx. 4000]
 É fácil esquecer de beber água suficiente. O Wateroo deixa isso simples – e até um pouco divertido.

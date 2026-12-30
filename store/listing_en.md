@@ -3,7 +3,7 @@
 <!-- Character limits are noted in brackets. Keep them when translating. -->
 
 ## App name [max 30]
-Wateroo: Water Reminder
+Wateroo
 
 ## Subtitle – App Store [max 30]
 Drink water, level up

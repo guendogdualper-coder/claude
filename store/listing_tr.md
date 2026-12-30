@@ -3,7 +3,7 @@
 <!-- Karakter sınırları köşeli parantez içinde belirtilmiştir. Çeviride bu sınırlara uyun. -->
 
 ## Uygulama adı [en fazla 30]
-Wateroo: Su İçme Hatırlatıcı
+Wateroo
 
 ## Alt başlık – App Store [en fazla 30]
 Su iç, seviye atla
@@ -15,7 +15,7 @@ Su hatırlatmaları, içtikçe dolan bir bardak, seriler ve rozetler.
 İçtikçe dolan bir bardak, nazik hatırlatmalar ve her dolduğunda küçük bir ödül. Yeni: Bardaklarım – her bardağı kamerayla ölç.
 
 ## Anahtar kelimeler – App Store [en fazla 100, virgülle ayrılmış, boşluksuz]
-hatırlatma,takip,takibi,bardak,alışkanlık,hedef,günlük,sağlık,motivasyon,seri,litre,sıvı,diyet
+su,içme,hatırlatıcı,hatırlatma,takip,bardak,alışkanlık,hedef,günlük,sağlık,motivasyon,seri,sıvı
 
 ## Açıklama [en fazla 4000]
 Yeterince su içmeyi unutmak çok kolay. Wateroo bunu basit – ve biraz da eğlenceli – hale getiriyor.
