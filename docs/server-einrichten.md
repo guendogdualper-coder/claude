@@ -17,6 +17,8 @@ curl -fsSL https://raw.githubusercontent.com/guendogdualper-coder/claude/claude/
 ```
 Prüfen: `systemctl status 'seelenstein-waechter@*'`, Protokoll: `journalctl -u seelenstein-waechter@1 -f | grep waechter`
 
+**Discord-Bot:** Auf demselben Server läuft auch der Bot, der neue Leute auf Discord begrüßt. Einrichten mit `server/discord-bot.sh`, siehe `docs/discord.md` („Wer ist neu?“).
+
 ## Schritte (einmalig, ca. 5 Minuten)
 
 1. **Mit dem Server verbinden.** Am Handy z. B. mit der App *Termius*: neuer Host, Adresse `159.195.68.235`, Benutzer `root`, Passwort aus der netcup-Mail. Am PC im Terminal: `ssh root@159.195.68.235`.

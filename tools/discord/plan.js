@@ -47,8 +47,11 @@ const rollen = [
 // --- Kanäle ----------------------------------------------------------------------------------------------------------
 // sprache: nur für Leute, die diese Sprache gewählt haben. nurLesen: nur die Spielleitung schreibt. team: nur das Team sieht den Kanal.
 // pause: so viele Sekunden zwischen zwei Nachrichten. schilder: [Name, Bildchen, nur fürs Team]. alt: so heißt der Kanal auf einem
-// frisch angelegten Server, er wird dann umbenannt statt gelöscht.
+// frisch angelegten Server, er wird dann umbenannt statt gelöscht. ohneBereich: kein eigener Bereich, die Kanäle stehen ganz oben.
 const kanaele = [
+  { key: 'k-oben', ohneBereich: true, kinder: [
+    { key: 'neu-dabei', name: '🎉・neu-dabei・new-here', art: 'text', nurLesen: true, reagieren: true, thema: 'Hier steht jeder, der neu auf dem Server ist. Winkt mal! · Everyone who just joined. Give them a wave!' }
+  ] },
   { key: 'k-willkommen', name: 'Willkommen', sprache: 'de', kinder: [
     { key: 'willkommen', name: '👋・willkommen', art: 'text', nurLesen: true, thema: 'Worum es hier geht und wo du was findest.' },
     { key: 'regeln', name: '📜・regeln', art: 'text', nurLesen: true, thema: 'Bitte zuerst lesen. Die Regeln gelten in allen Kanälen.' },
@@ -135,7 +138,7 @@ const server = {
   beschreibung: 'Der offizielle Server zum kostenlosen Online-Rollenspiel · The official server of the free online RPG',
   sprache: 'de',
   bild: 'server.png',
-  regeln: 'regeln', hinweise: 'team-protokoll', begruessung: 'vorstellen', abwesend: 'abwesend', abwesendNach: 900,
+  regeln: 'regeln', hinweise: 'team-protokoll', begruessung: 'neu-dabei', abwesend: 'abwesend', abwesendNach: 900,
   pruefstufe: 2,        // Konto muss länger als 5 Minuten bestehen
   inhaltsfilter: 2,     // Bilder von allen prüfen
   nurErwaehnungen: 1    // Benachrichtigung nur, wenn man gemeint ist
@@ -167,6 +170,22 @@ const aufnahme = [
     { titel: 'Find a party', text: 'When someone is looking for players in English', emoji: '🤝', rollen: ['r-gruppe-en'] }
   ] }
 ];
+
+// --- Begrüßung im Kanal „neu-dabei“ (tools/discord/bot.js) --------------------------------------------------------------
+// {m} = der neue Name. Wer die Sprachfrage noch nicht beantwortet hat, bekommt einen Satz aus „beide“, bis die Antwort da ist.
+// Gleich viele Sätze auf Deutsch und Englisch, Satz 3 bleibt so auch nach dem Umstellen Satz 3.
+const begruessung = {
+  de: ['{m} ist da. Setz dich zu uns ans Feuer!', '{m} hat den Weg ins Dorf gefunden.', 'Macht mal Platz, {m} ist da!', '{m} ist neu dabei. Winkt mal alle!',
+    'Da ist {m}! Die Monster werden schon nervös.', '{m} ist angekommen, hoffentlich mit Angel.', '{m} fängt bei Stufe 1 an. Aber nicht mehr lange.', 'Noch ein Stuhl für die Taverne, {m} ist da.'],
+  en: ['{m} is here. Come sit by the fire!', '{m} found the way to the village.', 'Make some room, {m} is here!', '{m} just joined. Everybody wave!',
+    'There’s {m}! The monsters are getting nervous.', '{m} made it, hopefully with a fishing rod.', '{m} starts at level 1. But not for long.', 'One more chair for the tavern, {m} is here.'],
+  beide: ['{m} ist neu dabei! · {m} just joined!'],
+  // kleine Zeile darunter, führt zum Vorstellen
+  fuss: { de: 'Sag gern kurz Hallo: {#vorstellen}', en: 'Say hi if you like: {#introductions}', beide: 'Sag Hallo · Say hi: {#vorstellen} {#introductions}' },
+  // Schrift auf dem Bild. ohneName: wenn der Name im Wortfilter hängen bleibt
+  bild: { de: { oben: 'Neu dabei', nummer: 'Mitglied Nr. {n}', ohneName: 'Neues Mitglied' }, en: { oben: 'New here', nummer: 'Member no. {n}', ohneName: 'New member' },
+    beide: { oben: 'Neu dabei · New here', nummer: 'Nr. {n}', ohneName: 'Neues Mitglied' } }
+};
 
 // --- Schutz (AutoMod) ------------------------------------------------------------------------------------------------
 // Die Schimpfwörter kommen aus dem Wortfilter des Spiels (js/spielerschutz.js), damit es nur eine Liste gibt.
@@ -564,4 +583,4 @@ const events = {
 // Gründungsmitglied: Einladung mit dieser Rolle, eine Woche lang (länger lässt Discord sie nicht gelten)
 const gruender = { rolle: 'gruender', tage: 7 };
 
-module.exports = { SEITE, WIKI, ALLE, rollen, kanaele, paare, server, aufnahme, schutz, nachrichten, beitraege, sticker, klaenge, events, gruender };
+module.exports = { SEITE, WIKI, ALLE, rollen, kanaele, paare, server, aufnahme, begruessung, schutz, nachrichten, beitraege, sticker, klaenge, events, gruender };

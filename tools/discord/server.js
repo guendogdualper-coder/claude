@@ -64,7 +64,7 @@ async function ruf(art, weg, koerper, dateien) {
       body = new FormData();
       if (dateien.felder) for (const [k, v] of Object.entries(dateien.felder)) body.append(k, v);
       else body.append('payload_json', JSON.stringify(koerper));
-      for (const d of dateien.liste) body.append(d.feld, new Blob([fs.readFileSync(d.datei)], { type: d.art }), path.basename(d.datei));
+      for (const d of dateien.liste) body.append(d.feld, new Blob([d.inhalt || fs.readFileSync(d.datei)], { type: d.art }), d.name || path.basename(d.datei));
     } else if (koerper !== undefined) {
       kopf['Content-Type'] = 'application/json';
       body = JSON.stringify(koerper);
@@ -239,7 +239,7 @@ class Bau {
   kanalSoll(k, kat) {
     const s = { name: k.name, type: TYP[k.art || 'kategorie'], permission_overwrites: this.rechteFuer(k, kat) };
     if (!k.art) return s;
-    s.parent_id = this.id[kat.key];
+    s.parent_id = kat.ohneBereich ? null : this.id[kat.key];
     if (k.art === 'sprache') { s.user_limit = k.plaetze || 0; return s; }
     s.topic = k.thema;
     s.rate_limit_per_user = k.pause || 0;
@@ -296,7 +296,7 @@ class Bau {
     sag('Kanäle');
     const S = PLAN.server;
     const ist = (this.g.features || []).includes('COMMUNITY');
-    for (const kat of PLAN.kanaele) await this.kanalBauen(kat);
+    for (const kat of PLAN.kanaele) if (!kat.ohneBereich) await this.kanalBauen(kat);
     const jeder = PLAN.kanaele.flatMap((kat) => kat.kinder.map((k) => [k, kat]));
     // Ankündigungen und Foren gibt es erst, wenn der Server ein „Community-Server“ ist, und der braucht zwei Kanäle
     const zuerst = [S.regeln, S.hinweise];
@@ -312,11 +312,11 @@ class Bau {
     // Reihenfolge
     if (!this.o.zeigen) this.kanaele = await ruf('GET', this.w + '/channels');
     const reihe = [];
-    PLAN.kanaele.forEach((kat, i) => { reihe.push([this.id[kat.key], i]); kat.kinder.forEach((k, n) => reihe.push([this.id[k.key], i * 20 + n])); });
+    PLAN.kanaele.forEach((kat, i) => { if (!kat.ohneBereich) reihe.push([this.id[kat.key], i]); kat.kinder.forEach((k, n) => reihe.push([this.id[k.key], i * 20 + n])); });
     // nur die Reihenfolge zählt, nicht die genauen Zahlen (die vergibt Discord auch einmal neu)
     const platz = (id) => { const c = this.kanaele.find((x) => x.id === id); return c ? c.position : -1; };
     const steigt = (ids) => ids.every((id, i) => !i || platz(ids[i - 1]) < platz(id));
-    const passt = steigt(PLAN.kanaele.map((k) => this.id[k.key])) && PLAN.kanaele.every((kat) => steigt(kat.kinder.map((k) => this.id[k.key])));
+    const passt = steigt(PLAN.kanaele.filter((k) => !k.ohneBereich).map((k) => this.id[k.key])) && PLAN.kanaele.every((kat) => steigt(kat.kinder.map((k) => this.id[k.key])));
     if (!passt) await this.schreib('Kanäle sortieren', 'PATCH', this.w + '/channels', reihe.map(([id, position]) => ({ id, position })));
     const plan = new Set(Object.values(this.id));
     const fremd = this.kanaele.filter((c) => !plan.has(c.id));
@@ -595,4 +595,4 @@ if (require.main === module) {
     process.exit(1);
   });
 }
-module.exports = { Bau, PLAN, RECHTE, TYP, bits, schluessel, spielListe, spielMuster, termine, doppelEp, berlin };
+module.exports = { Bau, ruf, PLAN, RECHTE, TYP, bits, schluessel, spielListe, spielMuster, termine, doppelEp, berlin };

@@ -7,6 +7,8 @@
 //
 //   node tools/discord/probe.js                  alle Prüfungen
 //   node tools/discord/probe.js --stand x.json   dazu den fertigen Server als Datei (für das Vorschaubild)
+//
+// Der Begrüßungs-Bot hat eine eigene Probe (probe-bot.js), sie benutzt dasselbe nachgestellte Discord.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -108,14 +110,16 @@ function discord(W) {
       if (a.type === 4) muss(art === 6, 'actions', 'nur bei Profilen');
     }
   };
-  const nachricht = (kanalId, m, mehr) => { const n = { id: neueId(), type: 0, channel_id: kanalId, author: { id: BOT }, content: m.content, components: m.components || [], attachments: m.attachments || [], pinned: false, gerufen: (m.allowed_mentions || {}).roles || [], ...mehr }; (W.nachrichten[kanalId] = W.nachrichten[kanalId] || []).unshift(n); return n; };
+  const nachricht = (kanalId, m, mehr) => { const n = { id: neueId(), type: 0, channel_id: kanalId, author: { id: BOT }, timestamp: new Date().toISOString(), content: m.content, components: m.components || [], attachments: m.attachments || [], pinned: false, reactions: [], gerufen: [...((m.allowed_mentions || {}).roles || []), ...((m.allowed_mentions || {}).users || [])], ...mehr }; (W.nachrichten[kanalId] = W.nachrichten[kanalId] || []).unshift(n); return n; };
+  const dateien = (k, form) => (form ? { bilder: (k.attachments || []).map((a) => form.get(`files[${a.id}]`)).filter(Boolean) } : {});
 
   const wege = [
     ['GET', '/applications/@me', () => ({ id: BOT, name: 'Seelenstein' })],
     ['GET', '/users/@me', () => W.ich],
     ['PATCH', '/users/@me', (_, k) => { muss(!k.avatar || bildGroesse(k.avatar), 'avatar', 'kein Bild'); W.ich.avatar = 'x'; return W.ich; }],
     ['GET', '/users/@me/guilds', () => [{ id: G.id, name: G.name, permissions: W.admin ? '2251799813685247' : '2048' }]],
-    ['GET', '/guilds/:g', () => G],
+    ['GET', '/guilds/:g', (_, __, ___, q) => (q.get('with_counts') ? { ...G, approximate_member_count: Object.keys(W.mitglieder).length } : G)],
+    ['GET', '/gateway/bot', () => ({ url: W.leitung, shards: 1, session_start_limit: { total: 1000, remaining: 1000, reset_after: 0, max_concurrency: 1 } })],
     ['PATCH', '/guilds/:g', (_, k) => {
       if (k.name) muss(istText(k.name, 2, 100), 'name', 'ungültig');
       if (k.description != null) muss(istText(k.description, 0, 120), 'description', 'höchstens 120');
@@ -141,7 +145,7 @@ function discord(W) {
     ['POST', '/guilds/:g/roles', (_, k) => { muss(istText(k.name, 1, 100) && istBits(k.permissions), 'name', 'ungültig'); muss(k.colors.primary_color >= 0 && k.colors.primary_color <= 0xffffff, 'colors', 'ungültig'); const r = { id: neueId(), managed: false, ...k, position: 1 }; W.rollen.push(r); return r; }],
     ['PATCH', '/guilds/:g/roles', (_, l) => { const bot = W.rollen.find((r) => r.managed); l.forEach((x) => { muss(ueber(bot, rolle(x.id)) && x.position <= bot.position, 'id', 'Missing Permissions', 50013); }); l.forEach((x) => { rolle(x.id).position = x.position; }); return W.rollen; }],
     ['PATCH', '/guilds/:g/roles/:r', (p, k) => { const r = rolle(p.r); muss(r && !r.managed, 'id', 'geht nicht', 50013); muss(!k.permissions || istBits(k.permissions), 'permissions', 'ungültig'); return Object.assign(r, k); }],
-    ['GET', '/guilds/:g/members/:u', (p) => { muss(W.mitglieder[p.u], 'id', 'gibt es nicht', 10007); return { user: { id: p.u }, roles: W.mitglieder[p.u] }; }],
+    ['GET', '/guilds/:g/members/:u', (p) => { muss(W.mitglieder[p.u], 'id', 'gibt es nicht', 10007); return { user: { id: p.u, username: 'x' + p.u.slice(-6), global_name: null, avatar: null, ...(W.leute || {})[p.u] }, nick: null, avatar: null, roles: W.mitglieder[p.u] }; }],
     ['PUT', '/guilds/:g/members/:u/roles/:r', (p) => { muss(rolle(p.r), 'id', 'gibt es nicht'); W.mitglieder[p.u].push(p.r); return null; }],
     ['GET', '/guilds/:g/emojis', () => W.emojis],
     ['POST', '/guilds/:g/emojis', (_, k) => { const b = bildGroesse(k.image); muss(/^\w{2,32}$/.test(k.name), 'name', 'ungültig'); muss(b && b.b.length <= 262144, 'image', 'höchstens 256 KB'); muss(b.b.readUInt32BE(16) === 128 && b.b.readUInt32BE(20) === 128, 'image', 'nicht 128 × 128'); muss(W.emojis.length < 50, 'name', 'voll', 30008); const e = { id: neueId(), name: k.name }; W.emojis.push(e); return e; }],
@@ -170,11 +174,18 @@ function discord(W) {
       W.onboarding = { guild_id: G.id, enabled: k.enabled, mode: k.mode, default_channel_ids: k.default_channel_ids, prompts: k.prompts.map((p) => ({ ...p, options: p.options.map(({ emoji_id, emoji_name, emoji_animated, ...o }) => ({ ...o, emoji: { id: emoji_id, name: emoji_name, animated: emoji_animated } })) })) };
       return W.onboarding;
     }],
-    ['GET', '/channels/:c/messages', (p) => W.nachrichten[p.c] || []],
+    // mit after kommen die ältesten danach, die Liste beginnt trotzdem mit der neuesten
+    ['GET', '/channels/:c/messages', (p, _, __, q) => {
+      muss(kanal(p.c) || W.nachrichten[p.c], 'id', 'gibt es nicht', 10003);
+      const zahl = Number(q.get('limit') || 50); muss(zahl >= 1 && zahl <= 100, 'limit', '1 bis 100');
+      const l = [...(W.nachrichten[p.c] || [])].sort((x, y) => (BigInt(x.id) > BigInt(y.id) ? -1 : 1));
+      return q.get('after') ? l.filter((m) => BigInt(m.id) > BigInt(q.get('after'))).slice(-zahl) : l.slice(0, zahl);
+    }],
     ['GET', '/channels/:c/messages/:m', (p) => { const n = (W.nachrichten[p.c] || []).find((m) => m.id === p.m); muss(n, 'id', 'gibt es nicht', 10008); return n; }],
-    ['POST', '/channels/:c/messages', (p, k, form) => { muss([0, 5].includes((kanal(p.c) || {}).type), 'id', 'kein Textkanal'); pruefText(k, ''); if (k.attachments) muss(form && k.attachments.every((a) => form.get(`files[${a.id}]`) && form.get(`files[${a.id}]`).size < 10 * 1048576), 'attachments', 'Datei fehlt'); return nachricht(p.c, k); }],
-    ['PATCH', '/channels/:c/messages/:m', (p, k) => { pruefText({ components: [], ...k }, ''); return Object.assign((W.nachrichten[p.c] || []).find((m) => m.id === p.m), k); }],
-    ['DELETE', '/channels/:c/messages/:m', (p) => { const n = W.nachrichten[p.c].find((m) => m.id === p.m); muss(n.type === 6, 'id', 'Nur Hinweise dürfen weg'); W.nachrichten[p.c] = W.nachrichten[p.c].filter((m) => m !== n); return null; }],
+    ['POST', '/channels/:c/messages', (p, k, form) => { muss([0, 5].includes((kanal(p.c) || {}).type), 'id', 'kein Textkanal'); pruefText(k, ''); if (k.attachments) muss(form && k.attachments.every((a) => form.get(`files[${a.id}]`) && form.get(`files[${a.id}]`).size < 10 * 1048576), 'attachments', 'Datei fehlt'); if (k.nonce) muss(istText(k.nonce, 1, 25), 'nonce', 'höchstens 25 Zeichen'); const schon = k.enforce_nonce && (W.nachrichten[p.c] || []).find((m) => m.nonce === k.nonce); return schon || nachricht(p.c, k, { nonce: k.nonce, ...dateien(k, form) }); }],
+    ['PATCH', '/channels/:c/messages/:m', (p, k, form) => { pruefText({ components: [], ...k }, ''); const n = (W.nachrichten[p.c] || []).find((m) => m.id === p.m); muss(n, 'id', 'gibt es nicht', 10008); muss(n.author.id === BOT, 'id', 'fremde Nachricht', 50005); return Object.assign(n, k, dateien(k, form), { geaendert: (n.geaendert || 0) + 1 }); }],
+    ['PUT', '/channels/:c/messages/:m/reactions/:e/@me', (p) => { const n = (W.nachrichten[p.c] || []).find((m) => m.id === p.m); muss(n, 'id', 'gibt es nicht', 10008); muss(/^\p{Emoji}/u.test(p.e), 'emoji', 'Unknown Emoji', 10014); n.reactions.push({ emoji: { name: p.e }, count: 1, me: true }); return null; }],
+    ['DELETE', '/channels/:c/messages/:m', (p) => { const n = (W.nachrichten[p.c] || []).find((m) => m.id === p.m); muss(n, 'id', 'gibt es nicht', 10008); muss([6, 7].includes(n.type), 'id', 'Nur Hinweise dürfen weg'); W.nachrichten[p.c] = W.nachrichten[p.c].filter((m) => m !== n); return null; }],
     ['PUT', '/channels/:c/messages/pins/:m', (p) => { const n = W.nachrichten[p.c].find((m) => m.id === p.m); n.pinned = true; nachricht(p.c, { content: '' }, { type: 6 }); return null; }],
     ['POST', '/channels/:c/messages/:m/crosspost', (p) => { muss(kanal(p.c).type === 5, 'id', 'kein Ankündigungskanal'); return W.nachrichten[p.c].find((m) => m.id === p.m); }],
     ['GET', '/guilds/:g/threads/active', () => ({ threads: W.faeden })],
@@ -196,7 +207,8 @@ function discord(W) {
     W.anfragen++;
     // ab und zu bremsen, wie das echte Discord
     if (W.anfragen % 23 === 0) return antwort(429, { message: 'You are being rate limited.', retry_after: 0.03, global: false });
-    const weg = decodeURI(req.url.split('?')[0]).replace('/api/v10', '');
+    const [roherWeg, frage] = req.url.split('?');
+    const weg = decodeURI(roherWeg).replace('/api/v10', '');
     const r = wege.find((x) => x.art === req.method && x.muster.test(weg));
     if (!r) return antwort(404, { message: `404: ${req.method} ${weg}`, code: 0 });
     const p = Object.fromEntries(r.muster.exec(weg).slice(1).map((v, i) => [r.namen[i], v]));
@@ -206,7 +218,7 @@ function discord(W) {
       let k = null;
       if (/multipart/.test(req.headers['content-type'] || '')) { form = await new Response(roh, { headers: { 'content-type': req.headers['content-type'] } }).formData(); if (form.get('payload_json')) k = JSON.parse(form.get('payload_json')); } else if (roh.length) k = JSON.parse(roh);
       if (p.g && p.g !== G.id) throw new Falsch('id', 'Unbekannter Server', 10004);
-      const j = await r.tu(p, k, form);
+      const j = await r.tu(p, k, form, new URLSearchParams(frage));
       if (req.method !== 'GET') W.schreibt++;
       antwort(j == null ? 204 : 200, j, W.anfragen % 7 === 0 ? { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset-After': '0.02' } : {});
     } catch (e) {
@@ -215,7 +227,7 @@ function discord(W) {
       let z = errors;
       String(e.feld || 'x').split('.').forEach((t) => { z = z[t] = {}; });
       z._errors = [{ code: 'X', message: e.message }];
-      antwort(e.code === 50013 ? 403 : 400, { message: 'Invalid Form Body', code: e.code || 50035, errors });
+      antwort(e.code === 50013 ? 403 : e.code >= 10003 && e.code <= 10014 ? 404 : 400, { message: 'Invalid Form Body', code: e.code || 50035, errors });
     }
   });
 }
@@ -241,8 +253,10 @@ function bericht(titel) {
   return { pruef, raus: () => console.log(zeilen.join('\n')) };
 }
 
-(async () => {
-  const jeder = PLAN.kanaele.flatMap((k) => [k, ...k.kinder]);
+module.exports = { BOT, CHEFIN, neueId, frisch, discord, bericht, fehler };
+
+if (require.main === module) (async () => {
+  const jeder = PLAN.kanaele.flatMap((k) => [...(k.ohneBereich ? [] : [k]), ...k.kinder]);
   {
     const { pruef, raus } = bericht('Plan');
     const da = fs.readdirSync(path.join(__dirname, 'bilder', 'emoji')).map((f) => f.slice(0, -4));
@@ -296,6 +310,8 @@ function bericht(titel) {
       pruef(a.code === 0 && /0 ausgelassen|Fertig: \d+ neu, \d+ angepasst\./.test(a.t), 'Aufbau ohne Fehler', a.t);
       pruef(W.kanaele.length === jeder.length, `${W.kanaele.length} Kanäle und Bereiche, keiner doppelt oder übrig`, W.kanaele.map((c) => c.name).join(', '));
       pruef(jeder.every((k) => W.kanaele.some((c) => c.name === k.name)), 'Alle Namen wie im Plan', W.kanaele.map((c) => c.name).join(', '));
+      const neu = W.kanaele.find((c) => c.name.includes('neu-dabei'));
+      pruef(neu && neu.parent_id === null && W.guild.system_channel_id === neu.id && !(W.guild.system_channel_flags & 1) && W.onboarding.default_channel_ids[0] === neu.id, '„neu-dabei“ steht ganz oben, für alle, und Discord meldet Neue dort', JSON.stringify(neu));
       pruef(W.rollen.length === PLAN.rollen.length + 2, `${W.rollen.length - 2} Rollen`);
       const reihe = () => W.rollen.filter((r) => r.position && !r.managed).sort((x, y) => (ueber(x, y) ? -1 : 1)).map((r) => r.name).join(', ');
       const sollReihe = PLAN.rollen.map((r) => r.name).join(', ');
@@ -303,7 +319,7 @@ function bericht(titel) {
       const alle = BigInt(W.rollen.find((r) => r.id === W.guild.id).permissions);
       pruef(['ADMINISTRATOR', 'MENTION_EVERYONE', 'MANAGE_MESSAGES', 'CREATE_PRIVATE_THREADS', 'MANAGE_CHANNELS', 'KICK_MEMBERS'].every((r) => !(alle & (1n << BigInt(RECHTE[r])))), 'Mitglieder haben keine Team-Rechte');
       const zu = (n, r) => { const c = W.kanaele.find((x) => (x.type === 4) === (n === 'team') && schluessel(x.name) === n); const o = c.permission_overwrites.find((x) => x.id === W.guild.id); return !!o && !!(BigInt(o.deny) & (1n << BigInt(RECHTE[r]))); };
-      pruef(['willkommen', 'regeln', 'neuigkeiten', 'erste-schritte', 'welcome', 'rules', 'news', 'first-steps'].every((n) => zu(n, 'SEND_MESSAGES') && zu(n, 'SEND_MESSAGES_IN_THREADS')), 'In den Lesekanälen schreibt nur die Leitung');
+      pruef(['neu-dabei-new-here', 'willkommen', 'regeln', 'neuigkeiten', 'erste-schritte', 'welcome', 'rules', 'news', 'first-steps'].every((n) => zu(n, 'SEND_MESSAGES') && zu(n, 'SEND_MESSAGES_IN_THREADS')), 'In den Lesekanälen schreibt nur die Leitung');
       pruef(['team-chat', 'team-protokoll', 'team'].every((n) => zu(n, 'VIEW_CHANNEL')), 'Teamkanäle sind für alle anderen unsichtbar');
       pruef(W.mitglieder[CHEFIN].length === 2, 'Wem der Server gehört, der hat die Rollen Spielleitung und Moderation');
       pruef(W.schutz.length === PLAN.schutz.length, `${W.schutz.length} Schutzregeln`);
