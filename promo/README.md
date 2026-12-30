@@ -11,7 +11,7 @@ Shorts und den WhatsApp-Status.
 | 7,8–11 s | Der Gedanke des Tages in der App |
 | 11–14 s | Heute: +250 ml, das Glas füllt sich |
 | 14–16 s | Glas per Foto mit Bankkarte messen: „Etwa 620 ml“ |
-| 16–17,8 s | Logo, „Trink. Halte inne. Sei dankbar.“ |
+| 16–17,8 s | Logo, „Trink. Halte inne. Sei dankbar.“, „Erreiche jeden Tag dein Trinkziel – für einen gesunden Alltag.“ |
 
 Ton: weiches, wie von Hand gespieltes Klavier, Wasser, ein Tropfen, eine leise
 Benachrichtigung, Einschenken, Kameraauslöser, mit Raumhall. Alles selbst gezeichnet
