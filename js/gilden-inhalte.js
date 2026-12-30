@@ -1363,6 +1363,7 @@ function gbAdds(m, k, down) {
     add.hp = add.maxHp = Math.round(add.maxHp * 0.7);
     add.homeX = m.homeX;
     add.homeY = m.homeY;
+    add.vonBoss = m;
     add.state = 'chase';
     const list = typeof raidPlayers === 'function' ? raidPlayers(m) : [];
     add.target = list[randInt(0, Math.max(0, list.length - 1))] || game.player;

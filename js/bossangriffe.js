@@ -1398,6 +1398,7 @@ BSK_T.beschwoeren = {
       add.hp = add.maxHp = Math.round(add.maxHp * (K.hp || 0.6));
       add.homeX = m.homeX;
       add.homeY = m.homeY;
+      add.vonBoss = m;
       add.state = 'chase';
       const list = bskPlayers(m);
       add.target = list[randInt(0, Math.max(0, list.length - 1))] || game.player;

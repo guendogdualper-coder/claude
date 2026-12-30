@@ -203,6 +203,7 @@ function populateDungeons(groupId) {
 function updateBoss(m, dt) {
   const p = game.player;
   const b = m.type.boss;
+  bossRuhe(m);
   // seit 15.50: eigene Angriffe der Bosse (bossangriffe.js) – solange einer läuft, tut der Boss nichts anderes
   if (typeof bskHold === 'function' && bskHold(m, dt)) return true;
   if (m.cast) {
@@ -233,6 +234,7 @@ function updateBoss(m, dt) {
       const add = createMonster(b.summon, pos.x, pos.y, { respawn: false, zone: m.zone });
       add.homeX = m.homeX;
       add.homeY = m.homeY;
+      add.vonBoss = m;
       add.state = 'chase';
       add.target = m.target || p;
       game.monsters.push(add);
@@ -332,22 +334,81 @@ function bossErben(m) {
   }
 }
 
+// --- Der Kampf ist vorbei (seit 17.02 für alle Bosse an einer Stelle) ------------------------------------------------
+// Alle tot oder weg: Der Boss wird wieder heil und beginnt von vorn. Vorher heilte ihn meist der Heimweg (updateMonsters),
+// und der setzte nichts zurück; der andere Weg wartete, bis kein Angriff mehr lief – ein beim Tod der Gruppe
+// angefangener endet aber nur im Kampf. Der Boss stand dann mit vollem Leben da und kannte noch Phase, Raserei, zweite
+// Gestalt, Kristalle und Helfer des letzten Kampfs, und der alte Angriff schlug beim nächsten ohne Warnung ein.
+// Geduld: so viele Sekunden, nachdem er zuletzt jemanden verfolgt hat oder getroffen wurde. Lang genug, um an Ort und
+// Stelle aufzustehen und weiterzukämpfen, wie es das Fenster beim Tod verspricht (REVIVE_HERE_DELAY 5 s). Vorher zählten
+// nur Treffer: Hinter seinen Kristallen war er schon „unbeteiligt“ und heilte, sobald der Letzte fiel
+const BOSS_GEDULD = 20;
+// Prüfungsarena, Boss-Ansturm, Riss und Turm: Dort hat man mehrere Leben, und der Lauf entscheidet. Der Boss heilt nicht
+const bossImLauf = (m) => m.arenaSlot != null || m.rlSlot != null || m.turmSlot != null;
+
+// Je Bild vor den eigenen Angriffen des Bosses
+function bossRuhe(m) {
+  // der Anführer eines Stadt-Angriffs zieht weiter und heilt erst an seinem Ziel (Heimweg, updateMonsters)
+  const wartet = m.angLeader || bossImLauf(m);
+  const vorbei = !wartet && game.time - Math.max(m.kampfAt ?? -99, m.struckAt || -99) > BOSS_GEDULD;
+  if (m.state === 'chase') {
+    if (!vorbei || m.kampfAt == null) {
+      m.kampfAt = game.time;
+      return;
+    }
+    // Lebt niemand mehr im Dungeon, ruht das ganze Gebiet (updateMonsters): auch dann ist der Kampf vorbei. Vorher liefen
+    // Bosse noch nach Minuten mit altem Leben und alter Phase weiter, sobald jemand hereinkam
+    m.state = 'return';
+    m.target = null;
+    m.windup = 0;
+    m.rush = null;
+  }
+  // ein angefangener Angriff oder Sprung verfällt, sobald seine Zeit um ist
+  if (m.cast && game.time >= m.cast.at) m.cast = null;
+  if (m.dash && game.time - m.dash.t0 >= m.dash.dur) m.dash = null;
+  if (!vorbei || m.cast || m.dash || (m.kampfAt == null && m.hp >= m.maxHp)) return;
+  m.hp = m.maxHp;
+  bossVonVorn(m);
+}
+
+// Alles aus dem letzten Kampf vergessen: heil geworden (bossRuhe, Heimweg), neu erschienen (reviveMonster) oder mit seiner
+// Instanz zurückgesetzt (instReset)
+function bossVonVorn(m) {
+  if (!m.type || !m.type.boss) return;
+  m.kampfAt = null;
+  m.cast = null;
+  m.dash = null;
+  m.bskSeen = null;
+  m.tags = null; // die alte Beteiligung verfällt (netTag, netz.js)
+  if (m.summoned) m.summoned = 0; // Verstärkung bei zwei Dritteln und einem Drittel (updateBoss)
+  if (m.raid) {
+    m.raid.phase = 0;
+    m.raid.step = 0;
+    if (m.type.inst) instBossReset(m);
+    else raidReset(m);
+  }
+  // seine Helfer gehen mit (die Begleiter eines Stadt-Angriffs zählt der Angriff selbst)
+  if (m.angLeader || bossImLauf(m)) return;
+  const gone = [];
+  for (const a of areaList(m)) {
+    if (a.vonBoss !== m || a.dead) continue;
+    a.dead = true;
+    a.hp = 0;
+    a.respawn = false;
+    gone.push(a.id);
+    if (nahBei(a)) particles(a.x, a.y - 8, { count: 10, color: ['#d8cfc0', '#b8ad9a', '#f0ece4'], speed: [30, 90], life: [0.4, 0.8], size: [2, 4], drag: 3 });
+  }
+  if (gone.length && net.mode === 'host') netBroadcast({ t: 'gone', ids: gone });
+}
+
 function updateRaidBoss(m, dt) {
   const b = m.type.boss;
   if (!m.raid) m.raid = { next: 3, step: 0, phase: 0, addAt: game.time + 12 };
   const R = m.raid;
+  bossRuhe(m); // ohne Kampf heilt der Boss vollständig und beginnt von vorn
   // Abaddor (hoellenthron.js): Siegel der Instanz, zweite Form, Viertelschlag
   if (m.type.teufel && typeof abaddorTick === 'function' && abaddorTick(m, dt)) return true;
-  if (m.state !== 'chase') {
-    // ohne Kampf heilt der Boss vollständig und beginnt von vorn (seit 11.1 erst, wenn ihn 8 s niemand getroffen hat)
-    if (m.hp < m.maxHp && !m.cast && game.time - (m.struckAt || -99) > 8) {
-      m.hp = m.maxHp;
-      R.phase = 0;
-      R.step = 0;
-      if (typeof raidReset === 'function') raidReset(m);
-    }
-    return false;
-  }
+  if (m.state !== 'chase') return false;
   // niemand in der Halle: keine Angriffe (der Boss kehrt dann wie jedes Monster um)
   if (!m.dash && !m.cast && !raidPlayers(m).length) return false;
   if (typeof raidShieldTick === 'function') raidShieldTick(m, dt);
@@ -529,6 +590,7 @@ function raidMinions(m, n) {
     add.hp = add.maxHp = Math.round(add.maxHp * 0.6);
     add.homeX = m.homeX;
     add.homeY = m.homeY;
+    add.vonBoss = m;
     add.state = 'chase';
     const list = raidPlayers(m);
     add.target = list[randInt(0, list.length - 1)] || game.player;
@@ -576,6 +638,7 @@ function raidRoar(m, phase) {
     const add = createMonster(b.summon, pos.x, pos.y, { respawn: false, zone: m.zone, level: m.level - 4 });
     add.homeX = m.homeX;
     add.homeY = m.homeY;
+    add.vonBoss = m;
     add.state = 'chase';
     add.target = m.target || game.player;
     game.monsters.push(add);
@@ -616,11 +679,10 @@ function reviveMonster(m) {
   }
   m.hp = m.maxHp;
   m.dead = false;
-  // Endbosse (seit 13.2): frischer Kampf ohne alte Phase, Schild oder zweite Form
-  if (m.raid) {
-    if (typeof raidReset === 'function') raidReset(m);
-    m.raid = null;
-  }
+  // Bosse (seit 13.2): frischer Kampf ohne alte Phase, Schild oder zweite Form; seit 17.02 auch ohne die Raserei eines
+  // Instanzbosses (sein Angriff blieb 15 % höher) und wieder mit Verstärkung im Dungeon (kam nur beim ersten Mal)
+  bossVonVorn(m);
+  m.raid = null;
   m.form2 = false;
   m.state = 'idle';
   m.target = null;
@@ -1766,7 +1828,8 @@ function updateMonsters(dt) {
       const d = dist(m, pl);
       if (d < distP) { distP = d; near = pl; }
     }
-    if (distP > 1400 && (m.state === 'idle' || (m.isStone && !m.poison && !m.burn && !m.bleed && !m.toxin))) continue;
+    // (ein Boss, dessen Kampf noch nicht vergessen ist, rechnet weiter: bossRuhe macht ihn wieder heil)
+    if (distP > 1400 && ((m.state === 'idle' && m.kampfAt == null) || (m.isStone && !m.poison && !m.burn && !m.bleed && !m.toxin))) continue;
 
     tickDots(m, dt);
     if (m.dead || m.isStone) continue;
@@ -1918,7 +1981,12 @@ function updateMonsters(dt) {
         m.nav = null;
         m.threat = null; // zurück am Platz: der Kampf ist vergessen (seit 14.32)
         // seit 14.32: heil zu Hause = neuer Kampf, die alte Beteiligung (netTag) verfällt
-        if (game.time - (m.struckAt || -99) > 6) { m.hp = m.maxHp; m.tags = null; }
+        // seit 17.02 warten Bosse länger (bossRuhe): Wer gestorben ist, darf aufstehen und weiterkämpfen
+        if ((!m.type.boss || m.angLeader) && game.time - (m.struckAt || -99) > 6) {
+          m.hp = m.maxHp;
+          m.tags = null;
+          if (m.type.boss) bossVonVorn(m);
+        }
         m.wx = m.x;
         m.wy = m.y;
       }

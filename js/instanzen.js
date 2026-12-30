@@ -467,6 +467,7 @@ function instBossTick(m, dt) {
   const I = m.type.inst;
   if (!m.raid) m.raid = { next: 3, step: 0, phase: 0 };
   const R = m.raid;
+  bossRuhe(m); // ohne Kampf wieder heil und von vorn (gegner.js)
   if (I.final && instSealed(m)) {
     // versiegelt: steht in der Mitte seiner Halle, voll geheilt, greift niemanden an
     m.hp = m.maxHp;
@@ -478,13 +479,7 @@ function instBossTick(m, dt) {
     m.cast = null;
     return true;
   }
-  if (m.state !== 'chase') {
-    if (m.hp < m.maxHp && !m.cast && game.time - (m.struckAt || -99) > 8) {
-      m.hp = m.maxHp;
-      instBossReset(m);
-    }
-    return false;
-  }
+  if (m.state !== 'chase') return false;
   if (!m.dash && !m.cast && !instPlayers(m).length) return false;
   // seit 15.50: eigene Angriffe (bossangriffe.js, z. B. Kharzul im Turm)
   if (typeof bskHold === 'function' && bskHold(m, dt)) return true;
@@ -565,6 +560,7 @@ function instRoar(m, phase) {
     const add = createMonster(b.summon, pos.x, pos.y, { respawn: false, zone: m.zone, level: m.level - 2 });
     add.homeX = m.homeX;
     add.homeY = m.homeY;
+    add.vonBoss = m;
     add.state = 'chase';
     add.target = m.target || game.player;
     add.raidAdd = true;
@@ -1144,7 +1140,7 @@ function instReset(k) {
       n++;
     } else if (m.type && m.type.inst) {
       m.hp = m.maxHp;
-      if (m.raid) instBossReset(m);
+      bossVonVorn(m);
     }
   }
   return n;

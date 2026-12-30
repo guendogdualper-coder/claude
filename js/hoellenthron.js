@@ -373,7 +373,7 @@ function htWatch() {
     if (sealed) ui.banner('Thron der Unterwelt', 'Zerstört alle Seelensteine und besiegt die Wächter');
   }
   const rest = r.stones + r.guards;
-  if (htState.rest >= 0 && rest < htState.rest && sealed) ui.log(`Höllenthron: noch ${r.stones} Seelensteine und ${r.guards} Wächter.`, 'info');
+  if (htState.rest >= 0 && rest < htState.rest && sealed) ui.log(`Höllenthron: noch ${r.stones} ${r.stones === 1 ? 'Seelenstein' : 'Seelensteine'} und ${r.guards} Wächter.`, 'info');
   if (htState.sealed === true && !sealed) {
     ui.banner('Abaddor erwacht!', 'Die Ketten zerbrechen – der Höllenkaiser erhebt sich');
     shakeScreen(12);

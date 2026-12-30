@@ -43,7 +43,8 @@ In `index.html` und `sw.js` stehen beide Dateien direkt nach `js/arena-bots.js`.
 4. Jedes Monster gibt **Rissenergie** (gewöhnliche 1, Elite 4). Bei **80 %** der Energie aller Räume erscheint der
    **Rissherr** mit drei Begleitern im letzten Raum. Fällt er, ist der Riss geschlossen.
 5. **Zeit:** 10 Minuten (Regel „Zeitdruck“: 7,5). Jeder Tod kostet 10 Sekunden; nach 5 Sekunden steht man am Anfang des
-   Risses wieder auf (kein Todesfenster, kein Verlust an Erfahrung). Ist die Zeit um, kann man den Riss noch schließen –
+   Risses wieder auf (kein Todesfenster, kein Verlust an Erfahrung). Der Rissherr behält sein Leben, auch wenn alle liegen
+   (seit 17.02). Ist die Zeit um, kann man den Riss noch schließen –
    das zählt als „zu spät“.
 6. Nach dem Schließen bleibt der Riss 90 Sekunden offen (Ergebnisfenster, Rückweg über den Steinkreis oder ✕ in der
    Anzeige), dann bringt er alle zurück an den Ort, an dem sie aufgebrochen sind.

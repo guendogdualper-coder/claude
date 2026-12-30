@@ -33,7 +33,8 @@ Einladungen kommen aus der Prüfungsarena (`js/herausforderung.js`). Die Datei l
   Anzeige links zeigt „Boss 3/10“, den Namen, die Uhr, den Fortschritt, die Leben und die Wochenbestzeit.
 - **Fünf Leben** (die Arena hat drei). Nach einem Tod: „Noch 4 von 5 Leben. Starte hier neu und kämpf weiter – die Uhr
   läuft weiter.“ Jeder Tod kostet Zeit (5 Sekunden bis zum Neustart, dann halbes Leben), aber nicht gleich den ganzen
-  Lauf. Nach dem fünften ist der Lauf vorbei („Boss-Ansturm verloren · 8 von 10 Bossen besiegt“).
+  Lauf. Der Boss behält dabei sein Leben (seit 17.02, vorher heilte er nach wenigen Sekunden). Nach dem fünften ist der
+  Lauf vorbei („Boss-Ansturm verloren · 8 von 10 Bossen besiegt“).
 - **Aufgeben:** über die Anzeige („Boss-Ansturm aufgeben?“ → „Ja, aufgeben“) oder durch Verlassen der Halle. Das Ende
   zählt dann nicht.
 - **Ende:** Die Figur geht vor die Halle, dann kommt das Banner („Boss-Ansturm geschafft! · Zeit 7:45 · Neue

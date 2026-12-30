@@ -236,12 +236,33 @@ weicht nur grob aus); schaffbar ist der Kampf allein wie zu zehnt: zu zehnt Lebe
 - **Hostwechsel mitten im Kampf (seit 16.94):** Geht der Host, rechnet jedes Gerät seine Welt selbst, bis der neue Host
   feststeht (rund 5–15 s). `netWeltWeiter` (netz.js) läuft deshalb schon in `netMigrate` und noch einmal in
   `netTakeOverWorld`: Besiegte bekommen ihre volle Wartezeit, Angeschlagene in der Nähe jagen die eigene Figur weiter (sonst
-  heilten `updateRaidBoss` und `instBossTick` sie sofort voll), und `instUebernahme` hält die Instanz offen (sonst setzte
+  wären sie bald wieder heil), und `instUebernahme` hält die Instanz offen (sonst setzte
   `instResetCheck` sie zurück). Seit 16.95 behält ein Boss dabei seine Phase: `bossErben(m)` (gegner.js) leitet aus seinem
   Leben ab, was schon war (Helfer bei 66 % und 33 %, Kristalle, Vernichtung, Raserei, zweite Gestalt). Vorher holte er alles
   auf einmal nach.
   Dafür schickt der Host je Monster zwei Angaben mehr mit (`netWorldList`): Monstergruppe und Wiederkehr-Zeit, bei Steinen
   Ring und feste Zeit. Ältere Versionen übergehen sie.
+- **Verlorener Kampf (seit 17.02):** Eine Regel für alle Bosse, `bossRuhe(m)` und `bossVonVorn(m)` in gegner.js, aufgerufen am
+  Anfang von `updateBoss`, `updateRaidBoss` und `instBossTick`:
+  - **Geduld:** 20 s (`BOSS_GEDULD`), nachdem der Boss zuletzt jemanden verfolgt hat (`m.kampfAt`) oder getroffen wurde
+    (`m.struckAt`). Wer fällt, kann nach 5 s an Ort und Stelle aufstehen (`REVIVE_HERE_DELAY`) und weiterkämpfen. Vorher
+    zählten nur Treffer, 6–8 s lang: Meist war der Boss beim Aufstehen schon heil, hinter seinen Kristallen sofort.
+  - **Danach beginnt er von vorn:** volles Leben, keine Phase, keine Raserei, keine zweite Gestalt, keine Kristalle, seine
+    Helfer (`add.vonBoss = m`) verschwinden, die Beteiligung verfällt. Vorher heilte ihn der Heimweg, ohne etwas
+    zurückzusetzen.
+  - **Angefangene Angriffe** (`m.cast`, `m.dash`) verfallen auch, wenn niemand mehr kämpft. Vorher blieben sie stehen,
+    sperrten das Zurücksetzen und schlugen beim nächsten Kampf ohne Warnung ein.
+  - **Niemand mehr im Dungeon:** Das Gebiet ruht (`updateMonsters`), der Kampf ist trotzdem vorbei; beim nächsten Betreten
+    ist der Boss heil. Ein Boss, dessen Kampf noch nicht vergessen ist, rechnet auch weiter als 1400 px entfernt weiter.
+  - **Prüfungsarena, Boss-Ansturm, Riss, Turm** (`bossImLauf`): Dort heilt ein Boss nicht von selbst, der Lauf entscheidet
+    (Leben, Zeit, Ebene von vorn). Nur alte Angriffe verfallen.
+  - **Anführer eines Stadt-Angriffs** (`m.angLeader`) ziehen von Wegpunkt zu Wegpunkt und heilen wie bisher erst am Ziel nach
+    6 s ohne Treffer, jetzt mit allem anderen.
+  - **Wiedergekehrte Bosse** (`reviveMonster`) und zurückgesetzte Instanzen (`instReset`) nehmen denselben Weg. Vorher blieb
+    ein Instanzboss 15 % stärker, wenn er in Raserei gefallen war, und Dungeon-Bosse riefen nach dem ersten Sieg nie wieder
+    Verstärkung (`m.summoned`).
+  - Wer einem Boss neue Helfer gibt, setzt `add.vonBoss = m`; neue Zustände eines Kampfs gehören in `raidReset`,
+    `instBossReset` oder `bossVonVorn`.
 - **Hallen (seit 16.94):** Läufe in Prüfungsarena, Boss-Ansturm, Risslauf und Turm überstehen den Wechsel nicht.
   `netHallenRaeumen` entfernt ihre Monster und beendet den Lauf gleich (Rückkehr zum Aufbruchsort, ohne Verlust der
   Schlüsselstufe). Wer nur kurz weg war und denselben Host wiederfindet, spielt seit 16.95 weiter (`docs/arena-gruppe.md`,
