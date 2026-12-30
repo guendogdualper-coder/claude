@@ -500,7 +500,8 @@ function zbSchilder() {
   const B = s >= 0 && typeof zhBesuchHier === 'function' ? zhBesuchHier(p, s) : null;
   const own = s >= 0 && !B && zhSlotOf(p.name) === s;
   // während eines Überfalls daheim aus (16.53.2): die Schilder liegen über der Welt und verdeckten die Plünderer
-  const kampf = typeof ZUL !== 'undefined' && ZUL && ZUL.s === s && ZUL.ph === 'lauf';
+  const L = typeof zuLauf === 'function' ? zuLauf(s) : null;
+  const kampf = !!L && L.ph === 'lauf';
   let aus = s < 0 || !ZH.beete || (typeof ZBK !== 'undefined' && ZBK.an) || kampf || (typeof MAPLOAD !== 'undefined' && MAPLOAD.on);
   const D = aus ? null : own ? zhLesen(p) : B && B.dat;
   const beet = D ? D.beet : null;

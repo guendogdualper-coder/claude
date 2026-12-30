@@ -9,9 +9,10 @@
 // es wie immer beim ersten Gebrauch.
 const ZV = { q: [], lauf: null, sig: '', naechst: 0, pause: 0, toene: '', lade: 0, seit: 0 };
 
-// Welche Welle steht an? 0: keine (unterwegs, zu Besuch, noch ohne Mainbase)
+// Welche Welle steht an? 0: keine (unterwegs, noch ohne Mainbase; zu Besuch, solange dort keine läuft)
 function zvWelle() {
   const p = game.player;
+  if (p && game.running && zuGastUeb()) return zuGastUeb().n;
   if (!p || !game.running || !p.zuhause) return 0;
   const s = zhSlotAt(p.x, p.y);
   if (s < 0 || !zuIstMein(p, s)) return 0;
@@ -24,7 +25,8 @@ function zvWelle() {
 function zvTuerme() {
   const p = game.player;
   const L = new Map();
-  for (const e of (p.zuhause && p.zuhause.turm) || []) {
+  const Z = zuGastUeb() ? zh.besuch.dat : p.zuhause;
+  for (const e of (Z && Z.turm) || []) {
     const ai = zuTAi(e[2]);
     if (e[3] === 0 || ai === 2 || ai === 3) continue;
     const k = zuTAi(e[2]) + ':' + zuTSt(e[2]) + ':' + ztBolzenZahl(e[2]);
@@ -53,7 +55,7 @@ function zvPlan() {
   if (n) zvToene(n);
   const drei = !!(V3.on && V3.gl);
   const T = n && drei ? zvTuerme() : null;
-  const sig = n ? [n, drei, V3.ctxGen || 0, T ? [...T.keys()].join() : '', ZUL ? 1 : 0].join('|') : '';
+  const sig = n ? [n, drei, V3.ctxGen || 0, T ? [...T.keys()].join() : '', ZUL || zuGastUeb() ? 1 : 0].join('|') : '';
   if (sig === ZV.sig) return;
   ZV.sig = sig;
   ZV.q = [];
@@ -107,7 +109,7 @@ function zvArbeit(ms, einzeln) {
   } while (performance.now() - t0 < ms);
   return !ZV.lauf && !ZV.q.length;
 }
-const zvEilig = () => WLB.an || !!ZUL;
+const zvEilig = () => WLB.an || !!ZUL || !!zuGastUeb();
 // je Bild
 function zvTick() {
   const t = performance.now();

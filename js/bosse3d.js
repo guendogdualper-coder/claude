@@ -2531,7 +2531,7 @@ if (typeof FX3_HOOKS !== 'undefined') FX3_HOOKS.push({ parts: [], fn: bossFx3 })
 // --- Anbindung an den Kampf (gegner.js, endboss.js, effekte.js) -----------------------------------------------
 function bsRoarFx3(m) {
   bsAddFx3({ kind: 'roar', m, th: bsTheme3(m), dur: 1.6 });
-  if (typeof shakeScreen === 'function') shakeScreen(6);
+  bebenBei(m, 6);
 }
 // Ankündigung eines Endboss-Angriffs (Host und Mitspieler): Pose merken, Effekte anlegen. Gibt true zurück, wenn der
 // gewöhnliche Meteor-Fall entfallen soll (in 3D fallen dann die Geschosse des Bosses).
@@ -2564,7 +2564,7 @@ function bossTelegraph(m, kind, circles, inner, delay) {
     bsAddFx3({ kind: 'charge', m, th, at: 'core', dur: delay, big: 1.6 });
     later(delay, () => {
       bsAddFx3({ kind: 'burst', th, x: m.x, y: feetY(m), r: 13, dur: 1.2 });
-      shakeScreen(9);
+      bebenBei(m, 9);
     });
   } else if (kind === 'slam') later(delay, () => bsAddFx3({ kind: 'burst', th, x: m.x, y: feetY(m), r: 8, dur: 0.9 }));
   else if (kind === 'buster' && circles.length) {
@@ -2724,7 +2724,7 @@ function bossCorpse(m, e) {
   e.dur = 4.6;
   const a = m.__k3 && actors3.get(m.__k3);
   if (a) e.heading3 = a.heading;
-  if (typeof shakeScreen === 'function') shakeScreen(9);
+  bebenBei(m, 9);
 }
 // Leiche in 3D (syncCorpse3): Todesanimation, ab 1,6 s zerfällt er (Thema), am Ende versinkt er.
 // seit 15.96: Er liegt danach still (die Leiche bleibt länger, BS_TOD3.dur) und versinkt erst dann – langsam und nur um
@@ -2750,7 +2750,7 @@ function bossCorpse3(a, e) {
   if (u > 1.6 && !e.bsDust) {
     e.bsDust = true;
     bsAddFx3({ kind: 'death', a, def, th: BS_FXT3[def.fx] || BS_FXT3.erde, dur: 1.8 });
-    if (typeof shakeScreen === 'function') shakeScreen(7);
+    bebenBei(e, 7);
   }
   if (u > BS_TOD3.sinkAt - 0.2 && !e.bsDust2) {
     e.bsDust2 = true;

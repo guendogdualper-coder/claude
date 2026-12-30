@@ -2244,7 +2244,11 @@ kbd {
 .pc-btn.red { background: radial-gradient(circle at 50% 25%, #8a2a1e, #2a0c08 80%); box-shadow: 0 0 0 1px #120c08, 0 0 0 2px #e8603e; }
 .pc-btn:active { transform: scale(0.92); }
 .pc-btn:disabled { opacity: 0.4; }
-.invite-toasts { position: absolute; top: calc(var(--edge-t) + 140px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 7; pointer-events: none; }
+/* seit 16.95 außerhalb des HUD und über den Fenstern (z-index 10): Vorher lagen Einladungen, Handels- und Duellanfragen
+   hinter jedem offenen Fenster und liefen nach 20 s unbemerkt ab */
+.invite-toasts { position: fixed; top: calc(var(--edge-t) + var(--boss-h) + var(--target-h) + 100px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 12; max-width: calc(100vw - 16px); pointer-events: none; }
+body:has(#hud.touch) .invite-toasts { top: calc(max(4px, env(safe-area-inset-top, 0px)) + 146px + var(--boss-h) + var(--target-h)); }
+body:has(.panel:not([hidden])) .invite-toasts, body:has(#hud.touch):has(.panel:not([hidden])) .invite-toasts { top: max(6px, env(safe-area-inset-top, 0px)); }
 .invite { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; font-size: 13px; color: #fff3d8; background: rgba(20, 14, 9, 0.95); box-shadow: 0 0 0 1px #120c08, 0 0 0 2.5px #ffd34d, 0 6px 14px rgba(0, 0, 0, 0.6); pointer-events: auto; animation: card-in 0.2s ease-out; }
 .invite b { color: #a8f0a0; }
 .trade-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -2474,7 +2478,6 @@ body.has-target { --target-h: 46px; }
 }
 #hud.touch .hud-target { width: min(190px, 28vw); }
 #hud .player-card { top: calc(var(--top-row) + var(--boss-h) + var(--target-h)); transition: top 0.15s ease-out; }
-#hud .invite-toasts { top: calc(var(--top-row) + var(--boss-h) + var(--target-h) + 100px); }
 /* Gebietsname beim Betreten auf dem Handy unter Bossbalken und Ziel statt darüber */
 @media (orientation: landscape) and (max-height: 520px) {
   .banner { top: calc(max(4px, env(safe-area-inset-top, 0px)) + 46px + var(--boss-h) + var(--target-h)); }

@@ -455,6 +455,14 @@ function instBossReset(m) {
   }
 }
 
+const instPhaseOf = (hpk) => (hpk < 0.3 ? 2 : hpk < 0.6 ? 1 : 0);
+// Raserei: mehr Angriff, bis er sich erholt (instBossReset)
+function instRasen(m) {
+  if (m.enraged) return;
+  m.enraged = m.atk;
+  m.atk = Math.round(m.atk * 1.15);
+}
+
 function instBossTick(m, dt) {
   const I = m.type.inst;
   if (!m.raid) m.raid = { next: 3, step: 0, phase: 0 };
@@ -509,7 +517,7 @@ function instBossTick(m, dt) {
     return true;
   }
   const hpk = m.hp / m.maxHp;
-  const phase = hpk < 0.3 ? 2 : hpk < 0.6 ? 1 : 0;
+  const phase = instPhaseOf(hpk);
   if (phase > R.phase) {
     R.phase = phase;
     instRoar(m, phase);
@@ -539,7 +547,7 @@ function instBossTick(m, dt) {
   if (kind === 'adds') {
     raidMinions(m, 3);
     if (instOwn3(m)) bossRoar(m);
-    ui.banner(m.name, 'ruft ihre Brut!');
+    bossSagt(m, 'ruft ihre Brut!');
     if (net.mode === 'host') netBroadcast({ t: 'roar', id: m.id, ph: 1 });
     return false;
   }
@@ -563,10 +571,7 @@ function instRoar(m, phase) {
     game.monsters.push(add);
     addEffect({ type: 'pillar', x: pos.x, y: pos.y + 9, dur: 0.8, color: b.color });
   }
-  if (phase >= 2 && !m.enraged) {
-    m.enraged = m.atk;
-    m.atk = Math.round(m.atk * 1.15);
-  }
+  if (phase >= 2) instRasen(m);
   if (net.mode === 'host') netBroadcast({ t: 'roar', id: m.id, ph: phase });
 }
 
@@ -758,24 +763,24 @@ function instTelegraph(m, kind, circles, inner, delay) {
       // die Lichtsäule zeigt die sicheren Kreise (gehört zur Warnung, bleibt auch bei eigenen Modellen)
       addEffect({ type: 'pillar', x: c.x, y: c.y, dur: delay, color: '#7aff8a' });
     }
-    ui.banner(m.name, `${m.type.inst.ult || 'Vernichtung'} – rein in einen Lichtkreis!`);
-    shakeScreen(6);
+    bossSagt(m, `${m.type.inst.ult || 'Vernichtung'} – rein in einen Lichtkreis!`);
+    bebenBei(m, 6);
     return true;
   }
   if (kind === 'ringout') {
     warn(circles[0], '#ff3a2a', inner);
-    ui.banner(m.name, 'nur nah bei ihm ist es sicher!');
+    bossSagt(m, 'nur nah bei ihm ist es sicher!');
     return true;
   }
   if (kind === 'core') {
     warn(circles[0]);
-    ui.banner(m.name, 'sammelt Kraft um sich – weg von ihm!');
+    bossSagt(m, 'sammelt Kraft um sich – weg von ihm!');
     return true;
   }
   if (kind === 'pull') {
     warn(circles[0], T.col);
     if (!own3) addEffect({ type: 'tornado', follow: m, ox: 0, oy: 0, r: 110, dur: delay, color: T.wind });
-    ui.banner(m.name, 'zieht alle heran – raus aus dem Kreis!');
+    bossSagt(m, 'zieht alle heran – raus aus dem Kreis!');
     return true;
   }
   for (const c of circles) warn(c);
@@ -836,7 +841,7 @@ function instResolve(m, kind, circles, inner, atk, lvl) {
     if (!p || p.dead) return;
     damagePlayer(calcDamage(atk, mul * levelBonus(lvl, p.level), game.stats.def, 0.05, lvl).amount, m, { sure: true });
   };
-  shakeScreen(kind === 'ult' ? 16 : 8);
+  bebenBei(m, kind === 'ult' ? 16 : 8);
   if (kind === 'ult') {
     const [big, ...safe] = circles;
     // kein Bildschirmblitz mehr bei Angriffen der Gegner (Flimmern am Handy: nur eigenes Tun darf aufhellen)
@@ -1239,7 +1244,7 @@ function instGfGo(act) {
   if (rec && rec.done) return;
   // sonst (z. B. Gruppe noch nicht vollständig): zum Eingang
   moveThrough(typeof dungeonEntranceFor === 'function' ? dungeonEntranceFor(dg) : dg.entrance, def.portal); // seit 14.54 der Eingang der eigenen Seite
-  ui.banner(def.name, 'Eingang erreicht – sprecht mit dem Tor (F)');
+  ui.banner(def.name, 'Eingang erreicht – sprecht mit dem Tor' + keyHint('interact'));
 }
 
 // --- Aussehen, Speichern ---------------------------------------------------------------------------------------------

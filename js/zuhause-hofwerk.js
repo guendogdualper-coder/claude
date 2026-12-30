@@ -344,7 +344,7 @@ function zaHofBlase(ctx, x, y, voll) {
 const HOF_AN = { aus: false };
 // Im Überfall sind die Tiere im Stall: k geht in einer halben Sekunde auf 0, dabei stiebt Staub
 function hoDa(pr, t) {
-  const weg = typeof ZUL !== 'undefined' && ZUL && ZUL.ph === 'lauf';
+  const weg = typeof zuImKampf === 'function' && zuImKampf();
   const dt = Math.min(0.1, Math.max(0, t - (pr.hoT == null ? t : pr.hoT)));
   pr.hoT = t;
   if (pr.hoK == null) pr.hoK = weg ? 0 : 1;

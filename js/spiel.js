@@ -1,6 +1,6 @@
 // Spielzustand und Hauptschleife. Diese Datei wird als letzte geladen und startet alles.
 
-const GAME_VERSION = '16.94';
+const GAME_VERSION = '16.95';
 
 const game = {
   world: null,
@@ -217,7 +217,8 @@ function updatePlayer(dt) {
   // Zonenwechsel ankündigen
   const zone = zoneAt(p.x, p.y);
   if (zone.id !== game.zoneId) {
-    if (game.zoneId !== null) ui.banner(zone.name, zone.levels);
+    // zu Besuch (zuhause.js) steht schon „Zu Besuch – bei …“ da; „Dein eigenes Land“ stimmt dort nicht (seit 16.95)
+    if (game.zoneId !== null && !(zone.zuhause && typeof zh !== 'undefined' && zh.besuch)) ui.banner(zone.name, zone.levels);
     game.zoneId = zone.id;
   }
 }

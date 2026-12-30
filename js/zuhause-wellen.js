@@ -141,7 +141,7 @@ function wlLohn(p, w, neu) {
 // kennen die Rolle nicht, ihr Leben schon – auf dem Grundstück gibt es sonst keine Monster
 const wlPluenderer = (m) => !!m && !m.isStone && !!m.type && (m.zuR || m.zone === ZH_ZONE || zhSlotAt(m.x, m.y) >= 0);
 const wlAnteil = (m) => Math.max(0.2, Math.min(4, m.maxHp / Math.max(1, monsterStats(m.level).maxHp)));
-// N Plünderer in der Welle: je mehr, desto weniger je Kopf (Gäste kennen die Zahl nicht: eine mittlere Welle)
+// N Plünderer in der Welle: je mehr, desto weniger je Kopf (Gäste kennen die Zahl seit 16.95; wer sie nicht kennt: eine mittlere Welle)
 const wlSatz = (N) => Math.min(1, WL.lohn.satz[0] + WL.lohn.satz[1] / Math.max(1, N));
 const wlBeute = { k: 0 };
 if (typeof rewardKillInner === 'function') {
@@ -149,7 +149,8 @@ if (typeof rewardKillInner === 'function') {
   // eslint-disable-next-line no-global-assign
   rewardKillInner = function (m) {
     if (!wlPluenderer(m)) return _wlKill.apply(this, arguments);
-    const k = wlAnteil(m) * wlSatz((ZUL && ZUL.gesamt) || 40);
+    const L = ZUL || zuGastUeb();
+    const k = wlAnteil(m) * wlSatz((L && L.gesamt) || 40);
     m.xp = Math.max(1, Math.round(monsterStats(m.level).xp * k));
     wlBeute.k = k;
     try {
@@ -385,7 +386,8 @@ function wlRuheHtml(p, Z) {
 // kurze Meldung oben: die nächste Gruppe und ihre Seite (mit Pfeil dorthin)
 const WL_PFEIL = { N: 0, E: 90, S: 180, W: 270 };
 function wlRuf(d) {
-  if (!ZUL || ZUL.s !== d.s || ZUL.ph !== 'lauf' || !Number.isFinite(d.z)) return;
+  const L = zuLauf(d.s);
+  if (!L || L.ph !== 'lauf' || !Number.isFinite(d.z)) return;
   wlCss();
   let el = WLB.ruf;
   if (!el) {

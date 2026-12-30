@@ -1342,7 +1342,7 @@ function gbSpawn(s, lv) {
   m.summoned = 0;
   game.monsters.push(m);
   if (typeof particles === 'function') particles(at.x, at.y - 20, { count: 40, color: ['#5fe0c8', '#f4fff8', '#e2bc5a'], speed: [60, 220], life: [0.5, 1.1], size: [2, 4.5], drag: 2 });
-  if (typeof shakeScreen === 'function') shakeScreen(8);
+  bebenBei(m, 8);
   return m;
 }
 // gerufen: Ansage hier und an alle Mitglieder im Kanal (eigene Nachricht, nur für die Gilde)

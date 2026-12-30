@@ -57,6 +57,14 @@ function hitStop(seconds) {
   game.hitStop = Math.max(game.hitStop, seconds);
 }
 
+// Beben und Ansagen an einem Ort der Welt (seit 16.95): nur für den, der dort ist. Der Host rechnet die ganze Welt – vorher
+// wackelte und stockte sein Bild auch, wenn ein Mitspieler weit weg einen Boss oder einen Seelenstein schlug, und er las
+// dessen Ansagen mitten in der Stadt.
+const ORT_NAH = 1400;
+const nahBei = (o) => !!game.player && hyp(game.player.x - o.x, game.player.y - o.y) < ORT_NAH;
+const bebenBei = (o, amount) => { if (nahBei(o)) shakeScreen(amount); };
+const bossSagt = (m, text) => { if (nahBei(m)) ui.banner(m.name, text); };
+
 function updateScreenEffects(realDt) {
   game.shake *= Math.pow(0.0004, realDt);
   if (game.shake < 0.15) game.shake = 0;

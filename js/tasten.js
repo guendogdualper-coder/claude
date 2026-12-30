@@ -39,6 +39,8 @@ const KEY_ACTIONS = [
 // Tasten, die nicht belegt werden können (Laufen und Esc)
 const KEY_FIXED = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape']);
 
+// „ (F)“ hinter einem Hinweis: die eingestellte Taste, am Handy nichts (seit 16.95)
+const keyHint = (id) => (input.touchUi ? '' : ` (${keyLabel(actionKey(id))})`);
 function actionKey(id) {
   const own = opts.keys && opts.keys[id];
   if (own !== undefined) return own;

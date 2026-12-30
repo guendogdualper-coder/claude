@@ -28,6 +28,10 @@ const NET_STALL = 8000;    // so lange (ms) ohne Nachricht vom Host gilt er als 
 const NET_KEY = 'seelenstein.kanal';
 // Übergabe an den Welt-Wächter (seit 13.33): so lange warten alle anderen, bis sie sich mit ihm verbinden
 const NET_HANDOVER_WAIT = 4500;
+// Kurz weg und wieder da (seit 16.95): Wer die App wechselt, das Handy sperrt oder kurz keinen Empfang hat, kommt mit einer neuen
+// Verbindung zurück. Der Host erkennt ihn an einer geheimen Kennung (hello.k, netWiederErkannt) und gibt ihm seinen alten Platz
+// wieder. So lange (s) hält er Arena, Turm und Riss für ihn frei; ebenso lange wartet der Mitspieler auf den Kanal
+const NET_KURZWEG = 60;
 
 const net = {
   mode: 'off',          // 'off' | 'joining' | 'host' | 'client'
@@ -42,6 +46,8 @@ const net = {
   probes: {},           // Spielerzahl je Kanal (Server-Auswahl)
   lastSnapAt: 0,
   resume: null,
+  bekannt: new Map(),   // beim Host: geheime Kennung -> { id, name, at } (seit 16.95, netWiederErkannt)
+  selbstWeg: false,     // die Verbindung endete, weil man selbst die App gewechselt hat (seit 16.95)
   timer: 0,
   ping: 0,              // Laufzeit hin und zurück in ms
   pings: new Map()      // beim Host: Laufzeit je Mitspieler
@@ -275,7 +281,7 @@ async function netJoinChannel(srv, ch, attempt = 0) {
     // Antwort des Hosts plus ggf. Notweg über den Broker brauchen etwas länger als ein direkter Kanal
     timer = setTimeout(claim, 20000);
     // der Welt-Wächter holt die ganze Welt (er übernimmt den Kanal gleich), alle anderen nur ihren Bereich
-    conn.on('open', () => conn.send({ t: 'hello', s: netPlayerState(), v: GAME_VERSION, a: WAECHTER ? undefined : areaKey(game.player.x, game.player.y), w: WAECHTER ? 1 : 0 }));
+    conn.on('open', () => conn.send({ t: 'hello', k: netGeheim(), s: netPlayerState(), v: GAME_VERSION, a: WAECHTER ? undefined : areaKey(game.player.x, game.player.y), w: WAECHTER ? 1 : 0 }));
     conn.on('data', (d) => {
       if (d && d.t === 'welcome') { done = true; clearTimeout(timer); }
       netOnClientData(d);
@@ -293,7 +299,9 @@ function netClaimChannel(srv, ch, attempt) {
   peer.on('open', () => {
     if (net.peer !== peer) return;
     net.mode = 'host';
-    netTakeOverWorld();
+    net.bekannt.clear();
+    net.selbstWeg = false;
+    netTakeOverWorld(true);
     netRemember();
     if (WAECHTER) waechterLog('bin Host');
     ui.chat('', `${serverName(srv)} · Kanal ${ch}: Du bist online. Wer dazukommt, spielt in deiner Welt.`);
@@ -399,6 +407,7 @@ function netTakeHandover() {
 //   Wartezeit nur der alte Host kannte, standen in den Sekunden davor sofort wieder auf.
 // - Angeschlagene kämpfen weiter (seit 16.94): Wer in der Nähe steht, bleibt das Ziel, sonst haben sie 20 s Geduld. Vorher
 //   galten sie als unbeteiligt, und ein Boss mit 45 % Leben war im nächsten Bild wieder heil.
+// - Endbosse behalten ihre Phase (seit 16.95, bossErben in gegner.js): keine zweite Runde Helfer, Kristalle und Vernichtung.
 // - Instanzen und ein laufender Stadt-Angriff gehen weiter (seit 16.94, instanzen.js und stadtangriff.js).
 function netWeltWeiter() {
   const p = game.player;
@@ -407,7 +416,9 @@ function netWeltWeiter() {
       if (!(m.respawnAt > game.time)) m.respawnAt = game.time + monsterRespawnDelay(m);
       continue;
     }
-    if (m.isStone || !(m.hp < m.maxHp) || m.struckAt > game.time - 8) continue;
+    if (m.isStone || !(m.hp < m.maxHp)) continue;
+    bossErben(m);
+    if (m.struckAt > game.time - 8) continue;
     m.struckAt = game.time + 12;
     if (m.state === 'idle' && p && !p.dead && dist(m, p) < 620) { m.state = 'chase'; m.target = p; }
   }
@@ -418,18 +429,120 @@ function netWeltWeiter() {
 // Hallen von Prüfungsarena, Boss-Ansturm, Risslauf und Turm (seit 16.94): Kein Lauf übersteht den Wechsel des Hosts. Die
 // Monster darin gehörten dann niemandem mehr und standen beim nächsten Lauf mit in der Halle (25 statt 10 in Welle 1).
 // Läufe, die dieses Gerät selbst führt (kurz in einer anderen App gewesen), bleiben unberührt: ihr Fach ist belegt
-function netHallenRaeumen() {
+// gastgeber: dieses Gerät übernimmt den Kanal – sonst ist es nur gerade nicht verbunden (App gewechselt, seit 16.95)
+function netHallenRaeumen(gastgeber) {
   if (typeof arenaHost === 'undefined' || typeof rlHost === 'undefined' || typeof turmHost === 'undefined') return;
   const frei = (H, s) => s >= 0 && !H.slots[s];
+  // Plünderer eines Überfalls daheim, den der alte Host führte (seit 16.95): sein Besitzer meldet sich gleich mit denen, die noch
+  // fehlen (zuWeiter, zuhause-ueberfall.js)
+  const heim = (m) => typeof ZUH !== 'undefined' && wlPluenderer(m) && ![...ZUH.values()].some((R) => R.id === m.zuR);
   const weg = (m) => m.respawn === false && !m.isStone &&
-    (frei(arenaHost, arenaSlotAt(m.homeX ?? m.x, m.homeY ?? m.y)) || frei(rlHost, rlMonSlot(m)) || frei(turmHost, turmMonSlot(m)));
+    (frei(arenaHost, arenaSlotAt(m.homeX ?? m.x, m.homeY ?? m.y)) || frei(rlHost, rlMonSlot(m)) || frei(turmHost, turmMonSlot(m)) || heim(m));
   if (game.monsters.some(weg)) game.monsters = game.monsters.filter((m) => !weg(m));
-  // der eigene Lauf als Mitspieler endet gleich, statt in der leeren Halle die Schonfrist abzuwarten
-  for (const r of [game.arenaRun, game.turmRun]) if (r && r.mode === 'client') r.modeOff = -1e9;
+  // der eigene Lauf als Mitspieler endet gleich, statt in der leeren Halle die Schonfrist abzuwarten. Nur wenn dieses Gerät jetzt
+  // Host ist: In 16.94 flog man auch hinaus, wenn man nur kurz in eine andere App sah
+  if (gastgeber) for (const r of [game.arenaRun, game.turmRun]) if (r && r.mode === 'client') r.modeOff = -1e9;
+}
+
+// --- Kurz weg und wieder da (seit 16.95) ----------------------------------------------------------------------------
+// Bis 16.94 war jede neue Verbindung ein neuer Spieler: Ein Blick in eine andere App warf aus Arena, Turm (mit Sperre), Riss und
+// Rangkampf. Jetzt bekommt man beim selben Host seine alte Spielerkennung wieder; alles, was der Host unter ihr führt
+// (Teilnehmer einer Halle, Aufstellung im Turnier, Überfall daheim), stimmt dann weiter.
+// Geheime Kennung dieser Figur: gilt bis zum Neuladen, nur der Host sieht sie
+function netGeheim() {
+  const n = game.player.name;
+  if (!net.geheim || net.geheimName !== n) {
+    net.geheim = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    net.geheimName = n;
+  }
+  return net.geheim;
+}
+// Host: hello mit Kennung k. War der Spieler eben noch da, zieht die neue Verbindung an seinen Platz (conn.pid) – die alte
+// schweigt schon oder ist zu. Rückgabe: seine alte Spielerkennung, sonst ''
+function netWiederErkannt(conn, k, name) {
+  if (typeof k !== 'string' || !/^[0-9a-f]{24}$/.test(k)) return '';
+  const now = performance.now();
+  const id = conn.pid || conn.peer;
+  for (const [x, B] of net.bekannt) if (!net.players.has(B.id) && now - B.at > 2000 * NET_KURZWEG) net.bekannt.delete(x);
+  const B = net.bekannt.get(k);
+  if (!B || B.name !== name || B.id === id) {
+    if (!B) net.bekannt.set(k, { id, name, at: now });
+    return '';
+  }
+  const alt = net.conns.get(B.id);
+  netDropPlayer(B.id, true);
+  net.conns.delete(id);
+  net.conns.set(B.id, conn);
+  conn.pid = B.id;
+  if (alt && alt !== conn) try { alt.close(); } catch (e) { /* schon zu */ }
+  B.at = now;
+  return B.id;
+}
+// Host: Dieselbe Figur kam mit neuer Kennung (Seite neu geladen) – die alte kommt nicht wieder, ihre Plätze werden gleich frei
+function netAltePlaetze(k, name) {
+  for (const [x, B] of net.bekannt) {
+    if (x === k || B.name !== name || net.players.has(B.id)) continue;
+    net.bekannt.delete(x);
+    const frei = (H, drop) => H.slots.forEach((S, s) => { if (S && S.members.includes(B.id)) drop(s, B.id, null); });
+    if (typeof arenaHost !== 'undefined') frei(arenaHost, arenaDrop);
+    if (typeof turmHost !== 'undefined') frei(turmHost, turmDrop);
+    if (typeof rlHost !== 'undefined') frei(rlHost, rlDrop);
+    if (typeof pvpHost !== 'undefined') for (const M of pvpHost.matches) for (const P of M.players) if (P.pid === B.id) pvpHostDrop(M, P);
+  }
+}
+// Name eines Spielers, auch wenn er gerade kurz weg ist
+function netNameVon(id) {
+  const o = net.players.get(id);
+  if (o) return o.name;
+  for (const B of net.bekannt.values()) if (B.id === id) return B.name;
+  return '';
+}
+// Host: Läufe, in denen er diesen Spieler noch führt (a Arena und Boss-Ansturm, t Turm, r Riss, p Turnierarena) – geht mit welcome mit
+function netLaeufe(id) {
+  const drin = (H) => H.slots.some((S) => S && S.members.includes(id));
+  return (typeof arenaHost !== 'undefined' && drin(arenaHost) ? 'a' : '') + (typeof turmHost !== 'undefined' && drin(turmHost) ? 't' : '') +
+    (typeof rlHost !== 'undefined' && drin(rlHost) ? 'r' : '') + (typeof pvpHost !== 'undefined' && pvpNochDrin(id) ? 'p' : '');
+}
+// Host: dem Zurückgekehrten den Stand seines Laufs schicken
+function netWiederDa(id) {
+  if (typeof arenaWiederDa === 'function') arenaWiederDa(id);
+  if (typeof turmHost !== 'undefined') for (const S of turmHost.slots) if (S && S.members.includes(id)) S.tellAt = 0;
+  if (typeof rlHost !== 'undefined') for (const S of rlHost.slots) if (S && S.members.includes(id)) S.dirty = true;
+  if (typeof pvpWiederDa === 'function') pvpWiederDa(id);
+}
+// Mitspieler: wieder im Kanal. lf = netLaeufe des Hosts; null: er kennt einen nicht (neuer Host oder ältere Version). Was er nicht
+// mehr führt, endet jetzt – sonst stünde man in einer leeren Halle
+function netLaeufeWeiter(lf) {
+  const da = (x) => lf != null && lf.includes(x);
+  const A = game.arenaRun;
+  const T = game.turmRun;
+  const R = game.rlRun;
+  for (const r of [A, T, R]) if (r && r.mode === 'client') { r.modeOff = null; r.lastMsgAt = game.time; }
+  if (A && A.mode === 'client' && !(da('a') && A.slot >= 0)) arenaStop(da('a') ? 'weg' : 'host');
+  if (T && T.mode === 'client' && !(da('t') && T.slot >= 0)) turmStop(da('t') ? 'weg' : 'host');
+  if (R && R.mode === 'client' && !(da('r') && R.slot >= 0)) rlVerbindungWeg();
+  if (typeof pvpWeiter === 'function') pvpWeiter(lf);
+  net.selbstWeg = false;
+}
+// Führt dieses Gerät gerade selbst einen Lauf (Arena, Boss-Ansturm, Turm, Riss)?
+const netEigenerLauf = () => [game.arenaRun, game.turmRun, game.rlRun].some((r) => r && r.mode === 'local' && r.slot >= 0);
+// Der Host war kurz weg, während er selbst einen Lauf führte: Im Kanal rechnet inzwischen ein anderer die Welt, dort wäre der Lauf
+// verloren. Er spielt ihn allein zu Ende und geht danach zurück in den Kanal
+function netSpaeterZurueck() {
+  if (net.spaeter) return;
+  ui.log('Dein Lauf geht allein weiter. Danach bist du wieder im Kanal.', 'info');
+  net.spaeter = setInterval(() => {
+    if (net.resume && net.mode === 'off' && (document.hidden || netEigenerLauf())) return;
+    clearInterval(net.spaeter);
+    net.spaeter = 0;
+    const r = net.resume;
+    net.resume = null;
+    if (r && net.mode === 'off' && game.player) netJoinChannel(r.srv, r.ch);
+  }, 1000);
 }
 
 // Wer den Kanal übernimmt, führt die Welt weiter, die er gerade sieht
-function netTakeOverWorld() {
+function netTakeOverWorld(gastgeber) {
   // als Mitspieler kannte man nur einige Bereiche (seit 11.4): die übrigen frisch bevölkern
   if (net.areas && !net.areas.has('all')) {
     const keep = game.monsters;
@@ -439,7 +552,7 @@ function netTakeOverWorld() {
     game.monsters = game.monsters.filter((m) => !have.has(monArea(m))).concat(keep);
   }
   net.areas = null;
-  netHallenRaeumen();
+  netHallenRaeumen(gastgeber);
   let max = 0;
   for (const m of game.monsters) {
     max = Math.max(max, m.id);
@@ -486,6 +599,11 @@ async function netProbe() {
 
 // --- Host --------------------------------------------------------------------------------
 
+// Ist der Spieler dieser Verbindung schon mit einer neuen wieder da (seit 16.95, netWiederErkannt)? Dann zählt die alte nicht mehr
+function netErsetzt(conn) {
+  const c = net.conns.get(conn.pid || conn.peer);
+  return !!c && c !== conn;
+}
 function netAccept(conn) {
   // seit 15.84: „host“ steht für den Host selbst (Nachrichten von ihm gelten als Host-Nachrichten) – nie als Mitspieler
   if (conn.peer === 'host') {
@@ -501,17 +619,24 @@ function netAccept(conn) {
     net.conns.set(conn.peer, conn);
   });
   conn.on('data', (d) => netOnHostData(conn, d));
-  conn.on('close', () => netDropPlayer(conn.peer));
-  conn.on('error', () => netDropPlayer(conn.peer));
+  const zu = () => { if (!netErsetzt(conn)) netDropPlayer(conn.pid || conn.peer); };
+  conn.on('close', zu);
+  conn.on('error', zu);
 }
 
 function netOnHostData(conn, d) {
-  if (!d || !game.player) return;
-  const id = conn.peer;
+  if (!d || !game.player || netErsetzt(conn)) return;
+  let id = conn.pid || conn.peer;
   const known = net.players.get(id);
   if (known) known.heardAt = game.time;
   if (d.t === 'ping') {
     conn.send({ t: 'pong', n: net.players.size + 1 });
+    return;
+  }
+  // Mitspieler wechselt die App (seit 16.95): gleich weg statt erst nach NET_SILENT s Stille
+  if (d.t === 'weg') {
+    conn.wegAt = performance.now();
+    netDropPlayer(id);
     return;
   }
   // Mitspieler betritt einen anderen Bereich: dessen Monster nachschicken
@@ -536,18 +661,23 @@ function netOnHostData(conn, d) {
     // wird die neue abgelehnt (vorher warf ein hello mit fremdem Namen den anderen hinaus).
     const st = netCleanState(d.s);
     if (!st) return;
+    // kurz weg und wieder da (seit 16.95): er bekommt seine alte Spielerkennung wieder
+    const alt = netWiederErkannt(conn, d.k, st.n);
+    if (alt) id = alt;
     if (netNameTaken(id, st.n)) {
       conn.send({ t: 'full', dup: 1 });
       setTimeout(() => conn.close(), 500);
       return;
     }
+    if (!alt) netAltePlaetze(d.k, st.n);
     const rp = netRemote(id);
     rp.heardAt = game.time;
     netApplyState(rp, st);
     // ältere Mitspieler ohne Bereich (a) bekommen weiter die ganze Welt
     // Bereich (areaKey: Nummer der Map bzw. des Dungeons) nur als ganze Zahl oder kurzer Text
     const area = Number.isInteger(d.a) || (typeof d.a === 'string' && d.a.length <= 40) ? d.a : null;
-    conn.send({ t: 'welcome', host: game.player.name, mons: netWorldList(area), area, v: GAME_VERSION, w: WAECHTER ? 1 : 0 });
+    conn.send({ t: 'welcome', host: game.player.name, mons: netWorldList(area), area, v: GAME_VERSION, w: WAECHTER ? 1 : 0, lf: alt ? netLaeufe(id) : undefined });
+    if (alt) netWiederDa(id);
     rp.ver = netVer(d.v) || rp.ver || null;
     // der Welt-Wächter meldet sich: ihm den Kanal abgeben (er hat jetzt die ganze Welt)
     if (d.w && !WAECHTER) {
@@ -566,7 +696,8 @@ function netOnHostData(conn, d) {
   if (!rp) {
     // War nach langer Funkstille entfernt, meldet sich aber wieder: wieder aufnehmen
     // seit 15.84 geprüft wie ein hello (sonst ließe sich die Namensprüfung mit st statt hello umgehen)
-    const st = d.t === 'st' ? netCleanState(d.s) : null;
+    // (ein letzter Zustand gleich nach dem Abschied zählt nicht)
+    const st = d.t === 'st' && !(performance.now() - conn.wegAt < 1000) ? netCleanState(d.s) : null;
     if (!st || netNameTaken(id, st.n)) return;
     net.conns.set(id, conn);
     rp = netRemote(id);
@@ -609,10 +740,11 @@ function netDropPlayer(id, quiet) {
   if (game.trade && game.trade.pid === id) endTrade('Dein Handelspartner ist weg. Der Handel wurde abgebrochen.');
   const rp = net.players.get(id);
   net.conns.delete(id);
+  for (const B of net.bekannt.values()) if (B.id === id) B.at = performance.now();
   if (!rp) return;
   rp.gone = true;
   net.players.delete(id);
-  if (!quiet) {
+  if (!quiet && net.mode === 'host') { // (verlässt man selbst den Kanal, geht nicht jeder andere, seit 16.95)
     ui.chat('', `${rp.name} hat das Spiel verlassen.`);
     netBroadcast({ t: 'chat', n: '', x: `${rp.name} hat das Spiel verlassen.` });
   }
@@ -846,6 +978,7 @@ function netOnClientData(d) {
       $('panelNet').hidden = true;
       ui.renderNet();
       ui.updateNetBadge();
+      netLaeufeWeiter(typeof d.lf === 'string' ? d.lf : null);
       break;
     }
     case 'areaMons': {
@@ -971,7 +1104,7 @@ function netOnClientData(d) {
       if (!m) break;
       const p = game.player;
       const col = m.type.boss ? m.type.boss.color : '#ffffff';
-      shakeScreen(9);
+      bebenBei(m, 9);
       // seit 14.81: Bosse mit eigenem 3D-Modell stampfen sichtbar (Pose, Brocken und Staub statt Ring, bosse3d.js)
       if (V3.on && typeof isBoss3 === 'function' && isBoss3(m.typeId)) {
         m.bsCast = { kind: 'slam', t0: game.time - 1.1, d: 1.1, dir: null };
@@ -1710,9 +1843,15 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (!netOnline()) return;
     net.resume = { srv: net.server, ch: net.channel };
+    net.selbstWeg = true;
     if (net.mode === 'host') netBroadcast({ t: 'bye' });
+    else netSend({ t: 'weg' });
     setTimeout(() => { if (document.hidden && netOnline()) netStop(true, null, true); }, 150);
   } else if (net.resume && game.player) {
+    if (net.mode === 'off' && netEigenerLauf()) {
+      netSpaeterZurueck();
+      return;
+    }
     const r = net.resume;
     net.resume = null;
     if (net.mode === 'off') netJoinChannel(r.srv, r.ch);

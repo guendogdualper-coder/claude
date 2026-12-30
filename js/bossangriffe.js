@@ -179,7 +179,7 @@ function bskShow(m, S) {
   m.bskSeen = m.bskSeen || {};
   if (S.b || !m.bskSeen[S.k]) {
     m.bskSeen[S.k] = 1;
-    ui.banner(m.name, (S.b && K.bigSay) || K.say || K.name);
+    bossSagt(m, (S.b && K.bigSay) || K.say || K.name);
   } else addText(m.x, m.y - figureHeight(m) * 1.1, K.name, 'info');
   if (!T.noPose) {
     // Pose zum Ziel der ersten Fläche (Bahn: ihr Ende, Ausschnitt: seine Mitte, Kreis: wenn nicht unter dem Boss)
@@ -1137,7 +1137,7 @@ BSK_T.wellen = {
     return { z, d: K.d || 1.6 };
   },
   land(m, S, K, th, zs) {
-    shakeScreen(7);
+    bebenBei(m, 7);
     for (const z of zs) {
       const r = (z[3] + z[4]) / 2;
       const n = Math.max(3, Math.min(14, Math.round((BSK_TAU * r) / 150)));
@@ -1172,7 +1172,7 @@ BSK_T.bahnen = {
     return { z, d: K.d || 1.7 };
   },
   land(m, S, K, th, zs) {
-    shakeScreen(6);
+    bebenBei(m, 6);
     for (const z of zs) {
       if (K.look === 'roll') {
         for (let f = 0.2; f < 1; f += 0.3) particles(z[1] + (z[3] - z[1]) * f, z[2] + (z[4] - z[2]) * f - 6, { count: 6, color: [th.mid, th.dark, th.debCol[0]], speed: [60, 180], life: [0.3, 0.6], size: [2, 4], shape: 'square', drag: 3 });
@@ -1233,7 +1233,7 @@ BSK_T.hetzjagd = {
   },
   land(m, S, K, th, zs) {
     const z = zs[0];
-    shakeScreen(7);
+    bebenBei(m, 7);
     bskBurst(th, z[1], z[2], 6);
     bskSound(m, K, z[1], z[2], 0.7);
   },
@@ -1272,14 +1272,14 @@ BSK_T.schwenk = {
     // vorher stand je Ausschnitt ein eigener Strahl in der Luft
     if (V3.on && typeof bsAddFx3 === 'function') {
       if (z === S.z[0]) bsAddFx3({ kind: 'beam', m, th, at: 'emit', tx: tip.x, ty: tip.y, wide: 1.5, dur: bskLast(S) + 0.5, zug: S.z });
-      shakeScreen(3);
+      bebenBei(m, 3);
       if (z === S.z[0]) bskSound(m, K, z[1], z[2]);
       return;
     }
     if (m.bsCast) m.bsCast.dir = Math.atan2(tip.x - m.x, tip.y - feetY(m));
     if (m.aelCast) m.aelCast.dir = Math.atan2(tip.x - m.x, tip.y - feetY(m));
     addEffect({ type: 'bskcone', z, th, x: z[1], y: z[2], dur: 0.5 });
-    shakeScreen(3);
+    bebenBei(m, 3);
     if (z === S.z[0]) bskSound(m, K, z[1], z[2]);
   },
   hit(m, S, K, th) {
@@ -1425,7 +1425,7 @@ BSK_T.wurf = {
   },
   land(m, S, K, th, zs) {
     const z = zs[0];
-    shakeScreen(11);
+    bebenBei(m, 11);
     bskBurst(th, z[1], z[2], 9);
     for (let i = 0; i < 4; i++) { const a = (i / 4) * BSK_TAU + 0.4; const p = bskW(z[1], z[2], Math.cos(a) * z[3] * 0.6, Math.sin(a) * z[3] * 0.6); bskErupt(th, p.x, p.y, 60, 0.8); }
     bskSound(m, K, z[1], z[2], 1);
@@ -1513,7 +1513,7 @@ BSK_T.muster = {
     for (const z of S.z) bskFall(th, z[1], z[2], S.d + bskZt(z));
   },
   land(m, S, K, th, zs) {
-    shakeScreen(6);
+    bebenBei(m, 6);
     for (const z of zs) {
       particles(z[1], z[2] - 6, { count: 8, color: [th.mid, th.core], speed: [80, 240], life: [0.3, 0.6], size: [2, 4], shape: th.tex === 'flame' ? 'ember' : 'square', drag: 3 });
       addEffect({ type: 'decal', kind: 'scorch', x: z[1], y: z[2], r: z[3] * 0.5, dur: 2.5, color: '#1a1210' });
@@ -1582,7 +1582,7 @@ BSK_T.sense = {
     const a = z[4];
     addEffect({ type: 'swoosh', follow: m, ox: 0, oy: -20, r: z[3] * 0.8, width: 60, a0: a - z[5], a1: a + z[5], dur: 0.35, color: th.mid });
     for (let i = -2; i <= 2; i++) { const p = bskW(z[1], z[2], Math.cos(a + (i * z[5]) / 2.5) * z[3] * 0.7, Math.sin(a + (i * z[5]) / 2.5) * z[3] * 0.7); bskErupt(th, p.x, p.y, 60, 0.7); }
-    shakeScreen(6);
+    bebenBei(m, 6);
     if (m.bsCast) m.bsCast = { kind: z === S.z[0] ? 'slam' : 'nova', t0: game.time - 0.5, d: 0.6, dir: Math.atan2(Math.cos(a), Math.sin(a) / BSK.fy) };
     bskSound(m, K, z[1], z[2], 0.8);
   },

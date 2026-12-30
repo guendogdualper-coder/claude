@@ -102,7 +102,7 @@ function aelMouth3(e, out, dir) {
 }
 function aelRoarFx3(m) {
   aelAddFx3({ kind: 'roar', m, dur: 1.6 });
-  shakeScreen(7);
+  bebenBei(m, 7);
 }
 
 const _aelP = new THREE.Vector3();
@@ -325,7 +325,7 @@ function aelTelegraph(m, kind, circles, inner, delay) {
   } else if (kind === 'nova') {
     later(delay, () => {
       aelAddFx3({ kind: 'gust', x: m.x, y: feetY(m), r: 13, dur: 1.1 });
-      shakeScreen(10);
+      bebenBei(m, 10);
     });
   } else if (kind === 'slam') later(delay, () => aelAddFx3({ kind: 'gust', x: m.x, y: feetY(m), r: 7, dur: 0.8 }));
   else if (kind === 'leap') later(delay + 0.3, () => aelAddFx3({ kind: 'gust', x: m.x, y: feetY(m), r: 6, dur: 0.7 }));
@@ -353,7 +353,7 @@ function aelCorpse(m, e) {
   e.dur = 4.6;
   const a = m.__k3 && actors3.get(m.__k3);
   if (a) e.heading3 = a.heading;
-  if (typeof shakeScreen === 'function') shakeScreen(10);
+  bebenBei(m, 10);
 }
 // Leiche in 3D (syncCorpse3): Todesanimation, ab 1,3 s zerspringen die Kristalle, danach liegt er still und versinkt am
 // Ende wie die übrigen Bosse (BS_TOD3; bis 16.76 rutschte er schon nach drei Sekunden mit festem Tempo in den Boden)
@@ -367,7 +367,7 @@ function aelCorpse3(a, e) {
   if (u > 1.3 && !e.aelShatter) {
     e.aelShatter = true;
     aelAddFx3({ kind: 'shatter', a, dur: 1.6 });
-    shakeScreen(9);
+    bebenBei(e, 9);
   }
   if (u > BS_TOD3.sinkAt - 0.2 && !e.bsDust2) {
     e.bsDust2 = true;

@@ -55,7 +55,7 @@ const TURM = {
   respawn: 8,           // so lange liegt man, dann steht man am Eingang wieder auf
   emptyMax: 180,        // so lange bleibt ein Durchgang ohne Spieler bestehen
   wonStay: 150,         // so lange bleibt die Halle nach dem Sieg offen (Truhe, Schmied), dann bringt der Turm alle hinaus
-  netGrace: 12,         // so lange darf ein Teilnehmer ohne Verbindung oder außerhalb der Halle sein
+  netGrace: 12,         // so lange darf ein Teilnehmer außerhalb der Halle sein (ohne Verbindung seit 16.95 NET_KURZWEG s, netz.js)
   // Skalierung je weiterem Spieler: Zahl der Gegner, ihr Leben und Schaden, Leben und Schaden der Bosse, Seelensteine
   // (Phase 2: Bosse +90 % Leben und +6 % Schaden je weiterem Spieler, vorher +85 %/+5 %)
   perN: 0.4, perHp: 0.12, perAtk: 0.04, perBoss: 0.9, perBossAtk: 0.06, perStone: 0.5,
@@ -706,7 +706,7 @@ function turmMemberObj(id) {
   const rp = net.players.get(id);
   return rp && !rp.gone ? rp : null;
 }
-const turmMemberName = (id) => (id === 'me' ? (game.player && game.player.name) : (net.players.get(id) || {}).name) || '';
+const turmMemberName = (id) => (id === 'me' ? (game.player && game.player.name) : netNameVon(id)) || '';
 const turmRealName = (id) => (id === 'me' ? (game.player && game.player.name) : (net.players.get(id) || {}).realName || (net.players.get(id) || {}).name) || '';
 function turmTellOne(id, d) {
   if (id === 'me') turmOnMsg(d);
@@ -941,7 +941,8 @@ function turmStartLevel(S, s) {
   const now = turmNow();
   const fighters = turmFighters(S, s);
   turmClearMons(S, s);
-  S.players = turmPl(S.members.length);
+  // (wer kurz weg ist, zählt nicht mit, seit 16.95)
+  S.players = turmPl(Math.max(1, S.members.filter((id) => turmMemberObj(id)).length));
   S.state = 'fight';
   S.done = 0;
   S.total = 0;
@@ -1136,7 +1137,7 @@ function turmTickHost() {
       const o = turmMemberObj(id);
       if (!o) {
         if (S.lost[id] == null) S.lost[id] = performance.now();
-        if (performance.now() - S.lost[id] > TURM.netGrace * 1000) turmDrop(s, id, null);
+        if (performance.now() - S.lost[id] > netKurzweg()) turmDrop(s, id, null);
         continue;
       }
       S.lost[id] = null;
@@ -1178,6 +1179,11 @@ function turmTickHost() {
     }
     // alle zugleich gefallen: die Ebene beginnt von vorn
     if (!fighters.length) {
+      // kurz weg (seit 16.95): Die Ebene wartet, solange noch jemand zurückkommen kann
+      if (S.members.some((id) => !turmMemberObj(id))) {
+        if (now >= S.tellAt) turmTellState(S, s);
+        continue;
+      }
       if (S.wipeAt == null) S.wipeAt = now;
       if (now - S.wipeAt > 1.2) {
         S.wipeAt = null;
@@ -1420,6 +1426,7 @@ function turmPurge(s) {
 function turmGo(s, id) {
   const run = game.turmRun;
   if (!run) return;
+  if (typeof pvpAbmelden === 'function') pvpAbmelden();
   turmPurge(s);
   run.slot = s;
   run.id = id;
@@ -1777,7 +1784,7 @@ function turmTick() {
   // Mehrspieler ein- oder ausgeschaltet, Host gewechselt: der Durchgang endet (nach einer Schonfrist)
   if (run.mode !== turmModeOf()) {
     if (run.modeOff == null) run.modeOff = performance.now();
-    if (performance.now() - run.modeOff > TURM.netGrace * 1000) turmStop('host');
+    if (performance.now() - run.modeOff > (run.mode === 'client' && net.mode === 'joining' ? NET_KURZWEG : TURM.netGrace) * 1000) turmStop('host');
     else turmHud();
     return;
   }

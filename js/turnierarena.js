@@ -49,6 +49,7 @@ const PVP = {
   capR: 5,              // Halbmesser des Kreises in Kacheln
   endShow: 25,          // so lange (s) bleibt man nach dem Ende in der Halle (Übersicht), dann geht es zurück
   hostGrace: 8,         // so lange (s) darf ein Spieler nach dem Start noch außerhalb der Halle stehen
+  kurzweg: 12,          // so lange (s) bleibt der Platz frei, wenn die Verbindung abreißt (seit 16.95), danach gilt er als gegangen
   silent: 25,           // so lange (s) ohne Nachricht vom Host gilt das Spiel als abgebrochen
   gate: '#9fd0ff'       // Lichtsäule beim Hinein- und Herausgehen
 };
@@ -621,7 +622,17 @@ function pvpHostEnd(M, winner, why) {
   M.freeAt = game.time + PVP.endShow + 8;
   pvpHost.changed = true;
   const d = { k: 'pve', id: M.id, m: M.mode, w: winner || '', why, r: pvpRoster(M), sc: [M.score.A, M.score.B], tw: [Math.round(M.tower.pct), M.tower.owner] };
+  M.ende = d;
   for (const P of M.players) if (!P.left) pvpSend(P.pid, d);
+}
+// Führt der Host diesen Spieler noch in einem Spiel? Und: Er war kurz weg und ist wieder da (seit 16.95, netz.js)
+const pvpNochDrin = (pid) => pvpHost.matches.some((M) => M.players.some((P) => P.pid === pid && !P.left));
+function pvpWiederDa(pid) {
+  for (const M of pvpHost.matches) {
+    if (!M.players.some((P) => P.pid === pid && !P.left)) continue;
+    if (M.state === 'end') pvpSend(pid, M.ende);
+    else M.sentAt = 0;
+  }
 }
 function pvpHostTickMatch(M, dt) {
   const now = game.time;
@@ -631,7 +642,13 @@ function pvpHostTickMatch(M, dt) {
   for (const P of M.players) {
     if (P.left) continue;
     const o = pvpPos(P.pid);
-    if (!o) { pvpHostDrop(M, P); continue; }
+    // Verbindung weg: vielleicht nur kurz in einer anderen App (seit 16.95, vorher war das Spiel sofort verloren)
+    if (!o) {
+      if (P.lostAt == null) P.lostAt = now;
+      if (now - P.lostAt > PVP.kurzweg) pvpHostDrop(M, P);
+      continue;
+    }
+    P.lostAt = null;
     const here = pvpSlotAt(o.x, o.y) === M.slot;
     if (!here && now - P.joinAt > PVP.hostGrace) {
       if (P.outAt == null) P.outAt = now;
@@ -766,8 +783,10 @@ function pvpRosterIn(M, r) {
   M.roster = map;
 }
 // Rückkehrpunkt: beim Turniermeister, bei dem man sich angemeldet hat (sonst in Kazehana)
-function pvpReturnSpot() {
-  const r = pvpSave().ret;
+// p: beim Laden eines Spielstands gibt es game.player noch nicht (seit 16.95 – vorher kam man nach dem Neuladen mitten
+// im Turnier nicht ins Spiel und wurde als „gerettet“ in die Stadt gestellt)
+function pvpReturnSpot(p = game.player) {
+  const r = p && pvpSave(p).ret;
   if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && pvpSlotAt(r.x, r.y) < 0 && (typeof arenaSlotAt !== 'function' || arenaSlotAt(r.x, r.y) < 0)) return { x: r.x, y: r.y };
   return { x: CENTER_X * TILE, y: (CENTER_Y + 1) * TILE };
 }
@@ -816,6 +835,9 @@ function pvpOnMatch(d) {
   // Prüfungsarena und Duell enden (das gesammelte Gold wird ausgezahlt)
   if (game.arenaRun && typeof arenaStop === 'function') arenaStop('aufgeben');
   if (game.duel && typeof endDuel === 'function') endDuel(null, 'Das Duell endet – die Turnierarena ruft.');
+  // Turm und Riss: beim Betreten ist man schon abgemeldet (pvpAbmelden) – hier nur, wenn sich beides überschneidet
+  if (game.turmRun && typeof turmStop === 'function') turmStop('leave');
+  if (game.rlRun && typeof rlStop === 'function') rlStop('lost');
   const A = pvpSave(p);
   if (!A.ret) A.ret = { x: Math.round(p.x), y: Math.round(p.y) };
   const M = {
@@ -893,7 +915,7 @@ function pvpOnEnd(d) {
     vfxPowerUp(p, '#ffd34d');
     startSwing(p, 'pose', 0.7);
     if (typeof sfx !== 'undefined' && sfx.success) sfx.success();
-  } else if (won === false) ui.banner('Niederlage', M.ranked ? `−${before - (A.pts || 0)} Rangpunkte` : `Team ${PVP_TEAM[w].name} gewinnt`);
+  } else if (won === false) ui.banner('Niederlage', M.ranked ? (before > (A.pts || 0) ? `−${before - (A.pts || 0)} Rangpunkte` : 'Keine Rangpunkte verloren') : `Team ${PVP_TEAM[w].name} gewinnt`);
   else ui.banner('Unentschieden', 'Keine Rangpunkte');
   if (M.ranked && ta !== tb) ui.log(ta.min > tb.min ? `Aufstieg! Dein Rang ist jetzt ${ta.name}.` : `Dein Rang ist jetzt ${ta.name}.`, 'level');
   saveGame();
@@ -920,6 +942,26 @@ function pvpAbort(text) {
   saveGame();
   pvpHud();
 }
+// Wieder im Kanal nach einer Unterbrechung (seit 16.95, netLaeufeWeiter). lf: Läufe, die der Host noch führt (p = dieses Spiel),
+// null = er kennt einen nicht, dann bricht pvpTick ohne Wertung ab
+function pvpWeiter(lf) {
+  const M = game.pvpMatch;
+  if (lf == null || !M || M.state === 'end' || (typeof abot !== 'undefined' && abot.run)) return;
+  pvpState.hostKey = pvpHostKey();
+  M.lastMsgAt = game.time;
+  if (lf.includes('p')) return;
+  // zu lange weg, das Spiel lief ohne einen weiter. Selbst die App gewechselt: wie Verlassen (pvpTick wertet den offenen Rangkampf)
+  if (!M.ranked || !net.selbstWeg) {
+    pvpAbort('Du warst zu lange weg – das Spiel wurde ohne Wertung abgebrochen.');
+    return;
+  }
+  game.pvpMatch = null;
+  pvpState.proxies.clear();
+  pvpState.foes.length = 0;
+  if (game.target && game.target.pvp) setTarget(null);
+  if (game.player.dead) pvpRevive();
+  pvpHud();
+}
 // selbst gehen (Knopf, aus der Halle gelaufen): im Rangkampf zählt das als Niederlage
 function pvpLeave(why) {
   const M = game.pvpMatch;
@@ -932,7 +974,7 @@ function pvpLeave(why) {
       const before = A.pts || 0;
       A.pts = pvpRate(before, false);
       A.l = (A.l || 0) + 1;
-      ui.log(`Rangkampf verlassen – das zählt als Niederlage (−${before - A.pts} Rangpunkte).`, 'warn');
+      ui.log(before > A.pts ? `Rangkampf verlassen – das zählt als Niederlage (−${before - A.pts} Rangpunkte).` : 'Rangkampf verlassen – das zählt als Niederlage.', 'warn');
     } else ui.log('Du hast die Turmschlacht verlassen.', 'info');
   }
   A.open = null;
@@ -988,7 +1030,7 @@ ui.showDeath = function (lostXp) {
 // Wiederbeleben in einer Halle (falls doch das Fenster kam): zurück zum Turniermeister
 const _pvpVillageSpawn = villageSpawn;
 villageSpawn = function (p) {
-  if (p && pvpInside(p)) return pvpReturnSpot();
+  if (p && pvpInside(p)) return pvpReturnSpot(p);
   return _pvpVillageSpawn(p);
 };
 
@@ -1011,7 +1053,15 @@ function pvpUpdateFoes() {
   for (const e of M.roster.values()) {
     if (e.team === M.team || e.left || e.pid === M.me) continue;
     const rp = net.players.get(e.pid);
-    if (!rp || rp.gone) continue;
+    if (!rp || rp.gone) {
+      // seit 16.95: sein Platz bleibt kurz frei – sagen, worauf man wartet
+      if (netOnline() && !(M.weg || (M.weg = new Set())).has(e.pid)) {
+        M.weg.add(e.pid);
+        ui.log(`Kurz weg: ${e.name}. Nach ${PVP.kurzweg} Sekunden zählt es als gegangen.`, 'info');
+      }
+      continue;
+    }
+    if (M.weg) M.weg.delete(e.pid);
     let px = pvpState.proxies.get(e.pid);
     if (!px) {
       px = { id: 'pvp:' + e.pid, pvp: true, duelProxy: true, pid: e.pid, r: 11, def: 0, isStone: false, type: {}, stun: 0, dead: false };
@@ -1089,17 +1139,31 @@ function pvpTick() {
   pvpState.tickAt = now;
   pvpHostTick(dt);
   if (WAECHTER) return;
+  let wieder = '';
   // Host gewechselt oder offline: Warteschlange weg, laufendes Spiel ohne Wertung abbrechen
   const hk = pvpHostKey();
+  if (hk) pvpState.wegAt = null;
   if (hk !== pvpState.hostKey) {
     const M = game.pvpMatch;
+    // kurz weg (seit 16.95): Spiel und Anmeldung warten, bis der Kanal wieder steht. Führt der Host das Spiel noch, geht es weiter
+    // (pvpWeiter)
+    if (!hk && net.mode === 'joining') {
+      if (pvpState.wegAt == null) pvpState.wegAt = now;
+      if (now - pvpState.wegAt < NET_KURZWEG * 1000) {
+        pvpUpdateFoes();
+        pvpHud();
+        return;
+      }
+    }
+    // wer angemeldet war, wird beim neuen Host wieder angemeldet (seit 16.95, vorher musste man es selbst tun)
     if (pvpState.hostKey && M && M.state !== 'end') pvpAbort('Der Host des Kanals hat gewechselt – das Spiel wurde ohne Wertung abgebrochen.');
-    else if (pvpState.hostKey && pvpState.status && pvpState.status.in) ui.log('Der Host des Kanals hat gewechselt – melde dich beim Turniermeister neu an.', 'warn');
+    else if (hk && !M && pvpState.status && pvpState.status.in) wieder = pvpState.status.in;
     pvpState.hostKey = hk;
     pvpState.status = null;
     pvpState.pending = null;
     pvpState.me = net.mode === 'host' ? 'host' : null;
     pvpRefreshNpc();
+    if (wieder) pvpQueue(wieder);
   }
   // anderer Charakter gestartet: das Spiel verfällt (ein offener Rangkampf bleibt im Spielstand jener Figur)
   if (game.pvpMatch && game.pvpMatch.p !== p) {
@@ -1114,7 +1178,7 @@ function pvpTick() {
     A.pts = pvpRate(before, false);
     A.l = (A.l || 0) + 1;
     A.open = null;
-    ui.log(`Dein letzter Rangkampf wurde nicht zu Ende gespielt und zählt als Niederlage (−${before - A.pts} Rangpunkte).`, 'warn');
+    ui.log(before > A.pts ? `Dein letzter Rangkampf wurde nicht zu Ende gespielt und zählt als Niederlage (−${before - A.pts} Rangpunkte).` : 'Dein letzter Rangkampf wurde nicht zu Ende gespielt und zählt als Niederlage.', 'warn');
     saveGame();
   }
   if (pvpState.pending && game.time - pvpState.pendingAt > 8) {
@@ -1582,6 +1646,17 @@ function pvpRenderMaster() {
   if (nb) nb.addEventListener('click', () => { ui.closePanels(); if (typeof ui.toggle === 'function') ui.toggle('panelNet'); });
 }
 // Anmelden (mode) bzw. Abmelden (null)
+// Wer in den Turm oder in einen Riss geht, ist abgemeldet (seit 16.95): Vorher holte der Host einen mitten aus dem Lauf, der
+// Turm stellte einen sofort zurück in seine Halle, und der Rangkampf galt als verlassen – eine Niederlage ohne Kampf
+function pvpAbmelden() {
+  const S = pvpState.status;
+  const def = PVP_MODES[pvpState.pending || (S && S.in)];
+  if (!def || !netOnline()) return;
+  pvpToHost({ k: 'pvx' });
+  if (S) S.in = '';
+  pvpState.pending = null;
+  ui.log(`Abgemeldet: ${def.name}. Melde dich nach dem Lauf beim Turniermeister neu an.`, 'info');
+}
 function pvpQueue(mode) {
   const p = game.player;
   if (!netOnline()) return;

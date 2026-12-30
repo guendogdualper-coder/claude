@@ -393,7 +393,7 @@ function zkArbeit() {
   if ((!neu && !alt) || ZK.aus === key || !zkBereit(s)) return;
   // beim Bauen ist die kleine Karte nicht zu sehen; im Überfall fällt ständig etwas um – beides danach
   if (typeof ZBK !== 'undefined' && ZBK.an) return;
-  if (!neu && (now - ZK.seit < ZK.ruhe || (typeof ZUL !== 'undefined' && ZUL && ZUL.ph === 'lauf'))) return;
+  if (!neu && (now - ZK.seit < ZK.ruhe || (typeof zuImKampf === 'function' && zuImKampf()))) return;
   zkAnfang(s, key, sig);
 }
 if (typeof render === 'function') {

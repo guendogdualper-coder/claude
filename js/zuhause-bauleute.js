@@ -1041,7 +1041,7 @@ function blWer(t, dt, sicht, malen) {
     const g = w.zg[s];
     if (!g || !g.props) continue;
     // während eines Überfalls sind alle in Sicherheit
-    if (typeof ZUL !== 'undefined' && ZUL && ZUL.s === s) { krieg = true; continue; }
+    if (typeof zuLauf === 'function' && zuLauf(s)) { krieg = true; continue; }
     for (const O of blOrte(g)) {
       jobs.add(O.pr.job);
       if (!sicht(O)) continue;

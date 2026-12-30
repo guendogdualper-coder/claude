@@ -618,9 +618,12 @@ function angEndLocal(ok) {
   const L = angLocal;
   if (!L || L.done) return;
   L.done = true;
-  // Sieg beim Mitspieler nur, wenn er den Anführer selbst gesehen hat und der im eigenen Bild nicht mehr lebt
+  // Sieg beim Mitspieler (voller Lohn) nur, wenn er den Anführer selbst gesehen hat und der im eigenen Bild nicht mehr lebt
   const won = ok && (net.mode !== 'client' || (L.leaderSeen && !angLeaderAlive(L)));
-  L.ok = won;
+  // Wer den Anführer nicht gesehen hat (er stand in der Stadtmitte), erfährt trotzdem, wie es ausging (seit 16.95). Bis dahin stand
+  // bei ihm „Die Angreifer ziehen ab · Sie waren zu lange vor dem Tor“, obwohl die Stadt gerettet war
+  const gut = ok && (won || !L.leaderSeen);
+  L.ok = gut;
   const r = angShare(L);
   const p = game.player;
   const T = L.T;
@@ -641,10 +644,10 @@ function angEndLocal(ok) {
       juwelDrop(1);
       got.push(['Juwel', '1']);
     }
-    angSummary(L, won, r, got);
+    angSummary(L, gut, r * (won ? 1 : ANGRIFF.lohn.lost), got);
     saveGame();
   }
-  if (won) {
+  if (gut) {
     ui.banner('Die Stadt ist gerettet!', `${T.name} · ${L.gate.name}`);
     ui.chat('', `Der Angriff ist abgewehrt · ${T.name} · ${L.gate.name}`, 'g', 'level');
   } else {
@@ -881,7 +884,7 @@ function angHud() {
     (touch ? '' : `<div class="row"><small>Angreifer ${L.n}</small><small>Dein Beitrag ${share} %</small></div>`);
   angHudPlace(el);
 }
-function angSummary(L, won, r, got) {
+function angSummary(L, gut, k, got) {
   angCss();
   let el = document.getElementById('angSum');
   if (el) el.remove();
@@ -889,9 +892,9 @@ function angSummary(L, won, r, got) {
   el.id = 'angSum';
   el.setAttribute('role', 'dialog');
   el.innerHTML = '<button class="x" type="button" aria-label="Schließen">✕</button>' +
-    `<h3>${won ? 'Die Stadt ist gerettet!' : 'Die Angreifer ziehen ab'}</h3><dl>` +
+    `<h3>${gut ? 'Die Stadt ist gerettet!' : 'Die Angreifer ziehen ab'}</h3><dl>` +
     `<dt>Stadt</dt><dd>${L.T.name}</dd><dt>Tor</dt><dd>${L.gate.name}</dd><dt>Stufe</dt><dd>${L.lv}</dd>` +
-    `<dt>Dein Schaden</dt><dd>${L.seenHp > 0 ? Math.min(100, Math.round((L.dmg / L.seenHp) * 100)) : 0} %</dd><dt>Belohnung</dt><dd>× ${(Math.round(r * (won ? 1 : ANGRIFF.lohn.lost) * 100) / 100).toLocaleString('de-DE')}</dd>` +
+    `<dt>Dein Schaden</dt><dd>${L.seenHp > 0 ? Math.min(100, Math.round((L.dmg / L.seenHp) * 100)) : 0} %</dd><dt>Belohnung</dt><dd>× ${(Math.round(k * 100) / 100).toLocaleString('de-DE')}</dd>` +
     got.map(([n, v]) => `<dt>${n}</dt><dd class="g">+${v}</dd>`).join('') + '</dl>';
   document.body.appendChild(el);
   const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 260); };

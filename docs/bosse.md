@@ -237,9 +237,16 @@ weicht nur grob aus); schaffbar ist der Kampf allein wie zu zehnt: zu zehnt Lebe
   feststeht (rund 5–15 s). `netWeltWeiter` (netz.js) läuft deshalb schon in `netMigrate` und noch einmal in
   `netTakeOverWorld`: Besiegte bekommen ihre volle Wartezeit, Angeschlagene in der Nähe jagen die eigene Figur weiter (sonst
   heilten `updateRaidBoss` und `instBossTick` sie sofort voll), und `instUebernahme` hält die Instanz offen (sonst setzte
-  `instResetCheck` sie zurück). Die Phasen eines Endbosses beginnen neu, er brüllt und ruft seine Helfer also noch einmal.
+  `instResetCheck` sie zurück). Seit 16.95 behält ein Boss dabei seine Phase: `bossErben(m)` (gegner.js) leitet aus seinem
+  Leben ab, was schon war (Helfer bei 66 % und 33 %, Kristalle, Vernichtung, Raserei, zweite Gestalt). Vorher holte er alles
+  auf einmal nach.
   Dafür schickt der Host je Monster zwei Angaben mehr mit (`netWorldList`): Monstergruppe und Wiederkehr-Zeit, bei Steinen
   Ring und feste Zeit. Ältere Versionen übergehen sie.
 - **Hallen (seit 16.94):** Läufe in Prüfungsarena, Boss-Ansturm, Risslauf und Turm überstehen den Wechsel nicht.
   `netHallenRaeumen` entfernt ihre Monster und beendet den Lauf gleich (Rückkehr zum Aufbruchsort, ohne Verlust der
-  Schlüsselstufe).
+  Schlüsselstufe). Wer nur kurz weg war und denselben Host wiederfindet, spielt seit 16.95 weiter (`docs/arena-gruppe.md`,
+  Abschnitt „Kurz weg und wieder da“).
+- **Ferne Kämpfe (seit 16.95):** Der Host rechnet alle Bosse der Welt, auch weit weg von ihm. Was dabei auf den eigenen
+  Bildschirm soll, läuft über drei Helfer aus `effekte.js`: `nahBei(o)` (näher als `ORT_NAH` = 1400 px), `bebenBei(o, stärke)`
+  statt `shakeScreen` und `bossSagt(m, text)` statt `ui.banner`. „ruft Verstärkung!“ geht als `roar` mit Phase 8 an die
+  Mitspieler, die beim Boss stehen; vorher sah es nur der Host.

@@ -515,7 +515,7 @@ function ztTreff(f, m) {
   P(x, y - 8, { count: meteor ? 30 : 16, color: ['#ff6a20', '#ffb347', '#ffd27a', '#fff1c8'], speed: meteor ? [60, 210] : [40, 140], life: [0.3, 0.8], size: [1.6, 3.6], drag: 2.5, shape: 'ember', jitter: r * 0.3 });
   if (!(typeof V3 !== 'undefined' && V3.on)) P(x, y - 10, { count: meteor ? 12 : 6, color: ['#5a4a44', '#3e3532', '#6a5a50'], angle: -Math.PI / 2, spread: 1.6, speed: [14, 40], life: [0.6, 1.2], size: [4, 8], drag: 1, glow: false, jitter: r * 0.3 });
   ztNach({ art: meteor ? 'meteor' : 'glut', x, y, dur: meteor ? 2.2 : 0.55, r, st: f.st });
-  if (f.brand) for (const mm of monstersNear(x, y, r + 2 * TILE)) if (!mm.dead && hyp(mm.x - x, ztFuss(mm) - y) <= r + (mm.r || 0) + 6 && (mm.zuRole || mm === m)) mm.zuBrandBis = game.time + 3;
+  if (f.brand) for (const mm of monstersNear(x, y, r + 2 * TILE)) if (!mm.dead && hyp(mm.x - x, ztFuss(mm) - y) <= r + (mm.r || 0) + 6 && (wlPluenderer(mm) || mm === m)) mm.zuBrandBis = game.time + 3;
   ztTon('feuer_explosion', meteor ? 0.34 : 0.18, x, y, meteor ? 100 : 260, meteor ? 'meteor' : 'expl');
   if (meteor) {
     ztTon('erde_einschlag', 0.3, x, y, 300);
@@ -1179,7 +1179,7 @@ function ztTuerme3(h, t, low) {
       if (R.ai === 0) {
         // Ziel: der nächste Plünderer in Reichweite, sonst das letzte Ziel; in Ruhe schaut die Wache umher
         const T = zuTWerte(code);
-        if (!feinde) feinde = ZUH.size || ZUL ? v3Monsters().filter((m) => m.zuR && !m.dead) : [];
+        if (!feinde) feinde = zuPluenderer(v3Monsters);
         let m = S && alt < T.cd * 0.8 && S.m && !S.m.dead ? S.m : null;
         let bd = T.reich * TILE;
         if (!m) for (const f of feinde) {
@@ -1277,7 +1277,7 @@ function ztTuerme3(h, t, low) {
         if (typeof fireLight3 === 'function') fireLight3(x, yb + 0.5, z, 0.75 * auf, 6);
         twKanzel3(h, t, dt, low, pr, R, S, alt, x, z, sd, yb + 0.02);
       } else if (R.ai > 3) {
-        if (!feinde) feinde = ZUH.size || ZUL ? v3Monsters().filter((m) => m.zuR && !m.dead) : [];
+        if (!feinde) feinde = zuPluenderer(v3Monsters);
         tnTuerme3(h, t, dt, low, pr, R, code, S, alt, x, z, py, sd, rq, feinde);
       } else if (R.st === 1) {
         // Regentonne: ab und zu fällt ein Tropfen aus der Rinne

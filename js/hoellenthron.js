@@ -195,6 +195,11 @@ function htRenderGate(body, npc, dg) {
 }
 
 // --- Abaddor: Siegel, zweite Form, Vernichtungsschlag (nur beim Host) ---------------------------------------
+function abaddorForm2(m) {
+  m.form2 = true;
+  m.baseAtk = m.atk;
+  m.atk = Math.round(m.atk * 1.25);
+}
 function abaddorTick(m, dt) {
   const R = m.raid;
   if (!m.htOpen) {
@@ -214,9 +219,7 @@ function abaddorTick(m, dt) {
   if (m.state !== 'chase') return false;
   // zweite Form ab der Hälfte
   if (!m.form2 && m.hp < m.maxHp * 0.5) {
-    m.form2 = true;
-    m.baseAtk = m.atk;
-    m.atk = Math.round(m.atk * 1.25);
+    abaddorForm2(m);
     m.cast = null;
     R.next = 3;
     m.qNext = game.time + 6;
@@ -254,8 +257,8 @@ function abaddorReset(m) {
 // Lichtsäule
 const htOwn3 = (m) => typeof isBoss3 === 'function' && isBoss3(m.typeId);
 function htTransformFx(m) {
-  ui.banner(m.name, 'entfesselt seine wahre Gestalt!');
-  shakeScreen(18);
+  bossSagt(m, 'entfesselt seine wahre Gestalt!');
+  bebenBei(m, 18);
   const fy = feetY(m);
   if (htOwn3(m)) m.bsRoar = game.time;
   if (V3.on && htOwn3(m)) bossTransform3(m);
@@ -278,12 +281,12 @@ function htSector(dx, dy) {
 function htQuarterShow(m, kind, c, inner, delay) {
   const mode = kind === 'quarter' ? 'q' : kind === 'qring' ? 'ring' : 'core';
   addEffect({ type: 'hquarter3', x: c.x, y: c.y, r: c.r, mode, safe: inner < 0 ? -inner - 1 : -1, inner: inner > 0 ? inner : 0, at: delay, dur: delay + 1.0, seed: Math.random() * 10 });
-  ui.banner(m.name, mode === 'q' ? 'hebt den Dreizack – ins sichere Viertel!' : mode === 'ring' ? 'ruft das Höllenfeuer – zu ihm hin!' : 'sammelt Glut um sich – weg von ihm!');
+  bossSagt(m, mode === 'q' ? 'hebt den Dreizack – ins sichere Viertel!' : mode === 'ring' ? 'ruft das Höllenfeuer – zu ihm hin!' : 'sammelt Glut um sich – weg von ihm!');
   if (htOwn3(m)) bossTelegraph(m, kind, [c], inner, delay);
   if (!(V3.on && htOwn3(m))) addEffect({ type: 'pillar', follow: m, dur: delay, color: '#ff3a1a' });
 }
 function htQuarterResolve(m, kind, c, inner, atk, lvl) {
-  shakeScreen(16);
+  bebenBei(c, 16);
   // kein Bildschirmblitz mehr bei Angriffen der Gegner (Flimmern am Handy: nur eigenes Tun darf aufhellen)
   if (typeof snd !== 'undefined') snd.player('imp_feuer', { x: c.x, y: c.y });
   const p = game.player;

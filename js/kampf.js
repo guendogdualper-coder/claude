@@ -665,8 +665,8 @@ function monsterDeathFx(m) {
     const look = m.stoneType.look;
     particles(bc.x, bc.y, { count: 46, color: [look.glow, look.top, look.rune, '#ffffff'], speed: [80, 260], life: [0.4, 0.9], size: [2, 4.5], shape: 'square', drag: 2.5 });
     addEffect({ type: 'ring', x: m.x, y: m.y, r: 70, dur: 0.6, color: look.glow, width: 10, grow: true });
-    shakeScreen(7);
-    hitStop(0.08);
+    bebenBei(m, 7);
+    if (nahBei(m)) hitStop(0.08);
   } else {
     vfxCorpse(m);
     particles(bc.x, bc.y, { count: 12, color: ['#e8e0cc', '#a8997c'], speed: [40, 120], life: [0.3, 0.6], size: [2, 3.5], drag: 3, glow: false });

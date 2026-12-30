@@ -81,7 +81,7 @@ function tn2Ganz(roof, q) {
 function tn2Feinde() {
   if (TN2.tf !== game.time) {
     TN2.tf = game.time;
-    TN2.feinde = ZUH.size || ZUL ? monstersNear(game.player.x, game.player.y, 26 * TILE).filter((m) => m.zuRole && !m.dead) : [];
+    TN2.feinde = zuPluenderer(() => monstersNear(game.player.x, game.player.y, 26 * TILE));
   }
   return TN2.feinde;
 }

@@ -170,8 +170,8 @@ function raidDoom(m) {
 // Ankündigung (auch beim Mitspieler): Banner und das große Schauspiel
 function raidDoomShow(m, safe, delay) {
   const b = m.type.boss;
-  ui.banner(m.name, 'entfesselt die Vernichtung – rein in einen Lichtkreis!');
-  shakeScreen(6);
+  bossSagt(m, 'entfesselt die Vernichtung – rein in einen Lichtkreis!');
+  bebenBei(m, 6);
   addEffect({ type: 'doom3', ground: true, x: m.homeX, y: m.homeY + 10, r: RAID_REACH, safe: safe.map((c) => [c.x, c.y, c.r]), cast: delay, dur: delay + 1.4, color: b.color });
   if (typeof snd !== 'undefined') snd.mob(m, 'aggro');
 }
@@ -179,7 +179,7 @@ function raidDoomShow(m, safe, delay) {
 // Einschlag: alle außerhalb der Lichtkreise
 function raidDoomResolve(m, safe, atk, lvl) {
   const b = m.type.boss;
-  shakeScreen(16);
+  bebenBei(m, 16);
   // seit 14.68 ohne Bildschirmblitz bei Aelvyr (er stürzt aus der Luft, Staub und Kristalle, aelvyr.js)
   // seit 14.80 ebenso bei den Endbossen der Karten (bosse3d.js)
   // kein Bildschirmblitz mehr bei Angriffen der Gegner (Flimmern am Handy: nur eigenes Tun darf aufhellen)
@@ -238,7 +238,7 @@ function crystalDeathFx(c) {
   addEffect({ type: 'shards3', x: c.x, y: fy, r: 40, count: 12, color: '#cfeaff', glow: true, size: 0.6, dur: 0.8 });
   addEffect({ type: 'ring', x: c.x, y: fy, r: 80, dur: 0.5, color: col, width: 8, grow: true });
   particles(c.x, fy - 28, { count: 30, color: ['#cfeaff', '#ffffff', col], speed: [80, 240], life: [0.4, 0.8], size: [2, 4], shape: 'square', drag: 2.5 });
-  shakeScreen(5);
+  bebenBei(c, 5);
 }
 
 // --- 2D: Kristall und Vernichtung ---------------------------------------------------------------------

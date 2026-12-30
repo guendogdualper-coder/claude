@@ -147,6 +147,9 @@ Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js`
 - **Erfolge:** „Zu Gast“ (ein Gruppenmitglied zu Hause besuchen) und „Offene Tür“ (Besuch aus der Gruppe empfangen), je
   5 Punkte. Im Reiter stehen die Zähler „Besuch empfangen“ und „selbst zu Gast“. Dazu die Antwort „Kann ich meine
   Gruppe zu mir nach Hause einladen?“ im Ratgeber und ein Ladebild-Tipp.
+- **Wellen mit Besuch (seit 16.95):** Gäste sehen Mauern und Türme fallen, die Zahl der Plünderer, die noch kommen, und die
+  Meldungen der Welle; in der Zonenzeile steht „bei *Name*“ statt „Dein eigenes Land“. Der Besitzer schickt dafür `zhw`
+  (`zuGaesteSagen` → `zuGastMeldung`). Den Countdown sehen nur die Leute daheim, Gäste erst „Überfall!“.
 
 ## Teil 5 (16.49): Einrichten, Wohnstufe, Gartenstufe
 
@@ -1261,6 +1264,11 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
   ist die Karte nur noch ein Bild. Fehlen am Handy Blöcke (Speicher), malt die 2D-Fassung. Seit 16.76 holt das Spiel die Teile
   über einen Puffer ab, ohne auf die Grafikkarte zu warten (`pxLesen3` in `js/drei-kern.js`); das Warten ließ das Spiel daheim
   immer wieder sekundenlang ruckeln (`docs/leistung.md`, 16.76).
+- **Wechsel des Gastgebers mitten in der Welle (seit 16.95):** `zuTick` merkt, dass eine andere Stelle die Welle führen muss
+  (`zuFuehrer() !== ZUL.wer`), und fordert sie mit `zur` und `r` = Zahl der fehlenden Plünderer neu an (`zuWeiter`); der neue Host
+  setzt nur diese noch einmal auf den Weg (`zuHostRest`). Ist der Host selbst Gast auf dem Land, übernimmt er es für die Dauer
+  (`zuHostGast`); vorher lehnte er die Welle ab. Grenze: Teilen sich zwei Fremde denselben Platz und sind beide daheim, geht
+  weiter nur eine Welle zur selben Zeit.
 - **Überfall beim Host:** Mitspieler schicken Land und Bauten mit (`zur`), der Host baut sie für die Dauer auf (`zuHostLand`) und forstet
   danach wieder auf.
 - **Prüfung im Spiel** (3D und 2D, Handy und PC): erster Besuch mit Anleitung, alle Stücke setzen und drehen, gerade Linien und

@@ -44,7 +44,7 @@ const RISSLAUF = {
   countdown: 5,         // Sekunden zwischen Ankunft und Start der Uhr
   inviteWait: 25,       // so lange wartet der Riss auf eingeladene Gruppenmitglieder
   ownerWait: 40,        // so lange wartet ein neuer Riss auf seinen Eigentümer
-  absentMax: 12,        // so lange darf ein Teilnehmer ohne Verbindung oder außerhalb des Risses sein
+  absentMax: 12,        // so lange darf ein Teilnehmer außerhalb des Risses sein (ohne Verbindung seit 16.95 NET_KURZWEG s, netz.js)
   closeAfter: 90,       // so lange bleibt ein geschlossener Riss offen (Rückweg), dann bringt er alle hinaus
   hostLost: 15,         // so lange ohne Nachricht vom Host: der Lauf ist verloren (ohne Strafe)
   need: 0.8,            // Anteil der Rissenergie aller Räume, bis der Rissherr erscheint
@@ -646,7 +646,7 @@ function rlMemberObj(id) {
   const rp = net.players.get(id);
   return rp && !rp.gone ? rp : null;
 }
-const rlMemberName = (id) => (id === 'me' ? (game.player && game.player.name) : (net.players.get(id) || {}).name) || '';
+const rlMemberName = (id) => (id === 'me' ? (game.player && game.player.name) : netNameVon(id)) || '';
 function rlTellOne(id, d) {
   if (id === 'me') rlOnMsg(d);
   else if (typeof netSocial === 'function') netSocial(id, d);
@@ -850,7 +850,7 @@ function rlTickHost() {
     for (const id of S.members.slice()) {
       if (rlMemberObj(id)) { S.lost[id] = null; continue; }
       if (S.lost[id] == null) S.lost[id] = now;
-      if (now - S.lost[id] > RISSLAUF.absentMax) rlDrop(s, id, null);
+      if (now - S.lost[id] > netKurzweg() / 1000) rlDrop(s, id, null);
     }
     if (!(S = rlHost.slots[s])) continue;
     // außerhalb des Felds (Teleport, Rückweg): nach der Schonfrist heraus (wer nach dem Beitritt noch unterwegs ist, hat länger)
@@ -1105,8 +1105,8 @@ function rlPurge(s) {
   if (game.target && old(game.target)) game.target = null;
 }
 // Rückkehr: dahin, wo man losging (sonst Kazehana)
-function rlReturnSpot() {
-  const r = game.player && game.player.riss && game.player.riss.ret;
+function rlReturnSpot(p = game.player) {
+  const r = p && p.riss && p.riss.ret;
   if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && rlSlotAt(r.x, r.y) < 0) return { x: r.x, y: r.y };
   return { x: CENTER_X * TILE, y: (CENTER_Y + 1) * TILE };
 }
@@ -1133,6 +1133,7 @@ function rlGo(d) {
   if (!(RL_BUILT[s] && RL_BUILT[s].seed === d.seed)) rlBuild(s, rlPlan(d.seed));
   const B = RL_BUILT[s];
   if (!B) return;
+  if (typeof pvpAbmelden === 'function') pvpAbmelden();
   rlPurge(s);
   Object.assign(run, { slot: s, id: d.i, lv: d.lv, rules: run.own ? run.rules : d.ru, theme: B.theme, owner: !!run.own, lastMsgAt: game.time, t0: game.time, tStart: null, bossSeen: false });
   const st = rlState(p);
@@ -1212,6 +1213,10 @@ function rlStop(why) {
   if (rlInside(p)) moveThrough(rlReturnSpot(), RISSLAUF.color);
   rlHud();
   saveGame();
+}
+function rlVerbindungWeg() {
+  ui.log(`${RISSLAUF.name}: Die Verbindung zum Riss ist abgerissen – zurück in die Welt (ohne Verlust der Schlüsselstufe).`, 'warn');
+  rlStop('lost');
 }
 // Belohnung (Gold, Splitter, EP, Ätherkerne, Juwel) für eine Schlüsselstufe
 function rlLohn(L, inTime, rules) {
@@ -1513,9 +1518,16 @@ function rlTick() {
     }
     return;
   }
-  if (run.mode === 'client' && (net.mode !== 'client' || game.time - run.lastMsgAt > RISSLAUF.hostLost)) {
-    ui.log(`${RISSLAUF.name}: Die Verbindung zum Riss ist abgerissen – zurück in die Welt (ohne Verlust der Schlüsselstufe).`, 'warn');
-    rlStop('lost');
+  // ohne Verbindung (seit 16.95): wer kurz weg war, wartet auf den Kanal; die Uhr des Risses läuft beim Host weiter
+  if (run.mode !== rlModeOf()) {
+    if (run.modeOff == null) run.modeOff = performance.now();
+    if (run.mode === 'client' && net.mode === 'joining' && performance.now() - run.modeOff < NET_KURZWEG * 1000) rlHud();
+    else rlVerbindungWeg();
+    return;
+  }
+  run.modeOff = null;
+  if (run.mode === 'client' && game.time - run.lastMsgAt > RISSLAUF.hostLost) {
+    rlVerbindungWeg();
     return;
   }
   if (p.dead && run.respawnAt && game.time >= run.respawnAt) rlRevive();
@@ -1598,7 +1610,7 @@ const _rlVillageSpawn = villageSpawn;
 villageSpawn = function (p) {
   if (p && rlInside(p)) {
     const run = game.rlRun;
-    return run && run.slot >= 0 && p === game.player && RL_BUILT[run.slot] ? RL_BUILT[run.slot].start : rlReturnSpot();
+    return run && run.slot >= 0 && p === game.player && RL_BUILT[run.slot] ? RL_BUILT[run.slot].start : rlReturnSpot(p);
   }
   return _rlVillageSpawn(p);
 };

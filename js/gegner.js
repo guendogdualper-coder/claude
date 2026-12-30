@@ -212,7 +212,7 @@ function updateBoss(m, dt) {
     m.cast = null;
     if (c.kind === 'slam') {
       if (net.mode === 'host') netBroadcast({ t: 'slam', id: m.id, r: b.slam, atk: m.atk, lvl: m.level });
-      shakeScreen(9);
+      bebenBei(m, 9);
       // seit 14.81: Bosse mit eigenem 3D-Modell zeigen den Einschlag selbst (Brocken und Staub statt Ring, bosse3d.js)
       if (!(V3.on && typeof isBoss3 === 'function' && isBoss3(m.typeId))) addEffect({ type: 'ring', x: m.x, y: feetY(m), r: b.slam, dur: 0.5, color: b.color, width: 12, grow: true });
       addEffect({ type: 'decal', kind: 'crack', x: m.x, y: feetY(m), r: b.slam * 0.6, dur: 2.5, color: '#1a1210' });
@@ -238,8 +238,8 @@ function updateBoss(m, dt) {
       game.monsters.push(add);
       addEffect({ type: 'burst', x: pos.x, y: pos.y, dur: 0.6, color: b.color, count: 10 });
     }
-    if (typeof isBoss3 === 'function' && isBoss3(m.typeId)) bossRoar(m);
-    ui.banner(m.name, 'ruft Verstärkung!');
+    raidRoarFx(m, 8);
+    if (net.mode === 'host') netBroadcast({ t: 'roar', id: m.id, ph: 8 });
   }
   if (m.bossCd > 0 || m.state !== 'chase') return false;
   // seit 15.50 öfter (vorher alle 5,5 s) und jeder dritte Angriff ein eigener (bossangriffe-bosse.js)
@@ -293,6 +293,43 @@ function raidPlayers(m) {
   if (p && near(p)) list.push(p);
   if (net.mode === 'host') for (const rp of net.players.values()) if (near(rp)) list.push(rp);
   return list;
+}
+
+const raidPhaseOf = (hpk) => (hpk < 0.2 ? 3 : hpk < 0.35 ? 2 : hpk < 0.7 ? 1 : 0);
+
+// Der Host ist gegangen, dieses Gerät führt die Welt weiter (seit 16.95, netWeltWeiter in netz.js): Ein angeschlagener
+// Endboss hat seine Schwellen schon hinter sich, das wusste aber nur der alte Host. Vorher holte er beim neuen alles auf
+// einmal nach – bei 20 % Leben drei Wellen Helfer, zweimal Kristalle und die Vernichtung, eins nach dem anderen.
+function bossErben(m) {
+  const t = m.type;
+  if (!t || !t.boss) return;
+  const hpk = m.hp / m.maxHp;
+  // Bosse der gewöhnlichen Dungeons (updateBoss): die Verstärkung bei zwei Dritteln und einem Drittel war schon da
+  if (!t.raid && !t.inst) {
+    m.summoned = Math.max(m.summoned || 0, hpk < 0.33 ? 2 : hpk < 0.66 ? 1 : 0);
+    return;
+  }
+  const now = game.time;
+  const bits = (at) => at.reduce((b, x, i) => (hpk <= x ? b | (1 << i) : b), 0);
+  const kit = typeof bskKit === 'function' ? bskKit(m) : null;
+  const R = m.raid || (m.raid = { next: 3, step: 0, phase: 0, addAt: now + 12 });
+  R.phase = Math.max(R.phase || 0, t.inst ? instPhaseOf(hpk) : raidPhaseOf(hpk));
+  if (kit && kit.phases) R.bskPh = (R.bskPh || 0) | bits(kit.phases.map((x) => x[0]));
+  if (t.inst) {
+    R.ultAt = Math.max(R.ultAt || 0, now + 12);
+    if (R.phase >= 2) instRasen(m);
+    return;
+  }
+  R.shields = (R.shields || 0) | bits(t.raid.shieldAt || RAID.shieldAt);
+  R.shieldOn = (raidScan().count.get(m) || 0) > 0;
+  R.dooms = (R.dooms || 0) | bits(t.raid.doomAt || RAID.doomAt);
+  R.doomNext = Math.max(R.doomNext || 0, now + RAID.doomEvery * 0.6);
+  // Abaddor (hoellenthron.js): Sein Siegel ist gebrochen, unter der Hälfte trägt er schon seine wahre Gestalt
+  if (t.teufel) {
+    m.htOpen = true;
+    m.qNext = Math.max(m.qNext || 0, now + 6);
+    if (hpk < 0.5 && !m.form2) abaddorForm2(m);
+  }
 }
 
 function updateRaidBoss(m, dt) {
@@ -351,8 +388,7 @@ function updateRaidBoss(m, dt) {
     R.addAt = game.time + RAID_ADD_EVERY * (R.phase >= 2 ? 0.6 : 1);
     raidMinions(m, 2 + R.phase);
   }
-  const hpk = m.hp / m.maxHp;
-  const phase = hpk < 0.2 ? 3 : hpk < 0.35 ? 2 : hpk < 0.7 ? 1 : 0;
+  const phase = raidPhaseOf(m.hp / m.maxHp);
   if (phase > R.phase) {
     R.phase = phase;
     raidRoar(m, phase);
@@ -461,7 +497,7 @@ function raidResolve(m, kind, circles, inner, atk = m.atk, lvl = m.level) {
   }
   const p = game.player;
   const b = m.type.boss;
-  shakeScreen(kind === 'nova' ? 12 : 8);
+  bebenBei(m, kind === 'nova' ? 12 : 8);
   // seit 14.82: bei eigenen 3D-Modellen kein Ring beim Einschlag (Brocken, Staub und Funken zeigt bosse3d.js)
   const own3 = V3.on && typeof isBoss3 === 'function' && isBoss3(m.typeId);
   for (const c of circles) {
@@ -509,9 +545,15 @@ function raidRoarFx(m, phase) {
     htTransformFx(m);
     return;
   }
+  // 8: Verstärkung der Dungeon-Bosse (updateBoss) – seit 16.95 sehen und lesen das auch die Mitspieler
+  if (phase === 8) {
+    if (typeof isBoss3 === 'function' && isBoss3(m.typeId)) bossRoar(m);
+    bossSagt(m, 'ruft Verstärkung!');
+    return;
+  }
   const b = m.type.boss;
-  ui.banner(m.name, phase === 3 ? 'gerät in Raserei!' : phase === 2 ? 'rast vor Wut!' : 'ruft seine Brut!');
-  shakeScreen(14);
+  bossSagt(m, phase === 3 ? 'gerät in Raserei!' : phase === 2 ? 'rast vor Wut!' : 'ruft seine Brut!');
+  bebenBei(m, 14);
   // seit 14.68: Aelvyr brüllt (Pose, Dampf und Staubwelle, aelvyr.js) – ohne Bildschirmblitz, Ring und Lichtsäule
   if (m.typeId === 'aelvyr' && typeof aelRoar === 'function') {
     aelRoar(m);
@@ -646,7 +688,7 @@ function checkStoneWaves(stone) {
       stone.crackFx = game.time;
       addEffect({ type: 'ring', x: stone.x, y: stone.y, r: 60, dur: 0.45, color: stone.stoneType.look.glow, width: 6, grow: true });
     }
-    if (stone.wave === 1) ui.log('Der Seelenstein ruft Monster zu Hilfe!', 'warn');
+    if (stone.wave === 1 && nahBei(stone)) ui.log('Der Seelenstein ruft Monster zu Hilfe!', 'warn');
   }
 }
 
@@ -854,13 +896,13 @@ function endgameShareShow(m, c, delay, zone) {
   addEffect({ type: 'warn', x: c.x, y: c.y, r: c.r, dur: delay, color: zone ? '#ff3a2a' : col });
   if (zone) return;
   addEffect({ type: 'ultmark', x: c.x, y: c.y, dur: delay, color: col });
-  ui.banner(m.name, 'Splitterschlag – stellt euch zusammen in den Kreis!');
+  bossSagt(m, 'Splitterschlag – stellt euch zusammen in den Kreis!');
 }
 function endgameShareResolve(m, c, pct, zone) {
   const col = (m.type.boss && m.type.boss.color) || m.type.accent || '#cfe4ff';
   addEffect({ type: 'ring', x: c.x, y: c.y, r: c.r, dur: 0.5, color: col, width: zone ? 9 : 14, grow: true });
   particles(c.x, c.y - 6, { count: zone ? 14 : 30, color: [col, '#ffffff'], speed: [120, 320], life: [0.3, 0.7], size: [2, 4.5], shape: 'ember', drag: 3 });
-  shakeScreen(zone ? 4 : 9);
+  bebenBei(m, zone ? 4 : 9);
   const p = game.player;
   if (!p || p.dead || WAECHTER) return;
   const inside = (q) => hyp(q.x - c.x, (feetY(q) - c.y) * 1.2) < c.r;

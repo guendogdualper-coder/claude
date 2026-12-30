@@ -118,8 +118,8 @@ function tod2dSetup(m, e) {
           shape: 'square', drag: 4, glow: false, rankExtra: true
         });
       }
-      if (kind === 'slump') shakeScreen(t.raid || isBoss3Safe(m.typeId) ? 8 : 5);
-      else if (boss) shakeScreen(4);
+      if (kind === 'slump') bebenBei(m, t.raid || isBoss3Safe(m.typeId) ? 8 : 5);
+      else if (boss) bebenBei(m, 4);
     });
   }
   // Auflösen: Lichtpunkte steigen aus dem Körper auf (in drei Schüben)

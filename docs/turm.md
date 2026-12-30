@@ -255,3 +255,7 @@ davon (kharzul.js).
 | `vts` | Host → Teilnehmer | Zustand: Ebene, Abschnitt, Zähler, Tore, Schlüssel, Ketten, Leben der Bosse |
 | `vte` | Host → Teilnehmer | Ereignis: Ebene geschafft, Stein, Schlüssel, Tor, Ketten, Rückschlag, Sieg |
 | `vtz` | Host → Teilnehmer | Durchgang beendet |
+
+- **Kurz weg (seit 16.95):** Wer die App wechselt, das Handy sperrt oder ein Funkloch hat, behält seinen Platz 60 s
+  (`NET_KURZWEG`, siehe `docs/arena-gruppe.md`, „Kurz weg und wieder da“). Ist sonst niemand mehr in der Halle, wartet die
+  Ebene so lange, statt von vorn zu beginnen. Die Stärke der nächsten Ebene richtet sich nach denen, die da sind.

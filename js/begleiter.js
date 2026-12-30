@@ -3113,7 +3113,7 @@ function begTurmGo(act) {
     if (!game.turmRun) beg.want = null;
     return;
   }
-  ui.banner(act.name, 'Eingang erreicht – sprich mit dem Turm (F)');
+  ui.banner(act.name, 'Eingang erreicht – sprich mit dem Turm' + keyHint('interact'));
 }
 if (typeof GROUP_ACTIVITIES !== 'undefined' && typeof TURM !== 'undefined' && !GROUP_ACTIVITIES.some((a) => a.id === 'turm')) {
   if (typeof GF_CATS !== 'undefined' && !GF_CATS.some((c) => c.id === 'turm')) GF_CATS.push({ id: 'turm', name: TURM.name });

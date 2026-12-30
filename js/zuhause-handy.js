@@ -68,7 +68,7 @@ function zhhLage() {
   if (s < 0) return null;
   const B = zhBesuchHier(p, s);
   const own = !B && zhSlotOf(p.name) === s;
-  const ueb = (own && !!ZUL) || ZUH.has(s) || (!own && game.monsters.some((m) => m.zuR && !m.dead));
+  const ueb = (own && !!ZUL) || ZUH.has(s) || (!!B && !!B.ueb) || (!own && game.monsters.some((m) => m.zuR && !m.dead));
   return { p, s, B, own, ueb, kampf: ueb || !!game.duel || !!p.dead || ZHH.kampf };
 }
 
@@ -178,15 +178,17 @@ function zhhSchilder(L) {
   const { p, B, own } = L;
   const now = Date.now();
   const C = [];
-  if (B) return [{ a: 'mehr', icon: 'haus', t: `Bei ${B.name} daheim`, k: null, cls: '' }];
-  if (!own) return C;
-  const Z = zhState(p);
-  if (ZUL && ZUL.ph === 'lauf') {
-    const hh = Math.max(0, Math.round(Number.isFinite(ZUL.hh) ? ZUL.hh : 100));
-    C.push({ a: 'mehr', icon: 'schwerter', t: `Noch ${ZUL.rest} von ${ZUL.gesamt} · ${zuUhrText(Math.max(0, (ZUL.endAt - now) / 1000))}`, k: ZUL.gesamt ? ZUL.rest / ZUL.gesamt : 0, cls: 'ueb' });
+  // der eigene Überfall oder (seit 16.95) der beim Gastgeber
+  const W = zuLauf(L.s);
+  if (W && W.ph === 'lauf') {
+    const hh = Math.max(0, Math.round(Number.isFinite(W.hh) ? W.hh : 100));
+    C.push({ a: 'mehr', icon: 'schwerter', t: `Noch ${W.rest} von ${W.gesamt} · ${zuUhrText(Math.max(0, (W.endAt - now) / 1000))}`, k: W.gesamt ? W.rest / W.gesamt : 0, cls: 'ueb' });
     C.push({ a: 'mehr', icon: 'haus', t: hh > 0 ? `${hh} %` : 'zerstört', k: hh / 100, cls: 'hp' + (hh < 35 ? ' tief' : '') });
     return C;
   }
+  if (B) return [{ a: 'mehr', icon: 'haus', t: `Bei ${B.name} daheim`, k: null, cls: '' }];
+  if (!own) return C;
+  const Z = zhState(p);
   if (ZUL) C.push({ a: 'mehr', icon: 'schwerter', t: ZUL.ph === 'warn' ? `Welle ${ZUL.n} in ${Math.max(0, Math.ceil((ZUL.at - now) / 1000))} s` : 'Die Plünderer kommen', k: 1, cls: 'ueb warn' });
   else {
     C.push({ a: 'mehr', icon: 'haus', t: Z.hs ? `Mainbase Stufe ${zaMb(Z)}` : 'Dein Zuhause', k: null, cls: '' });

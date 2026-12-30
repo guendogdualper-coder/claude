@@ -10,7 +10,7 @@
 // resync (seit 15.43): so oft schickt der Anführer den Stand der Gruppe erneut an alle (siehe partyTick)
 // max (seit 15.46): 5 auf den normalen Karten (vorher 8); Instanzen haben eigene Grenzen, der Turm zeigt bis zu 10 Mitspieler
 // keep und grace (seit 16.94): so lange (s) hält die Gruppe, während sich alle neu verbinden, bzw. fällt danach niemand heraus
-const PARTY = { max: 5, bonus: 0.1, dropAfter: 10, levelGap: 15, resync: 5, keep: 45, grace: 20 };
+const PARTY = { max: 5, bonus: 0.1, dropAfter: 60, levelGap: 15, resync: 5, keep: 60, grace: 20 };
 const PARTY_MODES = {
   gleich: { label: 'Gleich verteilen', text: 'Jeder in der Nähe bekommt seine EP plus 10 % je weiterem Mitglied.' },
   stufe: { label: 'Höhere Stufe bekommt mehr', text: 'Die EP der Gruppe werden nach Stufe aufgeteilt: Wer höher ist, bekommt mehr.' }
@@ -188,8 +188,12 @@ function onParty(pid, d) {
     case 'pa':
       if (!game.party) game.party = { leader: p.name, mode: 'gleich', members: [p.name] };
       if (!partyLead() || game.party.members.length >= PARTY.max || !partyGapOk([rp ? rp.level || 0 : 0].filter(Boolean))) {
-        if (partyLead() && game.party.members.length < PARTY.max) ui.log(`${name} passt nicht in die Gruppe: höchstens ${PARTY.levelGap} Stufen Abstand.`, 'warn');
+        const voll = !partyLead() || game.party.members.length >= PARTY.max;
+        if (!voll) ui.log(`${name} passt nicht in die Gruppe: höchstens ${PARTY.levelGap} Stufen Abstand.`, 'warn');
+        // seit 16.95 mit Grund (vorher geschah beim Annehmen einfach nichts), und allein bleibt keine Gruppe übrig
+        netSocial(pid, { k: 'pn', n: p.name, why: voll ? 'hat keinen Platz mehr in der Gruppe' : `ist zu viele Stufen entfernt (höchstens ${PARTY.levelGap} in einer Gruppe)` });
         netSocial(pid, { k: 'ps', n: p.name, p: { leader: p.name, mode: 'gleich', members: [] } });
+        if (game.party.members.length < 2) game.party = null;
         break;
       }
       if (!game.party.members.includes(name)) game.party.members.push(name);

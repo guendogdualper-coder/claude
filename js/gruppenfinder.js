@@ -197,6 +197,8 @@ function gfOnJoin(pid, d, name) {
   if (game.party && game.party.members.includes(name)) return;
   if ((game.party ? game.party.members.length : 1) >= Math.min(act.size, PARTY.max)) return deny('Die Gruppe ist schon voll.');
   if ((Number(d.l) || 0) < m.ml) return deny(`Die Gruppe sucht Spieler ab Stufe ${m.ml}.`);
+  const von = net.players.get(pid);
+  if (!partyGapOk([(von && von.level) || Number(d.l) || 0].filter(Boolean))) return deny(`In einer Gruppe dürfen höchstens ${PARTY.levelGap} Stufen zwischen den Mitgliedern liegen.`);
   if (gf.check) return deny('Die Gruppe macht gerade eine Bereitschaftsabfrage.');
   const role = GF_ROLES[d.r] ? d.r : 'schaden';
   const accept = () => {
@@ -240,6 +242,9 @@ function gfJoinBlock(l) {
   if (!onlinePlayer(l.lead)) return 'Anführer nicht da';
   if (p.level < l.ml) return `Ab Stufe ${l.ml}`;
   if (l.m.length >= l.sz) return 'Voll';
+  // seit 16.95: der Stufenabstand der Gruppe steht gleich am Knopf (vorher blieb die Anfrage ohne Antwort)
+  const stufen = [p.level, ...l.m.map((x) => x[2]).filter(Boolean)];
+  if (Math.max(...stufen) - Math.min(...stufen) > PARTY.levelGap) return `Über ${PARTY.levelGap} Stufen Abstand`;
   if (l.rd) return 'Abfrage läuft';
   if (game.party && game.party.members.length > 1) return game.party.members.includes(l.lead) ? 'Deine Gruppe' : 'Du bist in einer Gruppe';
   if (gf.applied && gf.applied.id === l.id) return 'Angefragt …';
@@ -374,7 +379,7 @@ function gfGo(act) {
   if (p.riding && typeof toggleRide === 'function') toggleRide();
   moveThrough(typeof dungeonEntranceFor === 'function' ? dungeonEntranceFor(dg) : dg.entrance, dg.def.portal || '#9fd0ff');
   ui.banner(act.name, 'Eingang erreicht – geht gemeinsam hinein');
-  ui.log(`Gruppenfinder: Ihr steht am Eingang von ${act.name}. Sprecht mit dem Portal (F), um hineinzugehen.`, 'level');
+  ui.log(`Gruppenfinder: Ihr steht am Eingang: ${act.name}. ${input.touchUi ? 'Tippt auf „Betreten“, um hineinzugehen.' : `Sprecht mit dem Portal${keyHint('interact')}, um hineinzugehen.`}`, 'level');
 }
 
 // --- Nachrichten -------------------------------------------------------------------------------
@@ -419,7 +424,8 @@ function onGroupFinder(pid, d) {
     case 'lfn':
       if (gf.applied && gf.applied.lead === name) {
         gf.applied = null;
-        ui.log(`${name}: ${d.why || 'Anfrage abgelehnt.'}`, 'warn');
+        // „Gruppenfinder: Grund“ statt „Name: Grund“ (seit 16.95): so lassen sich beide Teile übersetzen
+        ui.log(`Gruppenfinder: ${d.why || 'Anfrage abgelehnt.'}`, 'warn');
       }
       break;
     case 'lfr':
@@ -581,6 +587,7 @@ function gfRender(force) {
   const el = $('panelGf');
   if (!el || el.hidden && !force || !game.player) return;
   const p = game.player;
+  gfOrdnen(el, force);
   const part = (id, key, html, bind) => {
     if (!force && gf.keys[id] === key) return;
     gf.keys[id] = key;
@@ -599,6 +606,19 @@ function gfRender(force) {
     box.querySelectorAll('[data-gfcat]').forEach((b) => b.addEventListener('click', () => { gf.cat = b.dataset.gfcat; gfRender(); }));
     box.querySelectorAll('[data-gfjoin]').forEach((b) => b.addEventListener('click', () => gfApply(b.dataset.gfjoin)));
   });
+}
+
+// Reihenfolge der Abschnitte (seit 16.95): Die eigene Gruppe steht über den Begleitern, sobald es sie gibt, ebenso offene
+// Gruppen, denen man beitreten kann. Am Handy lag beides unter dem ersten Bild, samt den Beitrittsanfragen. Offene Gruppen
+// ordnen sich nur beim Öffnen und bei eigenen Schritten neu, damit nichts unter dem Finger wegspringt.
+function gfOrdnen(el, force) {
+  const body = el.querySelector('.gf-body');
+  const eigen = !!(gf.mine || gfJoinedListing());
+  if (body.classList.contains('gf-eigen') !== eigen) {
+    body.classList.toggle('gf-eigen', eigen);
+    if (eigen) body.scrollTop = 0;
+  }
+  if (force) body.classList.toggle('gf-offen', [...gf.listings.values()].some((l) => !gfJoinBlock(l)));
 }
 
 function gfRoleHtml(role) {
@@ -837,6 +857,8 @@ body.hud-edit .gf-btn { pointer-events: none; }
 .gf-panel { width: min(620px, calc(100vw - 24px)); }
 .gf-body { gap: 10px; }
 .gf-body section { display: flex; flex-direction: column; gap: 8px; }
+.gf-body #gfRole { order: -2; }
+.gf-eigen #gfMine, .gf-offen #gfList { order: -1; }
 .gf-role-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--rc); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
 .gf-role-ico .fill { fill: color-mix(in srgb, var(--rc) 35%, transparent); }
 .gf-role-ico.inline { width: 15px; height: 15px; vertical-align: -3px; }

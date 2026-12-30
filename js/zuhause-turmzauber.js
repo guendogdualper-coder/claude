@@ -533,7 +533,7 @@ function tnDrache3(h, t, dt, low, pr, R, S, alt, T, x, z, py, sd, o, a, m, wach,
       S.bt = t;
       const w = Math.atan2(zx - pr.x, zy - py);
       const reich = (T.reich + (T.eigen >= 1 ? 1 : 0)) * TILE;
-      for (const q of monstersNear(pr.x, pr.y, reich + 40)) if (!q.dead && q.zuRole && tnImFeuer(pr.x, py, w, reich, q.x, ztFuss(q), q.r || 10)) q.zuBrandBis = Math.max(q.zuBrandBis || 0, t + (T.eigen >= 2 ? 4 : 0.5));
+      for (const q of monstersNear(pr.x, pr.y, reich + 40)) if (!q.dead && wlPluenderer(q) && tnImFeuer(pr.x, py, w, reich, q.x, ztFuss(q), q.r || 10)) q.zuBrandBis = Math.max(q.zuBrandBis || 0, t + (T.eigen >= 2 ? 4 : 0.5));
       if (S.gt === undefined || t - S.gt > 0.5) { S.gt = t; ztNach({ art: 'tnglut', x: _tnB.x / U3, y: _tnB.z / U3, dur: 1.5, ab: 0, r: 0.85 * TILE, klein: true }); }
     }
     return;

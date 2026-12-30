@@ -355,8 +355,10 @@ function arenaTune(m, W, role) {
 // Wer die Halle verlässt, stirbt (drittes Leben) oder die Verbindung verliert, fällt heraus; die anderen kämpfen weiter.
 const arenaHost = { slots: Array.from({ length: ARENA.slots }, () => null) };
 const arenaNow = () => game.time;
-// seit 15.11: so lange (s) darf ein Teilnehmer ohne Verbindung oder außerhalb der Halle sein, bevor sein Lauf endet
+// seit 15.11: so lange (s) darf ein Teilnehmer außerhalb der Halle sein, bevor sein Lauf endet. Ohne Verbindung hat er seit 16.95
+// NET_KURZWEG s (netz.js); führt das Gerät den Lauf allein zu Ende (nicht im Kanal), kommt niemand mehr zurück
 const ARENA_NET_GRACE = 12;
+const netKurzweg = () => (net.mode === 'host' ? NET_KURZWEG : 1) * 1000;
 
 function arenaMemberObj(id) {
   if (id === 'me') return game.player;
@@ -366,7 +368,7 @@ function arenaMemberObj(id) {
 function arenaOwnerObj(S) {
   return arenaMemberObj(S.owner);
 }
-const arenaMemberName = (id) => (id === 'me' ? (game.player && game.player.name) : (net.players.get(id) || {}).name) || '';
+const arenaMemberName = (id) => (id === 'me' ? (game.player && game.player.name) : netNameVon(id)) || '';
 // Arena-Stand eines Geräts (seit 14.40, Feld ag im Spielerzustand): 3 = Gruppe bis drei, 2 = zu zweit (14.32–14.39),
 // 0 = nur allein (älter)
 function arenaCapOf(id) {
@@ -430,8 +432,8 @@ function arenaJoin(id, s, level, pm) {
   if (S && S.members.includes(id)) return '';
   if (S && S.state !== 'reserved') return 'Der Lauf hat schon begonnen.';
   if (!S || !S.invites || !S.invites.length) return 'Diese Halle erwartet niemanden mehr.';
-  // Teilnehmer ohne Verbindung (z. B. vor einem Neuverbinden) zuerst entfernen
-  for (const x of S.members.slice()) if (!arenaMemberObj(x)) arenaDrop(s, x, null);
+  // eine alte Verbindung derselben Figur zuerst entfernen (andere, die kurz weg sind, behalten ihren Platz, seit 16.95)
+  for (const x of S.members.slice()) if (!arenaMemberObj(x) && arenaMemberName(x) === name) arenaDrop(s, x, null);
   if (arenaHost.slots[s] !== S) return 'Diese Halle erwartet niemanden mehr.';
   if (!name || !S.invites.includes(name)) return 'Du bist für diese Halle nicht eingeladen.';
   if (S.members.some((x) => arenaMemberName(x) === name)) return 'Du bist schon in dieser Halle.';
@@ -609,7 +611,7 @@ function arenaTickHost() {
     for (const id of S.members.slice()) {
       if (arenaMemberObj(id)) { S.lost[id] = null; continue; }
       if (S.lost[id] == null) S.lost[id] = performance.now();
-      if (performance.now() - S.lost[id] > ARENA_NET_GRACE * 1000) arenaDrop(s, id, null);
+      if (performance.now() - S.lost[id] > netKurzweg()) arenaDrop(s, id, null);
     }
     if (!(S = arenaHost.slots[s])) continue;
     const here = (id) => { const o = arenaMemberObj(id); return !!o && arenaSlotAt(o.x, o.y) === s; };
@@ -659,7 +661,8 @@ function arenaTickHost() {
       if (now < S.until) continue;
       S.state = 'fight';
       // Skalierung nach der tatsächlichen Teilnehmerzahl zu Beginn der Welle (seit 14.32)
-      S.players = arenaPl(S.members.length);
+      // (wer kurz weg ist, zählt nicht mit, seit 16.95)
+      S.players = arenaPl(Math.max(1, S.members.filter((id) => arenaMemberObj(id)).length));
       S.batches = arenaBatches(S);
       S.batch = 0;
       S.batchAt = now;
@@ -718,6 +721,24 @@ function arenaTickHost() {
       S.mons.clear();
       arenaTell(S, { k: 'arp', w: S.wave, t: ARENA.pause });
     }
+  }
+}
+
+// Ein Teilnehmer war kurz weg und ist wieder da (seit 16.95, netWiederDa): Teilnehmer, Welle, Pause und Schübe schicken. c = so viele
+// Wellen sind geschafft (arenaNachholen), z = Uhr des Boss-Ansturms
+function arenaWiederDa(id) {
+  const now = arenaNow();
+  for (const S of arenaHost.slots) {
+    if (!S || !S.members.includes(id)) continue;
+    arenaTellOne(id, { k: 'arm', n: S.members.map(arenaMemberName) });
+    const dazu = { c: S.wave - 1, z: S.ba && S.ba.t0 != null ? now - S.ba.t0 : undefined };
+    if (S.state === 'pause') arenaTellOne(id, { k: 'arp', w: S.wave, t: Math.max(1, Math.ceil(S.until - now)), ...dazu });
+    if (S.state !== 'fight' || !S.batches) continue;
+    const pending = S.batches.slice(S.batch).reduce((n, b) => n + b.length, 0);
+    let alive = 0;
+    for (const m of S.mons) if (!m.dead) alive++;
+    arenaTellOne(id, { k: 'arf', w: S.wave, n: alive + S.queue.length + pending, b: S.batches.length, pl: S.players, ...dazu });
+    if (S.batch) arenaTellOne(id, { k: 'ars', i: S.batch, b: S.batches.length, t: Number.isFinite(S.batchAt) ? Math.max(0, S.batchAt - now) : -1, p: pending });
   }
 }
 
@@ -1056,12 +1077,19 @@ function arenaSummary(run, lost, best) {
   show();
 }
 // Rückkehr: zum Arenameister, bei dem man losging (sonst in die Stadt)
-function arenaReturn() {
-  const r = arenaSave().ret;
+// p: beim Laden eines Spielstands gibt es game.player noch nicht (seit 16.95, wie pvpReturnSpot)
+function arenaReturn(p = game.player) {
+  const r = p && arenaSave(p).ret;
   if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && arenaSlotAt(r.x, r.y) < 0) return { x: r.x, y: r.y };
   return { x: CENTER_X * TILE, y: (CENTER_Y + 1) * TILE };
 }
 // Nachrichten zum Lauf (vom Host bzw. aus der eigenen Hallenführung)
+// Zurück nach einer Unterbrechung (seit 16.95): was inzwischen geschafft wurde, zählt auch hier
+function arenaNachholen(run, d) {
+  for (let w = run.cleared + 1; w <= Math.min(d.c | 0, run.cleared + 9); w++) arenaOnMsg({ k: 'arw', w });
+}
+// So viele Monster der Welle sind schon da (nach einer Rückkehr; sonst ist die Halle beim Beginn der Welle leer)
+const arenaSchonDa = (run) => arenaSlotMonsters(run.slot).filter((m) => arenaSeenIds.has(m)).length;
 function arenaOnMsg(d) {
   const run = game.arenaRun;
   const p = game.player;
@@ -1116,6 +1144,7 @@ function arenaOnMsg(d) {
   }
   if (!run) return;
   run.lastMsgAt = game.time;
+  if (d.c) arenaNachholen(run, d);
   if (d.k === 'arp') {
     // zwischen zwei Wellen ist die Halle leer: Reste (verpasste Tode) entfernen
     if (run.mode === 'client' && run.phase === 'fight') arenaPurge(run.slot);
@@ -1129,7 +1158,7 @@ function arenaOnMsg(d) {
     run.wave = d.w | 0;
     run.players = arenaPl(d.pl); // seit 14.32: für wie viele die Welle gerechnet ist (seit 14.40 bis drei)
     run.n = d.n | 0;
-    run.spawned = 0;
+    run.spawned = arenaSchonDa(run);
     run.pending = run.n;
     run.nextBatch = 0;
     const W = arenaWave(run.level, run.wave);
@@ -1343,7 +1372,7 @@ function arenaTick() {
   // seit 15.11: erst nach ARENA_NET_GRACE s – ein kurzer Verbindungsabriss (am Handy häufig) warf sonst sofort hinaus
   if (run.mode !== arenaModeOf()) {
     if (run.modeOff == null) run.modeOff = performance.now();
-    if (performance.now() - run.modeOff > ARENA_NET_GRACE * 1000) arenaStop('host');
+    if (performance.now() - run.modeOff > (run.mode === 'client' && net.mode === 'joining' ? NET_KURZWEG : ARENA_NET_GRACE) * 1000) arenaStop('host');
     else arenaHud();
     return;
   }
@@ -1477,7 +1506,7 @@ rewardKill = function (m) {
 // Wiederbeleben nach dem Tod in der Arena: beim Arenameister, nicht in Kazehana
 const _arenaVillageSpawn = villageSpawn;
 villageSpawn = function (p) {
-  if (p && arenaInside(p)) return arenaReturn();
+  if (p && arenaInside(p)) return arenaReturn(p);
   // gespeichert in einer Halle von vor dem Umbau (dort ist jetzt Fels): zum Arenameister bzw. in die Stadt
   if (p && p.x / TILE >= WORLD_W + 14 && p.y / TILE >= DUNGEON_H + 14 && p.y / TILE < DUNGEON_H + 94) {
     const r = p.arena && p.arena.ret;

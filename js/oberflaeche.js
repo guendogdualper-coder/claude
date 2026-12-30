@@ -1338,14 +1338,16 @@ const ui = {
     }
 
     const zone = zoneAt(p.x, p.y);
-    this.set('zone', zone.id, () => {
+    // zu Besuch: bei wem (seit 16.95, vorher stand auch dort „Dein eigenes Land“)
+    const wirt = zone.zuhause && typeof zh !== 'undefined' && zh.besuch ? zh.besuch.name : '';
+    this.set('zone', zone.id + (wirt ? '|' + wirt : ''), () => {
       const zn = $('zoneName');
       trSetzen(zn, zone.name);
       // lange Namen („Thron des Waldtyrannen“) stehen am Handy in zwei Zeilen statt mit „…“ (seit 16.74)
       zn.classList.remove('lang');
       zn.classList.toggle('lang', zn.scrollWidth > zn.clientWidth + 1);
       schriftPassend(zn);
-      $('zoneLevels').textContent = zone.levels;
+      $('zoneLevels').textContent = wirt ? `bei ${wirt}` : zone.levels;
     });
 
     // Buffs als Symbole mit Restzeit; der Ring zeigt, wie viel noch übrig ist

@@ -56,6 +56,7 @@ In `index.html` und `sw.js` stehen beide Dateien direkt nach `js/arena-bots.js`.
 | zu spät geschafft, verlassen, abgebrochen (auch durch Neuladen, sobald die Uhr lief) | − 1, nur für den, der den Riss geöffnet hat, und nur auf seiner eigenen Stufe (nie unter 1) |
 | niedrigere Stufe gewählt („Übungslauf“) | kein Abzug |
 | Verbindung zum Host verloren | kein Abzug |
+| kurz weg (andere App, gesperrtes Handy, Funkloch), höchstens 60 s | der Lauf geht weiter (seit 16.95, `docs/arena-gruppe.md`) |
 
 Nach oben ist die Stufe offen. Mitspieler steigen nach einem Lauf in der Zeit auf die Stufe des Laufs + 1/+ 2, wenn
 ihre eigene niedriger ist.
@@ -223,7 +224,8 @@ begehbarem Platz davor).
   ab Stufe 40 **Ätherkern** mit 6 % × Faktor, ab Stufe 75 (und Figur ab 75) **Juwel** mit 2 % × Faktor.
   Beispiel Stufe 80, Faktor 1: rund 107.000 EP und 25.600 Gold.
 - Ohne Sieg (Tor gefallen, zu lange): × 0,4. Beim Mitspieler zählt der Sieg nur, wenn er den Anführer selbst gesehen
-  hat und der in seinem Bild nicht mehr lebt.
+  hat und der in seinem Bild nicht mehr lebt. Wer in der Stadt blieb und den Anführer nie sah, bekommt weiter nur × 0,4,
+  liest seit 16.95 aber „Die Stadt ist gerettet!“ statt „Die Angreifer ziehen ab“.
 - Dazu wie immer Erfahrung und Beute für jedes Monster, das man selbst trifft. Kills nur durch die Wachen geben nichts.
 
 ### Anzeige

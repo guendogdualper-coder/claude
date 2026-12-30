@@ -141,9 +141,36 @@ Geht der Host, verbinden sich alle neu. `partyTick` löste die Gruppe dabei sofo
 Kanal war – mitten im Dungeon, für alle. Jetzt:
 
 - Solange das Gerät einen neuen Host sucht (`net.mode === 'joining'`), bleibt die Gruppe bestehen, höchstens `PARTY.keep`
-  (45 s). War das Spiel im Hintergrund, zählt die Zeit seit dem letzten Bild. Wer den Kanal selbst verlässt, ist wie bisher
+  (60 s, bis 16.94: 45 s). War das Spiel im Hintergrund, zählt die Zeit seit dem letzten Bild. Wer den Kanal selbst verlässt, ist wie bisher
   sofort ohne Gruppe.
-- Nach dem Verbinden fällt `PARTY.grace` (20 s) lang niemand heraus. Danach gilt wieder `dropAfter`: Fehlt der Anführer,
-  übernimmt das erste noch anwesende Mitglied.
+- Nach dem Verbinden fällt `PARTY.grace` (20 s) lang niemand heraus. Danach gilt wieder `dropAfter`
+  (60 s, bis 16.94: 10 s): Fehlt der Anführer, übernimmt das erste noch anwesende Mitglied.
 - Ein Mitglied, das zwar da ist, aber keine Gruppe mehr hat (kein `pg` im Spielerzustand, zum Beispiel nach einem Neuladen),
   zählt als fehlend. Vorher blieb es für immer in der Liste.
+
+## Kurz weg und wieder da (seit 16.95)
+
+Wechselt jemand kurz die App oder sperrt das Handy, hält der Browser das Spiel an und die Verbindung wird getrennt. Bis 16.94
+flogen Mitspieler dabei sofort aus Prüfungsarena, Boss-Ansturm, Turm und Riss. Jetzt gilt überall `NET_KURZWEG` = 60 s:
+
+- **Erkennen:** Jedes Gerät schickt beim Verbinden eine geheime Kennung mit (`netGeheim`, neu bei jedem Seitenaufruf und je
+  Figur). Kommt sie wieder, bekommt der Spieler vom Host seine **alte Spielerkennung** zurück (`netWiederErkannt`); alle
+  Plätze, Teams und Einladungen, die an ihr hängen, stimmen dann noch. Nachrichten der ersetzten Verbindung zählen nicht mehr
+  (`netErsetzt`). Wer die Seite neu lädt, hat eine neue Kennung: Seine alten Plätze werden sofort frei (`netAltePlaetze`).
+- **Abschied:** Beim Weglegen schickt das Gerät noch `weg`. So merkt es der Host sofort und nicht erst nach rund 10 s.
+- **Willkommen zurück:** `welcome` nennt in `lf`, in welchen Läufen man noch steht (`netLaeufe`: a Arena und Boss-Ansturm,
+  t Turm, r Riss, p Turnierarena). `netLaeufeWeiter` spielt sie weiter oder beendet sie sauber. Danach schickt der Host den
+  Stand nach (`netWiederDa`, `arenaWiederDa`); verpasste Wellen zahlt `arenaNachholen` aus.
+- **Solange jemand fehlt:** Neue Wellen und Ebenen zählen nur die Anwesenden. Ist gar niemand da, wartet die Halle.
+- **Der Host geht selbst weg:** Die anderen übernehmen den Kanal, ihr gemeinsamer Lauf endet wie bisher. Der Host spielt
+  seinen eigenen Lauf allein zu Ende und kommt danach von selbst in den Kanal zurück (`netSpaeterZurueck`).
+- **Turnierarena:** nur `PVP.kurzweg` = 12 s, siehe `docs/pvp-arena.md`. **Handel und Duell** enden weiter sofort.
+
+## Einladungen und Gruppenfinder (seit 16.95)
+
+- `#inviteToasts` liegt außerhalb von `#hud` und über den Fenstern (z-index 12). Vorher verdeckte jedes offene Fenster die
+  Einladung, und nach 20 s war sie abgelaufen.
+- Wer wegen der Stufe nicht in die Gruppe passt, bekommt den Grund als Absage; vorher kam gar keine Antwort. Lehnt der letzte
+  Eingeladene ab, löst sich die leere Gruppe wieder auf.
+- `gfOrdnen` sortiert den Gruppenfinder: eigene Gruppe, Anfragen, offene Gruppen, dann erst das Formular.
+- Hinweise wie „(F)“ stehen nur am PC (`keyHint(id)` in `tasten.js`).

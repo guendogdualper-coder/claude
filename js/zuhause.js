@@ -334,7 +334,7 @@ function zhTorTick() {
   // Stelle, an der die Figur die Mitte des Tors gekreuzt hat
   if (Math.abs(v.dx + (dx - v.dx) * (v.dy / (v.dy - dy))) > 0.8 * TILE) return;
   const s = zhSlotAt(p.x, p.y);
-  if ((typeof ZUL !== 'undefined' && ZUL && ZUL.s === s) || (typeof ZUH !== 'undefined' && ZUH.has(s))) return;
+  if ((typeof zuLauf === 'function' && zuLauf(s)) || (typeof ZUH !== 'undefined' && ZUH.has(s))) return;
   zh.torV = null;
   zhLeave();
 }
@@ -1641,7 +1641,8 @@ if (typeof MAPLOAD_TIPPS !== 'undefined') {
 //        beet: [[Saatgut, Restzeit in s, …] oder 0 je Beet], land, bd, hs, bau, lage, plus (zgPaket) } – beim Gast geprüft
 //        (nur Endbosse, gültige Schlüssel, Saaten und Bauten). Neu geschickt, sobald sich beim Gastgeber etwas ändert,
 //        sonst alle 30 s.
-// zh.besuch = { name, s, pid, dat, body, ask, aus } beim Gast; zh.gaeste = Map(Name → { pid, at, ans, sig }) beim
+//   zhw  Überfall (Gastgeber → Gast, seit 16.95): { w: Meldung des Hosts, 'zus', 'zuw' … } (zuGaesteSagen, zuGastMeldung)
+// zh.besuch = { name, s, pid, dat, body, ask, aus, ueb } beim Gast (ueb: laufender Überfall); zh.gaeste = Map(Name → { pid, at, ans, sig }) beim
 // Gastgeber: wer um den Stand gebeten hat und noch dort ist.
 // Zeiten in ms: warte (Gast fragt erneut, solange kein Stand da ist), neu (Stand spätestens wieder), frist (so lange
 // zählt ein Gast auch ohne Position dort), gruppe (so lange bleibt ein Gast nach dem Ende der Gruppe), einladen
@@ -1853,7 +1854,8 @@ function zhBesuchen(name) {
   zh.besuch = { name, s, pid: on.pid, dat: null, neu: Date.now(), body: zhKoerper(on.rp), ask: 0, aus: 0 };
   zh.showKey = '';
   zh.key = '';
-  zgLeeresLand(s, name);
+  // führt dieses Gerät dort gerade einen Überfall (seit 16.95), steht das Land des Gastgebers schon da und bleibt stehen
+  if (typeof ZUH === 'undefined' || !ZUH.has(s)) zgLeeresLand(s, name);
   zhWarp(zhSpot(s, 'entry'));
   ui.banner('Zu Besuch', `bei ${name}`);
   zhMsg(`Zu Besuch bei ${name} · Angeln und kochen darfst du hier auch · Hinaus geht es durch das Hoftor`);
@@ -1944,7 +1946,12 @@ function zhBesuchTick() {
     } else {
       B.aus = 0;
       const due = B.dat ? 2 * ZH.besuch.neu : ZH.besuch.warte;
-      if (online && now - B.ask > due && (!B.dat || now - B.dat.at > due)) zhBesuchFragen();
+      // nach einer Unterbrechung (auch wenn der Host gewechselt hat) gleich wieder melden: beim Gastgeber steht man nicht mehr auf der Liste
+      if (!online) B.fort = true;
+      else if (B.fort && onlinePlayer(B.name)) {
+        B.fort = false;
+        zhBesuchFragen();
+      } else if (now - B.ask > due && (!B.dat || now - B.dat.at > due)) zhBesuchFragen();
     }
   }
   // Gastgeber: Gäste zu Hause bekommen Änderungen sofort, sonst alle 30 s den Stand
@@ -1981,13 +1988,16 @@ function zhOnSocial(pid, d) {
   if (typeof isBlocked === 'function' && isBlocked(name)) return;
   if (d.k === 'zhb') zhEinladungBekommen(pid, name);
   else if (d.k === 'zhf') zhGastBittet(pid, name);
+  else if (d.k === 'zhw') {
+    if (zh.besuch && zh.besuch.name === name && typeof zuGastMeldung === 'function') zuGastMeldung(d.w);
+  }
   else zhStandBekommen(pid, name, d);
 }
 if (typeof onSocial === 'function') {
   const _zhOnSocial = onSocial;
   // eslint-disable-next-line no-global-assign
   onSocial = function (pid, d) {
-    if (d && typeof d.k === 'string' && /^zh[bfd]$/.test(d.k)) {
+    if (d && typeof d.k === 'string' && /^zh[bfdw]$/.test(d.k)) {
       try {
         zhOnSocial(pid, d);
       } catch (e) {

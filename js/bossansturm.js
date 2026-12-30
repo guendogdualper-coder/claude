@@ -383,6 +383,8 @@ function baRunMsg(run, d) {
   const p = game.player;
   const N = run.ba.list.length;
   run.lastMsgAt = game.time;
+  if (d.c) arenaNachholen(run, d);
+  if (d.z != null && run.ba.t0 != null) run.ba.t0 = game.time - d.z;
   if (d.k === 'arp') {
     if (run.mode === 'client' && run.phase === 'fight') arenaPurge(run.slot);
     run.phase = 'pause';
@@ -396,7 +398,7 @@ function baRunMsg(run, d) {
     run.wave = d.w | 0;
     run.players = arenaPl(d.pl);
     run.n = d.n | 0;
-    run.spawned = 0;
+    run.spawned = arenaSchonDa(run);
     run.pending = run.n;
     run.nextBatch = 0;
     if (run.ba.t0 == null) run.ba.t0 = game.time;

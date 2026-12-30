@@ -100,7 +100,7 @@ BSK_T.tanz = {
     });
   },
   land(m, S, K, th) {
-    shakeScreen(10);
+    bebenBei(m, 10);
     const z0 = S.z[0];
     bskBurst(th, z0[1], z0[2], 7);
     bskSound(m, K, z0[1], z0[2], 1);
@@ -123,7 +123,7 @@ BSK_T.morph = {
     m.kzForm = 1;
     const th = BS_FXT3.hoellenseele;
     const fy = feetY(m);
-    shakeScreen(16);
+    bebenBei(m, 16);
     bskBurst(th, m.x, fy, 14);
     for (let i = 0; i < 8; i++) {
       const p = bskW(m.x, fy, Math.cos((i / 8) * BSK_TAU) * 230, Math.sin((i / 8) * BSK_TAU) * 230);
@@ -131,7 +131,7 @@ BSK_T.morph = {
     }
     // nur die Pose des Brüllens (bossRoar würfe Knochen und Brocken aus dem Seelen-Thema auf)
     m.bsRoar = game.time;
-    ui.banner(m.name, 'zeigt seine wahre Gestalt – er ist jetzt viel schneller!');
+    bossSagt(m, 'zeigt seine wahre Gestalt – er ist jetzt viel schneller!');
     if (typeof snd !== 'undefined' && snd.player) try { snd.player('strom_end', { x: m.x, y: fy }); } catch (e) { /* ohne Klang */ }
   },
   host(m) { kzBecome(m); },
@@ -195,7 +195,7 @@ BSK_T.bann = {
       const dy = (feetY(p) - feetY(o)) * BSK.fy;
       if (dx * dx + dy * dy < (S.z[0][3] || 150) ** 2) n++;
     }
-    shakeScreen(8);
+    bebenBei(m, 8);
     bskSound(m, K, m.x, feetY(m), 0.9);
     if (n && p && !p.dead) bskHurt(S, (K.mul || 2.4) * n, m);
   }
@@ -236,7 +236,7 @@ function kzFormK(m) {
 // Verwandlung beginnt (alle): Brüllen, Glutsturm um ihn
 function kzMorphFx(m, d) {
   const th = BS_FXT3.hoellenseele;
-  shakeScreen(8);
+  bebenBei(m, 8);
   if (V3.on && typeof bsAddFx3 === 'function') {
     bsAddFx3({ kind: 'charge', m, th, at: 'core', dur: d, big: 2.2 });
   }

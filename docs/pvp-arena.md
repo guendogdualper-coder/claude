@@ -101,7 +101,13 @@ im Spielstand (`pvp` in `SAVE_FIELDS`) und damit auch mit dem Konto abgeglichen.
   geht selbst zu seinem Startplatz.
 - Turmschlacht: erst in ein laufendes Spiel mit Platz, sonst ab 2 Wartenden ein neues.
 - Hallen: Sandgrube ×4, Frosthof ×2, Glutkessel ×2, Turmwiese ×2 (ein Kanal hat höchstens 8 Spieler).
-- Wer den Kanal verlässt oder lange außerhalb der Halle steht, ist raus.
+- Wer den Kanal verlässt oder lange außerhalb der Halle steht, ist raus. Reißt nur die Verbindung (andere App, gesperrtes
+  Handy, Funkloch), hält der Host den Platz seit 16.95 `kurzweg` = 12 s; der Gegner liest „Kurz weg: *Name*“. Danach zählt es
+  als gegangen: Der Gegner gewinnt, und wer im Rangkampf die App gewechselt hat, bekommt die Niederlage. Geht der Host selbst,
+  endet das Spiel für alle ohne Wertung.
+- Wer angemeldet ist, bleibt es auch nach einem Hostwechsel (`pvpWeiter` meldet neu an). Wer in den Turm oder einen Riss
+  geht, wird abgemeldet (`pvpAbmelden`); vorher holte ihn das Spiel mitten aus dem Lauf, und der Rangkampf war verloren.
+- Nach einem Neuladen in der Halle steht man wieder dort, wo man losging (`pvpReturnSpot(p)`).
 
 ## Nachrichten (onSocial, k: 'pv…')
 
@@ -121,4 +127,4 @@ im Spielstand (`pvp` in `SAVE_FIELDS`) und damit auch mit dem Konto abgeglichen.
 
 `win` 50 · `loss` 25 · `minLevel` 10 · `countdown` 5 s · `rankedTime` 300 s · `funTime` 900 s · `funKills` 100 ·
 `funMin` 2 · `respawn` 6 s · `protect` 2 s · `capTime` 60 s · `capMore` 0,25 · `capDecay` 0,5 %/s · `capR` 5 Kacheln ·
-`endShow` 25 s
+`endShow` 25 s · `kurzweg` 12 s
