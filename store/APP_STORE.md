@@ -1,8 +1,8 @@
 # Wateroo in den App Store bringen – Schritt für Schritt (ohne Mac)
 
-Code, Texte, Screenshots und Rechtstexte sind fertig. Gebaut wird die App von
-**Codemagic** auf einem Mac in der Cloud; die fertige App landet automatisch in
-App Store Connect (TestFlight). Du klickst nur im Browser.
+Code, Texte, Screenshots und Rechtstexte sind fertig. Gebaut wird die App mit
+**GitHub Actions** auf einem Mac in der Cloud (wie Seelenstein); die fertige App landet
+automatisch in App Store Connect (TestFlight). Du klickst nur im Browser.
 
 Dauer: ca. 2–3 Stunden verteilt, plus Wartezeit auf Apple (Konto 1–2 Tage,
 Prüfung meist 1–2 Tage).
@@ -58,54 +58,22 @@ App Store Connect → *Apps* → **+** → *Neue App*:
 | SKU | `wateroo-ios` |
 | Benutzerzugriff | Vollzugriff |
 
-## Schritt 4 – API-Schlüssel für Codemagic erstellen
+## Schritt 4–6 – Bauen und hochladen (läuft automatisch)
 
-App Store Connect → *Benutzer und Zugriff* → *Integrationen* →
-*App Store Connect API* → *Teamschlüssel* → **+**:
+Gebaut wird mit **GitHub Actions**, genau wie Seelenstein – mit demselben
+App-Store-Connect-Schlüssel („GitHub Actions Seelenstein“), der schon als Secret im
+Repository `guendogdualper-coder/claude` liegt. **Du musst nichts einrichten.**
 
-- Name: `Codemagic`, Zugriff: **App-Manager** → *Generieren*
-- **Schlüssel herunterladen** (`AuthKey_….p8`) – geht **nur einmal**! Gut aufheben,
-  niemandem schicken, nicht ins Repository legen.
-- Notieren: **Issuer-ID** (oben auf der Seite) und **Schlüssel-ID**.
+- Der Bau startet von selbst, sobald Claude etwas in `wateroo/` auf den Branch
+  `claude/zealous-albattani-o3318t` hochlädt (Workflow `.github/workflows/wateroo-ios.yml`).
+- Er führt die Tests aus, baut die App, holt sich Zertifikat und Profil über die API,
+  signiert und lädt zu TestFlight hoch. Dauer: ca. 20–30 Minuten.
+- Verfolgen: <https://github.com/guendogdualper-coder/claude/actions> → *Wateroo iOS*.
+- Danach verarbeitet Apple den Build noch 5–30 Minuten; dann steht er in App Store
+  Connect unter *TestFlight*.
 
-## Schritt 5 – Codemagic einrichten
-
-1. <https://codemagic.io> → *Sign up* mit **GitHub** → Zugriff auf das Repository
-   `guendogdualper-coder/claude` erlauben. Das kostenlose Kontingent reicht für
-   viele Builds (ein Build dauert ca. 15–25 Minuten).
-2. **API-Schlüssel hinterlegen:** *Teams* → dein Team → *Team integrations* →
-   *Developer Portal* → *Connect*:
-   - **App Store Connect API key name: `Wateroo`** (genau so – steht in `codemagic.yaml`)
-   - Issuer ID, Key ID eintragen, `.p8`-Datei hochladen → *Save*
-3. **Zertifikat erzeugen:** *Team settings* → *codemagic.yaml settings* →
-   *Code signing identities* → *iOS certificates* → **Generate certificate** →
-   Typ *Apple Distribution*, Schlüssel `Wateroo`, Name z. B. `wateroo_dist` → *Create*.
-   (Die angebotene `.p12`-Datei und das Passwort kannst du dir zur Sicherheit speichern.)
-4. **Provisioning-Profil anlegen** – bei Apple:
-   <https://developer.apple.com/account/resources/profiles/list> → **+** →
-   *App Store Connect* → App-ID `com.wateroo.wateroo` → das eben erzeugte
-   Zertifikat wählen → Name `Wateroo App Store` → *Generate*.
-5. **Profil in Codemagic holen:** zurück zu *Code signing identities* →
-   *iOS provisioning profiles* → **Fetch profiles** → `Wateroo App Store` auswählen →
-   *Download selected*.
-6. **App hinzufügen:** *Apps* → *Add application* → GitHub → Repository
-   `guendogdualper-coder/claude` → Projekttyp **Flutter App** → *Finish*.
-   Codemagic findet die Datei `codemagic.yaml` automatisch.
-
-## Schritt 6 – App bauen und hochladen
-
-In Codemagic bei der App → **Start new build**:
-
-- Branch: **`claude/zealous-albattani-o3318t`**
-- Workflow: **Wateroo iOS → TestFlight**
-- → *Start new build*
-
-Codemagic führt die Tests aus, baut die App, signiert sie und lädt sie hoch.
-Wenn es grün ist: Apple verarbeitet den Build noch ca. 10–30 Minuten, dann
-erscheint er in App Store Connect unter *TestFlight*.
-
-> Schlägt der Build fehl: In Codemagic auf den roten Schritt klicken, den Log
-> kopieren und Claude geben.
+> Schlägt der Bau fehl (rotes ×), sag Claude Bescheid – Claude kann den Lauf und seine
+> Protokolle selbst ansehen.
 
 ## Schritt 7 – Auf dem eigenen iPhone testen (TestFlight)
 
@@ -163,7 +131,7 @@ iPad-Screenshots sind **nicht** nötig (die App ist nur fürs iPhone).
 | Support-URL | `https://guendogdualper-coder.github.io/wateroo/support.html` |
 | Marketing-URL | `https://guendogdualper-coder.github.io/wateroo/` |
 | Copyright | `2026 Alper Gündogdu` |
-| Build | den von Codemagic hochgeladenen Build auswählen |
+| Build | den hochgeladenen Build auswählen (aus GitHub Actions) |
 | Freigabe | *Diese Version manuell freigeben* (dann bestimmst du den Starttag) |
 
 ### Preis und Verfügbarkeit
@@ -214,7 +182,7 @@ Nach der Freigabe: *Version freigeben* klicken – Wateroo ist im App Store. �
 
 1. Claude ändert den Code und erhöht `version:` in `wateroo/pubspec.yaml`
    (z. B. `1.0.1+2`) und `appVersion` in `wateroo/lib/config.dart`.
-2. In Codemagic *Start new build* (wie Schritt 6). Die Build-Nummer zählt Codemagic selbst hoch.
+2. Der Bau läuft nach dem Hochladen automatisch (siehe Schritt 4–6); die Build-Nummer zählt sich selbst hoch.
 3. In App Store Connect eine neue Version anlegen, „Neuigkeiten“ ausfüllen, Build wählen, einreichen.
 
 ## Nach dem Start nicht vergessen

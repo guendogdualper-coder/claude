@@ -126,8 +126,8 @@ In der Play Console: App erstellen → *Testen → Geschlossener Test* → AAB h
 
 ## 6. iPhone: bauen und hochladen
 
-**Ausführliche Anleitung ohne Mac: [`APP_STORE.md`](APP_STORE.md)** – Codemagic baut die
-App in der Cloud (`codemagic.yaml` im Hauptordner) und lädt sie zu TestFlight hoch.
+**Ausführliche Anleitung ohne Mac: [`APP_STORE.md`](APP_STORE.md)** – GitHub Actions baut die
+App in der Cloud (`.github/workflows/wateroo-ios.yml`) und lädt sie zu TestFlight hoch.
 
 Mit eigenem Mac geht es auch:
 
