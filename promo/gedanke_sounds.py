@@ -23,7 +23,7 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, sosfilt
 
 SR = 48_000
-DUR = 17.8
+DUR = 14.6
 HOLD = 1.8      # the opening text stays this much longer; later cues move with it
 N = int(SR * DUR)
 rng = np.random.default_rng(23)
@@ -49,8 +49,13 @@ def hp(x, f, order=2):
 
 def place(sig, at, gain=1.0, pan=0.0, wet=0.25, shift=True):
     """Mono signal at time `at`, pan -1 (left) … 1 (right), `wet` = reverb share."""
-    if shift and at >= 2.95:
-        at += HOLD
+    if shift:
+        if 6.0 <= at < 9.2:            # the thought-of-the-day part is cut from the video
+            return
+        if at >= 9.2:
+            at -= 3.2
+        if at >= 2.95:
+            at += HOLD
     sig = np.asarray(sig, float) * gain
     fade = min(len(sig) // 4, int(0.004 * SR))
     if fade:
