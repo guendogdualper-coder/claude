@@ -15,6 +15,7 @@ on:
       - 'store/screenshots/ios/**'
       - 'store/APP_STORE.md'
       - 'store/asc_store.py'
+      - 'store/asc_testflight.py'
       - 'store/review_contact.enc.json'
       - 'store/submit_for_review'
       - '.github/workflows/wateroo-store.yml'
@@ -65,6 +66,9 @@ jobs:
         run: |
           python3 -m pip install --quiet cryptography
           REPO="$GITHUB_WORKSPACE" python3 store/asc_store.py
+
+      - name: TestFlight-Einladung
+        run: REPO="$GITHUB_WORKSPACE" python3 store/asc_testflight.py
 
       - name: Aufräumen
         if: always()
