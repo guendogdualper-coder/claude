@@ -154,18 +154,51 @@ iPad-Screenshots sind **nicht** nötig (die App ist nur fürs iPhone).
 - **Notizen** (so einfügen):
 
 ```
-Wateroo works fully offline and needs no account. To see all features: enter a
-name (optional), pick a goal, allow notifications, then tap +500 ml a few times
-to fill the glass and unlock a badge and a note.
+Wateroo is a simple water-drinking reminder for iPhone. It works fully offline,
+has no account and needs no login. A screen recording from an iPhone is
+attached to our reply in App Review.
 
-Once a day, the first time the app is opened, a short "thought of the day"
-about water and gratitude is shown; tap Continue to reach the main screen.
+1. Screen recording: attached in App Review. It starts with launching the app
+and shows the typical flow: welcome and daily goal, allowing notifications,
+logging drinks until the glass is full, saved glasses and measuring a glass
+with the camera, reminders, rewards and settings (including "Delete all data").
+The app has no account registration or login, no user-generated content and no
+paid content inside the app.
 
-Camera: under "Today → My glasses → Add glass → Measure with camera" the user
-takes a photo of a glass with a bank card next to it as a size reference and
-marks both on the photo; the app calculates the volume on the device. The photo
-is not stored or sent anywhere. The feature is optional; "Enter size" works
-without the camera.
+2. Purpose and audience: many adults simply forget to drink enough water during
+the day. Wateroo helps them build the habit: the user sets a daily goal, logs
+drinks with one tap, sees a glass fill up, gets gentle reminders during their
+active hours, and is motivated by streaks, levels and badges. A short thought
+about water and gratitude appears once a day. Audience: adults and teenagers
+who want a simple, private habit tracker. It is not a medical app.
+
+3. How to use it: no setup or credentials are needed. Open the app, optionally
+enter a name, pick a daily goal, allow notifications and tap "Start my first
+glass". On "Today", tap +150 / +250 / +500 ml to log drinks; filling the glass
+unlocks a celebration and badges. "Today -> My glasses -> Add glass" lets the
+user save a glass by entering its size or by measuring it: take a photo of the
+glass with a bank card next to it as a size reference, mark both, and the app
+calculates the volume on the device. The photo is not stored or sent anywhere,
+and "Enter size" works without the camera. The "Reminders" tab sets the
+reminder schedule, "Rewards" shows levels and badges, and Settings (gear icon)
+changes the name and the goal and can delete all data.
+
+4. External services: none. Everything runs on the device. Reminders use
+Apple's local notifications. There is no server, no analytics, no ads, no
+third-party SDKs, no payment processor other than the App Store purchase, and
+no AI services. The glass volume is plain geometry calculated on the device.
+
+5. Regional differences: none. The app works the same in all regions. It is
+localized in English, German, Spanish, French, Italian, Portuguese and Turkish.
+It is not offered in mainland China.
+
+6. Regulated industry / protected material: not applicable. Wateroo is not a
+medical device and makes no medical claims; it only records how much water the
+user says they drank. All texts and graphics are our own; the font Inter is
+used under the SIL Open Font License.
+
+7. In-App Purchase: none. Wateroo is a paid app (one-time purchase in the App
+Store); all features are included and there is nothing to buy inside the app.
 ```
 
 ## Schritt 9 – Zur Prüfung einreichen
