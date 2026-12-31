@@ -1,0 +1,54 @@
+# Nur lesen: zeigt den Prüfungsstatus von Wateroo in App Store Connect (store/asc_status.py).
+# Ändert nichts. Läuft bei Änderungen am Script oder von Hand (Actions → Wateroo Status → Run).
+
+name: Wateroo Status
+
+on:
+  push:
+    branches:
+      - claude/zealous-albattani-o3318t
+    paths:
+      - 'store/asc_status.py'
+      - '.github/workflows/wateroo-status.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: wateroo-store
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    name: Prüfungsstatus lesen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      BUNDLE_ID: com.wateroo.wateroo
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: API-Schlüssel ablegen
+        env:
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          KEY_DATEI="$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
+          if printf '%s' "$KEY_P8" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%s\n' "$KEY_P8" > "$KEY_DATEI"
+          else
+            printf '%s' "$KEY_P8" | base64 --decode > "$KEY_DATEI"
+          fi
+          chmod 600 "$KEY_DATEI"
+          echo "KEY_DATEI=$KEY_DATEI" >> "$GITHUB_ENV"
+
+      - name: Status lesen
+        run: |
+          REPO="$GITHUB_WORKSPACE" python3 store/asc_status.py
+
+      - name: Aufräumen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
