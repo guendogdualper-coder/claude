@@ -2005,6 +2005,86 @@ FX3_DRAW.bregen3 = function (h, e) {
   }
 };
 
+// Spiralband um die Pfeilbahn (seit 17.04): ein durchgehendes, rundes Band mit fester Schrittweite entlang der Bahn.
+// Vorher waren es 40 gerade Stäbe für die ganze Länge – bei voller Reichweite nur sechs je Umdrehung: aus der Nähe eckige
+// lila Linien. Jetzt 24 Stellen je Umdrehung in einem Netz je Band, ohne mehr Zeichenaufrufe.
+const BOW_BAND_N = 244;
+const BOW_BAND_FARBE = [['#1a0a2a', '#140820', '#0c0516'], ['#ecdcff', '#a070f0', '#6a3ad0'], ['#5a3490', '#24103e', '#180a2a']].map((r) => r.map((c) => new THREE.Color(c)));
+FX3_EIGEN.bowBand = () => {
+  const geo = new THREE.BufferGeometry();
+  const n = (BOW_BAND_N + 1) * 2;
+  const idx = [];
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+  for (let i = 0; i < BOW_BAND_N; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  geo.setIndex(idx);
+  const o = new THREE.Mesh(geo, fx3Mat(null, true));
+  o.material.blending = THREE.NormalBlending;
+  o.frustumCulled = false;
+  return o;
+};
+// Band s (0 dunkle, 1 violette Spirale, 2 gerader Windkanal in der Mitte) ab (x0, y, z0) in Richtung _bw3d, quer _bw3s:
+// Länge L, Alter t, Tempo in Einheiten je Sekunde. Die Fläche dreht sich zur Kamera, so bleibt das Band überall gleich
+// gut zu sehen; der Teil vor der Bahn ist breiter und kräftiger als der dahinter
+function bowBand3(h, s, x0, y, z0, L, t, tempo, fade, low) {
+  const o = fx3Take(h, 'bowBand');
+  const schritt = Math.max(L / BOW_BAND_N, s === 2 ? 0.6 : low ? 0.15 : 0.0873);
+  const n = Math.max(1, Math.min(BOW_BAND_N, Math.ceil(L / schritt)));
+  const P = o.geometry.attributes.position;
+  const C = o.geometry.attributes.color;
+  const F = BOW_BAND_FARBE[s];
+  const K = V3.camera.position;
+  const deck = (s === 2 ? 0.45 : 0.95) * fade * fx3NightDim(o);
+  for (let i = 0; i <= n; i++) {
+    const d = Math.min(L, i * schritt);
+    const alter = Math.max(0, t - d / tempo);
+    const auf = clamp01(alter / 0.35);
+    const r = s === 2 ? 0 : 0.2 + auf * 0.45;
+    const a = d * 3 + s * Math.PI + t * 5;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const px = x0 + _bw3d.x * d + _bw3s.x * ca * r;
+    const py = Math.max(0.06, y + sa * r); // unten streift das Band den Boden, statt darin zu verschwinden
+    const pz = z0 + _bw3d.z * d + _bw3s.z * ca * r;
+    // Blick zur Kamera und Richtung des Bandes; quer zu beiden liegt die Breite
+    let vx = K.x - px;
+    let vy = K.y - py;
+    let vz = K.z - pz;
+    const vl = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
+    vx /= vl;
+    vy /= vl;
+    vz /= vl;
+    const tx = _bw3d.x - _bw3s.x * sa * r * 3;
+    const ty = ca * r * 3;
+    const tz = _bw3d.z - _bw3s.z * sa * r * 3;
+    let qx = ty * vz - tz * vy;
+    let qy = tz * vx - tx * vz;
+    let qz = tx * vy - ty * vx;
+    const ql = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1;
+    const vorn = r ? _bw3s.x * ca * vx + sa * vy + _bw3s.z * ca * vz : 0;
+    // an beiden Enden läuft das Band spitz zu
+    const spitz = Math.min(1, d / 0.5, (L - d) / 0.35 + 0.05);
+    const b = (0.06 * (1 - auf * 0.35) * (1 + vorn * 0.35) * spitz) / ql;
+    qx *= b;
+    qy *= b;
+    qz *= b;
+    // frisch hell, dann in der eigenen Farbe, zuletzt dunkel
+    const jung = alter < 0.12;
+    const f0 = jung ? F[0] : F[1];
+    const f1 = jung ? F[1] : F[2];
+    const m = jung ? alter / 0.12 : clamp01((alter - 0.12) / 0.6);
+    const op = deck * (1 - auf * 0.5) * (0.82 + vorn * 0.18) * Math.min(1, spitz * 1.6);
+    for (let k = 0; k < 2; k++) {
+      const v = k ? 1 : -1;
+      P.setXYZ(i * 2 + k, px + qx * v, py + qy * v, pz + qz * v);
+      C.setXYZW(i * 2 + k, f0.r + (f1.r - f0.r) * m, f0.g + (f1.g - f0.g) * m, f0.b + (f1.b - f0.b) * m, op);
+    }
+  }
+  o.geometry.setDrawRange(0, n * 6);
+  P.needsUpdate = true;
+  C.needsUpdate = true;
+}
+
 // Durchbohrender Schuss: Windtunnel entlang der Bahn – zwei Spiralbänder, die hinter dem Pfeil aufgehen und verwehen
 FX3_DRAW.bpierce3 = function (h, e) {
   const t = game.time - e.start;
@@ -2018,44 +2098,9 @@ FX3_DRAW.bpierce3 = function (h, e) {
   const x0 = e.x * U3;
   const z0 = (e.y - 9) * U3;
   const L = tip * U3;
-  const n = low ? 18 : 40;
-  // zwei Spiralbänder entlang der Bahn: gehen hinter dem Pfeil auf, weiten sich und verwehen
-  for (let s = 0; s < 2; s++) {
-    let px = 0;
-    let py = 0;
-    let pz = 0;
-    let has = false;
-    for (let i = 0; i <= n; i++) {
-      const d = (i / n) * L;
-      const age = t - (d / U3) / e.speed;
-      if (age < 0) break;
-      const grow = clamp01(age / 0.35);
-      const r = 0.2 + grow * 0.45;
-      const a = d * 3 + s * Math.PI + t * 5;
-      const nx = x0 + _bw3d.x * d + _bw3s.x * Math.cos(a) * r;
-      const ny = y + Math.sin(a) * r;
-      const nz = z0 + _bw3d.z * d + _bw3s.z * Math.cos(a) * r;
-      if (has) {
-        _bw3a.set(px, py, pz);
-        _bw3b.set(nx, ny, nz);
-        const op = fade * (1 - grow * 0.65);
-        const sg = fx3Take(h, 'segN');
-        fx3Segment(sg, _bw3a, _bw3b, 0.05 * (1 - grow * 0.5));
-        fx3Color(sg, s ? '#a070f0' : '#140820', 0.9 * op);
-      }
-      px = nx;
-      py = ny;
-      pz = nz;
-      has = true;
-    }
-  }
-  // weicher Windkanal in der Mitte
   if (L > 0.05) {
-    _bw3a.set(x0, y, z0);
-    _bw3b.set(x0 + _bw3d.x * L, y, z0 + _bw3d.z * L);
-    const core = fx3Take(h, 'segN');
-    fx3Segment(core, _bw3a, _bw3b, 0.06);
-    fx3Color(core, '#24103e', 0.35 * fade);
+    // zwei Spiralbänder entlang der Bahn (gehen hinter dem Pfeil auf, weiten sich und verwehen), in der Mitte der Windkanal
+    for (let s = 0; s < 3; s++) bowBand3(h, s, x0, y, z0, L, t, e.speed * U3, fade, low);
     // Schattenrauch hängt in der Bahn
     const np = low ? 4 : 9;
     for (let i = 0; i < np; i++) {

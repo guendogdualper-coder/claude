@@ -20,6 +20,10 @@ Flügelrändern, Glut und Größe.
 - **Andere Maße (seit 16.87)**: `gdrWuchs3(M)` rechnet Netz und Skelett auf einen Plan `M` um (Länge, Breite, Dicke von Rumpf, Hals, Kopf,
   Schwanz, Beinen und Flügeln; 1 = Großdrache). Die Beinlänge wird so gesucht, dass alle Sohlen auf dem Boden stehen. Daraus entstehen die
   kleinen Drachen (`docs/mobs-koerper.md`) ohne zusätzlichen Download. Jeder Plan braucht eine eigene `id`, weil er danach gemerkt wird.
+- **Haut unter den Bauchplatten (seit 17.04)**: Die Platten folgen den Beinen nur zu 35 %, die Haut darunter tat das ganz (an der Brust bis
+  36 % Unterschied). Beim Ducken und im Sprung stach sie deshalb als dunkle Zacken mit Glutlinien durch. `haut_unter_platten()` sucht zu
+  jeder Hautecke die nächste Platte, übernimmt deren Knochengewichte (nach außen weich auslaufend), legt sie etwas tiefer und färbt sie wie
+  den Bauch, ohne Glut. Punkte auf der Mittelnaht bleiben auf x = 0. Das ferne Netz hat keine Platten und ist unverändert.
 - **Kehle (seit 16.87)**: `kehle()` lässt das Gewicht des Kopfs über vier Halsplatten weich auslaufen. Vorher hingen drei davon ganz am
   Kopf und standen beim gestreckten Hals als Kasten heraus.
 

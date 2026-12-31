@@ -541,6 +541,7 @@ def bau_plattennetz(F):
         return m + d * l, d, t
     P, N, T, KA, S_ = [], [], [], [], []
     MI = []      # je Ecke der Punkt auf der Mitte ihrer Platte (Gewichte: jede Platte bewegt sich als Ganzes)
+    VA = []      # je Ecke die Lage quer zur Platte (0 = Mitte, 1 = Seitenrand)
     for a, b in zip(grenzen[:-1], grenzen[1:]):
         len_ = b - a
         h = float(np.interp((a + b) / 2, S, dick))
@@ -571,6 +572,7 @@ def bau_plattennetz(F):
                     KA.append(kante[i] if not isinstance(kante, float) else kante)
                     S_.append((a + b) / 2)
                     MI.append(mitte[j])
+                    VA.append(vs[j])
             m_ = len(vs)
             for i in range(len(rows) - 1):
                 for j in range(m_ - 1):
@@ -591,7 +593,7 @@ def bau_plattennetz(F):
     P[np.abs(P[:, 0]) < 1e-6, 0] = 0
     N[P[:, 0] == 0, 0] = 0
     N /= np.maximum(np.linalg.norm(N, axis=1)[:, None], 1e-9)
-    return P, T, N, np.array(KA), np.array(MI)
+    return P, T, N, np.array(KA), np.array(MI), np.array(VA)
 
 
 # ------------------------------------------------------------------------------------------------------------------------
@@ -1105,6 +1107,66 @@ def zunge():
     return P, T, N, np.array(V)
 
 
+def auf_dreiecken(q, A, B, C):
+    """Nächster Punkt zu q auf den Dreiecken ABC: (Abstand, Nummer des Dreiecks, Anteile der drei Ecken)."""
+    ab, ac, ap = B - A, C - A, q - A
+    d1, d2 = (ab * ap).sum(1), (ac * ap).sum(1)
+    bp, cp = q - B, q - C
+    d3, d4, d5, d6 = (ab * bp).sum(1), (ac * bp).sum(1), (ab * cp).sum(1), (ac * cp).sum(1)
+    va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
+    t = lambda z, n: z / np.where(np.abs(n) < 1e-14, 1e-14, n)
+    m = np.maximum(va + vb + vc, 1e-14)
+    v, w = vb / m, vc / m                                              # Fläche
+    fall = [((d6 >= 0) & (d5 <= d6), 0 * v, 0 * v + 1), ((d3 >= 0) & (d4 <= d3), 0 * v + 1, 0 * v), ((d1 <= 0) & (d2 <= 0), 0 * v, 0 * v)]      # Ecken
+    k1, k2, k3 = t(d1, d1 - d3), t(d2, d2 - d6), t(d4 - d3, (d4 - d3) + (d5 - d6))
+    for ja, x, y in [((va <= 0) & (d4 >= d3) & (d5 >= d6), 1 - k3, k3), ((vb <= 0) & (d2 >= 0) & (d6 <= 0), 0 * v, k2), ((vc <= 0) & (d1 >= 0) & (d3 <= 0), k1, 0 * v)] + fall:
+        v, w = np.where(ja, x, v), np.where(ja, y, w)
+    nah = A + ab * v[:, None] + ac * w[:, None]
+    ds = ((nah - q) ** 2).sum(1)
+    i = int(np.argmin(ds))
+    return float(np.sqrt(ds[i])), i, (1 - v[i] - w[i], v[i], w[i])
+
+
+def haut_unter_platten(P, N, gew, zone, v, PP, PT, pg, PV):
+    """Die Haut unter den Bauchplatten geht mit den Platten mit (seit 17.04). Vorher folgte sie den Beinen stärker als die
+    Platten darüber: beim tiefen Ducken und beim Absprung stach sie als dunkle Zacken hindurch. Jetzt bekommt sie die
+    Gewichte der Platte (daneben weich auslaufend), liegt etwas tiefer und ist hell ohne Glut wie der Bauch."""
+    from scipy.spatial import cKDTree
+    A, B, C = PP[PT[:, 0]], PP[PT[:, 1]], PP[PT[:, 2]]
+    baum = cKDTree((A + B + C) / 3)
+    P, v, gew = P.copy(), v.copy(), list(gew)
+    m = 0
+    for q in np.nonzero(zone == HAUT)[0]:
+        j = np.array(baum.query_ball_point(P[q], 0.34), int)
+        if not len(j):
+            continue
+        d, i, an = auf_dreiecken(P[q], A[j], B[j], C[j])
+        k = float(1 - sstep(0.03, 0.2, d))
+        if k <= 0.01:
+            continue
+        ecken = PT[j[i]]
+        o = {n_: w * (1 - k) for n_, w in gew[q].items()}
+        for e, a in zip(ecken, an):
+            for n_, w in pg[e].items():
+                o[n_] = o.get(n_, 0) + w * a * k
+        gew[q] = o
+        # nur was wirklich unter der Platte liegt, wird hell und tiefer gelegt; zum Seitenrand hin auslaufend (dort
+        # schließt die Haut an und behält ihre Farbe)
+        innen = float((1 - sstep(0.72, 0.98, sum(PV[e] * a for e, a in zip(ecken, an)))) * (1 - sstep(0.03, 0.07, d)))
+        v[q, 1] = max(v[q, 1], innen)
+        v[q, 0] *= 1 - innen
+        v[q, 2] *= 1 - innen
+        punkt = sum(PP[e] * a for e, a in zip(ecken, an))
+        hoch = float((punkt - P[q]) @ N[q])
+        if innen > 0:
+            x = P[q, 0]
+            P[q] = P[q] - N[q] * max(0.0, min(0.05, 0.03 - hoch)) * innen
+            P[q, 0] = x if x < 2e-3 else max(P[q, 0], x * 0.5)      # die Naht in der Mitte bleibt, wo sie ist
+        m += 1
+    print('Haut unter Platten:', m, 'Ecken')
+    return P, gew, v
+
+
 def zusammen(P, T, N, W, namen, FG, FK, platten, zunge_, grob):
     """Alle Teile der linken Seite: Leib, Platten, Zähne, Kiefer, Zunge, Flügel."""
     from scipy.spatial import cKDTree
@@ -1113,7 +1175,7 @@ def zusammen(P, T, N, W, namen, FG, FK, platten, zunge_, grob):
     teile = [(P, T, N, gew, zone, v, None)]
     baum = cKDTree(P)
     if platten:
-        PP, PT, PN, PK, PM = platten
+        PP, PT, PN, PK, PM, PV = platten
         _, j = baum.query(PM, k=3)
         pg = []
         for q in range(len(PP)):
@@ -1125,6 +1187,8 @@ def zusammen(P, T, N, W, namen, FG, FK, platten, zunge_, grob):
                     o[k] = o.get(k, 0) + w / 3
             pg.append(o)
         teile.append((PP, PT, PN, pg, np.full(len(PP), PLATTE), np.stack([PK, np.zeros(len(PP)), np.zeros(len(PP))], 1), None))
+        P, gew, v = haut_unter_platten(P, N, gew, zone, v, PP, PT, pg, PV)
+        teile[0] = (P, T, N, gew, zone, v, None)
     seiten = 3 if grob else 5
     for oben, kn in ((True, 'head'), (False, 'jaw')):
         ZP, ZT, ZN, SP = kegelnetz([(kw(a), kw(b), r * KOPF_GR) for a, b, r in zaehne(oben)], seiten)

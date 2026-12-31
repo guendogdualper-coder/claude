@@ -189,6 +189,8 @@ Helligkeit als Eckenfarbe. Maße wie der Kegel: Achse +y, Höhe 1, Radius 1.
   des Endbosses, `shards3`, Blizzard, Eislanze, `mcrys3`, Frostfeldern und eingefrorenen Gegnern.
 - Eigene Formen anderer Dateien meldet man in `FX3_EIGEN` an; der Drache des Schamanen (`js/geisterdrache.js`) macht das
   für Leib, Kopf und Unterkiefer (drei Zeichenaufrufe je Drache).
+- Spiralen und andere Kurven zeichnet man als ein Band aus einem Stück statt als Kette gerader Stäbe: `bowBand3` in `js/fernninja.js` (seit
+  17.04, Durchschuss) hat 24 Stellen je Umdrehung, dreht seine Fläche zur Kamera und braucht einen Zeichenaufruf.
 
 ## Prüfen
 

@@ -257,6 +257,7 @@ trotzdem rund 850 Dreiecke leichter.
   der Länge 0 neu – im Spiel ergaben sie schwarze Dreiecke am Flügelgelenk.
 - Aufruf: `BLENDER_AUS=<ordner> FEIN=0.0085 python tools/blender/grossdrache.py`, danach
   `BLENDER_AUS=<ordner> BLENDER_ERGAENZEN=1 python tools/blender/nach-js.py` (ergänzt nur die neuen Netze).
+- Ändert sich nur das nahe Netz, reicht `grossdrache.json` allein im Ordner: dann bleiben `_fern` und `_schatten`, wie sie sind (so in 17.04).
 
 ## Hüne und Köpfe (seit 16.78)
 
