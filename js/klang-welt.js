@@ -907,10 +907,10 @@ const PLAYER_SND = {
     sNoise(c, out, { at: 0.48, f: 3500, q: 1.5, amp: [[0, 0], [0.002, 0.6], [0.04, 0]] });
     return 0.75;
   },
-  // Wind: pfeifende Böe
+  // Wind: weicher Luftstoß (seit 17.06 breites Rauschen; das enge Band q 14 klang wie Pfeifen)
   el_wind: (c, out, r) => {
     sNoise(c, out, { f: [[0, 400], [0.3, 1500], [0.75, 600]], q: 1.5, amp: [[0, 0], [0.25, 0.7], [0.75, 0]], color: 'pink' });
-    sNoise(c, out, { f: [[0, 900 + r() * 300], [0.35, 1800], [0.7, 1100]], q: 14, amp: [[0, 0], [0.25, 0.3], [0.7, 0]] });
+    sNoise(c, out, { f: [[0, 250 + r() * 80], [0.35, 420], [0.7, 260]], q: 0.7, amp: [[0, 0], [0.25, 0.45], [0.7, 0]], color: 'pink' });
     return 0.8;
   },
   // Licht: heller Akkord, der aufblüht, mit Glitzern
@@ -954,10 +954,10 @@ const PLAYER_SND = {
     sGrains(c, out, { at: 0.2, dur: 1.2, rate: 60, f: [200, 900], dec: [0.01, 0.04], q: 0.92, vol: 0.35, amp: [[0, 1], [1.2, 0]] }, r);
     return 1.7;
   },
-  // Eissturm (Blizzard): heulender Wind voller klirrender Eiskörner
+  // Eissturm (Blizzard): brausender Wind voller klirrender Eiskörner
   el_eissturm: (c, out, r) => {
     sNoise(c, out, { f: [[0, 500], [0.5, 1600], [1.4, 700]], q: 1.2, amp: [[0, 0], [0.4, 0.7], [1.4, 0]], color: 'pink' });
-    sNoise(c, out, { f: [[0, 1200], [0.6, 2200], [1.4, 1400]], q: 12, amp: [[0, 0], [0.4, 0.22], [1.4, 0]] });
+    sNoise(c, out, { f: [[0, 1200], [0.6, 2200], [1.4, 1400]], q: 1, amp: [[0, 0], [0.4, 0.16], [1.4, 0]] });
     sGrains(c, out, { at: 0.2, dur: 1.1, rate: 160, f: [3000, 9000], dec: [0.001, 0.003], q: 0.95, vol: 0.4, amp: [[0, 0.3], [0.4, 1], [1.1, 0]] }, r);
     return 1.45;
   },

@@ -157,14 +157,15 @@ Realistic animal vocalizations for a fantasy MMORPG, recorded close and dry, the
   - **Klinge:** Stahl klingt mit unharmonischen Teiltönen nach, die Luft wird geschnitten.
   - **Schatten:** Sog rückwärts (schwillt an und reißt ab), tiefes Raunen, Flüstern.
   - **Seele:** geisterhafter Hauch, schwebender Ton, feines Glitzern.
-  - **Wind:** pfeifende Böe.
+  - **Wind:** weicher Luftstoß, nur breites Rauschen ohne Ton (seit 17.06). Die frühere Aufnahme `wind.mp3` war fast
+    ein reiner Ton um 1,2 kHz und klang wie Pfeifen; die neue entsteht mit `tools/klang-synth/wind.py`.
   - **Licht:** Akkord, der aufblüht, mit Glitzern.
   - **Blut:** nasser Schlag, Spritzer, Tropfen.
   - **Knochen:** trockenes Knacken und Splittern.
 - **Große Zauber** haben eigene Klänge:
   - Donnersturm: Knall und langes, rollendes Grollen.
   - Erdbeben und Schwerkraftsiegel: Beben.
-  - Blizzard: heulender Wind voller klirrender Eiskörner.
+  - Blizzard: brausender Wind voller klirrender Eiskörner.
   - Heilung: Wasser.
 - **Einschlag:** Trifft eine Fertigkeit, klingt der Treffer nach ihrem Element.
   - Feuer: dumpfer Knall mit Glut.
