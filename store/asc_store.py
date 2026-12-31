@@ -354,6 +354,14 @@ if flag.exists() and flag.read_text().strip() == version_string and not problems
         if open_sub:
             sid = open_sub['id']
             items = get_all(f'/reviewSubmissions/{sid}/items')
+            for it in items:
+                st = it['attributes'].get('state')
+                print('  Objekt in der Einreichung:', st)
+                if st in ('REJECTED', 'UNRESOLVED_ISSUES'):
+                    # App Review's questions are answered: mark the item as resolved
+                    ok(*api('PATCH', f'/reviewSubmissionItems/{it["id"]}', {'data': {
+                        'type': 'reviewSubmissionItems', 'id': it['id'], 'attributes': {'resolved': True}}}),
+                       'Als gelöst markieren')
             if not items:
                 ok(*api('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {
                     'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
