@@ -1,1 +1,4 @@
 __pycache__/
+
+# private review recording, only for App Review
+store/review/
