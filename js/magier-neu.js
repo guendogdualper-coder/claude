@@ -1715,13 +1715,14 @@ FX3_DRAW.mcast3 = function (h, e) {
   if (!p || p.dead || p.gone) return;
   const t = game.time - e.start;
   const k = Math.min(1, t / Math.max(0.1, e.dur - 0.05));
+  const auf = clamp01(t / 0.1); // seit 17.05 glimmt die Kugel auf, statt plötzlich dazustehen
   const low = n3low();
   // seit 14.3 über dem Kopf (vorher vor der Brust: die große Kugel verdeckte die Figur)
   const r = (0.14 + 0.42 * Math.pow(k, 0.8)) * (1 + 0.05 * Math.sin(t * 18));
   const f = p.facing || { x: 0, y: 1 };
   _n3a.set((p.x + f.x * 6) * U3, 1.95 + r * 1.1 + 0.08 * Math.sin(t * 2.5), (feetY(p) + f.y * 6) * U3);
-  flmBall(h, _n3a.x, _n3a.y, _n3a.z, r, r, r, 1, 1.3, t, 1.1 + 0.3 * k, 0, 0, null, 0.42, 2.6);
-  n3Glow(h, _n3a.x, _n3a.y, _n3a.z, r * 4.5, FIRE3.main, 0.22 + 0.12 * k);
+  flmBall(h, _n3a.x, _n3a.y, _n3a.z, r, r, r, auf, 1.3, t, 1.1 + 0.3 * k, 0, 0, null, 0.42, 2.6);
+  n3Glow(h, _n3a.x, _n3a.y, _n3a.z, r * 4.5, FIRE3.main, (0.22 + 0.12 * k) * auf);
   // Glut löst sich oben ab, Funken strömen spiralförmig hinein
   for (let i = 0; i < (low ? 6 : flmN(16)); i++) {
     const u = 1 - ((t * 0.9 + n2h(i, 2)) % 1);
@@ -1730,7 +1731,7 @@ FX3_DRAW.mcast3 = function (h, e) {
     const px = _n3a.x + Math.cos(a) * rr;
     const py = _n3a.y + (n2h(i, 4) - 0.6) * 1.8 * u;
     const pz = _n3a.z + Math.sin(a) * rr;
-    flmSpark(h, px, py, pz, (_n3a.x - px) * 3 - Math.sin(a) * 2, (_n3a.y - py) * 3, (_n3a.z - pz) * 3 + Math.cos(a) * 2, 0.24, 0.055, i % 3 ? '#ffb04a' : '#fff1c8', 0.9 * (1 - u * 0.5));
+    flmSpark(h, px, py, pz, (_n3a.x - px) * 3 - Math.sin(a) * 2, (_n3a.y - py) * 3, (_n3a.z - pz) * 3 + Math.cos(a) * 2, 0.24, 0.055, i % 3 ? '#ffb04a' : '#fff1c8', 0.9 * (1 - u * 0.5) * auf);
   }
   for (let i = 0; i < (low ? 2 : 5); i++) {
     const ph = (t * 1.3 + i / 5) % 1;
@@ -1742,7 +1743,7 @@ FX3_DRAW.mcast3 = function (h, e) {
     const ph = (t * 0.7) % 1;
     n3Smoke(h, _n3a.x + Math.sin(t * 3) * 0.12, _n3a.y + r + 0.2 + ph * 1.1, _n3a.z, (0.35 + ph * 0.6) * (0.4 + k), '#2a1c18', 0.32 * Math.sin(ph * Math.PI) * k);
   }
-  fireLight3(_n3a.x, _n3a.y, _n3a.z, 0.5 + 0.9 * k, 7);
+  fireLight3(_n3a.x, _n3a.y, _n3a.z, (0.5 + 0.9 * k) * auf, 7);
 };
 
 // Explosion (Feuerball groß, Phönix). Seit 14.3: grelle Glutkugel, die aufsteigt, sich zum Feuerpilz aufbläht und
@@ -1760,13 +1761,16 @@ FX3_DRAW.mburst3 = function (h, e) {
   if (t > B) return;
   const k = t / B;
   const g = easeOut(Math.min(1, t / 0.3));
+  // seit 17.05 schießt das Feuer in 0,07 s hoch, statt im ersten Bild in voller Größe dazustehen
+  const a0 = clamp01(t / 0.07);
+  const auf = a0 * a0 * (3 - 2 * a0);
   // Blitz
-  if (t < 0.14) n3Glow(h, x, 1, z, R * 1.1 * (0.6 + t * 3), FIRE3.core, 0.85 * (1 - t / 0.14));
+  if (t < 0.14) n3Glow(h, x, 1, z, R * 1.1 * (0.6 + t * 3), FIRE3.core, 0.85 * (1 - t / 0.14) * clamp01(t / 0.03));
   // Glutkugel: wächst, steigt und kühlt zu Rauch
-  const br = R * (0.17 + 0.27 * g);
+  const br = R * (0.17 + 0.27 * g) * (0.4 + 0.6 * auf);
   const by = 0.55 + br * 0.7 + k * 1.6;
   const cool = Math.max(0, (k - 0.25) / 0.75) * 1.05;
-  flmBall(h, x, by, z, br, br * 0.82, br, Math.min(1, 1.6 - k), 1.9, t, 1.2, cool, 0, null, 0.5, 1.6);
+  flmBall(h, x, by, z, br, br * 0.82, br, Math.min(1, 1.6 - k) * auf, 1.9, t, 1.2, cool, 0, null, 0.5, 1.6);
   // Stiel des Feuerpilzes
   if (k > 0.12) flmFunnel(h, x, 0, z, by * (0.95 - 0.2 * k), br * 0.45, br * 0.32, 0.9 * (1 - k), 2.7, FLM_PILLAR, t);
   // Rauchring in der Luft: rollt nach außen und oben, unten noch rot angeleuchtet
@@ -1785,7 +1789,7 @@ FX3_DRAW.mburst3 = function (h, e) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + 0.3;
       const d = R * (0.25 + 0.6 * g);
-      fire3(h, x + Math.cos(a) * d, 0, z + Math.sin(a) * d, 0.6, 1.1 * (1 - k / 0.45), t, i + 40, 1 - k / 0.45, Math.cos(a) * 0.5);
+      fire3(h, x + Math.cos(a) * d, 0, z + Math.sin(a) * d, 0.6 * (0.5 + 0.5 * auf), 1.1 * (1 - k / 0.45) * (0.2 + 0.8 * auf), t, i + 40, (1 - k / 0.45) * auf, Math.cos(a) * 0.5);
     }
   }
   // Glutsplitter im Bogen
@@ -1796,10 +1800,12 @@ FX3_DRAW.mburst3 = function (h, e) {
     const vy = 2.5 + 4.5 * n2h(i, 7);
     const py = 0.8 + vy * t - 5 * t * t;
     if (py < 0.04) continue;
-    flmSpark(h, x + Math.cos(a) * vh * t, py, z + Math.sin(a) * vh * t, Math.cos(a) * vh, vy - 10 * t, Math.sin(a) * vh, 0.42, 0.08, i % 3 ? FIRE3.hot : FIRE3.core, 1 - k);
+    flmSpark(h, x + Math.cos(a) * vh * t, py, z + Math.sin(a) * vh * t, Math.cos(a) * vh, vy - 10 * t, Math.sin(a) * vh, 0.42, 0.08, i % 3 ? FIRE3.hot : FIRE3.core, (1 - k) * auf);
   }
   if (!low) {
-    for (let i = 0; i < flmN(5); i++) flmAsh(h, x + Math.cos(i * 2.4) * R * 0.5 * k, 1 + k * 3 + n2h(i, 3), z + Math.sin(i * 2.4) * R * 0.4 * k, 0.08, 0.8 * (1 - k));
+    // (Asche erst, wenn das Feuer abkühlt: vorher schwebten dunkle Punkte vor der weißen Glut)
+    const ab = 0.8 * (1 - k) * clamp01((k - 0.3) / 0.25);
+    for (let i = 0; i < flmN(5); i++) flmAsh(h, x + Math.cos(i * 2.4) * R * 0.5 * k, 1 + k * 3 + n2h(i, 3), z + Math.sin(i * 2.4) * R * 0.4 * k, 0.08, ab);
   }
   fireLight3(x, 1.4, z, 2.6 * (1 - k) + 0.3, R * 3);
 };

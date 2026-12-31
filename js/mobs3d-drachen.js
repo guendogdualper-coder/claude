@@ -190,7 +190,7 @@ function draZiel3(T, D, G, c, o) {
     G.hops = (G.hops || 0) + (f - (G.hops || 0)) * Math.min(1, c.dt * 5);
     if (G.hops > 0.02) {
       Object.assign(T, { wing: 0.1 + 0.9 * G.hops, wingH: 0.34 * G.hops, flapAmp: 0.95 * G.hops, flapHz: 3.6, tailUp: 0.22 * G.hops, neckUp: 0.2 * G.hops, jaw: 0.25 * G.hops });
-      D.hoch = 0.1 * G.hops * Math.max(0, Math.sin(G.cyc * Math.PI * 2 + 0.6)) * o.sc;
+      D.hoch = 0.1 * G.hops * Math.max(0, Math.sin((G.ct || 0) * Math.PI * 2 + 0.6)) * o.sc;
     }
   }
   if (o.a.model.kragen) {

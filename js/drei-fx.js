@@ -7,7 +7,7 @@
 const FX3_TYPES = new Set(['ring', 'pillar', 'bolt', 'slash', 'impact', 'runes', 'warn', 'aim', 'beam', 'chain', 'tornado', 'swoosh', 'lightbeam', 'ultbeam', 'ultsigil',
   'sparks3', 'shards3', 'orbs3', 'column3', 'smoke3', 'bite3', 'claw3', 'dragon3', 'meteor3', 'shield3', 'cloud3', 'hands3',
   'erupt3', 'crater3', 'cage3', 'reaper3']);
-const FX3 = { group: null, tex: {}, pools: {}, live: new Set(), cam: { r: null, u: null, f: null }, geo: {} };
+const FX3 = { group: null, tex: {}, pools: {}, live: [], nr: 0, cam: { r: null, u: null, f: null }, geo: {} };
 
 // --- Texturen (weiß, die Farbe kommt vom Material) ----------------------------------------------
 function fx3Texture(kind) {
@@ -335,6 +335,23 @@ function fx3Texture(kind) {
     lg.addColorStop(1, 'rgba(255,255,255,1)');
     g.fillStyle = lg;
     g.fillRect(0, 0, 8, 128);
+  } else if (kind === 'saeule') {
+    // Lichtsäule (seit 17.05): zu den Seiten und nach oben weich auslaufend, unten rund, mit zarten Lichtbahnen
+    const im = g.createImageData(128, 128);
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const u = (x + 0.5) / 64 - 1;
+        const seite = (1 - u * u) * (1 - u * u);
+        const v = 1 - (y + 0.5) / 128 - 0.07 * (1 - Math.sqrt(1 - u * u)); // Höhe über dem runden Fuß
+        const fuss = Math.max(0, Math.min(1, v / 0.09));
+        const bahn = 0.84 + 0.09 * Math.sin(u * 13 + 1) + 0.07 * Math.sin(u * 29 + 4);
+        const a = seite * bahn * fuss * fuss * (3 - 2 * fuss) * Math.pow(Math.max(0, 1 - v), 1.2);
+        const i = (y * 128 + x) * 4;
+        im.data[i] = im.data[i + 1] = im.data[i + 2] = 255;
+        im.data[i + 3] = Math.round(255 * Math.max(0, a));
+      }
+    }
+    g.putImageData(im, 0, 0);
   } else if (kind === 'hexgrid') {
     // Wabengitter (seit 11.0) für den Kristallschild: kachelbar, helle Kanten, zarte Füllung, zum Pol hin dichter
     g.fillStyle = 'rgba(255,255,255,0.1)';
@@ -398,6 +415,10 @@ function fx3Make(kind) {
     o.rotation.x = -Math.PI / 2;
   } else if (kind === 'wall') {
     o = new THREE.Mesh(fx3Geo('wall', () => new THREE.CylinderGeometry(1, 1, 1, 28, 1, true)), fx3Mat(fx3Texture('beam')));
+  } else if (kind === 'saeule') {
+    // Lichtsäule (seit 17.05): aufrechte Fläche mit weichen Rändern, siehe fx3Saeule. Der Zylinder ('wall') stand mit
+    // harten Kanten im Bild, seine helle Mitte sah aus der Nähe wie ein weißer Kasten aus
+    o = new THREE.Mesh(fx3Geo('saeule', () => new THREE.PlaneGeometry(2, 1)), fx3Mat(fx3Texture('saeule')));
   } else if (kind === 'seg' || kind === 'segTop' || kind === 'segN' || kind === 'segD' || kind === 'segZTop') {
     const n = kind === 'segN' ? 12 : 6;
     o = new THREE.Mesh(fx3Geo('seg' + n, () => new THREE.CylinderGeometry(1, 1, 1, n, 1, true)), fx3Mat(null));
@@ -550,6 +571,7 @@ function fx3Take(h, kind) {
   const pool = FX3.pools[kind] || (FX3.pools[kind] = []);
   const o = pool.pop() || fx3Make(kind);
   o.visible = true;
+  o.fxNr = ++FX3.nr;
   // Kegel werden seit 9.7 auch frei gedreht (Eiszapfen): immer aufrecht ausgeben
   if (kind === 'cone' || kind === 'coneG' || kind === 'splitter' || kind === 'zacke') o.rotation.set(0, 0, 0);
   h.parts.push(o);
@@ -564,12 +586,25 @@ function fx3Kristall(h, art, farbe) {
   return o;
 }
 
+// Rückwärts zurücklegen (seit 17.05): Der Vorrat gibt das zuletzt abgelegte Teil zuerst wieder aus. So bekommt jede Stelle
+// eines Effekts in jedem Bild dasselbe Teil. Vorher tauschten die Teile je Bild die Plätze, und zwei mit gleicher Tiefe
+// (die Flügel und Federn des Phönix, Kugel in Kugel) lagen abwechselnd vorn und hinten – das flackerte
 function fx3Release(h) {
-  for (const o of h.parts) {
+  const L = h.parts;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const o = L[i];
     o.visible = false;
     FX3.pools[o.userData.kind].push(o);
   }
-  h.parts.length = 0;
+  L.length = 0;
+}
+// Reihenfolge der durchsichtigen Teile wie in three.js (hinten zuerst); bei gleicher Tiefe zählt, wann der Effekt das Teil
+// geholt hat (fxNr): das spätere liegt vorn. Die laufende Nummer des Objekts wäre von Kampf zu Kampf eine andere
+function fx3Reihe(a, b) {
+  if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
+  if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
+  if (a.z !== b.z) return b.z - a.z;
+  return (a.object.fxNr || 0) - (b.object.fxNr || 0) || a.id - b.id;
 }
 
 // --- Hilfen --------------------------------------------------------------------------------------
@@ -617,6 +652,14 @@ function fx3Wall(o, x, z, r, h, y0 = 0) {
   o.position.set(x * U3, y0 + h / 2, z * U3);
   o.scale.set(r, h, r);
   o.quaternion.identity();
+}
+// Lichtsäule (Teil 'saeule'): dreht sich um die Hochachse zur Kamera; oben: hell am oberen Ende (Licht vom Himmel).
+// Etwas breiter als der angegebene Radius, weil die Ränder weich auslaufen
+function fx3Saeule(o, x, z, r, h, oben) {
+  const c = V3.camera.position;
+  o.position.set(x * U3, h / 2, z * U3);
+  o.scale.set(r * 1.3, oben ? -h : h, 1);
+  o.quaternion.setFromAxisAngle(_x3fy, Math.atan2(c.x - x * U3, c.z - z * U3));
 }
 
 // gebogener Streifen: Mitte c, Ebene (u, v), Radius, Breite, Winkel von a0 bis a1;
@@ -1116,12 +1159,12 @@ const FX3_DRAW = {
     const grow = k < 0.2 ? k / 0.2 : 1;
     const ht = (e.hgt || 2.4) * grow;
     const r = (e.r || 30) * U3 * (1 - k * 0.4);
-    const outer = fx3Take(h, 'wall');
-    fx3Wall(outer, x, z, r, ht);
-    fx3Color(outer, e.color, (1 - k) * 0.8);
-    const inner = fx3Take(h, 'wall');
-    fx3Wall(inner, x, z, r * 0.55, ht * 1.15);
-    fx3Color(inner, e.core || '#ffffff', (1 - k) * 0.7);
+    const outer = fx3Take(h, 'saeule');
+    fx3Saeule(outer, x, z, r, ht);
+    fx3Color(outer, e.color, 1 - k);
+    const inner = fx3Take(h, 'saeule');
+    fx3Saeule(inner, x, z, r * 0.55, ht * 1.15);
+    fx3Color(inner, e.core || '#ffffff', (1 - k) * 0.9);
     const base = fx3Take(h, 'plane');
     fx3Ground(base, x, z, r * 2.4, 0.05, 'disc');
     fx3Color(base, e.color, (1 - k) * 0.7);
@@ -1227,27 +1270,26 @@ const FX3_DRAW = {
     const f = fx3Foot(e);
     const ht = 2.6 * easeOut(Math.min(1, k * 2));
     const r = 15 * (1 - k * 0.6) * U3 * 1.2;
-    const o = fx3Take(h, 'wall');
-    fx3Wall(o, f.x, f.z, r, ht);
-    fx3Color(o, e.color, (1 - k) * 0.9);
-    const core = fx3Take(h, 'wall');
-    fx3Wall(core, f.x, f.z, r * 0.4, ht * 1.1);
-    fx3Color(core, '#ffffff', (1 - k) * 0.6);
+    const o = fx3Take(h, 'saeule');
+    fx3Saeule(o, f.x, f.z, r, ht);
+    fx3Color(o, e.color, 1 - k);
+    const core = fx3Take(h, 'saeule');
+    fx3Saeule(core, f.x, f.z, r * 0.4, ht * 1.1);
+    fx3Color(core, '#ffffff', (1 - k) * 0.8);
     const base = fx3Take(h, 'plane');
     fx3Ground(base, f.x, f.z, r * 2.2, 0.04, 'disc');
     fx3Color(base, e.color, (1 - k) * 0.6);
     if (e.rank >= 0) {
-      const shell = fx3Take(h, 'wall');
-      fx3Wall(shell, f.x, f.z, r * 1.6, ht * 0.8);
-      fx3Color(shell, e.rankColor, (1 - k) * 0.5);
+      const shell = fx3Take(h, 'saeule');
+      fx3Saeule(shell, f.x, f.z, r * 1.6, ht * 0.8);
+      fx3Color(shell, e.rankColor, (1 - k) * 0.7);
     }
   },
   lightbeam(h, e, k) {
     const f = fx3Foot(e);
     const grow = k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88;
-    const o = fx3Take(h, 'wall');
-    fx3Wall(o, f.x, f.z, 0.9 * grow + 0.05, 14);
-    o.rotation.x = Math.PI; // hell oben (Licht kommt vom Himmel)
+    const o = fx3Take(h, 'saeule');
+    fx3Saeule(o, f.x, f.z, 0.9 * grow + 0.05, 14, true); // hell oben (Licht kommt vom Himmel)
     fx3Color(o, '#ffe9a0', grow);
     const base = fx3Take(h, 'plane');
     fx3Ground(base, f.x, f.z, 2.4 * grow + 0.3, 0.04, 'disc');
@@ -1257,14 +1299,12 @@ const FX3_DRAW = {
     const f = fx3Foot(e);
     const a = Math.min(1, k * 8) * (1 - k);
     const w = e.w * (1 - k * 0.5) * U3;
-    const o = fx3Take(h, 'wall');
-    fx3Wall(o, f.x, f.z, w / 2, 14);
-    o.rotation.x = Math.PI;
+    const o = fx3Take(h, 'saeule');
+    fx3Saeule(o, f.x, f.z, w / 2, 14, true);
     fx3Color(o, e.color, a);
-    const core = fx3Take(h, 'wall');
-    fx3Wall(core, f.x, f.z, w * 0.1, 14);
-    core.rotation.x = Math.PI;
-    fx3Color(core, '#ffffff', a * 0.8);
+    const core = fx3Take(h, 'saeule');
+    fx3Saeule(core, f.x, f.z, w * 0.1, 14, true);
+    fx3Color(core, '#ffffff', a);
     const base = fx3Take(h, 'plane');
     fx3Ground(base, f.x, f.z, w * 1.6, 0.04, 'disc');
     fx3Color(base, e.color, a * 0.8);
@@ -2093,7 +2133,7 @@ function fx3GroupMatrixWorld(force) {
 // Vorrat vorab füllen (seit 14.98): Die Teile der Effekte (Leuchtflecken, Rauch, Stäbe, Scheiben …) entstanden erst,
 // wenn eine Fertigkeit sie zum ersten Mal brauchte – beim ersten großen Flächenzauber mehrere hundert in einem Bild
 // (Hänger von 10–40 ms). Jetzt legt das Spiel sie in den ersten Sekunden nach dem Start an, wenige je Bild.
-const FX3_WARM = { list: [['sprite', 140], ['smoke', 180], ['segN', 110], ['seg', 60], ['planeN', 50], ['plane', 40], ['strip', 24], ['stripN', 12], ['wall', 12], ['cone', 40], ['coneG', 20], ['splitter', 30], ['zacke', 24], ['rock', 30], ['ball', 40]], i: 0, n: 0, done: false };
+const FX3_WARM = { list: [['sprite', 140], ['smoke', 180], ['segN', 110], ['seg', 60], ['planeN', 50], ['plane', 40], ['strip', 24], ['stripN', 12], ['wall', 12], ['saeule', 12], ['cone', 40], ['coneG', 20], ['splitter', 30], ['zacke', 24], ['rock', 30], ['ball', 40]], i: 0, n: 0, done: false };
 function fx3Warm() {
   const W = FX3_WARM;
   if (W.done) return;
@@ -2125,13 +2165,16 @@ function v3SyncFx() {
   FX3.cam.u.set(m[4], m[5], m[6]).normalize();
   FX3.cam.f.set(-m[8], -m[9], -m[10]).normalize();
   // Alles vom letzten Bild zurück in den Vorrat, dann neu verteilen (Effekte leben nur Sekundenbruchteile)
-  for (const h of FX3.live) fx3Release(h);
-  FX3.live.clear();
-  fx3Release(FX3_PROJ);
-  fx3Release(FX3_STATUS);
-  fx3Release(FX3_CROWN);
+  // (das zuletzt Geholte zuerst, siehe fx3Release)
+  for (let i = FX3_HOOKS.length - 1; i >= 0; i--) fx3Release(FX3_HOOKS[i]);
   fx3Release(FX3_AURA);
-  for (const hk of FX3_HOOKS) fx3Release(hk);
+  fx3Release(FX3_CROWN);
+  fx3Release(FX3_STATUS);
+  fx3Release(FX3_PROJ);
+  const L = FX3.live;
+  for (let i = L.length - 1; i >= 0; i--) fx3Release(L[i]);
+  L.length = 0;
+  FX3.nr = 0;
   let hits = 0;
   for (const e of game.effects) {
     if (!FX3_TYPES.has(e.type)) continue;
@@ -2140,7 +2183,7 @@ function v3SyncFx() {
     const k = Math.min(1, (game.time - e.start) / e.dur);
     const h = e.__fx3 || (e.__fx3 = { parts: [] });
     FX3_DRAW[e.type](h, e, k);
-    FX3.live.add(h);
+    L.push(h);
     if (e.type === 'rankhit3' || e.type === 'bhit3') hits++;
   }
   // seit 14.38: stehen sehr viele Treffer-Effekte zugleich im Bild (über 40 Gegner werden gerade getroffen), zeichnen
@@ -2171,7 +2214,7 @@ function v3SyncFx() {
 const FXB3 = { batches: new Map(), meshes: new Map(), hidden: [], nh: 0, shared: null, drop: [] };
 const FXB3_ATTR = [['iPos', 3], ['iScl', 3], ['iCol', 4]];
 // seit 15.97 auch die Formen der festen Teile (fxb3Solid): Kugel, Knochen, Kutte, Kapuze, Knochenring, Brocken, Pfeiler
-const FXB3_SHARED = ['plane', 'wall', 'seg6', 'seg12', 'cone', 'skull', 'bone', 'robe', 'hood', 'boneRing', 'rock', 'rockcol', 'splitter', 'zacke'];
+const FXB3_SHARED = ['plane', 'wall', 'saeule', 'seg6', 'seg12', 'cone', 'skull', 'bone', 'robe', 'hood', 'boneRing', 'rock', 'rockcol', 'splitter', 'zacke'];
 const FXB3_VS = `attribute vec3 iPos;
 attribute vec3 iScl;
 attribute vec4 iCol;
@@ -2683,7 +2726,7 @@ function fxm3Hook() {
     FXM3.list = L;
     const sort0 = L.sort;
     L.sort = function (a, b) {
-      sort0.call(this, a, b);
+      sort0.call(this, a, b || fx3Reihe);
       if (!FXM3.on || FXM3.gl !== V3.gl) return;
       try {
         fxm3Merge(this.transparent);

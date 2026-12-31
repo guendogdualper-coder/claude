@@ -8995,6 +8995,60 @@ function walk3(a, p, dt) {
   return a.wk;
 }
 
+// Weiche Übergänge zwischen den Haltungen (seit 17.05): Endet eine Attacke oder Fähigkeit, gleitet die Figur in gut einer
+// Viertelsekunde aus ihrer letzten Haltung zurück in Ruhe oder Gang. Vorher sprang sie von einem Bild aufs andere um (die
+// Schamanin drehte sich nach ihrem Zauber mit einem Ruck um ein Viertel). Der Anfang einer Attacke bekommt nur einen
+// Hauch davon, damit Schlag und Treffer zusammenbleiben. Gemischt wird ab der zuletzt gezeigten Haltung; Teile, die sich
+// von selbst drehen (Zepterkristall, Hutstern), und die Bogensehne bleiben außen vor.
+const SOFT_END3 = 0.28;
+const SOFT_START3 = 0.06;
+const _psQ = new THREE.Quaternion();
+const _psR = new THREE.Quaternion();
+function poseSoft3(a, p, t, dt, act) {
+  const B = a.bones;
+  const n = B.length;
+  let S = a.soft;
+  if (!S || S.n !== n) {
+    S = a.soft = { n, last: new Float32Array(n * 7), from: new Float32Array(n * 7), skip: new Uint8Array(n), t: -99, el: 9, dur: 0, act: false, kind: '', seq: 0, sw: 0 };
+    for (const sp of a.model.spin || []) S.skip[sp[0]] = 1;
+    if (a.model.bowStr) for (const i of a.model.bowStr.bones) S.skip[i] = 1;
+  }
+  const sw = act ? p.swing || 0 : 0;
+  // neue Attacke: andere Art, anderer Zähler oder die Schwungzeit springt wieder hoch (Mitspieler)
+  const neu = act && (!S.act || p.swingKind !== S.kind || (p.swingSeq || 0) !== S.seq || sw > S.sw + 0.12);
+  S.el += dt;
+  if (t - S.t > 0.25 || t < S.t) S.el = 9; // die Figur war nicht zu sehen: nichts mischen
+  else if (neu || (S.act && !act)) {
+    S.from.set(S.last);
+    S.el = dt;
+    S.dur = act ? SOFT_START3 : SOFT_END3;
+  }
+  S.act = act;
+  S.kind = p.swingKind;
+  S.seq = p.swingSeq || 0;
+  S.sw = sw;
+  S.t = t;
+  const u = S.dur ? S.el / S.dur : 1;
+  const L = S.last;
+  if (u < 1) {
+    const k = easeIO3(u);
+    const F = S.from;
+    for (let i = 0, j = 0; i < n; i++, j += 7) {
+      if (S.skip[i]) continue;
+      const b = B[i];
+      b.quaternion.copy(_psR.set(F[j], F[j + 1], F[j + 2], F[j + 3]).slerp(_psQ.copy(b.quaternion), k));
+      const v = b.position;
+      v.set(F[j + 4] + (v.x - F[j + 4]) * k, F[j + 5] + (v.y - F[j + 5]) * k, F[j + 6] + (v.z - F[j + 6]) * k);
+    }
+  }
+  for (let i = 0, j = 0; i < n; i++, j += 7) {
+    const q = B[i].quaternion;
+    const v = B[i].position;
+    L[j] = q.x; L[j + 1] = q.y; L[j + 2] = q.z; L[j + 3] = q.w;
+    L[j + 4] = v.x; L[j + 5] = v.y; L[j + 6] = v.z;
+  }
+}
+
 function syncPlayer3(p, dt) {
   const key = playerKey3(p);
   const a = playerActor3(p, key);
@@ -9249,6 +9303,7 @@ function syncPlayer3(p, dt) {
     lh.bowDraw = kind === 'bow' && sw >= 0 && !!BOW_DRAW3[p.swingKind];
     life3(a, p, t, dt, p.riding ? 'ride' : posing || sw >= 0 || lift > 0.01 || p.spin > 0 || p.dash ? 'act' : wk > 0.02 ? 'walk' : 'stand', lh);
   }
+  poseSoft3(a, p, t, dt, posing || sw >= 0);
   const mat = a.mats.lit;
   const glowUp = p.glowUntil > game.time ? (p.glowUntil - game.time) / 1.5 : 0;
   if (hurtK < 1) mat.emissive.setRGB(0.6 * (1 - hurtK), 0.05, 0.02);

@@ -197,3 +197,30 @@ Helligkeit als Eckenfarbe. Maße wie der Kegel: Achse +y, Höhe 1, Radius 1.
 Vergleichstafeln (vorher/nachher, gleiche Bildnummern) entstehen mit dem Prüfstand im Notizordner der Sitzung
 (`cap2.js`, `cap-tod.js`, `lab2.js`, `lab-mount.js`, `compare.py`). Ohne Prüfstand: im Spiel einen Boss laufen lassen
 und auf die Füße achten; einen Boss und ein paar gewöhnliche Monster im Schulterblick besiegen.
+
+## Lichtsäulen und Staub (17.05)
+
+- **Lichtsäulen** (`column3`, `pillar`, `lightbeam`, `ultbeam` in `js/drei-fx.js`) waren offene Zylinder. Ihre Ränder standen
+  als harte Kanten im Bild, und die helle Mitte sah aus der Nähe wie ein weißer Kasten aus. Jetzt ist jede Säule eine
+  aufrechte Fläche (Teil `saeule`), die sich um die Hochachse zur Kamera dreht. Ihr Bild läuft zu den Seiten und nach oben
+  weich aus, hat einen runden Fuß und zarte Lichtbahnen.
+- Setzen mit `fx3Saeule(o, x, z, radius, höhe, oben)`; `oben` heißt: hell am oberen Ende (Licht vom Himmel).
+- `wall` (Zylinder) bleibt für niedrige, weite Wände, zum Beispiel die Schockwelle.
+- **Staub** bei Landung und Flügelschlag der Drachen (`aelFxGust3` in `js/aelvyr.js`) quillt in 0,12 s auf, auch die hellen
+  Splitter darin. Vorher war er vom ersten Bild an in voller Größe da.
+
+## Feuer, Flackern und Gang (17.05)
+
+- **Phönix** (`mphoenix3` in `js/feuerfeld.js`): Der Schlag geht beim Sturz weich in die angelegten Flügel über, und nach dem
+  Einschlag drehen sich die Flügel in 0,2 s (`PHX_AUF`) in die aufrechte Feuersilhouette. Vorher sprang beides in einem Bild.
+  Die Federaugen sind Tropfen, die vor dem Rand enden; Federspitzen und Hinterkante laufen aus.
+- **Zauberkugel und Explosion** (`mcast3`, `mburst3` in `js/magier-neu.js`) wachsen in 0,1 s und 0,07 s, statt fertig dazustehen.
+  Die Asche kommt erst, wenn das Feuer abkühlt. Feuerkugeln haben ab „Hoch“ feinere Umrisse (`flmBallF`).
+- **Flammenbilder** (`fireTex`) und Feuersäulen (`flmFunnel`) laufen unten und an den Seiten weich aus.
+- **Kein Flackern**: `fx3Release` legt die Teile eines Bilds rückwärts in den Vorrat zurück. So bekommt jede Stelle eines
+  Effekts im nächsten Bild dasselbe Teil. Vorher tauschten sie die Plätze, und Flächen mit gleicher Tiefe (alle `flmSheet`
+  stehen im Ursprung) lagen abwechselnd vorn und hinten. Bei gleicher Tiefe entscheidet jetzt `fx3Reihe`: Was der Effekt
+  später holt (`fxNr`), liegt vorn.
+- **Gang** (`bwFuesse3` in `js/drei-bewegung.js`): Läuft ein Tier oder Drache kurz nach einem Halt wieder los, beginnt der Takt
+  der Beine neu. Rumpf und Kopf nehmen `G.ct`, das den Unterschied mitträgt und ausklingen lässt. Für alles, was am Leib im
+  Takt schwingt, `G.ct` nehmen, nicht `G.cyc`.

@@ -44,6 +44,15 @@ function fireTex(f) {
   tongue(46 + sway, 40 - f * 2, 9, 6 + sway * 3, outer);
   tongue(32, 6 + (f % 2) * 6, 17, sway * 5, outer);
   tongue(32, 44 + (f % 2) * 4, 9, sway * 3, inner);
+  // Fuß läuft weich aus (seit 17.05): Glut und Zungen waren am unteren Bildrand gerade abgeschnitten
+  const fuss = g.createLinearGradient(0, 128, 0, 98);
+  fuss.addColorStop(0, 'rgba(0,0,0,0)');
+  fuss.addColorStop(0.4, 'rgba(0,0,0,0.42)');
+  fuss.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-in';
+  g.fillStyle = fuss;
+  g.fillRect(0, 0, 64, 128);
+  g.globalCompositeOperation = 'source-over';
   const t = new THREE.CanvasTexture(c);
   FIRE_TEX[f] = t;
   return t;
@@ -172,7 +181,8 @@ void main() {
   float al = smoothstep(0.36, 0.6, d) * smoothstep(0.0, 0.08, v);
   float h = clamp((d - 0.4) * 2.4, 0.0, 1.0) * uHeat * (1.0 - 0.4 * v);
   h *= 1.0 - uSmoke * smoothstep(0.4, 1.0, v);
-  al *= 0.3 + 0.7 * smoothstep(0.0, 0.45, vE);
+  // Seiten laufen ganz aus (seit 17.05, vorher blieb dort ein knappes Drittel stehen: die Säule hatte gerade Kanten)
+  al *= smoothstep(0.02, 0.5, vE);
   // vordere Wand nach uFront, Innenseite dunkler und rauchiger (gibt Tiefe, ohne helle Ringe von oben)
   if (gl_FrontFacing) al *= uFront;
   else {
@@ -250,13 +260,15 @@ void main() {
     float tip = 1.0 - abs(u - 0.5) * 2.0;
     float edge = 0.45 + 0.48 * pow(tip, 0.45) * (0.55 + 0.45 * x);
     float d = edge - y + (n - 0.5) * 0.28;
-    al = smoothstep(0.0, 0.12, d) * smoothstep(1.0, 0.86, x + (n - 0.5) * 0.1);
+    al = smoothstep(0.0, 0.12, d) * smoothstep(1.0, 0.86, x + (n - 0.5) * 0.1) * smoothstep(1.0, 0.93, y);
     h = (1.0 - y / max(0.3, edge)) * 0.75 + (1.0 - x) * 0.3 + (n - 0.5) * 0.45;
   } else if (uKind > 2.5) {
-    // Schmuckfeder (seit 14.90): dünner Kiel, am Ende ein leuchtendes Federauge (x Ansatz→Ende, y quer)
+    // Schmuckfeder (seit 14.90): dünner Kiel, am Ende ein leuchtendes Federauge (x Ansatz→Ende, y quer). Seit 17.05 ein
+    // Tropfen, der vor dem Rand der Fläche endet (vorher war das Auge am Ende gerade abgeschnitten)
     float c = abs(y - 0.5) * 2.0;
-    float shaft = smoothstep(0.3, 0.0, c) * smoothstep(0.86, 0.7, x);
-    vec2 ey = vec2((x - 0.86) * 3.2, c);
+    float shaft = smoothstep(0.3, 0.0, c) * smoothstep(0.78, 0.6, x);
+    float ex = x - 0.77;
+    vec2 ey = ex < 0.0 ? vec2(ex * 2.7, c * (1.0 - ex * 1.6)) : vec2(ex * 4.3, c);
     float eye = 1.0 - smoothstep(0.5, 0.95, length(ey) + (n - 0.5) * 0.25);
     float d = max(shaft * 0.85 + (n - 0.5) * 0.3, eye);
     al = smoothstep(0.12, 0.38, d) * smoothstep(0.0, 0.04, x) * smoothstep(1.0, 0.97, x);
@@ -267,7 +279,7 @@ void main() {
     float prof = pow(sin(3.14159 * clamp(x * 0.92 + 0.06, 0.0, 1.0)), 0.55) * (1.0 - 0.2 * x);
     float barb = 0.09 * sin(x * 38.0 + c * 7.0 + uSeed);
     float d = prof - c + barb + (n - 0.5) * 0.22;
-    al = smoothstep(0.0, 0.14, d) * smoothstep(0.0, 0.05, x);
+    al = smoothstep(0.0, 0.14, d) * smoothstep(0.0, 0.05, x) * smoothstep(1.0, 0.92, x);
     h = (1.0 - c) * 0.62 + (1.0 - x) * 0.32 + (n - 0.5) * 0.35 + 0.18 * (1.0 - smoothstep(0.0, 0.1, c));
   } else {
     // Schweif (x Körper→Ende, y quer): drei wehende Flammenbänder, nach hinten schmaler
@@ -294,8 +306,10 @@ function flm3Mesh(form, low) {
     vs = FLM3_FUNNEL_VS;
     fs = FLM3_FUNNEL_FS;
   } else if (form === 'ball') {
-    if (!FX3.geo.flmBall) FX3.geo.flmBall = new THREE.SphereGeometry(1, 22, 16);
-    geo = FX3.geo.flmBall;
+    // seit 17.05 feiner (vorher 22 × 16 für alle): die Beulen aus dem Rauschen hatten sonst eckige Umrisse. Handy wie bisher
+    const g = low ? 'flmBall' : 'flmBallF';
+    if (!FX3.geo[g]) FX3.geo[g] = low ? new THREE.SphereGeometry(1, 22, 16) : new THREE.SphereGeometry(1, 44, 30);
+    geo = FX3.geo[g];
     Object.assign(uniforms, { uWob: U(0.3), uTail: U(0), uCool: U(0), uRise: U(2) });
     vs = FLM3_BALL_VS;
     fs = FLM3_BALL_FS;
@@ -945,6 +959,7 @@ function fx3Own(h, kind, make) {
     FX3.group.add(o);
   }
   o.visible = true;
+  o.fxNr = ++FX3.nr;
   h.parts.push(o);
   return o;
 }
@@ -1033,7 +1048,9 @@ FX3_DRAW.mtornado3 = function (h, e) {
 // Hinterkante), die in einer Welle von der Schulter zur Spitze schlagen und nach hinten gefegt sind, ein brodelnder
 // Leib, ein heller Kopf mit Schnabel und Federkamm, ein Schweif aus drei wehenden Flammenbändern. Hinter ihm eine
 // Spur aus Flammen, Glut und Rauch. Am Ziel stürzt er herab und steigt als Feuersilhouette mit hochgerissenen
-// Flügeln aus der Explosion (mburst3) auf. Nichts am Boden.
+// Flügeln aus der Explosion (mburst3) auf. Nichts am Boden. Seit 17.05 geht alles fließend ineinander über: Beim Sturz
+// legt er die Flügel an, am Ziel reißt er sie in PHX_AUF Sekunden hoch, Leib und Schweif vergehen dabei.
+const PHX_AUF = 0.2;
 const _phF = new THREE.Vector3();
 const _phB = new THREE.Vector3();
 const _phS = new THREE.Vector3();
@@ -1140,96 +1157,113 @@ FX3_DRAW.mphoenix3 = function (h, e) {
   // Bahn: steigt aus dem Zepter auf, gleitet hoch und stürzt am Ende herab
   const yAt = (v) => 1.0 + Math.sin(Math.min(1, v) * Math.PI * 0.8) * 1.7 - Math.pow(Math.max(0, v - 0.72) / 0.28, 2) * 1.9;
   const u = Math.min(1, t / e.fly);
+  // v: Fortschritt nach der Ankunft, g: Übergang vom Vogel (0) in die Feuersilhouette (1)
+  const v = Math.max(0, t - e.fly) / 0.9;
+  if (v > 1) return;
+  const k = 1 - v;
+  const ga = clamp01((t - e.fly) / PHX_AUF);
+  const g = ga * ga * (3 - 2 * ga);
+  const x = x0 + dx * u;
+  const z = z0 + dz * u;
+  const y = yAt(u) * (1 - g) + (0.5 + easeOut(v) * 2.2) * g;
+  const dive = u > 0.72 ? (u - 0.72) / 0.28 : 0;
+  const da = Math.min(1, dive / 0.55);
+  const dk = da * da * (3 - 2 * da);
   _phS.set(-fz, 0, fx);
-  if (t <= e.fly + 0.05) {
-    const x = x0 + dx * u;
-    const z = z0 + dz * u;
-    const y = yAt(u);
-    const dive = u > 0.72 ? (u - 0.72) / 0.28 : 0;
-    _phF.set(fx, -0.9 * dive, fz).normalize();
-    _phB.copy(_phF).negate();
-    _phU.crossVectors(_phS, _phF).normalize();
-    const grow = clamp01(t / 0.16);
-    // seit 14.90 ein echter Feuervogel: breite Flügel mit gefächerten Schwungfedern, langer Hals, Kopf mit Schnabel,
-    // Auge und drei Kammfedern, fünf lange Schmuckfedern mit Federaugen im Schweif (vorher flache Flammenstreifen)
-    const span = 2.2 * grow;
-    const flapT = t * 9.5;
-    const amp = dive ? 0.3 : 0.55;
-    const base = dive ? -0.15 : -0.02;
-    const nP = low ? 3 : 6;
+  _phF.set(fx, -0.9 * dive, fz).normalize();
+  _phB.copy(_phF).negate();
+  _phU.crossVectors(_phS, _phF).normalize();
+  const grow = clamp01(t / 0.16);
+  if (g > 0) {
+    // Flügel drehen in die Bildebene (zur Kamera), Federn hängen dann nach unten
+    _phD.set(FX3.cam.r.x, 0, FX3.cam.r.z).normalize();
+    if (_phD.dot(_phS) < 0) _phD.negate();
+    _phS.lerp(_phD, g).normalize();
+    _phU.lerp(_phD.set(0, 1, 0), g).normalize();
+    _phB.lerp(_phD.set(0, -1, 0), g).normalize();
+  }
+  {
+    // breite Flügel mit gefächerten Schwungfedern (seit 14.90). Der Schlag läuft beim Hochreißen aus, dann zittern sie nur noch
+    const span = 2.2 * grow * (1 - g) + (2.3 + v * 1.6) * g;
+    const chord = 0.85 * grow * (1 - g) + g;
+    const flapT = g < 0.5 ? t * 9.5 : 1.2 + v * 2;
+    const amp = g < 0.5 ? (0.55 - 0.25 * dk) * (1 - 2 * g) : 0.15 * (2 * g - 1);
+    const base = (-0.02 - 0.13 * dk) * (1 - g) + (0.95 - v * 0.3) * g;
+    const sweep = (0.35 + dive * 0.45) * (1 - g) + 0.2 * g;
     for (const s of [-1, 1]) {
-      phxWing(h, x + _phS.x * s * 0.2, y + 0.06, z + _phS.z * s * 0.2, s, span, 0.85 * grow, t, flapT, amp, base, 0.35 + dive * 0.45, 1, s * 3.1);
-      phxPrimaries(h, nP, 1.25 * grow, 0.17 * grow, 1, s * 5.3, t);
+      phxWing(h, x + _phS.x * s * 0.2, y + 0.06 * (1 - g), z + _phS.z * s * 0.2, s, span, chord, t, flapT, amp, base, sweep, k, s * 3.1);
+      phxPrimaries(h, low ? 3 : 6, 1.25 * grow * (1 - g) + (1.3 + v * 0.6) * g, 0.17 * grow * (1 - g) + 0.2 * g, k, s * 5.3, t);
     }
+  }
+  if (g < 1) {
+    // Leib, Hals, Kopf und Schweif: vergehen beim Hochreißen (f)
+    const f = 1 - g;
+    if (g > 0) {
+      _phS.set(-fz, 0, fx);
+      _phB.copy(_phF).negate();
+      _phU.crossVectors(_phS, _phF).normalize();
+    }
+    // seit 14.90 ein echter Feuervogel: langer Hals, Kopf mit Schnabel, Auge und drei Kammfedern, fünf lange Schmuckfedern
+    // mit Federaugen im Schweif (vorher flache Flammenstreifen)
     // Schweif: breites Flammenband und Schmuckfedern, die fächern und wehen
-    phxTail(h, x, y, z, 1.4 * grow, t, 0.85, 7.7);
+    phxTail(h, x, y, z, 1.4 * grow, t, 0.85 * f, 7.7);
     const nT = low ? 3 : 5;
-    for (let k = 0; k < nT; k++) {
-      const f = nT > 1 ? k / (nT - 1) - 0.5 : 0;
-      _phT.copy(_phB).addScaledVector(_phS, f * 0.75).addScaledVector(_phU, -0.12 - Math.abs(f) * 0.1).normalize();
+    for (let i = 0; i < nT; i++) {
+      const q = nT > 1 ? i / (nT - 1) - 0.5 : 0;
+      _phT.copy(_phB).addScaledVector(_phS, q * 0.75).addScaledVector(_phU, -0.12 - Math.abs(q) * 0.1).normalize();
       _phV.crossVectors(_phU, _phT).normalize();
       _phW.set(x + _phB.x * 0.45, y - 0.02, z + _phB.z * 0.45);
-      phxFeather(h, _phW, _phT, _phV, _phU, (2.7 - Math.abs(f) * 1.1) * grow, 0.24 * grow, 0.18 * (k % 2 ? 1 : -1), 0.95, 11 + k * 2.3, t, 3, 0.1);
+      phxFeather(h, _phW, _phT, _phV, _phU, (2.7 - Math.abs(q) * 1.1) * grow, 0.24 * grow, 0.18 * (i % 2 ? 1 : -1), 0.95 * f, 11 + i * 2.3, t, 3, 0.1);
     }
     // Leib (brodelnd, nach hinten gezogen), Hals, Kopf
-    flmBall(h, x, y, z, 0.36 * grow, 0.34 * grow, 0.68 * grow, 1, 2.1, t, 1.15, 0, 0.45, _phF, 0.25, 3);
-    flmBall(h, x + _phF.x * 0.45 + _phU.x * 0.14, y + _phF.y * 0.45 + _phU.y * 0.14, z + _phF.z * 0.45 + _phU.z * 0.14, 0.17 * grow, 0.2 * grow, 0.3 * grow, 1, 4.1, t, 1.3, 0, 0.2, _phF, 0.2, 3);
+    flmBall(h, x, y, z, 0.36 * grow, 0.34 * grow, 0.68 * grow, f, 2.1, t, 1.15, 0, 0.45, _phF, 0.25, 3);
+    flmBall(h, x + _phF.x * 0.45 + _phU.x * 0.14, y + _phF.y * 0.45 + _phU.y * 0.14, z + _phF.z * 0.45 + _phU.z * 0.14, 0.17 * grow, 0.2 * grow, 0.3 * grow, f, 4.1, t, 1.3, 0, 0.2, _phF, 0.2, 3);
     const hx = x + _phF.x * 0.78 + _phU.x * 0.32;
     const hy = y + _phF.y * 0.78 + _phU.y * 0.32;
     const hz = z + _phF.z * 0.78 + _phU.z * 0.32;
-    flmBall(h, hx, hy, hz, 0.19 * grow, 0.19 * grow, 0.25 * grow, 1, 5.3, t, 1.5, 0, 0.2, _phF, 0.15, 3);
+    flmBall(h, hx, hy, hz, 0.19 * grow, 0.19 * grow, 0.25 * grow, f, 5.3, t, 1.5, 0, 0.2, _phF, 0.15, 3);
     _phD.set(hx + _phF.x * 0.18, hy + _phF.y * 0.18 - 0.03, hz + _phF.z * 0.18);
     const beak = fx3Take(h, 'coneG');
     fx3Cone(beak, _phD, _phF, 0.26 * grow, 0.06);
-    fx3Color(beak, '#fff3c0', 1);
-    for (const s of [-1, 1]) n3Glow(h, hx + _phF.x * 0.08 + _phS.x * s * 0.12, hy + 0.05, hz + _phF.z * 0.08 + _phS.z * s * 0.12, 0.14 * grow, '#ffffff', 0.95);
+    fx3Color(beak, '#fff3c0', f);
+    for (const s of [-1, 1]) n3Glow(h, hx + _phF.x * 0.08 + _phS.x * s * 0.12, hy + 0.05, hz + _phF.z * 0.08 + _phS.z * s * 0.12, 0.14 * grow, '#ffffff', 0.95 * f);
     // drei Kammfedern, nach hinten oben geschwungen
-    for (let k = 0; k < 3; k++) {
-      _phT.copy(_phB).multiplyScalar(0.75).addScaledVector(_phU, 0.65).addScaledVector(_phS, (k - 1) * 0.3).normalize();
+    for (let i = 0; i < 3; i++) {
+      _phT.copy(_phB).multiplyScalar(0.75).addScaledVector(_phU, 0.65).addScaledVector(_phS, (i - 1) * 0.3).normalize();
       _phV.crossVectors(_phU, _phT).normalize();
       _phW.set(hx + _phU.x * 0.12, hy + 0.14, hz + _phU.z * 0.12);
-      phxFeather(h, _phW, _phT, _phV, _phU, (0.66 + (k === 1 ? 0.2 : 0)) * grow, 0.13 * grow, 0.3, 1, 21 + k, t, 2, 0.05);
+      phxFeather(h, _phW, _phT, _phV, _phU, (0.66 + (i === 1 ? 0.2 : 0)) * grow, 0.13 * grow, 0.3, f, 21 + i, t, 2, 0.05);
     }
-    n3Glow(h, x, y, z, 3.2 * grow, FIRE3.main, 0.28);
-    fireLight3(x, y, z, 2, 9);
-    // Spur: Flammen, Glut und Rauch entlang der Bahn
+    n3Glow(h, x, y, z, 3.2 * grow, FIRE3.main, 0.28 * f);
+    fireLight3(x, y, z, 2 * f, 9);
+    // Spur: Flammen, Glut und Rauch entlang der Bahn; am Ziel läuft sie hinein und vergeht
     const trail = low ? 5 : flmN(10);
     for (let i = 1; i <= trail; i++) {
-      const v = u - i * 0.035;
-      if (v <= 0) break;
-      const k = 1 - i / (trail + 1);
-      const px = x0 + dx * v;
-      const pz = z0 + dz * v;
-      const py = yAt(v);
-      fire3(h, px + Math.sin(t * 7 + i) * 0.15, py - 0.35, pz, 0.45 * k + 0.12, 0.75 * k + 0.2, t + i * 0.2, i, 0.75 * k);
-      flmSpark(h, px + Math.sin(t * 9 + i * 2) * 0.35, py + 0.1 + (1 - k) * 0.6, pz + Math.cos(t * 7 + i) * 0.3, 0, 1.8, 0, 0.2, 0.06, i % 3 ? FIRE3.hot : FIRE3.core, k);
-      if (!low && i % 3 === 2) n3Smoke(h, px, py + 0.3 + (1 - k) * 0.8, pz, 0.6 + (1 - k) * 0.9, '#2a201c', 0.35 * k);
+      const b = t / e.fly - i * 0.035;
+      if (b <= 0) break;
+      if (b > 1) continue;
+      const q = (1 - i / (trail + 1)) * f;
+      const px = x0 + dx * b;
+      const pz = z0 + dz * b;
+      const py = yAt(b);
+      fire3(h, px + Math.sin(t * 7 + i) * 0.15, py - 0.35, pz, 0.45 * q + 0.12, 0.75 * q + 0.2, t + i * 0.2, i, 0.75 * q);
+      flmSpark(h, px + Math.sin(t * 9 + i * 2) * 0.35, py + 0.1 + (1 - q) * 0.6, pz + Math.cos(t * 7 + i) * 0.3, 0, 1.8, 0, 0.2, 0.06, i % 3 ? FIRE3.hot : FIRE3.core, q);
+      if (!low && i % 3 === 2) n3Smoke(h, px, py + 0.3 + (1 - q) * 0.8, pz, 0.6 + (1 - q) * 0.9, '#2a201c', 0.35 * q);
     }
     // Start: Feuerstoß aus dem Zepter
     if (t < 0.25) {
-      const k = 1 - t / 0.25;
-      n3Glow(h, x0, 1, z0, 1.6 * k + 0.4, FIRE3.hot, 0.8 * k);
+      const q = 1 - t / 0.25;
+      n3Glow(h, x0, 1, z0, 1.6 * q + 0.4, FIRE3.hot, 0.8 * q);
       for (let i = 0; i < (low ? 4 : 8); i++) {
         const a = i * 0.785;
-        flmSpark(h, x0 + Math.cos(a) * 0.5 * (1 - k), 1 + Math.sin(a) * 0.4 * (1 - k), z0 + Math.sin(a) * 0.5 * (1 - k), Math.cos(a) * 3, Math.sin(a) * 2, Math.sin(a) * 3, 0.3, 0.07, FIRE3.core, k);
+        flmSpark(h, x0 + Math.cos(a) * 0.5 * (1 - q), 1 + Math.sin(a) * 0.4 * (1 - q), z0 + Math.sin(a) * 0.5 * (1 - q), Math.cos(a) * 3, Math.sin(a) * 2, Math.sin(a) * 3, 0.3, 0.07, FIRE3.core, q);
       }
     }
-  } else {
-    // Einschlag: der Vogel steigt als Feuersilhouette mit hochgerissenen Flügeln aus der Explosion und vergeht
-    const v = (t - e.fly) / 0.9;
-    if (v > 1) return;
-    const k = 1 - v;
-    const y = 0.5 + easeOut(v) * 2.2;
-    // Flügel in der Bildebene (zur Kamera), Federn hängen nach unten
-    _phS.set(FX3.cam.r.x, 0, FX3.cam.r.z).normalize();
-    _phU.set(0, 1, 0);
-    _phB.set(0, -1, 0);
-    for (const s of [-1, 1]) {
-      phxWing(h, x1 + _phS.x * s * 0.2, y, z1 + _phS.z * s * 0.2, s, 2.3 + v * 1.6, 1.0, t, 1.2 + v * 2, 0.15, 0.95 - v * 0.3, 0.2, k, s * 3.1);
-      phxPrimaries(h, low ? 3 : 5, 1.3 + v * 0.6, 0.2, k, s * 5.3, t);
-    }
-    flmBall(h, x1, y + 0.2, z1, 0.4 * k + 0.1, 0.7 * k + 0.1, 0.4 * k + 0.1, k, 2.1, t, 1.4, v * 0.6, 0, null, 0.3, 3);
-    flmFunnel(h, x1, 0, z1, 3.4 * (1 - v * 0.4), 0.7, 0.25, k, 4.4, FLM_PILLAR, t);
+  }
+  if (g > 0) {
+    // Einschlag: die Feuersilhouette steigt aus der Explosion und vergeht, darunter schießt eine Feuersäule hoch
+    flmBall(h, x1, y + 0.2, z1, 0.4 * k + 0.1, 0.7 * k + 0.1, 0.4 * k + 0.1, k * g, 2.1, t, 1.4, v * 0.6, 0, null, 0.3, 3);
+    flmFunnel(h, x1, 0, z1, 3.4 * (1 - v * 0.4) * (0.2 + 0.8 * g), 0.7, 0.25, k * g, 4.4, FLM_PILLAR, t);
     const sp = low ? 6 : flmN(16);
     for (let i = 0; i < sp; i++) {
       const a = n2h(i, 4) * Math.PI * 2;
@@ -1238,9 +1272,9 @@ FX3_DRAW.mphoenix3 = function (h, e) {
       const tt = t - e.fly;
       const py = 0.6 + vy * tt - 4.5 * tt * tt;
       if (py < 0.05) continue;
-      flmSpark(h, x1 + Math.cos(a) * vh * tt, py, z1 + Math.sin(a) * vh * tt, Math.cos(a) * vh, vy - 9 * tt, Math.sin(a) * vh, 0.35, 0.08, i % 3 ? FIRE3.hot : FIRE3.core, k);
+      flmSpark(h, x1 + Math.cos(a) * vh * tt, py, z1 + Math.sin(a) * vh * tt, Math.cos(a) * vh, vy - 9 * tt, Math.sin(a) * vh, 0.35, 0.08, i % 3 ? FIRE3.hot : FIRE3.core, k * g);
     }
-    fireLight3(x1, 1.2, z1, 2.2 * k, 10);
+    fireLight3(x1, 1.2, z1, 2.2 * k * g, 10);
   }
 };
 

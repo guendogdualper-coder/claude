@@ -254,26 +254,29 @@ function aelFxFall3(h, f, u) {
   if (v < 0.8) aelShard3(h, x, 0.4 - v * 0.7, z, 0.34, 1.3, Math.PI + 0.15, 0.1, AEL3.glow, Math.min(1, 2.4 * (0.8 - v)));
   aelSprite3(h, x, 0.6, z, 2.4 * (1 - v * 0.5), 'disc', AEL3.glow, 0.35 * (1 - v));
 }
-// Flügelstoß / Landung: Staub und Splitter fliegen flach nach außen (eine Wolke, keine Linie am Boden)
+// Flügelstoß / Landung: Staub und Splitter fliegen flach nach außen (eine Wolke, keine Linie am Boden).
+// Seit 17.05 quillt der Staub in den ersten Bildern auf, vorher stand die Wolke von einem Bild aufs andere da.
 function aelFxGust3(h, f, u, k) {
   const x = f.x * U3, z = f.y * U3;
   const R = f.r || 12;
   const sd = aelSeed3(f, 'sd', 30, () => ({ a: Math.random() * 6.3, s: 0.8 + Math.random() * 1.3, y: 0.2 + Math.random() * 0.9, d: 0.6 + Math.random() * 0.4 }));
   const e = easeOut(k);
+  const an = Math.min(1, u / 0.12); // Staub und Splitter blenden in 0,12 s ein
+  const auf = an * an * (3 - 2 * an);
   for (const q of sd) {
-    const d = (1.5 + R * q.d * e);
+    const d = 0.5 + auf + R * q.d * e;
     const o = fx3Take(h, 'smoke');
     o.position.set(x + Math.cos(q.a) * d, q.y + e * 0.6, z + Math.sin(q.a) * d * 0.9);
     const s = q.s * (0.7 + e * 1.6);
     o.scale.set(s, s, 1);
     o.material.color.set(q.d > 0.8 ? '#7a6ab8' : '#4a3a80');
-    o.material.opacity = 0.5 * (1 - k);
+    o.material.opacity = 0.5 * (1 - k) * auf;
   }
   for (const q of aelSeed3(f, 'sp', 34, () => ({ a: Math.random() * 6.3, d: 0.5 + Math.random() * 0.5, up: 1 + Math.random() * 3, c: Math.random() }))) {
     const d = 1 + R * 1.1 * q.d * e;
     const y = 0.3 + q.up * k * 2 - 4 * k * k;
     if (y < 0) continue;
-    aelSprite3(h, x + Math.cos(q.a) * d, y, z + Math.sin(q.a) * d * 0.9, 0.22, 'spark', q.c < 0.5 ? AEL3.glow : AEL3.glowV, 0.9 * (1 - k));
+    aelSprite3(h, x + Math.cos(q.a) * d, y, z + Math.sin(q.a) * d * 0.9, 0.22, 'spark', q.c < 0.5 ? AEL3.glow : AEL3.glowV, 0.9 * (1 - k) * auf);
   }
 }
 // Tod: die Kristalle auf dem Rücken zerspringen – Splitter fliegen hoch und fallen, Funken, das Leuchten erlischt

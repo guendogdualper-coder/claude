@@ -809,7 +809,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   const droop = P.droop;
   // Nicken im Gang: der Kopf hält still, der Hals gleicht aus
   G.nk = (G.nk || 0) + ((geht ? 0.03 : 0) - (G.nk || 0)) * (1 - Math.exp(-dt * 8));
-  const nick = G.nk * Math.sin(G.cyc * Math.PI * 4 + 0.8);
+  const nick = G.nk * Math.sin(G.ct * Math.PI * 4 + 0.8);
   for (let i = 0; i < 5; i++) {
     const [ou, ov, og] = G.hals[i];
     vu = bwZieh(ou, vu, Fh);
@@ -842,7 +842,7 @@ function gdrAnim3(a, e, dt, corpse, def) {
   let vorG = h + beckG, vorP = 0, ty = bb.position.y + hover / sc;
   let lastP = _gdBeckX(bb.quaternion);
   const wA = G.wA = (G.wA || 0) + ((geht ? 0.085 + 0.03 * lauf : corpse ? 0 : 0.05) - (G.wA || 0)) * (1 - Math.exp(-dt * 10));
-  const wP = geht ? G.cyc * Math.PI * 2 : now * 1.15 + G.saat;
+  const wP = geht ? G.ct * Math.PI * 2 : now * 1.15 + G.saat;
   for (let i = 0; i < 6; i++) {
     const [og, op] = G.swz[i];
     if (G.lagen < 1) { og.x = vorG; og.v = 0; }

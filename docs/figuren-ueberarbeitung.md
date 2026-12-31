@@ -594,3 +594,18 @@ Kopf von vor 16.37 gerechnet waren. Merksätze für neue Teile:
 2.100 weniger (Krieger) und 200 mehr (Nekromant) als mit 16.99. Die Überschneidungen sind dieselben geblieben. Das
 Werkzeug gibt dem Ninja jetzt auf jeder Stufe zwei Dolche; vorher hatte er in einem Lauf über mehrere Stufen nur auf der
 ersten zwei.
+
+## 16. Umsetzung: Stand 17.05 (weiche Übergänge)
+
+- `poseSoft3` (`js/drei-figuren.js`) läuft als letzter Schritt in `syncPlayer3`, für die eigene Figur, Mitspieler, Begleiter
+  und Doppelgänger. Sie merkt sich je Figur die zuletzt gezeigte Haltung (Drehung und Ort jedes Knochens).
+- **Ende eines Angriffs**: 0,28 s (`SOFT_END3`) von der letzten Haltung in die Ruhe oder den Gang. Vorher sprang die Figur von
+  einem Bild aufs andere um, zum Beispiel drehte sich die Schamanin nach ihrem Zauber mit einem Ruck um ein Viertel.
+- **Anfang eines Angriffs** (auch der nächste Schlag einer Kombo): 0,06 s (`SOFT_START3`), damit Bild und Treffer
+  zusammenbleiben.
+- Als neuer Angriff zählt eine andere Art, ein anderer Zähler (`swingSeq`) oder eine Schwungzeit, die um mehr als 0,12 s
+  hochspringt. Gehaltene Zauber, die `p.swing` nur nachfüllen, lösen deshalb nichts aus.
+- War die Figur länger als 0,25 s nicht zu sehen, wird nicht gemischt.
+- Außen vor bleiben Teile, die sich von selbst drehen (`model.spin`), und die Bogensehne (`model.bowStr`).
+- Gemessen über alle Klassen, Waffen und Schwünge (319 Kombinationen, 60 Bilder je Sekunde): größter Sprung je Bild am Ende
+  eines Angriffs vorher bis 143°, bei 208 Kombinationen über 25°; jetzt höchstens 15°.

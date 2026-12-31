@@ -663,7 +663,7 @@ function tieAnim3(a, e, dt0, corpse) {
 
   // --- Rumpf: Hüfte und Schultern heben und senken sich im Takt der Beine, der Rücken biegt sich im Galopp ---
   G.gw += ((geht ? bwStufe(0.1, 0.5, v) : 0) - G.gw) * (1 - Math.exp(-dt * 7));
-  const gw = G.gw, ph = G.cyc, c2 = (x) => Math.cos(4 * Math.PI * (ph - x)), c1 = (x) => Math.cos(2 * Math.PI * (ph - x)), rear = W('rear') + 0.16 * sitz, hoch = Math.max(0, W('hoch')), WG = F.wucht || 1;
+  const gw = G.gw, ph = G.ct, c2 = (x) => Math.cos(4 * Math.PI * (ph - x)), c1 = (x) => Math.cos(2 * Math.PI * (ph - x)), rear = W('rear') + 0.16 * sitz, hoch = Math.max(0, W('hoch')), WG = F.wucht || 1;
   let yH = gw * WG * (0.007 * wS * c2(0.32) - 0.016 * wT * c2(0.23) + wG * (0.036 * c1(0.7) + 0.02 * c1(0.93)) - 0.008 * wT - 0.02 * wG), yV = gw * WG * (0.007 * wS * c2(0.07) - 0.016 * wT * c2(0.23) + wG * (0.036 * c1(0.17) + 0.02 * c1(0.93)) - 0.008 * wT - 0.02 * wG);
   const du = W('ducken'), sch = D.schuettel, sp = t * 38;
   bwZieh(G.y, 0, TIE_FY3.takt(dt));

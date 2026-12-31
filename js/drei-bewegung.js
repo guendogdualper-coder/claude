@@ -204,10 +204,21 @@ function bwFuesse3(G, o, dt, now) {
       const v = (F[i].x - o.x) * s0 + (F[i].z - o.z) * c0 - heim[i][1] * sc + (heim[i][1] > 0 ? 0.1 * sc : 0);
       if (v < bv) { bv = v; best = i; }
     }
-    G.cyc = duty - off[best] - 0.02;
+    const neu = duty - off[best] - 0.02;
+    // Rumpf und Kopf wippen im Takt G.ct (seit 17.05). Läuft er kurz nach einem Halt wieder los, springt der Takt der Beine
+    // auf das Bein, das beginnt; den Unterschied trägt G.cr weiter, bis er ausgeklungen ist. Vorher nickte der Kopf dabei in
+    // einem einzigen Bild
+    G.cr = now - (G.lief || -9) < 0.8 ? (G.cr || 0) + G.cyc - neu : 0;
+    G.cr -= Math.round(G.cr);
+    G.cyc = neu;
   }
   G.ging = geht;
-  if (geht) G.cyc += dt / T;
+  if (geht) {
+    G.cyc += dt / T;
+    G.lief = now;
+  }
+  G.cr = (G.cr || 0) * Math.exp(-dt * 7);
+  G.ct = G.cyc + G.cr;
   let schwebt = 0;
   for (let i = 0; i < n; i++) if (F[i].sw) schwebt++;
   const tS = (1 - duty) * T;
