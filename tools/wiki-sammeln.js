@@ -151,7 +151,7 @@ window.collectWiki = async function () {
     const L = type.level;
     const d = stoneDrops(type);
     const st = monsterStats(L, STONE.hpMul, 1);
-    const zs = ZONES.filter((z) => (z.stones && z.stones.some((s) => s[0] === L)) || (z.dungeon && z.dungeon.stones.includes(L)));
+    const zs = ZONES.filter((z) => (z.stones && z.stones.some((s) => s[0] === L)) || (z.dungeon && z.dungeon.stones.some((s) => stoneType(s).level === L)));
     const MATN = Object.fromEntries(MATERIALS.map((m) => [m.id, m.name]));
     const matRows = Object.entries(d.mats || {}).map(([k, v]) => [`[[material/${k}|${MATN[k] || k}]]`, pc(v[0]), v[1] === v[2] ? String(v[1]) : `${v[1]}–${v[2]}`]);
     const extra = [];
@@ -214,7 +214,7 @@ window.collectWiki = async function () {
     const mons = [...new Set(hunt.flatMap((z) => (z.groups || []).map((g) => g[0])))];
     const stones = [...new Set(hunt.flatMap((z) => (z.stones || []).map((s) => s[0])))].sort((a, b) => a - b);
     const dgs = DUNGEONS.filter((d) => (d.entry.map || 1) === wm.id);
-    const npcs = game.world.npcs.filter((n) => npcMapId(n) === wm.id && n.id !== 'wache' && !n.wander && n.id !== 'eingang' && n.id !== 'ausgang');
+    const npcs = game.world.npcs.filter((n) => n.name && n.arenaExit == null && npcMapId(n) === wm.id && n.id !== 'wache' && !n.wander && n.id !== 'eingang' && n.id !== 'ausgang');
     add({
       id: 'karte/' + wm.id, cat: 'karte', group: 'Maps', name: wm.name, img: pic('karte-' + wm.id, mimg), badges: [[wm.levels, 'lv']], prio: 20,
       sub: `${wm.levels} · ${camp ? camp.name : ''}`, text: wm.text, answer: `${wm.levels}${camp ? ' · Lager/Stadt: ' + camp.name : ''}`,
@@ -252,7 +252,7 @@ window.collectWiki = async function () {
     const sections = [];
     if (d.boss) sections.push({ title: raid ? 'Endboss' : 'Boss', chips: ['monster/' + d.boss] });
     if (d.mobs && d.mobs.length) sections.push({ title: 'Monster', chips: d.mobs.map((m) => 'monster/' + m) });
-    if (d.stones && d.stones.length) sections.push({ title: 'Seelensteine', chips: [...new Set(d.stones)].map((s) => 'stein/' + s) });
+    if (d.stones && d.stones.length) sections.push({ title: 'Seelensteine', chips: [...new Set(d.stones.map((s) => stoneType(s).level))].map((s) => 'stein/' + s) });
     const text = raid
       ? `Endboss-Halle auf der Map [[karte/${wm.id}|${wm.name}]] – gedacht für eine Gruppe bis 5 Spieler. Der Endboss schützt sich mit einem Kristallschild (erst die Kristalle zerstören) und setzt die Vernichtung ein: Stell dich rechtzeitig in die grünen Lichtkreise. Beute: drei legendäre Gegenstände deiner Klasse, Monster-Teile und viele Materialien. Wiederkehr nach 15 Minuten.`
       : `Dungeon auf der Map [[karte/${wm.id}|${wm.name}]]. Der Eingang liegt außerhalb des Lagers; in den Räumen warten Monstergruppen und zwei Seelensteine, im letzten Raum der Boss (kehrt nach 10 Minuten zurück). Allein oder mit der Gruppe.`;
@@ -388,17 +388,45 @@ window.collectWiki = async function () {
     stallmeister: `Gibt ab Stufe ${STABLE_QUEST.minLevel} die Pferde-Mission (${STABLE_QUEST.count} Monster in ${STABLE_QUEST.time / 60} Minuten) – Belohnung: Reitpferd. Ab Stufe 40 gibt es das Kriegsross für ${de(HORSES[2].price)} Gold.`,
     lehrmeister: `Verkauft jedes Fertigkeitsbuch deiner Klasse für ${de(TEACHER.bookPrice)} Gold, setzt Status- oder Fertigkeitspunkte zurück und wechselt deinen Weg (Kosten ab ${de(TEACHER.resetBase)} Gold, verdoppeln sich jedes Mal).`,
     lager: `Öffnet dein Lager: ${STORAGE.page * STORAGE.pages} Plätze, einmalig ${de(STORAGE.price)} Gold, gemeinsam in allen Städten.`,
-    weltentor: `Bringt dich kostenlos auf jede Map, deren Mindeststufe du erreicht hast.`
+    weltentor: `Bringt dich kostenlos auf jede Map, deren Mindeststufe du erreicht hast.`,
+    bogenmacher: `Verkauft Bögen, Köcher und Pfeile. Die braucht nur der Ninja auf dem Weg des Falken: Jeder Schuss verbraucht Pfeile, ohne Pfeile schießt der Bogen nicht.`,
+    gaertnerin: `Verkauft Samen für ${Object.keys(ZS.saat).length} Pflanzen. Gesät wird bei dir daheim, siehe [[zuhause/garten|Garten und Beete]]. Jede Ernte bringt ein bis zwei Samen zurück.`,
+    fischerin: `Verkauft ${ANGELN.ruten.length} Angeln (${ANGELN.ruten[0].name} für ${de(ANGELN.ruten[0].preis)} Gold bis ${ANGELN.ruten[ANGELN.ruten.length - 1].name} für ${de(ANGELN.ruten[ANGELN.ruten.length - 1].preis)} Gold) und Zutaten zum Kochen und kauft Fische und Plunder an. In jedem Gewässer leben andere Fische, manche beißen nur nachts.`,
+    kochstelle: `Steht neben der [[npc/fischerin|Fischerin]]. Hier kochst du aus Fisch, Fleisch und deiner Ernte [[zuhause/gerichte|Gerichte]], die dich eine Zeit lang stärken. Draußen geht das am eigenen Lagerfeuer.`,
+    post: `Schickt Briefe an andere Figuren, auch wenn sie gerade nicht spielen, mit Gold und bis zu ${POST_MAX_WARE} Sachen. Ein Brief kostet ${POST_PORTO} Gold. Dafür brauchst du ein Konto.`,
+    auktion: `Führt das Auktionshaus: Du stellst Sachen zum Festpreis ein (${AH_DAUER.slice(0, -1).join(', ')} oder ${AH_DAUER[AH_DAUER.length - 1]} Stunden), andere kaufen sie, auch wenn du gerade nicht spielst. Ware und Gold kommen mit der [[npc/post|Post]]. Dafür brauchst du ein Konto.`,
+    arena: `Schickt dich ab Stufe ${ARENA.minLevel} in die Prüfungsarena: Welle um Welle gegen Monster, allein oder mit der Gruppe bis zu dritt. Jede geschaffte Welle bringt Gold. Du hast ${ARENA.lives} Leben je Lauf. Gehst du vorher raus, bekommst du dein Gold ausgezahlt; beim letzten Tod ist es verloren.`,
+    pvp: `Meldet dich ab Stufe ${PVP.minLevel} für die Turnierarena an, Spieler gegen Spieler: ${Object.values(PVP_MODES).map((m) => m.name).join(', ')}. Ein Sieg im Rangkampf bringt ${PVP.win} Rangpunkte, eine Niederlage kostet ${PVP.loss}. Gold und Erfahrung verlierst du dort nie.`,
+    nachtwanderer: `Steht nur nachts neben einem [[npc/wanderer|Wanderer]] und gibt die Nachtjagd: ${NIGHT_KILL} Monster besiegen, die sich nur in der Nacht zeigen. Dafür gibt es Gold, Erfahrung und Seelensplitter, mit Glück auch Ausrüstung. In den beiden Startgebieten gibt es keine Nachtwanderer.`,
+    veredler: `Für starke Ausrüstung: würfelt einen Bonus neu (Teile ab Stufe 60), veredelt Ewig-Teile (Stufe 80) in ${E80.ved.max} Stufen und färbt sie. Jede Veredelung gibt ${pc(E80.ved.per)} mehr Grundwerte, kaputtgehen kann dabei nichts. Auch [[system/juwelen|Juwelen und Sockel]] gibt es hier.`,
+    rissmeister: `Öffnet ab Stufe ${RISSLAUF.minLevel} den Risslauf: ein Dungeon auf Zeit, allein oder mit bis zu ${RISSLAUF.maxPlayers} Spielern. Schaffst du ihn rechtzeitig, steigt deine Schlüsselstufe. Je höher sie ist, desto stärker sind die Monster und desto mehr gibt es dafür.`,
+    wandler: `Nimmt Teile von Monstern unter Stufe ${TW.maxLevel}, die du nicht mehr brauchst: je ${TW.rate} davon werden ein Teil für Ausrüstung ab Stufe 60 oder ein Ätherkern.`,
+    turm: `Eingang zum Turm der Verdammten, einer Gruppen-Instanz ab Stufe ${TURM.level} mit ${TURM.ebenen} Ebenen für bis zu ${TURM.maxPlayers} Spieler. Du darfst auch allein hinein.`,
+    ratgeber: `Beantwortet deine Fragen zum Spiel, zum Beispiel wo du Material findest oder wie der Schmied funktioniert. Sie steht in beiden Startstädten.`
+  };
+  // Kochstelle und Turm sind keine Figuren: Bauplan statt buildNpc3
+  const DINGE = {
+    kochstelle: { key: 'kochstelle', build: (b) => (typeof fwHerd3 === 'function' ? fwHerd3 : kochHerdBuild3)(b) },
+    turm: {
+      key: 'turm',
+      build: (b) => {
+        PROP3.turmbau(b, placeAt(0, 0, 0, 1));
+        return { rig: rigOf([[[0, 0, 0], -1]]), height: 9, family: 'bau', scale: 1 };
+      }
+    }
   };
   const roles = {};
   for (const n of game.world.npcs) {
-    if (!ROLE_TEXT[n.id]) continue;
+    if (!ROLE_TEXT[n.id] || n.arenaExit != null) continue;
     (roles[n.id] = roles[n.id] || []).push(n);
   }
   for (const [rid, list] of Object.entries(roles)) {
-    const img = pic('npc-' + rid, portrait('npc', rid, () => spr(npcSprite(rid))));
+    const art = list[0].art || rid;
+    const img = pic('npc-' + rid, portrait(DINGE[rid] ? 'ding' : 'npc', DINGE[rid] || art, () => spr(npcSprite(art))));
+    const maps = new Set(list.map(npcMapId)).size;
+    const wo = maps >= WORLD_MAPS.length ? 'in jedem Lager' : maps > 9 ? `auf ${maps} Maps, nur nachts` : maps > 1 ? `in ${maps} Städten und Lagern` : `nur auf der Map ${mapById(npcMapId(list[0])).name}`;
     add({
-      id: 'npc/' + rid, cat: 'npc', name: NPC_ROLE[rid], img, prio: 14, sub: `in jedem Lager · z. B. ${list[0].name}`,
+      id: 'npc/' + rid, cat: 'npc', name: NPC_ROLE[rid], img, prio: 14, sub: list[0].name === NPC_ROLE[rid] ? wo : `${wo} · z. B. ${list[0].name}`,
       text: ROLE_TEXT[rid], answer: ROLE_TEXT[rid].replace(/\[\[[^|]+\|([^\]]+)\]\]/g, '$1'),
       sections: [{ title: 'Wo', html: tbl(['Map', 'Name'], list.map((n) => [`[[karte/${npcMapId(n)}|${mapById(npcMapId(n)).name}]]`, n.name])) }],
       tags: 'npc ' + list.map((n) => n.name).join(' ')
@@ -623,5 +651,7 @@ window.collectWiki = async function () {
 const NPC_ROLE = {
   haendler: 'Händlerin (Tränke)', schmied: 'Schmied', waffen: 'Waffenhändler', ruestung: 'Rüstungshändler', aeltester: 'Dorfältester',
   jaegerin: 'Jägerin', teleport: 'Wegweiserin', alchemist: 'Alchemist', stallmeister: 'Stallmeister', lehrmeister: 'Lehrmeister',
-  lager: 'Lagerverwalter', weltentor: 'Weltentor', wanderer: 'Wanderer'
+  lager: 'Lagerverwalter', weltentor: 'Weltentor', wanderer: 'Wanderer', bogenmacher: 'Bogenmacherin', gaertnerin: 'Gärtnerin',
+  fischerin: 'Fischerin', kochstelle: 'Kochstelle', post: 'Postmeisterin', auktion: 'Auktionator', arena: 'Arenameister', pvp: 'Turniermeister',
+  nachtwanderer: 'Nachtwanderer', veredler: 'Veredler', rissmeister: 'Rissmeisterin', wandler: 'Teilewandlerin', turm: 'Turm der Verdammten', ratgeber: 'Ratgeberin'
 };

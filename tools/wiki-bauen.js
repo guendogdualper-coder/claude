@@ -50,6 +50,11 @@ const IMG = path.join(OUT, 'bilder');
   const heroShot = await p.screenshot({ type: 'jpeg', quality: 86 });
   await p.evaluate(() => { for (const el of document.body.querySelectorAll('*')) el.style.visibility = ''; });
   step('Titelbild fertig');
+  // das Spiel malt beim Sammeln nur noch alle vier Sekunden ein Bild: So geht die Rechenzeit in die Wiki-Bilder (seit 17.07)
+  await p.evaluate(() => {
+    const bild = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => setTimeout(() => bild(f), 4000);
+  });
   const data = await p.evaluate(() => collectWiki());
   step('Daten gesammelt');
   fs.rmSync(IMG, { recursive: true, force: true });
@@ -80,6 +85,16 @@ for f in glob.glob(${JSON.stringify(IMG)} + '/*.png'):
   };
   fs.writeFileSync(path.join(OUT, 'daten.js'), '// Gebaut von tools/wiki-bauen.js – nicht von Hand ändern\nwindow.WIKI = ' + JSON.stringify(out) + ';\n');
   console.log(`Wiki gebaut: ${data.entries.length} Einträge, ${n} Bilder, Version ${data.version}`);
+  // Verweise auf Seiten, die es nicht gibt, gleich melden (seit 17.07)
+  const ids = new Set(data.entries.map((e) => e.id));
+  const leer = new Set();
+  const texte = (v) => {
+    if (typeof v === 'string') { for (const m of v.matchAll(/\[\[([^|\]]+)/g)) if (!ids.has(m[1]) && !/^(kat|seite)\//.test(m[1])) leer.add(m[1]); }
+    else if (v && typeof v === 'object') Object.values(v).forEach(texte);
+  };
+  texte([data.entries, data.pages]);
+  for (const e of data.entries) for (const s of e.sections || []) for (const c of s.chips || []) if (!ids.has(c)) leer.add(c);
+  if (leer.size) console.log('Verweise ins Leere:', [...leer].join(', '));
   if (errs.length) console.log('Fehler auf der Seite:', errs.slice(0, 5).join(' | '));
   await b.close();
 })();
