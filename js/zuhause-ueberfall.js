@@ -1097,6 +1097,7 @@ function zuMitLauf(L, e) {
   return L.hp.has(k) ? zuMitSchaden(e, Math.max(0, Math.min(100, Math.round(L.hp.get(k))))) : e;
 }
 function zuZaehler(L, rest, gesamt, sek) {
+  L.tot = (L.tot || 0) + Math.max(0, L.rest - Math.max(0, rest | 0));
   L.rest = Math.max(0, rest | 0);
   L.gesamt = Math.max(L.rest, gesamt | 0);
   L.endAt = Date.now() + Math.max(0, +sek || 0) * 1000;
@@ -1180,6 +1181,11 @@ function zuLaufBeginnt(n, gesamt, dirs) {
   if (!ZUL) return;
   ZUL.ph = 'lauf';
   ZUL.n = n;
+  // für die Sterne (zuhause-sterne.js): war die Mainbase vorher schon Schutt? Bleibt beim Wechsel des Hosts stehen
+  if (ZUL.hh0 === undefined) {
+    const h = zhState(game.player).hausHp;
+    ZUL.hh0 = Number.isInteger(h) ? h : 100;
+  }
   ZUL.rest = gesamt;
   ZUL.gesamt = gesamt;
   ZUL.endAt = Date.now() + wlDauer(gesamt) * 1000;
@@ -1188,11 +1194,12 @@ function zuLaufBeginnt(n, gesamt, dirs) {
   zh.key = '';
 }
 // --- Überfall: Gäste sehen mit (seit 16.95) ---------------------------------------------------------------------------
-// Beim Besitzer: was der Host meldet, auch an die Gäste. L: der Überfall. Ist der Host selbst zu Gast, weiß er es schon (zuHostSagen)
+// Beim Besitzer: was der Host meldet, auch an die Gäste. L: der Überfall. Ist der Host selbst zu Gast, weiß er es schon
+// (zuHostSagen) – nur das Ende nicht ganz: Die Sterne zählt der Besitzer
 function zuGaesteSagen(d, L) {
   if (!zh.gaeste || !zh.gaeste.size || typeof netOnline !== 'function' || !netOnline()) return;
   L.gaeste = [...zh.gaeste.keys()];
-  for (const g of zh.gaeste.values()) if (g.pid !== 'host' || L.lokal) netSocial(g.pid, { k: 'zhw', w: d });
+  for (const g of zh.gaeste.values()) if (g.pid !== 'host' || L.lokal || d.k === 'zue') netSocial(g.pid, { k: 'zhw', w: d });
 }
 // Beim Gast: der Überfall steht in zh.besuch.ueb, aufgebaut wie ZUL – so zeigen ihn dieselben Funktionen (zuLauf)
 function zuGastBeginn(B, n) {
@@ -1210,6 +1217,7 @@ function zuGastEnde(B, dat) {
   B.dat.turm = Q.turm || [];
   B.dat.hh = Number.isInteger(Q.hausHp) ? Q.hausHp : 100;
   B.ueb = null;
+  wlRufWeg();
   zh.key = '';
   zuAnwenden(B.s);
 }
@@ -1221,7 +1229,8 @@ function zuGastMeldung(d) {
     const L = B.ueb;
     if (!L) return;
     zuGastEnde(B, d);
-    zuBanner(d.win ? 'Überfall abgewehrt!' : 'Überfall verloren', `Welle ${L.n} bei ${B.name}`);
+    const st = d.win && Number.isInteger(d.st) ? zstZahl(d.st) : 0;
+    zuBanner(d.win ? 'Überfall abgewehrt!' : 'Überfall verloren', `Welle ${L.n} bei ${B.name}` + (st ? ` · ${st} ${st === 1 ? 'Stern' : 'Sterne'}` : ''));
     zuChat(`${d.win ? 'Überfall abgewehrt' : 'Überfall verloren'} · Welle ${L.n} bei ${B.name}`);
     if (d.win && typeof anTon === 'function') anTon('stufe', { vol: 0.4 }, 'item');
     return;
@@ -1241,27 +1250,33 @@ function zuEnde(win, why, n, dat) {
   ZUL = null;
   const p = game.player;
   if (!L || !p) return;
-  zuGaesteSagen({ k: 'zue', s: L.s, win: win ? 1 : 0, wm: dat && dat.wm, hh: dat && dat.hh }, L);
+  wlRufWeg();
   const Z = zhState(p);
   if (Z.wauto) Z.ueb = Date.now();
   Z.uebMeld = 0;
+  if (win) L.tot = (L.tot || 0) + L.rest;
   // seit 16.52 bleibt der Schaden: eingeschlagene Stücke liegen als Schutt da, beschädigte behalten ihren Stand
+  const schutt = zstSchutt(Z);
   zuSchadenMerken(Z, L, dat);
+  // seit 17.07: bis zu drei Sterne (zuhause-sterne.js), die Gäste sehen sie auch
+  if (win) L.st = zstWertung(Z, L, schutt);
+  zuGaesteSagen({ k: 'zue', s: L.s, win: win ? 1 : 0, wm: dat && dat.wm, hh: dat && dat.hh, st: win ? L.st.b : 0 }, L);
   const SD = zuSchaden(p);
   const schaden = SD.summe ? ` · Schaden: ${zuSchadenText(SD)} · Reparieren kostet ${zhGold(SD.summe)} Gold` : '';
   if (win) {
     const w = n || L.n || Z.welle || 1;
     // seit 16.65: das erste Mal zahlt eine Welle am meisten, jede Wiederholung deutlich weniger (WL.lohn, zuhause-wellen.js)
     const neu = w >= (Z.welle || 1);
-    const { gold, xp } = wlLohn(p, w, neu);
+    const { gold, xp: ep } = wlLohn(p, w, neu);
     p.gold += gold;
     if (typeof ui !== 'undefined' && ui.loot && typeof lootIconUrl === 'function') ui.loot('Gold', gold, lootIconUrl('gold'), '#ffd96a');
-    if (typeof gainXp === 'function') gainXp(xp);
+    const xp = zstXp(p, ep);
     Z.welle = Math.max(Z.welle || 1, w + 1);
     Z.siege = (Z.siege || 0) + 1;
-    zuBanner('Überfall abgewehrt!', `Welle ${w} · +${zhGold(gold)} Gold · +${zhGold(xp)} Erfahrung`);
-    zuChat(`Überfall abgewehrt · Welle ${w} · +${zhGold(gold)} Gold · +${zhGold(xp)} Erfahrung${neu ? ` · Welle ${w + 1} ist frei: ${wlZahl(w + 1)} Plünderer` : ''}${schaden}`);
-    if (typeof anTon === 'function') anTon('stufe', { vol: 0.4 }, 'item');
+    const st = zstZahl(L.st.b);
+    const E = zstEintragen(p, Z, w, L.st);
+    zstKarteZeigen({ w, gold, xp, st: L.st, E });
+    zuChat(`Überfall abgewehrt · Welle ${w} · ${st} ${st === 1 ? 'Stern' : 'Sterne'} · +${zhGold(gold)} Gold · +${zhGold(xp)} Erfahrung${neu ? ` · Welle ${w + 1} ist frei: ${wlZahl(w + 1)} Plünderer` : ''}${schaden}`);
   } else {
     const grund = why === 'tot' ? 'Du bist gefallen' : why === 'weg' ? 'Du hast dein Zuhause verlassen' : why === 'zeit' ? 'Die Zeit ist um' : 'Die Plünderer ziehen ab';
     zuBanner('Überfall verloren', `${grund} · Welle ${L.n || Z.welle}`);
@@ -1319,6 +1334,7 @@ function zuZertrampelt(s, i) {
   if (!b) return;
   const c = ZH.saatBy[b.c];
   beete[i] = null;
+  L.zertreten = (L.zertreten || 0) + 1;
   zh.showKey = '';
   const B = zhBeetAt(s, i);
   if (typeof particles === 'function') particles(B.x, B.y, { count: 18, color: ['#5a8a3a', '#7a5a3a', '#3f6a2a', '#a8916a'], angle: -Math.PI / 2, spread: 3, speed: [20, 60], life: [0.4, 0.9], size: [1.6, 3.2], drag: 2, jitter: 26 });
@@ -1761,8 +1777,10 @@ function zuHostSagen(R, d) {
   if (R.lokal) zuOnMsg(d, true);
   else if (net.mode === 'host') {
     netSocial(R.pid, d);
-    // seit 16.95: der Host ist selbst zu Gast
-    if (zuHostGast(R.s)) zuGastMeldung(d);
+    // seit 16.95: der Host ist selbst zu Gast. Nach einer abgewehrten Welle wartet er kurz auf den Besitzer, der zählt die Sterne (17.07)
+    if (!zuHostGast(R.s)) return;
+    if (d.k === 'zue' && d.win) setTimeout(() => zuGastMeldung(d), 1500);
+    else zuGastMeldung(d);
   }
 }
 // Mitte der Kachel eines Stücks (Bildpunkte), die dem Plünderer am nächsten ist
@@ -2319,7 +2337,7 @@ function zuLeisteHtml(p, L) {
   let ek = '';
   if (L && L.ph === 'lauf') {
     const hh = Math.max(0, Math.round(Number.isFinite(L.hh) ? L.hh : 100));
-    ek = 'h' + hh;
+    ek = 'h' + hh + (L === ZUL ? 's' + zstNoch(L) : '');
     extra = `<div class="zu-haus"><span>Mainbase</span><div class="zu-balken zu-hp${hh < 35 ? ' zu-tief' : ''}"><i style="width:${hh}%"></i></div><b>${hh <= 0 ? 'zerstört' : hh + ' %'}</b></div>`;
   } else if (L && L.ph === 'warn') {
     ek = 'w';
@@ -2338,7 +2356,7 @@ function zuLeisteHtml(p, L) {
   }
   return {
     key: [n, cls, Math.round(k * 100), txt, ek].join('|'),
-    html: `<div class="zu-kopf"><b>Überfall · Welle ${n}</b></div>` +
+    html: `<div class="zu-kopf"><b>Überfall · Welle ${n}</b>${L === ZUL && L.ph === 'lauf' ? zstDrei(zstNoch(L)) : ''}</div>` +
       `<div class="zu-balken${cls}"><i style="width:${Math.round(k * 100)}%"></i></div><div class="zu-txt">${zhEsc(txt)}</div>` + extra
   };
 }
@@ -2417,6 +2435,7 @@ if (typeof CHAR_TABS_EXTRA !== 'undefined') {
           zeile('Nächste Welle', Z.hs ? `${Z.welle || 1} · ${wlZahl(Z.welle || 1)} Plünderer · ${wlPlan(Z.welle || 1).name}` : 'erst, wenn deine Mainbase steht') +
           zeile('Von selbst', !Z.wauto ? 'Aus' : L.voll ? 'bereit, sobald du daheim bist' : L.at ? `um ${zuUhr(L.at)} Uhr (in ${zuDauerText(L.at - Date.now())})` : `alle ${wlAutoText(Z.wauto)}`) +
           zeile('Überfälle abgewehrt', Z.siege || 0) +
+          zeile('Sterne', `${zstSumme(Z)} von ${3 * ((Z.welle || 1) - 1)}`) +
           zeile('Mauern', `${zuStufe(Z.ms || 1).name} · ${z.mauer} Stück, ${z.tore} Tore`) +
           zeile('Türme', zuTurmZahl(Z, false) ? zhEsc(Z.turm.filter((e) => !zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keine (Bauen → Verteidigung)') +
           zeile('Wasserspender', zuTurmZahl(Z, true) ? zhEsc(Z.turm.filter((e) => zuIstWasser(e[2])).map((e) => zuTDef(e[2]).name).join(', ')) : 'noch keiner (Bauen → Ressourcen)') +

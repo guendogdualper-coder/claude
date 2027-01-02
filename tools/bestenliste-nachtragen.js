@@ -68,6 +68,17 @@ async function db(methode, pfad, token, body) {
   return r.json();
 }
 
+// Sterne aus den Wellen daheim im Feld liga (wie zstRang in js/zuhause-sterne.js): „s0123w041“ = 123 Sterne, höchste Welle 41.
+// Je geschaffter Welle eine Ziffer: 1 abgewehrt (gilt immer) + 2 Mainbase + 4 nichts zerstört
+function sterne(sv) {
+  const Z = sv.zuhause;
+  const n = Z && typeof Z === 'object' && Number.isInteger(Z.welle) ? Math.max(0, Math.min(998, Z.welle - 1)) : 0;
+  if (!n) return null;
+  const t = (typeof Z.sterne === 'string' && /^[0-7]*$/.test(Z.sterne) ? Z.sterne : '').slice(0, n).padEnd(n, '1');
+  const summe = [...t].reduce((a, c) => a + 1 + ((c >> 1) & 1) + ((c >> 2) & 1), 0);
+  return 's' + String(summe).padStart(4, '0') + 'w' + String(n).padStart(3, '0');
+}
+
 // Eintrag aus einem Spielstand (wie rankEntryOf im Spiel; ohne Ausrüstungslevel – das trägt das Spiel selbst nach)
 function eintrag(sv) {
   if (!sv || typeof sv !== 'object' || sv.deleted || !KLASSEN.includes(sv.classId) || typeof sv.name !== 'string' || !sv.name.trim()) return null;
@@ -76,6 +87,8 @@ function eintrag(sv) {
   const e = { name: sv.name.trim().slice(0, NAME_MAX), cls: sv.classId, level, xp: Math.max(0, Math.floor(Number(sv.xp) || 0)), rp, at: { '.sv': 'timestamp' } };
   if (Number.isInteger(sv.path) && sv.path >= 0 && sv.path <= 9) e.path = sv.path;
   if (sv.faction === 'licht' || sv.faction === 'schatten') e.seite = sv.faction === 'schatten' ? 's' : 'l';
+  const s = sterne(sv);
+  if (s) e.liga = s;
   return e;
 }
 

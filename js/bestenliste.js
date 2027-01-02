@@ -1,9 +1,11 @@
 // Bestenliste: wer hat die höchste Stufe, wer die meisten Rangpunkte in der Turnierarena?
-// - Fenster mit zwei Reitern (Stufe, Turnierarena) und einem Klassenfilter. Zu öffnen auf dem Startbildschirm (auch ohne
+// - Fenster mit Reitern (Stufe, Turnierarena, seit 17.07 Sterne aus den Wellen daheim) und einem Klassenfilter. Zu öffnen auf dem Startbildschirm (auch ohne
 //   Anmeldung), im Spiel mit der Taste P (tasten.js), über den Menüknopf und am Handy zusätzlich über „Freunde & Gilde“.
 // - Daten liegen in der Realtime Database des Kontos (wie Post und Auktionshaus, siehe handel-db.js):
 //     rangliste/<uid>_<platz>   { name, cls, path, level, xp, rp, liga, at } – ein Eintrag je Charakterplatz eines Kontos
 //   Lesen darf jeder (auch ohne Anmeldung), schreiben nur das eigene Konto (Regeln in docs/firebase-regeln.json).
+//   Die Regeln erlauben keine neuen Felder. Das Feld liga hat nie jemand gelesen (die Liga ergibt sich aus rp); seit 17.07 stehen
+//   darin die Sterne aus den Wellen daheim: „s0123w041“ = 123 Sterne, höchste Welle 41 (zstRang, zuhause-sterne.js).
 // - Schreiben (rankSync): nach jedem erfolgreichen Hochladen ins Konto (konto.js). Stufe, Rangpunkte, Name, Klasse oder Weg
 //   geändert → sofort; nur Erfahrung geändert → höchstens alle 5 Minuten. Gelöschte Charaktere (leerer Platz) verlieren
 //   ihren Eintrag beim nächsten Abgleich, ein gelöschtes Konto alle (konto-loeschen.js).
@@ -14,6 +16,7 @@
 const RANK = {
   show: 50,             // so viele Plätze zeigt die Liste
   fetch: 100,           // so viele holt sie (Reserve für den Klassenfilter und um den eigenen Platz zu finden)
+  fetchAll: 500,        // Sterne: so viele Einträge auf einmal, ausgesucht wird hier (rankFetch)
   cacheMs: 60000,       // Ergebnis so lange zwischenspeichern
   writeGap: 300000,     // nur Erfahrung geändert: höchstens alle 5 Minuten schreiben
   retryRules: 1800000,  // Regeln fehlen: so lange nicht erneut schreiben
@@ -26,6 +29,8 @@ const RANK = {
 const RANK_TABS = {
   stufe: { label: 'Stufe', field: 'level' },
   pvp: { label: 'Turnierarena', field: 'rp' },
+  // seit 17.07: Sterne aus den Wellen daheim
+  sterne: { label: 'Sterne', field: 'liga' },
   // seit 14.48: wer gerade im eigenen Kanal spielt (aus dem Netz, ohne Datenbank)
   online: { label: 'Online', field: null }
 };
@@ -52,6 +57,13 @@ function rankClassIcon(cls, size = 28) {
 // Rangpunkte eines Spielstands (oder der laufenden Figur)
 const rankPts = (sv) => Math.max(0, Math.round((sv && sv.pvp && Number(sv.pvp.pts)) || 0));
 
+// Sterne aus den Wellen daheim: { st Sterne, wl höchste Welle } aus dem Feld liga bzw. einem Spielstand (zstRang)
+function rankStars(text) {
+  const m = typeof text === 'string' ? /^s(\d{4})w(\d{3})$/.exec(text) : null;
+  return m ? { st: +m[1], wl: +m[2] } : { st: 0, wl: 0 };
+}
+const rankStarsOf = (sv) => (typeof zstRang === 'function' && zstRang(sv)) || null;
+
 // Eintrag aus einem Spielstand bauen (null = kein gültiger Charakter)
 function rankEntryOf(sv) {
   if (!sv || sv.deleted || !CLASSES[sv.classId] || typeof sv.name !== 'string' || !sv.name.trim()) return null;
@@ -66,7 +78,7 @@ function rankEntryOf(sv) {
   if (sv.path != null && Number.isInteger(sv.path) && sv.path >= 0) e.path = sv.path;
   // seit 14.48: Ausrüstungslevel (Durchschnitt der Itemlevel, ausruestung.js gearLevelOf)
   e.gs = typeof gearLevelOf === 'function' ? Math.max(0, Math.min(300, gearLevelOf(sv.equipment))) : 0;
-  e.liga = typeof pvpTier === 'function' ? pvpTier(rp).id : 'bronze';
+  e.liga = rankStarsOf(sv) || (typeof pvpTier === 'function' ? pvpTier(rp).id : 'bronze');
   // seit 14.54: Seite (l Licht, s Schatten) – nur wenn gewählt und die Regeln der Datenbank das Feld kennen
   if ((sv.faction === 'licht' || sv.faction === 'schatten') && !rankMemo().noSide) e.seite = sv.faction === 'schatten' ? 's' : 'l';
   return e;
@@ -87,8 +99,11 @@ function rankClean(id, v) {
   const paths = CLASSES[v.cls].paths || [];
   const path = Number.isInteger(v.path) && v.path >= 0 && v.path < paths.length ? v.path : null;
   const gs = Number(v.gs);
+  // Sterne: je Welle höchstens drei, und ein Zuhause gibt es erst ab Stufe 10
+  let S = rankStars(v.liga);
+  if (S.st > 3 * S.wl || level < (typeof ZH !== 'undefined' ? ZH.minLevel : 10)) S = rankStars();
   return { id, name, cls: v.cls, path, level, xp: Number.isFinite(xp) && xp >= 0 ? xp : 0, rp: Math.round(rp), at: Number(v.at) || 0,
-    gs: Number.isFinite(gs) && gs > 0 && gs <= 300 ? Math.round(gs) : 0, fac: v.seite === 's' ? 'schatten' : v.seite === 'l' ? 'licht' : null };
+    gs: Number.isFinite(gs) && gs > 0 && gs <= 300 ? Math.round(gs) : 0, fac: v.seite === 's' ? 'schatten' : v.seite === 'l' ? 'licht' : null, st: S.st, wl: S.wl };
 }
 
 // Was dieses Gerät zuletzt geschrieben hat (je Konto und Platz), damit nur Änderungen hinausgehen
@@ -130,10 +145,10 @@ async function rankSync() {
       if (had !== null) { patch[key] = null; next[k] = null; }
       continue;
     }
-    const important = !had || had.level !== want.level || had.rp !== want.rp || had.name !== want.name || had.cls !== want.cls || had.path !== want.path || had.seite !== want.seite;
+    const important = !had || had.level !== want.level || had.rp !== want.rp || had.name !== want.name || had.cls !== want.cls || had.path !== want.path || had.seite !== want.seite || had.liga !== want.liga;
     if (important || (due && (had.xp !== want.xp || had.gs !== want.gs))) {
       patch[key] = want;
-      next[k] = { name: want.name, cls: want.cls, path: want.path, level: want.level, xp: want.xp, rp: want.rp, gs: want.gs, seite: want.seite };
+      next[k] = { name: want.name, cls: want.cls, path: want.path, level: want.level, xp: want.xp, rp: want.rp, gs: want.gs, seite: want.seite, liga: want.liga };
     }
   }
   if (!Object.keys(patch).length) return;
@@ -172,14 +187,11 @@ function rankBase() {
   return q >= 0 ? { base: raw.slice(0, q).replace(/\/$/, ''), more: '&' + raw.slice(q + 1) } : { base: raw, more: '' };
 }
 
-// Die besten RANK.fetch nach Stufe ('stufe') oder Rangpunkten ('pvp'); liefert sortierte, geprüfte Einträge
-async function rankFetch(tab) {
-  const c = rank.cache[tab];
-  if (c && Date.now() - c.at < RANK.cacheMs) return c.list;
-  if (typeof cloudReady !== 'function' || !cloudReady()) throw Object.assign(new Error('aus'), { code: 'aus' });
-  const field = RANK_TABS[tab].field;
+// Eine Abfrage: die letzten n nach einem Feld (von, bis: nur dieser Bereich)
+async function rankQuery(field, n, von, bis) {
   const { base, more } = rankBase();
-  const url = `${base}/rangliste.json?orderBy=${encodeURIComponent(JSON.stringify(field))}&limitToLast=${RANK.fetch}${more}`;
+  const q = (v) => encodeURIComponent(JSON.stringify(v));
+  const url = `${base}/rangliste.json?orderBy=${q(field)}${von ? `&startAt=${q(von)}&endAt=${q(bis)}` : ''}&limitToLast=${n}${more}`;
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), RANK.timeout) : 0;
   let r;
@@ -192,8 +204,25 @@ async function rankFetch(tab) {
   }
   // 400 = Index fehlt (".indexOn"), 401/403 = Leseregel fehlt
   if (!r.ok) throw Object.assign(new Error('fehler'), { code: r.status === 400 || r.status === 401 || r.status === 403 ? 'regeln' : 'fehler', status: r.status });
-  const val = await r.json().catch(() => null);
-  const list = [];
+  return (await r.json().catch(() => null)) || null;
+}
+// Die besten RANK.fetch nach Stufe ('stufe'), Rangpunkten ('pvp') oder Sternen ('sterne'); liefert sortierte, geprüfte Einträge
+async function rankFetch(tab) {
+  const c = rank.cache[tab];
+  if (c && Date.now() - c.at < RANK.cacheMs) return c.list;
+  if (typeof cloudReady !== 'function' || !cloudReady()) throw Object.assign(new Error('aus'), { code: 'aus' });
+  const field = RANK_TABS[tab].field;
+  let val;
+  if (tab === 'sterne') {
+    // Nach liga sortieren kann die Datenbank erst mit dem Index aus docs/firebase-regeln.json. Solange alle Einträge in eine
+    // Abfrage passen, geht es ohne: alle nach Stufe holen und hier aussuchen. Erst darüber zusätzlich über den Index
+    val = await rankQuery('level', RANK.fetchAll);
+    if (val && Object.keys(val).length >= RANK.fetchAll) {
+      const mehr = await rankQuery(field, RANK.fetch, 's0', 's:').catch((e) => { if (e.code !== 'regeln') throw e; });
+      Object.assign(val, mehr);
+    }
+  } else val = await rankQuery(field, RANK.fetch);
+  let list = [];
   if (val && typeof val === 'object') {
     for (const [id, v] of Object.entries(val)) {
       const e = rankClean(id, v);
@@ -202,6 +231,7 @@ async function rankFetch(tab) {
     }
   }
   if (tab === 'pvp') list.sort((a, b) => b.rp - a.rp || b.level - a.level || b.xp - a.xp || a.at - b.at);
+  else if (tab === 'sterne') list = list.filter((e) => e.st > 0).sort((a, b) => b.st - a.st || b.wl - a.wl || b.level - a.level || a.at - b.at).slice(0, RANK.fetch);
   // seit 15.51: bei gleicher Stufe entscheidet das Ausrüstungslevel (GS), danach Erfahrung; seit 15.75 auf Stufe 80 zuerst
   // die Seelenstufe
   else list.sort((a, b) => b.level - a.level || rankSoul(b) - rankSoul(a) || (b.gs || 0) - (a.gs || 0) || b.xp - a.xp || b.rp - a.rp || a.at - b.at);
@@ -246,6 +276,7 @@ function rankValHtml(e, tab) {
     const badge = typeof pvpBadgeHtml === 'function' ? pvpBadgeHtml(e.rp, 15) : '';
     return `<span class="rk-val"><b>${rankFmt(e.rp)}</b><small>${badge}</small></span>`;
   }
+  if (tab === 'sterne') return `<span class="rk-val"><b>${typeof zstBild === 'function' ? `<img class="rk-stern" src="${zstBild('an')}" alt="">` : ''}${rankFmt(e.st)}</b>${e.wl ? `<small>Welle ${e.wl}</small>` : ''}</span>`;
   const soul = rankSoul(e);
   return `<span class="rk-val"><b>${e.level}</b><small>${soul ? '★ ' + soul : 'Stufe'}</small></span>`;
 }
@@ -294,8 +325,9 @@ function rankOwnHtml(full, shown, tab) {
   if (myId && shown.some((e) => e.id === myId)) return '';
   const idx = myId ? full.findIndex((e) => e.id === myId) : -1;
   const me = idx >= 0 ? full[idx] : { id: myId, name: p.name, cls: p.classId, path: p.path != null ? p.path : null, level: p.level, xp: p.level >= RANK.maxLevel && p.seele ? p.seele.tot || 0 : p.xp || 0, rp: rankPts(p),
-    gs: typeof gearLevelOf === 'function' ? Math.max(0, Math.min(300, gearLevelOf(p.equipment))) : 0 };
+    gs: typeof gearLevelOf === 'function' ? Math.max(0, Math.min(300, gearLevelOf(p.equipment))) : 0, ...rankStars(rankStarsOf(p)) };
   const note = !myId ? '<p class="rk-note">Nur mit Konto kommst du in die Bestenliste.</p>'
+    : tab === 'sterne' && !me.st ? '<p class="rk-note">Wehre daheim eine Welle ab, dann stehst du auch hier.</p>'
     : idx < 0 && (tab !== 'pvp' || rankPts(p) > 0) ? `<p class="rk-note">Noch nicht unter den besten ${RANK.fetch}.</p>` : '';
   return `<div class="rk-own"><ol class="rk-list"><li class="rk-row rk-me"><span class="rk-place">${idx >= 0 ? idx + 1 : '–'}</span>` +
     `${rankWhoHtml(me)}${rankValHtml(me, tab)}</li></ol>${note}</div>`;
@@ -342,11 +374,11 @@ async function rankRender() {
     const pre = rankMyPrefix();
     list = shown.length
       ? `<ol class="rk-list">${shown.map((e, i) => rankRowHtml(e, i + 1, tab, myId ? e.id === myId : !!(pre && !game.running && e.id.startsWith(pre)))).join('')}</ol>`
-      : `<p class="rk-msg">${tab === 'pvp' ? 'Noch hat niemand Rangpunkte in der Turnierarena.' : 'Noch keine Einträge.'}</p>`;
+      : `<p class="rk-msg">${tab === 'pvp' ? 'Noch hat niemand Rangpunkte in der Turnierarena.' : tab === 'sterne' ? 'Noch hat niemand Sterne gesammelt.' : 'Noch keine Einträge.'}</p>`;
     foot = rankOwnHtml(vis, shown, tab);
   }
   body.innerHTML = tabs + chips + `<div class="rk-scroll">${list}</div>` + foot +
-    `<div class="rk-foot"><small>${tab === 'pvp' ? 'Rangpunkte aus den Rangkämpfen der Turnierarena.' + (typeof evSaison === 'function' ? ' · ' + evSaisonName(evSaison().n) : '') : 'Bei gleicher Stufe zählt die Erfahrung.'}</small>` +
+    `<div class="rk-foot"><small>${tab === 'pvp' ? 'Rangpunkte aus den Rangkämpfen der Turnierarena.' + (typeof evSaison === 'function' ? ' · ' + evSaisonName(evSaison().n) : '') : tab === 'sterne' ? 'Sterne aus den Wellen daheim, je Welle bis zu drei. Bei gleich vielen zählt die höchste Welle.' : 'Bei gleicher Stufe zählt die Erfahrung.'}</small>` +
     (cached ? `<small class="rk-time">Stand ${new Date(c.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</small>` : '') +
     `<button type="button" class="mini-btn" data-rfresh>Aktualisieren</button></div>`;
   body.querySelectorAll('[data-rtab]').forEach((b) => b.addEventListener('click', () => { rank.tab = b.dataset.rtab; rankRender(); }));

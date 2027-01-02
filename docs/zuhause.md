@@ -31,8 +31,9 @@ Teil 23 macht das Verbessern sichtbar: Jede Stufe ist ein Stein, der golden aufs
 Teil 24 macht den Ausbau deutlich teurer, gibt Türmen zwanzig Stufen mit neuem Aussehen alle fünf Stufen und zeigt trockene Beete mit einem Wassertropfen. **Die Preise für
 Mainbase, Goldmine, Türme, Fähigkeiten, Mauern und Bauernhof in Teil 20 bis 22 gelten seit 16.70 nicht mehr**, auch nicht die fünf Turmstufen.
 Teil 25 baut den Golemturm als richtigen Turm und übersetzt das ganze Zuhause ins Englische (Regeln und Werkzeuge: `docs/sprachen.md`).
+Teil 26 gibt jeder Welle bis zu drei Sterne, dazu Truhen und einen Reiter in der Bestenliste. Teil 27 bringt jeden Tag drei kleine Aufgaben für daheim.
 
-Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.67 `js/zuhause-turmneu.js`, `js/zuhause-turmwesen.js`, `js/zuhause-turmzauber.js` und `js/zuhause-turmneu2d.js`, seit 16.68 `js/zuhause-hof.js`, `js/zuhause-hoftiere.js`, `js/zuhause-hofwerk.js`, `js/zuhause-hof2d.js`, `js/zuhause-presse.js` und `js/zuhause-saft.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
+Code: `js/zuhause.js` (eigene Datei, nach `ruf.js` geladen), `js/zuhause-bau.js` (seit 16.50) und `js/zuhause-ueberfall.js` (seit 16.51), seit 16.57 `js/zuhause-grund.js`, `js/zuhause-baukasten.js`, `js/zuhause-bauansicht.js` und `js/zuhause-karte.js`, seit 16.59 `js/zuhause-ausbau.js` und `js/zuhause-werk.js`, seit 16.60 `js/zuhause-baustoff.js` und `js/zuhause-turmwache.js`, seit 16.61 `js/zuhause-handy.js`, `js/zuhause-laden.js` und `js/zuhause-goldmine.js`, seit 16.62 `js/zuhause-besatzung.js` und `js/zuhause-feinwerk.js`, seit 16.65 `js/zuhause-wellen.js` und `js/zuhause-fluessig.js`, seit 16.66 `js/zuhause-drehen.js`, seit 16.67 `js/zuhause-turmneu.js`, `js/zuhause-turmwesen.js`, `js/zuhause-turmzauber.js` und `js/zuhause-turmneu2d.js`, seit 16.68 `js/zuhause-hof.js`, `js/zuhause-hoftiere.js`, `js/zuhause-hofwerk.js`, `js/zuhause-hof2d.js`, `js/zuhause-presse.js` und `js/zuhause-saft.js`, seit 17.07 `js/zuhause-sterne.js` und `js/zuhause-aufgaben.js`, seit 16.54 dazu `js/zuhause-tuerme.js`, `js/zuhause-tuerme2d.js`, `js/zuhause-turmkraft.js`, `js/zuhause-samen.js` und `js/zuhause-pflanzen.js`; das Gewässer „Hausteich“ steht in `js/angeln.js`.
 
 ## Teil 1 (16.45): das Tal mit Haus, Garten und Teich
 
@@ -939,6 +940,56 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
     verschwindet er wieder.
   - In der 2D-Ansicht lagen die Schilder dicht stehender Beete übereinander. Dort steht jetzt nur noch die Zeit, bei trockenen nur der Tropfen.
 
+## Teil 26 (17.07): Sterne je Welle, Truhen und Bestenliste
+
+Wunsch: etwas, für das man gern wiederkommt. Je heiler das Zuhause bleibt, desto mehr Sterne bringt eine Welle.
+
+- **Drei Sterne je Welle**, jeder mit eigener Bedingung:
+  1. Welle abgewehrt.
+  2. Die Mainbase hat am Ende noch mindestens 50 % Leben.
+  3. Nichts ist zerstört: keine Mauer, kein Tor, kein Turm, kein Beet zertrampelt. Was schon vorher Schutt war, zählt nicht.
+- **Man sammelt sie einzeln.** Was eine Welle einmal gebracht hat, bleibt. Fehlende Sterne lassen sich jederzeit nachholen, das Fenster „Wellen“ zeigt dafür alle geschafften Wellen (vorher nur die letzten 60).
+- **Alte Stände:** Für jede Welle, die vor 17.07 geschafft war, steht der erste Stern schon da.
+- **Truhen:** Hat eine Welle zum ersten Mal alle drei Sterne, gibt es eine Truhe. Truhen warten, bis man sie öffnet, und verfallen nicht. Was drin ist, entscheidet sich beim Öffnen, das Gold richtet sich nach der Stufe, mit
+  der man die Truhe bekommen hat.
+
+  | Truhe | gibt es für | Inhalt |
+  |---|---|---|
+  | Sternentruhe (blau) | drei Sterne in einer Welle | Gold wie für die neue Welle, 3–5 Samen, in jeder dritten ein einfacher Saft |
+  | Große Sternentruhe (rot) | drei Sterne in jeder fünften Welle | Gold mal 2,5, 6–8 Samen, ein guter Saft, dazu 1–2 Verstärkungen oder 2–5 Seelensplitter |
+  | Tagestruhe (braun) | alle drei Aufgaben eines Tages (Teil 27) | Gold wie 60 Monster, 3–5 Samen, in jeder zweiten ein Saft |
+  | Wochentruhe (grün) | sieben geschaffte Tage (Teil 27) | Gold wie 250 Monster, 10 Samen, Seelennektar und ein zweiter guter Saft, 6 Seelensplitter, ein Erfahrungsring (ab Stufe 80 ein Ätherkern) |
+
+- **Nach der Welle** springen die Sterne auf einer Karte nacheinander auf, darunter Gold und Erfahrung, die Truhe und die Knöpfe „Reparieren“, „Nochmal“ und die nächste Welle. Fehlt ein Stern, steht da, warum („3 zerstört“).
+- **Während der Welle** sieht man drei kleine Sterne (am Handy als Schild oben, am PC im Kasten). Fällt etwas, erlischt der Stern sofort, und im Chat steht, woran es lag.
+- **Gäste** sehen nach der Welle, wie viele Sterne es gab.
+- **Bestenliste:** neuer Reiter „Sterne“ mit allen Sternen und der höchsten geschafften Welle, zu öffnen auch mit dem Pokal im Fenster „Wellen“. Bei gleich vielen Sternen zählt die höchste Welle.
+
+## Teil 27 (17.07): Tagesaufgaben für zu Hause
+
+- **Jeden Tag drei kleine Aufgaben:** eine aus dem Garten, eine für die Wellen, eine vom Bauen und Sammeln. Es kommt nur, was mit dem eigenen Zuhause geht, und möglichst nichts vom Vortag.
+
+  | Gruppe | Aufgabe | Ziel |
+  |---|---|---|
+  | Garten | Beete ernten | jedes Beet zweimal, 3 bis 20 |
+  | Garten | eine schnelle Sorte ernten | so viel, wie alle Beete einmal geben, 5 bis 30 |
+  | Garten | Beete bepflanzen | jedes Beet zweimal, 4 bis 16 |
+  | Wellen | eine Welle abwehren | 1 |
+  | Wellen | Sterne holen | 3, auch in schon geschafften Wellen |
+  | Wellen | Plünderer besiegen | etwas mehr als eine Welle, 20 bis 150 |
+  | Bauen und Sammeln | etwas bauen oder verbessern | 1 |
+  | Bauen und Sammeln | Gold aus der Goldmine holen | was sie in zweieinhalb Stunden bringt |
+  | Bauen und Sammeln | Eier, Honig oder Milch holen | was der Hof in zweieinhalb Stunden bringt |
+  | Bauen und Sammeln | Säfte pressen, Gerichte kochen | je 2 |
+  | Bauen und Sammeln | im eigenen Bett ausruhen | 1 |
+
+- **Lohn:** Jede Aufgabe gibt sofort Gold wie 25 und Erfahrung wie 12 Monster der eigenen Stufe. Für alle drei gibt es die Tagestruhe.
+- **Wochentruhe:** Nach sieben geschafften Tagen. Die Tage müssen nicht hintereinander liegen; wer Pause macht, verliert nichts.
+- **Tauschen:** Eine Aufgabe am Tag darf man gegen eine andere tauschen.
+- **Wo:** am Handy ein schmales Schild oben neben der Mainbase („Aufgaben 1/3“, kurz auch der Fortschritt: „Möhren 15/20“), am PC drei Zeilen im Kasten „Dein Zuhause“. Antippen öffnet das Fenster. Sind alle drei geschafft,
+  verschwindet das Schild bis zum nächsten Tag.
+- **Neue Aufgaben** kommen um Mitternacht (Uhr des Geräts, wie die Tagesbelohnung).
+
 ## 16.55: Haus-Knopf an der Karte, Freunde einladen
 
 - **Haus-Knopf:** Ab Stufe 10 sitzt unten rechts auf dem Rand der kleinen Karte ein runder Knopf mit einem Haus (am Handy
@@ -1522,7 +1573,30 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
   `node --expose-internals tools/sprachen/schablonen.js en zuhause`.
 - **Kurze Namen in engen Feldern** sind auch auf Englisch kurz („waters 3 tiles“, „Off“). Längere Übersetzungen schneidet die Karte im Bauladen mit „…“ ab.
 
-## Die fünfundzwanzig Teile
+### Technik Teil 26
+
+- `js/zuhause-sterne.js`. Spielstand: `p.zuhause.sterne` = eine Ziffer je geschaffter Welle (1 abgewehrt + 2 Mainbase + 4 nichts zerstört), `p.zuhause.tru` = `[[Art 1–4, Stufe, Welle], …]` (höchstens 200, darüber öffnet sich
+  die älteste von selbst). `zstPruefen` hängt an `zhDekoPruefen` und räumt beides auf: falsche Länge, falsche Zeichen, fehlender erster Stern.
+- **Wertung:** `zstNoch(L)` während der Welle (für die Anzeige), `zstWertung(Z, L, schutt)` am Ende in `zuEnde`. `L.hh0` merkt sich das Leben der Mainbase vom Anfang, `L.zertreten` die Beete; beides bleibt beim Wechsel des Hosts stehen.
+- **Nachricht an Gäste:** `zue` trägt `st` (die Ziffer). Ältere Spielfassungen übergehen das Feld. Führt ein Gast den
+  Kanal, wartet er nach einer abgewehrten Welle bis zu 1,5 s auf diese Meldung, denn nur der Besitzer zählt die Sterne.
+- **Ansage:** `wlRufWeg()` nimmt die Ansage der nächsten Gruppe (`#wlRuf`) weg, sobald die Welle vorbei ist. Sonst läge
+  sie über dem Ergebnis.
+- **Erfahrung:** `zstXp` gibt zurück, was wirklich ankam (Doppel-EP, Säfte, Gilde), damit Karte und Zahl über dem Kopf gleich sind.
+- **Bestenliste:** Die Datenbank-Regeln erlauben keine neuen Felder. Die Sterne stehen deshalb im Feld `liga`, das nie jemand gelesen hat: `s0123w041` (`zstRang`, gelesen von `rankStars` in `js/bestenliste.js`). Mehr dazu in
+  `docs/konten-einrichten.md`.
+- **Bilder:** Sterne und Truhen sind gezeichnete SVG (`zstStern`, `zstTruheBild`), als Bild für Listen `zstBild`.
+
+### Technik Teil 27
+
+- `js/zuhause-aufgaben.js`. Spielstand: `p.zuhause.auf` = `{ d: Tag, l: [[Art, Ziel, Stand, Sorte], …], t: getauscht, w: geschaffte Tage, h: heute alle geschafft, o: Fenster schon geöffnet }`. `zauPruefen` wirft kaputte Stände weg und
+  behält dabei die geschafften Tage.
+- **Auswahl:** `zauHeute` würfelt mit dem Namen und dem Tag (`aufgRng`), also auf jedem Gerät dasselbe. `ZAU_ART` beschreibt jede Aufgabe: Gruppe, wann sie geht, Ziel, Text, Bild.
+- **Zählen:** `zauPlus(art, n, sorte)`. Die Funktionen, die es schon gab, sind am Ende der Datei umhüllt (`zhErnten`, `zuEnde`, `zaMineLeeren`, `zaAuftrag` …). Im Baukasten zählt erst das Verlassen: wenn etwas bezahlt wurde oder mehr
+  dasteht als vorher. So bringt Bauen und Rückgängig nichts.
+- **Meldung:** `zauMelden` zeigt Geschafftes nacheinander und wartet, solange eine Welle läuft oder Karte, Truhe, Fenster oder Baukasten offen sind.
+
+## Die siebenundzwanzig Teile
 
 | Teil | Inhalt | Stand |
 |---|---|---|
@@ -1551,3 +1625,5 @@ man soll besser sehen, dass die Pflanzen Wasser brauchen.
 | 23 | Steine je Stufe, die beim Skillen und Ausbauen golden aufspringen, mit Funken, Klang und Vibration | 16.69 |
 | 24 | Ausbau deutlich teurer (Mainbase bis 3 Millionen), Türme mit 20 Stufen, alle fünf Stufen ein neuer Look mit Vorschau, Wassertropfen und Gießen-Knopf | 16.70 |
 | 25 | Golemturm als schlanker Turm mit Zinnen (alle fünf Formen), das ganze Zuhause auf Englisch | 16.71 |
+| 26 | Bis zu drei Sterne je Welle, Sternentruhen, Karte nach der Welle, Reiter „Sterne“ in der Bestenliste | 17.07 |
+| 27 | Jeden Tag drei kleine Aufgaben für daheim mit Gold, Erfahrung, Tagestruhe und Wochentruhe | 17.07 |

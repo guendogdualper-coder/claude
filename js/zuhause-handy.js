@@ -91,10 +91,10 @@ body.zhh-ruhe .banner{margin-top:34px}
 #hud .zhh-chip{position:relative;display:flex;align-items:center;gap:5px;height:26px;margin:0;padding:0 10px 1px 5px;border:1.5px solid #c9a35a;border-radius:13px;overflow:hidden;pointer-events:auto;cursor:pointer;
  background:linear-gradient(180deg,rgba(58,46,28,.93),rgba(26,19,11,.95));box-shadow:0 0 0 1.5px rgba(18,12,8,.85),0 2px 6px rgba(0,0,0,.45);color:#fff0cc;font:700 12px/1 inherit;font-family:inherit;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 #hud .zhh-chip .zhi{width:17px;height:17px;position:relative}#hud .zhh-chip span{position:relative;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
-#hud .zhh-chip i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,rgba(232,176,60,.62),rgba(176,112,22,.62))}
-#hud .zhh-chip.ueb i{background:linear-gradient(180deg,rgba(214,84,52,.7),rgba(146,38,24,.7))}
-#hud .zhh-chip.hp i{background:linear-gradient(180deg,rgba(130,206,76,.75),rgba(62,132,44,.75))}
-#hud .zhh-chip.hp.tief i{background:linear-gradient(180deg,rgba(240,110,70,.8),rgba(168,40,28,.8))}
+#hud .zhh-chip>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,rgba(232,176,60,.62),rgba(176,112,22,.62))}
+#hud .zhh-chip.ueb>i{background:linear-gradient(180deg,rgba(214,84,52,.7),rgba(146,38,24,.7))}
+#hud .zhh-chip.hp>i{background:linear-gradient(180deg,rgba(130,206,76,.75),rgba(62,132,44,.75))}
+#hud .zhh-chip.hp.tief>i{background:linear-gradient(180deg,rgba(240,110,70,.8),rgba(168,40,28,.8))}
 #hud .zhh-chip.warn{border-color:#ffb45a;animation:zhh-puls .9s ease-in-out infinite}
 @keyframes zhh-puls{50%{filter:brightness(1.4)}}
 #zhhEcke{right:calc(var(--arc-r) + 4px);bottom:calc(var(--edge-b) + 4px);display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:none}
@@ -184,6 +184,8 @@ function zhhSchilder(L) {
     const hh = Math.max(0, Math.round(Number.isFinite(W.hh) ? W.hh : 100));
     C.push({ a: 'mehr', icon: 'schwerter', t: `Noch ${W.rest} von ${W.gesamt} · ${zuUhrText(Math.max(0, (W.endAt - now) / 1000))}`, k: W.gesamt ? W.rest / W.gesamt : 0, cls: 'ueb' });
     C.push({ a: 'mehr', icon: 'haus', t: hh > 0 ? `${hh} %` : 'zerstört', k: hh / 100, cls: 'hp' + (hh < 35 ? ' tief' : '') });
+    // seit 17.07: die Sterne, die noch drin sind
+    if (W === ZUL) C.push({ a: 'mehr', h: zstDrei(zstNoch(W)), t: '', k: null, cls: 'sterne' });
     return C;
   }
   if (B) return [{ a: 'mehr', icon: 'haus', t: `Bei ${B.name} daheim`, k: null, cls: '' }];
@@ -198,6 +200,9 @@ function zhhSchilder(L) {
       C.push({ a: 'welle', icon: 'schwerter', t: Q.voll ? `Welle ${Z.welle || 1} · gleich` : `Welle ${Z.welle || 1} · ${zuDauerText(Q.at - now)}`, k: Q.k, cls: 'ueb' + (Q.voll ? ' warn' : '') });
     }
   }
+  // seit 17.07: die Tagesaufgaben, bis alle drei geschafft sind (zuhause-aufgaben.js)
+  const A = !ZUL && zauSchild(p);
+  if (A) C.push(A);
   for (const J of zaJobs(Z).slice().sort((a, b) => a.e - b.e).slice(0, 3)) {
     C.push({ a: `job:${J.a}|${J.x == null ? '' : J.x}|${J.y == null ? '' : J.y}`, icon: 'bauen', t: `${zaJobName(Z, J)} ${zaUhr(J.e - now)}`, k: zaKlemm((now - J.s) / Math.max(1, J.e - J.s), 0, 1), cls: '' });
   }
@@ -207,16 +212,16 @@ function zhhSchilder(L) {
 function zhhChipsZeigen(L) {
   const el = ZHH.chips;
   const C = zhhSchilder(L);
-  const key = C.map((c) => c.a + c.icon + c.cls + (c.k == null ? '-' : '+')).join('¦');
+  const key = C.map((c) => c.a + (c.h || c.icon) + c.cls + (c.k == null ? '-' : '+')).join('¦');
   if (key !== ZHH.key) {
     ZHH.key = key;
-    el.innerHTML = C.map((c) => `<button type="button" class="zhh-chip ${c.cls}" data-zhh="${zhEsc(c.a)}">${c.k == null ? '' : '<i></i>'}${ZHI[c.icon]}<span></span></button>`).join('');
+    el.innerHTML = C.map((c) => `<button type="button" class="zhh-chip ${c.cls}" data-zhh="${zhEsc(c.a)}">${c.k == null ? '' : '<i></i>'}${c.h || ZHI[c.icon]}<span></span></button>`).join('');
     ZHH.platz = 0;
   }
   C.forEach((c, i) => {
     const b = el.children[i];
     if (!b) return;
-    const s = b.querySelector('span');
+    const s = b.lastElementChild;
     if (s.textContent !== c.t) s.textContent = c.t;
     if (c.k != null) {
       const w = (zaKlemm(c.k, 0, 1) * 100).toFixed(1) + '%';
@@ -251,6 +256,9 @@ function zhhChipsZeigen(L) {
       const r = box(id);
       if (r && r.left < c.right) y = Math.max(y, r.bottom + 4);
     }
+    // seit 17.07: nicht unter die Ansage „8 Spinnen aus Osten“ in der Mitte; ist es zu eng, rutschen Mainbase und Sterne in
+    // eine zweite Zeile
+    if (zuLauf(L.s)) { w = Math.min(w, innerWidth / 2 - 132 - c.left); if (w < 320) w = Math.min(w, 205); }
   }
   Object.assign(el.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', maxWidth: Math.round(w) + 'px' });
 }
@@ -285,6 +293,7 @@ function zhhEckeZeigen(L) {
       if (N) nah += `<button type="button" class="zhh-pille ${N[2]}" data-zhh="nah:${a}">${ZHI[N[1]]}${N[0]}</button>`;
     }
     const SD = zuSchaden(p);
+    if (zstTruhen(Z)) nah += zstPille(Z, 'zhh-pille zst-pille');
     if (SD.summe) nah += `<button type="button" class="zhh-pille" data-zhh="rep">${ZHI.flick}Reparieren<i class="za-mz"></i>${zhhKurz(SD.summe)}</button>`;
     const E = zhhErtrag(Z);
     // seit 16.70: gießt alle trockenen Beete auf einmal
@@ -326,6 +335,7 @@ function zhhKlick(e) {
     ZHH.auf = false;
     if (a === 'bauen') zhBauStart();
     else if (a === 'welle') wlOeffnen();
+    else if (a === 'aufgaben') zauOeffnen();
     else if (a === 'raus') zhLeave();
     else if (a === 'kampf') {
       ZHH.kampf = !ZHH.kampf;

@@ -21,6 +21,19 @@ window.wikiZuhause = async function ({ add, pic, tbl, de, pc, tick }) {
   // Bild, Anzahl und Name bleiben in einer Zeile
   const fest = (s) => `<span style="white-space:nowrap">${s}</span>`;
   const zutat = ([art, id, n]) => (art === 'zutat' && FANG[id] ? fest(`${klein(id)}${n} × ${FANG[id].name}`) : `${n} × ${KOCH_GRUPPE[id] ? KOCH_GRUPPE[id].name : id}`);
+  // Gezeichnete Bilder (SVG) werden zu PNG, wie alle anderen
+  const ausSvg = (name, svg, b) => new Promise((ok) => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = b;
+      c.height = Math.round((b * (im.naturalHeight || 1)) / (im.naturalWidth || 1));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      ok(pic(name, c.toDataURL('image/png')));
+    };
+    im.onerror = () => ok(null);
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
   // Reihe mit den Aussehen: [[Stufe, Name, Bildadresse], …]
   const reihe = (L) => `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${L.filter((e) => e[2]).map(([n, name, u]) => `<figure style="margin:0;text-align:center"><img src="${u}" alt="${name || 'Stufe ' + n}" style="width:104px"><figcaption>Stufe ${n}</figcaption></figure>`).join('')}</div>`;
   const eintrag = (id, name, sub, html, img, mehr = {}) => add(Object.assign({ id: 'zuhause/' + id, cat: 'zuhause', group: 'Bauen und Leben', name, sub, answer: sub, text: '', sections: [{ title: '', html }], img, prio: 18 }, mehr));
@@ -68,9 +81,31 @@ window.wikiZuhause = async function ({ add, pic, tbl, de, pc, tick }) {
   const wellen = [1, 5, 10, 15, 20, 25, 30, 36].filter((n, i, a) => i === 0 || wlZahl(n) > wlZahl(a[i - 1]));
   eintrag('wellen', 'Wellen und Überfälle', 'Du bestimmst selbst, wann die Plünderer kommen',
     `<p>Mit „Welle“ holst du dir einen Überfall auf dein Zuhause, wann du willst. Du kannst die nächste Welle nehmen oder eine frühere noch einmal spielen. Vorher siehst du, wer kommt. Die Plünderer kommen in mehreren Horden und greifen Mauern, Türme und das Haus an. Türme und du selbst halten sie auf. ` +
-    `Jede neue Welle bringt Erfahrung und Gold. Fällt das Haus, ist nichts verloren: Du reparierst es einfach.</p>` +
+    `Jede neue Welle bringt Erfahrung und Gold, dazu bis zu drei [[zuhause/sterne|Sterne]]. Fällt das Haus, ist nichts verloren: Du reparierst es einfach.</p>` +
     tbl(['Welle', 'Plünderer'], wellen.map((n) => [String(n), String(wlZahl(n))])) + `<p>Mehr als ${WL.max} werden es nie. Wer möchte, stellt ein, dass Wellen auch von selbst kommen.</p>`,
     await laden('turm-voll', 'turm0:5'), { group: 'Verteidigung', tags: 'welle wellen überfall plünderer raid angriff verteidigen horde' });
+  if (typeof ZST !== 'undefined') {
+    const truhen = [];
+    for (let i = 1; i <= 4; i++) truhen.push(await ausSvg('truhe-' + i, zstTruheBild(i, true), 220));
+    const truhe = (i) => fest(`<img src="${truhen[i - 1]}" alt="">${ZST_ART[i].name}`);
+    eintrag('sterne', 'Sterne und Truhen', 'Je heiler dein Zuhause bleibt, desto mehr Sterne bringt eine Welle',
+      `<p>Jede Welle hat drei Sterne: einen, wenn du sie abwehrst, einen, wenn die Mainbase am Ende noch mindestens 50 % Leben hat, und einen, wenn nichts zerstört wurde – keine Mauer, kein Tor, kein Turm und kein Beet. ` +
+      `Was du einmal hast, behältst du, und fehlende Sterne kannst du jederzeit nachholen. Im Fenster „Wellen“ siehst du bei jeder Welle, was dir noch fehlt.</p>` +
+      `<p>Hat eine Welle zum ersten Mal alle drei Sterne, bekommst du eine Truhe. Truhen warten, bis du sie öffnest.</p>` +
+      tbl(['Truhe', 'dafür gibt es sie', 'das ist drin'], [
+        [truhe(1), 'drei Sterne in einer Welle', 'Gold, Samen und manchmal ein Saft'],
+        [truhe(2), 'drei Sterne in jeder fünften Welle', 'viel Gold, mehr Samen, ein guter Saft, dazu Verstärkungen oder Seelensplitter'],
+        [truhe(3), 'alle drei [[zuhause/aufgaben|Tagesaufgaben]]', 'Gold, Samen und manchmal ein Saft'],
+        [truhe(4), 'sieben geschaffte Tage', 'sehr viel Gold, viele Samen, zwei gute Säfte, Seelensplitter und ein Erfahrungsring']
+      ]) + `<p>In der Bestenliste zeigt der Reiter „Sterne“, wer die meisten hat.</p>`,
+      truhen[0], { group: 'Verteidigung', tags: 'stern sterne truhe truhen kiste welle wellen belohnung bestenliste rangliste' });
+    eintrag('aufgaben', 'Tagesaufgaben zu Hause', 'Jeden Tag drei kleine Aufgaben mit Gold, Erfahrung und einer Truhe',
+      `<p>Steht deine Mainbase, warten daheim jeden Tag drei kleine Aufgaben: eine im Garten, eine bei den Wellen und eine beim Bauen und Sammeln. Zum Beispiel Möhren ernten, eine Welle abwehren oder etwas verbessern. ` +
+      `Jede bringt sofort Gold und Erfahrung, und für alle drei gibt es eine Tagestruhe.</p>` +
+      `<p>Passt dir eine Aufgabe nicht, tauschst du sie gegen eine andere, einmal am Tag. Nach sieben geschafften Tagen bekommst du die Wochentruhe. Die Tage müssen nicht hintereinander liegen – wer Pause macht, verliert nichts.</p>` +
+      `<p>Du findest sie am Handy oben neben der Mainbase, am PC im Kasten „Dein Zuhause“.</p>`,
+      truhen[2], { tags: 'aufgabe aufgaben tagesaufgabe tagesaufgaben täglich quest truhe tagestruhe wochentruhe belohnung zuhause' });
+  }
 
   // --- Garten ---
   eintrag('garten', 'Garten und Beete', `${ZH.saat.length} Pflanzen für Küche und Saftpresse – sie wachsen nur mit Wasser`,

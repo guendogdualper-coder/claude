@@ -1484,6 +1484,25 @@
         "After the raid the damage stays until you tap “Repair”."
     },
 
+    // --- zuhause-sterne.js, zuhause-aufgaben.js ---
+    'Wie bekomme ich Sterne und Truhen?': {
+      q: "How do I get stars and chests?",
+      k: "star stars chest chests star chest wave waves leaderboard main base nothing destroyed reward loot",
+      a: () => "From the waves at your home. Each wave earns you up to <b>three stars</b>: one for repelling it, one if your Main Base still has " +
+        `at least ${ZST.haus}% at the end, and one if nothing was destroyed: no wall, no gate, no tower, and no plot trampled. ` +
+        "You collect them one by one. Whatever you've earned stays, and you can go back for missing ones at any time: [[click “Choose” in the “Your Home” box|tap “Wave” at home]] and start the wave again. " +
+        "Once a wave has all three, it gives you a <b>Star Chest</b>, one time only, and every fifth wave gives a great one. Inside are gold and seeds, often juices too, and the great one adds Soul Shards or material for your gear. " +
+        "Chests wait at home until you open them. Whoever has the most stars is at the top of the <b>Leaderboard</b> under “Stars”."
+    },
+    'Was sind die Tagesaufgaben zu Hause?': {
+      q: "What are the daily tasks at home?",
+      k: "daily task tasks today home daily chest weekly chest swap reward",
+      a: () => "Once your Main Base is standing, <b>three small tasks</b> wait for you at home every day, such as harvesting plots, repelling a wave or upgrading something. " +
+        "You'll find them [[in the “Your Home” box|in the “Tasks” badge at the top]]. Each one gives gold and experience right away, and all three together give a <b>Daily Chest</b>. " +
+        `Finish all three on ${ZAU.woche} days and you get a <b>Weekly Chest</b>. The days don't have to be in a row: if you take a break, you lose nothing. ` +
+        "If you don't like a task, swap it. You can do that once a day. New ones come at midnight."
+    },
+
     // --- zuhause.js ---
     'Habe ich ein eigenes Zuhause?': {
       q: "Do I have a home (house) of my own?",

@@ -350,9 +350,10 @@ Neu sind darin nur `feedback` und `feedbackzeit`:
 ## Bestenliste
 
 Das Fenster **Bestenliste** (Startbildschirm, im Spiel Taste P bzw. Menü, am Handy auch unter „Freunde & Gilde“) zeigt die
-besten 50 Charaktere nach **Stufe** und nach **Rangpunkten der Turnierarena**. Die Einträge liegen unter
+besten 50 Charaktere nach **Stufe**, nach **Rangpunkten der Turnierarena** und seit 17.07 nach den **Sternen** aus den Wellen
+daheim. Die Einträge liegen unter
 `rangliste/<uid>_<platz>` als `{ name, cls, path, level, xp, rp, liga, at }` (ein Eintrag je Charakterplatz). Das Spiel
-schreibt sie nach dem Hochladen ins Konto (`js/bestenliste.js`): Stufe, Rangpunkte, Name, Klasse oder Weg geändert →
+schreibt sie nach dem Hochladen ins Konto (`js/bestenliste.js`): Stufe, Rangpunkte, Sterne, Name, Klasse oder Weg geändert →
 sofort, nur Erfahrung → höchstens alle 5 Minuten. Gelöschte Charaktere verlieren ihren Eintrag beim nächsten Abgleich,
 „Konto löschen“ entfernt alle Einträge des Kontos.
 
@@ -363,7 +364,7 @@ Inhalt von `docs/firebase-regeln.json` ersetzen → **Veröffentlichen**. Neu da
 ```json
 "rangliste": {
   ".read": true,
-  ".indexOn": ["level", "rp"],
+  ".indexOn": ["level", "rp", "liga"],
   "$id": {
     ".write": "auth != null && $id.beginsWith(auth.uid + '_') && $id.length === auth.uid.length + 2",
     ".validate": "newData.hasChildren(['name', 'cls', 'level', 'xp', 'rp', 'at'])",
@@ -385,6 +386,10 @@ Inhalt von `docs/firebase-regeln.json` ersetzen → **Veröffentlichen**. Neu da
 - Schreiben darf jedes Konto nur unter dem eigenen uid-Präfix (`<uid>_` plus eine Ziffer für den Platz).
 - `.indexOn` ist nötig, weil das Spiel mit `orderBy="level"` bzw. `orderBy="rp"` und `limitToLast=100` abfragt; ohne Index
   lehnt der Server die Abfrage ab.
+- **Sterne** (seit 17.07) stehen im Feld `liga`, das vorher niemand gelesen hat: `s0123w041` heißt 123 Sterne, höchste geschaffte
+  Welle 41. So brauchte der Reiter keine neuen Regeln. Er holt alle Einträge (bis zu 500) und sucht hier die besten aus. Erst wenn
+  es mehr als 500 Charaktere in der Liste gibt, fragt er zusätzlich mit `orderBy="liga"`; dafür steht `liga` seit 17.07 in
+  `.indexOn`. Solange die alten Regeln eingespielt sind, fehlen ab 500 Charakteren nur die Sterne niedriger Stufen.
 - Das Spiel blendet zusätzlich unplausible Einträge aus (Stufe über 80, Rangpunkte unter Stufe 10, unbekannte Klasse) und zeigt
   Namen nur als Text. Wer die Werte über die Schnittstelle fälscht, kann trotzdem eine falsche Stufe bis 80 eintragen –
   solche Einträge in der Konsole unter `rangliste` löschen.

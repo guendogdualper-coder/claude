@@ -24,7 +24,7 @@ const WL = {
   zugleich: { pc: 40, handy: 32, niedrig: 28 },
   auto: [0, 30, 60, 120],             // Minuten, wenn sie von selbst kommen sollen (0: aus)
   lohn: { neu: 1.5, wieder: 0.2, satz: [0.12, 8.5] }, // Lohn der Welle beim ersten Mal, bei jeder Wiederholung; je Plünderer
-  streifen: 60                        // so viele Wellen stehen höchstens zur Auswahl nebeneinander
+  streifen: 200                       // so viele Wellen stehen höchstens zur Auswahl nebeneinander (Sterne lassen sich überall nachholen)
 };
 // ids: einfache Plünderer der Reihe nach (öfter genannt = öfter dabei)
 const WL_HORDEN = [
@@ -304,35 +304,43 @@ function wlZeigen() {
   const n = wlWahl(Z);
   const P = wlPlan(n);
   // Streifen: die letzten Wellen, vorn die leichten, ganz rechts die nächste
-  const strKey = String(letzte);
+  const strKey = letzte + '|' + (Z.sterne || '');
   const str = el.children[1];
   if (strKey !== WLB.strKey) {
     WLB.strKey = strKey;
+    const links = str.scrollLeft;
     let h = '';
     for (let w = Math.max(1, letzte - WL.streifen + 1); w <= letzte; w++) {
       const Q = wlPlan(w);
-      h += `<button type="button" class="wl-w${w === letzte ? ' neu' : ''}${Q.chef ? ' chef' : ''}" data-wl="w:${w}" aria-label="Welle ${w}">${wlBild(Q.bild)}<b>${w}</b>${w === letzte ? '<em>Neu</em>' : wlHaken}</button>`;
+      h += `<button type="button" class="wl-w${w === letzte ? ' neu' : ''}${Q.chef ? ' chef' : ''}" data-wl="w:${w}" aria-label="Welle ${w}">${wlBild(Q.bild)}<b>${w}</b>${w === letzte ? '<em>Neu</em>' : zstDrei(zstBits(Z, w))}</button>`;
     }
     str.innerHTML = h;
+    str.scrollLeft = links;
   }
   for (const b of str.children) b.classList.toggle('an', b.dataset.wl === 'w:' + n);
   const SD = zuSchaden(p);
   const L = wlLohn(p, n, n >= letzte);
-  const key = [n, letzte, Z.wauto || 0, SD.summe, p.gold < SD.summe, p.level].join('|');
+  const bits = zstBits(Z, n);
+  const key = [n, letzte, Z.wauto || 0, SD.summe, p.gold < SD.summe, p.level, bits, zstSumme(Z), SD.haus < ZST.haus].join('|');
   if (key === WLB.key) return;
   const erst = !WLB.key;
+  const seiten = wlSeiten(n);
   WLB.key = key;
   el.children[0].innerHTML = `${ZHI.horn}<div><b>Welle ${n}</b><small>${zhEsc(P.name)}</small></div>` +
+    (letzte > 1 ? `<button type="button" class="wl-zahl wl-sum" data-wl="rang" aria-label="Bestenliste"><i></i><b>${zstSumme(Z)}</b><small>/${3 * (letzte - 1)}</small>${ZHI.pokal}</button>` : '') +
     `<span class="wl-zahl"><b>${P.N}</b> Plünderer</span><button type="button" class="wl-x" data-wl="zu" aria-label="Schließen">${zaSvg('<path d="M6 6l12 12M18 6L6 18" stroke-width="3"/>')}</button>`;
   const koepfe = P.arten.map((a) => `<div class="wl-k ${a.rolle}"><span>${wlBild(a.id)}<b>${a.zahl}</b></span><small>${zhEsc(MONSTER_TYPES[a.id].name)}</small>${wlRolleText[a.rolle] ? `<i>${wlRolleText[a.rolle]}</i>` : ''}</div>`).join('');
-  const seiten = wlSeiten(n);
-  el.children[2].innerHTML = `<div class="wl-wer">${koepfe}</div>` +
-    `<div class="wl-info"><span>${P.gruppen.length} Gruppen aus ${seiten === 1 ? 'einer Richtung' : seiten === 4 ? 'allen Richtungen' : seiten === 2 ? 'zwei Richtungen' : 'drei Richtungen'}</span>` +
-    `<span class="wl-lohn">${ZA_MUENZE}${zhGold(L.gold)}<i>EP</i>${zhGold(L.xp)}${n < letzte ? '<small>schon geschafft, kleiner Lohn</small>' : ''}</span></div>` +
+  // die drei Sterne dieser Welle: geholt (golden) oder noch offen; alle drei zusammen geben einmal eine Truhe
+  const ziel = (q, text, rot) => `<li class="${bits & q ? 'an' : ''}${rot ? ' rot' : ''}">${text}</li>`;
+  const truhe = ZST_ART[n % 5 ? 1 : 2].name;
+  el.children[2].innerHTML = `<div class="wl-wer${P.arten.length > 7 ? ' eng' : ''}" style="--n:${P.arten.length}">${koepfe}</div>` +
+    `<div class="wl-ziel${bits === 7 ? ' voll' : ''}"><ul>${ziel(1, 'Abwehren')}${ziel(2, `Mainbase ab ${ZST.haus} %`, SD.haus < ZST.haus)}${ziel(4, 'Nichts zerstört')}</ul><div class="wl-truhe" aria-label="${truhe}">${zstTruheKlein(n % 5 ? 1 : 2)}${bits === 7 ? wlHaken : ''}</div></div>` +
+    `<div class="wl-info"><span class="wl-lohn">${ZA_MUENZE}${zhGold(L.gold)}<i>EP</i>${zhGold(L.xp)}${n < letzte ? '<small>schon geschafft, kleiner Lohn</small>' : ''}</span>` +
+    `<span class="wl-aus">aus ${seiten === 1 ? 'einer Richtung' : seiten === 4 ? 'allen Richtungen' : seiten === 2 ? 'zwei Richtungen' : 'drei Richtungen'}</span></div>` +
     (SD.summe ? `<div class="wl-schaden"><span>${zhEsc(zuSchadenText(SD))}</span><button type="button" data-wl="rep"${p.gold < 1 ? ' disabled' : ''}>${ZHI.flick}Reparieren · ${zhGold(SD.summe)}</button></div>` : '') +
     `<button type="button" class="wl-los" data-wl="los">${ZHI.horn}<span>Welle ${n} starten</span></button>` +
     `<div class="wl-auto"><span>Von selbst</span>${WL.auto.map((m) => `<button type="button" data-wl="auto:${m}"${(Z.wauto || 0) === m ? ' class="an"' : ''}>${wlAutoText(m)}</button>`).join('')}</div>`;
-  const an = str.querySelector('.an');
+  const an = str.querySelector('.wl-w.an');
   if (an) {
     const x = an.offsetLeft - (str.clientWidth - an.offsetWidth) / 2;
     if (erst) str.scrollLeft = x;
@@ -353,6 +361,10 @@ if (typeof window !== 'undefined') {
     else if (a === 'weg') wlAbbrechen();
     else if (a === 'rep') zuReparieren();
     else if (a === 'auto') wlSelbst(+w);
+    else if (a === 'rang') {
+      wlSchliessen();
+      rankOpen('sterne');
+    }
     else if (a === 'w') WLB.n = +w;
     if (WLB.an) wlZeigen();
     zhHud();
@@ -372,15 +384,16 @@ function wlRuheHtml(p, Z) {
   if (!Z.hs) return { key: 'ohne', html: '<div class="zu-kopf"><b>Überfälle</b></div><div class="zu-txt">Baue zuerst deine Mainbase.</div>' };
   const n = wlNaechste(Z);
   const P = wlPlan(n);
+  const auf = zauKasten(p);
   let zeit = '';
   if (Z.wauto && Number.isFinite(Z.ueb)) {
     const L = zuLeiste(Z);
     zeit = L.voll ? 'kommt gleich von selbst' : `von selbst um ${zuUhr(L.at)} Uhr · in ${zuDauerText(L.at - Date.now())}`;
   }
   return {
-    key: [n, zeit].join('|'),
-    html: `<div class="wl-box">${wlBild(P.bild)}<div><b>Welle ${n}</b><span>${P.N} Plünderer · ${zhEsc(P.name)}</span></div></div>` + (zeit ? `<div class="zu-txt">${zhEsc(zeit)}</div>` : '') +
-      '<div class="zh-b"><button type="button" class="wl-rot" data-wl="los">Welle starten</button><button type="button" data-wl="auf">Aussuchen</button></div>'
+    key: [n, zeit, zstSumme(Z), zstTruhen(Z), auf.key].join('|'),
+    html: `<div class="wl-box">${wlBild(P.bild)}<div><b>Welle ${n}</b><span>${P.N} Plünderer · ${zhEsc(P.name)}</span></div>${n > 1 ? `<em>${zstSumme(Z)}</em>` : ''}</div>` + (zeit ? `<div class="zu-txt">${zhEsc(zeit)}</div>` : '') +
+      '<div class="zh-b"><button type="button" class="wl-rot" data-wl="los">Welle starten</button><button type="button" data-wl="auf">Aussuchen</button></div>' + (zstTruhen(Z) ? `<div class="zh-b">${zstPille(Z, 'zst-pcknopf')}</div>` : '') + auf.html
   };
 }
 // kurze Meldung oben: die nächste Gruppe und ihre Seite (mit Pfeil dorthin)
@@ -404,13 +417,18 @@ function wlRuf(d) {
   el.style.animation = '';
   el.hidden = false;
   clearTimeout(wlRuf.t);
-  wlRuf.t = setTimeout(() => { el.hidden = true; }, 3600);
+  wlRuf.t = setTimeout(wlRufWeg, 3600);
+}
+// auch, wenn die Welle vorbei ist: sonst läge die Ansage über dem Ergebnis
+function wlRufWeg() {
+  if (WLB.ruf) WLB.ruf.hidden = true;
 }
 
 function wlCss() {
   if (wlCss.da) return;
   wlCss.da = true;
   if (typeof zhhCss === 'function') zhhCss();
+  zstCss();
   const st = document.createElement('style');
   st.textContent = `
 #wlBlatt{position:fixed;z-index:31;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 12px);overflow-y:auto;box-sizing:border-box;padding:10px 13px 12px;border-radius:16px;
@@ -430,9 +448,14 @@ function wlCss() {
 #wlBlatt .wl-w.an{opacity:1;border-color:#fff3cf;box-shadow:inset 0 0 0 2px #ffcf4a,0 0 0 1px #1a1008,0 3px 8px rgba(0,0,0,.5)}
 #wlBlatt .wl-w img{position:absolute;left:4px;top:2px;width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
 #wlBlatt .wl-w>b{position:absolute;left:0;right:0;bottom:0;padding:2px 0 3px;font-size:13px;line-height:1;text-align:center;background:rgba(20,13,7,.78)}
-#wlBlatt .wl-w .wl-h{position:absolute;right:3px;top:3px;width:16px;height:16px}
+#wlBlatt .wl-w .zst-drei{position:absolute;left:0;right:0;bottom:17px;justify-content:center}#wlBlatt .wl-w .zst-drei i{width:17px;height:17px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}#wlBlatt .wl-w .zst-drei i:nth-child(2){margin-bottom:3px}
 #wlBlatt .wl-w em{position:absolute;right:0;top:0;padding:2px 6px 3px;border-radius:0 0 0 8px;background:#d8452c;font-style:normal;font-size:10.5px;font-weight:700;line-height:1;color:#fff}
+#wlBlatt .wl-sum{display:flex;align-items:center;gap:3px;padding-left:7px;border:0;font-family:inherit;color:inherit;cursor:pointer}#wlBlatt .wl-sum .zhi{width:20px;height:20px;margin-left:5px}#wlBlatt .wl-sum i{width:19px;height:19px;background:url("${zstBild('an')}") center/contain no-repeat}#wlBlatt .wl-sum small{font-size:12px;color:#cdbb92}
 #wlBlatt .wl-wer{display:flex;flex-wrap:wrap;gap:6px 9px;margin-top:3px}
+#wlBlatt .wl-ziel{display:flex;align-items:center;gap:12px;margin-top:8px;padding:3px 9px 3px 10px;border-radius:12px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(201,163,90,.35)}
+#wlBlatt .wl-ziel ul{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;flex:1;margin:0;padding:0;list-style:none}#wlBlatt .wl-ziel li{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;color:#d9c69a}#wlBlatt .wl-ziel li.an{color:#ffe08a;font-weight:700}#wlBlatt .wl-ziel li.rot{color:#ffae90}
+#wlBlatt .wl-ziel li::before{content:'';width:18px;height:18px;flex:none;background:url("${zstBild('aus')}") center/contain no-repeat}#wlBlatt .wl-ziel li.an::before{background-image:url("${zstBild('an')}")}
+#wlBlatt .wl-truhe{position:relative}#wlBlatt .wl-truhe .zst-tb{width:42px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}#wlBlatt .voll .wl-truhe .zst-tb{opacity:.5}#wlBlatt .wl-truhe .wl-h{position:absolute;right:-5px;bottom:-2px;width:18px;height:18px}
 #wlBlatt .wl-k{position:relative;width:62px;text-align:center}
 #wlBlatt .wl-k span{position:relative;display:block;width:48px;height:48px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 35%,#7a6844,#2c2112 75%);box-shadow:0 0 0 1.5px #1a1008,0 0 0 3px #a08048}
 #wlBlatt .wl-k.elite span{box-shadow:0 0 0 1.5px #1a1008,0 0 0 3px #6fb8ec}#wlBlatt .wl-k.leader span{box-shadow:0 0 0 1.5px #1a1008,0 0 0 3px #e8603a}
@@ -440,6 +463,7 @@ function wlCss() {
 #wlBlatt .wl-k span b{position:absolute;right:-7px;bottom:-3px;min-width:21px;padding:2px 5px 3px;border-radius:9px;background:#1a1008;border:1px solid #c9a35a;color:#ffe08a;font-size:12px;line-height:1}
 #wlBlatt .wl-k small{display:block;margin-top:5px;font-size:10.5px;line-height:1.1;color:#f0dfae;overflow-wrap:break-word;hyphens:auto}
 #wlBlatt .wl-k i{display:block;font-style:normal;font-weight:700;font-size:10.5px;color:#9fd4ff}#wlBlatt .wl-k.leader i{color:#ff9a78}
+#wlBlatt .wl-wer.eng{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}#wlBlatt .eng .wl-k{width:auto}#wlBlatt .eng .wl-k span{width:42px;height:42px}#wlBlatt .eng .wl-k img{width:40px;height:40px}#wlBlatt .eng .wl-k small{font-size:10px}
 #wlBlatt .wl-info{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;margin-top:9px;font-size:12.5px;color:#f0dfae}
 #wlBlatt .wl-lohn{display:flex;align-items:center;gap:5px;font-weight:700;color:#ffe08a}#wlBlatt .wl-lohn i{font-style:normal;margin-left:7px;color:#c9a8ff}#wlBlatt .wl-lohn small{margin-left:6px;font-weight:400;font-size:11px;color:#cdbb92}
 #wlBlatt .za-mz{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0b0,#e0a83a 60%,#9a6a1a);box-shadow:0 0 0 1px #5a3e10}
@@ -451,12 +475,14 @@ function wlCss() {
 #wlBlatt .wl-auto{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12.5px;color:#f0dfae}#wlBlatt .wl-auto span{margin-right:auto}
 #wlBlatt .wl-auto button{min-width:52px;min-height:30px;padding:3px 9px;border-radius:9px;border:1px solid #6a5430;background:rgba(0,0,0,.3);color:#f0dfae;font-weight:700}
 #wlBlatt .wl-auto button.an{background:linear-gradient(180deg,#ffe7a2,#d8a23a);border-color:#fff0bc;color:#2a1c08}
-@media (max-height:380px){#wlBlatt{padding:7px 12px 8px}#wlBlatt .wl-streif{margin-top:4px;padding:3px 12px 5px}#wlBlatt .wl-w{height:52px;width:54px}#wlBlatt .wl-w img{width:42px;height:42px;left:6px;top:1px}#wlBlatt .wl-los{min-height:42px;margin-top:7px}
- #wlBlatt .wl-auto{margin-top:7px}#wlBlatt .wl-info{margin-top:6px}#wlBlatt .wl-kopf>.zhi{width:30px;height:30px}}
-@media (max-width:480px){#wlBlatt .wl-auto button{min-width:46px;padding:3px 6px}#wlBlatt .wl-lohn small{display:none}}
+@media (max-height:430px){#wlBlatt{padding:7px 12px 8px}#wlBlatt .wl-streif{margin-top:4px;padding:3px 12px 5px}#wlBlatt .wl-w{height:52px;width:54px}#wlBlatt .wl-w img{width:42px;height:42px;left:6px;top:1px}#wlBlatt .wl-los{min-height:42px;margin-top:7px}
+ #wlBlatt .wl-auto{margin-top:7px}#wlBlatt .wl-info{margin-top:5px}#wlBlatt .wl-ziel{margin-top:5px;padding:1px 9px 1px 10px}#wlBlatt .wl-truhe .zst-tb{width:36px}#wlBlatt .wl-kopf>.zhi{width:30px;height:30px}}
+@media (max-width:480px){#wlBlatt .wl-auto button{min-width:46px;padding:3px 6px}#wlBlatt .wl-lohn small{display:none}#wlBlatt .wl-aus{display:none}}
 body.wl-auf #zhhEcke,body.wl-auf #btnAttack,body.wl-auf .hud-bottom{visibility:hidden}
 #zhHud .wl-box{display:flex;align-items:center;gap:8px}#zhHud .wl-box img{width:38px;height:38px;object-fit:contain;flex:none;border-radius:9px;background:radial-gradient(circle at 50% 35%,#7a6844,#2c2112 75%);box-shadow:inset 0 0 0 1px #a08048}
 #zhHud .wl-box b{display:block;font-size:13.5px;color:#ffe6a0;line-height:1.15}#zhHud .wl-box span{display:block;font-size:11.5px;opacity:.95;line-height:1.2}
+#zhHud .wl-box em{display:flex;align-items:center;gap:3px;margin-left:auto;font-style:normal;font-weight:700;font-size:13px;color:#ffe08a}#zhHud .wl-box em::before{content:'';width:18px;height:18px;background:url("${zstBild('an')}") center/contain no-repeat}
+#zhHud button.zst-pcknopf{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;padding:2px 9px 3px;color:#3a2206;border-color:#7a5214;background:linear-gradient(180deg,#fff3c4,#ffcf52 52%,#dd9320)}#zhHud .zst-pcknopf .zst-tb{width:27px}
 #zhHud button.wl-rot{color:#fff6e0;border-color:#5a160a;background:linear-gradient(180deg,#ec6a42,#a82e18);text-shadow:0 1px 2px #4a0e04}
 #wlRuf{position:fixed;z-index:6;left:50%;top:max(78px,17vh);transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:5px 13px 6px;border-radius:15px;border:1.5px solid #c9a35a;pointer-events:none;white-space:nowrap;
  background:linear-gradient(180deg,rgba(92,34,20,.95),rgba(44,14,8,.96));box-shadow:0 0 0 1.5px rgba(18,12,8,.85),0 3px 9px rgba(0,0,0,.5);color:#fff0cc;font-weight:700;font-size:14px;animation:wl-ruf 3.6s ease-out both}

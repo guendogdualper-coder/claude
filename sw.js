@@ -1,6 +1,6 @@
 // Service Worker: speichert das Spiel auf dem Gerät, damit es auch ohne Internet startet.
 // Bei jeder neuen Version VERSION erhöhen, dann holen sich installierte Apps die neuen Dateien.
-const VERSION = 'seelenstein-v557';
+const VERSION = 'seelenstein-v558';
 // Klänge und Musik (snd/, seit 14.8) liegen in einem eigenen Speicher, der Versionswechsel übersteht: einmal geladen,
 // sind sie offline da und werden nach einem Update nicht neu heruntergeladen. Große Musikdateien stehen bewusst
 // nicht in FILES (kein Vorabladen beim Installieren), sie kommen erst, wenn das Spiel sie braucht.
@@ -281,6 +281,7 @@ const FILES = [
   'js/zuhause-turmzauber.js', 'js/zuhause-turmneu2d.js', // seit 16.67: Blitze, Felsen, Feuer und Strahl der neuen Türme; 2D-Ansicht
   'js/zuhause-hof.js', 'js/zuhause-hoftiere.js', 'js/zuhause-hofwerk.js', 'js/zuhause-hof2d.js', // seit 16.68: Bauernhof mit Hühnern, Bienen und Kühen
   'js/zuhause-presse.js', 'js/zuhause-saft.js', // seit 16.68: Saftpresse, neun Säfte und fünf Gerichte mit einer Stunde Wirkung
+  'js/zuhause-sterne.js', 'js/zuhause-aufgaben.js', // seit 17.07: Sterne je Welle mit Truhen, drei Tagesaufgaben für zu Hause
   'js/peerjs.min.js',
   'js/nativ.js',
   'js/spiel.js',

@@ -60,7 +60,7 @@
     },
     "rangliste": {
       ".read": true,
-      ".indexOn": ["level", "rp"],
+      ".indexOn": ["level", "rp", "liga"],
       "$id": {
         ".write": "auth != null && $id.beginsWith(auth.uid + '_') && $id.length === auth.uid.length + 2",
         ".validate": "newData.hasChildren(['name', 'cls', 'level', 'xp', 'rp', 'at'])",

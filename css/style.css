@@ -3618,7 +3618,8 @@ body.dnd-on, body.dnd-on * { cursor: grabbing !important; user-select: none; }
 .rank-panel { width: min(620px, calc(100vw - 24px)); }
 .rank-body { flex: 1 1 auto; min-height: 0; overflow: hidden; gap: 8px; padding: 10px 12px 12px; }
 .rk-tabs { display: flex; gap: 6px; flex: none; }
-.rk-tabs .bag-tab { flex: 1; height: auto; min-height: 36px; padding: 6px 12px; font-size: 14px; }
+/* seit 17.07 sechs Reiter: so breit wie ihr Text, damit „Boss-Ansturm“ nicht umbricht */
+.rk-tabs .bag-tab { flex: 1 1 auto; height: auto; min-height: 36px; padding: 6px 8px; font-size: 14px; white-space: nowrap; }
 .rk-cls { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px 1px 3px; flex: none; }
 .rk-cls::-webkit-scrollbar { display: none; }
 .rk-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 3px 11px 3px 4px; border-radius: 15px; border: 1px solid var(--brass-dim); background: rgba(14, 10, 7, 0.5); color: var(--parchment); font: inherit; font-size: 12.5px; cursor: var(--zeiger-hand, pointer); touch-action: manipulation; }
@@ -3647,6 +3648,7 @@ body.dnd-on, body.dnd-on * { cursor: grabbing !important; user-select: none; }
 .rk-val { display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1.1; }
 .rk-val b { font-family: var(--font-display); font-size: 19px; font-weight: 400; color: #f0cf6a; font-variant-numeric: tabular-nums; }
 .rk-val small { font-size: 10.5px; color: var(--muted); }
+.rk-val .rk-stern { width: 0.95em; height: 0.95em; margin-right: 0.22em; vertical-align: -0.1em; }
 .rk-val .pvp-badge { font-size: 11px; }
 .rk-own { flex: none; padding-top: 6px; border-top: 1px dashed rgba(201, 163, 90, 0.4); }
 .panel-body .rk-note { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); text-align: center; }
@@ -3666,6 +3668,8 @@ body.dnd-on, body.dnd-on * { cursor: grabbing !important; user-select: none; }
   .rk-who b { font-size: 13.5px; }
   .rk-who small { font-size: 10.5px; }
   .rk-val b { font-size: 17px; }
+  .rk-tabs { flex-wrap: wrap; }
+  .rk-tabs .bag-tab { flex-basis: 30%; font-size: 13px; }
 }
 /* Handy quer: oben ist nur Platz für den Knopf, wenn der Bildschirm breit genug ist (sonst über „Freunde & Gilde“) */
 @media (max-width: 719px) { #hud.touch #btnRank { display: none; } }
@@ -3675,7 +3679,7 @@ body.dnd-on, body.dnd-on * { cursor: grabbing !important; user-select: none; }
 /* Handy quer (wenig Höhe): Reiter, Filter und Zeilen enger, damit die Liste und „Aktualisieren“ ins Fenster passen */
 @media (max-height: 500px) {
   .rank-body { gap: 5px; padding: 6px 10px 8px; }
-  .rk-tabs .bag-tab { min-height: 28px; padding: 3px 10px; font-size: 13px; }
+  .rk-tabs .bag-tab { min-height: 28px; padding: 3px 7px; font-size: 13px; }
   .rk-chip { min-height: 24px; padding: 2px 9px 2px 3px; font-size: 11.5px; }
   .rk-chip .rk-ico { width: 15px !important; height: 15px !important; }
   .rk-scroll { min-height: 60px; }
