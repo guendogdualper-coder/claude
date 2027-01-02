@@ -1,0 +1,38 @@
+# Discord-Server: baut den Server nach tools/discord/plan.js auf oder gleicht ihn an (Anleitung: docs/discord.md).
+# Läuft nur, wenn tools/discord/auftrag.json auf diesem Branch geändert wird. Darin steht, was server.js tun soll, z. B.
+#   { "nr": 1, "befehl": ["bauen", "--nur-zeigen"] }        „nr“ hochzählen, um denselben Befehl noch einmal zu starten
+# Die Einladungslinks stehen am Ende im Protokoll des Laufs.
+#
+# Secret (Repository → Settings → Secrets and variables → Actions → „New repository secret“):
+#   DISCORD_BOT_TOKEN   Schlüssel des Bots (discord.com/developers/applications → Seelenstein → Bot → „Reset Token“)
+
+name: Discord-Server
+
+on:
+  push:
+    branches: [claude/app-entwicklung-hhewbj]
+    paths: ['tools/discord/auftrag.json']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-server
+  cancel-in-progress: false
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Auftrag ausführen
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          if [ -z "$DISCORD_BOT_TOKEN" ]; then echo '::error::Das Secret DISCORD_BOT_TOKEN fehlt noch (Anleitung: docs/discord.md)'; exit 1; fi
+          mapfile -t befehl < <(jq -r '.befehl[]' tools/discord/auftrag.json)
+          node tools/discord/server.js "${befehl[@]}"

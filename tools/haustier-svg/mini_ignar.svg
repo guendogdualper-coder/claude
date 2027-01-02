@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Mini-Ignar: Weltendrache im Taschenformat, von vorn sitzend, Flügel offen, warme Luft aus der Nase -->
+  <defs>
+    <linearGradient id="kb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ef5a3c"/><stop offset=".5" stop-color="#bf2b20"/><stop offset="1" stop-color="#701510"/>
+    </linearGradient>
+    <linearGradient id="bauch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe08c"/><stop offset="1" stop-color="#e38a2f"/>
+    </linearGradient>
+    <linearGradient id="horn" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#b89f74"/><stop offset="1" stop-color="#fff8e6"/>
+    </linearGradient>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b52a20"/><stop offset="1" stop-color="#52100c"/>
+    </linearGradient>
+    <radialGradient id="auge" cx=".42" cy=".38" r=".65">
+      <stop offset="0" stop-color="#fff6b0"/><stop offset=".55" stop-color="#ffc525"/><stop offset="1" stop-color="#e06d00"/>
+    </radialGradient>
+    <radialGradient id="glut" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffcf6a" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="256" cy="474" rx="150" ry="20" fill="#000" opacity=".35"/>
+  <circle cx="256" cy="300" r="175" fill="url(#glut)"/>
+  <!-- Flügel -->
+  <g stroke="#21150f" stroke-width="7" stroke-linejoin="round">
+    <path d="M200 268 C156 236 112 176 50 112 C66 168 58 214 30 254 C72 248 94 266 100 296 C126 280 152 288 160 312 C176 296 192 290 208 296 Z" fill="url(#fl)"/>
+    <path d="M312 268 C356 236 400 176 462 112 C446 168 454 214 482 254 C440 248 418 266 412 296 C386 280 360 288 352 312 C336 296 320 290 304 296 Z" fill="url(#fl)"/>
+  </g>
+  <g stroke="#e86a50" stroke-width="5" stroke-linecap="round" fill="none" opacity=".85">
+    <path d="M198 270 L54 118"/><path d="M198 276 L34 252"/><path d="M200 284 L102 294"/><path d="M204 290 L160 310"/>
+    <path d="M314 270 L458 118"/><path d="M314 276 L478 252"/><path d="M312 284 L410 294"/><path d="M308 290 L352 310"/>
+  </g>
+  <!-- Schwanz mit Flammenspitze -->
+  <path d="M320 428 C384 444 436 424 450 374 C460 340 444 316 420 320" fill="none" stroke="#21150f" stroke-width="36" stroke-linecap="round"/>
+  <path d="M320 428 C384 444 436 424 450 374 C460 340 444 316 420 320" fill="none" stroke="#a8241b" stroke-width="22" stroke-linecap="round"/>
+  <path d="M424 324 C400 318 390 292 404 272 C410 290 424 296 436 292 C442 306 438 320 424 324 Z" fill="#ffb447" stroke="#21150f" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Körper -->
+  <ellipse cx="256" cy="368" rx="106" ry="96" fill="url(#kb)" stroke="#21150f" stroke-width="7"/>
+  <g fill="none" stroke="#7a1712" stroke-width="4" stroke-linecap="round" opacity=".7">
+    <path d="M168 340 q10 -8 20 0"/><path d="M164 372 q10 -8 20 0"/><path d="M172 404 q10 -8 20 0"/>
+    <path d="M324 340 q10 -8 20 0"/><path d="M328 372 q10 -8 20 0"/><path d="M320 404 q10 -8 20 0"/>
+  </g>
+  <ellipse cx="256" cy="384" rx="62" ry="74" fill="url(#bauch)" stroke="#21150f" stroke-width="6"/>
+  <g stroke="#b8621f" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M206 350 Q256 364 306 350"/><path d="M198 382 Q256 398 314 382"/><path d="M204 414 Q256 430 308 414"/><path d="M222 442 Q256 452 290 442"/>
+  </g>
+  <ellipse cx="236" cy="352" rx="22" ry="10" fill="#fff" opacity=".35"/>
+  <!-- Füße mit Krallen -->
+  <g stroke="#21150f" stroke-width="7" fill="url(#kb)">
+    <ellipse cx="194" cy="454" rx="44" ry="24"/><ellipse cx="318" cy="454" rx="44" ry="24"/>
+  </g>
+  <g fill="#fff8e6" stroke="#21150f" stroke-width="4" stroke-linejoin="round">
+    <path d="M168 466 l-4 14 l14 -6 z"/><path d="M190 470 l0 14 l12 -8 z"/><path d="M212 466 l6 13 l8 -11 z"/>
+    <path d="M300 466 l-6 13 l-8 -11 z"/><path d="M322 470 l0 14 l-12 -8 z"/><path d="M344 466 l4 14 l-14 -6 z"/>
+  </g>
+  <!-- Arme -->
+  <g stroke="#21150f" stroke-width="7" fill="url(#kb)" stroke-linejoin="round">
+    <path d="M182 318 C156 340 158 380 192 380 C206 368 204 344 200 328 Z"/>
+    <path d="M330 318 C356 340 354 380 320 380 C306 368 308 344 312 328 Z"/>
+  </g>
+  <g fill="#fff8e6" stroke="#21150f" stroke-width="3.5">
+    <path d="M178 378 l-2 10 l9 -5 z"/><path d="M192 382 l2 10 l7 -7 z"/>
+    <path d="M334 378 l2 10 l-9 -5 z"/><path d="M320 382 l-2 10 l-7 -7 z"/>
+  </g>
+  <!-- Kopf: Hörner, Kragen, Kopf -->
+  <g stroke="#21150f" stroke-width="7" stroke-linejoin="round">
+    <path d="M152 200 L104 168 L128 206 L92 220 L140 234 L124 260 L160 246 Z" fill="#8e1d17"/>
+    <path d="M360 200 L408 168 L384 206 L420 220 L372 234 L388 260 L352 246 Z" fill="#8e1d17"/>
+    <path d="M196 136 C170 100 140 74 104 60 C124 92 140 124 166 156 Z" fill="url(#horn)"/>
+    <path d="M316 136 C342 100 372 74 408 60 C388 92 372 124 346 156 Z" fill="url(#horn)"/>
+    <path d="M256 102 C334 102 370 150 366 208 C362 264 322 296 256 296 C190 296 150 264 146 208 C142 150 178 102 256 102 Z" fill="url(#kb)"/>
+  </g>
+  <g stroke="#a88a5c" stroke-width="3" fill="none" opacity=".8">
+    <path d="M150 110 q8 6 10 16"/><path d="M128 84 q10 6 12 16"/><path d="M362 110 q-8 6 -10 16"/><path d="M384 84 q-10 6 -12 16"/>
+  </g>
+  <g fill="#ffb447" stroke="#21150f" stroke-width="5" stroke-linejoin="round">
+    <path d="M242 108 L256 78 L270 108 Z"/><path d="M220 116 L226 94 L238 112 Z"/><path d="M292 116 L286 94 L274 112 Z"/>
+  </g>
+  <ellipse cx="212" cy="132" rx="44" ry="16" fill="#fff" opacity=".22" transform="rotate(-18 212 132)"/>
+  <!-- Schnauze -->
+  <ellipse cx="256" cy="248" rx="68" ry="42" fill="#d6402c" stroke="#21150f" stroke-width="6"/>
+  <ellipse cx="238" cy="234" rx="30" ry="10" fill="#fff" opacity=".28"/>
+  <ellipse cx="232" cy="246" rx="9" ry="7" fill="#3a0a08"/><ellipse cx="280" cy="246" rx="9" ry="7" fill="#3a0a08"/>
+  <path d="M212 266 Q256 290 300 266" fill="none" stroke="#21150f" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#fff" stroke="#21150f" stroke-width="3.5" stroke-linejoin="round">
+    <path d="M230 272 l7 14 l6 -11 z"/><path d="M282 272 l-7 14 l-6 -11 z"/>
+  </g>
+  <!-- Augen -->
+  <g stroke="#21150f" stroke-width="6">
+    <ellipse cx="210" cy="188" rx="28" ry="32" fill="url(#auge)"/><ellipse cx="302" cy="188" rx="28" ry="32" fill="url(#auge)"/>
+  </g>
+  <ellipse cx="213" cy="192" rx="7" ry="21" fill="#2a0c05"/><ellipse cx="299" cy="192" rx="7" ry="21" fill="#2a0c05"/>
+  <circle cx="200" cy="174" r="8" fill="#fff"/><circle cx="292" cy="174" r="8" fill="#fff"/>
+  <circle cx="220" cy="206" r="3.5" fill="#fff" opacity=".85"/><circle cx="312" cy="206" r="3.5" fill="#fff" opacity=".85"/>
+  <path d="M176 152 L240 164" stroke="#4a0c09" stroke-width="11" stroke-linecap="round"/>
+  <path d="M336 152 L272 164" stroke="#4a0c09" stroke-width="11" stroke-linecap="round"/>
+  <!-- warme Luft aus der Nase -->
+  <g fill="#f6dcc0" stroke="#21150f" stroke-width="4" opacity=".95">
+    <circle cx="374" cy="240" r="10"/><circle cx="394" cy="222" r="14"/><circle cx="418" cy="200" r="11"/>
+  </g>
+  <g fill="#fff" opacity=".7"><circle cx="390" cy="217" r="4"/><circle cx="414" cy="196" r="3"/></g>
+</svg>
